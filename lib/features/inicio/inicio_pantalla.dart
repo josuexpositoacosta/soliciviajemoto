@@ -1,44 +1,166 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 
-/// Pantalla de inicio provisional. Se sustituye en la tarea 0.9
-/// por la entrada con Google.
-class InicioPantalla extends StatelessWidget {
+/// Inicio provisional tras entrar: quién eres y salir.
+/// En la fase 1 se sustituye por la elección de tipo de usuario (cliente o motorista) y la ubicación.
+class InicioPantalla extends ConsumerWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final usuario = ref.watch(usuarioProvider).value;
     final tema = Theme.of(context);
+    final p = Paleta.de(context);
+    if (usuario == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(Medidas.l),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.two_wheeler,
-                    size: 96,
-                    color: tema.colorScheme.primary,
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(Medidas.l),
+                      child: Column(
+                        children: [
+                          _Avatar(usuario: usuario),
+                          const SizedBox(height: Medidas.m),
+                          Text(
+                            'Hola, ${usuario.nombre.split(' ').first}',
+                            textAlign: TextAlign.center,
+                            style: tema.textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: Medidas.xs),
+                          // El correo no tiene espacios donde partirse: se encoge si no cabe.
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              usuario.email,
+                              textAlign: TextAlign.center,
+                              style: tema.textTheme.bodySmall?.copyWith(
+                                color: p.tenue,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: Medidas.m),
+                          const _Pildora(texto: 'Sesión iniciada con Google'),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'SoliciViajeMoto',
-                    style: tema.textTheme.headlineMedium,
-                    textAlign: TextAlign.center,
+                  const SizedBox(height: Medidas.m),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(Medidas.m),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.construction,
+                            color: Colores.primario,
+                          ),
+                          const SizedBox(width: Medidas.m),
+                          Expanded(
+                            child: Text(
+                              'Pronto: elegir si eres cliente o motorista, y pedir tu primer viaje.',
+                              style: tema.textTheme.bodyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Tu mototaxi más cercano',
-                    style: tema.textTheme.bodyLarge,
-                    textAlign: TextAlign.center,
+                  const SizedBox(height: Medidas.xl),
+                  OutlinedButton.icon(
+                    key: const Key('boton-salir'),
+                    onPressed: () => ref.read(authRepositorioProvider).salir(),
+                    icon: const Icon(Icons.logout),
+                    label: const Text('Salir'),
                   ),
                 ],
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Foto de Google o, si no hay, iniciales en un círculo con borde amarillo (como en el diseño).
+class _Avatar extends StatelessWidget {
+  const new({required this.usuario});
+
+  final Usuario usuario;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final foto = usuario.fotoUrl;
+    return Center(
+      child: Container(
+        width: 96,
+        height: 96,
+        padding: const EdgeInsets.all(3),
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colores.primario,
+        ),
+        child: CircleAvatar(
+          backgroundColor: p.superficieAlta,
+          foregroundImage: foto == null ? null : NetworkImage(foto),
+          child: Text(
+            usuario.iniciales,
+            style: const TextStyle(
+              color: Colores.primario,
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Pildora extends StatelessWidget {
+  const new({required this.texto});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Medidas.m,
+          vertical: Medidas.s,
+        ),
+        decoration: BoxDecoration(
+          color: p.superficieAlta,
+          borderRadius: BorderRadius.circular(Medidas.radioPildora),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.check_circle, color: Colores.exito, size: 16),
+            const SizedBox(width: Medidas.s),
+            Flexible(
+              child: Text(
+                texto,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
         ),
       ),
     );

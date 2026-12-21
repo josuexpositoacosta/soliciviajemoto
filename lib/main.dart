@@ -1,7 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:soliciviajemoto/app.dart';
+import 'package:soliciviajemoto/core/config/supabase_config.dart';
+import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
-  runApp(const ProviderScope(child: SoliciViajeMotoApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: SupabaseConfig.url,
+    publishableKey: SupabaseConfig.anonKey,
+  );
+  await GoogleSignIn.instance.initialize(
+    serverClientId: SupabaseConfig.googleWebClientId,
+  );
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        authRepositorioProvider.overrideWithValue(
+          SupabaseAuthRepositorio(
+            Supabase.instance.client,
+            GoogleSignIn.instance,
+          ),
+        ),
+      ],
+      child: const SoliciViajeMotoApp(),
+    ),
+  );
 }
