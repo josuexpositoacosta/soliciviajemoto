@@ -20,6 +20,7 @@
   - «Mis motoristas» (contacto de motoristas con los que se viajó): **mientras existan las dos cuentas**; el cliente puede borrar uno y el motorista puede darse de baja;
   - eventos de uso detallados: **12 meses** (después solo totales por mes);
   - comprobantes de transferencia: **5 años** (por contabilidad).
+- **Supabase en la nube**, como en kiosco: organización `soliciviajemoto`, proyecto `soliciviajemoto-dev` en `us-east-2`. Migraciones con `supabase db push` (por el puerto 6543 del pooler: el 5432 se cuelga desde esta red). Detalle en `supabase/README.md`.
 - **Forma de trabajar**: Claude propone cada tarea de [08-tareas.md](08-tareas.md), el usuario la aprueba, y al terminarla se sube al repositorio.
 
 ## Abiertas
