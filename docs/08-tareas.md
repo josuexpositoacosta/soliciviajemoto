@@ -17,7 +17,7 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
 | 0.5 | Proyecto Angular 22 + Ionic 8.8 + Capacitor 8.7 base (config de SEGUIMORBI), menú lateral con las 7 secciones, APK probado en el Redmi | admin | — | ✅ |
 | 0.6 | Supabase en la nube (como kiosco): org y proyecto `soliciviajemoto-dev` (us-east-2), `supabase link`, primera migración (PostGIS, `perfiles`, `motoristas_cercanos`) con `supabase db push` y 10 pruebas SQL | soliciviajemoto | Login en Supabase | ✅ |
 | 0.7 | ~~Proyecto Supabase en la nube~~ — hecho dentro de la 0.6 | — | — | ✅ |
-| 0.8 | Google Sign-In: proyecto en Google Cloud, cliente OAuth Android y web, huella SHA-1 | las dos | **Acceso a Google Cloud** | ⬜ |
+| 0.8 | Google Sign-In: proyecto `soliciviajemoto` en Google Cloud, pantalla de consentimiento (externa, en pruebas), 3 clientes OAuth (web + 2 Android con la SHA-1 de depuración) y Google activado en Supabase | las dos | Consola de Google y panel de Supabase | ✅ |
 | 0.9 | Login con Google funcionando en las dos apps | las dos | Probar en el teléfono | ⬜ |
 
 ## Fase 1 · Registro y ubicación

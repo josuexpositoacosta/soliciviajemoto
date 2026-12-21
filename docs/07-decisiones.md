@@ -21,6 +21,9 @@
   - eventos de uso detallados: **12 meses** (después solo totales por mes);
   - comprobantes de transferencia: **5 años** (por contabilidad).
 - **Supabase en la nube**, como en kiosco: organización `soliciviajemoto`, proyecto `soliciviajemoto-dev` en `us-east-2`. Migraciones con `supabase db push` (por el puerto 6543 del pooler: el 5432 se cuelga desde esta red). Detalle en `supabase/README.md`.
+- **Entrar con Google** (tarea 0.8): proyecto `soliciviajemoto` en Google Cloud, pantalla de consentimiento «Externa» **en pruebas** (solo entran los usuarios de prueba que se añadan en *Público*). Clientes OAuth:
+  - `Supabase web` → ID `360970462750-37pdsikugdp0tbklop97fnbtrejl8f0e.apps.googleusercontent.com` (lo usan Supabase y las dos apps; su **secreto** está solo en Supabase y en Google, nunca en el repositorio);
+  - `SoliciViajeMoto Android` (`com.josuexpositoacosta.soliciviajemoto`) y `SoliciViajeMoto Admin Android` (`com.josuexpositoacosta.soliciviajemoto.admin`), con la SHA-1 de **depuración** de la PC `B7:71:37:83:D0:7B:92:D8:BA:14:5D:5E:92:F1:C1:3E:5A:EB:38:8E`. Para publicar habrá que añadir la SHA-1 de la llave de firma definitiva.
 - **Forma de trabajar**: Claude propone cada tarea de [08-tareas.md](08-tareas.md), el usuario la aprueba, y al terminarla se sube al repositorio.
 
 ## Abiertas
