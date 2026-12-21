@@ -11,7 +11,7 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
 | # | Tarea | Repo | Necesita del usuario | Estado |
 |---|---|---|---|---|
 | 0.1 | Cambiar `gh` a `josuexpositoacosta`, crear `soliciviajemoto` (público), `git init`, identidad local, `.gitignore` de secretos, README, subir `docs/`, ramas `main` y `develop` | soliciviajemoto | Aprobar | ✅ |
-| 0.2 | Crear `soliciviajemoto-admin` (público) con lo mismo | admin | Aprobar | ⬜ |
+| 0.2 | Crear `soliciviajemoto-admin` (público) con lo mismo | admin | Aprobar | ✅ |
 | 0.3 | Instalar Flutter (no está en la PC; Android SDK y Java 17 sí) | — | Aprobar instalación | ⬜ |
 | 0.4 | Proyecto Flutter base: estructura de carpetas, tema, rutas, lints, prueba mínima | soliciviajemoto | — | ⬜ |
 | 0.5 | Proyecto Angular + Ionic + Capacitor base (con `npx`, sin instalar global) | admin | — | ⬜ |
