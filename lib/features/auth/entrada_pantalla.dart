@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/dibujos.dart';
+import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 
-/// Primera pantalla: entrar con la cuenta de Google del teléfono.
+/// P01 · Entrada: el mapa con una ruta cuenta qué hace la app; un toque para entrar con Google.
 class EntradaPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -33,145 +36,87 @@ class _EntradaPantallaState extends ConsumerState<EntradaPantalla> {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
     final p = Paleta.de(context);
+    final tema = Theme.of(context);
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(Medidas.l),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const _Logo(),
-                  const SizedBox(height: Medidas.l),
-                  Text(
-                    'SoliciViajeMoto',
-                    textAlign: TextAlign.center,
-                    style: tema.textTheme.headlineMedium?.copyWith(
-                      color: Colores.primario,
+      body: Stack(
+        children: [
+          const Positioned.fill(child: _MapaConRuta()),
+          LayoutBuilder(
+            builder: (context, caja) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: caja.maxHeight),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    // Texto sobre un degradado que tapa el mapa: se lee aunque la letra grande lo suba.
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0, 0.45],
+                          colors: [p.fondo.withValues(alpha: 0), p.fondo],
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          Medidas.m,
+                          Medidas.xxl,
+                          Medidas.m,
+                          Medidas.s,
+                        ),
+                        child: _Contenido(tema: tema, p: p),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: Medidas.s),
-                  Text(
-                    'Tu mototaxi más cercano',
-                    textAlign: TextAlign.center,
-                    style: tema.textTheme.bodyLarge?.copyWith(color: p.tenue),
-                  ),
-                  const SizedBox(height: Medidas.xl),
-                  const _Ventajas(),
-                  const SizedBox(height: Medidas.xl),
-                  FilledButton.icon(
-                    key: const Key('boton-google'),
-                    onPressed: _entrando ? null : _entrar,
-                    icon: _entrando
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: Colores.sobrePrimario,
+                    ColoredBox(
+                      color: p.fondo,
+                      child: SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            Medidas.m,
+                            Medidas.sm,
+                            Medidas.m,
+                            Medidas.m,
+                          ),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                maxWidth: Medidas.anchoMaximo,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Boton(
+                                    key: const Key('boton-google'),
+                                    texto: _entrando
+                                        ? 'Entrando…'
+                                        : 'Continuar con Google',
+                                    tipo: TipoBoton.claro,
+                                    inicio: const LogoGoogle(),
+                                    cargando: _entrando,
+                                    alPulsar: _entrar,
+                                  ),
+                                  const SizedBox(height: Medidas.sm),
+                                  Text(
+                                    'Sin contraseñas: usamos tu cuenta de Google del teléfono.',
+                                    textAlign: TextAlign.center,
+                                    style: tema.textTheme.bodySmall?.copyWith(
+                                      color: p.tenue,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          )
-                        : const _G(),
-                    label: Text(
-                      _entrando ? 'Entrando…' : 'Continuar con Google',
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: Medidas.m),
-                  Text(
-                    'Usamos la cuenta de Google de este teléfono. '
-                    'No vemos ni guardamos tu contraseña.',
-                    textAlign: TextAlign.center,
-                    style: tema.textTheme.bodySmall?.copyWith(color: p.tenue),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Círculo con la moto, como los avatares del diseño (borde amarillo).
-class _Logo extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    return Center(
-      child: Container(
-        width: 112,
-        height: 112,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: p.superficie,
-          border: Border.all(color: Colores.primario, width: 3),
-        ),
-        child: const Icon(Icons.two_wheeler, size: 56, color: Colores.primario),
-      ),
-    );
-  }
-}
-
-/// Tarjeta con lo que hace la app, en filas «icono + dato» como en el diseño.
-class _Ventajas extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Card(
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: Medidas.s),
-        child: Column(
-          children: [
-            _Fila(
-              icono: Icons.near_me,
-              color: Colores.acento,
-              texto: 'Motoristas cerca de ti, por GPS',
-            ),
-            _Fila(
-              icono: Icons.sell,
-              color: Colores.primario,
-              texto: 'Te ofrecen precio y tú eliges',
-            ),
-            _Fila(
-              icono: Icons.call,
-              color: Colores.exito,
-              texto: 'Guarda a tus motoristas y llámalos otro día',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Fila extends StatelessWidget {
-  const new({required this.icono, required this.color, required this.texto});
-
-  final IconData icono;
-  final Color color;
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Medidas.m,
-        vertical: Medidas.s + 2,
-      ),
-      child: Row(
-        children: [
-          Icon(icono, color: color, size: 22),
-          const SizedBox(width: Medidas.m),
-          Expanded(
-            child: Text(texto, style: Theme.of(context).textTheme.bodyMedium),
           ),
         ],
       ),
@@ -179,28 +124,113 @@ class _Fila extends StatelessWidget {
   }
 }
 
-/// «G» de Google dibujada con texto (sin usar el logotipo de Google).
-class _G extends StatelessWidget {
+class _Contenido extends StatelessWidget {
+  const new({required this.tema, required this.p});
+
+  final ThemeData tema;
+  final Paleta p;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  gradient: Colores.degradado,
+                  borderRadius: BorderRadius.circular(Medidas.radioS),
+                ),
+                child: const Icon(
+                  Icons.two_wheeler,
+                  color: Colores.sobrePrimario,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: Medidas.sm),
+              Flexible(
+                child: Text(
+                  'SoliciViajeMoto',
+                  style: Letra.titular(Letra.grande, color: p.texto),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Medidas.sm),
+          Text(
+            'Tu moto, en minutos.',
+            style: tema.textTheme.displaySmall?.copyWith(color: p.texto),
+          ),
+          const SizedBox(height: Medidas.s),
+          Text(
+            'Pide, compara precios y viaja con motoristas de tu ciudad.',
+            style: tema.textTheme.bodyLarge?.copyWith(color: p.tenue),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Mapa ilustrado con una moto que va a buscar al cliente.
+class _MapaConRuta extends StatelessWidget {
   const new();
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 22,
-      height: 22,
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: Colores.sobrePrimario,
-        shape: BoxShape.circle,
-      ),
-      child: const Text(
-        'G',
-        style: TextStyle(
-          color: Colores.primario,
-          fontWeight: FontWeight.w800,
-          fontSize: 14,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, caja) {
+      // Coordenadas del diseño (360 dp de ancho), escaladas al ancho real.
+      final k = caja.maxWidth / 360;
+      return Opacity(
+        opacity: 0.9,
+        child: Stack(
+          children: [
+            const Positioned.fill(child: MapaIlustrado()),
+            Positioned.fill(child: CustomPaint(painter: _PintorRuta(k))),
+            Positioned(left: 50 * k, top: 110 * k, child: const MarcadorMoto()),
+            Positioned(
+              left: 184 * k - 12,
+              top: 298 * k - 12,
+              child: const MarcadorYo(),
+            ),
+            Positioned(
+              left: 290 * k,
+              top: 150 * k,
+              child: const Opacity(opacity: 0.7, child: MarcadorMoto()),
+            ),
+          ],
         ),
-      ),
+      );
+    },
+  );
+}
+
+class _PintorRuta extends CustomPainter {
+  new(this.k);
+
+  final double k;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(70 * k, 130 * k)
+        ..lineTo(70 * k, 210 * k)
+        ..lineTo(216 * k, 210 * k)
+        ..lineTo(216 * k, 330 * k),
+      Paint()
+        ..color = Colores.primario
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..strokeJoin = StrokeJoin.round,
     );
   }
+
+  @override
+  bool shouldRepaint(covariant _PintorRuta old) => old.k != k;
 }

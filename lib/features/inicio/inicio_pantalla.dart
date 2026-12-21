@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 
 /// Inicio provisional tras entrar: quién eres y salir.
@@ -78,11 +79,12 @@ class InicioPantalla extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: Medidas.xl),
-                  OutlinedButton.icon(
+                  Boton(
                     key: const Key('boton-salir'),
-                    onPressed: () => ref.read(authRepositorioProvider).salir(),
-                    icon: const Icon(Icons.logout),
-                    label: const Text('Salir'),
+                    texto: 'Salir',
+                    tipo: TipoBoton.tonal,
+                    icono: Icons.logout,
+                    alPulsar: () => ref.read(authRepositorioProvider).salir(),
                   ),
                 ],
               ),
@@ -151,7 +153,7 @@ class _Pildora extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.check_circle, color: Colores.exito, size: 16),
+            Icon(Icons.check_circle, color: p.exito, size: 16),
             const SizedBox(width: Medidas.s),
             Flexible(
               child: Text(
