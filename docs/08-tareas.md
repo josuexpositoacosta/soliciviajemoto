@@ -12,7 +12,7 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
 |---|---|---|---|---|
 | 0.1 | Cambiar `gh` a `josuexpositoacosta`, crear `soliciviajemoto` (público), `git init`, identidad local, `.gitignore` de secretos, README, subir `docs/`, ramas `main` y `develop` | soliciviajemoto | Aprobar | ✅ |
 | 0.2 | Crear `soliciviajemoto-admin` (público) con lo mismo | admin | Aprobar | ✅ |
-| 0.3 | Instalar Flutter (no está en la PC; Android SDK y Java 17 sí) | — | Aprobar instalación | ⬜ |
+| 0.3 | Fijar Flutter 3.47.1 con FVM (`.fvmrc`; ya estaba instalado), `fvm global 3.47.1`, licencias de Android, `flutter doctor` sin problemas | soliciviajemoto | Aprobar | ✅ |
 | 0.4 | Proyecto Flutter base: estructura de carpetas, tema, rutas, lints, prueba mínima | soliciviajemoto | — | ⬜ |
 | 0.5 | Proyecto Angular + Ionic + Capacitor base (con `npx`, sin instalar global) | admin | — | ⬜ |
 | 0.6 | Supabase en local (`supabase init`, Docker) + primera migración con PostGIS | soliciviajemoto | — | ⬜ |
@@ -52,6 +52,6 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
 | Node 22 / npm 10 | ✅ |
 | Java 17, Android SDK | ✅ |
 | Docker, Supabase CLI 2.120 | ✅ |
-| Flutter / Dart | ❌ falta (tarea 0.3) |
+| Flutter 3.47.1 / Dart 3.13.1 (FVM 4.3.1) | ✅ usar `fvm flutter …` en el proyecto |
 | Ionic CLI / Angular CLI | se usarán con `npx` |
 | RAM | ~2,6 GB libres: builds por la cola `turno-pesado` |

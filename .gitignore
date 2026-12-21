@@ -51,3 +51,6 @@ ios/Flutter/Generated.xcconfig
 .DS_Store
 *.log
 graphify-out/
+
+# FVM Version Cache
+.fvm/
