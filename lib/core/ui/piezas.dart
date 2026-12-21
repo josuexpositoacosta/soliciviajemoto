@@ -1,0 +1,452 @@
+import 'package:flutter/material.dart';
+import 'package:soliciviajemoto/core/theme/tema.dart';
+
+/// Tonos de las piezas pequeñas (etiqueta, icono en círculo).
+enum Tono { exito, acento, primario, neutro, peligro, solido }
+
+(Color fondo, Color frente) _colores(Paleta p, Tono tono) => switch (tono) {
+  Tono.exito => (p.exitoSuave, p.exito),
+  Tono.acento => (p.acentoSuave, p.acento),
+  Tono.primario => (p.primarioSuave, p.primarioTexto),
+  Tono.neutro => (p.superficieAlta, p.tenue),
+  Tono.peligro => (p.peligroSuave, p.peligro),
+  Tono.solido => (Colores.primario, Colores.sobrePrimario),
+};
+
+/// «Etiqueta» del diseño: solo informa (no se toca). Icono + texto: el estado no depende solo del color.
+class Etiqueta extends StatelessWidget {
+  const new({
+    required this.texto,
+    super.key,
+    this.icono,
+    this.tono = Tono.exito,
+  });
+
+  final String texto;
+  final IconData? icono;
+  final Tono tono;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fondo, frente) = _colores(Paleta.de(context), tono);
+    final textoColor = tono == Tono.neutro ? Paleta.de(context).texto : frente;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 28),
+      padding: const EdgeInsets.symmetric(horizontal: Medidas.sm, vertical: 4),
+      decoration: BoxDecoration(
+        color: fondo,
+        borderRadius: BorderRadius.circular(Medidas.radioPildora),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icono != null) ...[
+            Icon(icono, size: 16, color: frente),
+            const SizedBox(width: Medidas.xs),
+          ],
+          Flexible(
+            child: Text(
+              texto,
+              style: TextStyle(
+                fontSize: Letra.pequeno,
+                fontWeight: FontWeight.w600,
+                color: textoColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Icono decorativo en un círculo de color suave (44 dp, o 56 con [grande]).
+class IconoCirculo extends StatelessWidget {
+  const new({
+    required this.icono,
+    super.key,
+    this.tono = Tono.primario,
+    this.grande = false,
+  });
+
+  final IconData icono;
+  final Tono tono;
+  final bool grande;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fondo, frente) = _colores(Paleta.de(context), tono);
+    final lado = grande ? 56.0 : 44.0;
+    return ExcludeSemantics(
+      child: Container(
+        width: lado,
+        height: lado,
+        decoration: BoxDecoration(color: fondo, shape: BoxShape.circle),
+        child: Icon(icono, color: frente, size: grande ? 28 : 22),
+      ),
+    );
+  }
+}
+
+/// Avatar: foto de Google si la hay; si no, iniciales sobre el degradado de la marca.
+class Avatar extends StatelessWidget {
+  const new({
+    required this.iniciales,
+    super.key,
+    this.fotoUrl,
+    this.grande = false,
+  });
+
+  final String iniciales;
+  final String? fotoUrl;
+  final bool grande;
+
+  @override
+  Widget build(BuildContext context) {
+    final lado = grande ? 64.0 : 48.0;
+    final foto = fotoUrl;
+    return Container(
+      width: lado,
+      height: lado,
+      clipBehavior: Clip.antiAlias,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: Colores.degradado,
+      ),
+      alignment: Alignment.center,
+      child: foto != null && foto.isNotEmpty
+          ? Image.network(
+              foto,
+              width: lado,
+              height: lado,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _Iniciales(iniciales, grande: grande),
+            )
+          : _Iniciales(iniciales, grande: grande),
+    );
+  }
+}
+
+class _Iniciales extends StatelessWidget {
+  const new(this.texto, {required this.grande});
+
+  final String texto;
+  final bool grande;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    texto,
+    // Las iniciales son decorativas: el nombre se lee al lado.
+    semanticsLabel: '',
+    textScaler: TextScaler.noScaling,
+    style: Letra.titular(
+      grande ? Letra.subtitulo : Letra.grande,
+      color: Colores.sobrePrimario,
+      espaciado: 0,
+    ),
+  );
+}
+
+/// Chip que se toca (48 dp). Seleccionado = relleno amarillo y texto oscuro.
+class ChipOpcion extends StatelessWidget {
+  const new({
+    required this.texto,
+    required this.seleccionado,
+    required this.alPulsar,
+    super.key,
+    this.icono,
+    this.muestra,
+  });
+
+  final String texto;
+  final bool seleccionado;
+  final VoidCallback? alPulsar;
+  final IconData? icono;
+
+  /// Círculo de color delante del texto (color de la moto).
+  final Color? muestra;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final fondo = seleccionado ? Colores.primario : p.superficieAlta;
+    final frente = seleccionado ? Colores.sobrePrimario : p.texto;
+    final radio = BorderRadius.circular(Medidas.radioPildora);
+    return Semantics(
+      selected: seleccionado,
+      button: true,
+      child: Material(
+        color: fondo,
+        borderRadius: radio,
+        child: InkWell(
+          borderRadius: radio,
+          onTap: alPulsar,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Medidas.altoToque),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Medidas.m,
+                vertical: Medidas.s,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icono != null) ...[
+                    Icon(icono, size: 18, color: frente),
+                    const SizedBox(width: Medidas.s),
+                  ],
+                  if (muestra != null) ...[
+                    Container(
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: muestra,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: p.borde),
+                      ),
+                    ),
+                    const SizedBox(width: Medidas.s),
+                  ],
+                  Flexible(
+                    child: Text(
+                      texto,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: frente,
+                        fontSize: Letra.cuerpo,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Control segmentado: varias [ChipOpcion] a partes iguales dentro de una pista.
+class Segmentado<T> extends StatelessWidget {
+  const new({
+    required this.opciones,
+    required this.valor,
+    required this.alCambiar,
+    super.key,
+  });
+
+  final List<({T valor, String texto, IconData? icono})> opciones;
+  final T valor;
+  final ValueChanged<T> alCambiar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(Medidas.xs),
+      decoration: BoxDecoration(
+        color: Paleta.de(context).superficie,
+        borderRadius: BorderRadius.circular(Medidas.radioPildora),
+      ),
+      child: Row(
+        children: [
+          for (final (i, o) in opciones.indexed) ...[
+            if (i > 0) const SizedBox(width: Medidas.xs),
+            Expanded(
+              child: ChipOpcion(
+                texto: o.texto,
+                icono: o.icono,
+                seleccionado: o.valor == valor,
+                alPulsar: () => alCambiar(o.valor),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Campo de texto del diseño: etiqueta SIEMPRE visible encima, caja gris que crece con la letra, error debajo.
+class Campo extends StatelessWidget {
+  const new({
+    required this.etiqueta,
+    required this.controlador,
+    super.key,
+    this.icono,
+    this.pista,
+    this.error,
+    this.teclado,
+    this.mayusculas = TextCapitalization.none,
+    this.alCambiar,
+    this.claveCampo,
+  });
+
+  final String etiqueta;
+  final TextEditingController controlador;
+  final IconData? icono;
+  final String? pista;
+  final String? error;
+  final TextInputType? teclado;
+  final TextCapitalization mayusculas;
+  final ValueChanged<String>? alCambiar;
+  final Key? claveCampo;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    OutlineInputBorder borde(Color c, double ancho) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(Medidas.radioControl),
+      borderSide: BorderSide(color: c, width: ancho),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          etiqueta,
+          style: TextStyle(
+            fontSize: Letra.pequeno,
+            fontWeight: FontWeight.w600,
+            color: p.tenue,
+          ),
+        ),
+        const SizedBox(height: Medidas.s),
+        TextField(
+          key: claveCampo,
+          controller: controlador,
+          keyboardType: teclado,
+          textCapitalization: mayusculas,
+          onChanged: alCambiar,
+          style: TextStyle(
+            fontSize: Letra.grande,
+            fontWeight: FontWeight.w500,
+            color: p.texto,
+          ),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: p.superficieAlta,
+            hintText: pista,
+            hintStyle: TextStyle(color: p.tenue, fontWeight: FontWeight.w400),
+            prefixIcon: icono == null ? null : Icon(icono, color: p.tenue),
+            errorText: error,
+            errorMaxLines: 3,
+            contentPadding: const EdgeInsets.all(Medidas.m),
+            enabledBorder: borde(p.borde, 1),
+            focusedBorder: borde(Colores.primario, 2),
+            errorBorder: borde(p.peligro, 2),
+            focusedErrorBorder: borde(p.peligro, 2),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Barra de progreso de pasos (P02, P03).
+class ProgresoPasos extends StatelessWidget {
+  const new({required this.paso, super.key, this.total = 3});
+
+  final int paso;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Semantics(
+      label: 'Paso $paso de $total',
+      child: Row(
+        children: [
+          for (var i = 1; i <= total; i++) ...[
+            if (i > 1) const SizedBox(width: Medidas.xs),
+            Expanded(
+              child: Container(
+                height: 4,
+                decoration: BoxDecoration(
+                  color: i <= paso ? Colores.primario : p.superficieAlta,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Casilla de una fila entera tocable (consentimientos).
+class Casilla extends StatelessWidget {
+  const new({
+    required this.texto,
+    required this.valor,
+    required this.alCambiar,
+    super.key,
+  });
+
+  final String texto;
+  final bool valor;
+  final ValueChanged<bool> alCambiar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Semantics(
+      checked: valor,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Medidas.radioS),
+        onTap: () => alCambiar(!valor),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Medidas.altoToque),
+          child: Row(
+            children: [
+              Icon(
+                valor ? Icons.check_box : Icons.check_box_outline_blank,
+                color: valor ? Colores.primario : p.tenue,
+                size: 26,
+              ),
+              const SizedBox(width: Medidas.sm),
+              Expanded(
+                child: Text(
+                  texto,
+                  style: const TextStyle(
+                    fontSize: Letra.cuerpo,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tarjeta del diseño (superficie, radio 20, relleno 16).
+class Tarjeta extends StatelessWidget {
+  const new({
+    required this.child,
+    super.key,
+    this.color,
+    this.borde,
+    this.relleno = const EdgeInsets.all(Medidas.m),
+  });
+
+  final Widget child;
+  final Color? color;
+  final Color? borde;
+  final EdgeInsets relleno;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: relleno,
+    decoration: BoxDecoration(
+      color: color ?? Paleta.de(context).superficie,
+      borderRadius: BorderRadius.circular(Medidas.radioTarjeta),
+      border: borde == null ? null : Border.all(color: borde!),
+    ),
+    child: child,
+  );
+}

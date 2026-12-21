@@ -120,23 +120,25 @@ void main() {
   });
 
   // Móviles con letra grande (el Redmi de pruebas la tiene al 140 %): nada se sale de la pantalla.
-  for (final escala in [1.4, 2.0]) {
-    testWidgets('con letra al ${(escala * 100).round()} % nada se desborda', (
-      tester,
-    ) async {
-      tester.view
-        ..physicalSize = const Size(360, 780)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final auth = AuthFalso();
-      await arrancar(tester, auth, escalaTexto: escala);
-      expect(tester.takeException(), isNull);
+  for (final (escala, alto) in [(1.4, 780.0), (2.0, 780.0), (1.4, 640.0)]) {
+    testWidgets(
+      'con letra al ${(escala * 100).round()} % en 360 × ${alto.round()} '
+      'nada se desborda',
+      (tester) async {
+        tester.view
+          ..physicalSize = Size(360, alto)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final auth = AuthFalso();
+        await arrancar(tester, auth, escalaTexto: escala);
+        expect(tester.takeException(), isNull);
 
-      await tester.ensureVisible(find.byKey(const Key('boton-google')));
-      await tester.tap(find.byKey(const Key('boton-google')));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.textContaining('Hola,'), findsOneWidget);
-    });
+        await tester.ensureVisible(find.byKey(const Key('boton-google')));
+        await tester.tap(find.byKey(const Key('boton-google')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.textContaining('Hola,'), findsOneWidget);
+      },
+    );
   }
 }
