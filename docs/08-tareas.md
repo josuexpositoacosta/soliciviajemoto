@@ -15,8 +15,8 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
 | 0.3 | Fijar Flutter 3.47.1 con FVM (`.fvmrc`; ya estaba instalado), `fvm global 3.47.1`, licencias de Android, `flutter doctor` sin problemas | soliciviajemoto | Aprobar | ✅ |
 | 0.4 | Proyecto Flutter base: estructura de carpetas, tema, rutas, lints, prueba mínima | soliciviajemoto | — | ✅ |
 | 0.5 | Proyecto Angular 22 + Ionic 8.8 + Capacitor 8.7 base (config de SEGUIMORBI), menú lateral con las 7 secciones, APK probado en el Redmi | admin | — | ✅ |
-| 0.6 | Supabase en local (`supabase init`, Docker) + primera migración con PostGIS | soliciviajemoto | — | ⬜ |
-| 0.7 | Proyecto Supabase en la nube | — | **Crear cuenta / proyecto y dar las claves** | ⬜ |
+| 0.6 | Supabase en la nube (como kiosco): org y proyecto `soliciviajemoto-dev` (us-east-2), `supabase link`, primera migración (PostGIS, `perfiles`, `motoristas_cercanos`) con `supabase db push` y 10 pruebas SQL | soliciviajemoto | Login en Supabase | ✅ |
+| 0.7 | ~~Proyecto Supabase en la nube~~ — hecho dentro de la 0.6 | — | — | ✅ |
 | 0.8 | Google Sign-In: proyecto en Google Cloud, cliente OAuth Android y web, huella SHA-1 | las dos | **Acceso a Google Cloud** | ⬜ |
 | 0.9 | Login con Google funcionando en las dos apps | las dos | Probar en el teléfono | ⬜ |
 
@@ -51,7 +51,7 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
 |---|---|
 | Node 22 / npm 10 | ✅ |
 | Java 17, Android SDK | ✅ |
-| Docker, Supabase CLI 2.120 | ✅ |
+| Supabase CLI 2.120 (sesión iniciada) | ✅ proyecto en la nube; Docker no hace falta (y no puede bajar las imágenes de Supabase desde esta red) |
 | Flutter 3.47.1 / Dart 3.13.1 (FVM 4.3.1) | ✅ usar `fvm flutter …` en el proyecto |
 | Angular / Ionic / Capacitor | por proyecto con `npx` (sin instalar global) |
 | Gradle 9.3.1 | ✅ la misma en las dos apps (ya estaba en la PC) |
