@@ -1,0 +1,37 @@
+# 03 · Datos
+
+## Tablas
+
+| Tabla | Campos principales |
+|---|---|
+| `perfiles` | `id` (= usuario de Auth), `nombre`, `email`, `foto_url`, `telefono` (**obligatorio para motoristas**), `rol` (cliente · motorista · admin), `ciudad`, `ubicacion` (geography Point), `ubicacion_en`, `disponible` (motorista), `creado_en` |
+| `motos` | `motorista_id`, `chapa`, `color`, `marca` |
+| `solicitudes` | `id`, `cliente_id`, `origen` (Point), `punto_referencia`, `hora_recogida`, `destino` (Point, opcional), `destino_texto`, `ciudad`, `estado` (abierta · asignada · caducada · cancelada · completada), `oferta_aceptada_id`, `motorista_id`, `creada_en`, `caduca_en` (= creada + 30 min), `archivada_en` |
+| `ofertas` | `id`, `solicitud_id`, `motorista_id`, `precio`, `distancia_m`, `estado` (enviada · aceptada · rechazada · retirada), `creada_en` |
+| `licencias` | `id`, `usuario_id` (**único**), `dispositivo_id` (**único**: una licencia = un teléfono), `tipo` (prueba · suscripción), `estado` (activa · desactivada · caducada), `desde`, `hasta`, `motivo_desactivacion`, `notas` |
+| `suscripciones` | `id`, `licencia_id`, `plan`, `precio`, `moneda`, `desde`, `hasta`, `estado`, `referencia_pago` |
+| `dispositivos` | `id`, `usuario_id`, `instalacion_id`, `modelo`, `version_app`, `token_push`, `primer_acceso`, `ultimo_acceso` |
+| `eventos_uso` | `id`, `usuario_id`, `dispositivo_id`, `tipo` (inicio · solicitud · oferta · aceptación · llamada…), `ubicacion`, `momento` |
+
+`licencias`, `suscripciones`, `dispositivos` y `eventos_uso` alimentan la APK Admin.
+
+## «Los más cercanos de la misma ciudad»
+
+1. Al abrir la app se toma el GPS y se guarda en `perfiles.ubicacion`; con geocodificación inversa se rellena `ciudad`. El usuario puede **confirmar o corregir** la ubicación (diagrama: «Confirmar» / «Modificar ubicación»).
+2. El motorista **disponible** actualiza su posición cada ~30–60 s o cada ~100 m recorridos.
+3. Cuando el cliente crea una solicitud, una función del servidor busca motoristas:
+   - misma `ciudad`, `disponible = true`, licencia activa;
+   - ordenados por distancia (`ST_Distance`) dentro de un radio (`ST_DWithin`): **empieza en 2 km y se amplía** a 5 y 10 km si no hay suficientes;
+   - con posición reciente (p. ej. de los últimos 5 min).
+4. Solo esos motoristas reciben el aviso. En su lista ven las solicitudes **ordenadas por cercanía**.
+5. El cliente ve las ofertas con el precio **y la distancia** del motorista.
+
+Índices: GiST sobre `perfiles.ubicacion` y `solicitudes.origen`.
+
+## Reglas de negocio
+
+- **Caducidad:** una solicitud abierta caduca a los **30 minutos** sin aceptar (tarea programada o comprobación al leer).
+- **Aceptar:** al aceptar una oferta, el resto pasan solas a `rechazada` y la solicitud a `asignada` (en una sola transacción).
+- **Datos cruzados:** solo entonces cada parte ve los datos de la otra (nombre, teléfono, chapa, color, marca; hora y punto de recogida).
+- **Archivo:** las solicitudes **no se borran**; al terminar o caducar se archivan. El cliente conserva acceso a los datos y al **teléfono** de los motoristas con los que tuvo un viaje asignado, para llamarlos otro día.
+- **Una licencia, un teléfono:** al entrar desde otro teléfono, la licencia no se traslada sola; el admin la cambia de dispositivo (o el usuario pide el cambio).

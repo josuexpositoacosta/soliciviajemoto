@@ -1,0 +1,57 @@
+# 08 · Tareas
+
+Forma de trabajar: **Claude propone una tarea → el usuario la aprueba → se hace → se sube al repositorio**.
+Cada tarea es una rama `feat/…` o `chore/…` desde `develop`, con commits en español (Conventional Commits),
+que se fusiona en `develop`. `main` solo recibe versiones etiquetadas. Sin firmas de IA en git.
+
+Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
+
+## Fase 0 · Cimientos
+
+| # | Tarea | Repo | Necesita del usuario | Estado |
+|---|---|---|---|---|
+| 0.1 | Cambiar `gh` a `josuexpositoacosta`, crear `soliciviajemoto` (público), `git init`, identidad local, `.gitignore` de secretos, README, subir `docs/`, ramas `main` y `develop` | soliciviajemoto | Aprobar | ✅ |
+| 0.2 | Crear `soliciviajemoto-admin` (público) con lo mismo | admin | Aprobar | ⬜ |
+| 0.3 | Instalar Flutter (no está en la PC; Android SDK y Java 17 sí) | — | Aprobar instalación | ⬜ |
+| 0.4 | Proyecto Flutter base: estructura de carpetas, tema, rutas, lints, prueba mínima | soliciviajemoto | — | ⬜ |
+| 0.5 | Proyecto Angular + Ionic + Capacitor base (con `npx`, sin instalar global) | admin | — | ⬜ |
+| 0.6 | Supabase en local (`supabase init`, Docker) + primera migración con PostGIS | soliciviajemoto | — | ⬜ |
+| 0.7 | Proyecto Supabase en la nube | — | **Crear cuenta / proyecto y dar las claves** | ⬜ |
+| 0.8 | Google Sign-In: proyecto en Google Cloud, cliente OAuth Android y web, huella SHA-1 | las dos | **Acceso a Google Cloud** | ⬜ |
+| 0.9 | Login con Google funcionando en las dos apps | las dos | Probar en el teléfono | ⬜ |
+
+## Fase 1 · Registro y ubicación
+1.1 Tablas `perfiles` y `motos` con RLS · 1.2 Pantalla de tipo de usuario y datos de moto/teléfono ·
+1.3 GPS, ciudad y confirmar / modificar ubicación · 1.4 Registro de dispositivo y evento `inicio`.
+
+## Fase 2 · Licencias
+2.1 Tablas `licencias` y `dispositivos`, prueba de 30 días automática · 2.2 `verificar_licencia()` y bloqueo por RLS ·
+2.3 Pantalla de licencia en la app · 2.4 Admin: usuarios y licencias.
+
+## Fase 3 · Pedido y ofertas
+3.1 Tablas `solicitudes` y `ofertas` · 3.2 Búsqueda de cercanos (PostGIS) · 3.3 Pantalla pedir recogida ·
+3.4 Solicitudes cercanas del motorista y enviar precio · 3.5 Ofertas en vivo para el cliente · 3.6 Caducidad a los 30 min.
+
+## Fase 4 · Asignación y archivo
+4.1 Aceptar oferta (transacción) · 4.2 Datos cruzados · 4.3 Archivo y «Mis motoristas» con Llamar · 4.4 Limpieza según plazos de conservación.
+
+## Fase 5 · Supervisión → **primera entrega gratuita**
+5.1 Pantalla Uso (no la usan / candidatos) · 5.2 Desactivar en bloque · 5.3 Resumen y mapa en vivo · 5.4 Actividad.
+
+## Fase 6 · Suscripción y pagos
+6.1 Tablas `suscripciones`, `pagos`, `tasas_cambio` · 6.2 Conversión de moneda · 6.3 Subir comprobante en la app ·
+6.4 Admin: pagos pendientes, aprobar / rechazar · 6.5 Avisos de caducidad.
+
+## Fase 7 · Pulido
+7.1 Push FCM · 7.2 Mala conexión · 7.3 Pruebas · 7.4 APK firmadas.
+
+## Estado de la PC (21-12-2026)
+
+| Herramienta | Estado |
+|---|---|
+| Node 22 / npm 10 | ✅ |
+| Java 17, Android SDK | ✅ |
+| Docker, Supabase CLI 2.120 | ✅ |
+| Flutter / Dart | ❌ falta (tarea 0.3) |
+| Ionic CLI / Angular CLI | se usarán con `npx` |
+| RAM | ~2,6 GB libres: builds por la cola `turno-pesado` |

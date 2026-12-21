@@ -1,0 +1,23 @@
+# Base de conocimiento — SoliciViajeMoto
+
+Todo lo que hay que saber del proyecto. Antes de tocar código, leer esto.
+
+| Documento | Qué contiene |
+|---|---|
+| [01-vision.md](01-vision.md) | Qué es, para quién, las dos APK |
+| [02-arquitectura.md](02-arquitectura.md) | Tecnologías, estructura del repositorio, cómo se conectan las piezas |
+| [03-datos.md](03-datos.md) | Modelo de datos y búsqueda por cercanía |
+| [04-app-viaje.md](04-app-viaje.md) | APK de viajes (Flutter): pantallas y flujos de Cliente y Motorista |
+| [05-app-admin.md](05-app-admin.md) | APK de administración (Angular + Ionic): licencias y supervisión |
+| [06-fases.md](06-fases.md) | Plan por fases |
+| [07-decisiones.md](07-decisiones.md) | Decisiones tomadas y preguntas abiertas |
+| [08-tareas.md](08-tareas.md) | Lista de tareas paso a paso y su estado |
+| [diagrama-casos-de-uso.png](diagrama-casos-de-uso.png) | Diagrama UML original (de `APK Moto-Taxi.pdf`) |
+
+## Resumen en 5 líneas
+
+1. **Dos APK responsivas, en dos repositorios**, que comparten un mismo backend (Supabase).
+2. **SoliciViajeMoto (Flutter):** el cliente pide un mototaxi; los motoristas **más cercanos de su misma ciudad** (por GPS) le ofrecen precio y él elige. Los viajes quedan **archivados** para volver a llamar a ese motorista otro día.
+3. **Admin (Angular + Ionic):** gestiona **licencias** (todos los usuarios, **una por teléfono**) y **supervisa quién usa** SoliciViajeMoto.
+4. **Modelo de negocio:** se entrega gratis, se mira quién la usa, se desactiva a quien no la usa y a quien la usa se le ofrece **suscripción de pago**.
+5. **Registro con la cuenta de Google** del teléfono. GitHub: cuenta **josuexpositoacosta**, repositorios **públicos** por ahora.
