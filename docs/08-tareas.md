@@ -1,6 +1,8 @@
 # 08 · Tareas
 
-Forma de trabajar: **Claude propone una tarea → el usuario la aprueba → se hace → se sube al repositorio**.
+Forma de trabajar: hasta la fase 0, **Claude proponía cada tarea y el usuario la aprobaba**. Desde el 21-12-2026 el
+usuario pidió **seguir el plan sin parar**: Claude encadena las tareas, sube cada una y la prueba tocando en el teléfono;
+solo se para cuando hace falta algo del usuario.
 Cada tarea es una rama `feat/…` o `chore/…` desde `develop`, con commits en español (Conventional Commits),
 que se fusiona en `develop`. `main` solo recibe versiones etiquetadas. Sin firmas de IA en git.
 
@@ -20,30 +22,65 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
 | 0.8 | Google Sign-In: proyecto `soliciviajemoto` en Google Cloud, pantalla de consentimiento (externa, en pruebas), 3 clientes OAuth (web + 2 Android con la SHA-1 de depuración) y Google activado en Supabase | las dos | Consola de Google y panel de Supabase | ✅ |
 | 0.9 | Entrar con Google en las dos apps: Flutter (`google_sign_in` + `signInWithIdToken`, crea el perfil) y Admin (`@capgo/capacitor-social-login`, solo cuentas con rol `admin`). Tema visual de Botea en las dos. Probadas tocando en el Redmi | las dos | Probar en el teléfono | ✅ |
 
+## Diseño ✅ (aprobado el 21-12-2026)
+
+`docs/diseno/app.lienzo.json` (v2, hecho con ui-ux-pro-max sobre un borrador de Stitch): 12 pantallas, tokens y 25
+componentes, revisado a 360 dp con letra al 140 % y en tema claro y oscuro. **Es el diseño a usar**: cada tarea con
+pantalla dice cuál construye («P01»…«P12») y se compara con su captura al probar en el teléfono. Reglas en
+`docs/diseno/README.md`.
+
 ## Fase 1 · Registro y ubicación
-1.1 Tablas `perfiles` y `motos` con RLS · 1.2 Pantalla de tipo de usuario y datos de moto/teléfono ·
-1.3 GPS, ciudad y confirmar / modificar ubicación · 1.4 Registro de dispositivo y evento `inicio`.
+
+| # | Tarea | Pantallas | Estado |
+|---|---|---|---|
+| 1.1 | Tema v2 en Flutter (tokens, Space Grotesk, oscuro y claro) y componentes base del diseño (botón, campo, chip, etiqueta, avatar, icono en círculo, hoja, ruta, barra inferior); entrada rediseñada | P01 | ⬜ |
+| 1.2 | Base de datos: tabla `motos`, perfil completo (teléfono, consentimiento, `registro_completo`), un motorista solo puede estar disponible con teléfono y moto; pruebas SQL | — | ⬜ |
+| 1.3 | Alta en 2 pasos: tipo de usuario y datos de moto/teléfono con vista previa «Así te verán»; el router no deja pasar sin completar | P02 · P03 | ⬜ |
+| 1.4 | GPS (`geolocator`), ciudad por geocodificación inversa (Nominatim) y confirmar ubicación con `flutter_map` (teselas CARTO oscuras/claras) | P04 | ⬜ |
+| 1.5 | Inicio del cliente con mapa y motoristas cercanos; inicio del motorista con interruptor «Disponible» que comparte la posición | P05 · P10 | ⬜ |
+| 1.6 | Tablas `dispositivos` y `eventos_uso`: registro del teléfono y evento `inicio` en cada arranque | — | ⬜ |
 
 ## Fase 2 · Licencias
-2.1 Tablas `licencias` y `dispositivos`, prueba de 30 días automática · 2.2 `verificar_licencia()` y bloqueo por RLS ·
-2.3 Pantalla de licencia en la app · 2.4 Admin: usuarios y licencias.
+
+| # | Tarea | Pantallas | Estado |
+|---|---|---|---|
+| 2.1 | Tabla `licencias` (una por usuario y teléfono) con la prueba de 30 días automática al registrar el dispositivo | — | ⬜ |
+| 2.2 | `verificar_licencia()` y RLS: sin licencia activa no se puede pedir, ofrecer ni estar disponible | — | ⬜ |
+| 2.3 | Pantalla de licencia (prueba terminada / desactivada) y aviso de días que quedan | P12 | ⬜ |
+| 2.4 | Admin: usuarios y licencias (ver, activar, desactivar, cambiar de teléfono, alargar) | Admin | ⬜ |
 
 ## Fase 3 · Pedido y ofertas
-3.1 Tablas `solicitudes` y `ofertas` · 3.2 Búsqueda de cercanos (PostGIS) · 3.3 Pantalla pedir recogida ·
-3.4 Solicitudes cercanas del motorista y enviar precio · 3.5 Ofertas en vivo para el cliente · 3.6 Caducidad a los 30 min.
+
+| # | Tarea | Pantallas | Estado |
+|---|---|---|---|
+| 3.1 | Tablas `solicitudes` y `ofertas` con RLS y caducidad (`caduca_en` = +30 min) | — | ⬜ |
+| 3.2 | RPC `pedir_moto` y `solicitudes_cercanas` (PostGIS, radio 2 → 5 → 10 km, misma ciudad) | — | ⬜ |
+| 3.3 | Pedir moto: ruta, «¿Cómo te encuentra?», Ahora / Más tarde, nota opcional | P06 | ⬜ |
+| 3.4 | Motorista: solicitudes cerca y enviar oferta (precio ± 10, llego en) | P10 · P11 | ⬜ |
+| 3.5 | Ofertas en vivo para el cliente (Realtime), la mejor destacada, cancelar | P07 | ⬜ |
+| 3.6 | Caducidad a los 30 min (`pg_cron` + comprobación al leer) | — | ⬜ |
 
 ## Fase 4 · Asignación y archivo
-4.1 Aceptar oferta (transacción) · 4.2 Datos cruzados · 4.3 Archivo y «Mis motoristas» con Llamar · 4.4 Limpieza según plazos de conservación.
 
-## Fase 5 · Supervisión → **primera entrega gratuita**
+| # | Tarea | Pantallas | Estado |
+|---|---|---|---|
+| 4.1 | Aceptar oferta en una transacción (las demás se rechazan) | P07 | ⬜ |
+| 4.2 | Datos cruzados tras aceptar: el cliente ve motorista y chapa, el motorista ve al cliente y la recogida; llamar y SMS | P08 | ⬜ |
+| 4.3 | Archivo y «Mis motoristas» con Llamar | P09 | ⬜ |
+| 4.4 | Limpieza según los plazos de conservación (`pg_cron`) | — | ⬜ |
+
+## Fase 5 · Supervisión (app Admin) → **primera entrega gratuita**
 5.1 Pantalla Uso (no la usan / candidatos) · 5.2 Desactivar en bloque · 5.3 Resumen y mapa en vivo · 5.4 Actividad.
 
 ## Fase 6 · Suscripción y pagos
-6.1 Tablas `suscripciones`, `pagos`, `tasas_cambio` · 6.2 Conversión de moneda · 6.3 Subir comprobante en la app ·
-6.4 Admin: pagos pendientes, aprobar / rechazar · 6.5 Avisos de caducidad.
+6.1 Tablas `suscripciones`, `pagos`, `tasas_cambio`, `ajustes` (precio, moneda, cuenta) · 6.2 Conversión de moneda ·
+6.3 Subir comprobante en la app (P12) · 6.4 Admin: pagos pendientes, aprobar / rechazar · 6.5 Avisos de caducidad.
 
 ## Fase 7 · Pulido
-7.1 Push FCM · 7.2 Mala conexión · 7.3 Pruebas · 7.4 APK firmadas (añadir en Google Cloud la SHA-1 de la llave definitiva en los dos clientes Android, y comprobar que la versión firmada de Admin no escribe en el registro del teléfono las respuestas de los complementos, que en depuración incluyen el token de Google).
+7.1 Push FCM (necesita crear el proyecto de Firebase: lo hace el usuario) · 7.2 Mala conexión · 7.3 Pruebas ·
+7.4 APK firmadas (añadir en Google Cloud la SHA-1 de la llave definitiva en los dos clientes Android, y comprobar que
+la versión firmada de Admin no escribe en el registro del teléfono las respuestas de los complementos, que en
+depuración incluyen el token de Google).
 
 ## Estado de la PC (21-12-2026)
 

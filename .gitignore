@@ -54,3 +54,5 @@ graphify-out/
 
 # FVM Version Cache
 .fvm/
+# Registro local de lo generado por los agentes
+docs/REGISTRO.yaml
