@@ -18,7 +18,7 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
 | 0.6 | Supabase en la nube (como kiosco): org y proyecto `soliciviajemoto-dev` (us-east-2), `supabase link`, primera migración (PostGIS, `perfiles`, `motoristas_cercanos`) con `supabase db push` y 10 pruebas SQL | soliciviajemoto | Login en Supabase | ✅ |
 | 0.7 | ~~Proyecto Supabase en la nube~~ — hecho dentro de la 0.6 | — | — | ✅ |
 | 0.8 | Google Sign-In: proyecto `soliciviajemoto` en Google Cloud, pantalla de consentimiento (externa, en pruebas), 3 clientes OAuth (web + 2 Android con la SHA-1 de depuración) y Google activado en Supabase | las dos | Consola de Google y panel de Supabase | ✅ |
-| 0.9 | Login con Google funcionando en las dos apps | las dos | Probar en el teléfono | ⬜ |
+| 0.9 | Login con Google funcionando en las dos apps (0.9a Flutter ✅ probada en el Redmi · 0.9b Admin pendiente) | las dos | Probar en el teléfono | 🟡 |
 
 ## Fase 1 · Registro y ubicación
 1.1 Tablas `perfiles` y `motos` con RLS · 1.2 Pantalla de tipo de usuario y datos de moto/teléfono ·

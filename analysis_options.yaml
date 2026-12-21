@@ -15,3 +15,5 @@ linter:
   rules:
     # La app está en español y no se publica como paquete.
     public_member_api_docs: false
+    # Comentarios y textos en español: el formateador ya ajusta el código; las líneas largas de texto se permiten.
+    lines_longer_than_80_chars: false

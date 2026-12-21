@@ -25,6 +25,7 @@
   - `Supabase web` → ID `360970462750-37pdsikugdp0tbklop97fnbtrejl8f0e.apps.googleusercontent.com` (lo usan Supabase y las dos apps; su **secreto** está solo en Supabase y en Google, nunca en el repositorio);
   - `SoliciViajeMoto Android` (`com.josuexpositoacosta.soliciviajemoto`) y `SoliciViajeMoto Admin Android` (`com.josuexpositoacosta.soliciviajemoto.admin`), con la SHA-1 de **depuración** de la PC `B7:71:37:83:D0:7B:92:D8:BA:14:5D:5E:92:F1:C1:3E:5A:EB:38:8E`. Para publicar habrá que añadir la SHA-1 de la llave de firma definitiva.
 - **Forma de trabajar**: Claude propone cada tarea de [08-tareas.md](08-tareas.md), el usuario la aprueba, y al terminarla se sube al repositorio.
+- **Prueba en el móvil al cerrar cada fase** (y cada tarea con pantalla): además de las pruebas automáticas, Claude usa la app en el teléfono de pruebas tocando la pantalla (adb), recorre cada función nueva, revisa las capturas y comprueba en Supabase lo que debe haber cambiado. El teléfono tiene la letra al 140 %, y las pruebas de widgets dibujan las pantallas al 140 % y al 200 % para que nada se desborde.
 
 ## Abiertas
 
