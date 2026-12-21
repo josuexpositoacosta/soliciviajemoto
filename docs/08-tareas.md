@@ -13,7 +13,7 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
 | 0.1 | Cambiar `gh` a `josuexpositoacosta`, crear `soliciviajemoto` (público), `git init`, identidad local, `.gitignore` de secretos, README, subir `docs/`, ramas `main` y `develop` | soliciviajemoto | Aprobar | ✅ |
 | 0.2 | Crear `soliciviajemoto-admin` (público) con lo mismo | admin | Aprobar | ✅ |
 | 0.3 | Fijar Flutter 3.47.1 con FVM (`.fvmrc`; ya estaba instalado), `fvm global 3.47.1`, licencias de Android, `flutter doctor` sin problemas | soliciviajemoto | Aprobar | ✅ |
-| 0.4 | Proyecto Flutter base: estructura de carpetas, tema, rutas, lints, prueba mínima | soliciviajemoto | — | ⬜ |
+| 0.4 | Proyecto Flutter base: estructura de carpetas, tema, rutas, lints, prueba mínima | soliciviajemoto | — | ✅ |
 | 0.5 | Proyecto Angular + Ionic + Capacitor base (con `npx`, sin instalar global) | admin | — | ⬜ |
 | 0.6 | Supabase en local (`supabase init`, Docker) + primera migración con PostGIS | soliciviajemoto | — | ⬜ |
 | 0.7 | Proyecto Supabase en la nube | — | **Crear cuenta / proyecto y dar las claves** | ⬜ |
