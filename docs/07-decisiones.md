@@ -24,14 +24,18 @@
 - **Entrar con Google** (tarea 0.8): proyecto `soliciviajemoto` en Google Cloud, pantalla de consentimiento «Externa» **en pruebas** (solo entran los usuarios de prueba que se añadan en *Público*). Clientes OAuth:
   - `Supabase web` → ID `360970462750-37pdsikugdp0tbklop97fnbtrejl8f0e.apps.googleusercontent.com` (lo usan Supabase y las dos apps; su **secreto** está solo en Supabase y en Google, nunca en el repositorio);
   - `SoliciViajeMoto Android` (`com.josuexpositoacosta.soliciviajemoto`) y `SoliciViajeMoto Admin Android` (`com.josuexpositoacosta.soliciviajemoto.admin`), con la SHA-1 de **depuración** de la PC `B7:71:37:83:D0:7B:92:D8:BA:14:5D:5E:92:F1:C1:3E:5A:EB:38:8E`. Para publicar habrá que añadir la SHA-1 de la llave de firma definitiva.
-- **Forma de trabajar**: Claude propone cada tarea de [08-tareas.md](08-tareas.md), el usuario la aprueba, y al terminarla se sube al repositorio.
+- **Forma de trabajar**: hasta la fase 0, Claude proponía cada tarea de [08-tareas.md](08-tareas.md) y el usuario la aprobaba. Desde el 21-12-2026, Claude sigue el plan sin parar, sube cada tarea y la prueba en el teléfono.
+- **Diseño** (21-12-2026): `docs/diseno/app.lienzo.json` v2 (ui-ux-pro-max): oscuro OLED con amarillo de marca, Space Grotesk en titulares y cifras, Inter en el texto, vidrio sobre el mapa. Es el diseño a usar.
+- **Mapa**: teselas de CARTO (oscuras y claras, con su atribución) sobre datos de OpenStreetMap; ciudad por geocodificación inversa con Nominatim (con nombre de la app como User-Agent y como mucho una consulta por segundo).
 - **Prueba en el móvil al cerrar cada fase** (y cada tarea con pantalla): además de las pruebas automáticas, Claude usa la app en el teléfono de pruebas tocando la pantalla (adb), recorre cada función nueva, revisa las capturas y comprueba en Supabase lo que debe haber cambiado. El teléfono tiene la letra al 140 %, y las pruebas de widgets dibujan las pantallas al 140 % y al 200 % para que nada se desborde.
 
-## Abiertas
+## Provisionales (tomadas por Claude para no parar; se cambian sin tocar código)
 
-1. ¿Cuántos días sin usar la app para considerar que «no la usa»? (propuesta: 7 días sin abrirla).
-2. Suscripción: precio, **moneda base**, periodo (mensual / anual) y la **cuenta que recibe** las transferencias.
-3. Tipo de cambio: ¿automático desde un servicio de cotizaciones o lo fija el admin a mano?
-4. Radio de búsqueda inicial y máximo (propuesta: 2 → 5 → 10 km).
-5. ¿Moneda del precio del viaje? ¿Precio mínimo o sugerido?
-6. ¿Además de la documentación en `docs/`, una sección de ayuda dentro de la app?
+Valores propuestos que el admin puede cambiar en la tabla `ajustes` (fase 6) o que se cambian en una línea:
+
+1. **No la usa** = 7 días sin abrir la app.
+2. **Suscripción**: precio, moneda, periodo y cuenta en `ajustes`; de ejemplo 300 CUP al mes. **Falta la cuenta real** que recibe las transferencias.
+3. **Tipo de cambio**: lo fija el admin a mano en `tasas_cambio` (sin depender de un servicio externo).
+4. **Radio de búsqueda**: 2 → 5 → 10 km (ya está en `motoristas_cercanos`).
+5. **Moneda del viaje**: la moneda local de la ciudad, que elige el motorista al ofertar (por defecto la del país del teléfono); sin precio mínimo; se muestra un rango orientativo según la distancia.
+6. **Ayuda**: preguntas frecuentes cortas dentro de la app (en Perfil), además de `docs/`.

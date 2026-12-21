@@ -10,8 +10,9 @@ Todo lo que hay que saber del proyecto. Antes de tocar código, leer esto.
 | [04-app-viaje.md](04-app-viaje.md) | APK de viajes (Flutter): pantallas y flujos de Cliente y Motorista |
 | [05-app-admin.md](05-app-admin.md) | APK de administración (Angular + Ionic): licencias y supervisión |
 | [06-fases.md](06-fases.md) | Plan por fases |
-| [07-decisiones.md](07-decisiones.md) | Decisiones tomadas y preguntas abiertas |
+| [07-decisiones.md](07-decisiones.md) | Decisiones tomadas y provisionales |
 | [08-tareas.md](08-tareas.md) | Lista de tareas paso a paso y su estado |
+| [diseno/](diseno/README.md) | Diseño de las 12 pantallas (`app.lienzo.json`) y sus reglas |
 | [diagrama-casos-de-uso.png](diagrama-casos-de-uso.png) | Diagrama UML original (de `APK Moto-Taxi.pdf`) |
 
 ## Resumen en 5 líneas

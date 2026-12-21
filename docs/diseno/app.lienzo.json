@@ -1,0 +1,6582 @@
+{
+ "lienzo": 1,
+ "id": "soliciviajemoto",
+ "title": "SoliciViajeMoto · app de viajes",
+ "themes": {
+  "modo": [
+   "oscuro",
+   "claro"
+  ]
+ },
+ "variables": {
+  "color.fondo": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#0A0B0D"
+    },
+    {
+     "value": "#F5F5F3",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.superficie": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#15171B"
+    },
+    {
+     "value": "#FFFFFF",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.superficie-alta": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#1F2227"
+    },
+    {
+     "value": "#EEEFF1",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.vidrio": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#15171BD9"
+    },
+    {
+     "value": "#FFFFFFE0",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.borde": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#FFFFFF14"
+    },
+    {
+     "value": "#0000001A",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.texto": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#F4F5F7"
+    },
+    {
+     "value": "#111318",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.tenue": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#A1A7B3"
+    },
+    {
+     "value": "#5A6170",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.primario": {
+   "type": "color",
+   "value": "#F5B700"
+  },
+  "color.primario-fuerte": {
+   "type": "color",
+   "value": "#FF8A00"
+  },
+  "color.sobre-primario": {
+   "type": "color",
+   "value": "#16181C"
+  },
+  "color.primario-suave": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#F5B7001F"
+    },
+    {
+     "value": "#F5B70029",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.primario-texto": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#FFC933"
+    },
+    {
+     "value": "#7A5A00",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.acento": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#2DD4BF"
+    },
+    {
+     "value": "#0B7A6C",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.acento-suave": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#2DD4BF1F"
+    },
+    {
+     "value": "#0F9E8C1F",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.exito": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#22C55E"
+    },
+    {
+     "value": "#166534",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.exito-suave": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#22C55E1F"
+    },
+    {
+     "value": "#15803D1F",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.peligro": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#F87171"
+    },
+    {
+     "value": "#B91C1C",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.peligro-suave": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#F871711F"
+    },
+    {
+     "value": "#DC26261A",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.blanco": {
+   "type": "color",
+   "value": "#FFFFFF"
+  },
+  "color.mapa": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#1A1E24"
+    },
+    {
+     "value": "#E3E7EB",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.manzana": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#111418"
+    },
+    {
+     "value": "#F2F4F6",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.parque": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#122319"
+    },
+    {
+     "value": "#D3EBD9",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.agua": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#0D1F2D"
+    },
+    {
+     "value": "#BFDDF0",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.via": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#2A3039"
+    },
+    {
+     "value": "#FFFFFF",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.sombra": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#00000099"
+    },
+    {
+     "value": "#0000002E",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "color.brillo": {
+   "type": "color",
+   "value": [
+    {
+     "value": "#F5B70059"
+    },
+    {
+     "value": "#F5B70066",
+     "theme": {
+      "modo": "claro"
+     }
+    }
+   ]
+  },
+  "espacio.xxs": {
+   "type": "number",
+   "value": 2
+  },
+  "espacio.xs": {
+   "type": "number",
+   "value": 4
+  },
+  "espacio.s": {
+   "type": "number",
+   "value": 8
+  },
+  "espacio.sm": {
+   "type": "number",
+   "value": 12
+  },
+  "espacio.m": {
+   "type": "number",
+   "value": 16
+  },
+  "espacio.l": {
+   "type": "number",
+   "value": 24
+  },
+  "espacio.xl": {
+   "type": "number",
+   "value": 32
+  },
+  "espacio.xxl": {
+   "type": "number",
+   "value": 48
+  },
+  "radio.s": {
+   "type": "number",
+   "value": 10
+  },
+  "radio.control": {
+   "type": "number",
+   "value": 16
+  },
+  "radio.tarjeta": {
+   "type": "number",
+   "value": 20
+  },
+  "radio.hoja": {
+   "type": "number",
+   "value": 28
+  },
+  "radio.pildora": {
+   "type": "number",
+   "value": 999
+  },
+  "texto.mini": {
+   "type": "number",
+   "value": 12
+  },
+  "texto.pequeno": {
+   "type": "number",
+   "value": 13
+  },
+  "texto.cuerpo": {
+   "type": "number",
+   "value": 15
+  },
+  "texto.grande": {
+   "type": "number",
+   "value": 17
+  },
+  "texto.subtitulo": {
+   "type": "number",
+   "value": 20
+  },
+  "texto.titulo": {
+   "type": "number",
+   "value": 26
+  },
+  "texto.display": {
+   "type": "number",
+   "value": 34
+  },
+  "texto.precio": {
+   "type": "number",
+   "value": 56
+  },
+  "alto.control": {
+   "type": "number",
+   "value": 56
+  },
+  "alto.toque": {
+   "type": "number",
+   "value": 48
+  }
+ },
+ "icons": {
+  "gps_fixed": {
+   "d": "M256 171C209 171 171 209 171 256C171 303 209 341 256 341C303 341 341 303 341 256C341 209 303 171 256 171ZM447 235C437 146 366 75 277 65L277 21L235 21L235 65C146 75 75 146 65 235L21 235L21 277L65 277C75 366 146 437 235 447L235 491L277 491L277 447C366 437 437 366 447 277L491 277L491 235L447 235ZM256 405C173 405 107 339 107 256C107 173 173 107 256 107C339 107 405 173 405 256C405 339 339 405 256 405Z",
+   "box": 512
+  },
+  "hail": {
+   "d": "M256 128C233 128 213 109 213 85C213 62 233 43 256 43C279 43 299 62 299 85C299 109 279 128 256 128ZM363 43L405 43L405 51C403 98 388 134 356 160C346 169 333 175 320 179L320 469L277 469L277 341L235 341L235 469L192 469L192 215C186 218 181 220 179 222C160 237 150 256 149 288L149 299L107 299L107 288C107 245 122 211 152 186C175 167 213 149 256 149C299 149 313 140 330 127C352 110 363 85 363 53L363 43ZM85 341L149 341L149 469L85 469L85 341Z",
+   "box": 512
+  },
+  "two_wheeler": {
+   "d": "M427 235C423 235 419 235 415 236L371 192L427 192L427 128L347 168L286 107L192 107L192 149L269 149L311 192L235 192L149 235L107 192L0 192L0 235L85 235C38 235 0 273 0 320C0 367 38 405 85 405C132 405 171 367 171 320L213 363L277 363L352 233L373 254C354 270 341 293 341 320C341 367 380 405 427 405C474 405 512 367 512 320C512 273 474 235 427 235ZM85 363C62 363 43 343 43 320C43 297 62 277 85 277C109 277 128 297 128 320C128 343 109 363 85 363ZM427 363C403 363 384 343 384 320C384 297 403 277 427 277C450 277 469 297 469 320C469 343 450 363 427 363Z",
+   "box": 512
+  },
+  "wifi_tethering": {
+   "d": "M256 235C233 235 213 254 213 277C213 301 233 320 256 320C279 320 299 301 299 277C299 254 279 235 256 235ZM384 277C384 207 327 149 256 149C185 149 128 207 128 277C128 325 154 366 192 388L213 351C188 336 171 309 171 277C171 230 209 192 256 192C303 192 341 230 341 277C341 309 324 336 299 351L320 388C358 366 384 325 384 277ZM256 64C138 64 43 160 43 277C43 356 86 425 149 462L170 425C120 395 85 340 85 277C85 183 162 107 256 107C350 107 427 183 427 277C427 340 392 395 341 425L363 462C426 425 469 356 469 277C469 160 374 64 256 64Z",
+   "box": 512
+  }
+ },
+ "children": [
+  {
+   "id": "p01-entrada",
+   "type": "frame",
+   "name": "01 · Entrada",
+   "role": "pantalla",
+   "x": 0,
+   "y": 0,
+   "width": 360,
+   "height": 760,
+   "clip": true,
+   "layout": "column",
+   "fill": "$color.fondo",
+   "guides": [
+    {
+     "eje": "x",
+     "pos": 16
+    },
+    {
+     "eje": "x",
+     "pos": 102
+    },
+    {
+     "eje": "x",
+     "pos": 188
+    },
+    {
+     "eje": "x",
+     "pos": 274
+    },
+    {
+     "eje": "x",
+     "pos": 344
+    }
+   ],
+   "notes": "El mapa con una ruta real cuenta qué hace la app sin leer. Botón de Google blanco con su «G» (guía de marca). Con letra grande el texto empuja el mapa hacia arriba; el botón queda abajo.",
+   "children": [
+    {
+     "id": "p01-mapa",
+     "type": "ref",
+     "ref": "mapa",
+     "name": "Mapa",
+     "position": "absolute",
+     "x": 0,
+     "y": 0,
+     "opacity": 0.9
+    },
+    {
+     "id": "p01-ruta",
+     "type": "path",
+     "name": "Ruta",
+     "d": "M70 130 L70 210 L216 210 L216 330",
+     "stroke": "$color.primario",
+     "strokeWidth": 5,
+     "position": "absolute",
+     "x": 0,
+     "y": 0,
+     "width": 360,
+     "height": 400
+    },
+    {
+     "id": "p01-moto",
+     "type": "ref",
+     "ref": "marcador-moto",
+     "name": "Moto",
+     "position": "absolute",
+     "x": 50,
+     "y": 110
+    },
+    {
+     "id": "p01-yo",
+     "type": "ref",
+     "ref": "marcador-yo",
+     "name": "Cliente",
+     "position": "absolute",
+     "x": 184,
+     "y": 298
+    },
+    {
+     "id": "p01-moto2",
+     "type": "ref",
+     "ref": "marcador-moto",
+     "name": "Otra moto",
+     "position": "absolute",
+     "x": 290,
+     "y": 150,
+     "opacity": 0.7
+    },
+    {
+     "id": "p01-capa",
+     "type": "frame",
+     "name": "Capa sobre el mapa",
+     "role": "organismo",
+     "layout": "column",
+     "width": 360,
+     "height": 760,
+     "position": "absolute",
+     "x": 0,
+     "y": 0,
+     "children": [
+      {
+       "id": "p01-contenido",
+       "type": "frame",
+       "name": "Contenido",
+       "role": "organismo",
+       "layout": "column",
+       "width": "fill",
+       "height": "fill",
+       "children": [
+        {
+         "id": "p01-hueco",
+         "type": "frame",
+         "name": "Hueco",
+         "role": "decoracion",
+         "layout": "column",
+         "width": "fill",
+         "height": "fill",
+         "children": []
+        },
+        {
+         "id": "p01-texto",
+         "type": "frame",
+         "name": "Texto",
+         "role": "molecula",
+         "layout": "column",
+         "width": "fill",
+         "gap": "$espacio.sm",
+         "padding": [
+          48,
+          16,
+          8,
+          16
+         ],
+         "gradient": {
+          "angle": 180,
+          "stops": [
+           {
+            "color": "#0A0B0D00",
+            "at": 0
+           },
+           {
+            "color": "$color.fondo",
+            "at": 0.45
+           }
+          ]
+         },
+         "children": [
+          {
+           "id": "p01-marca",
+           "type": "frame",
+           "name": "Marca",
+           "role": "molecula",
+           "layout": "row",
+           "width": "fill",
+           "gap": "$espacio.sm",
+           "align": "center",
+           "children": [
+            {
+             "id": "p01-logo",
+             "type": "frame",
+             "name": "Logo",
+             "role": "atomo",
+             "layout": "row",
+             "width": 44,
+             "height": 44,
+             "align": "center",
+             "justify": "center",
+             "radius": "$radio.s",
+             "gradient": {
+              "angle": 135,
+              "stops": [
+               {
+                "color": "#FFC933",
+                "at": 0
+               },
+               {
+                "color": "#FF8A00",
+                "at": 1
+               }
+              ]
+             },
+             "children": [
+              {
+               "id": "p01-logo-moto",
+               "type": "icon",
+               "name": "Moto",
+               "icon": "two_wheeler",
+               "color": "$color.sobre-primario",
+               "width": 26,
+               "height": 26
+              }
+             ]
+            },
+            {
+             "id": "p01-nombre",
+             "type": "text",
+             "name": "Nombre",
+             "text": "SoliciViajeMoto",
+             "font": "Space Grotesk",
+             "size": "$texto.grande",
+             "weight": 700,
+             "color": "$color.texto",
+             "letterSpacing": -0.5
+            }
+           ]
+          },
+          {
+           "id": "p01-titulo",
+           "type": "text",
+           "name": "Título",
+           "text": "Tu moto, en minutos.",
+           "font": "Space Grotesk",
+           "size": "$texto.display",
+           "weight": 700,
+           "color": "$color.texto",
+           "width": "fill",
+           "letterSpacing": -1
+          },
+          {
+           "id": "p01-sub",
+           "type": "text",
+           "name": "Subtítulo",
+           "text": "Pide, compara precios y viaja con motoristas de tu ciudad.",
+           "font": "Inter",
+           "size": "$texto.grande",
+           "weight": 400,
+           "color": "$color.tenue",
+           "width": "fill"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "p01-pie",
+       "type": "frame",
+       "name": "Pie",
+       "role": "organismo",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.sm",
+       "padding": [
+        12,
+        16,
+        16,
+        16
+       ],
+       "fill": "$color.fondo",
+       "children": [
+        {
+         "id": "p01-google",
+         "type": "ref",
+         "ref": "boton",
+         "name": "Continuar con Google",
+         "props": {
+          "texto": "Continuar con Google",
+          "conLogo": true
+         },
+         "variant": {
+          "tipo": "claro"
+         },
+         "width": "fill"
+        },
+        {
+         "id": "p01-legal",
+         "type": "text",
+         "name": "Legal",
+         "text": "Sin contraseñas: usamos tu cuenta de Google del teléfono.",
+         "font": "Inter",
+         "size": "$texto.pequeno",
+         "weight": 400,
+         "color": "$color.tenue",
+         "width": "fill",
+         "align": "center"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p02-tipo",
+   "type": "frame",
+   "name": "02 · ¿Cómo vas a usar la app?",
+   "role": "pantalla",
+   "x": 440,
+   "y": 0,
+   "width": 360,
+   "height": 760,
+   "clip": true,
+   "layout": "column",
+   "fill": "$color.fondo",
+   "guides": [
+    {
+     "eje": "x",
+     "pos": 16
+    },
+    {
+     "eje": "x",
+     "pos": 102
+    },
+    {
+     "eje": "x",
+     "pos": 188
+    },
+    {
+     "eje": "x",
+     "pos": 274
+    },
+    {
+     "eje": "x",
+     "pos": 344
+    }
+   ],
+   "notes": "Dos tarjetas grandes con icono y marca redonda (no un desplegable). La elegida: borde y brillo amarillo + check.",
+   "children": [
+    {
+     "id": "p02-cuerpo",
+     "type": "frame",
+     "name": "Cuerpo",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "height": "fill",
+     "gap": "$espacio.m",
+     "padding": [
+      24,
+      16,
+      16,
+      16
+     ],
+     "clip": true,
+     "children": [
+      {
+       "id": "p02-progreso",
+       "type": "ref",
+       "ref": "progreso",
+       "name": "Progreso",
+       "variant": {
+        "paso": "1"
+       },
+       "width": "fill"
+      },
+      {
+       "id": "p02-paso",
+       "type": "text",
+       "name": "Paso",
+       "text": "Paso 1 de 3",
+       "font": "Inter",
+       "size": "$texto.pequeno",
+       "weight": 600,
+       "color": "$color.tenue",
+       "width": "fill"
+      },
+      {
+       "id": "p02-titulo",
+       "type": "text",
+       "name": "Título",
+       "text": "Hola, Josué. ¿Cómo vas a usar la app?",
+       "font": "Space Grotesk",
+       "size": "$texto.titulo",
+       "weight": 700,
+       "color": "$color.texto",
+       "width": "fill",
+       "letterSpacing": -0.5
+      },
+      {
+       "id": "p02-cliente",
+       "type": "frame",
+       "name": "Necesito viajes",
+       "role": "organismo",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.s",
+       "padding": "$espacio.m",
+       "radius": "$radio.tarjeta",
+       "fill": "$color.superficie",
+       "stroke": "$color.primario",
+       "strokeWidth": 2,
+       "minTouch": 48,
+       "shadow": [
+        {
+         "y": 8,
+         "blur": 24,
+         "color": "$color.brillo"
+        }
+       ],
+       "children": [
+        {
+         "id": "p02-cliente-arriba",
+         "type": "frame",
+         "name": "Arriba",
+         "role": "molecula",
+         "layout": "row",
+         "width": "fill",
+         "align": "start",
+         "children": [
+          {
+           "id": "p02-cliente-icono",
+           "type": "ref",
+           "ref": "icono-circulo",
+           "name": "Icono",
+           "variant": {
+            "tono": "primario",
+            "tamano": "l"
+           },
+           "overrides": {
+            "icono-circulo-icono/icon": "hail"
+           }
+          },
+          {
+           "id": "p02-cliente-hueco",
+           "type": "frame",
+           "name": "Hueco",
+           "role": "decoracion",
+           "layout": "column",
+           "width": "fill",
+           "height": 1,
+           "children": []
+          },
+          {
+           "id": "p02-cliente-marca",
+           "type": "icon",
+           "name": "Marca",
+           "icon": "check_circle",
+           "color": "$color.primario",
+           "width": 28,
+           "height": 28
+          }
+         ]
+        },
+        {
+         "id": "p02-cliente-titulo",
+         "type": "text",
+         "name": "Título",
+         "text": "Necesito viajes",
+         "font": "Space Grotesk",
+         "size": "$texto.subtitulo",
+         "weight": 700,
+         "color": "$color.texto",
+         "width": "fill",
+         "letterSpacing": -0.5
+        },
+        {
+         "id": "p02-cliente-desc",
+         "type": "text",
+         "name": "Descripción",
+         "text": "Pido moto, recibo ofertas y elijo la mejor.",
+         "font": "Inter",
+         "size": "$texto.cuerpo",
+         "weight": 400,
+         "color": "$color.tenue",
+         "width": "fill"
+        }
+       ]
+      },
+      {
+       "id": "p02-motorista",
+       "type": "frame",
+       "name": "Soy motorista",
+       "role": "organismo",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.s",
+       "padding": "$espacio.m",
+       "radius": "$radio.tarjeta",
+       "fill": "$color.superficie",
+       "stroke": "$color.borde",
+       "strokeWidth": 1,
+       "minTouch": 48,
+       "children": [
+        {
+         "id": "p02-motorista-arriba",
+         "type": "frame",
+         "name": "Arriba",
+         "role": "molecula",
+         "layout": "row",
+         "width": "fill",
+         "align": "start",
+         "children": [
+          {
+           "id": "p02-motorista-icono",
+           "type": "ref",
+           "ref": "icono-circulo",
+           "name": "Icono",
+           "variant": {
+            "tono": "acento",
+            "tamano": "l"
+           },
+           "overrides": {
+            "icono-circulo-icono/icon": "two_wheeler"
+           }
+          },
+          {
+           "id": "p02-motorista-hueco",
+           "type": "frame",
+           "name": "Hueco",
+           "role": "decoracion",
+           "layout": "column",
+           "width": "fill",
+           "height": 1,
+           "children": []
+          },
+          {
+           "id": "p02-motorista-marca",
+           "type": "icon",
+           "name": "Marca",
+           "icon": "radio_button_unchecked",
+           "color": "$color.tenue",
+           "width": 28,
+           "height": 28
+          }
+         ]
+        },
+        {
+         "id": "p02-motorista-titulo",
+         "type": "text",
+         "name": "Título",
+         "text": "Soy motorista",
+         "font": "Space Grotesk",
+         "size": "$texto.subtitulo",
+         "weight": 700,
+         "color": "$color.texto",
+         "width": "fill",
+         "letterSpacing": -0.5
+        },
+        {
+         "id": "p02-motorista-desc",
+         "type": "text",
+         "name": "Descripción",
+         "text": "Recibo solicitudes cerca y ofrezco mi precio.",
+         "font": "Inter",
+         "size": "$texto.cuerpo",
+         "weight": 400,
+         "color": "$color.tenue",
+         "width": "fill"
+        }
+       ]
+      },
+      {
+       "id": "p02-nota",
+       "type": "text",
+       "name": "Nota",
+       "text": "Puedes cambiarlo cuando quieras en tu perfil.",
+       "font": "Inter",
+       "size": "$texto.pequeno",
+       "weight": 400,
+       "color": "$color.tenue",
+       "width": "fill"
+      }
+     ]
+    },
+    {
+     "id": "p02-pie",
+     "type": "frame",
+     "name": "Pie",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "gap": "$espacio.sm",
+     "padding": [
+      12,
+      16,
+      16,
+      16
+     ],
+     "fill": "$color.fondo",
+     "children": [
+      {
+       "id": "p02-continuar",
+       "type": "ref",
+       "ref": "boton",
+       "name": "Continuar",
+       "props": {
+        "texto": "Continuar",
+        "conIcono": true
+       },
+       "width": "fill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p03-moto",
+   "type": "frame",
+   "name": "03 · Tu moto y tu teléfono",
+   "role": "pantalla",
+   "x": 880,
+   "y": 0,
+   "width": 360,
+   "height": 760,
+   "clip": true,
+   "layout": "column",
+   "fill": "$color.fondo",
+   "guides": [
+    {
+     "eje": "x",
+     "pos": 16
+    },
+    {
+     "eje": "x",
+     "pos": 102
+    },
+    {
+     "eje": "x",
+     "pos": 188
+    },
+    {
+     "eje": "x",
+     "pos": 274
+    },
+    {
+     "eje": "x",
+     "pos": 344
+    }
+   ],
+   "notes": "Vista previa en vivo («Así te verán») arriba: explica para qué son los datos mientras se escriben. Colores con muestra Y nombre. El consentimiento va junto al botón: no se puede seguir sin verlo. El cuerpo se desplaza.",
+   "children": [
+    {
+     "id": "p03-cabecera",
+     "type": "ref",
+     "ref": "cabecera",
+     "name": "Cabecera",
+     "props": {
+      "titulo": "Paso 2 de 3"
+     }
+    },
+    {
+     "id": "p03-cuerpo",
+     "type": "frame",
+     "name": "Cuerpo",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "height": "fill",
+     "gap": "$espacio.sm",
+     "padding": [
+      0,
+      16,
+      16,
+      16
+     ],
+     "clip": true,
+     "children": [
+      {
+       "id": "p03-titulo",
+       "type": "text",
+       "name": "Título",
+       "text": "Tu moto y tu teléfono",
+       "font": "Space Grotesk",
+       "size": "$texto.titulo",
+       "weight": 700,
+       "color": "$color.texto",
+       "width": "fill",
+       "letterSpacing": -0.5
+      },
+      {
+       "id": "p03-vista",
+       "type": "frame",
+       "name": "Así te verán",
+       "role": "organismo",
+       "layout": "row",
+       "width": "fill",
+       "gap": "$espacio.sm",
+       "padding": "$espacio.m",
+       "align": "center",
+       "radius": "$radio.tarjeta",
+       "fill": "$color.primario-suave",
+       "children": [
+        {
+         "id": "p03-vista-avatar",
+         "type": "ref",
+         "ref": "avatar",
+         "name": "Avatar",
+         "overrides": {
+          "avatar-iniciales/text": "JE"
+         }
+        },
+        {
+         "id": "p03-vista-textos",
+         "type": "frame",
+         "name": "Textos",
+         "role": "molecula",
+         "layout": "column",
+         "width": "fill",
+         "gap": "$espacio.xxs",
+         "children": [
+          {
+           "id": "p03-vista-etiqueta",
+           "type": "text",
+           "name": "Etiqueta",
+           "text": "Así te verán los clientes",
+           "font": "Inter",
+           "size": "$texto.mini",
+           "weight": 600,
+           "color": "$color.primario-texto",
+           "width": "fill"
+          },
+          {
+           "id": "p03-vista-texto",
+           "type": "text",
+           "name": "Texto",
+           "text": "Josué · Suzuki GN 125 roja · P123456",
+           "font": "Inter",
+           "size": "$texto.cuerpo",
+           "weight": 600,
+           "color": "$color.texto",
+           "width": "fill"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "p03-telefono",
+       "type": "ref",
+       "ref": "campo",
+       "name": "Teléfono",
+       "props": {
+        "etiqueta": "Teléfono",
+        "valor": "+53 5 123 4567"
+       },
+       "variant": {
+        "estado": "foco"
+       },
+       "width": "fill"
+      },
+      {
+       "id": "p03-marca",
+       "type": "ref",
+       "ref": "campo",
+       "name": "Marca",
+       "props": {
+        "etiqueta": "Marca y modelo",
+        "valor": "Suzuki GN 125"
+       },
+       "overrides": {
+        "campo-icono/icon": "two_wheeler"
+       },
+       "width": "fill"
+      },
+      {
+       "id": "p03-chapa",
+       "type": "ref",
+       "ref": "campo",
+       "name": "Chapa",
+       "props": {
+        "etiqueta": "Chapa",
+        "valor": "P123456"
+       },
+       "overrides": {
+        "campo-icono/icon": "badge"
+       },
+       "width": "fill"
+      },
+      {
+       "id": "p03-color",
+       "type": "frame",
+       "name": "Color",
+       "role": "molecula",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.s",
+       "children": [
+        {
+         "id": "p03-color-etiqueta",
+         "type": "text",
+         "name": "Etiqueta",
+         "text": "Color de la moto",
+         "font": "Inter",
+         "size": "$texto.pequeno",
+         "weight": 600,
+         "color": "$color.tenue",
+         "width": "fill"
+        },
+        {
+         "id": "p03-colores",
+         "type": "frame",
+         "name": "Colores",
+         "role": "molecula",
+         "layout": "row",
+         "width": "fill",
+         "gap": "$espacio.s",
+         "wrap": true,
+         "children": [
+          {
+           "id": "p03-c-rojo",
+           "type": "ref",
+           "ref": "chip",
+           "name": "Roja",
+           "props": {
+            "texto": "Roja",
+            "conMuestra": true
+           },
+           "variant": {
+            "estado": "seleccionado"
+           }
+          },
+          {
+           "id": "p03-c-negro",
+           "type": "ref",
+           "ref": "chip",
+           "name": "Negra",
+           "props": {
+            "texto": "Negra",
+            "conMuestra": true
+           },
+           "overrides": {
+            "chip-muestra/fill": "#111111"
+           }
+          },
+          {
+           "id": "p03-c-azul",
+           "type": "ref",
+           "ref": "chip",
+           "name": "Azul",
+           "props": {
+            "texto": "Azul",
+            "conMuestra": true
+           },
+           "overrides": {
+            "chip-muestra/fill": "#2563EB"
+           }
+          },
+          {
+           "id": "p03-c-otro",
+           "type": "ref",
+           "ref": "chip",
+           "name": "Otro",
+           "props": {
+            "texto": "Otro"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "p03-pie",
+     "type": "frame",
+     "name": "Pie",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "gap": "$espacio.sm",
+     "padding": [
+      12,
+      16,
+      16,
+      16
+     ],
+     "fill": "$color.fondo",
+     "children": [
+      {
+       "id": "p03-acepto",
+       "type": "ref",
+       "ref": "casilla",
+       "name": "Acepto",
+       "props": {
+        "texto": "Mostrar mi teléfono a mis clientes"
+       },
+       "variant": {
+        "estado": "seleccionado"
+       },
+       "width": "fill"
+      },
+      {
+       "id": "p03-continuar",
+       "type": "ref",
+       "ref": "boton",
+       "name": "Continuar",
+       "props": {
+        "texto": "Continuar",
+        "conIcono": true
+       },
+       "width": "fill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p04-ubicacion",
+   "type": "frame",
+   "name": "04 · Confirma tu ubicación",
+   "role": "pantalla",
+   "x": 1320,
+   "y": 0,
+   "width": 360,
+   "height": 760,
+   "clip": true,
+   "layout": "column",
+   "fill": "$color.fondo",
+   "guides": [
+    {
+     "eje": "x",
+     "pos": 16
+    },
+    {
+     "eje": "x",
+     "pos": 102
+    },
+    {
+     "eje": "x",
+     "pos": 188
+    },
+    {
+     "eje": "x",
+     "pos": 274
+    },
+    {
+     "eje": "x",
+     "pos": 344
+    }
+   ],
+   "notes": "Pin fijo en el centro y se arrastra el mapa (más fácil que arrastrar un pin pequeño). Controles de vidrio sobre el mapa. Una sola acción: confirmar. La hoja crece hacia arriba con la letra grande; el mapa se centra en el hueco libre.",
+   "children": [
+    {
+     "id": "p04-mapa",
+     "type": "ref",
+     "ref": "mapa",
+     "name": "Mapa",
+     "position": "absolute",
+     "x": 0,
+     "y": 0
+    },
+    {
+     "id": "p04-pin",
+     "type": "ref",
+     "ref": "pin",
+     "name": "Pin",
+     "position": "absolute",
+     "x": 160,
+     "y": 180
+    },
+    {
+     "id": "p04-capa",
+     "type": "frame",
+     "name": "Capa sobre el mapa",
+     "role": "organismo",
+     "layout": "column",
+     "width": 360,
+     "height": 760,
+     "position": "absolute",
+     "x": 0,
+     "y": 0,
+     "children": [
+      {
+       "id": "p04-arriba",
+       "type": "frame",
+       "name": "Arriba",
+       "role": "molecula",
+       "layout": "row",
+       "width": "fill",
+       "padding": "$espacio.m",
+       "children": [
+        {
+         "id": "p04-atras",
+         "type": "ref",
+         "ref": "boton-redondo",
+         "name": "Atrás",
+         "variant": {
+          "tono": "vidrio"
+         },
+         "overrides": {
+          "boton-redondo-icono/icon": "arrow_back"
+         }
+        }
+       ]
+      },
+      {
+       "id": "p04-espacio",
+       "type": "frame",
+       "name": "Espacio del mapa",
+       "role": "molecula",
+       "layout": "row",
+       "width": "fill",
+       "height": "fill",
+       "padding": "$espacio.m",
+       "justify": "end",
+       "align": "end",
+       "children": [
+        {
+         "id": "p04-centrar",
+         "type": "ref",
+         "ref": "boton-redondo",
+         "name": "Mi ubicación",
+         "variant": {
+          "tono": "vidrio"
+         },
+         "overrides": {
+          "boton-redondo-icono/icon": "my_location"
+         }
+        }
+       ]
+      },
+      {
+       "id": "p04-hoja",
+       "type": "frame",
+       "name": "Hoja",
+       "role": "organismo",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.m",
+       "padding": [
+        0,
+        16,
+        16,
+        16
+       ],
+       "fill": "$color.superficie",
+       "radii": [
+        28,
+        28,
+        0,
+        0
+       ],
+       "shadow": [
+        {
+         "y": -8,
+         "blur": 32,
+         "color": "$color.sombra"
+        }
+       ],
+       "children": [
+        {
+         "id": "p04-hoja-asa",
+         "type": "ref",
+         "ref": "asa",
+         "name": "Asa"
+        },
+        {
+         "id": "p04-gps",
+         "type": "ref",
+         "ref": "etiqueta",
+         "name": "GPS",
+         "props": {
+          "texto": "GPS activo · precisión 12 m"
+         },
+         "variant": {
+          "tono": "acento"
+         },
+         "overrides": {
+          "etiqueta-icono/icon": "gps_fixed"
+         }
+        },
+        {
+         "id": "p04-lugar",
+         "type": "frame",
+         "name": "Lugar",
+         "role": "molecula",
+         "layout": "column",
+         "width": "fill",
+         "gap": "$espacio.xs",
+         "children": [
+          {
+           "id": "p04-ciudad",
+           "type": "text",
+           "name": "Ciudad",
+           "text": "Estás en Santa Clara",
+           "font": "Space Grotesk",
+           "size": "$texto.titulo",
+           "weight": 700,
+           "color": "$color.texto",
+           "width": "fill",
+           "letterSpacing": -0.5
+          },
+          {
+           "id": "p04-direccion",
+           "type": "text",
+           "name": "Dirección",
+           "text": "Calle Independencia 52, entre Maceo y Unión",
+           "font": "Inter",
+           "size": "$texto.cuerpo",
+           "weight": 400,
+           "color": "$color.tenue",
+           "width": "fill"
+          }
+         ]
+        },
+        {
+         "id": "p04-nota",
+         "type": "text",
+         "name": "Nota",
+         "text": "Solo verás motoristas de tu ciudad. Si el pin no está bien, arrastra el mapa.",
+         "font": "Inter",
+         "size": "$texto.pequeno",
+         "weight": 400,
+         "color": "$color.tenue",
+         "width": "fill"
+        },
+        {
+         "id": "p04-confirmar",
+         "type": "ref",
+         "ref": "boton",
+         "name": "Confirmar",
+         "props": {
+          "texto": "Confirmar ubicación"
+         },
+         "width": "fill"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p05-inicio",
+   "type": "frame",
+   "name": "05 · Inicio del cliente",
+   "role": "pantalla",
+   "x": 1760,
+   "y": 0,
+   "width": 360,
+   "height": 760,
+   "clip": true,
+   "layout": "column",
+   "fill": "$color.fondo",
+   "guides": [
+    {
+     "eje": "x",
+     "pos": 16
+    },
+    {
+     "eje": "x",
+     "pos": 102
+    },
+    {
+     "eje": "x",
+     "pos": 188
+    },
+    {
+     "eje": "x",
+     "pos": 274
+    },
+    {
+     "eje": "x",
+     "pos": 344
+    }
+   ],
+   "notes": "«Pedir moto aquí» sin escribir nada (el destino es opcional). El último lugar se pide con un toque. Perfil y ciudad flotan en vidrio. Motos del mapa sin nombre.",
+   "children": [
+    {
+     "id": "p05-mapa",
+     "type": "ref",
+     "ref": "mapa",
+     "name": "Mapa",
+     "position": "absolute",
+     "x": 0,
+     "y": 0
+    },
+    {
+     "id": "p05-yo",
+     "type": "ref",
+     "ref": "marcador-yo",
+     "name": "Yo",
+     "position": "absolute",
+     "x": 148,
+     "y": 196
+    },
+    {
+     "id": "p05-m1",
+     "type": "ref",
+     "ref": "marcador-moto",
+     "name": "Moto 1",
+     "position": "absolute",
+     "x": 62,
+     "y": 118
+    },
+    {
+     "id": "p05-m2",
+     "type": "ref",
+     "ref": "marcador-moto",
+     "name": "Moto 2",
+     "position": "absolute",
+     "x": 274,
+     "y": 96
+    },
+    {
+     "id": "p05-m3",
+     "type": "ref",
+     "ref": "marcador-moto",
+     "name": "Moto 3",
+     "position": "absolute",
+     "x": 234,
+     "y": 250
+    },
+    {
+     "id": "p05-m4",
+     "type": "ref",
+     "ref": "marcador-moto",
+     "name": "Moto 4",
+     "position": "absolute",
+     "x": 34,
+     "y": 262
+    },
+    {
+     "id": "p05-capa",
+     "type": "frame",
+     "name": "Capa sobre el mapa",
+     "role": "organismo",
+     "layout": "column",
+     "width": 360,
+     "height": 760,
+     "position": "absolute",
+     "x": 0,
+     "y": 0,
+     "children": [
+      {
+       "id": "p05-arriba",
+       "type": "frame",
+       "name": "Arriba",
+       "role": "molecula",
+       "layout": "row",
+       "width": "fill",
+       "padding": "$espacio.m",
+       "align": "center",
+       "children": [
+        {
+         "id": "p05-ciudad",
+         "type": "frame",
+         "name": "Ciudad",
+         "role": "atomo",
+         "layout": "row",
+         "height": 48,
+         "gap": "$espacio.s",
+         "padding": [
+          0,
+          16
+         ],
+         "align": "center",
+         "radius": "$radio.pildora",
+         "fill": "$color.vidrio",
+         "backdropBlur": 16,
+         "stroke": "$color.borde",
+         "strokeWidth": 1,
+         "shadow": [
+          {
+           "y": 8,
+           "blur": 24,
+           "color": "$color.sombra"
+          }
+         ],
+         "children": [
+          {
+           "id": "p05-ciudad-icono",
+           "type": "icon",
+           "name": "Icono",
+           "icon": "location_on",
+           "color": "$color.acento",
+           "width": 20,
+           "height": 20
+          },
+          {
+           "id": "p05-ciudad-texto",
+           "type": "text",
+           "name": "Texto",
+           "text": "Santa Clara",
+           "font": "Inter",
+           "size": "$texto.cuerpo",
+           "weight": 700,
+           "color": "$color.texto"
+          }
+         ]
+        },
+        {
+         "id": "p05-arriba-hueco",
+         "type": "frame",
+         "name": "Hueco",
+         "role": "decoracion",
+         "layout": "column",
+         "width": "fill",
+         "height": 1,
+         "children": []
+        },
+        {
+         "id": "p05-perfil",
+         "type": "ref",
+         "ref": "avatar",
+         "name": "Perfil",
+         "overrides": {
+          "avatar-iniciales/text": "JE"
+         }
+        }
+       ]
+      },
+      {
+       "id": "p05-espacio",
+       "type": "frame",
+       "name": "Hueco",
+       "role": "decoracion",
+       "layout": "column",
+       "width": "fill",
+       "height": "fill",
+       "children": []
+      },
+      {
+       "id": "p05-hoja",
+       "type": "frame",
+       "name": "Hoja",
+       "role": "organismo",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.sm",
+       "padding": [
+        0,
+        16,
+        16,
+        16
+       ],
+       "fill": "$color.superficie",
+       "radii": [
+        28,
+        28,
+        0,
+        0
+       ],
+       "shadow": [
+        {
+         "y": -8,
+         "blur": 32,
+         "color": "$color.sombra"
+        }
+       ],
+       "children": [
+        {
+         "id": "p05-hoja-asa",
+         "type": "ref",
+         "ref": "asa",
+         "name": "Asa"
+        },
+        {
+         "id": "p05-saludo",
+         "type": "frame",
+         "name": "Saludo",
+         "role": "molecula",
+         "layout": "column",
+         "width": "fill",
+         "gap": "$espacio.xxs",
+         "children": [
+          {
+           "id": "p05-hola",
+           "type": "text",
+           "name": "Hola",
+           "text": "Buenas tardes, Josué",
+           "font": "Inter",
+           "size": "$texto.pequeno",
+           "weight": 600,
+           "color": "$color.tenue",
+           "width": "fill"
+          },
+          {
+           "id": "p05-titulo",
+           "type": "text",
+           "name": "Título",
+           "text": "¿A dónde vas?",
+           "font": "Space Grotesk",
+           "size": "$texto.titulo",
+           "weight": 700,
+           "color": "$color.texto",
+           "width": "fill",
+           "letterSpacing": -0.5
+          }
+         ]
+        },
+        {
+         "id": "p05-buscar",
+         "type": "frame",
+         "name": "Buscar destino",
+         "role": "molecula",
+         "layout": "row",
+         "width": "fill",
+         "gap": "$espacio.sm",
+         "padding": "$espacio.m",
+         "align": "center",
+         "radius": "$radio.control",
+         "fill": "$color.superficie-alta",
+         "minTouch": 48,
+         "children": [
+          {
+           "id": "p05-buscar-icono",
+           "type": "icon",
+           "name": "Icono",
+           "icon": "search",
+           "color": "$color.tenue",
+           "width": 24,
+           "height": 24
+          },
+          {
+           "id": "p05-buscar-texto",
+           "type": "text",
+           "name": "Texto",
+           "text": "Buscar destino (opcional)",
+           "font": "Inter",
+           "size": "$texto.grande",
+           "weight": 500,
+           "color": "$color.tenue",
+           "width": "fill"
+          }
+         ]
+        },
+        {
+         "id": "p05-casa",
+         "type": "ref",
+         "ref": "fila-lugar",
+         "name": "Casa",
+         "props": {
+          "titulo": "Casa",
+          "sub": "Calle Maceo 214"
+         },
+         "width": "fill"
+        },
+        {
+         "id": "p05-pedir",
+         "type": "ref",
+         "ref": "boton",
+         "name": "Pedir moto",
+         "props": {
+          "texto": "Pedir moto aquí",
+          "conIcono": true
+         },
+         "overrides": {
+          "boton-icono/icon": "two_wheeler"
+         },
+         "width": "fill"
+        },
+        {
+         "id": "p05-cerca",
+         "type": "frame",
+         "name": "Motoristas cerca",
+         "role": "atomo",
+         "layout": "row",
+         "width": "fill",
+         "gap": "$espacio.s",
+         "align": "center",
+         "children": [
+          {
+           "id": "p05-punto",
+           "type": "ellipse",
+           "name": "Punto",
+           "width": 8,
+           "height": 8,
+           "fill": "$color.exito"
+          },
+          {
+           "id": "p05-cerca-texto",
+           "type": "text",
+           "name": "Texto",
+           "text": "4 motoristas libres cerca · el más cercano a 3 min",
+           "font": "Inter",
+           "size": "$texto.pequeno",
+           "weight": 500,
+           "color": "$color.tenue",
+           "width": "fill"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "p05-barra",
+       "type": "ref",
+       "ref": "barra-inferior",
+       "name": "Barra inferior",
+       "width": "fill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p06-pedir",
+   "type": "frame",
+   "name": "06 · Pedir moto",
+   "role": "pantalla",
+   "x": 2200,
+   "y": 0,
+   "width": 360,
+   "height": 760,
+   "clip": true,
+   "layout": "column",
+   "fill": "$color.fondo",
+   "guides": [
+    {
+     "eje": "x",
+     "pos": 16
+    },
+    {
+     "eje": "x",
+     "pos": 102
+    },
+    {
+     "eje": "x",
+     "pos": 188
+    },
+    {
+     "eje": "x",
+     "pos": 274
+    },
+    {
+     "eje": "x",
+     "pos": 344
+    }
+   ],
+   "notes": "Ruta como línea de tiempo. «¿Cómo te encuentra?» en vez de «Punto de referencia» (pregunta, no jerga). Control segmentado Ahora / Más tarde. La nota se abre solo si se quiere (revelación progresiva).",
+   "children": [
+    {
+     "id": "p06-cabecera",
+     "type": "ref",
+     "ref": "cabecera",
+     "name": "Cabecera",
+     "props": {
+      "titulo": "Pedir moto"
+     },
+     "overrides": {
+      "cabecera-atras/overrides": {
+       "boton-redondo-icono/icon": "close"
+      }
+     }
+    },
+    {
+     "id": "p06-cuerpo",
+     "type": "frame",
+     "name": "Cuerpo",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "height": "fill",
+     "gap": "$espacio.l",
+     "padding": [
+      8,
+      16,
+      16,
+      16
+     ],
+     "clip": true,
+     "children": [
+      {
+       "id": "p06-ruta-tarjeta",
+       "type": "frame",
+       "name": "Ruta",
+       "role": "organismo",
+       "layout": "column",
+       "width": "fill",
+       "padding": "$espacio.m",
+       "radius": "$radio.tarjeta",
+       "fill": "$color.superficie",
+       "children": [
+        {
+         "id": "p06-ruta",
+         "type": "ref",
+         "ref": "ruta",
+         "name": "Ruta",
+         "props": {
+          "recogida": "Calle Independencia 52"
+         },
+         "width": "fill"
+        }
+       ]
+      },
+      {
+       "id": "p06-referencia",
+       "type": "ref",
+       "ref": "campo",
+       "name": "Referencia",
+       "props": {
+        "etiqueta": "¿Cómo te encuentra?",
+        "valor": "Frente a la farmacia, portal verde"
+       },
+       "overrides": {
+        "campo-icono/icon": "place"
+       },
+       "width": "fill"
+      },
+      {
+       "id": "p06-cuando",
+       "type": "frame",
+       "name": "Cuándo",
+       "role": "molecula",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.s",
+       "children": [
+        {
+         "id": "p06-cuando-etiqueta",
+         "type": "text",
+         "name": "Etiqueta",
+         "text": "¿Cuándo?",
+         "font": "Inter",
+         "size": "$texto.pequeno",
+         "weight": 600,
+         "color": "$color.tenue",
+         "width": "fill"
+        },
+        {
+         "id": "p06-segmentos",
+         "type": "frame",
+         "name": "Segmentos",
+         "role": "molecula",
+         "layout": "row",
+         "width": "fill",
+         "gap": "$espacio.xs",
+         "padding": "$espacio.xs",
+         "radius": "$radio.pildora",
+         "fill": "$color.superficie",
+         "children": [
+          {
+           "id": "p06-ahora",
+           "type": "ref",
+           "ref": "chip",
+           "name": "Ahora",
+           "props": {
+            "texto": "Ahora",
+            "conIcono": true
+           },
+           "variant": {
+            "estado": "seleccionado"
+           },
+           "overrides": {
+            "chip-icono/icon": "bolt"
+           },
+           "width": "fill"
+          },
+          {
+           "id": "p06-luego",
+           "type": "ref",
+           "ref": "chip",
+           "name": "Más tarde",
+           "props": {
+            "texto": "Más tarde",
+            "conIcono": true
+           },
+           "overrides": {
+            "chip-icono/icon": "schedule"
+           },
+           "width": "fill"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "p06-nota",
+       "type": "frame",
+       "name": "Añadir nota",
+       "role": "molecula",
+       "layout": "row",
+       "width": "fill",
+       "height": 48,
+       "gap": "$espacio.s",
+       "align": "center",
+       "minTouch": 48,
+       "children": [
+        {
+         "id": "p06-nota-icono",
+         "type": "icon",
+         "name": "Icono",
+         "icon": "add",
+         "color": "$color.primario-texto",
+         "width": 22,
+         "height": 22
+        },
+        {
+         "id": "p06-nota-texto",
+         "type": "text",
+         "name": "Texto",
+         "text": "Añadir nota para el motorista",
+         "font": "Inter",
+         "size": "$texto.cuerpo",
+         "weight": 600,
+         "color": "$color.primario-texto",
+         "width": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "p06-pie",
+     "type": "frame",
+     "name": "Pie",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "gap": "$espacio.sm",
+     "padding": [
+      12,
+      16,
+      16,
+      16
+     ],
+     "fill": "$color.fondo",
+     "children": [
+      {
+       "id": "p06-aviso",
+       "type": "frame",
+       "name": "Aviso",
+       "role": "molecula",
+       "layout": "row",
+       "width": "fill",
+       "gap": "$espacio.s",
+       "align": "center",
+       "children": [
+        {
+         "id": "p06-aviso-icono",
+         "type": "icon",
+         "name": "Icono",
+         "icon": "timer",
+         "color": "$color.tenue",
+         "width": 18,
+         "height": 18
+        },
+        {
+         "id": "p06-aviso-texto",
+         "type": "text",
+         "name": "Texto",
+         "text": "Recibirás ofertas en segundos. Si nadie acepta en 30 min, caduca.",
+         "font": "Inter",
+         "size": "$texto.pequeno",
+         "weight": 400,
+         "color": "$color.tenue",
+         "width": "fill"
+        }
+       ]
+      },
+      {
+       "id": "p06-enviar",
+       "type": "ref",
+       "ref": "boton",
+       "name": "Enviar",
+       "props": {
+        "texto": "Pedir ofertas",
+        "conIcono": true
+       },
+       "width": "fill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p07-ofertas",
+   "type": "frame",
+   "name": "07 · Ofertas en vivo",
+   "role": "pantalla",
+   "x": 2640,
+   "y": 0,
+   "width": 360,
+   "height": 760,
+   "clip": true,
+   "layout": "column",
+   "fill": "$color.fondo",
+   "guides": [
+    {
+     "eje": "x",
+     "pos": 16
+    },
+    {
+     "eje": "x",
+     "pos": 102
+    },
+    {
+     "eje": "x",
+     "pos": 188
+    },
+    {
+     "eje": "x",
+     "pos": 274
+    },
+    {
+     "eje": "x",
+     "pos": 344
+    }
+   ],
+   "notes": "Ordenadas por precio. Solo la mejor lleva botón amarillo: las demás, tonal (una acción principal a la vista). Barra de tiempo en vez de reloj circular: cabe con letra grande. Cancelar en rojo suave.",
+   "children": [
+    {
+     "id": "p07-cabeza",
+     "type": "frame",
+     "name": "Cabeza",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "gap": "$espacio.s",
+     "padding": [
+      24,
+      16,
+      12,
+      16
+     ],
+     "children": [
+      {
+       "id": "p07-titulos",
+       "type": "frame",
+       "name": "Títulos",
+       "role": "molecula",
+       "layout": "row",
+       "width": "fill",
+       "gap": "$espacio.s",
+       "align": "center",
+       "justify": "space-between",
+       "children": [
+        {
+         "id": "p07-titulo",
+         "type": "text",
+         "name": "Título",
+         "text": "3 ofertas",
+         "font": "Space Grotesk",
+         "size": "$texto.titulo",
+         "weight": 700,
+         "color": "$color.texto",
+         "letterSpacing": -0.5
+        },
+        {
+         "id": "p07-vivo",
+         "type": "ref",
+         "ref": "etiqueta",
+         "name": "En vivo",
+         "props": {
+          "texto": "Buscando más"
+         },
+         "overrides": {
+          "etiqueta-icono/icon": "wifi_tethering"
+         }
+        }
+       ]
+      },
+      {
+       "id": "p07-ruta",
+       "type": "text",
+       "name": "Ruta",
+       "text": "Independencia 52 → Hospital Arnaldo Milián",
+       "font": "Inter",
+       "size": "$texto.pequeno",
+       "weight": 500,
+       "color": "$color.tenue",
+       "width": "fill"
+      },
+      {
+       "id": "p07-tiempo",
+       "type": "frame",
+       "name": "Tiempo",
+       "role": "molecula",
+       "layout": "row",
+       "width": "fill",
+       "gap": "$espacio.s",
+       "align": "center",
+       "children": [
+        {
+         "id": "p07-barra",
+         "type": "frame",
+         "name": "Barra",
+         "role": "atomo",
+         "layout": "row",
+         "width": "fill",
+         "height": 4,
+         "padding": [
+          0,
+          32,
+          0,
+          0
+         ],
+         "radius": 2,
+         "fill": "$color.superficie-alta",
+         "children": [
+          {
+           "id": "p07-barra-llena",
+           "type": "rect",
+           "name": "Llena",
+           "x": 0,
+           "y": 0,
+           "width": "fill",
+           "height": 4,
+           "fill": "$color.primario",
+           "radius": 2
+          }
+         ]
+        },
+        {
+         "id": "p07-tiempo-texto",
+         "type": "text",
+         "name": "Texto",
+         "text": "28 min",
+         "font": "Inter",
+         "size": "$texto.mini",
+         "weight": 700,
+         "color": "$color.tenue"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "p07-lista",
+     "type": "frame",
+     "name": "Lista",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "height": "fill",
+     "gap": "$espacio.sm",
+     "padding": [
+      4,
+      16,
+      0,
+      16
+     ],
+     "clip": true,
+     "children": [
+      {
+       "id": "p07-o1",
+       "type": "ref",
+       "ref": "tarjeta-oferta",
+       "name": "Oferta 1",
+       "overrides": {
+        "oferta-avatar/overrides": {
+         "avatar-iniciales/text": "YP"
+        }
+       },
+       "width": "fill"
+      },
+      {
+       "id": "p07-o2",
+       "type": "ref",
+       "ref": "tarjeta-oferta",
+       "name": "Oferta 2",
+       "props": {
+        "nombre": "Marcos R.",
+        "moto": "4,8 · Yamaha azul",
+        "precio": "180",
+        "llega": "5 min",
+        "distancia": "a 620 m",
+        "destacada": false
+       },
+       "variant": {
+        "tipo": "normal"
+       },
+       "overrides": {
+        "oferta-avatar/overrides": {
+         "avatar-iniciales/text": "MR"
+        },
+        "oferta-elegir/props": {
+         "texto": "Elegir a Marcos"
+        },
+        "oferta-elegir/variant": {
+         "tipo": "tonal"
+        }
+       },
+       "width": "fill"
+      }
+     ]
+    },
+    {
+     "id": "p07-pie",
+     "type": "frame",
+     "name": "Pie",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "gap": "$espacio.sm",
+     "padding": [
+      12,
+      16,
+      16,
+      16
+     ],
+     "fill": "$color.fondo",
+     "children": [
+      {
+       "id": "p07-cancelar",
+       "type": "ref",
+       "ref": "boton",
+       "name": "Cancelar",
+       "props": {
+        "texto": "Cancelar solicitud"
+       },
+       "variant": {
+        "tipo": "peligro"
+       },
+       "width": "fill",
+       "height": 48
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p08-camino",
+   "type": "frame",
+   "name": "08 · Motorista en camino",
+   "role": "pantalla",
+   "x": 3080,
+   "y": 0,
+   "width": 360,
+   "height": 760,
+   "clip": true,
+   "layout": "column",
+   "fill": "$color.fondo",
+   "guides": [
+    {
+     "eje": "x",
+     "pos": 16
+    },
+    {
+     "eje": "x",
+     "pos": 102
+    },
+    {
+     "eje": "x",
+     "pos": 188
+    },
+    {
+     "eje": "x",
+     "pos": 274
+    },
+    {
+     "eje": "x",
+     "pos": 344
+    }
+   ],
+   "notes": "Arriba, en vidrio, lo único que importa: quién y cuándo llega. La chapa como una chapa de verdad (blanca, con borde): es lo que se busca en la calle. Cancelar va en «Más opciones» para no tocarlo sin querer.",
+   "children": [
+    {
+     "id": "p08-mapa",
+     "type": "ref",
+     "ref": "mapa",
+     "name": "Mapa",
+     "position": "absolute",
+     "x": 0,
+     "y": 0
+    },
+    {
+     "id": "p08-ruta",
+     "type": "path",
+     "name": "Ruta",
+     "d": "M82 100 L82 210 L192 210 L192 250",
+     "stroke": "$color.primario",
+     "strokeWidth": 5,
+     "position": "absolute",
+     "x": 0,
+     "y": 0,
+     "width": 360,
+     "height": 300
+    },
+    {
+     "id": "p08-moto",
+     "type": "ref",
+     "ref": "marcador-moto",
+     "name": "Moto",
+     "position": "absolute",
+     "x": 62,
+     "y": 80
+    },
+    {
+     "id": "p08-yo",
+     "type": "ref",
+     "ref": "marcador-yo",
+     "name": "Yo",
+     "position": "absolute",
+     "x": 160,
+     "y": 222
+    },
+    {
+     "id": "p08-capa",
+     "type": "frame",
+     "name": "Capa sobre el mapa",
+     "role": "organismo",
+     "layout": "column",
+     "width": 360,
+     "height": 760,
+     "position": "absolute",
+     "x": 0,
+     "y": 0,
+     "children": [
+      {
+       "id": "p08-arriba",
+       "type": "frame",
+       "name": "Arriba",
+       "role": "molecula",
+       "layout": "row",
+       "width": "fill",
+       "padding": "$espacio.m",
+       "justify": "center",
+       "children": [
+        {
+         "id": "p08-estado",
+         "type": "frame",
+         "name": "Estado",
+         "role": "atomo",
+         "layout": "row",
+         "height": 48,
+         "gap": "$espacio.s",
+         "padding": [
+          0,
+          16
+         ],
+         "align": "center",
+         "radius": "$radio.pildora",
+         "fill": "$color.vidrio",
+         "backdropBlur": 16,
+         "stroke": "$color.borde",
+         "strokeWidth": 1,
+         "shadow": [
+          {
+           "y": 8,
+           "blur": 24,
+           "color": "$color.sombra"
+          }
+         ],
+         "children": [
+          {
+           "id": "p08-estado-punto",
+           "type": "ellipse",
+           "name": "Punto",
+           "width": 10,
+           "height": 10,
+           "fill": "$color.exito"
+          },
+          {
+           "id": "p08-estado-texto",
+           "type": "text",
+           "name": "Texto",
+           "text": "Yunior llega en 4 min",
+           "font": "Inter",
+           "size": "$texto.cuerpo",
+           "weight": 700,
+           "color": "$color.texto"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "id": "p08-espacio",
+       "type": "frame",
+       "name": "Hueco",
+       "role": "decoracion",
+       "layout": "column",
+       "width": "fill",
+       "height": "fill",
+       "children": []
+      },
+      {
+       "id": "p08-hoja",
+       "type": "frame",
+       "name": "Hoja",
+       "role": "organismo",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.m",
+       "padding": [
+        0,
+        16,
+        16,
+        16
+       ],
+       "fill": "$color.superficie",
+       "radii": [
+        28,
+        28,
+        0,
+        0
+       ],
+       "shadow": [
+        {
+         "y": -8,
+         "blur": 32,
+         "color": "$color.sombra"
+        }
+       ],
+       "children": [
+        {
+         "id": "p08-hoja-asa",
+         "type": "ref",
+         "ref": "asa",
+         "name": "Asa"
+        },
+        {
+         "id": "p08-motorista",
+         "type": "frame",
+         "name": "Motorista",
+         "role": "molecula",
+         "layout": "row",
+         "width": "fill",
+         "gap": "$espacio.sm",
+         "align": "center",
+         "children": [
+          {
+           "id": "p08-avatar",
+           "type": "ref",
+           "ref": "avatar",
+           "name": "Avatar",
+           "variant": {
+            "tamano": "l"
+           }
+          },
+          {
+           "id": "p08-quien",
+           "type": "frame",
+           "name": "Quién",
+           "role": "atomo",
+           "layout": "column",
+           "width": "fill",
+           "gap": "$espacio.xxs",
+           "children": [
+            {
+             "id": "p08-nombre",
+             "type": "text",
+             "name": "Nombre",
+             "text": "Yunior Pérez",
+             "font": "Space Grotesk",
+             "size": "$texto.subtitulo",
+             "weight": 700,
+             "color": "$color.texto",
+             "width": "fill",
+             "letterSpacing": -0.5
+            },
+            {
+             "id": "p08-nota",
+             "type": "frame",
+             "name": "Nota",
+             "role": "atomo",
+             "layout": "row",
+             "width": "fill",
+             "gap": "$espacio.xs",
+             "align": "center",
+             "children": [
+              {
+               "id": "p08-estrella",
+               "type": "icon",
+               "name": "Estrella",
+               "icon": "star",
+               "color": "$color.primario",
+               "width": 16,
+               "height": 16
+              },
+              {
+               "id": "p08-valoracion",
+               "type": "text",
+               "name": "Valoración",
+               "text": "4,8 · 126 viajes",
+               "font": "Inter",
+               "size": "$texto.pequeno",
+               "weight": 500,
+               "color": "$color.tenue",
+               "width": "fill"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "id": "p08-moto-datos",
+         "type": "frame",
+         "name": "Moto",
+         "role": "organismo",
+         "layout": "row",
+         "width": "fill",
+         "gap": "$espacio.sm",
+         "padding": "$espacio.sm",
+         "align": "center",
+         "radius": "$radio.control",
+         "fill": "$color.superficie-alta",
+         "wrap": true,
+         "children": [
+          {
+           "id": "p08-chapa",
+           "type": "frame",
+           "name": "Chapa",
+           "role": "atomo",
+           "layout": "row",
+           "padding": [
+            4,
+            12
+           ],
+           "radius": "$radio.s",
+           "fill": "$color.blanco",
+           "stroke": "$color.sobre-primario",
+           "strokeWidth": 2,
+           "children": [
+            {
+             "id": "p08-chapa-texto",
+             "type": "text",
+             "name": "Texto",
+             "text": "P 123 456",
+             "font": "Space Grotesk",
+             "size": "$texto.titulo",
+             "weight": 700,
+             "color": "$color.sobre-primario",
+             "letterSpacing": 1.5
+            }
+           ]
+          },
+          {
+           "id": "p08-moto-textos",
+           "type": "frame",
+           "name": "Textos",
+           "role": "atomo",
+           "layout": "column",
+           "width": "fill",
+           "gap": "$espacio.xxs",
+           "children": [
+            {
+             "id": "p08-moto-etiqueta",
+             "type": "text",
+             "name": "Etiqueta",
+             "text": "Busca esta moto",
+             "font": "Inter",
+             "size": "$texto.mini",
+             "weight": 600,
+             "color": "$color.tenue",
+             "width": "fill"
+            },
+            {
+             "id": "p08-moto-texto",
+             "type": "text",
+             "name": "Texto",
+             "text": "Suzuki 125 roja",
+             "font": "Inter",
+             "size": "$texto.cuerpo",
+             "weight": 700,
+             "color": "$color.texto",
+             "width": "fill"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "id": "p08-acciones",
+         "type": "frame",
+         "name": "Acciones",
+         "role": "molecula",
+         "layout": "row",
+         "width": "fill",
+         "gap": "$espacio.sm",
+         "align": "center",
+         "children": [
+          {
+           "id": "p08-llamar",
+           "type": "ref",
+           "ref": "boton",
+           "name": "Llamar",
+           "props": {
+            "texto": "Llamar",
+            "conIcono": true
+           },
+           "overrides": {
+            "boton-icono/icon": "call"
+           },
+           "width": "fill"
+          },
+          {
+           "id": "p08-sms",
+           "type": "ref",
+           "ref": "boton-redondo",
+           "name": "Mensaje",
+           "variant": {
+            "tamano": "l"
+           },
+           "overrides": {
+            "boton-redondo-icono/icon": "sms"
+           }
+          },
+          {
+           "id": "p08-mas",
+           "type": "ref",
+           "ref": "boton-redondo",
+           "name": "Más opciones",
+           "variant": {
+            "tamano": "l"
+           },
+           "overrides": {
+            "boton-redondo-icono/icon": "more_horiz"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p09-mis",
+   "type": "frame",
+   "name": "09 · Mis motoristas",
+   "role": "pantalla",
+   "x": 3520,
+   "y": 0,
+   "width": 360,
+   "height": 760,
+   "clip": true,
+   "layout": "column",
+   "fill": "$color.fondo",
+   "guides": [
+    {
+     "eje": "x",
+     "pos": 16
+    },
+    {
+     "eje": "x",
+     "pos": 102
+    },
+    {
+     "eje": "x",
+     "pos": 188
+    },
+    {
+     "eje": "x",
+     "pos": 274
+    },
+    {
+     "eje": "x",
+     "pos": 344
+    }
+   ],
+   "notes": "Agrupados: primero los disponibles ahora (llamar en verde), luego el resto (llamar tonal). Volver a llamar al mismo motorista es la razón de ser de esta pantalla.",
+   "children": [
+    {
+     "id": "p09-cuerpo",
+     "type": "frame",
+     "name": "Cuerpo",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "height": "fill",
+     "gap": "$espacio.sm",
+     "padding": [
+      24,
+      16,
+      16,
+      16
+     ],
+     "clip": true,
+     "children": [
+      {
+       "id": "p09-cabeza",
+       "type": "frame",
+       "name": "Cabeza",
+       "role": "molecula",
+       "layout": "row",
+       "width": "fill",
+       "align": "center",
+       "justify": "space-between",
+       "children": [
+        {
+         "id": "p09-titulo",
+         "type": "text",
+         "name": "Título",
+         "text": "Mis motoristas",
+         "font": "Space Grotesk",
+         "size": "$texto.titulo",
+         "weight": 700,
+         "color": "$color.texto",
+         "width": "fill",
+         "letterSpacing": -0.5
+        },
+        {
+         "id": "p09-buscar",
+         "type": "ref",
+         "ref": "boton-redondo",
+         "name": "Buscar",
+         "overrides": {
+          "boton-redondo-icono/icon": "search"
+         }
+        }
+       ]
+      },
+      {
+       "id": "p09-segmentos",
+       "type": "frame",
+       "name": "Segmentos",
+       "role": "molecula",
+       "layout": "row",
+       "width": "fill",
+       "gap": "$espacio.xs",
+       "padding": "$espacio.xs",
+       "radius": "$radio.pildora",
+       "fill": "$color.superficie",
+       "children": [
+        {
+         "id": "p09-tab-mot",
+         "type": "ref",
+         "ref": "chip",
+         "name": "Motoristas",
+         "props": {
+          "texto": "Motoristas"
+         },
+         "variant": {
+          "estado": "seleccionado"
+         },
+         "width": "fill"
+        },
+        {
+         "id": "p09-tab-viajes",
+         "type": "ref",
+         "ref": "chip",
+         "name": "Viajes",
+         "props": {
+          "texto": "Viajes"
+         },
+         "width": "fill"
+        }
+       ]
+      },
+      {
+       "id": "p09-sub",
+       "type": "text",
+       "name": "Subtítulo",
+       "text": "Disponibles ahora",
+       "font": "Inter",
+       "size": "$texto.pequeno",
+       "weight": 700,
+       "color": "$color.tenue",
+       "width": "fill"
+      },
+      {
+       "id": "p09-f1",
+       "type": "ref",
+       "ref": "fila-motorista",
+       "name": "Yunior",
+       "overrides": {
+        "fila-mot-avatar/overrides": {
+         "avatar-iniciales/text": "YP"
+        }
+       },
+       "width": "fill"
+      },
+      {
+       "id": "p09-sub2",
+       "type": "text",
+       "name": "Subtítulo otros",
+       "text": "Otros",
+       "font": "Inter",
+       "size": "$texto.pequeno",
+       "weight": 700,
+       "color": "$color.tenue",
+       "width": "fill"
+      },
+      {
+       "id": "p09-f2",
+       "type": "ref",
+       "ref": "fila-motorista",
+       "name": "Marcos",
+       "props": {
+        "nombre": "Marcos R.",
+        "detalle": "Yamaha azul · 4 viajes",
+        "disponible": false
+       },
+       "overrides": {
+        "fila-mot-avatar/overrides": {
+         "avatar-iniciales/text": "MR"
+        },
+        "fila-mot-llamar/variant": {
+         "tono": "tonal"
+        }
+       },
+       "width": "fill"
+      },
+      {
+       "id": "p09-f3",
+       "type": "ref",
+       "ref": "fila-motorista",
+       "name": "Dayron",
+       "props": {
+        "nombre": "Dayron C.",
+        "detalle": "Honda negra · 3 viajes",
+        "disponible": false
+       },
+       "overrides": {
+        "fila-mot-avatar/overrides": {
+         "avatar-iniciales/text": "DC"
+        },
+        "fila-mot-llamar/variant": {
+         "tono": "tonal"
+        }
+       },
+       "width": "fill"
+      }
+     ]
+    },
+    {
+     "id": "p09-barra",
+     "type": "ref",
+     "ref": "barra-inferior",
+     "name": "Barra inferior",
+     "overrides": {
+      "barra-inicio/variant": {
+       "estado": "normal"
+      },
+      "barra-viajes/variant": {
+       "estado": "seleccionado"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "p10-motorista",
+   "type": "frame",
+   "name": "10 · Inicio del motorista",
+   "role": "pantalla",
+   "x": 3960,
+   "y": 0,
+   "width": 360,
+   "height": 760,
+   "clip": true,
+   "layout": "column",
+   "fill": "$color.fondo",
+   "guides": [
+    {
+     "eje": "x",
+     "pos": 16
+    },
+    {
+     "eje": "x",
+     "pos": 102
+    },
+    {
+     "eje": "x",
+     "pos": 188
+    },
+    {
+     "eje": "x",
+     "pos": 274
+    },
+    {
+     "eje": "x",
+     "pos": 344
+    }
+   ],
+   "notes": "El estado (disponible o no) es lo primero, en verde y con interruptor grande. Solicitudes con la ruta en línea de tiempo.",
+   "children": [
+    {
+     "id": "p10-cuerpo",
+     "type": "frame",
+     "name": "Cuerpo",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "height": "fill",
+     "gap": "$espacio.m",
+     "padding": [
+      24,
+      16,
+      16,
+      16
+     ],
+     "clip": true,
+     "children": [
+      {
+       "id": "p10-cabeza",
+       "type": "frame",
+       "name": "Cabeza",
+       "role": "molecula",
+       "layout": "row",
+       "width": "fill",
+       "align": "center",
+       "children": [
+        {
+         "id": "p10-hola",
+         "type": "frame",
+         "name": "Hola",
+         "role": "atomo",
+         "layout": "column",
+         "width": "fill",
+         "gap": "$espacio.xxs",
+         "children": [
+          {
+           "id": "p10-hola-1",
+           "type": "text",
+           "name": "Saludo",
+           "text": "Buenas tardes",
+           "font": "Inter",
+           "size": "$texto.pequeno",
+           "weight": 600,
+           "color": "$color.tenue",
+           "width": "fill"
+          },
+          {
+           "id": "p10-hola-2",
+           "type": "text",
+           "name": "Nombre",
+           "text": "Yunior",
+           "font": "Space Grotesk",
+           "size": "$texto.titulo",
+           "weight": 700,
+           "color": "$color.texto",
+           "width": "fill",
+           "letterSpacing": -0.5
+          }
+         ]
+        },
+        {
+         "id": "p10-avatar",
+         "type": "ref",
+         "ref": "avatar",
+         "name": "Perfil"
+        }
+       ]
+      },
+      {
+       "id": "p10-estado",
+       "type": "frame",
+       "name": "Estado",
+       "role": "organismo",
+       "layout": "row",
+       "width": "fill",
+       "gap": "$espacio.m",
+       "padding": "$espacio.m",
+       "align": "center",
+       "radius": "$radio.tarjeta",
+       "fill": "$color.exito-suave",
+       "stroke": "$color.exito",
+       "strokeWidth": 1,
+       "children": [
+        {
+         "id": "p10-estado-textos",
+         "type": "frame",
+         "name": "Textos",
+         "role": "molecula",
+         "layout": "column",
+         "width": "fill",
+         "gap": "$espacio.xxs",
+         "children": [
+          {
+           "id": "p10-estado-titulo",
+           "type": "text",
+           "name": "Título",
+           "text": "Estás disponible",
+           "font": "Space Grotesk",
+           "size": "$texto.subtitulo",
+           "weight": 700,
+           "color": "$color.texto",
+           "width": "fill",
+           "letterSpacing": -0.5
+          },
+          {
+           "id": "p10-estado-sub",
+           "type": "text",
+           "name": "Subtítulo",
+           "text": "Los clientes cercanos te ven en el mapa",
+           "font": "Inter",
+           "size": "$texto.pequeno",
+           "weight": 500,
+           "color": "$color.tenue",
+           "width": "fill"
+          }
+         ]
+        },
+        {
+         "id": "p10-interruptor",
+         "type": "ref",
+         "ref": "interruptor",
+         "name": "Disponible"
+        }
+       ]
+      },
+      {
+       "id": "p10-indicadores",
+       "type": "frame",
+       "name": "Indicadores",
+       "role": "organismo",
+       "layout": "row",
+       "width": "fill",
+       "gap": "$espacio.sm",
+       "children": [
+        {
+         "id": "p10-i1",
+         "type": "ref",
+         "ref": "indicador",
+         "name": "Viajes hoy",
+         "props": {
+          "valor": "4",
+          "etiqueta": "viajes hoy"
+         }
+        },
+        {
+         "id": "p10-i2",
+         "type": "ref",
+         "ref": "indicador",
+         "name": "Licencia",
+         "props": {
+          "valor": "23 días",
+          "etiqueta": "de prueba"
+         }
+        }
+       ]
+      },
+      {
+       "id": "p10-seccion",
+       "type": "frame",
+       "name": "Sección",
+       "role": "molecula",
+       "layout": "row",
+       "width": "fill",
+       "gap": "$espacio.s",
+       "align": "center",
+       "justify": "space-between",
+       "children": [
+        {
+         "id": "p10-seccion-titulo",
+         "type": "text",
+         "name": "Título",
+         "text": "Solicitudes cerca",
+         "font": "Space Grotesk",
+         "size": "$texto.grande",
+         "weight": 700,
+         "color": "$color.texto",
+         "width": "fill",
+         "letterSpacing": -0.5
+        },
+        {
+         "id": "p10-seccion-n",
+         "type": "ref",
+         "ref": "etiqueta",
+         "name": "Número",
+         "props": {
+          "texto": "3 nuevas",
+          "conIcono": false
+         },
+         "variant": {
+          "tono": "primario"
+         }
+        }
+       ]
+      },
+      {
+       "id": "p10-s1",
+       "type": "ref",
+       "ref": "tarjeta-solicitud",
+       "name": "Solicitud 1",
+       "width": "fill"
+      }
+     ]
+    },
+    {
+     "id": "p10-barra",
+     "type": "ref",
+     "ref": "barra-inferior",
+     "name": "Barra inferior",
+     "overrides": {
+      "barra-inicio/props": {
+       "texto": "Solicitudes"
+      },
+      "barra-inicio/overrides": {
+       "destino-nav-icono/icon": "notifications"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "p11-ofrecer",
+   "type": "frame",
+   "name": "11 · Ofrecer precio",
+   "role": "pantalla",
+   "x": 4400,
+   "y": 0,
+   "width": 360,
+   "height": 760,
+   "clip": true,
+   "layout": "column",
+   "fill": "$color.fondo",
+   "guides": [
+    {
+     "eje": "x",
+     "pos": 16
+    },
+    {
+     "eje": "x",
+     "pos": 102
+    },
+    {
+     "eje": "x",
+     "pos": 188
+    },
+    {
+     "eje": "x",
+     "pos": 274
+    },
+    {
+     "eje": "x",
+     "pos": 344
+    }
+   ],
+   "notes": "El precio es el protagonista (56 dp, Space Grotesk). − y + de 56 dp, de 10 en 10. Una sugerencia de precio habitual ayuda a no quedarse corto ni pasarse. El botón repite el precio.",
+   "children": [
+    {
+     "id": "p11-cabecera",
+     "type": "ref",
+     "ref": "cabecera",
+     "name": "Cabecera",
+     "props": {
+      "titulo": "Tu oferta"
+     }
+    },
+    {
+     "id": "p11-cuerpo",
+     "type": "frame",
+     "name": "Cuerpo",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "height": "fill",
+     "gap": "$espacio.m",
+     "padding": [
+      0,
+      16,
+      16,
+      16
+     ],
+     "clip": true,
+     "children": [
+      {
+       "id": "p11-solicitud",
+       "type": "frame",
+       "name": "Solicitud",
+       "role": "organismo",
+       "layout": "column",
+       "width": "fill",
+       "padding": "$espacio.m",
+       "radius": "$radio.tarjeta",
+       "fill": "$color.superficie",
+       "children": [
+        {
+         "id": "p11-ruta",
+         "type": "ref",
+         "ref": "ruta",
+         "name": "Ruta",
+         "props": {
+          "recogidaEtiqueta": "Recogida · a 400 m de ti"
+         },
+         "width": "fill"
+        }
+       ]
+      },
+      {
+       "id": "p11-precio",
+       "type": "frame",
+       "name": "Precio",
+       "role": "organismo",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.sm",
+       "padding": "$espacio.m",
+       "radius": "$radio.tarjeta",
+       "fill": "$color.superficie",
+       "children": [
+        {
+         "id": "p11-selector",
+         "type": "frame",
+         "name": "Selector",
+         "role": "molecula",
+         "layout": "row",
+         "width": "fill",
+         "gap": "$espacio.sm",
+         "align": "center",
+         "children": [
+          {
+           "id": "p11-menos",
+           "type": "ref",
+           "ref": "boton-redondo",
+           "name": "Bajar 10",
+           "variant": {
+            "tamano": "l"
+           },
+           "overrides": {
+            "boton-redondo-icono/icon": "remove"
+           }
+          },
+          {
+           "id": "p11-cifra-bloque",
+           "type": "frame",
+           "name": "Cifra",
+           "role": "atomo",
+           "layout": "column",
+           "width": "fill",
+           "align": "center",
+           "children": [
+            {
+             "id": "p11-cifra",
+             "type": "text",
+             "name": "Cifra",
+             "text": "150",
+             "font": "Space Grotesk",
+             "size": "$texto.precio",
+             "weight": 700,
+             "color": "$color.primario-texto",
+             "letterSpacing": -2
+            },
+            {
+             "id": "p11-moneda",
+             "type": "text",
+             "name": "Moneda",
+             "text": "CUP",
+             "font": "Inter",
+             "size": "$texto.pequeno",
+             "weight": 700,
+             "color": "$color.tenue"
+            }
+           ]
+          },
+          {
+           "id": "p11-mas",
+           "type": "ref",
+           "ref": "boton-redondo",
+           "name": "Subir 10",
+           "variant": {
+            "tamano": "l"
+           },
+           "overrides": {
+            "boton-redondo-icono/icon": "add"
+           }
+          }
+         ]
+        },
+        {
+         "id": "p11-sugerencia",
+         "type": "text",
+         "name": "Sugerencia",
+         "text": "Lo habitual en esta distancia: 120 – 180 CUP",
+         "font": "Inter",
+         "size": "$texto.pequeno",
+         "weight": 500,
+         "color": "$color.tenue",
+         "width": "fill",
+         "align": "center"
+        }
+       ]
+      },
+      {
+       "id": "p11-llego",
+       "type": "frame",
+       "name": "Llego en",
+       "role": "molecula",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.s",
+       "children": [
+        {
+         "id": "p11-llego-etiqueta",
+         "type": "text",
+         "name": "Etiqueta",
+         "text": "Llego en",
+         "font": "Inter",
+         "size": "$texto.pequeno",
+         "weight": 600,
+         "color": "$color.tenue",
+         "width": "fill"
+        },
+        {
+         "id": "p11-segmentos",
+         "type": "frame",
+         "name": "Segmentos",
+         "role": "molecula",
+         "layout": "row",
+         "width": "fill",
+         "gap": "$espacio.xs",
+         "padding": "$espacio.xs",
+         "radius": "$radio.pildora",
+         "fill": "$color.superficie",
+         "children": [
+          {
+           "id": "p11-t3",
+           "type": "ref",
+           "ref": "chip",
+           "name": "3 min",
+           "props": {
+            "texto": "3 min"
+           },
+           "width": "fill"
+          },
+          {
+           "id": "p11-t5",
+           "type": "ref",
+           "ref": "chip",
+           "name": "5 min",
+           "props": {
+            "texto": "5 min"
+           },
+           "variant": {
+            "estado": "seleccionado"
+           },
+           "width": "fill"
+          },
+          {
+           "id": "p11-t10",
+           "type": "ref",
+           "ref": "chip",
+           "name": "10 min",
+           "props": {
+            "texto": "10 min"
+           },
+           "width": "fill"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "p11-pie",
+     "type": "frame",
+     "name": "Pie",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "gap": "$espacio.sm",
+     "padding": [
+      12,
+      16,
+      16,
+      16
+     ],
+     "fill": "$color.fondo",
+     "children": [
+      {
+       "id": "p11-enviar",
+       "type": "ref",
+       "ref": "boton",
+       "name": "Enviar oferta",
+       "props": {
+        "texto": "Enviar oferta · 150 CUP"
+       },
+       "width": "fill"
+      },
+      {
+       "id": "p11-nota",
+       "type": "text",
+       "name": "Nota",
+       "text": "El cliente verá tu nombre, moto y precio. Tu teléfono, solo si te elige.",
+       "font": "Inter",
+       "size": "$texto.pequeno",
+       "weight": 400,
+       "color": "$color.tenue",
+       "width": "fill",
+       "align": "center"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p12-licencia",
+   "type": "frame",
+   "name": "12 · Tu prueba terminó",
+   "role": "pantalla",
+   "x": 4840,
+   "y": 0,
+   "width": 360,
+   "height": 760,
+   "clip": true,
+   "layout": "column",
+   "fill": "$color.fondo",
+   "guides": [
+    {
+     "eje": "x",
+     "pos": 16
+    },
+    {
+     "eje": "x",
+     "pos": 102
+    },
+    {
+     "eje": "x",
+     "pos": 188
+    },
+    {
+     "eje": "x",
+     "pos": 274
+    },
+    {
+     "eje": "x",
+     "pos": 344
+    }
+   ],
+   "notes": "Tono amable. Precio grande y lo que se conserva (los motoristas guardados) para que pagar tenga sentido. Número de cuenta copiable. Pendiente: precio, moneda y cuenta reales (docs/07-decisiones.md).",
+   "children": [
+    {
+     "id": "p12-cuerpo",
+     "type": "frame",
+     "name": "Cuerpo",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "height": "fill",
+     "gap": "$espacio.sm",
+     "padding": [
+      16,
+      16,
+      16,
+      16
+     ],
+     "clip": true,
+     "children": [
+      {
+       "id": "p12-icono",
+       "type": "frame",
+       "name": "Icono",
+       "role": "atomo",
+       "layout": "row",
+       "width": 72,
+       "height": 72,
+       "align": "center",
+       "justify": "center",
+       "radius": "$radio.tarjeta",
+       "gradient": {
+        "angle": 135,
+        "stops": [
+         {
+          "color": "#FFC933",
+          "at": 0
+         },
+         {
+          "color": "#FF8A00",
+          "at": 1
+         }
+        ]
+       },
+       "shadow": [
+        {
+         "y": 8,
+         "blur": 24,
+         "color": "$color.brillo"
+        }
+       ],
+       "children": [
+        {
+         "id": "p12-llave",
+         "type": "icon",
+         "name": "Llave",
+         "icon": "workspace_premium",
+         "color": "$color.sobre-primario",
+         "width": 36,
+         "height": 36
+        }
+       ]
+      },
+      {
+       "id": "p12-titulo",
+       "type": "text",
+       "name": "Título",
+       "text": "Tus 30 días de prueba terminaron",
+       "font": "Space Grotesk",
+       "size": "$texto.titulo",
+       "weight": 700,
+       "color": "$color.texto",
+       "width": "fill",
+       "letterSpacing": -0.5
+      },
+      {
+       "id": "p12-texto",
+       "type": "text",
+       "name": "Texto",
+       "text": "Gracias por probar SoliciViajeMoto. Activa tu plan para seguir viajando.",
+       "font": "Inter",
+       "size": "$texto.cuerpo",
+       "weight": 400,
+       "color": "$color.tenue",
+       "width": "fill"
+      },
+      {
+       "id": "p12-plan",
+       "type": "frame",
+       "name": "Plan",
+       "role": "organismo",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.s",
+       "padding": "$espacio.m",
+       "radius": "$radio.tarjeta",
+       "fill": "$color.superficie",
+       "stroke": "$color.primario",
+       "strokeWidth": 1,
+       "children": [
+        {
+         "id": "p12-plan-arriba",
+         "type": "frame",
+         "name": "Precio",
+         "role": "molecula",
+         "layout": "row",
+         "width": "fill",
+         "gap": "$espacio.s",
+         "align": "end",
+         "children": [
+          {
+           "id": "p12-plan-precio",
+           "type": "text",
+           "name": "Precio",
+           "text": "300",
+           "font": "Space Grotesk",
+           "size": "$texto.display",
+           "weight": 700,
+           "color": "$color.texto",
+           "letterSpacing": -0.5
+          },
+          {
+           "id": "p12-plan-periodo",
+           "type": "text",
+           "name": "Periodo",
+           "text": "CUP / mes",
+           "font": "Inter",
+           "size": "$texto.cuerpo",
+           "weight": 600,
+           "color": "$color.tenue"
+          }
+         ]
+        },
+        {
+         "id": "p12-b1",
+         "type": "ref",
+         "ref": "fila-lugar",
+         "name": "Viajes",
+         "props": {
+          "titulo": "Viajes sin límite",
+          "sub": "Pide u ofrece cuantas veces quieras",
+          "conFlecha": false
+         },
+         "overrides": {
+          "fila-lugar-icono/variant": {
+           "tono": "exito"
+          },
+          "fila-lugar-icono/overrides": {
+           "icono-circulo-icono/icon": "check"
+          }
+         },
+         "width": "fill"
+        },
+        {
+         "id": "p12-b2",
+         "type": "ref",
+         "ref": "fila-lugar",
+         "name": "Guardados",
+         "props": {
+          "titulo": "Tus motoristas guardados",
+          "sub": "Siguen ahí, listos para llamar",
+          "conFlecha": false
+         },
+         "overrides": {
+          "fila-lugar-icono/variant": {
+           "tono": "exito"
+          },
+          "fila-lugar-icono/overrides": {
+           "icono-circulo-icono/icon": "check"
+          }
+         },
+         "width": "fill"
+        }
+       ]
+      },
+      {
+       "id": "p12-pago",
+       "type": "frame",
+       "name": "Cómo pagar",
+       "role": "organismo",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.s",
+       "padding": "$espacio.m",
+       "radius": "$radio.tarjeta",
+       "fill": "$color.superficie",
+       "children": [
+        {
+         "id": "p12-pago-titulo",
+         "type": "text",
+         "name": "Título",
+         "text": "Paga por transferencia",
+         "font": "Inter",
+         "size": "$texto.pequeno",
+         "weight": 700,
+         "color": "$color.tenue",
+         "width": "fill"
+        },
+        {
+         "id": "p12-cuenta",
+         "type": "frame",
+         "name": "Cuenta",
+         "role": "molecula",
+         "layout": "row",
+         "width": "fill",
+         "gap": "$espacio.s",
+         "align": "center",
+         "children": [
+          {
+           "id": "p12-cuenta-textos",
+           "type": "frame",
+           "name": "Textos",
+           "role": "atomo",
+           "layout": "column",
+           "width": "fill",
+           "gap": "$espacio.xxs",
+           "children": [
+            {
+             "id": "p12-cuenta-etiqueta",
+             "type": "text",
+             "name": "Etiqueta",
+             "text": "Cuenta",
+             "font": "Inter",
+             "size": "$texto.mini",
+             "weight": 600,
+             "color": "$color.tenue",
+             "width": "fill"
+            },
+            {
+             "id": "p12-numero",
+             "type": "text",
+             "name": "Número",
+             "text": "9204 1299 7654 3210",
+             "font": "Space Grotesk",
+             "size": "$texto.grande",
+             "weight": 700,
+             "color": "$color.texto",
+             "width": "fill",
+             "letterSpacing": 0.5
+            }
+           ]
+          },
+          {
+           "id": "p12-copiar",
+           "type": "ref",
+           "ref": "boton-redondo",
+           "name": "Copiar número",
+           "overrides": {
+            "boton-redondo-icono/icon": "content_copy"
+           }
+          }
+         ]
+        },
+        {
+         "id": "p12-pasos",
+         "type": "text",
+         "name": "Pasos",
+         "text": "Después sube el comprobante y te activamos en menos de 24 h.",
+         "font": "Inter",
+         "size": "$texto.pequeno",
+         "weight": 400,
+         "color": "$color.tenue",
+         "width": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "p12-pie",
+     "type": "frame",
+     "name": "Pie",
+     "role": "organismo",
+     "layout": "column",
+     "width": "fill",
+     "gap": "$espacio.sm",
+     "padding": [
+      12,
+      16,
+      16,
+      16
+     ],
+     "fill": "$color.fondo",
+     "children": [
+      {
+       "id": "p12-hecho",
+       "type": "ref",
+       "ref": "boton",
+       "name": "Subir comprobante",
+       "props": {
+        "texto": "Subir comprobante",
+        "conIcono": true
+       },
+       "overrides": {
+        "boton-icono/icon": "upload"
+       },
+       "width": "fill"
+      },
+      {
+       "id": "p12-soporte",
+       "type": "ref",
+       "ref": "boton",
+       "name": "Soporte",
+       "props": {
+        "texto": "Hablar con soporte"
+       },
+       "variant": {
+        "tipo": "tonal"
+       },
+       "width": "fill",
+       "height": 48
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "boton",
+   "type": "frame",
+   "name": "Botón",
+   "role": "atomo",
+   "layout": "row",
+   "width": 328,
+   "height": "$alto.control",
+   "gap": "$espacio.s",
+   "padding": [
+    0,
+    24
+   ],
+   "align": "center",
+   "justify": "center",
+   "radius": "$radio.control",
+   "fill": "$color.primario",
+   "shadow": [
+    {
+     "y": 8,
+     "blur": 24,
+     "color": "$color.brillo"
+    }
+   ],
+   "minTouch": 48,
+   "props": {
+    "texto": {
+     "type": "text",
+     "node": "boton-texto",
+     "default": "Continuar"
+    },
+    "conIcono": {
+     "type": "boolean",
+     "node": "boton-icono",
+     "default": false
+    },
+    "conLogo": {
+     "type": "boolean",
+     "node": "boton-logo",
+     "default": false
+    }
+   },
+   "variants": {
+    "axes": {
+     "tipo": {
+      "type": "enum",
+      "values": [
+       "primario",
+       "tonal",
+       "claro",
+       "peligro"
+      ],
+      "default": "primario"
+     },
+     "estado": {
+      "type": "state",
+      "values": [
+       "normal",
+       "deshabilitado",
+       "cargando"
+      ],
+      "default": "normal"
+     }
+    },
+    "items": [
+     {
+      "when": {
+       "tipo": "tonal"
+      },
+      "set": {
+       "fill": "$color.superficie-alta",
+       "shadow": [],
+       "boton-texto/color": "$color.texto",
+       "boton-icono/color": "$color.texto"
+      }
+     },
+     {
+      "when": {
+       "tipo": "claro"
+      },
+      "set": {
+       "fill": "$color.blanco",
+       "shadow": [
+        {
+         "y": 8,
+         "blur": 24,
+         "color": "$color.sombra"
+        }
+       ],
+       "boton-texto/color": "#16181C"
+      }
+     },
+     {
+      "when": {
+       "tipo": "peligro"
+      },
+      "set": {
+       "fill": "$color.peligro-suave",
+       "shadow": [],
+       "boton-texto/color": "$color.peligro",
+       "boton-icono/color": "$color.peligro"
+      }
+     },
+     {
+      "when": {
+       "estado": "deshabilitado"
+      },
+      "set": {
+       "opacity": 0.4,
+       "shadow": []
+      }
+     },
+     {
+      "when": {
+       "estado": "cargando"
+      },
+      "set": {
+       "opacity": 0.85
+      }
+     }
+    ]
+   },
+   "children": [
+    {
+     "id": "boton-logo",
+     "type": "ref",
+     "ref": "logo-google",
+     "name": "Logo",
+     "visible": false
+    },
+    {
+     "id": "boton-icono",
+     "type": "icon",
+     "name": "Icono",
+     "icon": "arrow_forward",
+     "color": "$color.sobre-primario",
+     "width": 22,
+     "height": 22,
+     "visible": false
+    },
+    {
+     "id": "boton-texto",
+     "type": "text",
+     "name": "Texto",
+     "text": "Continuar",
+     "font": "Inter",
+     "size": "$texto.grande",
+     "weight": 700,
+     "color": "$color.sobre-primario",
+     "align": "center"
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 0,
+   "notes": "Primario (amarillo con brillo): UNA acción por pantalla, abajo, al alcance del pulgar. Tonal: secundarias. Peligro: cancelar (fondo rojo suave, nunca amarillo). 56 dp; con letra grande el texto se parte y crece."
+  },
+  {
+   "id": "boton-redondo",
+   "type": "frame",
+   "name": "Botón redondo",
+   "role": "atomo",
+   "layout": "row",
+   "width": 48,
+   "height": 48,
+   "align": "center",
+   "justify": "center",
+   "radius": "$radio.pildora",
+   "fill": "$color.superficie-alta",
+   "minTouch": 48,
+   "variants": {
+    "axes": {
+     "tono": {
+      "type": "enum",
+      "values": [
+       "tonal",
+       "vidrio",
+       "exito",
+       "primario"
+      ],
+      "default": "tonal"
+     },
+     "tamano": {
+      "type": "enum",
+      "values": [
+       "m",
+       "l"
+      ],
+      "default": "m"
+     }
+    },
+    "items": [
+     {
+      "when": {
+       "tono": "vidrio"
+      },
+      "set": {
+       "fill": "$color.vidrio",
+       "backdropBlur": 16,
+       "stroke": "$color.borde",
+       "strokeWidth": 1,
+       "shadow": [
+        {
+         "y": 8,
+         "blur": 24,
+         "color": "$color.sombra"
+        }
+       ]
+      }
+     },
+     {
+      "when": {
+       "tono": "exito"
+      },
+      "set": {
+       "fill": "$color.exito",
+       "boton-redondo-icono/color": "$color.blanco"
+      }
+     },
+     {
+      "when": {
+       "tono": "primario"
+      },
+      "set": {
+       "fill": "$color.primario",
+       "boton-redondo-icono/color": "$color.sobre-primario"
+      }
+     },
+     {
+      "when": {
+       "tamano": "l"
+      },
+      "set": {
+       "width": 56,
+       "height": 56
+      }
+     }
+    ]
+   },
+   "children": [
+    {
+     "id": "boton-redondo-icono",
+     "type": "icon",
+     "name": "Icono",
+     "icon": "call",
+     "color": "$color.texto",
+     "width": 24,
+     "height": 24
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 80,
+   "notes": "Acción con icono solo: siempre con etiqueta para el lector de pantalla. Vidrio: flota sobre el mapa."
+  },
+  {
+   "id": "icono-circulo",
+   "type": "frame",
+   "name": "Icono en círculo",
+   "role": "atomo",
+   "layout": "row",
+   "width": 44,
+   "height": 44,
+   "align": "center",
+   "justify": "center",
+   "radius": "$radio.pildora",
+   "fill": "$color.primario-suave",
+   "variants": {
+    "axes": {
+     "tono": {
+      "type": "enum",
+      "values": [
+       "primario",
+       "acento",
+       "exito",
+       "neutro"
+      ],
+      "default": "primario"
+     },
+     "tamano": {
+      "type": "enum",
+      "values": [
+       "m",
+       "l"
+      ],
+      "default": "m"
+     }
+    },
+    "items": [
+     {
+      "when": {
+       "tono": "acento"
+      },
+      "set": {
+       "fill": "$color.acento-suave",
+       "icono-circulo-icono/color": "$color.acento"
+      }
+     },
+     {
+      "when": {
+       "tono": "exito"
+      },
+      "set": {
+       "fill": "$color.exito-suave",
+       "icono-circulo-icono/color": "$color.exito"
+      }
+     },
+     {
+      "when": {
+       "tono": "neutro"
+      },
+      "set": {
+       "fill": "$color.superficie-alta",
+       "icono-circulo-icono/color": "$color.tenue"
+      }
+     },
+     {
+      "when": {
+       "tamano": "l"
+      },
+      "set": {
+       "width": 56,
+       "height": 56,
+       "icono-circulo-icono/width": 28,
+       "icono-circulo-icono/height": 28
+      }
+     }
+    ]
+   },
+   "children": [
+    {
+     "id": "icono-circulo-icono",
+     "type": "icon",
+     "name": "Icono",
+     "icon": "home",
+     "color": "$color.primario-texto",
+     "width": 22,
+     "height": 22
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 150,
+   "notes": "Decorativo junto a un texto: oculto al lector de pantalla."
+  },
+  {
+   "id": "campo",
+   "type": "frame",
+   "name": "Campo",
+   "role": "molecula",
+   "layout": "column",
+   "width": 328,
+   "gap": "$espacio.s",
+   "props": {
+    "etiqueta": {
+     "type": "text",
+     "node": "campo-etiqueta",
+     "default": "Teléfono"
+    },
+    "valor": {
+     "type": "text",
+     "node": "campo-valor",
+     "default": "+53 5 123 4567"
+    },
+    "ayuda": {
+     "type": "text",
+     "node": "campo-ayuda",
+     "default": ""
+    },
+    "conIcono": {
+     "type": "boolean",
+     "node": "campo-icono",
+     "default": true
+    },
+    "conAyuda": {
+     "type": "boolean",
+     "node": "campo-ayuda",
+     "default": false
+    }
+   },
+   "variants": {
+    "axes": {
+     "estado": {
+      "type": "state",
+      "values": [
+       "normal",
+       "foco",
+       "vacio",
+       "error"
+      ],
+      "default": "normal"
+     }
+    },
+    "items": [
+     {
+      "when": {
+       "estado": "foco"
+      },
+      "set": {
+       "campo-caja/stroke": "$color.primario",
+       "campo-caja/strokeWidth": 2,
+       "campo-icono/color": "$color.primario-texto"
+      }
+     },
+     {
+      "when": {
+       "estado": "vacio"
+      },
+      "set": {
+       "campo-valor/color": "$color.tenue",
+       "campo-valor/weight": 400
+      }
+     },
+     {
+      "when": {
+       "estado": "error"
+      },
+      "set": {
+       "campo-caja/stroke": "$color.peligro",
+       "campo-caja/strokeWidth": 2,
+       "campo-ayuda/color": "$color.peligro",
+       "campo-ayuda/visible": true
+      }
+     }
+    ]
+   },
+   "children": [
+    {
+     "id": "campo-etiqueta",
+     "type": "text",
+     "name": "Etiqueta",
+     "text": "Teléfono",
+     "font": "Inter",
+     "size": "$texto.pequeno",
+     "weight": 600,
+     "color": "$color.tenue",
+     "width": "fill"
+    },
+    {
+     "id": "campo-caja",
+     "type": "frame",
+     "name": "Caja",
+     "role": "atomo",
+     "layout": "row",
+     "width": "fill",
+     "gap": "$espacio.sm",
+     "padding": "$espacio.m",
+     "align": "center",
+     "radius": "$radio.control",
+     "fill": "$color.superficie-alta",
+     "stroke": "$color.borde",
+     "strokeWidth": 1,
+     "children": [
+      {
+       "id": "campo-icono",
+       "type": "icon",
+       "name": "Icono",
+       "icon": "call",
+       "color": "$color.tenue",
+       "width": 22,
+       "height": 22
+      },
+      {
+       "id": "campo-valor",
+       "type": "text",
+       "name": "Valor",
+       "text": "+53 5 123 4567",
+       "font": "Inter",
+       "size": "$texto.grande",
+       "weight": 500,
+       "color": "$color.texto",
+       "width": "fill"
+      }
+     ]
+    },
+    {
+     "id": "campo-ayuda",
+     "type": "text",
+     "name": "Ayuda",
+     "text": "",
+     "font": "Inter",
+     "size": "$texto.pequeno",
+     "weight": 400,
+     "color": "$color.tenue",
+     "width": "fill",
+     "visible": false
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 210,
+   "notes": "Etiqueta siempre visible encima; el error, debajo del campo. La caja crece con la letra."
+  },
+  {
+   "id": "chip",
+   "type": "frame",
+   "name": "Chip",
+   "role": "atomo",
+   "layout": "row",
+   "height": 48,
+   "gap": "$espacio.s",
+   "padding": [
+    0,
+    16
+   ],
+   "align": "center",
+   "radius": "$radio.pildora",
+   "fill": "$color.superficie-alta",
+   "minTouch": 48,
+   "props": {
+    "texto": {
+     "type": "text",
+     "node": "chip-texto",
+     "default": "Ahora"
+    },
+    "conIcono": {
+     "type": "boolean",
+     "node": "chip-icono",
+     "default": false
+    },
+    "conMuestra": {
+     "type": "boolean",
+     "node": "chip-muestra",
+     "default": false
+    }
+   },
+   "variants": {
+    "axes": {
+     "estado": {
+      "type": "state",
+      "values": [
+       "normal",
+       "seleccionado"
+      ],
+      "default": "normal"
+     }
+    },
+    "items": [
+     {
+      "when": {
+       "estado": "seleccionado"
+      },
+      "set": {
+       "fill": "$color.primario",
+       "chip-texto/color": "$color.sobre-primario",
+       "chip-icono/color": "$color.sobre-primario"
+      }
+     }
+    ]
+   },
+   "children": [
+    {
+     "id": "chip-icono",
+     "type": "icon",
+     "name": "Icono",
+     "icon": "bolt",
+     "color": "$color.tenue",
+     "width": 18,
+     "height": 18,
+     "visible": false
+    },
+    {
+     "id": "chip-muestra",
+     "type": "ellipse",
+     "name": "Muestra de color",
+     "width": 16,
+     "height": 16,
+     "fill": "#DC2626",
+     "stroke": "$color.borde",
+     "strokeWidth": 1,
+     "visible": false
+    },
+    {
+     "id": "chip-texto",
+     "type": "text",
+     "name": "Texto",
+     "text": "Ahora",
+     "font": "Inter",
+     "size": "$texto.cuerpo",
+     "weight": 600,
+     "color": "$color.texto"
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 330,
+   "notes": "Seleccionado = relleno amarillo y texto oscuro (no solo un borde). 48 dp de alto."
+  },
+  {
+   "id": "etiqueta",
+   "type": "frame",
+   "name": "Etiqueta",
+   "role": "atomo",
+   "layout": "row",
+   "height": 28,
+   "gap": "$espacio.xs",
+   "padding": [
+    0,
+    12
+   ],
+   "align": "center",
+   "radius": "$radio.pildora",
+   "fill": "$color.exito-suave",
+   "props": {
+    "texto": {
+     "type": "text",
+     "node": "etiqueta-texto",
+     "default": "Más cerca"
+    },
+    "conIcono": {
+     "type": "boolean",
+     "node": "etiqueta-icono",
+     "default": true
+    }
+   },
+   "variants": {
+    "axes": {
+     "tono": {
+      "type": "enum",
+      "values": [
+       "exito",
+       "acento",
+       "primario",
+       "neutro",
+       "peligro",
+       "solido"
+      ],
+      "default": "exito"
+     }
+    },
+    "items": [
+     {
+      "when": {
+       "tono": "acento"
+      },
+      "set": {
+       "fill": "$color.acento-suave",
+       "etiqueta-texto/color": "$color.acento",
+       "etiqueta-icono/color": "$color.acento"
+      }
+     },
+     {
+      "when": {
+       "tono": "primario"
+      },
+      "set": {
+       "fill": "$color.primario-suave",
+       "etiqueta-texto/color": "$color.primario-texto",
+       "etiqueta-icono/color": "$color.primario-texto"
+      }
+     },
+     {
+      "when": {
+       "tono": "neutro"
+      },
+      "set": {
+       "fill": "$color.superficie-alta",
+       "etiqueta-texto/color": "$color.texto",
+       "etiqueta-icono/color": "$color.tenue"
+      }
+     },
+     {
+      "when": {
+       "tono": "peligro"
+      },
+      "set": {
+       "fill": "$color.peligro-suave",
+       "etiqueta-texto/color": "$color.peligro",
+       "etiqueta-icono/color": "$color.peligro"
+      }
+     },
+     {
+      "when": {
+       "tono": "solido"
+      },
+      "set": {
+       "fill": "$color.primario",
+       "etiqueta-texto/color": "$color.sobre-primario",
+       "etiqueta-icono/color": "$color.sobre-primario"
+      }
+     }
+    ]
+   },
+   "children": [
+    {
+     "id": "etiqueta-icono",
+     "type": "icon",
+     "name": "Icono",
+     "icon": "near_me",
+     "color": "$color.exito",
+     "width": 16,
+     "height": 16
+    },
+    {
+     "id": "etiqueta-texto",
+     "type": "text",
+     "name": "Texto",
+     "text": "Más cerca",
+     "font": "Inter",
+     "size": "$texto.pequeno",
+     "weight": 600,
+     "color": "$color.exito"
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 390,
+   "notes": "Solo informa (no se toca). Icono + texto: el estado no depende solo del color."
+  },
+  {
+   "id": "avatar",
+   "type": "frame",
+   "name": "Avatar",
+   "role": "atomo",
+   "layout": "row",
+   "width": 48,
+   "height": 48,
+   "align": "center",
+   "justify": "center",
+   "radius": "$radio.pildora",
+   "gradient": {
+    "angle": 135,
+    "stops": [
+     {
+      "color": "#FFC933",
+      "at": 0
+     },
+     {
+      "color": "#FF8A00",
+      "at": 1
+     }
+    ]
+   },
+   "props": {
+    "iniciales": {
+     "type": "text",
+     "node": "avatar-iniciales",
+     "default": "YP"
+    }
+   },
+   "variants": {
+    "axes": {
+     "tamano": {
+      "type": "enum",
+      "values": [
+       "m",
+       "l"
+      ],
+      "default": "m"
+     }
+    },
+    "items": [
+     {
+      "when": {
+       "tamano": "l"
+      },
+      "set": {
+       "width": 64,
+       "height": 64,
+       "avatar-iniciales/size": "$texto.subtitulo"
+      }
+     }
+    ]
+   },
+   "children": [
+    {
+     "id": "avatar-iniciales",
+     "type": "text",
+     "name": "Iniciales",
+     "text": "YP",
+     "font": "Space Grotesk",
+     "size": "$texto.grande",
+     "weight": 700,
+     "color": "$color.sobre-primario",
+     "align": "center"
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 440,
+   "notes": "Foto de Google si la hay; si no, iniciales sobre el degradado de la marca."
+  },
+  {
+   "id": "interruptor",
+   "type": "frame",
+   "name": "Interruptor",
+   "role": "atomo",
+   "layout": "none",
+   "width": 60,
+   "height": 36,
+   "radius": "$radio.pildora",
+   "fill": "$color.exito",
+   "minTouch": 48,
+   "variants": {
+    "axes": {
+     "valor": {
+      "type": "boolean",
+      "default": true
+     }
+    },
+    "items": [
+     {
+      "when": {
+       "valor": false
+      },
+      "set": {
+       "fill": "$color.superficie-alta",
+       "interruptor-bola/x": 4
+      }
+     }
+    ]
+   },
+   "children": [
+    {
+     "id": "interruptor-bola",
+     "type": "ellipse",
+     "name": "Bola",
+     "x": 28,
+     "y": 4,
+     "width": 28,
+     "height": 28,
+     "fill": "$color.blanco",
+     "position": "absolute",
+     "shadow": [
+      {
+       "y": 2,
+       "blur": 6,
+       "color": "#00000040"
+      }
+     ]
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 510
+  },
+  {
+   "id": "casilla",
+   "type": "frame",
+   "name": "Casilla",
+   "role": "molecula",
+   "layout": "row",
+   "width": 328,
+   "gap": "$espacio.sm",
+   "padding": [
+    12,
+    0
+   ],
+   "align": "center",
+   "minTouch": 48,
+   "props": {
+    "texto": {
+     "type": "text",
+     "node": "casilla-texto",
+     "default": "Acepto que los clientes con los que viaje vean mi teléfono"
+    }
+   },
+   "variants": {
+    "axes": {
+     "estado": {
+      "type": "state",
+      "values": [
+       "normal",
+       "seleccionado"
+      ],
+      "default": "normal"
+     }
+    },
+    "items": [
+     {
+      "when": {
+       "estado": "seleccionado"
+      },
+      "set": {
+       "casilla-icono/icon": "check_box",
+       "casilla-icono/color": "$color.primario"
+      }
+     }
+    ]
+   },
+   "children": [
+    {
+     "id": "casilla-icono",
+     "type": "icon",
+     "name": "Icono",
+     "icon": "check_box_outline_blank",
+     "color": "$color.tenue",
+     "width": 26,
+     "height": 26
+    },
+    {
+     "id": "casilla-texto",
+     "type": "text",
+     "name": "Texto",
+     "text": "Acepto que los clientes con los que viaje vean mi teléfono",
+     "font": "Inter",
+     "size": "$texto.cuerpo",
+     "weight": 500,
+     "color": "$color.texto",
+     "width": "fill"
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 560,
+   "notes": "Toda la fila se toca."
+  },
+  {
+   "id": "asa",
+   "type": "frame",
+   "name": "Asa de la hoja",
+   "role": "atomo",
+   "layout": "row",
+   "width": "fill",
+   "height": 20,
+   "padding": [
+    8,
+    0
+   ],
+   "justify": "center",
+   "children": [
+    {
+     "id": "asa-barra",
+     "type": "rect",
+     "name": "Barra",
+     "x": 0,
+     "y": 0,
+     "width": 36,
+     "height": 4,
+     "fill": "$color.borde",
+     "radius": 2
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 690
+  },
+  {
+   "id": "progreso",
+   "type": "frame",
+   "name": "Progreso de pasos",
+   "role": "molecula",
+   "layout": "row",
+   "width": 328,
+   "gap": "$espacio.xs",
+   "variants": {
+    "axes": {
+     "paso": {
+      "type": "enum",
+      "values": [
+       "1",
+       "2",
+       "3"
+      ],
+      "default": "1"
+     }
+    },
+    "items": [
+     {
+      "when": {
+       "paso": "2"
+      },
+      "set": {
+       "progreso-2/fill": "$color.primario"
+      }
+     },
+     {
+      "when": {
+       "paso": "3"
+      },
+      "set": {
+       "progreso-2/fill": "$color.primario",
+       "progreso-3/fill": "$color.primario"
+      }
+     }
+    ]
+   },
+   "children": [
+    {
+     "id": "progreso-1",
+     "type": "rect",
+     "name": "Paso 1",
+     "x": 0,
+     "y": 0,
+     "width": "fill",
+     "height": 4,
+     "fill": "$color.primario",
+     "radius": 2
+    },
+    {
+     "id": "progreso-2",
+     "type": "rect",
+     "name": "Paso 2",
+     "x": 0,
+     "y": 0,
+     "width": "fill",
+     "height": 4,
+     "fill": "$color.superficie-alta",
+     "radius": 2
+    },
+    {
+     "id": "progreso-3",
+     "type": "rect",
+     "name": "Paso 3",
+     "x": 0,
+     "y": 0,
+     "width": "fill",
+     "height": 4,
+     "fill": "$color.superficie-alta",
+     "radius": 2
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 720
+  },
+  {
+   "id": "logo-google",
+   "type": "frame",
+   "name": "Logo de Google",
+   "role": "atomo",
+   "layout": "none",
+   "width": 24,
+   "height": 24,
+   "children": [
+    {
+     "id": "logo-google-0",
+     "type": "path",
+     "name": "Trazo 1",
+     "d": "M 12 4.75c 1.77 0 3.355 0.61 4.605 1.8l 3.425 -3.425C 17.95 1.19 15.235 0 12 0 7.31 0 3.255 2.69 1.28 6.61l 3.99 3.095C 6.215 6.86 8.87 4.75 12 4.75z",
+     "fill": "#EA4335",
+     "x": 0,
+     "y": 0,
+     "width": 24,
+     "height": 24,
+     "position": "absolute"
+    },
+    {
+     "id": "logo-google-1",
+     "type": "path",
+     "name": "Trazo 2",
+     "d": "M 23.49 12.275c 0 -0.785 -0.075 -1.545 -0.19 -2.275H 12v 4.51h 6.47c -0.29 1.48 -1.13 2.74 -2.39 3.59l 3.865 3c 2.255 -2.09 3.545 -5.18 3.545 -8.825z",
+     "fill": "#4285F4",
+     "x": 0,
+     "y": 0,
+     "width": 24,
+     "height": 24,
+     "position": "absolute"
+    },
+    {
+     "id": "logo-google-2",
+     "type": "path",
+     "name": "Trazo 3",
+     "d": "M 5.265 14.295c -0.24 -0.725 -0.38 -1.495 -0.38 -2.295c 0 -0.8 0.135 -1.57 0.38 -2.295l -3.99 -3.095C 0.46 8.23 0 10.06 0 12c 0 1.94 0.46 3.77 1.28 5.39l 3.985 -3.095z",
+     "fill": "#FBBC05",
+     "x": 0,
+     "y": 0,
+     "width": 24,
+     "height": 24,
+     "position": "absolute"
+    },
+    {
+     "id": "logo-google-3",
+     "type": "path",
+     "name": "Trazo 4",
+     "d": "M 12 24c 3.24 0 5.965 -1.065 7.945 -2.905l -3.865 -3c -1.075 0.725 -2.46 1.15 -4.08 1.15 -3.13 0 -5.785 -2.11 -6.735 -4.955l -3.99 3.095C 3.255 21.31 7.31 24 12 24z",
+     "fill": "#34A853",
+     "x": 0,
+     "y": 0,
+     "width": 24,
+     "height": 24,
+     "position": "absolute"
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 740,
+   "notes": "La «G» oficial, sin recolorear (guía de marca de Google)."
+  },
+  {
+   "id": "marcador-moto",
+   "type": "frame",
+   "name": "Marcador moto",
+   "role": "atomo",
+   "layout": "row",
+   "width": 40,
+   "height": 40,
+   "align": "center",
+   "justify": "center",
+   "radius": "$radio.pildora",
+   "fill": "$color.primario",
+   "stroke": "$color.blanco",
+   "strokeWidth": 3,
+   "shadow": [
+    {
+     "y": 8,
+     "blur": 24,
+     "color": "$color.sombra"
+    }
+   ],
+   "children": [
+    {
+     "id": "marcador-moto-icono",
+     "type": "icon",
+     "name": "Icono",
+     "icon": "two_wheeler",
+     "color": "$color.sobre-primario",
+     "width": 20,
+     "height": 20
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 780,
+   "notes": "Motorista libre. Sin nombre: privacidad hasta aceptar."
+  },
+  {
+   "id": "marcador-yo",
+   "type": "frame",
+   "name": "Marcador mi posición",
+   "role": "atomo",
+   "layout": "none",
+   "width": 64,
+   "height": 64,
+   "children": [
+    {
+     "id": "marcador-yo-halo",
+     "type": "ellipse",
+     "name": "Halo",
+     "x": 0,
+     "y": 0,
+     "width": 64,
+     "height": 64,
+     "fill": "$color.acento",
+     "opacity": 0.18,
+     "position": "absolute"
+    },
+    {
+     "id": "marcador-yo-punto",
+     "type": "ellipse",
+     "name": "Punto",
+     "x": 22,
+     "y": 22,
+     "width": 20,
+     "height": 20,
+     "fill": "$color.acento",
+     "stroke": "$color.blanco",
+     "strokeWidth": 3,
+     "position": "absolute",
+     "shadow": [
+      {
+       "y": 8,
+       "blur": 24,
+       "color": "$color.sombra"
+      }
+     ]
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 840
+  },
+  {
+   "id": "pin",
+   "type": "frame",
+   "name": "Pin de recogida",
+   "role": "atomo",
+   "layout": "column",
+   "width": 40,
+   "align": "center",
+   "children": [
+    {
+     "id": "pin-cabeza",
+     "type": "frame",
+     "name": "Cabeza",
+     "role": "atomo",
+     "layout": "row",
+     "width": 40,
+     "height": 40,
+     "align": "center",
+     "justify": "center",
+     "radius": "$radio.pildora",
+     "fill": "$color.primario",
+     "stroke": "$color.blanco",
+     "strokeWidth": 3,
+     "shadow": [
+      {
+       "y": 8,
+       "blur": 24,
+       "color": "$color.sombra"
+      }
+     ],
+     "children": [
+      {
+       "id": "pin-centro",
+       "type": "ellipse",
+       "name": "Centro",
+       "width": 14,
+       "height": 14,
+       "fill": "$color.sobre-primario"
+      }
+     ]
+    },
+    {
+     "id": "pin-palo",
+     "type": "rect",
+     "name": "Palo",
+     "x": 0,
+     "y": 0,
+     "width": 4,
+     "height": 18,
+     "fill": "$color.primario",
+     "radius": 2
+    },
+    {
+     "id": "pin-sombra",
+     "type": "ellipse",
+     "name": "Sombra",
+     "width": 14,
+     "height": 6,
+     "fill": "#00000066"
+    }
+   ],
+   "reusable": true,
+   "x": 5400,
+   "y": 920
+  },
+  {
+   "id": "fila-lugar",
+   "type": "frame",
+   "name": "Fila de lugar",
+   "role": "molecula",
+   "layout": "row",
+   "width": 328,
+   "gap": "$espacio.sm",
+   "padding": [
+    8,
+    0
+   ],
+   "align": "center",
+   "minTouch": 48,
+   "props": {
+    "titulo": {
+     "type": "text",
+     "node": "fila-lugar-titulo",
+     "default": "Casa"
+    },
+    "sub": {
+     "type": "text",
+     "node": "fila-lugar-sub",
+     "default": "Calle Maceo 214"
+    },
+    "conFlecha": {
+     "type": "boolean",
+     "node": "fila-lugar-flecha",
+     "default": true
+    }
+   },
+   "children": [
+    {
+     "id": "fila-lugar-icono",
+     "type": "ref",
+     "ref": "icono-circulo",
+     "name": "Icono"
+    },
+    {
+     "id": "fila-lugar-textos",
+     "type": "frame",
+     "name": "Textos",
+     "role": "atomo",
+     "layout": "column",
+     "width": "fill",
+     "gap": "$espacio.xxs",
+     "children": [
+      {
+       "id": "fila-lugar-titulo",
+       "type": "text",
+       "name": "Título",
+       "text": "Casa",
+       "font": "Inter",
+       "size": "$texto.cuerpo",
+       "weight": 600,
+       "color": "$color.texto",
+       "width": "fill"
+      },
+      {
+       "id": "fila-lugar-sub",
+       "type": "text",
+       "name": "Subtítulo",
+       "text": "Calle Maceo 214",
+       "font": "Inter",
+       "size": "$texto.pequeno",
+       "weight": 400,
+       "color": "$color.tenue",
+       "width": "fill"
+      }
+     ]
+    },
+    {
+     "id": "fila-lugar-flecha",
+     "type": "icon",
+     "name": "Flecha",
+     "icon": "chevron_right",
+     "color": "$color.tenue",
+     "width": 22,
+     "height": 22
+    }
+   ],
+   "reusable": true,
+   "x": 5800,
+   "y": 0,
+   "notes": "Lugar guardado o ventaja: icono en círculo + título + detalle. Se toca entera."
+  },
+  {
+   "id": "ruta",
+   "type": "frame",
+   "name": "Ruta",
+   "role": "organismo",
+   "layout": "column",
+   "width": 328,
+   "props": {
+    "recogidaEtiqueta": {
+     "type": "text",
+     "node": "ruta-recogida-etiqueta",
+     "default": "Recogida"
+    },
+    "recogida": {
+     "type": "text",
+     "node": "ruta-recogida-valor",
+     "default": "Independencia 52, frente a la farmacia"
+    },
+    "destinoEtiqueta": {
+     "type": "text",
+     "node": "ruta-destino-etiqueta",
+     "default": "Destino"
+    },
+    "destino": {
+     "type": "text",
+     "node": "ruta-destino-valor",
+     "default": "Hospital Arnaldo Milián"
+    }
+   },
+   "children": [
+    {
+     "id": "ruta-tramo-1",
+     "type": "frame",
+     "name": "Tramo recogida",
+     "role": "molecula",
+     "layout": "row",
+     "width": "fill",
+     "gap": "$espacio.sm",
+     "children": [
+      {
+       "id": "ruta-linea",
+       "type": "frame",
+       "name": "Línea",
+       "role": "atomo",
+       "layout": "column",
+       "width": 20,
+       "gap": "$espacio.xs",
+       "padding": [
+        4,
+        0,
+        0,
+        0
+       ],
+       "align": "center",
+       "children": [
+        {
+         "id": "ruta-origen",
+         "type": "ellipse",
+         "name": "Origen",
+         "width": 14,
+         "height": 14,
+         "stroke": "$color.acento",
+         "strokeWidth": 4
+        },
+        {
+         "id": "ruta-trazo",
+         "type": "rect",
+         "name": "Trazo",
+         "x": 0,
+         "y": 0,
+         "width": 2,
+         "height": 28,
+         "fill": "$color.borde"
+        }
+       ]
+      },
+      {
+       "id": "ruta-recogida",
+       "type": "frame",
+       "name": "Recogida",
+       "role": "atomo",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.xxs",
+       "padding": [
+        0,
+        0,
+        16,
+        0
+       ],
+       "children": [
+        {
+         "id": "ruta-recogida-etiqueta",
+         "type": "text",
+         "name": "Etiqueta",
+         "text": "Recogida",
+         "font": "Inter",
+         "size": "$texto.mini",
+         "weight": 600,
+         "color": "$color.tenue",
+         "width": "fill"
+        },
+        {
+         "id": "ruta-recogida-valor",
+         "type": "text",
+         "name": "Valor",
+         "text": "Independencia 52, frente a la farmacia",
+         "font": "Inter",
+         "size": "$texto.cuerpo",
+         "weight": 600,
+         "color": "$color.texto",
+         "width": "fill"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "ruta-tramo-2",
+     "type": "frame",
+     "name": "Tramo destino",
+     "role": "molecula",
+     "layout": "row",
+     "width": "fill",
+     "gap": "$espacio.sm",
+     "children": [
+      {
+       "id": "ruta-destino",
+       "type": "icon",
+       "name": "Pin destino",
+       "icon": "location_on",
+       "color": "$color.primario",
+       "width": 20,
+       "height": 20
+      },
+      {
+       "id": "ruta-destino-textos",
+       "type": "frame",
+       "name": "Destino",
+       "role": "atomo",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.xxs",
+       "children": [
+        {
+         "id": "ruta-destino-etiqueta",
+         "type": "text",
+         "name": "Etiqueta",
+         "text": "Destino",
+         "font": "Inter",
+         "size": "$texto.mini",
+         "weight": 600,
+         "color": "$color.tenue",
+         "width": "fill"
+        },
+        {
+         "id": "ruta-destino-valor",
+         "type": "text",
+         "name": "Valor",
+         "text": "Hospital Arnaldo Milián",
+         "font": "Inter",
+         "size": "$texto.cuerpo",
+         "weight": 600,
+         "color": "$color.texto",
+         "width": "fill"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "reusable": true,
+   "x": 5800,
+   "y": 80,
+   "notes": "Línea de tiempo recogida → destino (patrón de las apps de viaje): se lee de un vistazo."
+  },
+  {
+   "id": "destino-nav",
+   "type": "frame",
+   "name": "Destino de navegación",
+   "role": "molecula",
+   "layout": "column",
+   "width": "fill",
+   "height": 64,
+   "gap": "$espacio.xs",
+   "align": "center",
+   "justify": "center",
+   "minTouch": 48,
+   "props": {
+    "texto": {
+     "type": "text",
+     "node": "destino-nav-texto",
+     "default": "Inicio"
+    }
+   },
+   "variants": {
+    "axes": {
+     "estado": {
+      "type": "state",
+      "values": [
+       "normal",
+       "seleccionado"
+      ],
+      "default": "normal"
+     }
+    },
+    "items": [
+     {
+      "when": {
+       "estado": "seleccionado"
+      },
+      "set": {
+       "destino-nav-indicador/fill": "$color.primario",
+       "destino-nav-icono/color": "$color.sobre-primario",
+       "destino-nav-texto/color": "$color.texto",
+       "destino-nav-texto/weight": 700
+      }
+     }
+    ]
+   },
+   "children": [
+    {
+     "id": "destino-nav-indicador",
+     "type": "frame",
+     "name": "Indicador",
+     "role": "atomo",
+     "layout": "row",
+     "width": 60,
+     "height": 32,
+     "align": "center",
+     "justify": "center",
+     "radius": "$radio.pildora",
+     "children": [
+      {
+       "id": "destino-nav-icono",
+       "type": "icon",
+       "name": "Icono",
+       "icon": "home",
+       "color": "$color.tenue",
+       "width": 24,
+       "height": 24
+      }
+     ]
+    },
+    {
+     "id": "destino-nav-texto",
+     "type": "text",
+     "name": "Texto",
+     "text": "Inicio",
+     "font": "Inter",
+     "size": "$texto.mini",
+     "weight": 600,
+     "color": "$color.tenue",
+     "align": "center"
+    }
+   ],
+   "reusable": true,
+   "x": 5800,
+   "y": 260
+  },
+  {
+   "id": "barra-inferior",
+   "type": "frame",
+   "name": "Barra inferior",
+   "role": "organismo",
+   "layout": "row",
+   "width": 360,
+   "height": 76,
+   "padding": [
+    4,
+    8,
+    8,
+    8
+   ],
+   "fill": "$color.superficie",
+   "strokeSides": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "stroke": "$color.borde",
+   "strokeWidth": 1,
+   "children": [
+    {
+     "id": "barra-inicio",
+     "type": "ref",
+     "ref": "destino-nav",
+     "name": "Inicio",
+     "props": {
+      "texto": "Inicio"
+     },
+     "variant": {
+      "estado": "seleccionado"
+     },
+     "overrides": {
+      "destino-nav-icono/icon": "home"
+     }
+    },
+    {
+     "id": "barra-viajes",
+     "type": "ref",
+     "ref": "destino-nav",
+     "name": "Mis viajes",
+     "props": {
+      "texto": "Mis viajes"
+     },
+     "overrides": {
+      "destino-nav-icono/icon": "history"
+     }
+    },
+    {
+     "id": "barra-perfil",
+     "type": "ref",
+     "ref": "destino-nav",
+     "name": "Perfil",
+     "props": {
+      "texto": "Perfil"
+     },
+     "overrides": {
+      "destino-nav-icono/icon": "person"
+     }
+    }
+   ],
+   "reusable": true,
+   "x": 5800,
+   "y": 340,
+   "notes": "3 destinos con icono y texto. Debajo, el margen seguro de Android."
+  },
+  {
+   "id": "cabecera",
+   "type": "frame",
+   "name": "Cabecera",
+   "role": "organismo",
+   "layout": "row",
+   "width": 360,
+   "gap": "$espacio.sm",
+   "padding": [
+    8,
+    16
+   ],
+   "align": "center",
+   "props": {
+    "titulo": {
+     "type": "text",
+     "node": "cabecera-titulo",
+     "default": "Pedir moto"
+    },
+    "conAtras": {
+     "type": "boolean",
+     "node": "cabecera-atras",
+     "default": true
+    }
+   },
+   "children": [
+    {
+     "id": "cabecera-atras",
+     "type": "ref",
+     "ref": "boton-redondo",
+     "name": "Atrás",
+     "overrides": {
+      "boton-redondo-icono/icon": "arrow_back"
+     }
+    },
+    {
+     "id": "cabecera-titulo",
+     "type": "text",
+     "name": "Título",
+     "text": "Pedir moto",
+     "font": "Space Grotesk",
+     "size": "$texto.subtitulo",
+     "weight": 700,
+     "color": "$color.texto",
+     "width": "fill",
+     "letterSpacing": -0.5
+    }
+   ],
+   "reusable": true,
+   "x": 5800,
+   "y": 440
+  },
+  {
+   "id": "mapa",
+   "type": "frame",
+   "name": "Mapa",
+   "role": "organismo",
+   "layout": "none",
+   "width": 360,
+   "height": 760,
+   "clip": true,
+   "fill": "$color.via",
+   "children": [
+    {
+     "id": "mapa-m00",
+     "type": "rect",
+     "name": "Manzana 0-0",
+     "x": 0,
+     "y": 0,
+     "width": 62,
+     "height": 82,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m01",
+     "type": "rect",
+     "name": "Manzana 0-1",
+     "x": 0,
+     "y": 94,
+     "width": 62,
+     "height": 110,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m02",
+     "type": "rect",
+     "name": "Manzana 0-2",
+     "x": 0,
+     "y": 216,
+     "width": 62,
+     "height": 98,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m03",
+     "type": "rect",
+     "name": "Manzana 0-3",
+     "x": 0,
+     "y": 332,
+     "width": 62,
+     "height": 110,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m04",
+     "type": "rect",
+     "name": "Manzana 0-4",
+     "x": 0,
+     "y": 454,
+     "width": 62,
+     "height": 106,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m05",
+     "type": "rect",
+     "name": "Manzana 0-5",
+     "x": 0,
+     "y": 572,
+     "width": 62,
+     "height": 108,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m06",
+     "type": "rect",
+     "name": "Manzana 0-6",
+     "x": 0,
+     "y": 692,
+     "width": 62,
+     "height": 68,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m10",
+     "type": "rect",
+     "name": "Manzana 1-0",
+     "x": 74,
+     "y": 0,
+     "width": 90,
+     "height": 82,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m11",
+     "type": "rect",
+     "name": "Manzana 1-1",
+     "x": 74,
+     "y": 94,
+     "width": 90,
+     "height": 110,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m12",
+     "type": "rect",
+     "name": "Manzana 1-2",
+     "x": 74,
+     "y": 216,
+     "width": 90,
+     "height": 98,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m13",
+     "type": "rect",
+     "name": "Manzana 1-3",
+     "x": 74,
+     "y": 332,
+     "width": 90,
+     "height": 110,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m14",
+     "type": "rect",
+     "name": "Manzana 1-4",
+     "x": 74,
+     "y": 454,
+     "width": 90,
+     "height": 106,
+     "fill": "$color.parque",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m15",
+     "type": "rect",
+     "name": "Manzana 1-5",
+     "x": 74,
+     "y": 572,
+     "width": 90,
+     "height": 108,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m16",
+     "type": "rect",
+     "name": "Manzana 1-6",
+     "x": 74,
+     "y": 692,
+     "width": 90,
+     "height": 68,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m20",
+     "type": "rect",
+     "name": "Manzana 2-0",
+     "x": 176,
+     "y": 0,
+     "width": 80,
+     "height": 82,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m23",
+     "type": "rect",
+     "name": "Manzana 2-3",
+     "x": 176,
+     "y": 332,
+     "width": 80,
+     "height": 110,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m24",
+     "type": "rect",
+     "name": "Manzana 2-4",
+     "x": 176,
+     "y": 454,
+     "width": 80,
+     "height": 106,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m25",
+     "type": "rect",
+     "name": "Manzana 2-5",
+     "x": 176,
+     "y": 572,
+     "width": 80,
+     "height": 108,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m26",
+     "type": "rect",
+     "name": "Manzana 2-6",
+     "x": 176,
+     "y": 692,
+     "width": 80,
+     "height": 68,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m30",
+     "type": "rect",
+     "name": "Manzana 3-0",
+     "x": 268,
+     "y": 0,
+     "width": 44,
+     "height": 82,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m31",
+     "type": "rect",
+     "name": "Manzana 3-1",
+     "x": 268,
+     "y": 94,
+     "width": 44,
+     "height": 110,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m32",
+     "type": "rect",
+     "name": "Manzana 3-2",
+     "x": 268,
+     "y": 216,
+     "width": 44,
+     "height": 98,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m33",
+     "type": "rect",
+     "name": "Manzana 3-3",
+     "x": 268,
+     "y": 332,
+     "width": 44,
+     "height": 110,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m34",
+     "type": "rect",
+     "name": "Manzana 3-4",
+     "x": 268,
+     "y": 454,
+     "width": 44,
+     "height": 106,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m35",
+     "type": "rect",
+     "name": "Manzana 3-5",
+     "x": 268,
+     "y": 572,
+     "width": 44,
+     "height": 108,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m36",
+     "type": "rect",
+     "name": "Manzana 3-6",
+     "x": 268,
+     "y": 692,
+     "width": 44,
+     "height": 68,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m40",
+     "type": "rect",
+     "name": "Manzana 4-0",
+     "x": 330,
+     "y": 0,
+     "width": 30,
+     "height": 82,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m41",
+     "type": "rect",
+     "name": "Manzana 4-1",
+     "x": 330,
+     "y": 94,
+     "width": 30,
+     "height": 110,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m42",
+     "type": "rect",
+     "name": "Manzana 4-2",
+     "x": 330,
+     "y": 216,
+     "width": 30,
+     "height": 98,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m43",
+     "type": "rect",
+     "name": "Manzana 4-3",
+     "x": 330,
+     "y": 332,
+     "width": 30,
+     "height": 110,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m44",
+     "type": "rect",
+     "name": "Manzana 4-4",
+     "x": 330,
+     "y": 454,
+     "width": 30,
+     "height": 106,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m45",
+     "type": "rect",
+     "name": "Manzana 4-5",
+     "x": 330,
+     "y": 572,
+     "width": 30,
+     "height": 108,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-m46",
+     "type": "rect",
+     "name": "Manzana 4-6",
+     "x": 330,
+     "y": 692,
+     "width": 30,
+     "height": 68,
+     "fill": "$color.manzana",
+     "position": "absolute",
+     "radius": 4
+    },
+    {
+     "id": "mapa-parque",
+     "type": "rect",
+     "name": "Parque Vidal",
+     "x": 176,
+     "y": 94,
+     "width": 80,
+     "height": 220,
+     "fill": "$color.parque",
+     "position": "absolute",
+     "radius": 6
+    },
+    {
+     "id": "mapa-rio",
+     "type": "path",
+     "name": "Río",
+     "d": "M0 600 C 90 560 150 640 230 610 C 290 588 320 620 360 600",
+     "stroke": "$color.agua",
+     "strokeWidth": 22,
+     "position": "absolute",
+     "x": 0,
+     "y": 0,
+     "width": 360,
+     "height": 760
+    },
+    {
+     "id": "mapa-diagonal",
+     "type": "path",
+     "name": "Carretera",
+     "d": "M0 520 L360 270",
+     "stroke": "$color.via",
+     "strokeWidth": 12,
+     "position": "absolute",
+     "x": 0,
+     "y": 0,
+     "width": 360,
+     "height": 760
+    }
+   ],
+   "reusable": true,
+   "x": 6200,
+   "y": 0,
+   "notes": "Marcador de posición del mapa real (flutter_map + OpenStreetMap con estilo oscuro/claro propio). Las calles son el fondo; las manzanas, bloques."
+  },
+  {
+   "id": "tarjeta-oferta",
+   "type": "frame",
+   "name": "Tarjeta de oferta",
+   "role": "organismo",
+   "layout": "column",
+   "width": 328,
+   "gap": "$espacio.sm",
+   "padding": "$espacio.m",
+   "radius": "$radio.tarjeta",
+   "fill": "$color.superficie",
+   "stroke": "$color.primario",
+   "strokeWidth": 2,
+   "props": {
+    "nombre": {
+     "type": "text",
+     "node": "oferta-nombre",
+     "default": "Yunior P."
+    },
+    "moto": {
+     "type": "text",
+     "node": "oferta-moto",
+     "default": "4,9 · Suzuki roja"
+    },
+    "precio": {
+     "type": "text",
+     "node": "oferta-precio",
+     "default": "150"
+    },
+    "llega": {
+     "type": "text",
+     "node": "oferta-llega",
+     "default": "3 min"
+    },
+    "distancia": {
+     "type": "text",
+     "node": "oferta-distancia",
+     "default": "a 350 m"
+    },
+    "destacada": {
+     "type": "boolean",
+     "node": "oferta-etiqueta",
+     "default": true
+    }
+   },
+   "variants": {
+    "axes": {
+     "tipo": {
+      "type": "enum",
+      "values": [
+       "mejor",
+       "normal"
+      ],
+      "default": "mejor"
+     }
+    },
+    "items": [
+     {
+      "when": {
+       "tipo": "normal"
+      },
+      "set": {
+       "stroke": "$color.borde",
+       "strokeWidth": 1,
+       "oferta-etiqueta/visible": false
+      }
+     }
+    ]
+   },
+   "children": [
+    {
+     "id": "oferta-etiqueta",
+     "type": "ref",
+     "ref": "etiqueta",
+     "name": "Mejor precio",
+     "props": {
+      "texto": "Mejor precio"
+     },
+     "variant": {
+      "tono": "solido"
+     },
+     "overrides": {
+      "etiqueta-icono/icon": "sell"
+     }
+    },
+    {
+     "id": "oferta-cabecera",
+     "type": "frame",
+     "name": "Cabecera",
+     "role": "molecula",
+     "layout": "row",
+     "width": "fill",
+     "gap": "$espacio.sm",
+     "align": "center",
+     "children": [
+      {
+       "id": "oferta-avatar",
+       "type": "ref",
+       "ref": "avatar",
+       "name": "Avatar"
+      },
+      {
+       "id": "oferta-quien",
+       "type": "frame",
+       "name": "Quién",
+       "role": "atomo",
+       "layout": "column",
+       "width": "fill",
+       "gap": "$espacio.xxs",
+       "children": [
+        {
+         "id": "oferta-nombre",
+         "type": "text",
+         "name": "Nombre",
+         "text": "Yunior P.",
+         "font": "Inter",
+         "size": "$texto.grande",
+         "weight": 700,
+         "color": "$color.texto",
+         "width": "fill"
+        },
+        {
+         "id": "oferta-nota-fila",
+         "type": "frame",
+         "name": "Nota",
+         "role": "atomo",
+         "layout": "row",
+         "width": "fill",
+         "gap": "$espacio.xs",
+         "align": "center",
+         "children": [
+          {
+           "id": "oferta-estrella",
+           "type": "icon",
+           "name": "Estrella",
+           "icon": "star",
+           "color": "$color.primario",
+           "width": 16,
+           "height": 16
+          },
+          {
+           "id": "oferta-moto",
+           "type": "text",
+           "name": "Moto",
+           "text": "4,9 · Suzuki roja",
+           "font": "Inter",
+           "size": "$texto.pequeno",
+           "weight": 500,
+           "color": "$color.tenue",
+           "width": "fill"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "oferta-cifras",
+     "type": "frame",
+     "name": "Cifras",
+     "role": "molecula",
+     "layout": "row",
+     "width": "fill",
+     "gap": "$espacio.sm",
+     "align": "center",
+     "children": [
+      {
+       "id": "oferta-precio-bloque",
+       "type": "frame",
+       "name": "Precio",
+       "role": "atomo",
+       "layout": "row",
+       "width": "fill",
+       "gap": "$espacio.xs",
+       "align": "end",
+       "children": [
+        {
+         "id": "oferta-precio",
+         "type": "text",
+         "name": "Precio",
+         "text": "150",
+         "font": "Space Grotesk",
+         "size": "$texto.display",
+         "weight": 700,
+         "color": "$color.primario-texto",
+         "letterSpacing": -0.5
+        },
+        {
+         "id": "oferta-moneda",
+         "type": "text",
+         "name": "Moneda",
+         "text": "CUP",
+         "font": "Inter",
+         "size": "$texto.pequeno",
+         "weight": 700,
+         "color": "$color.tenue"
+        }
+       ]
+      },
+      {
+       "id": "oferta-llega-bloque",
+       "type": "frame",
+       "name": "Llega",
+       "role": "atomo",
+       "layout": "column",
+       "gap": "$espacio.xxs",
+       "align": "end",
+       "children": [
+        {
+         "id": "oferta-llega",
+         "type": "text",
+         "name": "Llega en",
+         "text": "3 min",
+         "font": "Space Grotesk",
+         "size": "$texto.subtitulo",
+         "weight": 700,
+         "color": "$color.texto",
+         "letterSpacing": -0.5,
+         "align": "right"
+        },
+        {
+         "id": "oferta-distancia",
+         "type": "text",
+         "name": "Distancia",
+         "text": "a 350 m",
+         "font": "Inter",
+         "size": "$texto.pequeno",
+         "weight": 500,
+         "color": "$color.tenue",
+         "align": "right"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "oferta-elegir",
+     "type": "ref",
+     "ref": "boton",
+     "name": "Elegir",
+     "props": {
+      "texto": "Elegir a Yunior"
+     },
+     "width": "fill",
+     "height": 48
+    }
+   ],
+   "reusable": true,
+   "x": 6200,
+   "y": 800,
+   "notes": "Lo que se compara (precio y minutos) en grande y en la misma fila. La mejor oferta lleva borde amarillo y etiqueta. El botón dice a quién eliges."
+  },
+  {
+   "id": "fila-motorista",
+   "type": "frame",
+   "name": "Fila de motorista",
+   "role": "organismo",
+   "layout": "row",
+   "width": 328,
+   "gap": "$espacio.sm",
+   "padding": "$espacio.m",
+   "align": "center",
+   "radius": "$radio.tarjeta",
+   "fill": "$color.superficie",
+   "props": {
+    "nombre": {
+     "type": "text",
+     "node": "fila-mot-nombre",
+     "default": "Yunior P."
+    },
+    "detalle": {
+     "type": "text",
+     "node": "fila-mot-detalle",
+     "default": "Suzuki roja · 6 viajes"
+    },
+    "disponible": {
+     "type": "boolean",
+     "node": "fila-mot-disponible",
+     "default": true
+    }
+   },
+   "children": [
+    {
+     "id": "fila-mot-avatar",
+     "type": "ref",
+     "ref": "avatar",
+     "name": "Avatar"
+    },
+    {
+     "id": "fila-mot-textos",
+     "type": "frame",
+     "name": "Textos",
+     "role": "molecula",
+     "layout": "column",
+     "width": "fill",
+     "gap": "$espacio.xs",
+     "children": [
+      {
+       "id": "fila-mot-nombre",
+       "type": "text",
+       "name": "Nombre",
+       "text": "Yunior P.",
+       "font": "Inter",
+       "size": "$texto.grande",
+       "weight": 700,
+       "color": "$color.texto",
+       "width": "fill"
+      },
+      {
+       "id": "fila-mot-detalle",
+       "type": "text",
+       "name": "Detalle",
+       "text": "Suzuki roja · 6 viajes",
+       "font": "Inter",
+       "size": "$texto.pequeno",
+       "weight": 500,
+       "color": "$color.tenue",
+       "width": "fill"
+      },
+      {
+       "id": "fila-mot-disponible",
+       "type": "ref",
+       "ref": "etiqueta",
+       "name": "Disponible",
+       "props": {
+        "texto": "Disponible"
+       },
+       "overrides": {
+        "etiqueta-icono/icon": "check_circle"
+       }
+      }
+     ]
+    },
+    {
+     "id": "fila-mot-llamar",
+     "type": "ref",
+     "ref": "boton-redondo",
+     "name": "Llamar",
+     "variant": {
+      "tono": "exito"
+     },
+     "overrides": {
+      "boton-redondo-icono/icon": "call"
+     }
+    }
+   ],
+   "reusable": true,
+   "x": 6200,
+   "y": 1060
+  },
+  {
+   "id": "tarjeta-solicitud",
+   "type": "frame",
+   "name": "Tarjeta de solicitud",
+   "role": "organismo",
+   "layout": "column",
+   "width": 328,
+   "gap": "$espacio.m",
+   "padding": "$espacio.m",
+   "radius": "$radio.tarjeta",
+   "fill": "$color.superficie",
+   "props": {
+    "distancia": {
+     "type": "text",
+     "node": "solicitud-distancia",
+     "default": "a 400 m"
+    }
+   },
+   "children": [
+    {
+     "id": "solicitud-arriba",
+     "type": "frame",
+     "name": "Arriba",
+     "role": "molecula",
+     "layout": "row",
+     "width": "fill",
+     "gap": "$espacio.s",
+     "align": "center",
+     "children": [
+      {
+       "id": "solicitud-distancia",
+       "type": "text",
+       "name": "Distancia",
+       "text": "a 400 m",
+       "font": "Space Grotesk",
+       "size": "$texto.subtitulo",
+       "weight": 700,
+       "color": "$color.primario-texto",
+       "width": "fill",
+       "letterSpacing": -0.5
+      },
+      {
+       "id": "solicitud-cuando",
+       "type": "ref",
+       "ref": "etiqueta",
+       "name": "Cuándo",
+       "props": {
+        "texto": "Ahora"
+       },
+       "variant": {
+        "tono": "acento"
+       },
+       "overrides": {
+        "etiqueta-icono/icon": "bolt"
+       }
+      }
+     ]
+    },
+    {
+     "id": "solicitud-ruta",
+     "type": "ref",
+     "ref": "ruta",
+     "name": "Ruta",
+     "props": {
+      "recogidaEtiqueta": "Recogida · hace 1 min"
+     },
+     "width": "fill"
+    },
+    {
+     "id": "solicitud-ofrecer",
+     "type": "ref",
+     "ref": "boton",
+     "name": "Ofrecer precio",
+     "props": {
+      "texto": "Ofrecer precio"
+     },
+     "width": "fill",
+     "height": 48
+    }
+   ],
+   "reusable": true,
+   "x": 6200,
+   "y": 1260
+  },
+  {
+   "id": "indicador",
+   "type": "frame",
+   "name": "Indicador",
+   "role": "molecula",
+   "layout": "column",
+   "width": "fill",
+   "gap": "$espacio.xxs",
+   "padding": "$espacio.m",
+   "radius": "$radio.tarjeta",
+   "fill": "$color.superficie",
+   "props": {
+    "valor": {
+     "type": "text",
+     "node": "indicador-valor",
+     "default": "4"
+    },
+    "etiqueta": {
+     "type": "text",
+     "node": "indicador-etiqueta",
+     "default": "viajes hoy"
+    }
+   },
+   "children": [
+    {
+     "id": "indicador-valor",
+     "type": "text",
+     "name": "Valor",
+     "text": "4",
+     "font": "Space Grotesk",
+     "size": "$texto.titulo",
+     "weight": 700,
+     "color": "$color.texto",
+     "width": "fill",
+     "letterSpacing": -0.5
+    },
+    {
+     "id": "indicador-etiqueta",
+     "type": "text",
+     "name": "Etiqueta",
+     "text": "viajes hoy",
+     "font": "Inter",
+     "size": "$texto.pequeno",
+     "weight": 500,
+     "color": "$color.tenue",
+     "width": "fill"
+    }
+   ],
+   "reusable": true,
+   "x": 6200,
+   "y": 1600
+  }
+ ]
+}
