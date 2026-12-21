@@ -14,7 +14,7 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
 | 0.2 | Crear `soliciviajemoto-admin` (público) con lo mismo | admin | Aprobar | ✅ |
 | 0.3 | Fijar Flutter 3.47.1 con FVM (`.fvmrc`; ya estaba instalado), `fvm global 3.47.1`, licencias de Android, `flutter doctor` sin problemas | soliciviajemoto | Aprobar | ✅ |
 | 0.4 | Proyecto Flutter base: estructura de carpetas, tema, rutas, lints, prueba mínima | soliciviajemoto | — | ✅ |
-| 0.5 | Proyecto Angular + Ionic + Capacitor base (con `npx`, sin instalar global) | admin | — | ⬜ |
+| 0.5 | Proyecto Angular 22 + Ionic 8.8 + Capacitor 8.7 base (config de SEGUIMORBI), menú lateral con las 7 secciones, APK probado en el Redmi | admin | — | ✅ |
 | 0.6 | Supabase en local (`supabase init`, Docker) + primera migración con PostGIS | soliciviajemoto | — | ⬜ |
 | 0.7 | Proyecto Supabase en la nube | — | **Crear cuenta / proyecto y dar las claves** | ⬜ |
 | 0.8 | Google Sign-In: proyecto en Google Cloud, cliente OAuth Android y web, huella SHA-1 | las dos | **Acceso a Google Cloud** | ⬜ |
@@ -53,5 +53,8 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
 | Java 17, Android SDK | ✅ |
 | Docker, Supabase CLI 2.120 | ✅ |
 | Flutter 3.47.1 / Dart 3.13.1 (FVM 4.3.1) | ✅ usar `fvm flutter …` en el proyecto |
-| Ionic CLI / Angular CLI | se usarán con `npx` |
+| Angular / Ionic / Capacitor | por proyecto con `npx` (sin instalar global) |
+| Gradle 9.3.1 | ✅ la misma en las dos apps (ya estaba en la PC) |
+| Java 21 (Temurin, mise) | ✅ para la app Admin (`mise.toml`); Java 17 del sistema sin tocar |
+| Red | IPv6 no funciona y GitHub (185.199.x) falla a ratos: compilar con `JAVA_TOOL_OPTIONS=-Djava.net.preferIPv4Stack=true` |
 | RAM | ~2,6 GB libres: builds por la cola `turno-pesado` |
