@@ -46,6 +46,20 @@ supabase/tests/ejecutar.sh                           # pruebas SQL contra la nub
 que aquí no funciona. El 6543 (pooler en modo transacción) sí conecta. Cada migración se aplica dentro de una
 transacción: si falla, no queda nada a medias.
 
+## Administradores (app Admin)
+
+Solo entra en la app Admin quien tiene `rol = admin` en `app_metadata`. Ese dato solo lo cambia el servidor:
+el usuario no puede dárselo a sí mismo. La persona tiene que haber entrado antes con Google en alguna de las
+dos apps. Después se ejecuta esto (con `psql` y la contraseña de `~/.config/soliciviajemoto/db-password`):
+
+```sql
+update auth.users set raw_app_meta_data = raw_app_meta_data || '{"rol":"admin"}'::jsonb
+where email = 'correo@ejemplo.com';
+-- Quitarlo: set raw_app_meta_data = raw_app_meta_data - 'rol'
+```
+
+El cambio se nota en la siguiente entrada, porque viaja dentro del token de la sesión.
+
 ## Reglas
 
 - **RLS en todas las tablas.** Los datos de otros usuarios (teléfono, ubicación exacta) solo salen por funciones

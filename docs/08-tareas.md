@@ -6,7 +6,7 @@ que se fusiona en `develop`. `main` solo recibe versiones etiquetadas. Sin firma
 
 Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
 
-## Fase 0 · Cimientos
+## Fase 0 · Cimientos ✅ (cerrada el 21-12-2026, probada en el teléfono)
 
 | # | Tarea | Repo | Necesita del usuario | Estado |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
 | 0.6 | Supabase en la nube (como kiosco): org y proyecto `soliciviajemoto-dev` (us-east-2), `supabase link`, primera migración (PostGIS, `perfiles`, `motoristas_cercanos`) con `supabase db push` y 10 pruebas SQL | soliciviajemoto | Login en Supabase | ✅ |
 | 0.7 | ~~Proyecto Supabase en la nube~~ — hecho dentro de la 0.6 | — | — | ✅ |
 | 0.8 | Google Sign-In: proyecto `soliciviajemoto` en Google Cloud, pantalla de consentimiento (externa, en pruebas), 3 clientes OAuth (web + 2 Android con la SHA-1 de depuración) y Google activado en Supabase | las dos | Consola de Google y panel de Supabase | ✅ |
-| 0.9 | Login con Google funcionando en las dos apps (0.9a Flutter ✅ probada en el Redmi · 0.9b Admin pendiente) | las dos | Probar en el teléfono | 🟡 |
+| 0.9 | Entrar con Google en las dos apps: Flutter (`google_sign_in` + `signInWithIdToken`, crea el perfil) y Admin (`@capgo/capacitor-social-login`, solo cuentas con rol `admin`). Tema visual de Botea en las dos. Probadas tocando en el Redmi | las dos | Probar en el teléfono | ✅ |
 
 ## Fase 1 · Registro y ubicación
 1.1 Tablas `perfiles` y `motos` con RLS · 1.2 Pantalla de tipo de usuario y datos de moto/teléfono ·
@@ -43,7 +43,7 @@ Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
 6.4 Admin: pagos pendientes, aprobar / rechazar · 6.5 Avisos de caducidad.
 
 ## Fase 7 · Pulido
-7.1 Push FCM · 7.2 Mala conexión · 7.3 Pruebas · 7.4 APK firmadas.
+7.1 Push FCM · 7.2 Mala conexión · 7.3 Pruebas · 7.4 APK firmadas (añadir en Google Cloud la SHA-1 de la llave definitiva en los dos clientes Android, y comprobar que la versión firmada de Admin no escribe en el registro del teléfono las respuestas de los complementos, que en depuración incluyen el token de Google).
 
 ## Estado de la PC (21-12-2026)
 
