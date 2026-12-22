@@ -23,19 +23,42 @@ todo fuera de las ciudades. No trae tráfico, fotos ni satélite. Tampoco rutas:
 ## Diseño
 
 - Un solo archivo vectorial (`cuba.pmtiles`): el mismo sirve para claro y oscuro, y se amplía sin verse borroso.
-- **Candidatos para dibujarlo:** `maplibre` / `maplibre_gl`, o `vector_map_tiles` sobre el `flutter_map` actual (su versión
-  compatible sigue en beta). Decide la prueba M1 en el Redmi.
-- **Aligerarlo:** quitar árboles, farolas, bancos y pasos de peatones. Por medir.
-- **Primera instalación y actualizaciones:** la primera vez el mapa se copia del APK al teléfono. Así las actualizaciones
-  siguientes pueden ir **sin mapa** y pesar poco. Hasta entonces ocupa el doble (unos 275 MB). Se comprueba en M1.
+- **Quitar árboles, farolas, bancos, cruces y señales no compensa:** ahorra unos 0,4 MB de 137 (0,3 %; muestra de 1 de
+  cada 7 cuadros). Se dejan en el archivo y el estilo no los dibuja.
+- **El mapa se lee dentro del propio APK**, donde va sin comprimir: no hay que esperar a ninguna copia.
+- **La copia al teléfono** se hace aparte y solo sirve para que una actualización **sin mapa** lo conserve. Mientras
+  existan las dos, el mapa ocupa el doble (unos 275 MB). Se escribe con otro nombre, se comprueba la suma y solo entonces
+  vale; si se corta o no cabe (se dejan 200 MB libres), el mapa del APK se sigue viendo. No entra en la copia de seguridad.
 - El mapa se renueva en versiones con mapa, por ejemplo cada 6 meses.
 - **Fuera de Cuba** la app sigue con lista, distancia y GPS, sin mapa de fondo. Otros países serían otro archivo.
-- El archivo no va a git (pesa demasiado): un guion lo genera al compilar, con la fecha y la suma de control fijadas.
-- Letras e iconos del mapa también dentro de la app; si se piden por internet, el mapa sale sin nombres al no haber red.
-- **Atribución obligatoria:** «© OpenStreetMap» visible sobre el mapa y enlace a la licencia. Revisar la licencia ODbL
-  completa antes de publicar.
+- Letras (Noto Sans) e iconos van en `assets/mapa/` (1,2 MB). El estilo no contiene ninguna dirección de internet.
+- **Atribución obligatoria:** «© OpenStreetMap» visible sobre el mapa; al tocarla se abren las licencias. Falta añadir ahí
+  las de `assets/mapa/LICENCIAS.txt` y revisar la licencia ODbL completa antes de publicar.
+
+### Con qué se dibuja (22-12-2026)
+
+| Paquete | Resultado |
+|---|---|
+| `maplibre` 0.5.0 | **Provisional**, a falta de medirlo en el Redmi. Marcadores con widgets de Flutter; Android 7 o más. Publicado hoy, con motor nuevo: ese es su riesgo |
+| `maplibre_gl` 0.28.1 | Se mide también. Motor más maduro, pero vista nativa aparte y marcadores que no son widgets |
+| `vector_map_tiles` 9 beta | Se mide como referencia. **Abandonado** por su autor; su lector de PMTiles choca con otros paquetes |
+| `flutter_mapigrade` 1.0.5 | Sustituto del anterior, sobre `flutter_map`. Descartado hoy: no dibuja en Android anterior a 10 y pide Flutter 3.47.5 |
+
+El motor se elige en un solo sitio (`motorMapaProvider`, `lib/core/mapa/motor_mapa.dart`).
+
+### Generarlo
+
+- `tool/mapa/generar.sh` pone el archivo, con fecha y suma fijadas. Sin él, el APK compila y la pantalla dice «Esta versión
+  no trae el mapa».
+- Repetir la extracción da exactamente la misma suma (comprobado también en otra máquina).
+- **Protomaps borra cada mapa a la semana.** Después, el de esta fecha solo sale de la copia de
+  `~/.cache/soliciviajemoto/`: hay que guardarla en sitio seguro o fijar otra fecha con `--nueva`.
+- `tool/mapa/estilo.mjs` rehace los estilos si cambian los colores del tema (estilo de Protomaps: diseño CC0, código BSD-3).
 
 ## Cómo se prueba
 
 Modo avión en el Redmi: abrir, mover y acercar La Habana y Santiago; nombres visibles; claro y oscuro; memoria y fluidez;
 instalar encima una versión sin mapa y ver que el mapa sigue; espacio insuficiente con mensaje claro.
+
+**Pendiente en el Redmi:** todo lo de este apartado. Hasta ahora solo hay pruebas automáticas (copia cortada, sin espacio,
+suma mala, actualización sin mapa, tema y tamaño de letra).
