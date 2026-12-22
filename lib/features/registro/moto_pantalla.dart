@@ -123,18 +123,9 @@ class _MotoPantallaState extends ConsumerState<MotoPantalla> {
 
   Future<void> _continuar() async {
     setState(() => _intentado = true);
-    if (!_valido) {
-      if (!_acepto) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Para recibir viajes tus clientes tienen que poder llamarte: marca la casilla.',
-            ),
-          ),
-        );
-      }
-      return;
-    }
+    // Lo que falta se dice junto a cada campo (y bajo la casilla), sin
+    // avisos flotantes que taparían la casilla y el botón del pie.
+    if (!_valido) return;
     setState(() => _guardando = true);
     try {
       await ref
@@ -313,6 +304,16 @@ class _MotoPantallaState extends ConsumerState<MotoPantalla> {
           valor: _acepto,
           alCambiar: (v) => setState(() => _acepto = v),
         ),
+        if (_intentado && !_acepto)
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              'Para recibir viajes tus clientes tienen que poder llamarte: '
+              'marca la casilla.',
+              key: const Key('error-casilla'),
+              style: TextStyle(fontSize: Letra.mini, color: p.peligro),
+            ),
+          ),
         const SizedBox(height: Medidas.s),
         Boton(
           key: const Key('boton-guardar-moto'),
