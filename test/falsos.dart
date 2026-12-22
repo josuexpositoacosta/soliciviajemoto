@@ -148,9 +148,17 @@ class CercaniaFalsa implements Cercania {
 /// Uso falso: cuenta los arranques registrados.
 class UsoFalso implements Uso {
   int inicios = 0;
+  bool sinRed = false;
+
+  /// Lo que hace el servidor al registrar (p. ej. dar la prueba o atar la licencia).
+  void Function()? alRegistrar;
 
   @override
-  Future<void> registrarInicio() async => inicios++;
+  Future<void> registrarInicio() async {
+    inicios++;
+    if (sinRed) throw Exception('sin red');
+    alRegistrar?.call();
+  }
 }
 
 /// Licencia falsa: por defecto, prueba activa con 23 días.
@@ -164,11 +172,13 @@ class LicenciaFalsa implements LicenciaRepositorio {
   ]);
 
   Licencia? licencia;
+  bool sinRed = false;
   int consultas = 0;
 
   @override
   Future<Licencia?> verificar() async {
     consultas++;
+    if (sinRed) throw Exception('sin red');
     return licencia;
   }
 }

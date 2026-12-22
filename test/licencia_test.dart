@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
+import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/uso/uso.dart';
 
 import 'falsos.dart';
 
@@ -24,6 +27,12 @@ const caducada = Licencia(
   estado: EstadoLicencia.caducada,
   tipo: TipoLicencia.prueba,
   dias: 0,
+);
+
+const activa = Licencia(
+  estado: EstadoLicencia.activa,
+  tipo: TipoLicencia.suscripcion,
+  dias: 30,
 );
 
 void main() {
@@ -74,6 +83,122 @@ void main() {
   testWidgets('sin respuesta del servidor no bloquea', (tester) async {
     movil(tester);
     await conLicencia(tester, null);
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
+  });
+
+  testWidgets('sin red al verificar no bloquea', (tester) async {
+    movil(tester);
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      licencia: LicenciaFalsa()..sinRed = true,
+    );
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
+  });
+
+  testWidgets('sin red en P12, «Volver a comprobar» se puede pulsar otra vez', (
+    tester,
+  ) async {
+    movil(tester);
+    final falsa = await conLicencia(tester, caducada);
+    final boton = find.byKey(const Key('boton-comprobar-licencia'));
+    falsa.sinRed = true;
+    await tester.tap(boton);
+    await tester.pumpAndSettle();
+    expect(find.text('Tus 30 días de prueba terminaron'), findsOneWidget);
+
+    falsa
+      ..sinRed = false
+      ..licencia = activa;
+    await tester.tap(boton);
+    await tester.pumpAndSettle();
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
+  });
+
+  testWidgets('primera entrada: el teléfono espera a que exista el perfil', (
+    tester,
+  ) async {
+    movil(tester);
+    final perfil = PerfilFalso()..falloLeer = Exception('sin red');
+    final uso = UsoFalso();
+    final licencia = LicenciaFalsa();
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      perfil: perfil,
+      uso: uso,
+      licencia: licencia,
+    );
+    expect(uso.inicios, 0);
+    expect(licencia.consultas, 0);
+
+    perfil.falloLeer = null;
+    ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .invalidate(perfilProvider);
+    await tester.pumpAndSettle();
+    expect(uso.inicios, 1);
+    expect(licencia.consultas, 1);
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
+  });
+
+  testWidgets('si el registro falla sin red se repite y llega la prueba', (
+    tester,
+  ) async {
+    movil(tester);
+    final licencia = LicenciaFalsa(null);
+    final uso = UsoFalso()
+      ..sinRed = true
+      ..alRegistrar = () => licencia.licencia = const Licencia(
+        estado: EstadoLicencia.activa,
+        tipo: TipoLicencia.prueba,
+        dias: 5,
+      );
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      uso: uso,
+      licencia: licencia,
+    );
+    expect(uso.inicios, 1);
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
+
+    uso.sinRed = false;
+    await tester.pump(esperaReintentoInicio);
+    await tester.pumpAndSettle();
+    expect(uso.inicios, 2);
+    expect(find.text('Te quedan 5 días de prueba'), findsOneWidget);
+
+    // Ya registrado: no se repite más.
+    await tester.pump(esperaReintentoInicio * 3);
+    await tester.pumpAndSettle();
+    expect(uso.inicios, 2);
+  });
+
+  testWidgets('licencia soltada por el admin: volver a comprobar la ata aquí', (
+    tester,
+  ) async {
+    movil(tester);
+    final licencia = LicenciaFalsa(
+      const Licencia(
+        estado: EstadoLicencia.activa,
+        tipo: TipoLicencia.suscripcion,
+        dias: 20,
+        esteTelefono: false,
+      ),
+    );
+    final uso = UsoFalso();
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      uso: uso,
+      licencia: licencia,
+    );
+    expect(find.text('Tu licencia está en otro teléfono'), findsOneWidget);
+
+    uso.alRegistrar = () => licencia.licencia = activa;
+    await tester.tap(find.byKey(const Key('boton-comprobar-licencia')));
+    await tester.pumpAndSettle();
+    expect(uso.inicios, 2);
     expect(find.text('¿A dónde vas?'), findsOneWidget);
   });
 

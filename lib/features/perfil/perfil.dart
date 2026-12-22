@@ -299,3 +299,11 @@ final perfilProvider = AsyncNotifierProvider<PerfilControl, Perfil?>(
   // Sin reintentos solos: la pantalla de carga ofrece «Reintentar».
   retry: (_, _) => null,
 );
+
+/// Id del usuario con sesión cuando su perfil ya existe en el servidor; null mientras tanto.
+/// Lo que cuelga del perfil (teléfono, licencia) espera a esto: en la primera entrada aún no hay fila.
+final usuarioConPerfilProvider = Provider<String?>((ref) {
+  final id = ref.watch(usuarioProvider.select((u) => u.value?.id));
+  final perfil = ref.watch(perfilProvider.select((p) => p.value?.id));
+  return id != null && id == perfil ? id : null;
+});
