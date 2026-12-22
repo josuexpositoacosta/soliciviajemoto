@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:soliciviajemoto/app.dart';
 import 'package:soliciviajemoto/core/config/supabase_config.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -28,6 +29,9 @@ Future<void> main() async {
         ),
         perfilRepositorioProvider.overrideWithValue(
           SupabasePerfilRepositorio(Supabase.instance.client),
+        ),
+        cercaniaProvider.overrideWithValue(
+          SupabaseCercania(Supabase.instance.client),
         ),
       ],
       child: const SoliciViajeMotoApp(),

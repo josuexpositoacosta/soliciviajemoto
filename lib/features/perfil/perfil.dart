@@ -85,6 +85,12 @@ abstract class PerfilRepositorio {
 
   /// Guarda dónde está el usuario y su ciudad (P04). Lanza [RegistroFallido].
   Future<Perfil> guardarUbicacion(LatLng punto, String ciudad);
+
+  /// Posición al día (motorista disponible o cliente al abrir el inicio). Sin red no pasa nada.
+  Future<void> actualizarPosicion(LatLng punto);
+
+  /// Motorista: aparecer o no a los clientes. Lanza [RegistroFallido] (p. ej. sin moto o sin teléfono).
+  Future<Perfil> cambiarDisponible({required bool disponible});
 }
 
 class SupabasePerfilRepositorio implements PerfilRepositorio {
@@ -198,6 +204,41 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
       );
     }
   }
+
+  @override
+  Future<void> actualizarPosicion(LatLng punto) async {
+    final id = _supabase.auth.currentUser?.id;
+    if (id == null) return;
+    await _supabase
+        .from('perfiles')
+        .update({
+          'ubicacion': puntoPostgis(punto),
+          'ubicacion_en': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', id);
+  }
+
+  @override
+  Future<Perfil> cambiarDisponible({required bool disponible}) async {
+    final id = _supabase.auth.currentUser?.id;
+    if (id == null) throw const RegistroFallido('Vuelve a entrar.');
+    try {
+      return Perfil.desde(
+        await _supabase
+            .from('perfiles')
+            .update({'disponible': disponible})
+            .eq('id', id)
+            .select(_columnas)
+            .single(),
+      );
+    } on PostgrestException catch (e) {
+      throw RegistroFallido(e.message);
+    } on Exception {
+      throw const RegistroFallido(
+        'Sin conexión con el servidor. Inténtalo de nuevo.',
+      );
+    }
+  }
 }
 
 /// Punto en el formato que entiende PostGIS (longitud primero).
@@ -233,6 +274,14 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
           telefonoVisible: telefonoVisible,
           moto: moto,
         );
+    if (ref.mounted) state = AsyncData(perfil);
+  }
+
+  /// Motorista: aparecer o no; lanza [RegistroFallido].
+  Future<void> cambiarDisponible({required bool disponible}) async {
+    final perfil = await ref
+        .read(perfilRepositorioProvider)
+        .cambiarDisponible(disponible: disponible);
     if (ref.mounted) state = AsyncData(perfil);
   }
 

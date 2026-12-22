@@ -41,7 +41,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(perfil.ciudad, 'Santa Clara');
     expect(perfil.punto?.latitude, closeTo(22.4067, 0.0001));
-    expect(find.textContaining('Hola,'), findsOneWidget);
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
   });
 
   testWidgets('sin permiso lo explica, ofrece ajustes y reintentar', (

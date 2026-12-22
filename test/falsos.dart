@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/app.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
@@ -63,6 +64,8 @@ class PerfilFalso implements PerfilRepositorio {
   /// Con ciudad, la ubicación ya está confirmada; null = falta el paso 3.
   String? ciudad = 'Santa Clara';
   LatLng? punto;
+  bool disponible = false;
+  final posiciones = <LatLng>[];
 
   Perfil _perfil(String id, String nombre) => Perfil(
     id: id,
@@ -72,6 +75,7 @@ class PerfilFalso implements PerfilRepositorio {
     telefonoVisible: telefonoVisible,
     registroCompleto: registroCompleto,
     ciudad: ciudad,
+    disponible: disponible,
   );
 
   @override
@@ -101,11 +105,41 @@ class PerfilFalso implements PerfilRepositorio {
   }
 
   @override
+  Future<void> actualizarPosicion(LatLng punto) async => posiciones.add(punto);
+
+  @override
+  Future<Perfil> cambiarDisponible({required bool disponible}) async {
+    // La misma regla que el servidor: sin moto ni teléfono visible no se puede.
+    if (disponible && (moto == null || !telefonoVisible)) {
+      throw const RegistroFallido(
+        'Para estar disponible hace falta registrar la moto',
+      );
+    }
+    this.disponible = disponible;
+    return _perfil(AuthFalso.yunior.id, AuthFalso.yunior.nombre);
+  }
+
+  @override
   Future<Perfil> guardarUbicacion(LatLng punto, String ciudad) async {
     if (falloGuardar != null) throw falloGuardar!;
     this.punto = punto;
     this.ciudad = ciudad;
     return _perfil(AuthFalso.yunior.id, AuthFalso.yunior.nombre);
+  }
+}
+
+/// Motos falsas cerca del cliente.
+class CercaniaFalsa implements Cercania {
+  List<MotoEnMapa> motos = const [
+    MotoEnMapa(LatLng(22.409, -79.961), 400),
+    MotoEnMapa(LatLng(22.403, -79.968), 900),
+  ];
+  bool sinRed = false;
+
+  @override
+  Future<List<MotoEnMapa>> motosEnMapa(LatLng punto, String ciudad) async {
+    if (sinRed) throw Exception('sin red');
+    return motos;
   }
 }
 
@@ -154,6 +188,7 @@ Future<void> arrancar(
   PerfilFalso? perfil,
   GpsFalso? gps,
   GeoFalso? geo,
+  CercaniaFalsa? cercania,
   double escalaTexto = 1,
 }) async {
   await tester.pumpWidget(
@@ -164,6 +199,7 @@ Future<void> arrancar(
         gpsProvider.overrideWithValue(gps ?? GpsFalso()),
         geocodificadorProvider.overrideWithValue(geo ?? GeoFalso()),
         teselasEnRedProvider.overrideWithValue(false),
+        cercaniaProvider.overrideWithValue(cercania ?? CercaniaFalsa()),
       ],
       child: MediaQuery(
         data: MediaQueryData.fromView(tester.view)

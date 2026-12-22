@@ -64,7 +64,7 @@ void main() {
     await tocar(tester, 'boton-continuar');
     expect(perfil.guardados, 1);
     expect(perfil.rol, Rol.cliente);
-    expect(find.text('Registrado como cliente'), findsOneWidget);
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
   });
 
   testWidgets('motorista: pide moto y teléfono, valida y guarda', (
@@ -101,7 +101,7 @@ void main() {
     expect(perfil.telefonoVisible, isTrue);
     expect(perfil.moto?.chapa, 'P123456');
     expect(perfil.moto?.color, 'Roja');
-    expect(find.text('Registrado como motorista'), findsOneWidget);
+    expect(find.text('No disponible'), findsOneWidget);
   });
 
   testWidgets('motorista: «Otro» color pide escribirlo', (tester) async {
@@ -156,7 +156,7 @@ void main() {
 
     perfil.falloLeer = null;
     await tocar(tester, 'boton-reintentar');
-    expect(find.textContaining('Hola,'), findsOneWidget);
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
   });
 
   // Letra grande en un móvil estrecho y bajo: nada se sale de la pantalla.
