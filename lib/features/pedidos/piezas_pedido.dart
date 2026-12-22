@@ -110,6 +110,7 @@ Future<bool> confirmar(
   required String detalle,
   required String si,
   required String no,
+  bool peligro = true,
 }) async {
   final respuesta = await showModalBottomSheet<bool>(
     context: context,
@@ -129,7 +130,7 @@ Future<bool> confirmar(
           Boton(
             key: const Key('confirmar-si'),
             texto: si,
-            tipo: TipoBoton.peligro,
+            tipo: peligro ? TipoBoton.peligro : TipoBoton.primario,
             alPulsar: () => Navigator.of(context).pop(true),
           ),
           Boton(

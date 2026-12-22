@@ -14,6 +14,16 @@ class Cadencia {
   /// Con un viaje aceptado, yendo a recoger al cliente.
   static const recogida = Cadencia(metros: 150, espera: Duration(seconds: 30));
 
+  /// Cuánto antes y después de la hora de recogida se considera que va a recoger. La app no sabe cuándo monta el cliente:
+  /// así el ritmo rápido se acaba solo aunque nadie toque «Terminar».
+  static const margenRecogida = Duration(minutes: 45);
+
+  /// La que toca según las horas de recogida de los viajes aceptados.
+  static Cadencia segun(Iterable<DateTime> recogidas, DateTime ahora) =>
+      recogidas.any((r) => ahora.difference(r).abs() < margenRecogida)
+      ? recogida
+      : disponible;
+
   /// Lo que hay que alejarse del último envío para mandar otro.
   final double metros;
 
@@ -96,6 +106,21 @@ class RitmoEnvio {
     );
     _fallos++;
   }
+
+  /// Cuánto falta para reintentar un envío que falló: cero si toca ya, null si el último no falló.
+  Duration? reintentarEn() {
+    final en = _reintentarEn;
+    if (en == null) return null;
+    final resto = en.difference(_ahora());
+    // Más que la mayor espera solo puede ser que hayan atrasado la hora.
+    return resto.isNegative || resto > reintentos.last ? Duration.zero : resto;
+  }
+
+  /// Se espera una lectura del GPS o la respuesta de un envío.
+  bool get ocupado => _ultima == null || _enviando != null;
+
+  /// El GPS se apaga: la última lectura quedará vieja y no se debe enviar.
+  void olvidar() => _ultima = null;
 
   /// Sin internet: no se intenta nada hasta [reanudar].
   void pausar() => _pausado = true;

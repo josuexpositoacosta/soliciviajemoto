@@ -15,6 +15,8 @@ import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
+import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
@@ -88,6 +90,7 @@ class PerfilFalso implements PerfilRepositorio {
   bool disponible = false;
   final posiciones = <LatLng>[];
   bool sinRedPosicion = false;
+  bool sinRedDisponible = false;
   int intentosPosicion = 0;
 
   Perfil _perfil(String id, String nombre) => Perfil(
@@ -142,6 +145,7 @@ class PerfilFalso implements PerfilRepositorio {
 
   @override
   Future<Perfil> cambiarDisponible({required bool disponible}) async {
+    if (sinRedDisponible) throw http.ClientException('sin red');
     // La misma regla que el servidor: sin transporte ni teléfono visible no se puede.
     if (disponible && (vehiculo == null || !telefonoVisible)) {
       throw const RegistroFallido(
@@ -243,6 +247,10 @@ class GpsFalso implements Gps {
 
   /// Si no es null, las lecturas de [seguir] salen de aquí.
   StreamController<LecturaGps>? flujo;
+
+  /// El último intervalo pedido y cuántas veces se ha encendido.
+  Duration? cada;
+  int aperturas = 0;
   final ajustesAbiertos = <AjustesGps>[];
 
   @override
@@ -252,11 +260,64 @@ class GpsFalso implements Gps {
   }
 
   @override
-  Stream<LecturaGps> seguir() => flujo?.stream ?? Stream.value(lectura);
+  Stream<LecturaGps> seguir({required Duration cada}) {
+    this.cada = cada;
+    aperturas++;
+    return flujo?.stream ?? Stream.value(lectura);
+  }
 
   @override
   Future<void> abrirAjustes(AjustesGps cuales) async =>
       ajustesAbiertos.add(cuales);
+}
+
+/// Servicio de Android falso: apunta lo que se le pide y cuenta lo que se quiera con [suceder].
+class ServicioTurnoFalso implements ServicioTurno {
+  final _sucesos = StreamController<SucesoTurno>.broadcast(sync: true);
+  bool puedeEmpezar = true;
+  bool conNotificaciones = true;
+
+  /// Lo que contesta el usuario a Android.
+  bool aceptaNotificaciones = false;
+
+  bool enMarcha = false;
+  int empezados = 0;
+  int permisosPedidos = 0;
+  AvisoTurno? aviso;
+  Duration? alarma;
+
+  void suceder(SucesoTurno suceso) => _sucesos.add(suceso);
+
+  @override
+  Stream<SucesoTurno> get sucesos => _sucesos.stream;
+
+  @override
+  Future<bool> empezar(AvisoTurno aviso) async {
+    this.aviso = aviso;
+    empezados++;
+    return enMarcha = puedeEmpezar;
+  }
+
+  @override
+  Future<void> avisar(AvisoTurno aviso) async => this.aviso = aviso;
+
+  @override
+  Future<void> despertarEn(Duration espera) async => alarma = espera;
+
+  @override
+  Future<void> despierto({required bool si}) async {}
+
+  @override
+  Future<void> parar() async => enMarcha = false;
+
+  @override
+  Future<bool> notificaciones() async => conNotificaciones;
+
+  @override
+  Future<bool> pedirNotificaciones() async {
+    permisosPedidos++;
+    return conNotificaciones = aceptaNotificaciones;
+  }
 }
 
 /// Geocodificador falso: siempre el mismo lugar (o ninguno, o sin red).
@@ -368,6 +429,7 @@ Future<void> arrancar(
   PedidosFalso? pedidos,
   AvisosFalsos? avisos,
   TelefonoFalso? telefono,
+  ServicioTurnoFalso? servicio,
   Map<String, Object> memoria = const {},
   double escalaTexto = 1,
 }) async {
@@ -389,6 +451,7 @@ Future<void> arrancar(
         motorMapaProvider.overrideWithValue(MotorFalso.new),
         relojProvider.overrideWithValue(tester.binding.clock.now),
         cercaniaProvider.overrideWithValue(cercania ?? CercaniaFalsa()),
+        if (servicio != null) servicioTurnoProvider.overrideWithValue(servicio),
         usoProvider.overrideWithValue(uso ?? UsoFalso()),
         licenciaRepositorioProvider.overrideWithValue(
           licencia ?? LicenciaFalsa(),

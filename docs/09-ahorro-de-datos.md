@@ -33,22 +33,27 @@ Lo que ve el cliente, según la edad de la posición:
 Pedido del usuario (22-12-2026): enviar la ubicación en segundo plano, con los permisos de Android, y solo si hay
 datos; si no los hay, no hacer nada para no gastar batería.
 
-**Lo que hay hoy:** `CompartirPosicion` (`lib/features/inicio/cercania.dart`) funciona con la app abierta. El manifiesto
-solo declara internet y ubicación; no hay servicio ni detección de red.
+**Estado:** escrito el 22-12-2026; falta probarlo en el teléfono (pasos en [08](08-tareas.md#pendiente-de-probar-en-el-redmi)).
 
 **Cómo funciona**
 
 | Estado | GPS | Envíos | Notificación fija |
 |---|---|---|---|
 | No disponible | Apagado | No | No hay |
-| Disponible, con internet | Encendido | Según la tabla de arriba | «Estás disponible» |
+| Disponible, con internet | Una lectura por minuto (cada 30 s yendo a recoger) | Según la tabla de arriba | «Estás disponible» |
+| El envío falla (datos sin internet) | **Apagado** hasta el siguiente intento | 1, 2, 5, 10 y cada 10 min | «Sin conexión» |
 | Disponible, sin internet | **Apagado** | No | «Sin conexión: los clientes pueden dejar de verte» |
 | Vuelve internet | Una lectura nueva | Uno | «Estás disponible» |
 
 - Android **avisa** a la app de los cambios de red: no se pregunta cada rato.
 - Tener los datos activados no asegura que haya internet (sin saldo, sin cobertura). Si el envío falla, también se
   pausa y se reintenta a los 1, 2, 5 y 10 min, y luego cada 10 min.
-- La notificación lleva un botón «Dejar de estar disponible».
+  Si Android comprueba que ya se llega a internet, se intenta sin esperar.
+- La notificación lleva un botón «Dejar de estar disponible». **Funciona sin red**: el teléfono para al momento y el
+  servidor se entera cuando vuelva la conexión, aunque se cierre la app antes.
+- Se para también al salir de la sesión y si la licencia deja de valer.
+- «Yendo a recoger» son los 45 min antes y después de la hora de recogida: la app no sabe cuándo monta el cliente, y así
+  el ritmo rápido se acaba solo.
 
 **Permisos**
 
@@ -58,25 +63,42 @@ solo declara internet y ubicación; no hay servicio ni detección de red.
 | Notificaciones (Android 13 o más) | Sí, al activar «Disponible» por primera vez | Ver el aviso fijo; si lo niega, el servicio funciona igual |
 | `FOREGROUND_SERVICE` y `FOREGROUND_SERVICE_LOCATION` | No | Declarar el servicio |
 | `ACCESS_NETWORK_STATE` | No | Saber si hay red |
+| `WAKE_LOCK` | No | Que el teléfono no se duerma a mitad de un envío (1 min como mucho cada vez) |
 | Ubicación «todo el tiempo» | **No se pide** | Solo haría falta para arrancar con la app cerrada |
+
+La notificación se explica antes de pedir su permiso, una sola vez.
 
 Consecuencia: tras reiniciar el teléfono, el conductor tiene que abrir la app para volver a compartir su posición.
 
 **Diseño técnico**
 
-- El servicio debe seguir vivo con el GPS apagado. El de `geolocator_android` 5.3.1 no sirve: al cancelar la lectura
-  se cierra (`StreamHandlerImpl.disposeListeners`), y Android no permite abrir uno de ubicación desde segundo plano.
-- Candidato: `flutter_foreground_task`, con geolocator solo para leer. Se valida primero con una prueba corta en el
-  Redmi; si no aguanta, servicio propio en Kotlin.
-- **Se reutiliza:** la regla «¿toca enviar?» de A4 y `enviar_posicion` de A2. **Se modifica:** `CompartirPosicion` y
-  `Gps`. **Nuevo y común:** `Conexion` (hay internet o no), que también usarán el inicio, los pedidos y las ofertas.
-- La sesión de Supabase debe renovarse en un solo sitio: dos procesos renovándola a la vez podrían cerrarla.
+| Pieza | Qué hace |
+|---|---|
+| `Turno` (`lib/features/inicio/turno.dart`) | Decide cuándo leer, enviar, preguntar y parar. Dart puro, sobre `RitmoEnvio` |
+| `CompartirPosicion` | Hace lo que dice `Turno`: GPS, envío, servicio y alarma |
+| `ServicioTurno` (Dart y Kotlin) | Mantiene viva la app; avisa de la red, los botones y la hora. No decide nada |
+| `MainActivity` | Conserva el motor de Flutter si se quita la app de recientes con el servicio en marcha |
+
+- **Un solo Dart.** Todo corre en el isolate de la app: la sesión de Supabase se renueva en un único sitio. Dos la
+  renovarían a la vez y la cerrarían. Por eso el motor sobrevive a la pantalla, en vez de abrir otro.
+- **El servicio es propio (Kotlin)**, sin dependencias nuevas. El de `geolocator_android` 5.3.1 se cierra al cancelar la
+  lectura, y Android no deja abrir uno de ubicación desde segundo plano. `flutter_foreground_task` 11.0.3 sí aguanta con
+  el GPS apagado y admite el tipo `location`, pero (visto en su código):
+  - siempre crea un segundo motor de Flutter, con su memoria y todos los plugins otra vez;
+  - su bloqueo de CPU es todo o nada: no se puede soltar sin red, justo cuando no hay que gastar;
+  - tras matar Android el proceso, lo relanza sin la app: quedaría «Estás disponible» sin nadie enviando;
+  - añade el permiso de arrancar con el teléfono, que aquí no hace falta.
+- **Android 14 y 15:** el tipo `location` no tiene límite de horas (sí `dataSync`). Solo se puede empezar con la app a la
+  vista; si falla, se reintenta al volver a ella. Si Android mata el proceso, no se relanza.
+- **Con el teléfono dormido** no corren los relojes de Dart: despiertan la lectura de cada minuto y una alarma inexacta
+  (`setAndAllowWhileIdle`), que puede llegar unos minutos tarde.
+- Al irse la pantalla, geolocator corta la lectura sin avisar: `CompartirPosicion` la vuelve a abrir.
 
 **También cambian:** el inicio del conductor (P10: estado «sin conexión» y permiso que falta), la política de privacidad
 y el texto que explica el permiso antes de pedirlo.
 
-**Riesgo:** MIUI y otras marcas cierran servicios para ahorrar batería. Si se detecta un cierre, P10 lo explica y abre el
-ajuste de batería. No hay garantía de que funcione igual en todas las marcas.
+**Riesgo:** MIUI y otras marcas cierran servicios para ahorrar batería. Al volver a abrir la app se detecta, y P10 lo
+explica y abre los ajustes de la app, donde está el de batería. No hay garantía de que funcione igual en todas las marcas.
 
 **Provisional:** tras 12 h seguidas disponible se pregunta «¿Sigues trabajando?»; sin respuesta en 15 min, se desactiva.
 

@@ -40,8 +40,9 @@ abstract class Gps {
   /// Pide permiso si hace falta y lee la posición. Lanza [GpsNoDisponible].
   Future<LecturaGps> leer();
 
-  /// Posición cada ~50 m. Leer el GPS no gasta datos: cuándo se envía lo decide `RitmoEnvio`.
-  Stream<LecturaGps> seguir();
+  /// Una posición cada [cada], también parado: con la pantalla apagada, cada lectura despierta a la app y así puede
+  /// decir «sigo aquí». Leer el GPS no gasta datos: cuándo se envía lo decide `Turno`.
+  Stream<LecturaGps> seguir({required Duration cada});
 
   Future<void> abrirAjustes(AjustesGps cuales);
 }
@@ -100,10 +101,11 @@ class GeolocatorGps implements Gps {
   }
 
   @override
-  Stream<LecturaGps> seguir() async* {
+  Stream<LecturaGps> seguir({required Duration cada}) async* {
     await _permiso();
     yield* Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(distanceFilter: 50),
+      // El GPS descansa entre lecturas. Sin la notificación de geolocator: el servicio es el de la app.
+      locationSettings: AndroidSettings(intervalDuration: cada),
     ).map(_lectura);
   }
 

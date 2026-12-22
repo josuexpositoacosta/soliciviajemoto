@@ -6,6 +6,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Qué se guarda para abrir la app sin red.
 enum ParteCopia { perfil, vehiculo, licencia }
 
+/// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.
+enum Marca {
+  /// Dejó de estar disponible sin que el servidor lo sepa todavía.
+  apagadoPendiente,
+
+  /// Está disponible ahora mismo: si al abrir la app sigue puesta, el teléfono la cerró.
+  turnoAbierto,
+
+  /// Ya se le explicó para qué es la notificación fija.
+  notificacionExplicada,
+}
+
 /// Copia en el teléfono de los datos del usuario con sesión. Nunca guarda tokens ni contraseñas.
 /// Cada parte lleva de quién es: la de otra cuenta no se devuelve. Si falla, se sigue como si no hubiera copia.
 class CopiaLocal {
@@ -51,6 +63,40 @@ class CopiaLocal {
       }
     } on Exception {
       // La copia lleva su usuario: otra cuenta no la verá.
+    }
+  }
+
+  static String _claveMarca(Marca marca) => 'marca.${marca.name}';
+
+  Future<bool> marcado(String usuario, Marca marca) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_claveMarca(marca)) == usuario;
+    } on Object {
+      return false;
+    }
+  }
+
+  Future<void> marcar(
+    String usuario,
+    Marca marca, {
+    required bool puesta,
+  }) async {
+    if (!puesta) return await desmarcar(marca);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_claveMarca(marca), usuario);
+    } on Exception {
+      // Solo se pierde el recordatorio.
+    }
+  }
+
+  Future<void> desmarcar(Marca marca) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_claveMarca(marca));
+    } on Exception {
+      // Solo queda un recordatorio de más.
     }
   }
 }

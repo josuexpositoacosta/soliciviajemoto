@@ -88,8 +88,8 @@ Va antes del pedido: cambiar ahora estas bases cuesta poco; con solicitudes y of
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | 4.2 | Datos cruzados tras aceptar, llamar y SMS (P08) | P1 | 🏋️ | 4.1 | ⬜ |
-| B1 | Conductor disponible en segundo plano o con la pantalla apagada: servicio con notificación fija y permisos de Android. Ver [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2) | P1 | 🏋️ | A4 | ⬜ |
-| B2 | Sin internet, GPS y envíos en pausa; al volver, una lectura nueva y un solo envío (idea del usuario, 22-12-2026) | P1 | 🏋️ | B1 | ⬜ |
+| B1 | Conductor disponible en segundo plano o con la pantalla apagada: servicio con notificación fija y permisos de Android. Ver [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2) | P1 | 🏋️ | A4 | 🔄 |
+| B2 | Sin internet, GPS y envíos en pausa; al volver, una lectura nueva y un solo envío (idea del usuario, 22-12-2026) | P1 | 🏋️ | B1 | 🔄 |
 | 7.1 | Avisos push. **Sube de la fase 7**: evitan consultar sin parar. Necesita Firebase, que crea el usuario | P1 | 🏋️ | 3.2 | ⬜ |
 | 4.3 | Archivo y «Mis conductores» con Llamar, también sin red (P09) | P1 | 🏋️ | 4.1 | ⬜ |
 | 4.4 | Limpieza por plazos (`pg_cron`) | P3 | 🪶 | 3.1 | ⬜ |
@@ -147,6 +147,28 @@ automáticas, SQL contra Supabase y la app en modo web. Una tarea solo pasa de �
 | 2.1–2.3 | La cuenta recibe la prueba de 30 días; P12 al desactivarla y «Volver a comprobar» |
 | A1–A6 | Alta con cada transporte, envío al moverse, corte de red y consumo de datos |
 | 2.4 | Admin: desactivar y activar una licencia, y verlo en la app |
+| B1–B2 | Los pasos de abajo |
+
+### B1 y B2 · Conductor en segundo plano
+
+Mirar `ubicacion_en` del conductor en Supabase, sin anotar coordenadas. El servicio se ve con
+`adb shell dumpsys activity services com.josuexpositoacosta.soliciviajemoto`.
+
+| # | Pasos | Debe pasar |
+|---|---|---|
+| 1 | Activar «Disponible» por primera vez | Explica el aviso, Android pide el permiso y sale la notificación fija |
+| 2 | Repetir tras negar las notificaciones (datos de la app borrados) | Se activa igual y sigue enviando |
+| 3 | Pantalla apagada 1 h, sin cable y con el teléfono quieto | `ubicacion_en` se mueve cada 10 min, nunca más de 12 |
+| 4 | Pantalla apagada y en movimiento | Un envío cada 300 m, como mucho uno por minuto |
+| 5 | Quitar la app de recientes; esperar 25 min y abrirla | Sigue enviando; al abrirla aparece al momento, con la sesión iniciada |
+| 6 | Modo avión 10 min con la pantalla apagada, y quitarlo | «Sin conexión», sin GPS (`adb shell dumpsys location`); al volver, un solo envío |
+| 7 | Datos activados pero sin internet (Wi-Fi sin salida) | «Sin conexión»; reintenta a 1, 2, 5 y 10 min |
+| 8 | «Dejar de estar disponible» en la notificación, con red y en modo avión | Se para al momento; sin red, Supabase cambia al volver la conexión |
+| 9 | Más de 1 h seguida con la pantalla apagada | La sesión no se cierra (el acceso se renueva cada hora) |
+| 10 | Salir de la cuenta, y desactivar la licencia desde Admin | Se quita la notificación |
+| 11 | MIUI: batería en «Ahorro», luego «Sin restricciones»; probar con y sin inicio automático, y repetir 3 y 5 | Anotar en cuáles aguanta; si la cierra, P10 lo dice al abrir y lleva a los ajustes |
+| 12 | «¿Sigues trabajando?»: con una compilación de prueba que baje `Turno.largo` a 2 min | Suena, «Sigo trabajando» la quita; sin respuesta en 15 min se desactiva |
+| 13 | Batería y datos en 1 h con red y 1 h sin ella | Anotar las cifras en 09 |
 
 ## Hace falta del usuario
 
