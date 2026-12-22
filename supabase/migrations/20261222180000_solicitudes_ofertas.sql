@@ -1,4 +1,4 @@
--- Pedidos y ofertas (tareas 3.1, 3.2, 3.6 y 4.1, más viaje_actual y terminar_viaje).
+-- Pedidos y ofertas (tareas 3.1, 3.2, 3.6 y 4.1, más viaje_actual, terminar_viaje y cancelar_viaje).
 -- Contrato: docs/03-datos.md, «Pedidos y ofertas (ola 2)».
 --
 -- Privacidad: hasta que el cliente acepta, nadie obtiene teléfono, chapa, id ni posición exacta del otro. Por eso las
@@ -17,6 +17,7 @@
 
 create type public.estado_solicitud as enum ('abierta', 'asignada', 'caducada', 'cancelada', 'completada');
 create type public.estado_oferta as enum ('enviada', 'aceptada', 'rechazada', 'retirada');
+create type public.parte_viaje as enum ('cliente', 'conductor');
 
 create table public.solicitudes (
   id                 uuid primary key,
@@ -35,7 +36,9 @@ create table public.solicitudes (
   conductor_id       uuid references public.perfiles (id) on delete set null,
   oferta_aceptada_id uuid,
   recogida_en        timestamptz,
-  cerrada_en         timestamptz
+  cerrada_en         timestamptz,
+  cancelada_por      public.parte_viaje,
+  constraint solicitudes_cancelada_por_check check ((estado = 'cancelada') = (cancelada_por is not null))
 );
 
 comment on table public.solicitudes is 'Viajes pedidos. No se borran: se cierran. Solo se escriben con funciones.';
@@ -106,25 +109,35 @@ create policy "admin ve todas las ofertas" on public.ofertas
   using ((select public.es_admin()));
 
 -- ---------------------------------------------------------------------------------------------
--- Realtime: un aviso mínimo al dueño de la solicitud
+-- Realtime: avisos mínimos, cada uno en su canal
 -- ---------------------------------------------------------------------------------------------
 
--- Las tablas NO se publican en supabase_realtime: mandarían filas enteras. Al llegar o retirarse una oferta, el
--- servidor manda por un canal privado {"solicitud": "<id>"} (Realtime añade un «id» del mensaje), y la app pide
--- entonces ofertas_recibidas().
+-- Las tablas NO se publican en supabase_realtime: mandarían filas enteras. El servidor manda {"solicitud": "<id>"} (Realtime
+-- añade un «id» del mensaje) por un canal privado, y la app pide entonces lo que haya cambiado:
+--   canal «cliente:<id>»    evento «ofertas»  llegó, cambió o se retiró una oferta → ofertas_recibidas()
+--                           evento «viaje»    el conductor canceló el viaje        → leer su solicitud
+--   canal «conductor:<id>»  evento «viaje»    aceptaron su oferta, o el cliente canceló → viaje_actual()
+-- A los conductores rechazados no se les avisa, para gastar menos datos: lo ven al refrescar.
 --
--- La app se suscribe solo con la pantalla de ofertas (P07) delante y se da de baja al salir:
+-- La app se suscribe solo con la pantalla que lo necesita delante y se da de baja al salir:
 --   final canal = supabase.channel('cliente:$miId', opts: const RealtimeChannelConfig(private: true));
 --   canal.onBroadcast(event: 'ofertas', callback: (_) => recargarOfertas()).subscribe();
 --   … supabase.removeChannel(canal);
--- Los avisos perdidos sin conexión no se repiten: al suscribirse o reconectar hay que llamar a ofertas_recibidas().
--- Con private: true, Realtime comprueba esta política al entrar: nadie escucha el canal de otro. No hay política de
--- insert, así que la app no puede mandar avisos por él.
+-- Los avisos perdidos sin conexión no se repiten: al suscribirse o reconectar hay que volver a consultar.
+-- Con private: true, Realtime comprueba estas políticas al entrar: nadie escucha el canal de otro. No hay política de
+-- insert, así que la app no puede mandar avisos.
 create policy "escuchar el propio canal de cliente" on realtime.messages
   for select to authenticated
   using (
     extension = 'broadcast'
     and (select realtime.topic()) = 'cliente:' || (select auth.uid())::text
+  );
+
+create policy "escuchar el propio canal de conductor" on realtime.messages
+  for select to authenticated
+  using (
+    extension = 'broadcast'
+    and (select realtime.topic()) = 'conductor:' || (select auth.uid())::text
   );
 
 -- ---------------------------------------------------------------------------------------------
@@ -145,12 +158,18 @@ as $$
   ) / 100) * 100)::integer;
 $$;
 
-create function public.avisar_ofertas(p_cliente uuid, p_solicitud uuid)
+-- Un aviso que falla no deshace la operación: se queda en un WARNING y la app lo verá al consultar.
+create function public.avisar(p_parte public.parte_viaje, p_usuario uuid, p_evento text, p_solicitud uuid)
 returns void
-language sql
+language plpgsql
 set search_path = ''
 as $$
-  select realtime.send(jsonb_build_object('solicitud', p_solicitud), 'ofertas', 'cliente:' || p_cliente, true);
+begin
+  perform realtime.send(
+    jsonb_build_object('solicitud', p_solicitud), p_evento, p_parte::text || ':' || p_usuario::text, true);
+exception when others then
+  raise warning 'No se pudo mandar el aviso «%»: %', p_evento, sqlerrm;
+end;
 $$;
 
 -- Marca las abiertas que ya pasaron de caduca_en (todas o las de un cliente). Las que otro está cambiando se saltan.
@@ -230,7 +249,7 @@ as $$
 $$;
 
 revoke execute on function
-  public.distancia_aproximada, public.avisar_ofertas, public.caducar_solicitudes, public.datos_de_viaje
+  public.distancia_aproximada, public.avisar, public.caducar_solicitudes, public.datos_de_viaje
 from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------------------------
@@ -497,7 +516,7 @@ begin
   end if;
 
   insert into public.eventos_uso (usuario_id, tipo, ubicacion) values (yo, 'oferta', perfil.ubicacion);
-  perform public.avisar_ofertas(sol.cliente_id, sol.id);
+  perform public.avisar('cliente', sol.cliente_id, 'ofertas', sol.id);
 
   return query select ofe.id, ofe.estado;
 end;
@@ -534,7 +553,7 @@ begin
     raise exception 'El cliente ya aceptó esta oferta' using errcode = 'PT409';
   elsif el_estado = 'enviada' then
     update public.ofertas o set estado = 'retirada' where o.id = p_id;
-    perform public.avisar_ofertas(el_cliente, la_solicitud);
+    perform public.avisar('cliente', el_cliente, 'ofertas', la_solicitud);
   end if;
 end;
 $$;
@@ -651,6 +670,7 @@ begin
      set estado = 'asignada', conductor_id = conductor.id, oferta_aceptada_id = p_id, recogida_en = recogida
    where s.id = sol.id;
   insert into public.eventos_uso (usuario_id, tipo, ubicacion) values (yo, 'aceptacion', sol.origen);
+  perform public.avisar('conductor', conductor.id, 'viaje', sol.id);
 
   return query select * from public.datos_de_viaje(yo, sol.id);
 end;
@@ -690,11 +710,13 @@ as $$
 declare
   yo uuid := auth.uid();
   el_estado public.estado_solicitud;
+  el_conductor uuid;
 begin
   if yo is null then
     raise exception 'Hay que entrar antes' using errcode = 'insufficient_privilege';
   end if;
-  select s.estado into el_estado from public.solicitudes s where s.id = p_id and s.cliente_id = yo for update;
+  select s.estado, s.conductor_id into el_estado, el_conductor
+  from public.solicitudes s where s.id = p_id and s.cliente_id = yo for update;
   if el_estado is null then
     raise exception 'No existe esa solicitud' using errcode = 'PT404';
   end if;
@@ -702,8 +724,12 @@ begin
     raise exception 'Ese viaje ya terminó' using errcode = 'PT409';
   end if;
   if el_estado in ('abierta', 'asignada') then
-    update public.solicitudes s set estado = 'cancelada', cerrada_en = now() where s.id = p_id;
+    update public.solicitudes s set estado = 'cancelada', cancelada_por = 'cliente', cerrada_en = now()
+    where s.id = p_id;
     update public.ofertas o set estado = 'rechazada' where o.solicitud_id = p_id and o.estado = 'enviada';
+    if el_estado = 'asignada' and el_conductor is not null then
+      perform public.avisar('conductor', el_conductor, 'viaje', p_id);
+    end if;
   end if;
 end;
 $$;
@@ -756,15 +782,48 @@ $$;
 
 comment on function public.terminar_viaje is 'El cliente o el conductor dan el viaje por hecho. Repetirla no hace nada.';
 
+-- No reabre el pedido: el cliente pide otro.
+create function public.cancelar_viaje(p_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  yo uuid := auth.uid();
+  el_estado public.estado_solicitud;
+  el_cliente uuid;
+begin
+  if yo is null then
+    raise exception 'Hay que entrar antes' using errcode = 'insufficient_privilege';
+  end if;
+  select s.estado, s.cliente_id into el_estado, el_cliente
+  from public.solicitudes s where s.id = p_id and s.conductor_id = yo for update;
+  if el_estado is null then
+    raise exception 'No existe ese viaje' using errcode = 'PT404';
+  end if;
+  if el_estado = 'asignada' then
+    update public.solicitudes s set estado = 'cancelada', cancelada_por = 'conductor', cerrada_en = now()
+    where s.id = p_id;
+    perform public.avisar('cliente', el_cliente, 'viaje', p_id);
+  elsif el_estado <> 'cancelada' then
+    raise exception 'Ese viaje ya terminó' using errcode = 'PT409';
+  end if;
+end;
+$$;
+
+comment on function public.cancelar_viaje is
+  'El conductor asignado cancela el viaje. Si ya estaba cancelado (por cualquiera de los dos) no hace nada.';
+
 revoke execute on function
   public.pedir_viaje, public.solicitudes_cercanas, public.enviar_oferta, public.retirar_oferta,
   public.ofertas_recibidas, public.aceptar_oferta, public.rechazar_ofertas, public.cancelar_solicitud,
-  public.viaje_actual, public.terminar_viaje
+  public.viaje_actual, public.terminar_viaje, public.cancelar_viaje
 from public, anon;
 grant execute on function
   public.pedir_viaje, public.solicitudes_cercanas, public.enviar_oferta, public.retirar_oferta,
   public.ofertas_recibidas, public.aceptar_oferta, public.rechazar_ofertas, public.cancelar_solicitud,
-  public.viaje_actual, public.terminar_viaje
+  public.viaje_actual, public.terminar_viaje, public.cancelar_viaje
 to authenticated;
 
 -- ---------------------------------------------------------------------------------------------

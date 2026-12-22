@@ -177,6 +177,7 @@ begin
   perform pg_temp.falla($q$select public.cancelar_solicitud('70000000-0000-0000-0000-0000000000c1')$q$, 'PT404');
   perform pg_temp.falla($q$select public.rechazar_ofertas('70000000-0000-0000-0000-0000000000c1')$q$, 'PT404');
   perform pg_temp.falla($q$select public.terminar_viaje('70000000-0000-0000-0000-0000000000c1')$q$, 'PT404');
+  perform pg_temp.falla($q$select public.cancelar_viaje('70000000-0000-0000-0000-0000000000c1')$q$, 'PT404');
 
   perform pg_temp.soy('c1');
   perform pg_temp.falla($q$update public.solicitudes set estado = 'asignada'$q$, '42501');
@@ -185,7 +186,7 @@ begin
   perform pg_temp.falla($q$insert into public.ofertas select * from public.ofertas$q$, '42501');
   perform pg_temp.falla($q$select public.datos_de_viaje('00000000-0000-0000-0000-0000000007a1')$q$, '42501');
   perform pg_temp.falla($q$select public.caducar_solicitudes()$q$, '42501');
-  perform pg_temp.falla($q$select public.avisar_ofertas('00000000-0000-0000-0000-0000000007c1', null)$q$, '42501');
+  perform pg_temp.falla($q$select public.avisar('cliente', '00000000-0000-0000-0000-0000000007c1', 'viaje', null)$q$, '42501');
   perform pg_temp.falla($q$select public.distancia_aproximada(null, null)$q$, '42501');
 end $$;
 
@@ -195,6 +196,7 @@ begin
   perform pg_temp.falla($q$select * from public.solicitudes$q$, '42501');
   perform pg_temp.falla($q$select * from public.ofertas$q$, '42501');
   perform pg_temp.falla($q$select public.viaje_actual()$q$, '42501');
+  perform pg_temp.falla($q$select public.cancelar_viaje('70000000-0000-0000-0000-0000000000c1')$q$, '42501');
   perform pg_temp.falla($q$select public.aceptar_oferta('70000000-0000-0000-0000-0000000000f3')$q$, '42501');
 end $$;
 set local role authenticated;
@@ -302,10 +304,48 @@ begin
   perform pg_temp.falla($q$select public.cancelar_solicitud('70000000-0000-0000-0000-0000000000c1')$q$, 'PT409');
   perform pg_temp.soy('c2');
   perform public.cancelar_solicitud('70000000-0000-0000-0000-0000000000c3');
+  assert (select cancelada_por from public.solicitudes where id = '70000000-0000-0000-0000-0000000000c3') = 'cliente', 'canceló el cliente';
   perform pg_temp.falla($q$select public.terminar_viaje('70000000-0000-0000-0000-0000000000c3')$q$, 'PT409');
   perform pg_temp.falla($q$select public.aceptar_oferta('70000000-0000-0000-0000-0000000000f6')$q$, 'PT409');
   perform pg_temp.soy('a1');
   assert (select count(*) from public.viaje_actual()) = 0, 'cancelado: el conductor ya no ve los datos';
+  -- Sobre uno que ya canceló el cliente no hace nada; sobre uno terminado, error.
+  perform public.cancelar_viaje('70000000-0000-0000-0000-0000000000c3');
+  perform pg_temp.falla($q$select public.cancelar_viaje('70000000-0000-0000-0000-0000000000c1')$q$, 'PT409');
+  perform pg_temp.soy('c2');
+  assert (select cancelada_por from public.solicitudes where id = '70000000-0000-0000-0000-0000000000c3') = 'cliente', 'no debería cambiar quién canceló';
+end $$;
+
+-- 11b. Cancela el conductor asignado: solo él, una vez, sin reabrir el pedido; el cliente puede pedir otro.
+do $$
+begin
+  perform pg_temp.soy('c2');
+  perform public.pedir_viaje('70000000-0000-0000-0000-0000000000c6', 22.4, -79.96, 'Pedilandia');
+  perform pg_temp.soy('a1');
+  perform public.enviar_oferta('70000000-0000-0000-0000-0000000000e1', '70000000-0000-0000-0000-0000000000c6', 100, 'CUP');
+  perform pg_temp.falla($q$select public.cancelar_viaje('70000000-0000-0000-0000-0000000000c6')$q$, 'PT404');
+  perform pg_temp.soy('a2');
+  perform public.enviar_oferta('70000000-0000-0000-0000-0000000000e2', '70000000-0000-0000-0000-0000000000c6', 100, 'CUP');
+  perform pg_temp.soy('c2');
+  perform public.aceptar_oferta('70000000-0000-0000-0000-0000000000e1');
+  -- Ni el cliente (usa cancelar_solicitud), ni el conductor rechazado, ni un tercero.
+  perform pg_temp.falla($q$select public.cancelar_viaje('70000000-0000-0000-0000-0000000000c6')$q$, 'PT404');
+  perform pg_temp.soy('a2');
+  perform pg_temp.falla($q$select public.cancelar_viaje('70000000-0000-0000-0000-0000000000c6')$q$, 'PT404');
+  perform pg_temp.soy('c3');
+  perform pg_temp.falla($q$select public.cancelar_viaje('70000000-0000-0000-0000-0000000000c6')$q$, 'PT404');
+  perform pg_temp.soy('a1');
+  perform public.cancelar_viaje('70000000-0000-0000-0000-0000000000c6');
+  perform public.cancelar_viaje('70000000-0000-0000-0000-0000000000c6');
+  assert (select count(*) from public.viaje_actual()) = 0, 'el conductor ya no ve los datos';
+  perform pg_temp.falla($q$select public.terminar_viaje('70000000-0000-0000-0000-0000000000c6')$q$, 'PT409');
+  perform pg_temp.soy('c2');
+  perform public.cancelar_solicitud('70000000-0000-0000-0000-0000000000c6');
+  assert (select estado = 'cancelada' and cancelada_por = 'conductor' and cerrada_en is not null
+          from public.solicitudes where id = '70000000-0000-0000-0000-0000000000c6'), 'canceló el conductor y no se reabre';
+  assert (select count(*) from public.viaje_actual()) = 0, 'el cliente ya no ve los datos';
+  perform public.pedir_viaje('70000000-0000-0000-0000-0000000000c7', 22.4, -79.96, 'Pedilandia');
+  perform public.cancelar_solicitud('70000000-0000-0000-0000-0000000000c7');
 end $$;
 
 -- 12. Caducada al leer, antes de que la tarea la marque; y pedir otra cierra la vieja.
@@ -356,15 +396,15 @@ begin
   perform pg_temp.falla($q$select public.pedir_viaje('70000000-0000-0000-0000-0000000000c9', 22.4, -79.96, 'Pedilandia')$q$, 'PT409');
 end $$;
 
--- 15. Realtime: las tablas no se publican y cada uno solo puede escuchar su canal, sin poder enviar.
+-- 15. Realtime: las tablas no se publican y cada uno solo puede escuchar sus canales, sin poder enviar.
 reset role;
 do $$
 begin
   assert not exists (select 1 from pg_publication_tables where schemaname = 'public' and tablename in ('solicitudes', 'ofertas')),
     'las tablas no deberían publicarse en Realtime';
-  assert (select count(*) from pg_policies where schemaname = 'realtime' and tablename = 'messages' and cmd = 'SELECT') = 1
+  assert (select count(*) from pg_policies where schemaname = 'realtime' and tablename = 'messages' and cmd = 'SELECT') = 2
      and (select count(*) from pg_policies where schemaname = 'realtime' and tablename = 'messages' and cmd <> 'SELECT') = 0,
-    'solo debería haber la política de escuchar';
+    'solo debería haber las políticas de escuchar';
 end $$;
 
 -- 16. El admin ve todo.
@@ -373,8 +413,8 @@ select set_config('request.jwt.claims',
   '{"sub": "00000000-0000-0000-0000-0000000007ad", "role": "authenticated", "app_metadata": {"rol": "admin"}}', true) \g /dev/null
 do $$
 begin
-  assert (select count(*) from public.solicitudes where id::text like '70000000-%') = 13, 'el admin ve todas las solicitudes';
-  assert (select count(*) from public.ofertas where id::text like '70000000-%') = 7, 'el admin ve todas las ofertas';
+  assert (select count(*) from public.solicitudes where id::text like '70000000-%') = 15, 'el admin ve todas las solicitudes';
+  assert (select count(*) from public.ofertas where id::text like '70000000-%') = 9, 'el admin ve todas las ofertas';
 end $$;
 
 rollback;

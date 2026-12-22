@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pruebas con dos conexiones a la vez: aceptar, pedir y ofertar en el mismo instante.
+# Pruebas con dos conexiones a la vez: aceptar, pedir, ofertar y cancelar en el mismo instante.
 #
 # Hace falta confirmar los datos para que las dos conexiones los vean, así que NO usa la nube: crea un PostgreSQL
 # temporal en esta PC (sin puerto de red) y lo borra al salir. Aplica las migraciones reales con PostGIS, Auth,
@@ -79,6 +79,13 @@ SQL
 id() { echo "80000000-0000-0000-0000-0000000000$1"; }
 pedir() { como "$1" "select id from public.pedir_viaje('$(id "$2")', 22.4, -79.96, 'Pedilandia')" "${3:-0}"; }
 ofertar() { como "$1" "select id from public.enviar_oferta('$(id "$2")', '$(id "$3")', 100, 'CUP')" "${4:-0}"; }
+cancelar() { como "$1" "select public.cancelar_solicitud('$(id "$2")')" "${3:-0}"; }
+cancelar_viaje() { como "$1" "select public.cancelar_viaje('$(id "$2")')" "${3:-0}"; }
+# avisos CANAL: cuántos hay de cada evento en ese canal
+avisos() {
+  sql -c "select coalesce(string_agg(event || '=' || n, ' ' order by event), 'ninguno') from
+    (select event, count(*) n from realtime.messages where topic like '$1:%$2' group by event) x"
+}
 aceptar() { como "$1" "select id from public.aceptar_oferta('$(id "$2")')" "${3:-0}"; }
 
 fallos=0
@@ -166,10 +173,59 @@ for v in 1 2 3 4 5 6 7 8; do
 done
 igual "8 vueltas de 8 aceptaciones cruzadas" 0 "$malas"
 
-# 9. Avisos: con la política real, cada cliente lee solo su canal; el conductor, ninguno; y nadie envía.
-leer() { como "$1" "set local realtime.topic = 'cliente:00000000-0000-0000-0000-0000000008$2'; select count(*) > 0 from realtime.messages where topic = realtime.topic()" | head -1; }
-igual "canal propio, ajeno y de conductor" "t f f" "$(leer c1 c1) $(leer c2 c1) $(leer a1 c1)"
+# 9. Aceptar y cancelar a la vez. Si va antes la aceptación, se cancela ya asignado y el conductor recibe los dos avisos.
+preparar() {
+  sql -c "delete from solicitudes; delete from realtime.messages"
+  pedir c1 c1 >/dev/null; ofertar a1 f1 c1 >/dev/null; ofertar a2 f2 c1 >/dev/null
+}
+estado() { sql -c "select concat_ws(' ', estado, cancelada_por, right(conductor_id::text, 2)) from solicitudes"; }
+preparar
+a_la_vez "aceptar c1 f1 3" "cancelar c1 c1"
+igual "aceptar y, a la vez, cancelar" "bien bien 1 cancelada cliente a1 · viaje=2 · ninguno" \
+  "$r1 $r2 $esperando $(estado) · $(avisos conductor a1) · $(avisos conductor a2)"
+preparar
+a_la_vez "cancelar c1 c1 3" "aceptar c1 f1"
+igual "cancelar y, a la vez, aceptar" "bien error PT409 1 cancelada cliente · ninguno" \
+  "$r1 $r2 $codigo$esperando $(estado) · $(avisos conductor a1)"
+
+# 10. Cancelan los dos a la vez: cuenta el primero, el segundo no hace nada y solo sale un aviso.
+preparar; aceptar c1 f1 >/dev/null
+a_la_vez "cancelar c1 c1 3" "cancelar_viaje a1 c1"
+igual "cancelan los dos, primero el cliente" "bien bien 1 cancelada cliente a1 · viaje=2 · ofertas=2" \
+  "$r1 $r2 $esperando $(estado) · $(avisos conductor a1) · $(avisos cliente c1)"
+preparar; aceptar c1 f1 >/dev/null
+a_la_vez "cancelar_viaje a1 c1 3" "cancelar c1 c1"
+igual "cancelan los dos, primero el conductor" "bien bien 1 cancelada conductor a1 · viaje=1 · ofertas=2 viaje=1" \
+  "$r1 $r2 $esperando $(estado) · $(avisos conductor a1) · $(avisos cliente c1)"
+igual "aviso de viaje pequeño" '{"solicitud": "'"$(id c1)"'"}' \
+  "$(sql -c "select distinct payload from realtime.messages where event = 'viaje'")"
+
+# 11. Avisos: con las políticas reales, cada uno lee solo su canal y nadie envía.
+leer() { como "$1" "set local realtime.topic = '$2:00000000-0000-0000-0000-0000000008$3'; select count(*) > 0 from realtime.messages where topic = realtime.topic()" | head -1; }
+igual "canal de cliente: propio, ajeno y de conductor" "t f f" \
+  "$(leer c1 cliente c1) $(leer c2 cliente c1) $(leer a1 cliente c1)"
+igual "canal de conductor: propio, ajeno y de cliente" "t f f" \
+  "$(leer a1 conductor a1) $(leer a2 conductor a1) $(leer c1 conductor a1)"
 igual "nadie envía por el canal" "1" "$(como c1 "insert into realtime.messages (topic, extension) values ('x', 'broadcast')" | grep -c 42501)"
-igual "aviso pequeño" '{"solicitud": "'"$(id c1)"'"}' "$(sql -c "select distinct payload from realtime.messages where topic like '%c1'")"
+igual "aviso de ofertas pequeño" '{"solicitud": "'"$(id c1)"'"}' "$(sql -c "select distinct payload from realtime.messages where event = 'ofertas'")"
+
+# 12. Si Realtime falla de verdad, cada operación queda guardada igual.
+sql -c "delete from solicitudes; delete from realtime.messages"
+sql <<'SQL'
+create or replace function realtime.send(jsonb, text, text, boolean) returns void language plpgsql as
+  $$ begin raise exception 'Realtime caído'; end $$;
+SQL
+con_fallo() { "$@" >"$DIR/f" 2>&1 && grep -q 'WARNING.*No se pudo mandar el aviso' "$DIR/f" && echo bien || echo mal; }
+pedir c1 c1 >/dev/null
+r=$(con_fallo ofertar a2 f2 c1)
+r="$r $(con_fallo como a2 "select public.retirar_oferta('$(id f2)')")"
+r="$r $(con_fallo ofertar a1 f1 c1) $(con_fallo aceptar c1 f1) $(estado)"
+r="$r $(con_fallo cancelar_viaje a1 c1) $(estado)"
+pedir c2 c2 >/dev/null
+r="$r $(con_fallo ofertar a1 f3 c2) $(con_fallo aceptar c2 f3) $(con_fallo cancelar c2 c2)"
+igual "operaciones con los avisos caídos" \
+  "bien bien bien bien asignada a1 bien cancelada conductor a1 bien bien bien retirada,aceptada,aceptada cancelada cliente a1" \
+  "$r $(sql -c "select string_agg(estado::text, ',' order by id desc) from ofertas where id <> '$(id f3)'"),$(sql -c \
+  "select estado from ofertas where id = '$(id f3)'") $(sql -c "select concat_ws(' ', estado, cancelada_por, right(conductor_id::text, 2)) from solicitudes where id = '$(id c2)'")"
 
 [ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }

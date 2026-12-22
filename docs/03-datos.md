@@ -79,7 +79,8 @@ Contrato que siguen la base y la app. Todo se escribe con funciones; las tablas 
 
 - `solicitudes`: `id` (lo crea el teléfono), `cliente_id`, `origen`, `ciudad`, `punto_referencia`, `destino_texto`, `destino`
   (opcional), `hora_recogida` (vacía = ahora), `tipo` (vacío = cualquiera), `nota`, `estado`, `caduca_en`, `conductor_id`,
-  `oferta_aceptada_id`, `recogida_en` (fijada al aceptar), `creada_en`, `cerrada_en`. Un cliente tiene como mucho una abierta.
+  `oferta_aceptada_id`, `recogida_en` (fijada al aceptar), `creada_en`, `cerrada_en`,
+  `cancelada_por` (cliente · conductor). Un cliente tiene como mucho una abierta.
 - `ofertas`: `id` (lo crea el teléfono), `solicitud_id`, `conductor_id`, `precio`, `moneda`, `llega_min`, `distancia_m`,
   `estado`, `creada_en`. Una enviada por conductor y solicitud.
 
@@ -95,6 +96,7 @@ Contrato que siguen la base y la app. Todo se escribe con funciones; las tablas 
 | `cancelar_solicitud(p_id)` | Cliente | Cancela si está abierta o asignada |
 | `viaje_actual()` | Los dos | Los viajes asignados con los datos cruzados (teléfono, chapa, recogida exacta); el primero es el que toca |
 | `terminar_viaje(p_id)` | Los dos | Pasa a completada |
+| `cancelar_viaje(p_id)` | Conductor asignado | Cancela el viaje asignado. No reabre el pedido: el cliente pide otro |
 
 Reglas:
 - **Reintentar no duplica:** repetir `pedir_viaje`, `enviar_oferta` o `aceptar_oferta` con el mismo `id` devuelve lo mismo.
@@ -122,6 +124,15 @@ Columnas que devuelven:
 Códigos de error: `PT404` no existe o no es tuyo · `PT409` el estado ya no lo permite · `23514` dato no válido o regla sin
 cumplir (licencia, disponible) · `42501` falta entrar. El mensaje se puede enseñar tal cual.
 
-**Avisos en vivo:** canal privado `cliente:<id del usuario>`, evento `ofertas`, con `{"solicitud": "<id>"}`. Llega cuando un
-conductor envía, cambia o retira una oferta; la app pide entonces `ofertas_recibidas()`. Al suscribirse o reconectar hay
-que pedirlas siempre, porque los avisos perdidos no se repiten. Solo con la pantalla de ofertas delante.
+**Avisos en vivo:** canales privados; cada uno solo escucha los suyos. Todos llevan `{"solicitud": "<id>"}`.
+
+| Canal | Evento | Cuándo | La app pide |
+|---|---|---|---|
+| `cliente:<id del usuario>` | `ofertas` | Un conductor envía, cambia o retira una oferta | `ofertas_recibidas()` |
+| `cliente:<id del usuario>` | `viaje` | El conductor cancela el viaje | Su fila de `solicitudes` (`estado`, `cancelada_por`) |
+| `conductor:<id del usuario>` | `viaje` | Aceptan su oferta, o el cliente cancela el viaje asignado | `viaje_actual()` (si ya no sale, se canceló) |
+
+- A los conductores rechazados no se les avisa, para gastar menos datos: lo ven al refrescar.
+- Al suscribirse o reconectar hay que consultar siempre, porque los avisos perdidos no se repiten. Solo con la pantalla
+  que los necesita delante.
+- Si un aviso falla, la operación queda guardada igual.
