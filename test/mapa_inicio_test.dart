@@ -83,8 +83,10 @@ void main() {
       final pedidos = PedidosFalso();
       await abrir(tester, pedidos: pedidos);
       expect(clave('cerrar-pista'), findsOneWidget);
+      expect(clave('pildora-cerca'), findsNothing);
       final punto = await tocarMapa(tester);
       expect(clave('cerrar-pista'), findsNothing);
+      expect(clave('pildora-cerca'), findsOneWidget);
       expect(find.text('Calle Maceo, Centro'), findsOneWidget);
       expect(find.textContaining('en línea recta'), findsOneWidget);
       // El pin, en el hueco libre y no detrás de la tarjeta.

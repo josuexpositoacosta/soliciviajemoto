@@ -413,22 +413,8 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
             children: [
               arriba,
               const SizedBox(height: Medidas.s),
-              PildoraMapa(
-                key: const Key('pildora-cerca'),
-                texto: _errorGps != null
-                    ? 'Sin GPS'
-                    : lineaCerca(
-                        _vista,
-                        ahora: ref.read(relojProvider)(),
-                        fallo: _fallo,
-                      ),
-                icono: _aspectoCerca().$1,
-                ayuda: 'Ver los detalles',
-                alPulsar: _verDetalles,
-              ),
-              if (_verPista && yo != null) ...[
-                const SizedBox(height: Medidas.s),
-                // La primera vez. Tocar el mapa también la quita.
+              // Una sola línea sobre el mapa. La primera vez es la pista; al tocar el mapa o quitarla, quién hay cerca.
+              if (_verPista && yo != null)
                 PildoraMapa(
                   key: const Key('cerrar-pista'),
                   texto: 'Toca el mapa para elegir un punto',
@@ -436,8 +422,21 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
                   ayuda: 'Quitar este aviso',
                   cerrable: true,
                   alPulsar: _quitarPista,
+                )
+              else
+                PildoraMapa(
+                  key: const Key('pildora-cerca'),
+                  texto: _errorGps != null
+                      ? 'Sin GPS'
+                      : lineaCerca(
+                          _vista,
+                          ahora: ref.read(relojProvider)(),
+                          fallo: _fallo,
+                        ),
+                  icono: _aspectoCerca().$1,
+                  ayuda: 'Ver los detalles',
+                  alPulsar: _verDetalles,
                 ),
-              ],
             ],
           ),
         ),

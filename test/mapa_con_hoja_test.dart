@@ -174,6 +174,9 @@ void main() {
     ) async {
       movil(tester, alto: 760);
       await arrancar(tester, sesion(), mapaInicio: null);
+      // La primera vez, esa línea es la pista.
+      await tester.tap(find.byKey(const Key('cerrar-pista')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('pildora-cerca')));
       await tester.pumpAndSettle();
       expect(estado(tester), isNot('recogido'));
