@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 /// Al cerrarse la pantalla no avisa: lo que haya abierto se cierra en su `dispose`.
 mixin EnPrimerPlano<T extends StatefulWidget> on State<T> {
   late final AppLifecycleListener _ciclo;
+  bool _visible = false;
 
   void alCambiarPlano({required bool visible});
 
@@ -17,13 +18,20 @@ mixin EnPrimerPlano<T extends StatefulWidget> on State<T> {
   void initState() {
     super.initState();
     _ciclo = AppLifecycleListener(
-      onStateChange: (estado) => alCambiarPlano(visible: _seVe(estado)),
+      onStateChange: (estado) => _poner(visible: _seVe(estado)),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _seVe(WidgetsBinding.instance.lifecycleState)) {
-        alCambiarPlano(visible: true);
+        _poner(visible: true);
       }
     });
+  }
+
+  /// Bajar y subir la barra de avisos no puede cerrar y abrir el canal.
+  void _poner({required bool visible}) {
+    if (visible == _visible) return;
+    _visible = visible;
+    alCambiarPlano(visible: visible);
   }
 
   @override
