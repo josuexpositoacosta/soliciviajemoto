@@ -1,0 +1,241 @@
+import 'dart:async';
+
+import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+
+const sinRed = PedidoFallido(MotivoFallo.sinRed, 'Sin conexión.');
+
+/// Pedidos en memoria, con las reglas del servidor que importan a las pantallas: repetir un id no duplica, un solo
+/// pedido abierto y una sola oferta aceptada.
+class PedidosFalso implements PedidosRepositorio {
+  new({DateTime Function()? reloj}) : reloj = reloj ?? DateTime.now;
+
+  DateTime Function() reloj;
+
+  /// Cada llamada, en orden: «pedir a1», «ofertas a1»…
+  final llamadas = <String>[];
+
+  /// Fallos que salen, uno por llamada, en la función de ese nombre. Con [guardarAntesDeFallar] el servidor lo hace
+  /// igualmente: es la respuesta la que se pierde.
+  final fallos = <String, List<PedidoFallido>>{};
+  bool guardarAntesDeFallar = false;
+
+  /// Si no es null, las operaciones esperan a que se complete (para probar el doble toque).
+  Completer<void>? freno;
+
+  final pedidos = <String, NuevoPedido>{};
+  final solicitudes = <String, Solicitud>{};
+  final ofertas = <String, List<Oferta>>{};
+  final viajes = <String, Viaje>{};
+  final aceptadas = <String, String>{};
+  int conductoresCerca = 4;
+
+  // Conductor.
+  List<SolicitudCercana> cercanas = const [];
+  final ofertasEnviadas = <String, NuevaOferta>{};
+  final ofertasRetiradas = <String>[];
+  final viajesCancelados = <String>[];
+  final viajesTerminados = <String>[];
+
+  int veces(String funcion) =>
+      llamadas.where((l) => l.split(' ').first == funcion).length;
+
+  Future<T> _hacer<T>(
+    String funcion,
+    String id,
+    FutureOr<T> Function() hecho,
+  ) async {
+    llamadas.add('$funcion $id'.trim());
+    await freno?.future;
+    final cola = fallos[funcion];
+    if (cola != null && cola.isNotEmpty) {
+      final fallo = cola.removeAt(0);
+      if (guardarAntesDeFallar) await hecho();
+      throw fallo;
+    }
+    return await hecho();
+  }
+
+  @override
+  Future<PedidoCreado> pedirViaje(NuevoPedido p) => _hacer('pedir', p.id, () {
+    final ya = solicitudes[p.id];
+    if (ya == null) {
+      if (solicitudes.values.any((s) => s.estado == EstadoSolicitud.abierta)) {
+        throw const PedidoFallido(
+          MotivoFallo.yaNoSePuede,
+          'Ya tienes un viaje pedido: cancélalo antes de pedir otro',
+        );
+      }
+      pedidos[p.id] = p;
+      solicitudes[p.id] = Solicitud(
+        id: p.id,
+        estado: EstadoSolicitud.abierta,
+        caducaEn: reloj().add(const Duration(minutes: 30)),
+        referencia: p.referencia,
+        destino: p.destino,
+        hora: p.hora,
+        tipo: p.tipo,
+        nota: p.nota,
+      );
+    }
+    return PedidoCreado(
+      id: p.id,
+      caducaEn: solicitudes[p.id]!.caducaEn,
+      conductoresCerca: conductoresCerca,
+    );
+  });
+
+  @override
+  Future<Solicitud?> solicitudEnCurso() => _hacer('enCurso', '', () {
+    for (final e in [EstadoSolicitud.abierta, EstadoSolicitud.asignada]) {
+      for (final s in solicitudes.values) {
+        if (s.estado == e) return s;
+      }
+    }
+    return null;
+  });
+
+  @override
+  Future<Solicitud?> solicitud(String id) =>
+      _hacer('solicitud', id, () => solicitudes[id]);
+
+  @override
+  Future<List<Oferta>> ofertasRecibidas(String id) => _hacer(
+    'ofertas',
+    id,
+    () => solicitudes[id]?.estado == EstadoSolicitud.abierta
+        ? [...?ofertas[id]]
+        : const [],
+  );
+
+  @override
+  Future<Viaje> aceptarOferta(String ofertaId) =>
+      _hacer('aceptar', ofertaId, () {
+        for (final MapEntry(key: id, value: lista) in ofertas.entries) {
+          for (final o in lista.where((o) => o.id == ofertaId)) {
+            if (aceptadas[id] == ofertaId) return viajes[id]!;
+            if (solicitudes[id]!.estado != EstadoSolicitud.abierta) {
+              throw const PedidoFallido(
+                MotivoFallo.yaNoSePuede,
+                'Ya aceptaste otra oferta para este viaje',
+              );
+            }
+            aceptadas[id] = ofertaId;
+            solicitudes[id] = solicitudes[id]!.conEstado(
+              EstadoSolicitud.asignada,
+            );
+            return viajes[id] = viajeCon(o, solicitudes[id]!);
+          }
+        }
+        throw const PedidoFallido(MotivoFallo.noExiste, 'No existe esa oferta');
+      });
+
+  Viaje viajeCon(Oferta o, Solicitud s) => Viaje(
+    id: s.id,
+    estado: EstadoSolicitud.asignada,
+    soyConductor: false,
+    nombre: o.nombre,
+    telefono: '+53 5 123 4567',
+    tipo: o.tipo,
+    marca: o.marca,
+    color: o.color,
+    chapa: 'P123456',
+    precio: o.precio,
+    moneda: o.moneda,
+    llegaMin: o.llegaMin,
+    recogidaEn: s.hora ?? reloj(),
+    recogida: const LatLng(22.4067, -79.9647),
+    referencia: s.referencia,
+    destino: s.destino,
+    nota: s.nota,
+  );
+
+  @override
+  Future<void> rechazarOfertas(String id) =>
+      _hacer('rechazar', id, () => ofertas[id] = []);
+
+  @override
+  Future<void> cancelarSolicitud(String id) => _hacer('cancelar', id, () {
+    final s = solicitudes[id];
+    if (s == null) {
+      throw const PedidoFallido(
+        MotivoFallo.noExiste,
+        'No existe esa solicitud',
+      );
+    }
+    solicitudes[id] = s.conEstado(EstadoSolicitud.cancelada);
+  });
+
+  @override
+  Future<List<SolicitudCercana>> solicitudesCercanas() =>
+      _hacer('cercanas', '', () => cercanas);
+
+  @override
+  Future<EstadoOferta> enviarOferta(NuevaOferta o) =>
+      _hacer('enviarOferta', o.id, () {
+        ofertasEnviadas[o.id] = o;
+        return EstadoOferta.enviada;
+      });
+
+  @override
+  Future<void> retirarOferta(String id) =>
+      _hacer('retirar', id, () => ofertasRetiradas.add(id));
+
+  @override
+  Future<void> cancelarViaje(String id) =>
+      _hacer('cancelarViaje', id, () => viajesCancelados.add(id));
+
+  @override
+  Future<List<Viaje>> viajesActuales() => _hacer(
+    'viajes',
+    '',
+    () => [
+      for (final v in viajes.values)
+        if (solicitudes[v.id]?.estado == EstadoSolicitud.asignada) v,
+    ],
+  );
+
+  @override
+  Future<void> terminarViaje(String id) =>
+      _hacer('terminar', id, () => viajesTerminados.add(id));
+}
+
+/// Avisos en vivo que se mandan a mano. Por defecto conecta al escuchar.
+class AvisosFalsos implements AvisosPedidos {
+  bool conecta = true;
+
+  /// Canales abiertos ahora mismo: con la pantalla tapada o la app detrás, tiene que ser 0.
+  int abiertos = 0;
+  int aperturas = 0;
+  final _salidas = <StreamController<Aviso>>{};
+
+  void emitir(Aviso a) {
+    for (final s in _salidas.toList()) {
+      s.add(a);
+    }
+  }
+
+  Stream<Aviso> _abrir() {
+    late final StreamController<Aviso> salida;
+    salida = StreamController<Aviso>(
+      onListen: () {
+        abiertos++;
+        aperturas++;
+        _salidas.add(salida);
+        if (conecta) salida.add(const Aviso(TipoAviso.conectado));
+      },
+      onCancel: () {
+        abiertos--;
+        _salidas.remove(salida);
+      },
+    );
+    return salida.stream;
+  }
+
+  @override
+  Stream<Aviso> deCliente() => _abrir();
+
+  @override
+  Stream<Aviso> deConductor() => _abrir();
+}
