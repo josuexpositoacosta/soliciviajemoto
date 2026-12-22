@@ -205,7 +205,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           ),
         );
       }
-      context.pushReplacement(Rutas.ofertas).ignore();
+      context.pushReplacement(Rutas.ofertas);
     } on PedidoFallido catch (e) {
       if (mounted) setState(() => _fallo = e);
     } finally {
