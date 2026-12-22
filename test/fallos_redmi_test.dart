@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -66,12 +65,6 @@ Future<LatLng> corregir(WidgetTester tester, PerfilFalso perfil) async {
   await tocar(tester, 'boton-confirmar-ubicacion');
   await tocar(tester, 'destino-0');
   return perfil.punto!;
-}
-
-/// Contraste WCAG entre dos colores opacos.
-double contraste(Color a, Color b) {
-  final (x, y) = (a.computeLuminance(), b.computeLuminance());
-  return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
 }
 
 void main() {

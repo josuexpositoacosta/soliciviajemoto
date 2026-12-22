@@ -32,6 +32,8 @@ todo fuera de las ciudades. No trae tráfico, fotos ni satélite. Tampoco rutas:
 - El mapa se renueva en versiones con mapa, por ejemplo cada 6 meses.
 - **Fuera de Cuba** la app sigue con lista, distancia y GPS; el mapa sale vacío y dice «El mapa solo cubre Cuba». Otros países serían otro archivo.
 - Letras (Noto Sans) e iconos van en `assets/mapa/` (1,2 MB). El estilo no contiene ninguna dirección de internet.
+- **Nombres legibles:** letra y halo con contraste mínimo 4,5:1 en claro y oscuro (lo vigila `mapa_cuba_test`). Las calles
+  menores llevan nombre un nivel antes de abrirse el mapa (zoom 15 de la app) y, si no caben todos, ganan a los sitios.
 - **Atribución obligatoria:** «© OpenStreetMap» visible sobre el mapa; al tocarla se abren las licencias. Falta añadir ahí
   las de `assets/mapa/LICENCIAS.txt` y revisar la licencia ODbL completa antes de publicar.
 

@@ -29,14 +29,15 @@ function sabor(p, base, oscuro) {
   const principal = mezcla(p.via, '#f5b700', oscuro ? 0.14 : 0.18);
   const menor = p.via;
   const color = (nombre) => {
+    // Los textos, antes que nada: «roads_label_minor» acaba como una calle y saldría del color de la calle.
+    if (/halo$/.test(nombre)) return suelo;
+    if (/label/.test(nombre)) return /city|roads/.test(nombre) ? p.texto : p.tenue;
     if (nombre.startsWith('tunnel_')) return nombre.endsWith('casing') ? borde : p.mapa;
     if (/casing/.test(nombre)) return borde;
     if (/highway$/.test(nombre)) return autopista;
     if (/(major|link)$/.test(nombre)) return principal;
     if (/(minor|minor_a|minor_b|minor_service|bridges_other|^other)$/.test(nombre)) return menor;
-    if (/halo$/.test(nombre)) return suelo;
     if (/^(park|wood|scrub)_|^zoo$/.test(nombre)) return p.parque;
-    if (/label/.test(nombre)) return /city|major/.test(nombre) ? p.texto : p.tenue;
     return zona;
   };
   const f = Object.fromEntries(
@@ -44,8 +45,10 @@ function sabor(p, base, oscuro) {
   );
   return {
     ...f,
+    // Sin esto Protomaps no crea la capa de sitios (hospitales, paradas…); sus colores se ponen más abajo.
+    pois: base.pois,
     background: p.agua, earth: suelo, water: p.agua, buildings: p.mapa, railway: p.tenue, boundaries: p.tenue,
-    ocean_label: mezcla(p.agua, p.texto, 0.6),
+    ocean_label: mezcla(p.agua, p.texto, 0.75),
     regular: 'NotoSans-Regular', bold: 'NotoSans-Medium', italic: 'NotoSans-Italic',
   };
 }
@@ -59,8 +62,8 @@ const segunPoblacion = (rango, menor, mayor) => ['case', ['<', ['get', 'populati
 const TAMANOS = {
   address_label: letra(11),
   water_waterway_label: letra(12),
-  roads_labels_minor: porZoom([15, 11], [18, 14]),
-  roads_labels_major: porZoom([11, 11], [18, 15]),
+  roads_labels_minor: porZoom([14, 11], [16, 13], [18, 15]),
+  roads_labels_major: porZoom([11, 11], [15, 13], [18, 16]),
   roads_shields: letra(9),
   water_label_ocean: letra(12),
   water_label_lakes: letra(12),
@@ -73,12 +76,12 @@ const TAMANOS = {
   pois: porZoom([15, 11], [19, 14]),
 };
 
-const CON_ICONO = ['aerodrome', 'station', 'bus_stop', 'ferry_terminal', 'marina', 'beach', 'park', 'stadium', 'university',
-  'school', 'library', 'post_office', 'townhall', 'restaurant', 'fast_food', 'cafe', 'bar', 'supermarket', 'convenience',
+const CON_ICONO = ['aerodrome', 'bus_stop', 'ferry_terminal', 'marina', 'beach', 'park', 'stadium', 'university',
+  'school', 'library', 'post_office', 'restaurant', 'fast_food', 'cafe', 'bar', 'supermarket', 'convenience',
   'museum', 'theatre', 'attraction', 'zoo'];
 const SALUD = ['hospital', 'clinic', 'doctors', 'pharmacy'];
 const SIN_ICONO = [...SALUD, 'fuel', 'hotel', 'guest_house', 'hostel', 'bank', 'atm', 'marketplace', 'place_of_worship',
-  'bakery', 'police', 'monument', 'memorial', 'college', 'kindergarten'];
+  'bakery', 'police', 'monument', 'memorial', 'college', 'kindergarten', 'townhall'];
 
 function estilo(p, base, oscuro) {
   const nombre = ['coalesce', ['get', 'name:es'], ['get', 'name']];
@@ -91,14 +94,26 @@ function estilo(p, base, oscuro) {
     if (c.paint?.['text-halo-width']) c.paint['text-halo-width'] = 1.5;
     if (c.id === 'roads_shields') l['icon-size'] = letra(0.9);
     if (c.id === 'water_waterway_label') l['text-letter-spacing'] = 0.05;
+    if (/^roads_labels/.test(c.id)) {
+      // Los nombres de calle son lo que más se busca: salen en cuanto el mapa los trae y se repiten más a menudo.
+      if (c.id === 'roads_labels_minor') c.minzoom = 14;
+      else l['text-font'] = ['NotoSans-Medium'];
+      l['symbol-spacing'] = 200;
+      c.paint['text-halo-width'] = 2;
+    }
+    // De cerca, el nombre del barrio no aparta a los de las calles de alrededor.
+    if (c.id === 'places_subplace') l['text-padding'] = ['interpolate', ['linear'], ['zoom'], 5, 2, 8, 4, 12, 18, 14, 12, 16, 4];
     if (c.id !== 'pois') continue;
-    c.filter = ['all', ['in', ['get', 'kind'], ['literal', [...CON_ICONO, ...SIN_ICONO]]], ['>=', ['zoom'], ['get', 'min_zoom']]];
+    c.filter = ['all', ['in', ['get', 'kind'], ['literal', ['station', ...CON_ICONO, ...SIN_ICONO]]], ['>=', ['zoom'], ['get', 'min_zoom']]];
     // Lo que no tiene dibujo lleva un punto; si no, el nombre no se sabría a qué sitio pertenece.
     l['icon-image'] = ['match', ['get', 'kind'], 'station', 'train_station', CON_ICONO, ['get', 'kind'], 'townspot'];
     c.paint['text-color'] = ['match', ['get', 'kind'], SALUD, p.peligro, 'fuel', p.primarioTexto,
       ['bus_stop', 'station', 'aerodrome', 'ferry_terminal'], p.acento, p.tenue];
     c.paint['text-halo-color'] = p.manzana;
   }
+  // Si no caben todos, manda la capa de más arriba: los sitios van debajo de los nombres de calle.
+  const [sitios] = capas.splice(capas.findIndex((c) => c.id === 'pois'), 1);
+  capas.splice(capas.findIndex((c) => c.id === 'roads_labels_minor'), 0, sitios);
   return {
     version: 8,
     name: oscuro ? 'Cuba oscuro' : 'Cuba claro',
