@@ -1,66 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:soliciviajemoto/app.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 
-/// Repositorio falso: entra y sale sin Google ni red.
-class AuthFalso implements AuthRepositorio {
-  new({this.fallo});
-
-  /// Si no es null, entrarConGoogle lanza esto.
-  final Exception? fallo;
-  final _cambios = StreamController<Usuario?>.broadcast();
-  Usuario? _actual;
-  int entradas = 0;
-
-  static const yunior = Usuario(
-    id: 'u1',
-    nombre: 'Yunior Pérez',
-    email: 'yunior@prueba.test',
-  );
-
-  @override
-  Usuario? get actual => _actual;
-
-  @override
-  Stream<Usuario?> get cambios => _cambios.stream;
-
-  @override
-  Future<Usuario> entrarConGoogle() async {
-    entradas++;
-    if (fallo != null) throw fallo!;
-    _actual = yunior;
-    _cambios.add(_actual);
-    return yunior;
-  }
-
-  @override
-  Future<void> salir() async {
-    _actual = null;
-    _cambios.add(null);
-  }
-}
-
-Future<void> arrancar(
-  WidgetTester tester,
-  AuthFalso auth, {
-  double escalaTexto = 1,
-}) async {
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [authRepositorioProvider.overrideWithValue(auth)],
-      child: MediaQuery(
-        data: MediaQueryData.fromView(tester.view)
-            .copyWith(textScaler: TextScaler.linear(escalaTexto)),
-        child: const SoliciViajeMotoApp(),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
+import 'falsos.dart';
 
 void main() {
   testWidgets('sin sesión muestra la entrada con Google', (tester) async {

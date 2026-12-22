@@ -1,0 +1,210 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Tipo de usuario (el enum `rol_usuario` de la base).
+enum Rol { cliente, motorista }
+
+/// La moto de un motorista: lo que el cliente busca en la calle.
+class Moto {
+  const new({required this.marca, required this.chapa, required this.color});
+
+  factory desde(Map<String, dynamic> fila) => Moto(
+    marca: fila['marca'] as String,
+    chapa: fila['chapa'] as String,
+    color: fila['color'] as String,
+  );
+
+  final String marca;
+  final String chapa;
+  final String color;
+}
+
+/// Fila de `perfiles` que usa la app (sin la ubicación, que va aparte).
+class Perfil {
+  const new({
+    required this.id,
+    required this.nombre,
+    required this.rol,
+    this.telefono,
+    this.telefonoVisible = false,
+    this.registroCompleto = false,
+    this.ciudad,
+    this.disponible = false,
+  });
+
+  factory desde(Map<String, dynamic> fila) => Perfil(
+    id: fila['id'] as String,
+    nombre: (fila['nombre'] as String?) ?? '',
+    rol: Rol.values.byName((fila['rol'] as String?) ?? 'cliente'),
+    telefono: fila['telefono'] as String?,
+    telefonoVisible: (fila['telefono_visible'] as bool?) ?? false,
+    registroCompleto: (fila['registro_completo'] as bool?) ?? false,
+    ciudad: fila['ciudad'] as String?,
+    disponible: (fila['disponible'] as bool?) ?? false,
+  );
+
+  final String id;
+  final String nombre;
+  final Rol rol;
+  final String? telefono;
+  final bool telefonoVisible;
+  final bool registroCompleto;
+  final String? ciudad;
+  final bool disponible;
+}
+
+/// No se pudo guardar el registro; [mensaje] se enseña tal cual.
+class RegistroFallido implements Exception {
+  const new(this.mensaje);
+
+  final String mensaje;
+
+  @override
+  String toString() => mensaje;
+}
+
+/// Leer y guardar el perfil propio. En las pruebas se sustituye por uno falso.
+abstract class PerfilRepositorio {
+  /// El perfil del usuario; si aún no existe (la primera entrada falló sin red), lo crea.
+  Future<Perfil> leer(Usuario usuario);
+
+  /// La moto propia, si la hay.
+  Future<Moto?> leerMoto();
+
+  /// Alta en una llamada (función `completar_registro` del servidor). Lanza [RegistroFallido].
+  Future<Perfil> completarRegistro({
+    required Rol rol,
+    String? telefono,
+    bool telefonoVisible = false,
+    Moto? moto,
+  });
+}
+
+class SupabasePerfilRepositorio implements PerfilRepositorio {
+  new(this._supabase);
+
+  final SupabaseClient _supabase;
+
+  static const _columnas =
+      'id, nombre, rol, telefono, telefono_visible, registro_completo, ciudad, disponible';
+
+  @override
+  Future<Perfil> leer(Usuario usuario) async {
+    final fila = await _supabase
+        .from('perfiles')
+        .select(_columnas)
+        .eq('id', usuario.id)
+        .maybeSingle();
+    if (fila != null) return Perfil.desde(fila);
+    await _supabase
+        .from('perfiles')
+        .upsert(
+          {
+            'id': usuario.id,
+            'nombre': usuario.nombre.length > 80
+                ? usuario.nombre.substring(0, 80)
+                : usuario.nombre,
+            'email': usuario.email,
+            'foto_url': usuario.fotoUrl,
+          },
+          onConflict: 'id',
+          ignoreDuplicates: true,
+        );
+    return Perfil.desde(
+      await _supabase
+          .from('perfiles')
+          .select(_columnas)
+          .eq('id', usuario.id)
+          .single(),
+    );
+  }
+
+  @override
+  Future<Moto?> leerMoto() async {
+    final id = _supabase.auth.currentUser?.id;
+    if (id == null) return null;
+    final fila = await _supabase
+        .from('motos')
+        .select('marca, chapa, color')
+        .eq('motorista_id', id)
+        .maybeSingle();
+    return fila == null ? null : Moto.desde(fila);
+  }
+
+  @override
+  Future<Perfil> completarRegistro({
+    required Rol rol,
+    String? telefono,
+    bool telefonoVisible = false,
+    Moto? moto,
+  }) async {
+    try {
+      final r = await _supabase.rpc<dynamic>(
+        'completar_registro',
+        params: {
+          'p_rol': rol.name,
+          'p_telefono': telefono,
+          'p_telefono_visible': telefonoVisible,
+          'p_marca': moto?.marca,
+          'p_chapa': moto?.chapa,
+          'p_color': moto?.color,
+        },
+      );
+      final fila = r is List ? r.first : r;
+      return Perfil.desde(Map<String, dynamic>.from(fila as Map));
+    } on PostgrestException catch (e) {
+      // Los motivos de completar_registro ya vienen en español para el usuario.
+      throw RegistroFallido(
+        e.code == '23514' && e.message.contains('_check')
+            ? 'Revisa los datos: alguno no tiene el formato correcto.'
+            : e.message,
+      );
+    } on Exception {
+      throw const RegistroFallido(
+        'Sin conexión con el servidor. Inténtalo de nuevo.',
+      );
+    }
+  }
+}
+
+/// Se sobrescribe en main.dart con la implementación real y en las pruebas con una falsa.
+final perfilRepositorioProvider = Provider<PerfilRepositorio>(
+  (ref) => throw UnimplementedError('perfilRepositorioProvider sin configurar'),
+);
+
+/// El perfil del usuario con sesión (null sin sesión). Al completar el registro se actualiza solo.
+class PerfilControl extends AsyncNotifier<Perfil?> {
+  @override
+  Future<Perfil?> build() async {
+    final usuario = ref.watch(usuarioProvider).value;
+    if (usuario == null) return null;
+    return await ref.watch(perfilRepositorioProvider).leer(usuario);
+  }
+
+  /// Guarda el alta; si falla, el perfil anterior se queda y se lanza [RegistroFallido].
+  Future<void> completar({
+    required Rol rol,
+    String? telefono,
+    bool telefonoVisible = false,
+    Moto? moto,
+  }) async {
+    final perfil = await ref
+        .read(perfilRepositorioProvider)
+        .completarRegistro(
+          rol: rol,
+          telefono: telefono,
+          telefonoVisible: telefonoVisible,
+          moto: moto,
+        );
+    if (ref.mounted) state = AsyncData(perfil);
+  }
+}
+
+final perfilProvider = AsyncNotifierProvider<PerfilControl, Perfil?>(
+  PerfilControl.new,
+  // Sin reintentos solos: la pantalla de carga ofrece «Reintentar».
+  retry: (_, _) => null,
+);
