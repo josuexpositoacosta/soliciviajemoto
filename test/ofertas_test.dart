@@ -314,6 +314,116 @@ void main() {
     expect(pedidos.solicitudes['s1']!.estado, EstadoSolicitud.abierta);
   });
 
+  testWidgets(
+    'si llega otra oferta con la pregunta abierta, no se rechaza sin enseñarla',
+    (tester) async {
+      movil(tester);
+      final avisos = AvisosFalsos();
+      final pedidos = conOfertas();
+      await conPedido(tester, pedidos, avisos: avisos);
+      await tocar(tester, 'boton-rechazar');
+      pedidos.ofertas['s1']!.add(oferta('o3', 90, nombre: 'Lázaro Gil'));
+      avisos.emitir(const Aviso(TipoAviso.ofertas, 's1'));
+      await tester.pumpAndSettle();
+      await tocar(tester, 'confirmar-si');
+      expect(pedidos.veces('rechazar'), 0);
+      expect(find.text('Acaba de llegar otra oferta'), findsOneWidget);
+      expect(find.textContaining('Lázaro: 90 CUP'), findsOneWidget);
+
+      // Ahora sí la ha visto.
+      await tocar(tester, 'confirmar-si');
+      expect(pedidos.veces('rechazar'), 1);
+      expect(find.text('Aún no hay ofertas'), findsOneWidget);
+    },
+  );
+
+  testWidgets('aunque el aviso no llegara, mira antes de rechazar', (
+    tester,
+  ) async {
+    movil(tester);
+    final pedidos = conOfertas();
+    await conPedido(tester, pedidos);
+    pedidos.ofertas['s1']!.add(oferta('o3', 90, nombre: 'Lázaro Gil'));
+    await tocar(tester, 'boton-rechazar');
+    await tocar(tester, 'confirmar-si');
+    expect(pedidos.veces('rechazar'), 0);
+    expect(find.text('Acaba de llegar otra oferta'), findsOneWidget);
+    await tocar(tester, 'confirmar-no');
+    expect(find.text('3 ofertas'), findsOneWidget);
+    expect(pedidos.veces('rechazar'), 0);
+  });
+
+  testWidgets('sin internet lo dice en cuanto lo sabe el canal', (
+    tester,
+  ) async {
+    movil(tester);
+    final avisos = AvisosFalsos();
+    final pedidos = conOfertas();
+    await conPedido(tester, pedidos, avisos: avisos);
+    expect(find.text('En vivo'), findsOneWidget);
+    pedidos.fallos['ofertas'] = [sinRed];
+    avisos.emitir(const Aviso(TipoAviso.sinRed));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Sin conexión'), findsOneWidget);
+    expect(find.textContaining('Se actualiza cada'), findsNothing);
+    // Lo que ya se sabía sigue a la vista.
+    expect(find.text('2 ofertas'), findsOneWidget);
+
+    // Falla la consulta de los 3 s; la siguiente ya va.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    expect(find.text('Sin conexión'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pumpAndSettle();
+    expect(find.text('Se actualiza cada 20 s'), findsOneWidget);
+  });
+
+  testWidgets('una consulta sin respuesta también es «sin conexión»', (
+    tester,
+  ) async {
+    movil(tester);
+    final avisos = AvisosFalsos();
+    final pedidos = conOfertas();
+    await conPedido(tester, pedidos, avisos: avisos);
+    final freno = pedidos.freno = Completer<void>();
+    avisos.emitir(const Aviso(TipoAviso.caido));
+    await tester.pump();
+    // 3 s hasta consultar y 8 s sin respuesta.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pump();
+    expect(find.text('Sin conexión'), findsOneWidget);
+    pedidos.freno = null;
+    freno.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Sin conexión'), findsNothing);
+  });
+
+  testWidgets('sin novedad espacia las consultas; una oferta las acerca', (
+    tester,
+  ) async {
+    movil(tester);
+    final avisos = AvisosFalsos()..conecta = false;
+    final pedidos = PedidosFalso();
+    await conPedido(tester, pedidos, avisos: avisos);
+    await tester.pump(const Duration(seconds: 3));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(seconds: 20));
+    }
+    await tester.pumpAndSettle();
+    expect(pedidos.veces('ofertas'), 7);
+    expect(find.text('Se actualiza cada 40 s'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 25));
+    expect(pedidos.veces('ofertas'), 7);
+    pedidos.ofertas['s1'] = [oferta('o1', 150)];
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pumpAndSettle();
+    expect(pedidos.veces('ofertas'), 8);
+    expect(find.text('1 oferta'), findsOneWidget);
+    expect(find.text('Se actualiza cada 20 s'), findsOneWidget);
+  });
+
   testWidgets('cancelar pregunta, cancela y vuelve al inicio', (tester) async {
     movil(tester);
     final avisos = AvisosFalsos();

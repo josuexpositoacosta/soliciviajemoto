@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Qué se guarda para abrir la app sin red.
-enum ParteCopia { perfil, vehiculo, licencia }
+enum ParteCopia { perfil, vehiculo, licencia, pedido }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.
 enum Marca {
@@ -51,6 +51,16 @@ class CopiaLocal {
       );
     } on Exception {
       // Solo se pierde la copia.
+    }
+  }
+
+  /// Una parte que ya no vale.
+  Future<void> quitar(ParteCopia parte) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_clave(parte));
+    } on Exception {
+      // Se corrige con la próxima respuesta del servidor.
     }
   }
 

@@ -227,10 +227,14 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
         ),
       ],
     );
+    // Con uno abierto no se puede pedir otro: el botón lleva a ese.
+    final conPedido = ref.watch(
+      pedidoEnCursoProvider.select((e) => e.value?.abierta ?? false),
+    );
     final pedir = Boton(
       key: const Key('boton-pedir'),
-      texto: 'Pedir viaje aquí',
-      icono: Icons.hail,
+      texto: conPedido ? 'Ir a tu pedido' : 'Pedir viaje aquí',
+      icono: conPedido ? Icons.sell : Icons.hail,
       alPulsar: () => abrirPedido(context, ref),
     );
     if (_mapaAbierto) {

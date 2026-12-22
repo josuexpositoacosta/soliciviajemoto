@@ -116,6 +116,19 @@ class Solicitud {
   /// Solo si está cancelada.
   final ParteViaje? canceladaPor;
 
+  /// Con los nombres de la base: sirve para [Solicitud.desde].
+  Map<String, dynamic> aMapa() => {
+    'id': id,
+    'estado': estado.name,
+    'caduca_en': caducaEn.toUtc().toIso8601String(),
+    'punto_referencia': referencia,
+    'destino_texto': destino,
+    'hora_recogida': hora?.toUtc().toIso8601String(),
+    'tipo': tipo?.name,
+    'nota': nota,
+    'cancelada_por': canceladaPor?.name,
+  };
+
   Solicitud conEstado(EstadoSolicitud estado) => Solicitud(
     id: id,
     estado: estado,

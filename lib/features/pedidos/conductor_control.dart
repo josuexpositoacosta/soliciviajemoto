@@ -162,7 +162,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
         unawaited(consultarViajes());
       case TipoAviso.viaje:
         unawaited(consultarViajes());
-      case TipoAviso.caido:
+      case TipoAviso.caido || TipoAviso.sinRed:
         _enVivo = false;
       case TipoAviso.ofertas:
         break;

@@ -20,15 +20,16 @@ class OfertasEstado {
     this.ofertaElegida,
     this.aviso,
     this.caducada = false,
+    this.cada = OfertasControl.cadaCuanto,
   });
 
   /// null = aún no se ha podido consultar.
   final List<Oferta>? ofertas;
 
-  /// Los avisos en vivo funcionan; si no, se consulta cada 20 s.
+  /// Los avisos en vivo funcionan; si no, se consulta cada [cada].
   final bool enVivo;
 
-  /// La última consulta falló: lo que se ve puede estar viejo.
+  /// La última consulta falló o no llega respuesta: lo que se ve puede estar viejo.
   final bool sinRed;
   final Accion? accion;
   final String? ofertaElegida;
@@ -37,11 +38,15 @@ class OfertasEstado {
   final String? aviso;
   final bool caducada;
 
+  /// Sin avisos en vivo, cada cuánto se consulta.
+  final Duration cada;
+
   OfertasEstado con({
     List<Oferta>? ofertas,
     bool? enVivo,
     bool? sinRed,
     bool? caducada,
+    Duration? cada,
   }) => OfertasEstado(
     ofertas: ofertas ?? this.ofertas,
     enVivo: enVivo ?? this.enVivo,
@@ -50,6 +55,7 @@ class OfertasEstado {
     ofertaElegida: ofertaElegida,
     aviso: aviso,
     caducada: caducada ?? this.caducada,
+    cada: cada ?? this.cada,
   );
 
   OfertasEstado haciendo(Accion? accion, {String? oferta, String? aviso}) =>
@@ -58,6 +64,7 @@ class OfertasEstado {
         enVivo: enVivo,
         sinRed: sinRed,
         caducada: caducada,
+        cada: cada,
         accion: accion,
         ofertaElegida: oferta,
         aviso: aviso,
@@ -85,11 +92,18 @@ List<Oferta> ordenarOfertas(List<Oferta> ofertas) {
 }
 
 /// Las ofertas del pedido abierto. Solo gasta datos entre `delante(true)` y `delante(false)`: canal en vivo y una
-/// consulta al conectar; sin canal, una consulta cada 20 s.
+/// consulta al conectar; sin canal, una consulta cada 20 s y, si pasa un rato sin novedad, cada 40 s.
 class OfertasControl extends Notifier<OfertasEstado> {
   static const cadaCuanto = Duration(seconds: 20);
 
-  /// Si el canal no conecta en este rato, se consulta sin esperarlo.
+  /// Tras [_seguidas] consultas iguales, el pedido ya no es reciente: se espacian. Una oferta nueva vuelve a [cadaCuanto].
+  static const cadaCuantoDespacio = Duration(seconds: 40);
+  static const _seguidas = 6;
+
+  /// Una consulta que tarda esto se enseña como «sin conexión», aunque aún pueda llegar.
+  static const _tardaDemasiado = Duration(seconds: 8);
+
+  /// Si el canal no conecta (o no se recupera) en este rato, se consulta sin esperarlo.
   static const _esperaCanal = Duration(seconds: 3);
 
   StreamSubscription<Aviso>? _canal;
@@ -98,6 +112,7 @@ class OfertasControl extends Notifier<OfertasEstado> {
   bool _delante = false;
   bool _consultando = false;
   bool _otraVez = false;
+  int _iguales = 0;
 
   /// Una acción se quedó sin respuesta: al volver la red hay que mirar si el servidor la hizo.
   bool _comprobar = false;
@@ -128,7 +143,14 @@ class OfertasControl extends Notifier<OfertasEstado> {
       return;
     }
     _delante = true;
-    state = state.con(enVivo: false);
+    _iguales = 0;
+    // Lo que se ve salió de la copia del teléfono: además de las ofertas, hay que mirar si sigue abierto.
+    if (pedido.pendiente) _comprobar = true;
+    state = state.con(
+      enVivo: false,
+      cada: cadaCuanto,
+      sinRed: pedido.fallo == MotivoFallo.sinRed ? true : null,
+    );
     _caducidad = Timer(
       pedido.caduca.difference(ref.read(relojProvider)()),
       _caducar,
@@ -161,10 +183,13 @@ class OfertasControl extends Notifier<OfertasEstado> {
     if (a.solicitudId != null && a.solicitudId != _pedido?.solicitud.id) return;
     switch (a.tipo) {
       case TipoAviso.conectado:
+        _iguales = 0;
         state = state.con(enVivo: true);
         unawaited(consultar());
       case TipoAviso.caido:
         _sinCanal();
+      case TipoAviso.sinRed:
+        _sinCanal(sinRed: true);
       case TipoAviso.ofertas:
         unawaited(consultar());
       case TipoAviso.viaje:
@@ -174,19 +199,29 @@ class OfertasControl extends Notifier<OfertasEstado> {
   }
 
   /// El canal avisa de cada intento fallido: eso no puede disparar una consulta cada vez.
-  void _sinCanal() {
+  void _sinCanal({bool sinRed = false}) {
     if (!_delante) return;
     final estabaVivo = state.enVivo;
-    state = state.con(enVivo: false);
-    if (estabaVivo || _proxima == null) _programar();
+    state = state.con(enVivo: false, sinRed: sinRed ? true : null);
+    if (estabaVivo) {
+      // Recién cortado: si no vuelve enseguida, se mira ya qué pasa en vez de esperar un turno entero.
+      _proxima?.cancel();
+      _proxima = Timer(_esperaCanal, consultar);
+    } else if (_proxima == null) {
+      _programar();
+    }
   }
 
   void _programar() {
     _proxima?.cancel();
     _proxima = null;
-    if (_delante && !_consultando && (!state.enVivo || state.sinRed)) {
-      _proxima = Timer(cadaCuanto, consultar);
-    }
+    if (!_delante || _consultando || (state.enVivo && !state.sinRed)) return;
+    // Sin red no se gasta nada: interesa enterarse pronto de que volvió.
+    final cada = !state.sinRed && _iguales >= _seguidas
+        ? cadaCuantoDespacio
+        : cadaCuanto;
+    if (cada != state.cada) state = state.con(cada: cada);
+    _proxima = Timer(cada, consultar);
   }
 
   /// Pide las ofertas. Si ya hay una consulta en marcha, repite al acabar en vez de lanzar otra a la vez.
@@ -200,6 +235,9 @@ class OfertasControl extends Notifier<OfertasEstado> {
     _consultando = true;
     _proxima?.cancel();
     _proxima = null;
+    final tarda = Timer(_tardaDemasiado, () {
+      if (ref.mounted && _delante) state = state.con(sinRed: true);
+    });
     try {
       do {
         _otraVez = false;
@@ -212,14 +250,25 @@ class OfertasControl extends Notifier<OfertasEstado> {
           // Ya no está abierta: no hay más ofertas que pedir.
           if (!(_pedido?.abierta ?? false)) return _parar();
         }
+        _iguales = _mismas(ofertas) ? _iguales + 1 : 0;
         state = state.con(ofertas: ordenarOfertas(ofertas), sinRed: false);
       } while (_otraVez && _delante);
     } on PedidoFallido {
       if (ref.mounted) state = state.con(sinRed: true);
     } finally {
+      tarda.cancel();
       _consultando = false;
       if (ref.mounted) _programar();
     }
+  }
+
+  bool _mismas(List<Oferta> nuevas) {
+    final antes = state.ofertas;
+    return antes != null &&
+        setEquals(
+          {for (final o in antes) o.id},
+          {for (final o in nuevas) o.id},
+        );
   }
 
   /// Acepta una oferta. El segundo toque se ignora y, si se perdió la respuesta, repetir no acepta dos veces.
@@ -238,16 +287,30 @@ class OfertasControl extends Notifier<OfertasEstado> {
         );
       });
 
-  Future<void> rechazarTodas() => _hacer(
-    Accion.rechazar,
-    sinRespuesta: 'Sin conexión: no se pudieron rechazar. Inténtalo de nuevo.',
-    () async {
-      final pedido = _pedido;
-      if (pedido == null) return;
-      await _repo.rechazarOfertas(pedido.solicitud.id);
-      if (ref.mounted) state = state.con(ofertas: const []);
-    },
-  );
+  /// El servidor rechaza todas las que haya, no una lista: se mira antes. Si hay alguna que no está en [vistas], no
+  /// rechaza ninguna, las enseña y devuelve false.
+  Future<bool> rechazarTodas(Set<String> vistas) async {
+    var preguntar = false;
+    await _hacer(
+      Accion.rechazar,
+      sinRespuesta:
+          'Sin conexión: no se pudieron rechazar. Inténtalo de nuevo.',
+      () async {
+        final id = _pedido?.solicitud.id;
+        if (id == null) return;
+        final ahora = await _repo.ofertasRecibidas(id);
+        if (!ref.mounted) return;
+        if (ahora.any((o) => !vistas.contains(o.id))) {
+          preguntar = true;
+          state = state.con(ofertas: ordenarOfertas(ahora), sinRed: false);
+          return;
+        }
+        if (ahora.isNotEmpty) await _repo.rechazarOfertas(id);
+        if (ref.mounted) state = state.con(ofertas: const []);
+      },
+    );
+    return !preguntar;
+  }
 
   Future<void> cancelar() => _hacer(Accion.cancelar, sinRespuesta: 'Sin conexión: no sabemos si se canceló. Inténtalo de nuevo; repetirlo no hace daño.', () async {
     final pedido = _pedido;

@@ -49,15 +49,41 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
     return true;
   }
 
+  Set<String> _ids() => {
+    for (final o in ref.read(ofertasProvider).ofertas ?? const <Oferta>[]) o.id,
+  };
+
   Future<void> _rechazar() async {
-    final si = await confirmar(
-      context,
-      titulo: '¿Rechazar todas las ofertas?',
-      detalle: 'Tu pedido sigue abierto y pueden llegarte otras.',
-      si: 'Rechazar todas',
-      no: 'Seguir mirando',
-    );
-    if (si && mounted) await _control.rechazarTodas();
+    var vistas = _ids();
+    var nuevas = const <Oferta>[];
+    while (true) {
+      final si = await confirmar(
+        context,
+        titulo: nuevas.isEmpty
+            ? '¿Rechazar todas las ofertas?'
+            : nuevas.length == 1
+            ? 'Acaba de llegar otra oferta'
+            : 'Acaban de llegar ${nuevas.length} ofertas',
+        detalle: nuevas.isEmpty
+            ? 'Tu pedido sigue abierto y pueden llegarte otras.'
+            : '${nuevas.map((o) => '${primerNombre(o.nombre)}: ${precioTexto(o.precio)} ${o.moneda}').join('\n')}\n'
+                  'No se ha rechazado ninguna. ¿Rechazar también lo nuevo?',
+        si: 'Rechazar todas',
+        no: 'Seguir mirando',
+      );
+      if (!si || !mounted) return;
+      // Lo que llegó con la pregunta abierta quedó tapado: no se rechaza sin enseñarlo.
+      final llegaron = !vistas.containsAll(_ids());
+      if (!llegaron && await _control.rechazarTodas(vistas)) return;
+      if (!mounted) return;
+      final ahora = ref.read(ofertasProvider).ofertas ?? const [];
+      nuevas = [
+        for (final o in ahora)
+          if (!vistas.contains(o.id)) o,
+      ];
+      if (nuevas.isEmpty) return;
+      vistas = _ids();
+    }
   }
 
   Future<void> _cancelar() async {
@@ -263,8 +289,8 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
           icono: Icons.sync,
           tono: Tono.neutro,
         )
-      : const Etiqueta(
-          texto: 'Se actualiza cada 20 s',
+      : Etiqueta(
+          texto: 'Se actualiza cada ${e.cada.inSeconds} s',
           icono: Icons.sync,
           tono: Tono.neutro,
         );
