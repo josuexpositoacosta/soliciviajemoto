@@ -1,0 +1,184 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
+import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
+import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
+import 'package:soliciviajemoto/core/theme/tema.dart';
+
+const santiago = LatLng(20.0217, -75.8294);
+
+class ArchivoFalso extends ArchivoMapa {
+  new(this.url);
+  final String? url;
+  int guardados = 0;
+
+  @override
+  Future<String?> buscar() async => url;
+
+  @override
+  Future<ResultadoCopia> guardar() async {
+    guardados++;
+    return ResultadoCopia.copiado;
+  }
+}
+
+void main() {
+  late DatosMotor motor;
+  late List<LatLng> movidos;
+
+  Future<void> abrir(
+    WidgetTester tester, {
+    ArchivoMapa? archivo,
+    ThemeData? tema,
+    double letra = 1,
+    MapaCuba? mapa,
+  }) async {
+    movidos = [];
+    // Leer los estilos es trabajo de verdad con archivos: va fuera del reloj de la prueba.
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            archivoMapaProvider.overrideWithValue(
+              archivo ?? ArchivoFalso('asset://mapa/cuba.pmtiles'),
+            ),
+            motorMapaProvider.overrideWithValue((d) {
+              motor = d;
+              d.alCrear((p, z) => movidos.add(p));
+              return Stack(children: [for (final m in d.marcadores) m.hijo]);
+            }),
+          ],
+          child: MaterialApp(
+            theme: tema ?? Tema.claro,
+            home: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(letra)),
+              child: Scaffold(body: mapa ?? const MapaCuba(centro: santiago)),
+            ),
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    // Al cambiar de tema se lee otro estilo.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Map<String, dynamic> estilo() =>
+      jsonDecode(motor.estilo) as Map<String, dynamic>;
+
+  testWidgets('dibuja el mapa del teléfono, sin internet y con atribución', (
+    tester,
+  ) async {
+    final archivo = ArchivoFalso('asset://mapa/cuba.pmtiles');
+    await abrir(tester, archivo: archivo);
+    expect(motor.centro, santiago);
+    expect(motor.zoom, 16);
+    expect(motor.estilo, contains('pmtiles://asset://mapa/cuba.pmtiles'));
+    expect(motor.estilo, isNot(contains('http')));
+    expect(find.text('© OpenStreetMap'), findsOneWidget);
+    expect(archivo.guardados, 1);
+  });
+
+  testWidgets('usa el estilo del tema', (tester) async {
+    await abrir(tester, tema: Tema.oscuro);
+    expect(estilo()['name'], 'Cuba oscuro');
+    await abrir(tester);
+    expect(estilo()['name'], 'Cuba claro');
+  });
+
+  testWidgets('los nombres siguen el tamaño de letra del teléfono', (
+    tester,
+  ) async {
+    Object? tamano() {
+      final capa = (estilo()['layers'] as List)
+          .cast<Map<String, dynamic>>()
+          .firstWhere((c) => c['id'] == 'water_label_lakes');
+      return (capa['layout'] as Map)['text-size'];
+    }
+
+    await abrir(tester);
+    expect(tamano(), 12);
+    await abrir(tester, letra: 1.4);
+    expect(tamano(), closeTo(16.8, 0.01));
+    expect(motor.estilo, isNot(contains('LETRA')));
+  });
+
+  testWidgets('avisa de toques y arrastres, y se mueve desde fuera', (
+    tester,
+  ) async {
+    final control = ControlMapa();
+    final avisos = <String>[];
+    await abrir(
+      tester,
+      mapa: MapaCuba(
+        centro: santiago,
+        control: control,
+        marcadores: const [MarcadorMapa(punto: santiago, hijo: Text('moto'))],
+        alTocar: (p) => avisos.add('toque ${p.latitude}'),
+        alMover: (p, {required conGesto}) =>
+            avisos.add('${conGesto ? 'gesto' : 'app'} ${p.latitude}'),
+        alParar: (p) => avisos.add('parado ${p.latitude}'),
+      ),
+    );
+    expect(find.text('moto'), findsOneWidget);
+    expect(control.centro, santiago);
+    motor.alTocar(const LatLng(20, -75));
+    motor.alMover(const LatLng(21, -76), 17, conGesto: true);
+    motor.alParar();
+    expect(avisos, ['toque 20.0', 'gesto 21.0', 'parado 21.0']);
+    expect(control.zoom, 17);
+    control.mover(const LatLng(23.1, -82.4));
+    expect(movidos, [const LatLng(23.1, -82.4)]);
+  });
+
+  testWidgets('sin mapa lo dice con claridad, también con letra grande', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(320, 240)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await abrir(tester, archivo: ArchivoFalso(null), letra: 2);
+    expect(find.byKey(const Key('sin-mapa')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('los estilos usan los colores del tema y solo archivos que existen', () {
+    String hex(Color c) =>
+        '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+    for (final (nombre, p) in [
+      ('claro', Paleta.clara),
+      ('oscuro', Paleta.oscura),
+    ]) {
+      final texto = File('assets/mapa/$nombre.json').readAsStringSync();
+      for (final c in [p.agua, p.parque, p.via, p.manzana, p.mapa, p.texto]) {
+        expect(
+          texto,
+          contains(hex(c)),
+          reason: 'repite tool/mapa/estilo.mjs ($nombre)',
+        );
+      }
+      expect(texto, isNot(contains('http')));
+      final sprite = (jsonDecode(texto) as Map)['sprite'] as String;
+      final base = sprite.replaceFirst('asset://', '');
+      for (final fin in ['.json', '.png', '@2x.json', '@2x.png']) {
+        expect(File('$base$fin').existsSync(), isTrue);
+      }
+      for (final m in RegExp('NotoSans-[A-Za-z]+').allMatches(texto)) {
+        expect(
+          File('assets/mapa/letras/${m[0]}/0-255.pbf').existsSync(),
+          isTrue,
+        );
+      }
+    }
+  });
+}
