@@ -16,25 +16,25 @@ insert into auth.users (id, email) values
 insert into public.perfiles (id, nombre, rol, ciudad, ubicacion, ubicacion_en, disponible) values
   ('00000000-0000-0000-0000-00000000c001', 'Cliente',     'cliente',   'Madrid',   'SRID=4326;POINT(-3.7074 40.4155)', now(), false),
   -- ~0,5 km
-  ('00000000-0000-0000-0000-00000000a001', 'Cerca',       'motorista', 'Madrid',   'SRID=4326;POINT(-3.7015 40.4155)', now(), false),
+  ('00000000-0000-0000-0000-00000000a001', 'Cerca',       'conductor', 'Madrid',   'SRID=4326;POINT(-3.7015 40.4155)', now(), false),
   -- ~3,4 km
-  ('00000000-0000-0000-0000-00000000a002', 'Medio',       'motorista', 'Madrid',   'SRID=4326;POINT(-3.6674 40.4155)', now(), false),
+  ('00000000-0000-0000-0000-00000000a002', 'Medio',       'conductor', 'Madrid',   'SRID=4326;POINT(-3.6674 40.4155)', now(), false),
   -- ~8,5 km
-  ('00000000-0000-0000-0000-00000000a003', 'Lejos',       'motorista', 'Madrid',   'SRID=4326;POINT(-3.6074 40.4155)', now(), false),
+  ('00000000-0000-0000-0000-00000000a003', 'Lejos',       'conductor', 'Madrid',   'SRID=4326;POINT(-3.6074 40.4155)', now(), false),
   -- cerca pero no disponible
-  ('00000000-0000-0000-0000-00000000a004', 'Ocupado',     'motorista', 'Madrid',   'SRID=4326;POINT(-3.7070 40.4155)', now(), false),
+  ('00000000-0000-0000-0000-00000000a004', 'Ocupado',     'conductor', 'Madrid',   'SRID=4326;POINT(-3.7070 40.4155)', now(), false),
   -- cerca pero en otra ciudad
-  ('00000000-0000-0000-0000-00000000a005', 'Otra ciudad', 'motorista', 'Getafe',   'SRID=4326;POINT(-3.7072 40.4155)', now(), false),
-  -- cerca pero con la posición de hace 10 minutos
-  ('00000000-0000-0000-0000-00000000a006', 'GPS viejo',   'motorista', 'Madrid',   'SRID=4326;POINT(-3.7073 40.4155)', now() - interval '10 minutes', false);
+  ('00000000-0000-0000-0000-00000000a005', 'Otra ciudad', 'conductor', 'Getafe',   'SRID=4326;POINT(-3.7072 40.4155)', now(), false),
+  -- cerca pero con la posición de hace 31 minutos: ya no sale
+  ('00000000-0000-0000-0000-00000000a006', 'GPS viejo',   'conductor', 'Madrid',   'SRID=4326;POINT(-3.7073 40.4155)', now() - interval '31 minutes', false);
 
--- Para estar disponible hace falta teléfono visible y moto (migración de registro): se dan y luego se activan.
-update public.perfiles set telefono = '+34 600 000 000', telefono_visible = true where rol = 'motorista';
-insert into public.motos (motorista_id, marca, chapa, color)
-select id, 'Suzuki GN 125', 'M' || right(id::text, 4), 'Roja' from public.perfiles where rol = 'motorista';
+-- Para estar disponible hace falta teléfono visible y transporte (migración de registro): se dan y luego se activan.
+update public.perfiles set telefono = '+34 600 000 000', telefono_visible = true where rol = 'conductor';
+insert into public.vehiculos (conductor_id, tipo, marca, chapa, color)
+select id, 'moto', 'Suzuki GN 125', 'M' || right(id::text, 4), 'Roja' from public.perfiles where rol = 'conductor';
 -- Y licencia activa (migración de licencias).
 insert into public.licencias (usuario_id, hasta)
-select id, now() + interval '30 days' from public.perfiles where rol = 'motorista';
+select id, now() + interval '30 days' from public.perfiles where rol = 'conductor';
 update public.perfiles set disponible = true
 where id in ('00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-00000000a002',
              '00000000-0000-0000-0000-00000000a003', '00000000-0000-0000-0000-00000000a005',
@@ -44,8 +44,8 @@ where id in ('00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-00
 do $$
 declare ids uuid[];
 begin
-  select array_agg(motorista_id order by distancia_m) into ids
-  from public.motoristas_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid', 1);
+  select array_agg(conductor_id order by distancia_m) into ids
+  from public.conductores_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid', null, 1);
   assert ids = array['00000000-0000-0000-0000-00000000a001']::uuid[],
     format('radio 2 km: esperaba solo «Cerca», salió %s', ids);
 end $$;
@@ -54,8 +54,8 @@ end $$;
 do $$
 declare ids uuid[];
 begin
-  select array_agg(motorista_id order by distancia_m) into ids
-  from public.motoristas_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid', 3);
+  select array_agg(conductor_id order by distancia_m) into ids
+  from public.conductores_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid', null, 3);
   assert ids = array['00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-00000000a002',
                      '00000000-0000-0000-0000-00000000a003']::uuid[],
     format('radio ampliado: esperaba Cerca, Medio, Lejos; salió %s', ids);
@@ -66,15 +66,15 @@ do $$
 declare d double precision;
 begin
   select distancia_m into d
-  from public.motoristas_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid', 1);
+  from public.conductores_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid', null, 1);
   assert d between 450 and 550, format('distancia de «Cerca»: esperaba ~500 m, salió %s', d);
 end $$;
 
 -- 4. Sin ciudad no devuelve nada.
 do $$
 begin
-  assert not exists (select 1 from public.motoristas_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, null)),
-    'sin ciudad no debería devolver motoristas';
+  assert not exists (select 1 from public.conductores_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, null)),
+    'sin ciudad no debería devolver conductores';
 end $$;
 
 -- 5. Un cliente no puede marcarse como disponible.
@@ -107,11 +107,14 @@ begin
   assert n = 0, 'RLS: el cliente no debería poder editar a otro usuario';
 end $$;
 
--- 8. El cliente sí puede usar la búsqueda (devuelve solo id y distancia).
+-- 8. conductores_cercanos es interna: ni con sesión se puede llamar (da id y distancia exacta).
 do $$
 begin
-  assert (select count(*) from public.motoristas_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid', 3)) = 3,
-    'el cliente debería poder buscar motoristas cercanos';
+  begin
+    perform public.conductores_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid');
+    raise exception 'un usuario no debería poder llamar a conductores_cercanos';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 
 -- 9. Un admin (app_metadata.rol = admin) ve todos los perfiles.
@@ -135,8 +138,8 @@ end $$;
 do $$
 begin
   begin
-    perform public.motoristas_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid');
-    assert false, 'anónimo no debería poder buscar motoristas';
+    perform public.conductores_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid');
+    assert false, 'anónimo no debería poder buscar conductores';
   exception when insufficient_privilege then
     null;
   end;

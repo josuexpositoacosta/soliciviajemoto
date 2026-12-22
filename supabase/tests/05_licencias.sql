@@ -3,22 +3,22 @@
 begin;
 
 insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-0000000005a1', 'lic-motorista@prueba.test'),
+  ('00000000-0000-0000-0000-0000000005a1', 'lic-conductor@prueba.test'),
   ('00000000-0000-0000-0000-0000000005c1', 'lic-cliente@prueba.test'),
   ('00000000-0000-0000-0000-0000000005c2', 'lic-otra-cuenta@prueba.test'),
   ('00000000-0000-0000-0000-0000000005ad', 'lic-admin@prueba.test');
 insert into public.perfiles (id, nombre, rol, ciudad, ubicacion, ubicacion_en, telefono, telefono_visible) values
-  ('00000000-0000-0000-0000-0000000005a1', 'Moto', 'motorista', 'Licencialandia',
+  ('00000000-0000-0000-0000-0000000005a1', 'Moto', 'conductor', 'Licencialandia',
    'SRID=4326;POINT(-79.9600 22.4000)', now(), '+53 5 111 1111', true),
   ('00000000-0000-0000-0000-0000000005c1', 'Cliente', 'cliente', 'Licencialandia', null, null, null, false),
   ('00000000-0000-0000-0000-0000000005c2', 'Otra', 'cliente', 'Licencialandia', null, null, null, false),
   ('00000000-0000-0000-0000-0000000005ad', 'Admin', 'cliente', null, null, null, null, false);
-insert into public.motos (motorista_id, marca, chapa, color)
-values ('00000000-0000-0000-0000-0000000005a1', 'Suzuki', 'L000001', 'Roja');
+insert into public.vehiculos (conductor_id, tipo, marca, chapa, color)
+values ('00000000-0000-0000-0000-0000000005a1', 'moto', 'Suzuki', 'L000001', 'Roja');
 
 set local role authenticated;
 
--- 1. Sin licencia, el motorista no puede ponerse disponible.
+-- 1. Sin licencia, el conductor no puede ponerse disponible.
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000005a1", "role": "authenticated"}', true) \g /dev/null
 do $$
 begin
@@ -61,13 +61,13 @@ begin
   assert n = 0, 'el usuario no debería poder cambiar su licencia';
 end $$;
 
--- 5. El cliente aparece al cliente en el mapa (motorista con licencia, disponible).
+-- 5. El cliente aparece al cliente en el mapa (conductor con licencia, disponible).
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000005c1", "role": "authenticated"}', true) \g /dev/null
 do $$
 begin
   perform public.registrar_inicio('tel-cliente-0001');
-  assert (select count(*) from public.motoristas_cercanos('SRID=4326;POINT(-79.9610 22.4000)'::extensions.geography,
-          'Licencialandia', 1)) = 1, 'el motorista con licencia debería aparecer';
+  assert (select count(*) from public.transportes_en_mapa('SRID=4326;POINT(-79.9610 22.4000)'::extensions.geography,
+          'Licencialandia')) = 1, 'el conductor con licencia debería aparecer';
 end $$;
 
 -- 6. Otra cuenta en el MISMO teléfono no recibe otra prueba: queda desactivada con el motivo.
@@ -81,7 +81,7 @@ begin
   assert v.motivo like '%otra cuenta%', format('motivo inesperado: %s', v.motivo);
 end $$;
 
--- 7. El admin desactiva la licencia del motorista: deja de aparecer a los clientes.
+-- 7. El admin desactiva la licencia del conductor: deja de aparecer a los clientes.
 select set_config('request.jwt.claims',
   '{"sub": "00000000-0000-0000-0000-0000000005ad", "role": "authenticated", "app_metadata": {"rol": "admin"}}', true) \g /dev/null
 do $$
@@ -96,8 +96,8 @@ end $$;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000005c1", "role": "authenticated"}', true) \g /dev/null
 do $$
 begin
-  assert not exists (select 1 from public.motoristas_cercanos('SRID=4326;POINT(-79.9610 22.4000)'::extensions.geography,
-          'Licencialandia', 1)), 'un motorista con la licencia desactivada no debería aparecer';
+  assert not exists (select 1 from public.transportes_en_mapa('SRID=4326;POINT(-79.9610 22.4000)'::extensions.geography,
+          'Licencialandia')), 'un conductor con la licencia desactivada no debería aparecer';
 end $$;
 
 -- 8. Una prueba que ya pasó su fecha se ve como caducada.
