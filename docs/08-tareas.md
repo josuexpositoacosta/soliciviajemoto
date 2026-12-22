@@ -95,6 +95,7 @@ contratos: [12-mapa-y-dia-a-dia.md](12-mapa-y-dia-a-dia.md). Las livianas van pr
 |---|---|---|---|---|---|
 | L1 | Índice de lugares sacado del mapa (62 000 nombres, < 1 MB) y buscador sin internet: trigramas, letras que suenan igual y cercanía | P1 | 🪶 | M2 | 🔄 |
 | L2 | Base: `solicitudes_cercanas` con recogida aproximada y destino, «Ya llegué», terminar y cancelar como cliente, «Mi día», rechazar solo las ofertas vistas | P1 | 🪶 | 3.1 | 🔄 |
+| C0 | El mapa manda: ocupa toda la pantalla y la hoja se arrastra (recogida, media, completa). Pedido del usuario, 22-12-2026: «se tapa completo» | P1 | 🏋️ | M2 | 🔄 |
 | C1 | Cliente: tocar el mapa → «Ir aquí», «Recogerme aquí», «Guardar» | P1 | 🏋️ | M2, L1 | 🔄 |
 | C2 | Cliente: buscador «¿A dónde vas?» por nombre o por tipo de sitio | P1 | 🏋️ | L1 | 🔄 |
 | C3 | Cliente: cercanos en mapa o lista, con tarjeta al tocar. El pedido sigue llegando a todos | P1 | 🏋️ | M2 | 🔄 |
