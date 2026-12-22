@@ -27,6 +27,7 @@
 - **Forma de trabajar**: hasta la fase 0, Claude proponía cada tarea de [08-tareas.md](08-tareas.md) y el usuario la aprobaba. Desde el 21-12-2026, Claude sigue el plan sin parar, sube cada tarea y la prueba en el teléfono.
 - **Diseño** (21-12-2026): `docs/diseno/app.lienzo.json` v2 (ui-ux-pro-max): oscuro OLED con amarillo de marca, Space Grotesk en titulares y cifras, Inter en el texto, vidrio sobre el mapa. Es el diseño a usar.
 - **Mapa**: teselas de CARTO (oscuras y claras, con su atribución) sobre datos de OpenStreetMap; ciudad por geocodificación inversa con Nominatim (con nombre de la app como User-Agent y como mucho una consulta por segundo).
+  - En P04 (tarea 1.4) la atribución «© OpenStreetMap · © CARTO» se ve siempre sobre el mapa, y Nominatim se consulta con User-Agent propio (`SoliciViajeMoto/0.1`) y como mucho 1 petición por segundo (espera a que el mapa se quede quieto y deja 1,1 s entre consultas).
 - **Prueba en el móvil al cerrar cada fase** (y cada tarea con pantalla): además de las pruebas automáticas, Claude usa la app en el teléfono de pruebas tocando la pantalla (adb), recorre cada función nueva, revisa las capturas y comprueba en Supabase lo que debe haber cambiado. El teléfono tiene la letra al 140 %, y las pruebas de widgets dibujan las pantallas al 140 % y al 200 % para que nada se desborde.
 
 ## Provisionales (tomadas por Claude para no parar; se cambian sin tocar código)
