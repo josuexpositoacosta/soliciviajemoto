@@ -268,7 +268,24 @@ abstract final class Tema {
         behavior: SnackBarBehavior.floating,
         backgroundColor: p.superficieAlta,
         contentTextStyle: TextStyle(color: p.texto, fontFamily: Letra.texto),
+        actionTextColor: p.primarioTexto,
         shape: controles,
+      ),
+      // El amarillo de marca no se lee como texto sobre blanco.
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: p.primarioTexto),
+      ),
+      // Apagado, el interruptor se distingue del fondo por su borde y su botón.
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (e) => e.contains(WidgetState.selected) ? null : p.tenue,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (e) => e.contains(WidgetState.selected) ? null : p.superficieAlta,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (e) => e.contains(WidgetState.selected) ? null : p.tenue,
+        ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: Colores.primario,

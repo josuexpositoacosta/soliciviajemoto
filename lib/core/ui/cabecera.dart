@@ -61,7 +61,8 @@ class Cabecera extends StatelessWidget {
   );
 }
 
-/// Pantalla con el cuerpo que se desplaza y un pie fijo (botón principal) por encima del teclado.
+/// Pantalla con el cuerpo que se desplaza y un pie fijo (botón principal) por encima del teclado. Si queda poco alto
+/// (en horizontal o con el teclado abierto), el pie va al final del cuerpo en vez de taparlo.
 class PantallaConPie extends StatelessWidget {
   const new({
     required this.cuerpo,
@@ -69,6 +70,8 @@ class PantallaConPie extends StatelessWidget {
     super.key,
     this.cabecera,
   });
+
+  static const _altoMinimo = 420.0;
 
   final Widget? cabecera;
   final List<Widget> cuerpo;
@@ -80,36 +83,48 @@ class PantallaConPie extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-          child: Column(
-            children: [
-              ?cabecera,
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    Medidas.m,
-                    cabecera == null ? Medidas.m : Medidas.xs,
-                    Medidas.m,
-                    Medidas.m,
+          child: LayoutBuilder(
+            builder: (context, caja) {
+              final fijo = caja.maxHeight >= _altoMinimo;
+              return Column(
+                children: [
+                  ?cabecera,
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                        Medidas.m,
+                        cabecera == null ? Medidas.m : Medidas.xs,
+                        Medidas.m,
+                        Medidas.m,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ...cuerpo,
+                          if (!fijo) ...[
+                            const SizedBox(height: Medidas.m),
+                            ...pie,
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: cuerpo,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Medidas.m,
-                  Medidas.s,
-                  Medidas.m,
-                  Medidas.m,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: pie,
-                ),
-              ),
-            ],
+                  if (fijo)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        Medidas.m,
+                        Medidas.s,
+                        Medidas.m,
+                        Medidas.m,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: pie,
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ),

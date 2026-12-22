@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -53,6 +54,28 @@ class RegistroFallido implements Exception {
 
   @override
   String toString() => mensaje;
+}
+
+/// El motivo para el usuario: el del servidor si lo escribimos nosotros; si no, falta de red o fallo del servidor.
+RegistroFallido registroFallido(Exception e) {
+  if (e is PostgrestException) {
+    switch (e.code) {
+      case '23514':
+        // Los motivos de las funciones ya vienen para el usuario; los de una restricción de la tabla, no.
+        return RegistroFallido(
+          e.message.contains('violates check')
+              ? 'Revisa los datos: alguno no tiene el formato correcto.'
+              : e.message,
+        );
+      case 'P0002':
+        return RegistroFallido(e.message);
+      case '42501' || 'PGRST301' || 'PGRST302' || 'PGRST303' || '401':
+        return const RegistroFallido(
+          'Tu sesión terminó. Sal y vuelve a entrar.',
+        );
+    }
+  }
+  return RegistroFallido(Fallo.de(e).mensaje);
 }
 
 /// Leer y guardar el perfil propio. En las pruebas se sustituye por uno falso.
@@ -155,17 +178,8 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
       );
       final fila = r is List ? r.first : r;
       return Perfil.desde(Map<String, dynamic>.from(fila as Map));
-    } on PostgrestException catch (e) {
-      // Los motivos de completar_registro ya vienen en español para el usuario.
-      throw RegistroFallido(
-        e.code == '23514' && e.message.contains('_check')
-            ? 'Revisa los datos: alguno no tiene el formato correcto.'
-            : e.message,
-      );
-    } on Exception {
-      throw const RegistroFallido(
-        'Sin conexión con el servidor. Inténtalo de nuevo.',
-      );
+    } on Exception catch (e) {
+      throw registroFallido(e);
     }
   }
 
@@ -186,12 +200,8 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
             .select(_columnas)
             .single(),
       );
-    } on PostgrestException catch (e) {
-      throw RegistroFallido('No se pudo guardar la ubicación: ${e.message}');
-    } on Exception {
-      throw const RegistroFallido(
-        'Sin conexión con el servidor. Inténtalo de nuevo.',
-      );
+    } on Exception catch (e) {
+      throw registroFallido(e);
     }
   }
 
@@ -218,12 +228,8 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
             .select(_columnas)
             .single(),
       );
-    } on PostgrestException catch (e) {
-      throw RegistroFallido(e.message);
-    } on Exception {
-      throw const RegistroFallido(
-        'Sin conexión con el servidor. Inténtalo de nuevo.',
-      );
+    } on Exception catch (e) {
+      throw registroFallido(e);
     }
   }
 }

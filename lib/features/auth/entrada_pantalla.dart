@@ -192,7 +192,11 @@ class _MapaConRuta extends StatelessWidget {
           children: [
             const Positioned.fill(child: MapaIlustrado()),
             Positioned.fill(child: CustomPaint(painter: _PintorRuta(k))),
-            Positioned(left: 50 * k, top: 110 * k, child: const MarcadorMoto()),
+            Positioned(
+              left: 50 * k,
+              top: 110 * k,
+              child: const MarcadorTransporte(),
+            ),
             Positioned(
               left: 184 * k - 12,
               top: 298 * k - 12,
@@ -203,7 +207,7 @@ class _MapaConRuta extends StatelessWidget {
               top: 150 * k,
               child: const Opacity(
                 opacity: 0.7,
-                child: MarcadorMoto(icono: Icons.directions_car),
+                child: MarcadorTransporte(icono: Icons.directions_car),
               ),
             ),
           ],

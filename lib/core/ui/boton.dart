@@ -154,6 +154,8 @@ class BotonRedondo extends StatelessWidget {
     final lado = grande ? 56.0 : 48.0;
     return Tooltip(
       message: descripcion,
+      // El nombre ya lo da Semantics: si no, el lector lo dice dos veces.
+      excludeFromSemantics: true,
       child: Semantics(
         button: true,
         label: descripcion,
