@@ -187,78 +187,65 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     if (!_verMapa) return _sinMapa(context);
     return Scaffold(
       body: MapaConHoja(
-        mapa: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            // El mapa sigue 28 dp por debajo de la hoja (sus esquinas redondas dejan verlo).
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              bottom: -Medidas.radioHoja,
-              child: MapaCuba(
-                centro: _centro,
-                zoom: _gps == null ? MapaCuba.zoomCuba : 17,
-                control: _mapa,
-                atribucion: false,
-                alMover: _alMover,
-                // La punta del pin marca el centro del mapa.
-                enCentro: Transform.translate(
-                  offset: const Offset(0, -29),
-                  child: const PinRecogida(),
-                ),
-              ),
-            ),
-            SafeArea(
-              bottom: false,
-              child: Padding(
+        mapa: MapaCuba(
+          centro: _centro,
+          zoom: _gps == null ? MapaCuba.zoomCuba : 17,
+          control: _mapa,
+          atribucion: false,
+          alMover: _alMover,
+          // La punta del pin marca el centro del mapa.
+          enCentro: Transform.translate(
+            offset: const Offset(0, -29),
+            child: const PinRecogida(),
+          ),
+        ),
+        arriba: context.canPop()
+            ? Padding(
                 padding: const EdgeInsets.all(Medidas.m),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (context.canPop())
-                      BotonRedondo(
-                        icono: Icons.arrow_back,
-                        descripcion: 'Volver',
-                        tono: TonoRedondo.vidrio,
-                        alPulsar: () => context.pop(),
-                      ),
-                    const Spacer(),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        const Expanded(
-                          child: Align(
-                            alignment: Alignment.bottomLeft,
-                            child: AtribucionOsm(),
-                          ),
-                        ),
-                        const SizedBox(width: Medidas.s),
-                        BotonRedondo(
-                          key: const Key('boton-mi-ubicacion'),
-                          icono: Icons.my_location,
-                          descripcion: 'Ir a mi ubicación',
-                          tono: TonoRedondo.vidrio,
-                          alPulsar: _buscandoGps
-                              ? null
-                              : () => _irAMiPosicion(soloGps: true),
-                        ),
-                      ],
-                    ),
-                  ],
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: BotonRedondo(
+                    icono: Icons.arrow_back,
+                    descripcion: 'Volver',
+                    tono: TonoRedondo.vidrio,
+                    alPulsar: () => context.pop(),
+                  ),
+                ),
+              )
+            : null,
+        abajo: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Medidas.m),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const Expanded(
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: AtribucionOsm(),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: Medidas.s),
+              BotonRedondo(
+                key: const Key('boton-mi-ubicacion'),
+                icono: Icons.my_location,
+                descripcion: 'Ir a mi ubicación',
+                tono: TonoRedondo.vidrio,
+                alPulsar: _buscandoGps
+                    ? null
+                    : () => _irAMiPosicion(soloGps: true),
+              ),
+            ],
+          ),
         ),
         hoja: Hoja(
+          separacion: Medidas.sm,
+          // La ciudad y el botón, a la vista; lo demás, al subir la hoja.
+          recogidos: 2,
           children: [
-            _estadoGps(),
             _textoLugar(context),
-            _nota('Si el pin no está bien, arrastra el mapa.'),
             _botonConfirmar(),
-            // El botón queda por encima de la barra de gestos del sistema.
-            SizedBox(height: MediaQuery.paddingOf(context).bottom),
+            _estadoGps(),
+            _nota('Si el pin no está bien, arrastra el mapa.'),
           ],
         ),
       ),

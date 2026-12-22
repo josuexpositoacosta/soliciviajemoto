@@ -83,6 +83,22 @@ class Borrador {
     _primerIntento = null;
   }
 
+  /// Un destino elegido fuera de P06: en el mapa, en el buscador o en Mis lugares. Lo demás escrito se conserva.
+  void irA(String texto, {LatLng? punto}) {
+    empezar();
+    destino = String.fromCharCodes(texto.runes.take(maxTexto));
+    destinoPunto = punto;
+  }
+
+  /// La recogida, tocada en el mapa del inicio: el GPS no la cambia.
+  void recogerEn(LatLng punto, {String? direccion}) {
+    empezar();
+    recogida = punto;
+    recogidaEnMapa = true;
+    this.direccion = direccion;
+    ciudad = null;
+  }
+
   /// «Volver a pedir» lo mismo que [s], con un id nuevo.
   void volverAPedir(Solicitud s) {
     final punto = _enviado && destino == (s.destino ?? '')

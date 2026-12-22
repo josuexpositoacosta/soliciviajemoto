@@ -1,0 +1,302 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
+import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
+
+import 'falsos.dart';
+import 'pedidos_falso.dart';
+
+final mapa = find.byType(FlutterMap);
+Finder clave(String c) => find.byKey(Key(c));
+
+Future<void> tocar(WidgetTester tester, String c) async {
+  await tester.ensureVisible(clave(c));
+  await tester.pumpAndSettle();
+  await tester.tap(clave(c));
+  await tester.pumpAndSettle();
+}
+
+/// Toca el mapa y devuelve qué punto era.
+Future<LatLng> tocarMapa(
+  WidgetTester tester, [
+  Offset donde = const Offset(60, 330),
+]) async {
+  final punto = tester
+      .widget<FlutterMap>(mapa)
+      .mapController!
+      .camera
+      .screenOffsetToLatLng(donde - tester.getTopLeft(mapa));
+  await tester.tapAt(donde);
+  // El mapa espera por si es un doble toque.
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pumpAndSettle();
+  return punto;
+}
+
+void mismoPunto(LatLng? a, LatLng b) {
+  expect(a!.latitude, closeTo(b.latitude, 1e-6));
+  expect(a.longitude, closeTo(b.longitude, 1e-6));
+}
+
+/// Los dos caben en lo que enseña el mapa al abrirse.
+CercaniaFalsa alLado() => CercaniaFalsa()
+  ..transportes = const [
+    TransporteEnMapa(LatLng(22.4075, -79.964), 100),
+    TransporteEnMapa(
+      LatLng(22.406, -79.9655),
+      300,
+      tipo: TipoTransporte.bicitaxi,
+      haceMin: 20,
+    ),
+  ];
+
+Finder marcador(TipoTransporte t) =>
+    find.descendant(of: mapa, matching: find.byIcon(t.icono));
+
+Future<void> abrir(
+  WidgetTester tester, {
+  bool enMapa = true,
+  CercaniaFalsa? cercania,
+  LugaresFalsos? lugares,
+  PedidosFalso? pedidos,
+  GpsFalso? gps,
+  double escala = 1,
+}) => arrancar(
+  tester,
+  AuthFalso(conSesion: AuthFalso.yunior),
+  mapaInicio: enMapa,
+  cercania: cercania ?? alLado(),
+  lugares: lugares,
+  pedidos: pedidos,
+  gps: gps,
+  escalaTexto: escala,
+);
+
+void main() {
+  group('tocar el mapa', () {
+    testWidgets('«Ir aquí» abre Pedir con ese destino', (tester) async {
+      movil(tester);
+      final pedidos = PedidosFalso();
+      await abrir(tester, pedidos: pedidos);
+      expect(clave('cerrar-pista'), findsOneWidget);
+      final punto = await tocarMapa(tester);
+      expect(clave('cerrar-pista'), findsNothing);
+      expect(find.text('Calle Maceo, Centro'), findsOneWidget);
+      expect(find.textContaining('en línea recta'), findsOneWidget);
+      // El pin, en el hueco libre y no detrás de la tarjeta.
+      expect(
+        tester.getBottomLeft(clave('pin-punto')).dy,
+        lessThan(tester.getTopLeft(clave('tarjeta-punto')).dy),
+      );
+
+      await tocar(tester, 'ir-aqui');
+      await tocar(tester, 'boton-pedir-ofertas');
+      final p = pedidos.pedidos.values.single;
+      expect(p.destino, 'Calle Maceo, Centro');
+      mismoPunto(p.destinoPunto, punto);
+      expect(p.recogida, GpsFalso().lectura.punto);
+    });
+
+    testWidgets('«Recogerme aquí»: el GPS no lo cambia', (tester) async {
+      movil(tester);
+      final pedidos = PedidosFalso();
+      await abrir(tester, pedidos: pedidos);
+      final punto = await tocarMapa(tester);
+      await tocar(tester, 'recogerme-aqui');
+      await tester.enterText(clave('campo-destino'), 'Hospital');
+      await tester.pumpAndSettle();
+      await tocar(tester, 'boton-pedir-ofertas');
+      final p = pedidos.pedidos.values.single;
+      mismoPunto(p.recogida, punto);
+      expect(p.destino, 'Hospital');
+      expect(p.destinoPunto, isNull);
+      expect(p.ciudad, 'Santa Clara');
+    });
+
+    testWidgets('sin nombre cerca es «Punto en el mapa»', (tester) async {
+      movil(tester);
+      await abrir(tester, lugares: LugaresFalsos()..cerca = null);
+      await tocarMapa(tester);
+      expect(find.text('Punto en el mapa'), findsOneWidget);
+    });
+
+    testWidgets('cerrar y «Atrás» quitan la tarjeta', (tester) async {
+      movil(tester);
+      await abrir(tester);
+      await tocarMapa(tester);
+      await tocar(tester, 'cerrar-tarjeta');
+      expect(clave('tarjeta-punto'), findsNothing);
+      expect(clave('pin-punto'), findsNothing);
+      expect(clave('buscar-inicio'), findsOneWidget);
+
+      await tocarMapa(tester);
+      expect(clave('tarjeta-punto'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(clave('tarjeta-punto'), findsNothing);
+      expect(mapa, findsOneWidget);
+    });
+
+    testWidgets('«Guardar» lo deja en Mis lugares', (tester) async {
+      movil(tester);
+      await abrir(tester);
+      await tocarMapa(tester);
+      await tocar(tester, 'guardar-punto');
+      await tocar(tester, 'clase-casa');
+      await tocar(tester, 'boton-guardar-lugar');
+      expect(clave('tarjeta-punto'), findsNothing);
+      expect(clave('acceso-Casa'), findsOneWidget);
+    });
+
+    testWidgets('con un pedido abierto no se empieza otro', (tester) async {
+      movil(tester);
+      final pedidos = PedidosFalso();
+      await abrir(tester, pedidos: pedidos);
+      await tocarMapa(tester);
+      await tocar(tester, 'ir-aqui');
+      await tocar(tester, 'boton-pedir-ofertas');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tocarMapa(tester);
+      expect(find.text('Ir a tu pedido'), findsOneWidget);
+      expect(clave('recogerme-aqui'), findsNothing);
+      await tocar(tester, 'ir-aqui');
+      expect(find.text('Buscando ofertas'), findsOneWidget);
+      expect(pedidos.pedidos, hasLength(1));
+      expect(pedidos.veces('pedir'), 1);
+    });
+
+    testWidgets('en horizontal, con el panel escondido, sale para enseñarla', (
+      tester,
+    ) async {
+      horizontal(tester, ancho: 780);
+      await abrir(tester);
+      await tocar(tester, 'esconder-hoja');
+      await tocarMapa(tester, const Offset(300, 200));
+      expect(clave('tarjeta-punto').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final escala in [1.4, 2.0]) {
+      testWidgets('la tarjeta cabe con letra al ${(escala * 100).round()} %', (
+        tester,
+      ) async {
+        movil(tester, alto: 640);
+        await abrir(tester, escala: escala);
+        await tocarMapa(tester, const Offset(60, 240));
+        expect(clave('tarjeta-punto'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tocar(tester, 'ir-aqui');
+        expect(clave('campo-destino'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('transportes cerca', () {
+    testWidgets('tocar un marcador enseña su tarjeta, y solo esa', (
+      tester,
+    ) async {
+      movil(tester);
+      final cercania = alLado();
+      await abrir(tester, cercania: cercania);
+      await tester.tap(marcador(TipoTransporte.bicitaxi));
+      await tester.pumpAndSettle();
+      expect(clave('tarjeta-transporte'), findsOneWidget);
+      expect(clave('transporte-elegido'), findsOneWidget);
+      expect(
+        find.text('A unos 300 m, unos 1 min · visto hace 20 min'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Lo verán todos los conductores cercanos'),
+        findsOneWidget,
+      );
+
+      await tocarMapa(tester);
+      expect(clave('tarjeta-transporte'), findsNothing);
+      expect(clave('transporte-elegido'), findsNothing);
+      expect(clave('tarjeta-punto'), findsOneWidget);
+      // Todo sale de lo que ya se había pedido al abrir.
+      expect(cercania.consultas, 1);
+    });
+
+    testWidgets('en la lista: tipo, distancia y cuándo se vio', (tester) async {
+      movil(tester);
+      final cercania = alLado();
+      await abrir(tester, enMapa: false, cercania: cercania);
+      expect(find.text('Moto'), findsOneWidget);
+      expect(find.text('A unos 300 m · visto hace 20 min'), findsOneWidget);
+      expect(clave('detalle-fila'), findsNothing);
+
+      await tocar(tester, 'cerca-1');
+      expect(clave('detalle-fila'), findsOneWidget);
+      await tocar(tester, 'cerca-0');
+      expect(clave('detalle-fila'), findsOneWidget, reason: 'solo una abierta');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(clave('detalle-fila'), findsNothing);
+
+      await tocar(tester, 'cerca-1');
+      await tocar(tester, 'ver-en-mapa');
+      expect(clave('tarjeta-transporte'), findsOneWidget);
+      expect(clave('transporte-elegido'), findsOneWidget);
+      expect(cercania.consultas, 1);
+    });
+
+    testWidgets('sin nadie cerca no hay filas ni promesas', (tester) async {
+      movil(tester);
+      await abrir(
+        tester,
+        enMapa: false,
+        cercania: CercaniaFalsa()..transportes = const [],
+      );
+      expect(clave('cerca-0'), findsNothing);
+      expect(clave('para-todos'), findsNothing);
+    });
+
+    testWidgets('sin GPS lleva a los ajustes', (tester) async {
+      movil(tester);
+      final gps = GpsFalso(
+        fallo: const GpsNoDisponible(
+          'La ubicación está apagada.',
+          ajustes: AjustesGps.ubicacion,
+        ),
+      );
+      await abrir(tester, enMapa: false, gps: gps);
+      await tocar(tester, 'activar-gps');
+      expect(gps.ajustesAbiertos, [AjustesGps.ubicacion]);
+    });
+
+    for (final (ancho, alto, escala) in [
+      (360.0, 640.0, 2.0),
+      (640.0, 360.0, 1.4),
+    ]) {
+      testWidgets(
+        'la lista cabe en ${ancho.round()} × ${alto.round()}, letra ${(escala * 100).round()} %',
+        (tester) async {
+          movil(tester, ancho: ancho, alto: alto);
+          await abrir(tester, enMapa: false, escala: escala);
+          await tocar(tester, 'cerca-1');
+          expect(tester.takeException(), isNull);
+          expect(
+            tester.getSize(clave('cerca-1')).height,
+            greaterThanOrEqualTo(48),
+          );
+        },
+      );
+    }
+  });
+
+  test('distancias en texto', () {
+    expect(aUnos(0), 'a menos de 100 m');
+    expect(aUnos(300), 'a unos 300 m');
+    expect(lineaRecta(4), 'A menos de 10 m');
+    expect(lineaRecta(437), 'A 440 m');
+    expect(lineaRecta(1240), 'A 1,2 km');
+  });
+}

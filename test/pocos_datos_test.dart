@@ -142,7 +142,7 @@ void main() {
   });
 
   group('inicio del cliente', () {
-    testWidgets('sin abrir el mapa ni se busca; la elección queda', (
+    testWidgets('con el mapa cerrado ni se busca; la elección queda', (
       tester,
     ) async {
       movil(tester);
@@ -156,18 +156,14 @@ void main() {
       expect(find.byType(FlutterMap), findsNothing);
       expect(mapa.busquedas, 0);
 
-      await tester.tap(find.text('Ver mapa'));
-      await tester.pumpAndSettle();
+      await cambiarInicio(tester, 'Mapa');
       expect(find.byType(FlutterMap), findsOneWidget);
       expect(mapa.busquedas, 1);
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('inicio_mapa_abierto'), isTrue);
 
-      await tester.ensureVisible(find.text('Ocultar mapa'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Ocultar mapa'));
-      await tester.pumpAndSettle();
+      await cambiarInicio(tester, 'Lista');
       expect(find.byType(FlutterMap), findsNothing);
       expect(prefs.getBool('inicio_mapa_abierto'), isFalse);
     });
@@ -227,6 +223,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(cercania.consultas, 2);
 
+      await tester.ensureVisible(find.byKey(const Key('boton-actualizar')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('boton-actualizar')));
       await tester.pumpAndSettle();
       expect(cercania.consultas, 3);

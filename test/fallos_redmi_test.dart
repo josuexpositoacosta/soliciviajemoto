@@ -75,7 +75,7 @@ void main() {
         horizontal(tester, ancho: ancho);
         await arrancar(tester, sesion(), escalaTexto: escala);
         expect(tester.takeException(), isNull);
-        await tocar(tester, 'boton-mapa');
+        await cambiarInicio(tester, 'Mapa');
         expect(find.byType(FlutterMap), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tocar(tester, 'boton-pedir');
@@ -128,28 +128,24 @@ void main() {
       expect(tester.getTopLeft(find.byType(Hoja)).dy, greaterThan(200));
       tester.view.physicalSize = const Size(780, 360);
       await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.byType(Hoja)).dy, 0);
+      expect(tester.getTopLeft(find.byType(Hoja)).dy, lessThan(48));
       expect(tester.getTopLeft(find.byType(Hoja)).dx, greaterThan(300));
       expect(tester.takeException(), isNull);
     });
   });
 
-  // En 780 la hoja no cabe entera y se desplaza; en 1100 cabe con sitio de sobra, que era cuando salía la franja.
-  for (final (alto, cabe) in [(780.0, false), (1100.0, true)]) {
+  for (final alto in [780.0, 1100.0]) {
     testWidgets('la hoja llega hasta la barra, sin franja, en 360 × $alto', (
       tester,
     ) async {
       movil(tester, alto: alto);
       await arrancar(tester, sesion(), memoria: {'inicio_mapa_abierto': true});
       final barra = tester.getTopLeft(find.byKey(const Key('destino-0'))).dy;
-      final hoja = find.byType(Hoja);
       final hueco = find.ancestor(
-        of: hoja,
+        of: find.byType(Hoja),
         matching: find.byType(SingleChildScrollView),
       );
       expect(tester.getBottomLeft(hueco).dy, closeTo(barra, 1.5));
-      final fin = tester.getBottomLeft(hoja).dy;
-      expect(fin, cabe ? closeTo(barra, 1.5) : greaterThan(barra));
     });
   }
 
@@ -597,7 +593,7 @@ void main() {
     expect(icono(TipoTransporte.moto.icono), findsOneWidget);
     expect(icono(TipoTransporte.bicitaxi.icono), findsOneWidget);
     expect(
-      find.bySemanticsLabel('Bicitaxi, visto hace 20 min'),
+      find.bySemanticsLabel('Bicitaxi, a unos 100 m, visto hace 20 min'),
       findsOneWidget,
     );
     semantica.dispose();

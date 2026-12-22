@@ -4,7 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Qué se guarda para abrir la app sin red.
-enum ParteCopia { perfil, vehiculo, licencia, pedido }
+enum ParteCopia {
+  perfil,
+  vehiculo,
+  licencia,
+  pedido,
+
+  /// Mis lugares: solo están aquí, el servidor no los tiene.
+  lugares,
+}
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.
 enum Marca {

@@ -1,7 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
+
+export 'package:soliciviajemoto/core/ui/mapa_con_hoja.dart';
 
 /// Ruta como línea de tiempo: recogida (círculo turquesa) → destino (pin amarillo).
 class Ruta extends StatelessWidget {
@@ -104,98 +104,6 @@ class _Parada extends StatelessWidget {
         ),
       ),
     ],
-  );
-}
-
-/// Hoja inferior (sobre el mapa): esquinas de 28 dp arriba, asa y sombra hacia arriba.
-class Hoja extends StatelessWidget {
-  const new({required this.children, super.key, this.separacion = Medidas.m});
-
-  final List<Widget> children;
-  final double separacion;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: p.superficie,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(Medidas.radioHoja),
-        ),
-        boxShadow: p.sombraHoja,
-      ),
-      padding: const EdgeInsets.fromLTRB(Medidas.m, 0, Medidas.m, Medidas.m),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              margin: const EdgeInsets.symmetric(vertical: Medidas.s),
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: p.borde,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          for (final (i, hijo) in children.indexed) ...[
-            if (i > 0) SizedBox(height: separacion),
-            hijo,
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Mapa con su hoja debajo o, en horizontal, al lado. La hoja ocupa lo que mide (como mucho el 60 % del alto) y se
-/// desplaza; el resto es para el mapa, sin huecos.
-class MapaConHoja extends StatelessWidget {
-  const new({required this.mapa, required this.hoja, super.key});
-
-  /// En vertical puede seguir [Medidas.radioHoja] por debajo de la hoja: sus esquinas redondas dejan verlo.
-  final Widget mapa;
-  final Widget hoja;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, caja) {
-      final alLado = caja.maxWidth > caja.maxHeight;
-      return Flex(
-        direction: alLado ? Axis.horizontal : Axis.vertical,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: ClipRect(
-              clipBehavior: alLado ? Clip.hardEdge : Clip.none,
-              child: mapa,
-            ),
-          ),
-          ConstrainedBox(
-            constraints: alLado
-                ? BoxConstraints.tightFor(
-                    width: math.min(Medidas.anchoMaximo, caja.maxWidth * 0.55),
-                  )
-                : BoxConstraints(maxHeight: caja.maxHeight * 0.6),
-            child: ColoredBox(
-              color: alLado
-                  ? Paleta.de(context).superficie
-                  : Colors.transparent,
-              child: SafeArea(
-                top: alLado,
-                left: false,
-                right: alLado,
-                bottom: false,
-                child: SingleChildScrollView(child: hoja),
-              ),
-            ),
-          ),
-        ],
-      );
-    },
   );
 }
 

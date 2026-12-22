@@ -81,10 +81,12 @@ const RECORRIDOS = {
     await p.ver(/No disponible/);
   },
   cliente: async (p) => {
-    await p.ver(/libres cerca/);
+    await p.ver(/conductores cerca/);
     await p.foto('inicio');
-    await p.bajar();
-    await p.foto('inicio-abajo');
+    // La línea sobre el mapa sube la hoja.
+    await p.tocar(/conductores cerca/);
+    await p.ver(/libres cerca/);
+    await p.foto('inicio-detalles');
     await p.tocar(/^Pedir /);
     await p.ver(/Pedir ofertas/);
     await p.foto('pedir');
@@ -136,16 +138,20 @@ const RECORRIDOS = {
     await p.ver(/Continuar con Google/);
   },
   'cliente-sin-red': async (p) => {
-    await p.ver(/No podemos ver quién hay cerca/);
     await p.foto('inicio');
+    await p.tocar(/^Sin conexión/);
+    await p.ver(/No podemos ver quién hay cerca/);
+    await p.foto('inicio-detalles');
     await p.tocar(/^Perfil$/);
     await p.tocar(/cambiar$/);
     await p.ver(/hace falta internet/);
     await p.foto('ubicacion');
   },
   'sin-gps': async (p) => {
-    await p.ver(/ubicación del teléfono está apagada/);
     await p.foto('inicio');
+    await p.tocar(/^Sin GPS/);
+    await p.ver(/ubicación del teléfono está apagada/);
+    await p.foto('inicio-detalles');
     await p.tocar(/^Perfil$/);
     await p.tocar(/cambiar$/);
     await p.ver(/^Sin GPS$/);

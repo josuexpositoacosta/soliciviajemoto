@@ -34,6 +34,19 @@ libre una franja pequeña. El asa parecía que se arrastraba y no hacía nada.
 - En horizontal, la hoja va al lado y se puede esconder. Con lector de pantalla, el asa es un botón que dice su estado.
 - Vive en `MapaConHoja`, así que vale para inicio, ubicación, elegir punto, solicitudes del conductor y viaje.
 
+- Solo la primera vez hay otra línea: «Toca el mapa para elegir un punto». Se quita al tocarla o al tocar el mapa.
+
+## Inicio del cliente (C1, C3, C4)
+
+- **Tocar el mapa** pone un pin y lo centra en el hueco libre. Tarjeta: calle o lugar, metros en línea recta, «Ir aquí»,
+  «Recogerme aquí» y «Guardar». La recogida elegida así no la cambia el GPS; en Pedir, «Recogerme donde estoy» vuelve a él.
+- **Mapa o Lista** con la misma consulta de siempre. Tocar un marcador o una fila enseña tipo, distancia aproximada y cuándo se
+  vio, y recuerda que el pedido lo ven todos.
+- **Mis lugares**: Casa, Trabajo y otros (14 en total; Casa y Trabajo siempre caben) y los 5 últimos destinos pedidos. Al
+  conductor le llega la dirección, nunca «Casa». Se borran al cerrar la sesión y no se pueden recuperar: no están en el servidor.
+- **Pedir otra vez** repite destino y tipo de transporte; la recogida es donde esté ahora.
+- Con un pedido abierto, todos los accesos llevan a ese pedido. Con un viaje ya acordado se puede pedir otro, como antes.
+
 ## Buscador (L1, C2)
 
 - El índice se genera con `tool/mapa/` desde el mismo archivo del mapa y va comprimido en `assets/mapa/`. Una prueba vigila que

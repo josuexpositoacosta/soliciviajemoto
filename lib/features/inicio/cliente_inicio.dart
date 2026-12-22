@@ -4,24 +4,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
+import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/inicio/accesos_rapidos.dart';
+import 'package:soliciviajemoto/features/inicio/barra_buscar.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/inicio/lista_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/memoria_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
+import 'package:soliciviajemoto/features/inicio/tarjetas_mapa.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
+import 'package:soliciviajemoto/features/lugares/guardar_lugar_pantalla.dart';
+import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
+import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
-/// P05 · Inicio del cliente: quién hay cerca, en texto, y pedir viaje. El mapa solo se abre si lo pide.
+/// P05 · Inicio del cliente: el mapa con quién hay cerca y, en la hoja, a dónde va y pedir viaje. El mapa va en la app y
+/// no gasta datos; quien prefiera la lista se queda con ella. Tocar el mapa es elegir un punto.
 ///
 /// Consulta al abrir, al volver a la app y al tocar «Actualizar»: nunca sola cada cierto tiempo.
 class ClienteInicio extends ConsumerStatefulWidget {
@@ -49,7 +60,19 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   Fallo? _fallo;
   bool _cargando = false;
   bool _posicionGuardada = false;
-  bool _mapaAbierto = false;
+
+  /// null hasta leer lo que eligió la última vez: así no aparece un mapa que se cierra solo.
+  bool? _mapaAbierto;
+  final _mapa = ControlMapa();
+  final _hoja = ControlHoja();
+  bool _verPista = false;
+
+  /// El punto que tocó en el mapa y cómo se llama (null mientras se busca).
+  LatLng? _punto;
+  LugarMapa? _lugar;
+
+  /// El transporte que tocó en el mapa o en la lista. Como mucho hay uno de los dos: una sola tarjeta a la vez.
+  TransporteEnMapa? _elegido;
   DateTime? _ultimoIntento;
 
   /// Se volvió a la app con esta pantalla tapada: se consulta al enseñarla.
@@ -111,13 +134,16 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   Future<void> _recordar() async {
     final memoria = ref.read(memoriaInicioProvider);
     final abierto = await memoria.mapaAbierto();
+    final pistaVista = await memoria.pistaVista();
+    if (!mounted) return;
+    setState(() {
+      _mapaAbierto ??= abierto;
+      _verPista = !pistaVista;
+    });
     final ciudad = _ciudadSiSigue();
     final vista = ciudad == null ? null : await memoria.cercania(ciudad);
     if (!mounted) return;
-    setState(() {
-      _mapaAbierto = abierto;
-      _vista ??= vista;
-    });
+    setState(() => _vista ??= vista);
   }
 
   String? _ciudadSiSigue() => mounted ? _ciudad : null;
@@ -172,6 +198,13 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       setState(() {
         _vista = vista;
         _fallo = null;
+        // Son otros objetos: sigue elegido el que está en el mismo sitio, si aún sale.
+        final antes = _elegido;
+        _elegido = antes == null
+            ? null
+            : transportes
+                  .where((t) => t.punto == antes.punto && t.tipo == antes.tipo)
+                  .firstOrNull;
       });
       unawaited(ref.read(memoriaInicioProvider).guardarCercania(vista));
     } on Exception catch (e) {
@@ -189,18 +222,126 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     }
   }
 
-  void _cambiarMapa() {
-    setState(() => _mapaAbierto = !_mapaAbierto);
+  /// Entre mapa y lista. El transporte elegido sigue elegido; el punto solo tiene sentido en el mapa.
+  // Lo llama el control segmentado, que da el valor suelto.
+  // ignore: avoid_positional_boolean_parameters
+  void _cambiarMapa(bool abierto) {
+    if (abierto == _mapaAbierto) return;
+    setState(() {
+      _mapaAbierto = abierto;
+      _punto = null;
+      _lugar = null;
+    });
+    final centro = _elegido?.punto ?? _yo;
+    if (abierto && centro != null) {
+      _mapa.mover(centro, zoom: MapaCuba.zoomInicial);
+    }
     unawaited(
-      ref.read(memoriaInicioProvider).guardarMapaAbierto(abierto: _mapaAbierto),
+      ref.read(memoriaInicioProvider).guardarMapaAbierto(abierto: abierto),
     );
   }
 
+  Future<void> _tocarMapa(LatLng punto) async {
+    // Fuera de Cuba el mapa está vacío: no hay a dónde ir.
+    if (!MapaCuba.cubre(punto)) return;
+    setState(() {
+      _punto = punto;
+      _lugar = null;
+      _elegido = null;
+    });
+    // La tarjeta puede tapar donde tocó: se lleva al centro del hueco libre.
+    _mapa.mover(punto);
+    _hoja.ir(AlturaHoja.recogida);
+    _quitarPista();
+    final lugar = await nombrar(ref.read(buscadorLugaresProvider), punto);
+    // Pudo tocar otro sitio mientras se buscaba.
+    if (mounted && _punto == punto) setState(() => _lugar = lugar);
+  }
+
+  void _elegir(TransporteEnMapa? t) {
+    setState(() {
+      _elegido = t;
+      _punto = null;
+      _lugar = null;
+    });
+    if (t == null || !(_mapaAbierto ?? false)) return;
+    _mapa.mover(t.punto);
+    _hoja.ir(AlturaHoja.recogida);
+  }
+
+  void _cerrarTarjeta() => _elegir(null);
+
+  /// Sube la hoja a los detalles de quién hay cerca.
+  Future<void> _verDetalles() async {
+    if (_punto != null || _elegido != null) {
+      _cerrarTarjeta();
+      // La hoja tiene que medir lo que vuelve a enseñar antes de saber hasta dónde sube.
+      await WidgetsBinding.instance.endOfFrame;
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
+    _hoja.ir(AlturaHoja.media);
+  }
+
+  void _quitarPista() {
+    if (!_verPista) return;
+    setState(() => _verPista = false);
+    unawaited(ref.read(memoriaInicioProvider).guardarPistaVista());
+  }
+
+  /// El punto tocado, aunque aún no se sepa cómo se llama.
+  LugarMapa _lugarDe(LatLng punto) =>
+      _lugar ?? LugarMapa(nombre: sinNombre, punto: punto);
+
+  void _irAlPunto(LatLng punto) {
+    final lugar = _lugarDe(punto);
+    _cerrarTarjeta();
+    pedirA(context, ref, DestinoViaje(texto: lugar.completo, punto: punto));
+  }
+
+  void _recogerEnPunto(LatLng punto) {
+    final lugar = _lugarDe(punto);
+    _cerrarTarjeta();
+    pedirCon(
+      context,
+      ref,
+      (b) => b.recogerEn(
+        punto,
+        direccion: lugar.conNombre ? lugar.completo : null,
+      ),
+    );
+  }
+
+  Future<void> _guardarPunto(LatLng punto) async {
+    final guardado = await GuardarLugarPantalla.abrir(
+      context,
+      lugar: _lugarDe(punto),
+      cerca: _yo,
+    );
+    if (!guardado || !mounted) return;
+    _cerrarTarjeta();
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Guardado en Mis lugares.')));
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    // «Atrás» quita la tarjeta antes de salir. En otra pestaña manda InicioPantalla.
+    canPop: !_visible || (_punto == null && _elegido == null),
+    onPopInvokedWithResult: (salio, _) {
+      if (!salio && _visible) _cerrarTarjeta();
+    },
+    child: _contenido(context),
+  );
+
+  Widget _contenido(BuildContext context) {
     ref.listen(perfilProvider.select((p) => p.value?.ciudad), (_, ciudad) {
       if (ciudad == null) return;
-      setState(() => _vista = null);
+      setState(() {
+        _vista = null;
+        _elegido = null;
+      });
       unawaited(_actualizar());
     });
     // Corrigió el punto sin cambiar de ciudad.
@@ -237,25 +378,119 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       icono: conPedido ? Icons.sell : Icons.hail,
       alPulsar: () => abrirPedido(context, ref),
     );
-    if (_mapaAbierto) {
+    final mapaAbierto = _mapaAbierto;
+    // Un instante, al abrir la app.
+    if (mapaAbierto == null) return const SizedBox.shrink();
+    final buscar = BarraBuscar(
+      key: const Key('buscar-inicio'),
+      alPulsar: () => buscarYPedir(context, ref, cerca: _yo),
+    );
+    if (mapaAbierto) {
+      final punto = _punto;
+      final elegido = _elegido;
+      // Un viaje acordado no tiene otro botón que lleve a él: su tarjeta se ve siempre.
+      final acordado = ref.watch(
+        pedidoEnCursoProvider.select((e) => e.value?.asignada ?? false),
+      );
+      final yo = _yo;
       return MapaConHoja(
+        control: _hoja,
         mapa: MapaCerca(
-          yo: _yo,
+          yo: yo,
           transportes: _transportesEnMapa(),
           edad: _edad,
-          arriba: arriba,
+          control: _mapa,
+          sinGps: _errorGps != null,
+          punto: punto,
+          elegido: elegido,
+          alTocar: _tocarMapa,
+          alElegir: _elegir,
         ),
-        hoja: Hoja(
-          children: [
-            const AvisoLicencia(),
-            const AvisoPedidoEnCurso(),
-            _saludo(nombre),
-            pedir,
-            _cerca(),
-          ],
+        arriba: Padding(
+          padding: const EdgeInsets.all(Medidas.m),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              arriba,
+              const SizedBox(height: Medidas.s),
+              PildoraMapa(
+                key: const Key('pildora-cerca'),
+                texto: _errorGps != null
+                    ? 'Sin GPS'
+                    : lineaCerca(
+                        _vista,
+                        ahora: ref.read(relojProvider)(),
+                        fallo: _fallo,
+                      ),
+                icono: _aspectoCerca().$1,
+                ayuda: 'Ver los detalles',
+                alPulsar: _verDetalles,
+              ),
+              if (_verPista && yo != null) ...[
+                const SizedBox(height: Medidas.s),
+                // La primera vez. Tocar el mapa también la quita.
+                PildoraMapa(
+                  key: const Key('cerrar-pista'),
+                  texto: 'Toca el mapa para elegir un punto',
+                  icono: Icons.touch_app,
+                  ayuda: 'Quitar este aviso',
+                  cerrable: true,
+                  alPulsar: _quitarPista,
+                ),
+              ],
+            ],
+          ),
         ),
+        abajo: PieMapa(
+          alCentrar: yo == null
+              ? null
+              : () => _mapa.mover(yo, zoom: MapaCuba.zoomInicial),
+        ),
+        // Una sola tarjeta a la vez: la de lo que se tocó sustituye a lo demás.
+        hoja: punto != null
+            ? Hoja(
+                recogidos: 1,
+                children: [
+                  TarjetaPunto(
+                    lugar: _lugar,
+                    metros: yo == null ? null : const Distance()(yo, punto),
+                    conPedido: conPedido,
+                    alIr: () => _irAlPunto(punto),
+                    alRecoger: () => _recogerEnPunto(punto),
+                    alGuardar: () => _guardarPunto(punto),
+                    alCerrar: _cerrarTarjeta,
+                  ),
+                ],
+              )
+            : elegido != null
+            ? Hoja(
+                separacion: Medidas.sm,
+                recogidos: 2,
+                children: [
+                  TarjetaTransporte(
+                    transporte: elegido,
+                    edad: _edad,
+                    alCerrar: _cerrarTarjeta,
+                  ),
+                  pedir,
+                ],
+              )
+            : Hoja(
+                separacion: Medidas.s,
+                recogidos: acordado ? 3 : 2,
+                children: [
+                  buscar,
+                  pedir,
+                  const AvisoPedidoEnCurso(),
+                  const AvisoLicencia(),
+                  if (!conPedido) AccesosRapidos(cerca: yo),
+                  _cerca(mapaAbierto: true),
+                ],
+              ),
       );
     }
+    // En horizontal no queda alto para un botón fijo: va antes de los detalles.
+    final baja = PantallaConPie.esBaja(context);
     return SafeArea(
       bottom: false,
       child: Center(
@@ -264,21 +499,32 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
           child: Column(
             children: [
               Expanded(
-                child: ListView(
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.all(Medidas.m),
-                  children: [
-                    arriba,
-                    const SizedBox(height: Medidas.l),
-                    const AvisoLicencia(),
-                    const AvisoPedidoEnCurso(),
-                    const SizedBox(height: Medidas.s),
-                    _saludo(nombre),
-                    const SizedBox(height: Medidas.m),
-                    _cerca(),
-                  ],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      arriba,
+                      const SizedBox(height: Medidas.l),
+                      const AvisoLicencia(),
+                      const AvisoPedidoEnCurso(),
+                      const SizedBox(height: Medidas.s),
+                      _saludo(nombre),
+                      const SizedBox(height: Medidas.s),
+                      buscar,
+                      if (!conPedido) ...[
+                        const SizedBox(height: Medidas.s),
+                        AccesosRapidos(cerca: _yo),
+                      ],
+                      const SizedBox(height: Medidas.m),
+                      if (baja) ...[pedir, const SizedBox(height: Medidas.m)],
+                      _cerca(mapaAbierto: false),
+                    ],
+                  ),
                 ),
               ),
-              Padding(padding: const EdgeInsets.all(Medidas.m), child: pedir),
+              if (!baja)
+                Padding(padding: const EdgeInsets.all(Medidas.m), child: pedir),
             ],
           ),
         ),
@@ -298,50 +544,55 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       if (_edad + Duration(minutes: t.haceMin) <= _caducidad) t,
   ];
 
-  Widget _saludo(String nombre) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        nombre.isEmpty ? saludo() : '${saludo()}, $nombre',
-        style: TextStyle(
-          fontSize: Letra.pequeno,
-          fontWeight: FontWeight.w600,
-          color: Paleta.de(context).tenue,
-        ),
-      ),
-      const SizedBox(height: Medidas.xs),
-      Semantics(
-        header: true,
-        child: Text(
-          '¿A dónde vas?',
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-      ),
-    ],
+  Widget _saludo(String nombre) => Text(
+    nombre.isEmpty ? saludo() : '${saludo()}, $nombre',
+    style: TextStyle(
+      fontSize: Letra.pequeno,
+      fontWeight: FontWeight.w600,
+      color: Paleta.de(context).tenue,
+    ),
   );
 
-  Widget _cerca() {
-    final errorGps = _errorGps;
-    final (titulo, detalle) = errorGps != null
-        ? ('Sin GPS', errorGps.mensaje)
-        : textosCerca(_vista, ahora: ref.read(relojProvider)(), fallo: _fallo);
+  (IconData, Tono) _aspectoCerca() {
     final primero = _vista?.transportes.firstOrNull;
-    final (icono, tono) = errorGps != null
+    return _errorGps != null
         ? (Icons.gps_off, Tono.peligro)
         : _fallo != null
         ? (Icons.cloud_off, Tono.peligro)
         : primero == null
         ? (Icons.commute, Tono.neutro)
         : (primero.tipo.icono, Tono.exito);
+  }
+
+  Widget _cerca({required bool mapaAbierto}) {
+    final errorGps = _errorGps;
+    final (titulo, detalle) = errorGps != null
+        ? ('Sin GPS', errorGps.mensaje)
+        : textosCerca(_vista, ahora: ref.read(relojProvider)(), fallo: _fallo);
+    final (icono, tono) = _aspectoCerca();
+    final transportes = _transportesEnMapa();
     return ResumenCerca(
       titulo: titulo,
       detalle: detalle,
       icono: icono,
       tono: tono,
       cargando: _cargando,
-      mapaAbierto: _mapaAbierto,
+      mapaAbierto: mapaAbierto,
       alActualizar: _actualizar,
       alCambiarMapa: _cambiarMapa,
+      hayCerca: transportes.isNotEmpty,
+      alActivarGps: errorGps == null || errorGps.ajustes == AjustesGps.ninguno
+          ? null
+          : () => ref.read(gpsProvider).abrirAjustes(errorGps.ajustes),
+      lista: mapaAbierto || transportes.isEmpty
+          ? null
+          : ListaCerca(
+              transportes: transportes,
+              edad: _edad,
+              elegido: _elegido,
+              alElegir: _elegir,
+              alVerEnMapa: () => _cambiarMapa(true),
+            ),
     );
   }
 }
