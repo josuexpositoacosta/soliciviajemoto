@@ -110,6 +110,20 @@ Va antes del pedido: cambiar ahora estas bases cuesta poco; con solicitudes y of
 | 6.4–6.5 | Admin: aprobar pagos; avisos de caducidad | P3 | 🏋️ | 6.1 | ⬜ |
 | V5 | Comprobación del cobro completo | P3 | 🏋️ | todo lo anterior | ⬜ |
 
+## Pendiente de probar en el Redmi
+
+El 22-12-2026 el usuario pidió seguir sin el teléfono y dejar aquí sus pruebas. Mientras tanto se comprueba con pruebas
+automáticas, SQL contra Supabase y la app en modo web. Una tarea solo pasa de 🧪 a ✅ después del teléfono.
+
+| Tarea | Qué probar |
+|---|---|
+| 1.4 | Permiso de ubicación, GPS real, ciudad detectada y corregir el punto |
+| 1.5 | Inicio del cliente y del conductor; «Disponible» cambia en Supabase |
+| 1.6 | El arranque registra el teléfono y el evento `inicio` |
+| 2.1–2.3 | La cuenta recibe la prueba de 30 días; P12 al desactivarla y «Volver a comprobar» |
+| A1–A6 | Alta con cada transporte, envío al moverse, corte de red y consumo de datos |
+| 2.4 | Admin: desactivar y activar una licencia, y verlo en la app |
+
 ## Hace falta del usuario
 
 | Qué | Para |
