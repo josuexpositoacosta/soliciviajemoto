@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
@@ -11,12 +11,16 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
+import 'package:soliciviajemoto/features/inicio/memoria_inicio.dart';
+import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
-import 'package:soliciviajemoto/features/ubicacion/ubicacion_pantalla.dart';
 
-/// P05 · Inicio del cliente: su posición, las motos libres cerca y pedir moto.
+/// P05 · Inicio del cliente: quién hay cerca, en texto, y pedir moto. El mapa solo se abre si lo pide.
+///
+/// Consulta al abrir, al volver a la app y al tocar «Actualizar»: nunca sola cada cierto tiempo.
 class ClienteInicio extends ConsumerStatefulWidget {
   const new({required this.alAbrirPerfil, super.key});
 
@@ -27,69 +31,153 @@ class ClienteInicio extends ConsumerStatefulWidget {
 }
 
 class _ClienteInicioState extends ConsumerState<ClienteInicio> {
-  final _mapa = MapController();
-  bool _mapaListo = false;
+  /// Al volver a la app antes de esto, no se consulta otra vez.
+  static const _descanso = Duration(seconds: 60);
+  static const _plazo = Duration(seconds: 20);
+
+  /// Las posiciones más viejas no se pintan en el mapa.
+  static const _caducidad = Duration(minutes: 30);
+
+  late final AppLifecycleListener _ciclo;
+  late final Timer _minutero;
   LatLng? _yo;
   GpsNoDisponible? _errorGps;
-  List<MotoEnMapa>? _motos;
-  bool _errorMotos = false;
-  Timer? _refresco;
+  CercaniaVista? _vista;
+  bool _sinRed = false;
+  bool _cargando = false;
+  bool _posicionGuardada = false;
+  bool _mapaAbierto = false;
+  DateTime? _ultimoIntento;
+
+  /// Se volvió a la app con esta pantalla tapada: se consulta al enseñarla.
+  bool _pendiente = false;
+  bool _visible = true;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_localizar());
-    // Las motos se mueven: se vuelven a pedir cada 30 s mientras se ve el inicio.
-    _refresco = Timer.periodic(
-      const Duration(seconds: 30),
-      (_) => unawaited(_cargarMotos()),
+    _ciclo = AppLifecycleListener(onResume: _alVolver);
+    // Solo repinta «hace N min»; no pide nada.
+    _minutero = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => setState(() {}),
     );
+    unawaited(_recordar());
+    unawaited(_actualizar());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Tapada por otra pestaña (IndexedStack) o por otra pantalla encima.
+    _visible = Visibility.of(context) && TickerMode.valuesOf(context).enabled;
+    if (_visible && _pendiente) {
+      _pendiente = false;
+      unawaited(Future.microtask(_alVolver));
+    }
   }
 
   @override
   void dispose() {
-    _refresco?.cancel();
-    _mapa.dispose();
+    _ciclo.dispose();
+    _minutero.cancel();
     super.dispose();
   }
 
-  Future<void> _localizar() async {
-    setState(() => _errorGps = null);
+  String? get _ciudad => ref.read(perfilProvider).value?.ciudad;
+
+  void _alVolver() {
+    if (!mounted) return;
+    if (!_visible) {
+      _pendiente = true;
+      return;
+    }
+    final ultimo = _ultimoIntento;
+    if (ultimo != null &&
+        ref.read(relojProvider)().difference(ultimo).abs() < _descanso) {
+      return;
+    }
+    unawaited(_actualizar());
+  }
+
+  /// Lo guardado en el teléfono: la elección del mapa y el último resultado, para enseñar algo sin red.
+  Future<void> _recordar() async {
+    final memoria = ref.read(memoriaInicioProvider);
+    final abierto = await memoria.mapaAbierto();
+    final ciudad = _ciudadSiSigue();
+    final vista = ciudad == null ? null : await memoria.cercania(ciudad);
+    if (!mounted) return;
+    setState(() {
+      _mapaAbierto = abierto;
+      _vista ??= vista;
+    });
+  }
+
+  String? _ciudadSiSigue() => mounted ? _ciudad : null;
+
+  Future<void> _actualizar() async {
+    final ciudad = _ciudad;
+    // Sin ciudad no hay perfil (p. ej. al cerrar la sesión): ni GPS ni red.
+    if (_cargando || ciudad == null) return;
+    setState(() {
+      _cargando = true;
+      _errorGps = null;
+    });
     try {
       final l = await ref.read(gpsProvider).leer();
       if (!mounted) return;
       setState(() => _yo = l.punto);
-      if (_mapaListo) _mapa.move(l.punto, 16);
-      unawaited(_guardarPosicion(l.punto));
-      await _cargarMotos();
+      if (!_posicionGuardada) unawaited(_guardarPosicion(l.punto));
+      await _consultar(l.punto, ciudad);
     } on GpsNoDisponible catch (e) {
       if (mounted) setState(() => _errorGps = e);
+    } finally {
+      if (mounted) {
+        _ultimoIntento = ref.read(relojProvider)();
+        setState(() => _cargando = false);
+        // Cambió de ciudad mientras tanto: ese resultado ya no vale.
+        if (_ciudad != ciudad) unawaited(_actualizar());
+      }
     }
   }
 
+  Future<void> _consultar(LatLng yo, String ciudad) async {
+    try {
+      final motos = await ref
+          .read(cercaniaProvider)
+          .motosEnMapa(yo, ciudad)
+          .timeout(_plazo);
+      if (!mounted || _ciudad != ciudad) return;
+      final vista = CercaniaVista(
+        motos: motos,
+        hora: ref.read(relojProvider)(),
+        ciudad: ciudad,
+      );
+      setState(() {
+        _vista = vista;
+        _sinRed = false;
+      });
+      unawaited(ref.read(memoriaInicioProvider).guardarCercania(vista));
+    } on Exception {
+      if (mounted) setState(() => _sinRed = true);
+    }
+  }
+
+  /// Una vez al abrir. No es imprescindible: la búsqueda usa la posición que se manda al pedir.
   Future<void> _guardarPosicion(LatLng punto) async {
     try {
       await ref.read(perfilRepositorioProvider).actualizarPosicion(punto);
+      _posicionGuardada = true;
     } on Exception {
-      // No es imprescindible: la búsqueda usa la posición que se manda al pedir.
+      // Sin red: se manda la próxima vez que se actualice.
     }
   }
 
-  Future<void> _cargarMotos() async {
-    final yo = _yo;
-    final ciudad = ref.read(perfilProvider).value?.ciudad;
-    if (yo == null || ciudad == null) return;
-    try {
-      final motos = await ref.read(cercaniaProvider).motosEnMapa(yo, ciudad);
-      if (mounted) {
-        setState(() {
-          _motos = motos;
-          _errorMotos = false;
-        });
-      }
-    } on Exception {
-      if (mounted) setState(() => _errorMotos = true);
-    }
+  void _cambiarMapa() {
+    setState(() => _mapaAbierto = !_mapaAbierto);
+    unawaited(
+      ref.read(memoriaInicioProvider).guardarMapaAbierto(abierto: _mapaAbierto),
+    );
   }
 
   void _pedir() {
@@ -102,197 +190,139 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
 
   @override
   Widget build(BuildContext context) {
-    final p = Paleta.de(context);
+    ref.listen(perfilProvider.select((p) => p.value?.ciudad), (_, ciudad) {
+      if (ciudad == null) return;
+      setState(() => _vista = null);
+      unawaited(_actualizar());
+    });
     final usuario = ref.watch(usuarioProvider).value;
     final ciudad = ref.watch(perfilProvider).value?.ciudad ?? '';
     final nombre = usuario?.nombre.trim().split(RegExp(r'\s+')).first ?? '';
-    final yo = _yo;
-    return Column(
+    final arriba = Row(
       children: [
-        Expanded(
-          flex: 2,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                bottom: -Medidas.radioHoja,
-                child: FlutterMap(
-                  mapController: _mapa,
-                  options: MapOptions(
-                    initialCenter: yo ?? const LatLng(20, -40),
-                    initialZoom: yo == null ? 2 : 16,
-                    minZoom: 2,
-                    maxZoom: 19,
-                    backgroundColor: p.mapa,
-                    interactionOptions: const InteractionOptions(
-                      flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                    ),
-                    onMapReady: () {
-                      _mapaListo = true;
-                      if (_yo != null) _mapa.move(_yo!, 16);
-                    },
-                  ),
-                  children: [
-                    const TeselasCarto(),
-                    MarkerLayer(
-                      markers: [
-                        for (final m in _motos ?? const <MotoEnMapa>[])
-                          Marker(
-                            point: m.punto,
-                            width: 40,
-                            height: 40,
-                            child: const MarcadorMoto(),
-                          ),
-                        if (yo != null)
-                          Marker(
-                            point: yo,
-                            width: 64,
-                            height: 64,
-                            child: const MarcadorYo(),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              SafeArea(
-                bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.all(Medidas.m),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(child: _ChipCiudad(ciudad: ciudad)),
-                          const Spacer(),
-                          Semantics(
-                            button: true,
-                            label: 'Tu perfil',
-                            child: GestureDetector(
-                              onTap: widget.alAbrirPerfil,
-                              child: Avatar(
-                                iniciales: usuario?.iniciales ?? '?',
-                                fotoUrl: usuario?.fotoUrl,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Spacer(),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          const Flexible(child: AtribucionMapa()),
-                          const SizedBox(width: Medidas.s),
-                          const Spacer(),
-                          BotonRedondo(
-                            icono: Icons.my_location,
-                            descripcion: 'Ir a mi ubicación',
-                            tono: TonoRedondo.vidrio,
-                            alPulsar: _localizar,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Flexible(
-          flex: 3,
-          child: SingleChildScrollView(
-            child: Hoja(
-              children: [
-                const AvisoLicencia(),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      nombre.isEmpty ? saludo() : '${saludo()}, $nombre',
-                      style: TextStyle(
-                        fontSize: Letra.pequeno,
-                        fontWeight: FontWeight.w600,
-                        color: p.tenue,
-                      ),
-                    ),
-                    const SizedBox(height: Medidas.xs),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        '¿A dónde vas?',
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                    ),
-                  ],
-                ),
-                Boton(
-                  key: const Key('boton-pedir-moto'),
-                  texto: 'Pedir moto aquí',
-                  icono: Icons.two_wheeler,
-                  alPulsar: _pedir,
-                ),
-                _lineaMotos(p),
-              ],
-            ),
+        Flexible(child: _ChipCiudad(ciudad: ciudad)),
+        const Spacer(),
+        Semantics(
+          button: true,
+          label: 'Tu perfil',
+          child: GestureDetector(
+            onTap: widget.alAbrirPerfil,
+            child: Avatar(iniciales: usuario?.iniciales ?? '?'),
           ),
         ),
       ],
     );
-  }
-
-  Widget _lineaMotos(Paleta p) {
-    final error = _errorGps;
-    if (error != null) {
-      return Row(
+    final pedir = Boton(
+      key: const Key('boton-pedir-moto'),
+      texto: 'Pedir moto aquí',
+      icono: Icons.two_wheeler,
+      alPulsar: _pedir,
+    );
+    if (_mapaAbierto) {
+      return Column(
         children: [
-          Icon(Icons.gps_off, size: 18, color: p.peligro),
-          const SizedBox(width: Medidas.s),
           Expanded(
-            child: Text(
-              error.mensaje,
-              style: const TextStyle(fontSize: Letra.mini),
+            flex: 2,
+            child: MapaCerca(yo: _yo, motos: _motosEnMapa(), arriba: arriba),
+          ),
+          Flexible(
+            flex: 3,
+            child: SingleChildScrollView(
+              child: Hoja(
+                children: [
+                  const AvisoLicencia(),
+                  _saludo(nombre),
+                  pedir,
+                  _cerca(),
+                ],
+              ),
             ),
           ),
-          TextButton(onPressed: _localizar, child: const Text('Reintentar')),
         ],
       );
     }
-    final motos = _motos;
-    final (color, texto) = _errorMotos
-        ? (p.peligro, 'Sin conexión: no podemos ver las motos cerca.')
-        : motos == null
-        ? (p.tenue, 'Buscando motoristas cerca…')
-        : motos.isEmpty
-        ? (p.tenue, 'Ahora no hay motoristas libres cerca. Puedes pedir igual.')
-        : (
-            p.exito,
-            '${motos.length == 1 ? '1 motorista libre' : '${motos.length} motoristas libres'} cerca'
-                ' · el más cercano a ${motos.first.minutos} min',
-          );
-    return Semantics(
-      liveRegion: true,
-      child: Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    return SafeArea(
+      bottom: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(Medidas.m),
+                  children: [
+                    arriba,
+                    const SizedBox(height: Medidas.l),
+                    const AvisoLicencia(),
+                    const SizedBox(height: Medidas.s),
+                    _saludo(nombre),
+                    const SizedBox(height: Medidas.m),
+                    _cerca(),
+                  ],
+                ),
+              ),
+              Padding(padding: const EdgeInsets.all(Medidas.m), child: pedir),
+            ],
           ),
-          const SizedBox(width: Medidas.s),
-          Expanded(
-            child: Text(
-              texto,
-              key: const Key('linea-motos'),
-              style: TextStyle(fontSize: Letra.mini, color: p.tenue),
-            ),
-          ),
-        ],
+        ),
       ),
+    );
+  }
+
+  List<MotoEnMapa> _motosEnMapa() {
+    final vista = _vista;
+    if (vista == null) return const [];
+    final edad = ref.read(relojProvider)().difference(vista.hora);
+    return edad > _caducidad ? const [] : vista.motos;
+  }
+
+  Widget _saludo(String nombre) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        nombre.isEmpty ? saludo() : '${saludo()}, $nombre',
+        style: TextStyle(
+          fontSize: Letra.pequeno,
+          fontWeight: FontWeight.w600,
+          color: Paleta.de(context).tenue,
+        ),
+      ),
+      const SizedBox(height: Medidas.xs),
+      Semantics(
+        header: true,
+        child: Text(
+          '¿A dónde vas?',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+      ),
+    ],
+  );
+
+  Widget _cerca() {
+    final errorGps = _errorGps;
+    final (titulo, detalle) = errorGps != null
+        ? ('Sin GPS', errorGps.mensaje)
+        : textosCerca(
+            _vista,
+            ahora: ref.read(relojProvider)(),
+            sinRed: _sinRed,
+          );
+    final hay = _vista?.motos.isNotEmpty ?? false;
+    final (icono, tono) = errorGps != null
+        ? (Icons.gps_off, Tono.peligro)
+        : _sinRed
+        ? (Icons.cloud_off, Tono.peligro)
+        : (Icons.two_wheeler, hay ? Tono.exito : Tono.neutro);
+    return ResumenCerca(
+      titulo: titulo,
+      detalle: detalle,
+      icono: icono,
+      tono: tono,
+      cargando: _cargando,
+      mapaAbierto: _mapaAbierto,
+      alActualizar: _actualizar,
+      alCambiarMapa: _cambiarMapa,
     );
   }
 }

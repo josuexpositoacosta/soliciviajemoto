@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -40,7 +41,7 @@ abstract class Gps {
   /// Pide permiso si hace falta y lee la posición. Lanza [GpsNoDisponible].
   Future<LecturaGps> leer();
 
-  /// Posición cada ~50 m (motorista disponible, fase 1.5).
+  /// Posición cada ~50 m. Leer el GPS no gasta datos: cuándo se envía lo decide `RitmoEnvio`.
   Stream<LecturaGps> seguir();
 
   Future<void> abrirAjustes(AjustesGps cuales);
@@ -93,7 +94,7 @@ class GeolocatorGps implements Gps {
       final ultima = await Geolocator.getLastKnownPosition();
       if (ultima != null) return _lectura(ultima);
       throw const GpsNoDisponible(
-        'El GPS no encuentra tu posición. Sal a un sitio abierto o mueve el mapa a mano.',
+        'El GPS no encuentra tu posición. Sal a un sitio abierto y reintenta.',
         ajustes: AjustesGps.ninguno,
       );
     }
@@ -130,7 +131,7 @@ class Lugar {
 
 /// De coordenadas a ciudad y calle. En las pruebas se sustituye por uno falso.
 abstract class Geocodificador {
-  /// null si en ese punto no hay ciudad (en el mar, sin red…).
+  /// null si en ese punto no hay ciudad (en el mar…). Lanza una excepción sin red o si el servicio no contesta.
   Future<Lugar?> inverso(LatLng punto);
 }
 
@@ -159,7 +160,9 @@ class NominatimGeocodificador implements Geocodificador {
     final r = await _cliente
         .get(uri, headers: {'User-Agent': 'SoliciViajeMoto/0.1 (app Android)'})
         .timeout(const Duration(seconds: 10));
-    if (r.statusCode != 200) return null;
+    if (r.statusCode != 200) {
+      throw http.ClientException('Nominatim respondió ${r.statusCode}', uri);
+    }
     final datos = jsonDecode(utf8.decode(r.bodyBytes));
     if (datos is! Map<String, dynamic>) return null;
     return lugarDeNominatim(datos);
@@ -197,6 +200,19 @@ final geocodificadorProvider = Provider<Geocodificador>((ref) {
   final cliente = http.Client();
   ref.onDispose(cliente.close);
   return NominatimGeocodificador(cliente);
+});
+
+/// Imágenes del mapa. flutter_map ya las guarda en el teléfono el tiempo que diga el servidor (CARTO: 30 días), sin
+/// volver a pedirlas; aquí solo se baja su límite de 1 GB, demasiado para un móvil sencillo.
+final teselasProvider = Provider<TileProvider>((ref) {
+  final cliente = http.Client();
+  ref.onDispose(cliente.close);
+  return NetworkTileProvider(
+    httpClient: cliente,
+    cachingProvider: BuiltInMapCachingProvider.getOrCreateInstance(
+      maxCacheSize: 100_000_000,
+    ),
+  );
 });
 
 /// false en las pruebas: el mapa se pinta sin pedir teselas a internet.
