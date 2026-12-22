@@ -113,6 +113,27 @@ Va antes del pedido: cambiar ahora estas bases cuesta poco; con solicitudes y of
 | 6.4–6.5 | Admin: aprobar pagos; avisos de caducidad | P3 | 🏋️ | 6.1 | ⬜ |
 | V5 | Comprobación del cobro completo | P3 | 🏋️ | todo lo anterior | ⬜ |
 
+## Fallos vistos en el Redmi (22-12-2026, como cliente) y en web
+
+Funciona: alta de cliente, permiso y GPS, registro del teléfono, prueba de 30 días, P12 y avisos de días.
+
+| # | Fallo | Arreglo |
+|---|---|---|
+| F1 | CARTO pide clave: el mapa no se ve | M1 y M2 (mapa de Cuba propio) |
+| F2 | Entrar con Google sin red no avisa | Distinguir falta de red de «cancelado» |
+| F3 | «Volver a comprobar» sin red no avisa | Mensaje en P12 |
+| F4 | Inicio en horizontal se desborda | Contenido desplazable |
+| F5 | Al reabrir, el GPS pisa el punto corregido a mano | Mantener la corrección hasta que el GPS se aleje 300 m de donde se corrigió |
+| F6 | Ciudad cortada («Santi…»), con sitio libre | Reparto del ancho |
+| F7 | Abrir sin red deja fuera de la app | A6 |
+| F8 | Cualquier error del servidor se enseña como «sin conexión» | Separar los dos casos |
+| F9 | En el alta del conductor, el error queda tapado por el pie | Desplazar al primer error |
+| F10 | Poco contraste: interruptor apagado y «Reintentar» en claro | Colores del tema |
+| F11 | Avisos que tapan botones o siguen al cambiar de pestaña | Aviso dentro de la pantalla |
+| F12 | «Atrás» en otra pestaña sale de la app | Volver antes a Inicio |
+| F13 | Alta promete cambiar de tipo en el perfil, y no existe | Añadir la opción o quitar el texto |
+| F14 | Sigue diciendo «ubicación apagada» al volver de ajustes; «Aquí no hay una ciudad» mientras busca | Comprobar al volver; mensaje «Buscando…» |
+
 ## Pendiente de probar en el Redmi
 
 El 22-12-2026 el usuario pidió seguir sin el teléfono y dejar aquí sus pruebas. Mientras tanto se comprueba con pruebas
