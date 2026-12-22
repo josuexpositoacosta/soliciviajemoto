@@ -244,6 +244,8 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
               top: 0,
               bottom: -Medidas.radioHoja,
               child: Stack(
+                // El mapa ocupa todo el hueco aunque no haya imágenes que pintar.
+                fit: StackFit.expand,
                 children: [
                   FlutterMap(
                     mapController: _mapa,

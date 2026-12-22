@@ -352,7 +352,10 @@ class _ChipCiudad extends StatelessWidget {
     final p = Paleta.de(context);
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.symmetric(horizontal: Medidas.m),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Medidas.m,
+        vertical: Medidas.xs,
+      ),
       decoration: BoxDecoration(
         color: p.vidrio,
         borderRadius: BorderRadius.circular(Medidas.radioPildora),
@@ -367,6 +370,8 @@ class _ChipCiudad extends StatelessWidget {
           Flexible(
             child: Text(
               ciudad,
+              // Con letra grande, «Santiago de Cuba» pasa a dos líneas en vez de cortarse.
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: Letra.cuerpo,
