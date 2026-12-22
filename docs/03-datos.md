@@ -4,10 +4,10 @@
 
 | Tabla | Campos principales |
 |---|---|
-| `perfiles` | `id` (= usuario de Auth), `nombre`, `email`, `foto_url`, `telefono` (**obligatorio para motoristas**), `rol` (cliente · motorista · admin), `ciudad`, `ubicacion` (geography Point), `ubicacion_en`, `disponible` (motorista), `telefono_visible` (consentimiento del motorista), `registro_completo`, `registrado_en`, `creado_en` |
-| `motos` | `motorista_id` (una moto por motorista), `chapa` (en mayúsculas), `color`, `marca` |
-| `solicitudes` | `id`, `cliente_id`, `origen` (Point), `punto_referencia`, `hora_recogida`, `destino` (Point, opcional), `destino_texto`, `ciudad`, `estado` (abierta · asignada · caducada · cancelada · completada), `oferta_aceptada_id`, `motorista_id`, `creada_en`, `caduca_en` (= creada + 30 min), `archivada_en` |
-| `ofertas` | `id`, `solicitud_id`, `motorista_id`, `precio`, `distancia_m`, `estado` (enviada · aceptada · rechazada · retirada), `creada_en` |
+| `perfiles` | `id` (= usuario de Auth), `nombre`, `email`, `foto_url`, `telefono` (**obligatorio para conductores**), `rol` (cliente · conductor · admin), `ciudad`, `ubicacion` (geography Point), `ubicacion_en`, `disponible` (conductor), `telefono_visible` (consentimiento del conductor), `registro_completo`, `registrado_en`, `creado_en` |
+| `vehiculos` | `conductor_id` (uno por conductor), `tipo` (moto · motocarro · bicitaxi · auto · furgoneta · otro), `marca`, `chapa` (en mayúsculas; opcional en bicitaxi y otro), `color`, `plazas` |
+| `solicitudes` | `id`, `cliente_id`, `origen` (Point), `punto_referencia`, `hora_recogida`, `destino` (Point, opcional), `destino_texto`, `ciudad`, `estado` (abierta · asignada · caducada · cancelada · completada), `oferta_aceptada_id`, `conductor_id`, `creada_en`, `caduca_en` (= creada + 30 min), `archivada_en` |
+| `ofertas` | `id`, `solicitud_id`, `conductor_id`, `precio`, `distancia_m`, `estado` (enviada · aceptada · rechazada · retirada), `creada_en` |
 | `licencias` | `id`, `usuario_id` (**único**), `dispositivo_id` (**único**: una licencia = un teléfono), `tipo` (prueba · suscripción), `estado` (activa · desactivada · caducada), `desde`, `hasta`, `motivo_desactivacion`, `notas` |
 | `suscripciones` | `id`, `licencia_id`, `plan`, `precio`, `moneda`, `desde`, `hasta`, `estado`, `referencia_pago` |
 | `dispositivos` | `id`, `usuario_id`, `instalacion_id`, `modelo`, `version_app`, `token_push`, `primer_acceso`, `ultimo_acceso` |
@@ -18,29 +18,27 @@
 ## Alta (registro completo)
 
 - La app solo escribe en `perfiles` las columnas seguras (`nombre`, `foto_url`, `telefono`, `ciudad`, `ubicacion`,
-  `ubicacion_en`, `disponible`). Tipo de usuario, consentimiento y moto se guardan con
-  **`completar_registro(rol, telefono, telefono_visible, marca, chapa, color)`**, que lo valida todo junto y marca
-  `registro_completo`. Se puede volver a llamar para corregir; deja al motorista no disponible.
-- **Un motorista solo puede estar disponible** con teléfono visible para sus clientes y moto registrada (lo comprueba
+  `ubicacion_en`, `disponible`). Tipo de usuario, consentimiento y transporte se guardan con
+  **`completar_registro(rol, telefono, telefono_visible, marca, chapa, color, tipo, plazas)`**, que lo valida todo junto y marca
+  `registro_completo`. Se puede volver a llamar para corregir; deja al conductor no disponible.
+- **Un conductor solo puede estar disponible** con teléfono visible para sus clientes y transporte registrado (lo comprueba
   un disparador en el servidor, no solo la app).
 
 ## «Los más cercanos de la misma ciudad»
 
 1. Al abrir la app se toma el GPS y se guarda en `perfiles.ubicacion`; con geocodificación inversa se rellena `ciudad`. El usuario puede **confirmar o corregir** la ubicación (diagrama: «Confirmar» / «Modificar ubicación»).
-2. El motorista **disponible** actualiza su posición cada ~30–60 s o cada ~100 m recorridos.
-3. Cuando el cliente crea una solicitud, una función del servidor busca motoristas:
+2. El conductor **disponible** actualiza su posición según [09-ahorro-de-datos.md](09-ahorro-de-datos.md).
+3. Cuando el cliente crea una solicitud, una función del servidor busca conductores:
    - misma `ciudad`, `disponible = true`, licencia activa;
    - ordenados por distancia (`ST_Distance`) dentro de un radio (`ST_DWithin`): **empieza en 2 km y se amplía** a 5 y 10 km si no hay suficientes;
-   - con posición reciente (p. ej. de los últimos 5 min).
-4. Solo esos motoristas reciben el aviso. En su lista ven las solicitudes **ordenadas por cercanía**.
-5. El cliente ve las ofertas con el precio **y la distancia** del motorista.
+   - primero los vistos hace 12 min o menos, luego hasta 30 min; después no salen.
+4. Solo esos conductores reciben el aviso. En su lista ven las solicitudes **ordenadas por cercanía**.
+5. El cliente ve las ofertas con el precio **y la distancia** del conductor.
 
 Índices: GiST sobre `perfiles.ubicacion` y `solicitudes.origen`.
 
-**Mapa del cliente (P05):** `motos_en_mapa(punto, ciudad)` usa la misma búsqueda pero devuelve solo la posición
-redondeada a ~100 m y la distancia, sin id ni nombre. **Motorista disponible:** la app manda su posición al moverse
-~50 m y, aunque esté parado, cada minuto (solo cuentan las de los últimos 5 min); al salir deja de estar disponible.
-Con la app cerrada no se manda nada, así que a los 5 minutos deja de aparecer.
+**Mapa del cliente (P05):** `transportes_en_mapa()` devuelve la posición redondeada a ~100 m, la distancia, el tipo y
+hace cuántos minutos se vio, sin id ni nombre. Contrato completo al final de este documento.
 
 ## Uso (para la app Admin)
 
@@ -54,7 +52,7 @@ Con la app cerrada no se manda nada, así que a los 5 minutos deja de aparecer.
 - **Caducidad:** una solicitud abierta caduca a los **30 minutos** sin aceptar (tarea programada o comprobación al leer).
 - **Aceptar:** al aceptar una oferta, el resto pasan solas a `rechazada` y la solicitud a `asignada` (en una sola transacción).
 - **Datos cruzados:** solo entonces cada parte ve los datos de la otra (nombre, teléfono, chapa, color, marca; hora y punto de recogida).
-- **Archivo:** las solicitudes **no se borran**; al terminar o caducar se archivan. El cliente conserva acceso a los datos y al **teléfono** de los motoristas con los que tuvo un viaje asignado, para llamarlos otro día.
+- **Archivo:** las solicitudes **no se borran**; al terminar o caducar se archivan. El cliente conserva acceso a los datos y al **teléfono** de los conductores con los que tuvo un viaje asignado, para llamarlos otro día.
 - **Una licencia, un teléfono:** al entrar desde otro teléfono, la licencia no se traslada sola; el admin la cambia de dispositivo (o el usuario pide el cambio).
 
 ## Transporte y última ubicación (ola 1)

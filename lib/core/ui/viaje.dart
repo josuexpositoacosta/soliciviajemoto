@@ -149,9 +149,11 @@ class Hoja extends StatelessWidget {
   }
 }
 
-/// Marcador de motorista libre en el mapa (sin nombre: privacidad hasta aceptar).
+/// Marcador de transporte libre en el mapa, con el icono de su tipo (sin nombre: privacidad hasta aceptar).
 class MarcadorMoto extends StatelessWidget {
-  const new({super.key});
+  const new({super.key, this.icono = Icons.two_wheeler});
+
+  final IconData icono;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -163,11 +165,7 @@ class MarcadorMoto extends StatelessWidget {
       border: Border.all(color: Colores.blanco, width: 3),
       boxShadow: Paleta.de(context).sombraElevada,
     ),
-    child: const Icon(
-      Icons.two_wheeler,
-      size: 20,
-      color: Colores.sobrePrimario,
-    ),
+    child: Icon(icono, size: 20, color: Colores.sobrePrimario),
   );
 }
 

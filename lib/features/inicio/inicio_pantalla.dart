@@ -28,7 +28,7 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
     final rol = ref.watch(perfilProvider.select((p) => p.value?.rol));
     // Evento «inicio» para la app Admin, una vez por arranque.
     ref.watch(inicioRegistradoProvider);
-    final motorista = rol == Rol.motorista;
+    final motorista = rol == Rol.conductor;
     void abrirPerfil() => setState(() => _pestana = 2);
     return Scaffold(
       body: IndexedStack(
@@ -145,7 +145,7 @@ class _Perfil extends ConsumerWidget {
               const SizedBox(height: Medidas.sm),
               Center(
                 child: Etiqueta(
-                  texto: perfil?.rol == Rol.motorista
+                  texto: perfil?.rol == Rol.conductor
                       ? 'Registrado como motorista'
                       : 'Registrado como cliente',
                   icono: Icons.check_circle,

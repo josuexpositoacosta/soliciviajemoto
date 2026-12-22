@@ -6,10 +6,15 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'falsos.dart';
 
 PerfilFalso motorista() => PerfilFalso()
-  ..rol = Rol.motorista
+  ..rol = Rol.conductor
   ..telefono = '+53 5 123 4567'
   ..telefonoVisible = true
-  ..moto = const Moto(marca: 'Suzuki GN 125', chapa: 'P123456', color: 'Roja');
+  ..vehiculo = const Vehiculo(
+    tipo: TipoTransporte.moto,
+    marca: 'Suzuki GN 125',
+    chapa: 'P123456',
+    color: 'Rojo',
+  );
 
 Future<void> conSesion(
   WidgetTester tester, {
@@ -80,17 +85,17 @@ void main() {
     expect(find.text('No disponible'), findsOneWidget);
   });
 
-  testWidgets('motorista sin moto: no puede estar disponible y lo dice', (
+  testWidgets('conductor sin transporte: no puede estar disponible y lo dice', (
     tester,
   ) async {
     movil(tester);
-    final perfil = motorista()..moto = null;
+    final perfil = motorista()..vehiculo = null;
     await conSesion(tester, perfil: perfil);
     await tester.tap(find.byKey(const Key('interruptor-disponible')));
     await tester.pumpAndSettle();
     expect(perfil.disponible, isFalse);
     expect(
-      find.text('Para estar disponible hace falta registrar la moto'),
+      find.text('Para estar disponible hace falta registrar tu transporte'),
       findsOneWidget,
     );
   });

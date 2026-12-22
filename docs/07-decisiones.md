@@ -42,6 +42,6 @@ Valores propuestos que el admin puede cambiar en la tabla `ajustes` (fase 6) o q
 1. **No la usa** = 7 días sin abrir la app.
 2. **Suscripción**: precio, moneda, periodo y cuenta en `ajustes`; de ejemplo 300 CUP al mes. **Falta la cuenta real** que recibe las transferencias.
 3. **Tipo de cambio**: lo fija el admin a mano en `tasas_cambio` (sin depender de un servicio externo).
-4. **Radio de búsqueda**: 2 → 5 → 10 km (ya está en `motoristas_cercanos`).
+4. **Radio de búsqueda**: 2 → 5 → 10 km (ya está en `conductores_cercanos`).
 5. **Moneda del viaje**: la moneda local de la ciudad, que elige el motorista al ofertar (por defecto la del país del teléfono); sin precio mínimo; se muestra un rango orientativo según la distancia.
 6. **Ayuda**: preguntas frecuentes cortas dentro de la app (en Perfil), además de `docs/`.

@@ -163,7 +163,7 @@ class ChipOpcion extends StatelessWidget {
   final VoidCallback? alPulsar;
   final IconData? icono;
 
-  /// Círculo de color delante del texto (color de la moto).
+  /// Círculo de color delante del texto (color del transporte).
   final Color? muestra;
 
   @override
