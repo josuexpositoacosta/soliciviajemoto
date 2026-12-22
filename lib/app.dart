@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/router/router.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 
 /// Raíz de la app: tema (oscuro o claro según el teléfono) y navegación.
 class SoliciViajeMotoApp extends ConsumerWidget {
@@ -9,6 +10,8 @@ class SoliciViajeMotoApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Aquí y no en el inicio: tapado por otra pantalla, el inicio pondría en pausa el envío de la posición.
+    ref.listen(compartirPosicionProvider, (_, _) {});
     return MaterialApp.router(
       title: 'SoliciViajeMoto',
       debugShowCheckedModeBanner: false,

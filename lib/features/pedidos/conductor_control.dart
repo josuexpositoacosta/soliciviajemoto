@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -87,6 +88,12 @@ class ConductorControl extends Notifier<ConductorEstado> {
     String? Function()? noticia,
   }) {
     if (!ref.mounted) return;
+    if (viajes != null) {
+      // Yendo a recoger, la posición se manda más a menudo.
+      ref.read(recogidasProvider.notifier).poner([
+        for (final v in viajes) v.recogidaEn,
+      ]);
+    }
     state = ConductorEstado(
       solicitudes: sinSolicitudes ? null : solicitudes ?? state.solicitudes,
       consultando: consultando ?? state.consultando,

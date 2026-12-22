@@ -12,10 +12,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
-import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
+import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
+import 'package:soliciviajemoto/features/uso/uso.dart';
 
 import 'falsos.dart';
 
@@ -33,7 +35,7 @@ void main() {
       perfil = PerfilFalso()
         ..rol = Rol.conductor
         ..disponible = true;
-      gps = StreamController<LecturaGps>();
+      gps = StreamController<LecturaGps>.broadcast();
       caja = ProviderContainer(
         overrides: [
           authRepositorioProvider.overrideWithValue(
@@ -41,9 +43,12 @@ void main() {
           ),
           perfilRepositorioProvider.overrideWithValue(perfil),
           gpsProvider.overrideWithValue(GpsFalso()..flujo = gps),
+          usoProvider.overrideWithValue(UsoFalso()),
+          licenciaRepositorioProvider.overrideWithValue(LicenciaFalsa()),
           relojProvider.overrideWithValue(tester.binding.clock.now),
         ],
       )..listen(compartirPosicionProvider, (_, _) {});
+      await tester.pump(const Duration(milliseconds: 10));
       await tester.pump(const Duration(milliseconds: 10));
       await tester.pump(const Duration(milliseconds: 10));
     }
@@ -77,17 +82,26 @@ void main() {
     ) async {
       await conducir(tester);
       perfil.sinRedPosicion = true;
-      for (var i = 0; i < 5; i++) {
-        gps.add(lectura(i * 500));
-        await tester.pump(const Duration(seconds: 1));
-      }
+      gps.add(lectura(0));
+      await tester.pump();
       expect(perfil.intentosPosicion, 1);
+      expect(gps.hasListener, isFalse, reason: 'el GPS espera apagado');
+
+      // Al minuto se enciende, y se intenta con la lectura nueva.
       await tester.pump(const Duration(minutes: 1));
+      expect(gps.hasListener, isTrue);
+      expect(perfil.intentosPosicion, 1);
+      gps.add(lectura(500));
+      await tester.pump();
       expect(perfil.intentosPosicion, 2);
+
+      // La segunda espera es de 2 min.
       await tester.pump(const Duration(minutes: 1));
-      expect(perfil.intentosPosicion, 2);
+      expect(gps.hasListener, isFalse);
       perfil.sinRedPosicion = false;
       await tester.pump(const Duration(minutes: 1));
+      gps.add(lectura(2000));
+      await tester.pump();
       expect(perfil.posiciones, [lectura(2000).punto]);
       caja.dispose();
     });

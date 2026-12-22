@@ -8,6 +8,7 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
+import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/inicio/conductor_inicio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
@@ -240,16 +241,12 @@ class _PerfilState extends ConsumerState<_Perfil> {
                 icono: Icons.logout,
                 alPulsar: () async {
                   // Al salir deja de estar disponible: nadie debe encontrar a quien no tiene la app abierta.
+                  // Sin red, el servidor se entera la próxima vez que entre; mientras, su posición se queda vieja (docs/09).
+                  final auth = ref.read(authRepositorioProvider);
                   if (perfil?.disponible ?? false) {
-                    try {
-                      await ref
-                          .read(perfilProvider.notifier)
-                          .cambiarDisponible(disponible: false);
-                    } on Exception {
-                      // Sin red: igualmente deja de verse cuando su posición se queda vieja (docs/09).
-                    }
+                    await ref.read(compartirPosicionProvider.notifier).dejar();
                   }
-                  await ref.read(authRepositorioProvider).salir();
+                  await auth.salir();
                 },
               ),
             ],

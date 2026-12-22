@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
-import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
+import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
+import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
-import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart' show Nota;
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
+    show Nota, confirmar;
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
@@ -24,6 +28,9 @@ class ConductorInicio extends ConsumerStatefulWidget {
 
 class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   bool _cambiando = false;
+
+  /// Desde el toque hasta el final, también mientras se le pregunta algo: un segundo toque no cuenta.
+  bool _ocupado = false;
 
   /// Por qué no se pudo cambiar, y qué ajustes abrir si es el GPS.
   String? _error;
@@ -55,18 +62,55 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     });
   }
 
+  /// La primera vez explica para qué es la notificación fija y pide el permiso (Android 13 o más). Diga lo que diga, se
+  /// sigue: el servicio funciona igual sin ella.
+  Future<void> _pedirNotificaciones() async {
+    final servicio = ref.read(servicioTurnoProvider);
+    final copia = ref.read(copiaLocalProvider);
+    final id = ref.read(perfilProvider).value?.id;
+    if (id == null ||
+        await servicio.notificaciones() ||
+        await copia.marcado(id, Marca.notificacionExplicada) ||
+        !mounted) {
+      return;
+    }
+    final si = await confirmar(
+      context,
+      titulo: 'Un aviso mientras estés disponible',
+      detalle:
+          'Tu ubicación se envía aunque apagues la pantalla o cierres la app, solo si hay internet. Android te '
+          'pedirá permiso para enseñar un aviso fijo: con él lo sabes y puedes pararlo.',
+      si: 'Continuar',
+      no: 'Seguir sin el aviso',
+      peligro: false,
+    );
+    await copia.marcar(id, Marca.notificacionExplicada, puesta: true);
+    if (si) await servicio.pedirNotificaciones();
+  }
+
   Future<void> _cambiar({required bool disponible}) async {
+    if (_ocupado) return;
+    _ocupado = true;
+    try {
+      if (disponible) await _pedirNotificaciones();
+      if (mounted) await _aplicar(disponible: disponible);
+    } finally {
+      _ocupado = false;
+    }
+  }
+
+  Future<void> _aplicar({required bool disponible}) async {
     setState(() => _cambiando = true);
     _avisar(null);
+    final compartir = ref.read(compartirPosicionProvider.notifier);
     try {
-      if (disponible) {
-        // Antes de aparecer: permiso de GPS y una posición fresca, para que los clientes lo encuentren ya.
-        final l = await ref.read(gpsProvider).leer();
-        await ref.read(compartirPosicionProvider.notifier).enviarAhora(l.punto);
-      }
+      if (!disponible) return await compartir.dejar();
+      // Antes de aparecer: permiso de GPS y una posición fresca, para que los clientes lo encuentren ya.
+      final l = await ref.read(gpsProvider).leer();
+      await compartir.enviarAhora(l.punto);
       await ref
           .read(perfilProvider.notifier)
-          .cambiarDisponible(disponible: disponible);
+          .cambiarDisponible(disponible: true);
     } on GpsNoDisponible catch (e) {
       _avisar(e.mensaje, e.ajustes);
     } on RegistroFallido catch (e) {
@@ -85,7 +129,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     final perfil = ref.watch(perfilProvider).value;
     final disponible = perfil?.disponible ?? false;
     // Mientras está disponible, su posición se manda sola (y se para al salir o desactivarlo).
-    final lectura = ref.watch(compartirPosicionProvider);
+    final turno = ref.watch(compartirPosicionProvider);
     final nombre = usuario?.nombre.trim().split(RegExp(r'\s+')).first ?? '';
     return SafeArea(
       bottom: false,
@@ -136,9 +180,31 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
               _Estado(
                 disponible: disponible,
                 cambiando: _cambiando,
-                precision: lectura?.precision,
+                sinConexion: turno.aviso == AvisoTurno.sinConexion,
+                precision: turno.lectura?.precision,
                 alCambiar: (v) => _cambiar(disponible: v),
               ),
+              if (disponible && turno.aviso.pregunta != null)
+                _Aviso(
+                  key: const Key('aviso-sigues'),
+                  texto: '¿Sigues trabajando? ${turno.aviso.pregunta}',
+                  icono: Icons.schedule,
+                  accion: 'Sigo trabajando',
+                  alPulsar: ref.read(compartirPosicionProvider.notifier).seguir,
+                ),
+              if (disponible && turno.cortado)
+                _Aviso(
+                  key: const Key('aviso-cortado'),
+                  texto:
+                      'El teléfono cerró la app mientras estabas disponible y los clientes dejaron de verte. Para evitarlo, '
+                      'pon la batería «Sin restricciones» en los ajustes de la app.',
+                  icono: Icons.battery_alert,
+                  accion: 'Abrir ajustes',
+                  alPulsar: () {
+                    ref.read(compartirPosicionProvider.notifier).olvidarCorte();
+                    ref.read(gpsProvider).abrirAjustes(AjustesGps.app).ignore();
+                  },
+                ),
               if (_error case final error?) ...[
                 const SizedBox(height: Medidas.sm),
                 Nota(
@@ -186,16 +252,47 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   }
 }
 
+/// Algo que decirle al conductor debajo del interruptor, con lo que puede hacer.
+class _Aviso extends StatelessWidget {
+  const new({
+    required this.texto,
+    required this.icono,
+    required this.accion,
+    required this.alPulsar,
+    super.key,
+  });
+
+  final String texto;
+  final IconData icono;
+  final String accion;
+  final VoidCallback alPulsar;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Medidas.sm),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Nota(texto: texto, icono: icono, error: true),
+        const SizedBox(height: Medidas.s),
+        ChipOpcion(texto: accion, seleccionado: false, alPulsar: alPulsar),
+      ],
+    ),
+  );
+}
+
 class _Estado extends StatelessWidget {
   const new({
     required this.disponible,
     required this.cambiando,
+    required this.sinConexion,
     required this.precision,
     required this.alCambiar,
   });
 
   final bool disponible;
   final bool cambiando;
+  final bool sinConexion;
   final double? precision;
   final ValueChanged<bool> alCambiar;
 
@@ -205,6 +302,8 @@ class _Estado extends StatelessWidget {
     final radio = BorderRadius.circular(Medidas.radioTarjeta);
     final subtitulo = !disponible
         ? 'Actívalo para que los clientes cercanos te vean.'
+        : sinConexion
+        ? 'Sin conexión: los clientes pueden dejar de verte.'
         : precision == null
         ? 'Los clientes cercanos te ven en el mapa.'
         : 'Los clientes cercanos te ven en el mapa · GPS ±${precision!.round()} m';

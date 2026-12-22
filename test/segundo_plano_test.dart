@@ -1,0 +1,429 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
+import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
+import 'package:soliciviajemoto/features/inicio/turno.dart';
+import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
+import 'package:soliciviajemoto/features/uso/uso.dart';
+
+import 'falsos.dart';
+import 'inicio_test.dart' as inicio;
+
+LecturaGps lectura(double metros) =>
+    LecturaGps(LatLng(22.4 + metros / 111195, -79.96), 10);
+
+const _minuto = Duration(minutes: 1);
+
+void main() {
+  late AuthFalso auth;
+  late PerfilFalso perfil;
+  late LicenciaFalsa licencia;
+  late GpsFalso gps;
+  late StreamController<LecturaGps> flujo;
+  late ServicioTurnoFalso servicio;
+  late ProviderContainer caja;
+
+  EstadoTurno estado() => caja.read(compartirPosicionProvider);
+
+  /// Deja que se resuelva lo que esté a medias.
+  Future<void> asentar(WidgetTester tester) async {
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+  }
+
+  /// Un conductor que ya estaba disponible abre la app.
+  Future<void> abrir(
+    WidgetTester tester, {
+    Map<String, Object> memoria = const {},
+  }) async {
+    SharedPreferences.setMockInitialValues(memoria);
+    auth = AuthFalso(conSesion: AuthFalso.yunior);
+    perfil = inicio.conductor()..disponible = true;
+    licencia = LicenciaFalsa();
+    flujo = StreamController<LecturaGps>.broadcast();
+    gps = GpsFalso()..flujo = flujo;
+    servicio = ServicioTurnoFalso();
+    caja = ProviderContainer(
+      overrides: [
+        authRepositorioProvider.overrideWithValue(auth),
+        perfilRepositorioProvider.overrideWithValue(perfil),
+        licenciaRepositorioProvider.overrideWithValue(licencia),
+        usoProvider.overrideWithValue(UsoFalso()),
+        gpsProvider.overrideWithValue(gps),
+        servicioTurnoProvider.overrideWithValue(servicio),
+        relojProvider.overrideWithValue(tester.binding.clock.now),
+      ],
+    )..listen(compartirPosicionProvider, (_, _) {});
+    await asentar(tester);
+  }
+
+  Future<void> leer(WidgetTester tester, double metros) async {
+    flujo.add(lectura(metros));
+    await asentar(tester);
+  }
+
+  testWidgets('disponible: servicio en marcha, y alarma para el «sigo aquí»', (
+    tester,
+  ) async {
+    await abrir(tester);
+    expect(servicio.enMarcha, isTrue);
+    expect(servicio.aviso, AvisoTurno.disponible);
+    expect(gps.cada, _minuto);
+    await leer(tester, 0);
+    expect(perfil.posiciones, hasLength(1));
+    expect(servicio.alarma, const Duration(minutes: 10));
+    // Parado, las lecturas no mandan nada.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(_minuto);
+      await leer(tester, 0);
+    }
+    expect(perfil.intentosPosicion, 1);
+    expect(servicio.empezados, 1);
+    caja.dispose();
+  });
+
+  testWidgets('sin red no lee ni envía; al volver, una lectura y un envío', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await leer(tester, 0);
+    servicio.suceder(SucesoTurno.sinRed);
+    await asentar(tester);
+    expect(flujo.hasListener, isFalse);
+    expect(servicio.enMarcha, isTrue, reason: 'el servicio sigue en pie');
+    expect(servicio.aviso, AvisoTurno.sinConexion);
+    await tester.pump(const Duration(hours: 3));
+    expect(perfil.intentosPosicion, 1);
+    expect(flujo.hasListener, isFalse);
+
+    servicio.suceder(SucesoTurno.hayRed);
+    await asentar(tester);
+    expect(flujo.hasListener, isTrue);
+    expect(perfil.intentosPosicion, 1);
+    await leer(tester, 700);
+    await leer(tester, 710);
+    expect(perfil.posiciones, [lectura(0).punto, lectura(700).punto]);
+    expect(servicio.aviso, AvisoTurno.disponible);
+    caja.dispose();
+  });
+
+  testWidgets(
+    'datos sin internet: espera apagado hasta que Android lo valida',
+    (tester) async {
+      await abrir(tester);
+      perfil.sinRedPosicion = true;
+      await leer(tester, 0);
+      expect(flujo.hasListener, isFalse);
+      expect(servicio.aviso, AvisoTurno.sinConexion);
+      expect(servicio.alarma, lessThanOrEqualTo(_minuto));
+
+      perfil.sinRedPosicion = false;
+      servicio.suceder(SucesoTurno.hayRed);
+      await asentar(tester);
+      await leer(tester, 50);
+      expect(perfil.posiciones, [lectura(50).punto]);
+      caja.dispose();
+    },
+  );
+
+  testWidgets('«Dejar de estar disponible» en la notificación', (tester) async {
+    await abrir(tester);
+    await leer(tester, 0);
+    servicio.suceder(SucesoTurno.dejar);
+    await asentar(tester);
+    expect(perfil.disponible, isFalse);
+    expect(servicio.enMarcha, isFalse);
+    expect(flujo.hasListener, isFalse);
+    await tester.pump(const Duration(hours: 1));
+    expect(perfil.intentosPosicion, 1);
+    caja.dispose();
+  });
+
+  testWidgets('dejarlo sin red: aquí al momento, en el servidor después', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await leer(tester, 0);
+    perfil.sinRedDisponible = true;
+    servicio.suceder(SucesoTurno.dejar);
+    await asentar(tester);
+    expect(caja.read(perfilProvider).value?.disponible, isFalse);
+    expect(servicio.enMarcha, isFalse);
+    expect(perfil.disponible, isTrue);
+
+    perfil.sinRedDisponible = false;
+    await tester.pump(_minuto);
+    await asentar(tester);
+    expect(perfil.disponible, isFalse);
+    expect(servicio.empezados, 1, reason: 'no vuelve a empezar solo');
+    caja.dispose();
+  });
+
+  testWidgets('si se cerró la app antes de avisar al servidor, se cumple', (
+    tester,
+  ) async {
+    await abrir(tester, memoria: {'marca.apagadoPendiente': 'u1'});
+    expect(perfil.disponible, isFalse);
+    expect(servicio.empezados, 0);
+    caja.dispose();
+  });
+
+  testWidgets('al cerrar la sesión se para todo', (tester) async {
+    await abrir(tester);
+    await leer(tester, 0);
+    await auth.salir();
+    await asentar(tester);
+    expect(servicio.enMarcha, isFalse);
+    expect(flujo.hasListener, isFalse);
+    await tester.pump(const Duration(hours: 1));
+    expect(perfil.intentosPosicion, 1);
+    caja.dispose();
+  });
+
+  testWidgets('si la licencia deja de valer, también', (tester) async {
+    await abrir(tester);
+    await leer(tester, 0);
+    licencia.licencia = const Licencia(
+      estado: EstadoLicencia.desactivada,
+      tipo: TipoLicencia.prueba,
+      dias: 0,
+    );
+    await caja.read(licenciaProvider.notifier).volverAComprobar();
+    await asentar(tester);
+    expect(servicio.enMarcha, isFalse);
+    expect(flujo.hasListener, isFalse);
+    caja.dispose();
+  });
+
+  testWidgets('a las 12 h pregunta; sin respuesta deja de estar disponible', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await leer(tester, 0);
+    await tester.pump(const Duration(hours: 12, minutes: 1));
+    expect(servicio.aviso, AvisoTurno.preguntando);
+    servicio.suceder(SucesoTurno.seguir);
+    await asentar(tester);
+    expect(servicio.aviso, AvisoTurno.disponible);
+
+    await tester.pump(const Duration(hours: 12, minutes: 1));
+    expect(servicio.aviso, AvisoTurno.preguntando);
+    expect(perfil.disponible, isTrue);
+    await tester.pump(const Duration(minutes: 16));
+    await asentar(tester);
+    expect(perfil.disponible, isFalse);
+    expect(servicio.enMarcha, isFalse);
+    caja.dispose();
+  });
+
+  testWidgets('no empieza el servicio con la app tapada; al volver, sí', (
+    tester,
+  ) async {
+    [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    await abrir(tester);
+    expect(servicio.empezados, 0);
+    [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    await asentar(tester);
+    expect(servicio.enMarcha, isTrue);
+    caja.dispose();
+  });
+
+  testWidgets('al quitarla de recientes vuelve a encender el GPS', (
+    tester,
+  ) async {
+    await abrir(tester);
+    expect(gps.aperturas, 1);
+    [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.detached,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+    await asentar(tester);
+    expect(gps.aperturas, 2);
+    await leer(tester, 0);
+    expect(perfil.posiciones, hasLength(1));
+    expect(servicio.enMarcha, isTrue);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    caja.dispose();
+  });
+
+  testWidgets('sin permiso de ubicación: «sigo aquí» y vuelve a probar', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await leer(tester, 0);
+    flujo.addError(
+      const GpsNoDisponible('apagada', ajustes: AjustesGps.ubicacion),
+    );
+    await asentar(tester);
+    expect(gps.aperturas, 1);
+    await tester.pump(const Duration(minutes: 5));
+    await asentar(tester);
+    expect(gps.aperturas, 2);
+    await tester.pump(const Duration(minutes: 5));
+    expect(perfil.posiciones, [lectura(0).punto, lectura(0).punto]);
+    caja.dispose();
+  });
+
+  testWidgets('yendo a recoger, lee cada 30 s', (tester) async {
+    await abrir(tester);
+    caja.read(recogidasProvider.notifier).poner([tester.binding.clock.now()]);
+    await asentar(tester);
+    expect(gps.cada, const Duration(seconds: 30));
+    // Pasada la hora vuelve solo al ritmo normal.
+    await leer(tester, 0);
+    await tester.pump(const Duration(hours: 1));
+    expect(gps.cada, _minuto);
+    caja.dispose();
+  });
+
+  testWidgets('si el teléfono cerró la app a mitad, se sabe al abrirla', (
+    tester,
+  ) async {
+    await abrir(tester);
+    expect(estado().cortado, isFalse);
+    final memoria = await guardado();
+    caja.dispose();
+    await abrir(tester, memoria: memoria);
+    expect(estado().cortado, isTrue);
+    caja.dispose();
+  });
+
+  group('P10', () {
+    Future<void> tocar(WidgetTester tester, String clave) async {
+      await tester.ensureVisible(find.byKey(Key(clave)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(clave)));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> conductor(
+      WidgetTester tester, {
+      bool disponible = false,
+      Map<String, Object> memoria = const {},
+    }) {
+      movil(tester, alto: 1400);
+      perfil = inicio.conductor()..disponible = disponible;
+      return arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        perfil: perfil,
+        servicio: servicio,
+        gps: gps,
+        memoria: memoria,
+      );
+    }
+
+    setUp(() {
+      servicio = ServicioTurnoFalso();
+      gps = GpsFalso();
+    });
+
+    testWidgets('notificaciones: explica antes, y si las niega sigue igual', (
+      tester,
+    ) async {
+      servicio.conNotificaciones = false;
+      await conductor(tester);
+      await tocar(tester, 'interruptor-disponible');
+      expect(find.text('Un aviso mientras estés disponible'), findsOneWidget);
+      expect(servicio.permisosPedidos, 0);
+      await tocar(tester, 'confirmar-si');
+      expect(servicio.permisosPedidos, 1);
+      expect(perfil.disponible, isTrue);
+      expect(servicio.enMarcha, isTrue);
+
+      // No vuelve a preguntar.
+      await tocar(tester, 'interruptor-disponible');
+      expect(perfil.disponible, isFalse);
+      await tocar(tester, 'interruptor-disponible');
+      expect(perfil.disponible, isTrue);
+      expect(servicio.permisosPedidos, 1);
+    });
+
+    testWidgets('«Seguir sin el aviso» no pide nada a Android', (tester) async {
+      servicio.conNotificaciones = false;
+      await conductor(tester);
+      await tocar(tester, 'interruptor-disponible');
+      await tocar(tester, 'confirmar-no');
+      expect(servicio.permisosPedidos, 0);
+      expect(perfil.disponible, isTrue);
+    });
+
+    testWidgets('sin permiso de ubicación no se activa', (tester) async {
+      gps.fallo = const GpsNoDisponible(
+        'Sin permiso de ubicación.',
+        ajustes: AjustesGps.app,
+      );
+      await conductor(tester);
+      await tocar(tester, 'interruptor-disponible');
+      expect(find.text('Sin permiso de ubicación.'), findsOneWidget);
+      expect(perfil.disponible, isFalse);
+      expect(servicio.empezados, 0);
+    });
+
+    testWidgets('dice que no hay conexión y deja apagarlo sin red', (
+      tester,
+    ) async {
+      await conductor(tester, disponible: true);
+      servicio.suceder(SucesoTurno.sinRed);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Sin conexión: los clientes pueden dejar de verte.'),
+        findsOneWidget,
+      );
+      perfil.sinRedDisponible = true;
+      await tocar(tester, 'interruptor-disponible');
+      expect(find.text('No disponible'), findsOneWidget);
+      expect(servicio.enMarcha, isFalse);
+    });
+
+    testWidgets('«¿Sigues trabajando?» se contesta también en la app', (
+      tester,
+    ) async {
+      await conductor(tester, disponible: true);
+      await tester.pump(const Duration(hours: 12, minutes: 1));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('aviso-sigues')), findsOneWidget);
+      await tester.ensureVisible(find.text('Sigo trabajando'));
+      await tester.tap(find.text('Sigo trabajando'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('aviso-sigues')), findsNothing);
+      await tester.pump(const Duration(minutes: 20));
+      expect(perfil.disponible, isTrue);
+    });
+
+    testWidgets('avisa si el teléfono cerró la app y lleva a los ajustes', (
+      tester,
+    ) async {
+      await conductor(
+        tester,
+        disponible: true,
+        memoria: {'marca.turnoAbierto': 'u1'},
+      );
+      expect(find.byKey(const Key('aviso-cortado')), findsOneWidget);
+      await tester.tap(find.text('Abrir ajustes'));
+      await tester.pumpAndSettle();
+      expect(gps.ajustesAbiertos, [AjustesGps.app]);
+      expect(find.byKey(const Key('aviso-cortado')), findsNothing);
+    });
+  });
+}

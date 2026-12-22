@@ -58,6 +58,8 @@ class Perfil {
     'ciudad': ciudad,
     'disponible': disponible,
   };
+
+  Perfil sinDisponible() => Perfil.desde({...aMapa(), 'disponible': false});
 }
 
 /// No se pudo guardar el registro; [mensaje] se enseña tal cual.
@@ -268,6 +270,9 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
     Duration(minutes: 10),
   ];
 
+  /// Lo que se espera al servidor al dejar de estar disponible.
+  static const _plazoApagar = Duration(seconds: 8);
+
   /// Cambios hechos aquí: una lectura empezada antes de uno ya no vale.
   int _cambios = 0;
 
@@ -291,7 +296,14 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
       unawaited(Future(() => _ponerAlDia(r, repo, usuario, 0)));
       return guardado;
     }
-    final perfil = await repo.leer(usuario);
+    final copia = _copia;
+    final leido = await repo.leer(usuario);
+    Perfil perfil;
+    try {
+      perfil = await _cumplirApagado(copia, repo, leido);
+    } on Exception {
+      perfil = leido.sinDisponible();
+    }
     if (r.mounted) _guardarCopia(perfil);
     return perfil;
   }
@@ -304,8 +316,13 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
   ) async {
     if (!r.mounted) return;
     final antes = _cambios;
+    final copia = _copia;
     try {
-      final perfil = await repo.leer(usuario);
+      final perfil = await _cumplirApagado(
+        copia,
+        repo,
+        await repo.leer(usuario),
+      );
       if (!r.mounted || antes != _cambios) return;
       final igual = mapEquals(perfil.aMapa(), state.value?.aMapa());
       if (!igual) _poner(perfil);
@@ -317,6 +334,20 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
       );
       r.onDispose(espera.cancel);
     }
+  }
+
+  /// Dejó de estar disponible sin red: hasta que el servidor lo sepa, lo que él diga no vale.
+  static Future<Perfil> _cumplirApagado(
+    CopiaLocal copia,
+    PerfilRepositorio repo,
+    Perfil p,
+  ) async {
+    if (!p.disponible || !await copia.marcado(p.id, Marca.apagadoPendiente)) {
+      return p;
+    }
+    final apagado = await repo.cambiarDisponible(disponible: false);
+    await copia.desmarcar(Marca.apagadoPendiente);
+    return apagado;
   }
 
   Future<Perfil?> _leerCopia(String usuario) async {
@@ -380,10 +411,51 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
 
   /// Conductor: aparecer o no; lanza [RegistroFallido].
   Future<void> cambiarDisponible({required bool disponible}) async {
-    final perfil = await ref
-        .read(perfilRepositorioProvider)
-        .cambiarDisponible(disponible: disponible);
-    if (ref.mounted) _poner(perfil);
+    final copia = _copia;
+    final repo = ref.read(perfilRepositorioProvider);
+    final id = state.value?.id;
+    // Vuelve a ponerse disponible: lo que quedó por apagar ya no vale.
+    final pendiente =
+        disponible &&
+        id != null &&
+        await copia.marcado(id, Marca.apagadoPendiente);
+    if (pendiente) await copia.desmarcar(Marca.apagadoPendiente);
+    try {
+      final perfil = await repo.cambiarDisponible(disponible: disponible);
+      if (ref.mounted) _poner(perfil);
+    } on Object {
+      if (pendiente && id != null) {
+        await copia.marcar(id, Marca.apagadoPendiente, puesta: true);
+      }
+      rethrow;
+    }
+  }
+
+  /// Conductor: deja de aparecer. Nunca falla: aquí es al momento y, si no hay red, el servidor se entera después.
+  Future<void> dejarDeEstarDisponible() async {
+    final r = ref;
+    final perfil = state.value;
+    final usuario = r.read(usuarioProvider).value;
+    if (perfil == null || usuario == null || !perfil.disponible) return;
+    final repo = r.read(perfilRepositorioProvider);
+    final copia = _copia;
+    _poner(perfil.sinDisponible());
+    final antes = _cambios;
+    await copia.marcar(perfil.id, Marca.apagadoPendiente, puesta: true);
+    try {
+      final nuevo = await repo
+          .cambiarDisponible(disponible: false)
+          .timeout(_plazoApagar);
+      await copia.desmarcar(Marca.apagadoPendiente);
+      if (r.mounted && antes == _cambios) _poner(nuevo);
+    } on Exception {
+      if (!r.mounted) return;
+      final espera = Timer(
+        reintentos.first,
+        () => _ponerAlDia(r, repo, usuario, 1),
+      );
+      r.onDispose(espera.cancel);
+    }
   }
 
   /// Guarda la ubicación confirmada; lanza [RegistroFallido].
