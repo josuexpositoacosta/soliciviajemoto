@@ -170,9 +170,91 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  String hex(Color c) =>
+      '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+  /// Colores «#rrggbb» de un valor del estilo, que puede ser una expresión.
+  List<Color> colores(Object? valor) => [
+    for (final m in RegExp('#([0-9a-f]{6})').allMatches(jsonEncode(valor)))
+      Color(0xFF000000 | int.parse(m[1]!, radix: 16)),
+  ];
+
+  for (final (nombre, p, escudo) in [
+    ('claro', Paleta.clara, Colores.blanco),
+    ('oscuro', Paleta.oscura, const Color(0xFF000000)),
+  ]) {
+    test('todos los nombres del mapa $nombre se leen (4,5:1)', () {
+      final texto = File('assets/mapa/$nombre.json').readAsStringSync();
+      final capas = ((jsonDecode(texto) as Map)['layers'] as List)
+          .cast<Map<String, dynamic>>();
+      final vias = [
+        for (final c in capas)
+          if (RegExp(r'^roads_(minor|major|highway|link|other)$')
+              .hasMatch(c['id'] as String))
+            ...colores((c['paint'] as Map)['line-color']),
+      ];
+      expect(vias.length, greaterThanOrEqualTo(5));
+      final vistas = <String>{};
+      for (final c in capas) {
+        final id = c['id'] as String;
+        if (c['type'] != 'symbol') continue;
+        if ((c['layout'] as Map)['text-field'] == null) continue;
+        vistas.add(id);
+        final pinta = c['paint'] as Map;
+        final letras = colores(pinta['text-color']);
+        final halo = colores(pinta['text-halo-color']);
+        expect(letras, isNotEmpty, reason: id);
+        // Sin halo solo va el número de carretera, que lleva su propio escudo.
+        if (id != 'roads_shields') expect(halo, isNotEmpty, reason: id);
+        final fondos = switch (id) {
+          'roads_shields' => [escudo],
+          _ when id.startsWith('water_') => [...halo, p.agua],
+          _ when id.startsWith('roads_') => [...halo, ...vias, p.manzana],
+          _ => [...halo, p.manzana],
+        };
+        for (final l in letras) {
+          for (final f in fondos) {
+            expect(
+              contraste(l, f),
+              greaterThanOrEqualTo(4.5),
+              reason: '$id: letra ${hex(l)} sobre ${hex(f)}',
+            );
+          }
+        }
+      }
+      expect(
+        vistas,
+        containsAll([
+          'roads_labels_minor',
+          'roads_labels_major',
+          'roads_shields',
+          'places_subplace',
+          'pois',
+        ]),
+      );
+      // Con el mapa a su zoom de inicio (15 en MapLibre), las calles ya llevan nombre.
+      final calles = capas.firstWhere((c) => c['id'] == 'roads_labels_minor');
+      expect(calles['minzoom'], lessThan(MapaCuba.zoomInicial - 1));
+    });
+
+    test('los dibujos de los sitios existen en el mapa $nombre', () {
+      final texto = File('assets/mapa/$nombre.json').readAsStringSync();
+      final estilo = jsonDecode(texto) as Map<String, dynamic>;
+      final base = (estilo['sprite'] as String).replaceFirst('asset://', '');
+      final dibujos =
+          (jsonDecode(File('$base.json').readAsStringSync()) as Map).keys;
+      final sitios = (estilo['layers'] as List)
+          .cast<Map<String, dynamic>>()
+          .firstWhere((c) => c['id'] == 'pois');
+      // ["match", ["get", "kind"], "station", dibujo, [con dibujo propio], ["get", "kind"], dibujo del resto]
+      final imagen = (sitios['layout'] as Map)['icon-image'] as List;
+      final propios = (imagen[4] as List).cast<String>();
+      expect(propios, isNot(contains(imagen[2])), reason: 'repetido');
+      expect(dibujos, containsAll([imagen[3], ...propios, imagen.last]));
+    });
+  }
+
   test('los estilos usan los colores del tema y solo archivos que existen', () {
-    String hex(Color c) =>
-        '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
     for (final (nombre, p) in [
       ('claro', Paleta.clara),
       ('oscuro', Paleta.oscura),

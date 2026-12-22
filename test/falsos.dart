@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -341,6 +342,12 @@ class GeoFalso implements Geocodificador {
     if (caido) throw const ServicioNoResponde('503');
     return lugar;
   }
+}
+
+/// Contraste WCAG entre dos colores opacos.
+double contraste(Color a, Color b) {
+  final (x, y) = (a.computeLuminance(), b.computeLuminance());
+  return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
 }
 
 /// Mapa falso: apunta cuántas veces se busca y no lee ni copia nada. Sin [url], el APK no trae mapa.
