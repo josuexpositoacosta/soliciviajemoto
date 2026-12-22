@@ -11,6 +11,8 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
@@ -51,6 +53,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     if (_b.recogida == null ||
         !(_b.recogidaEnMapa || _b.hayEnvioSinRespuesta)) {
       unawaited(_localizar());
+    } else if (_b.ciudad == null && !_b.hayEnvioSinRespuesta) {
+      // Tocada en el mapa del inicio: falta saber de qué ciudad es.
+      unawaited(_buscarDireccion(_b.recogida!));
     }
   }
 
@@ -115,7 +120,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       _buscandoDireccion = false;
       if (lugar != null && _b.recogida == punto) {
         _b
-          ..direccion = lugar.direccion
+          ..direccion ??= lugar.direccion
           ..ciudad = lugar.ciudad;
       }
     });
@@ -134,6 +139,30 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       _ponerRecogida(elegido.punto, enMapa: true, lugar: elegido.lugar);
     });
   }
+
+  Future<void> _buscarDestino() async {
+    FocusScope.of(context).unfocus();
+    final mios = ref.read(misLugaresProvider).value ?? const MisLugares();
+    final elegido = await BuscarLugarPantalla.abrir(
+      context,
+      titulo: '¿A dónde vas?',
+      cerca: _b.recogida,
+      texto: _destino.text.trim().isEmpty ? null : _destino.text.trim(),
+      sugeridos: mios.sugeridos,
+    );
+    if (elegido == null || !mounted) return;
+    final destino = mios.destinoDe(elegido);
+    setState(() {
+      _b.irA(destino.texto, punto: destino.punto);
+      _destino.text = _b.destino;
+    });
+  }
+
+  void _escribirDestino(String texto) => setState(() {
+    _b.destino = texto;
+    // Borrarlo entero es ir a otro sitio: el punto del anterior ya no vale.
+    if (texto.trim().isEmpty) _b.destinoPunto = null;
+  });
 
   Future<void> _marcarDestino() async {
     FocusScope.of(context).unfocus();
@@ -202,10 +231,17 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     try {
       final ciudad = ref.read(perfilProvider).value?.ciudad ?? '';
       final enCurso = ref.read(pedidoEnCursoProvider.notifier);
+      final lugares = ref.read(misLugaresProvider.notifier);
+      final destino = DestinoViaje(
+        texto: _b.destino.trim(),
+        punto: _b.destinoPunto,
+        tipo: _b.tipo,
+      );
       final r = await _b.enviar(ciudad);
       // Aunque se haya salido de la pantalla, el pedido existe.
       pedido = true;
       enCurso.poner(r.enCurso);
+      if (!r.yaHabia) unawaited(lugares.usado(destino));
       if (!mounted) return;
       if (r.yaHabia) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -252,9 +288,15 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
                 pista: 'Hospital Arnaldo Milián',
                 mayusculas: TextCapitalization.sentences,
                 error: _intentado ? _b.errorDestino : null,
-                alCambiar: (t) => setState(() => _b.destino = t),
+                alCambiar: _escribirDestino,
               ),
               const SizedBox(height: Medidas.s),
+              EnlaceAccion(
+                key: const Key('buscar-destino'),
+                texto: 'Buscar un lugar por su nombre',
+                icono: Icons.search,
+                alPulsar: _buscarDestino,
+              ),
               _destinoEnMapa(),
               hueco,
               Campo(
@@ -401,6 +443,13 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
             icono: Icons.map,
             alPulsar: _localizando ? null : _corregirRecogida,
           ),
+          if (_b.recogidaEnMapa && !_localizando)
+            EnlaceAccion(
+              key: const Key('recogida-gps'),
+              texto: 'Recogerme donde estoy',
+              icono: Icons.my_location,
+              alPulsar: _localizar,
+            ),
         ],
       ),
     );
