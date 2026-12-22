@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -371,6 +372,11 @@ Future<void> arrancar(
   double escalaTexto = 1,
 }) async {
   SharedPreferences.setMockInitialValues(memoria);
+  // Flutter guarda los estilos leídos atados al reloj falso de la prueba que los pidió: en la siguiente, que ya tiene
+  // otro reloj, no llegarían nunca y el mapa se quedaría cargando.
+  for (final tema in ['claro', 'oscuro']) {
+    rootBundle.evict('assets/mapa/$tema.json');
+  }
   var ids = 0;
   await tester.pumpWidget(
     ProviderScope(
