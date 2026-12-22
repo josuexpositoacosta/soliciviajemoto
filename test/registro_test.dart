@@ -88,9 +88,11 @@ void main() {
     await rellenarMoto(tester);
     expect(find.text('Yunior · Suzuki GN 125 roja · P123456'), findsOneWidget);
 
-    // Sin aceptar que vean su teléfono no se puede.
+    // Sin aceptar que vean su teléfono no se puede, y se dice bajo la casilla.
     await tocar(tester, 'boton-guardar-moto');
     expect(perfil.guardados, 0);
+    expect(find.byKey(const Key('error-casilla')), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
 
     await tocar(tester, 'casilla-telefono');
     await tocar(tester, 'boton-guardar-moto');
