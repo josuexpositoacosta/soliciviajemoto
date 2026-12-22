@@ -55,14 +55,14 @@ class LicenciaPantalla extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              const Row(
                 children: [
-                  const IconoCirculo(icono: Icons.check, tono: Tono.exito),
-                  const SizedBox(width: Medidas.sm),
+                  IconoCirculo(icono: Icons.check, tono: Tono.exito),
+                  SizedBox(width: Medidas.sm),
                   Expanded(
                     child: Text(
                       'Tus datos y tus motoristas guardados siguen ahí.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: Letra.cuerpo,
                         fontWeight: FontWeight.w600,
                       ),
@@ -73,7 +73,7 @@ class LicenciaPantalla extends ConsumerWidget {
               const SizedBox(height: Medidas.sm),
               Row(
                 children: [
-                  const IconoCirculo(icono: Icons.schedule, tono: Tono.primario),
+                  const IconoCirculo(icono: Icons.schedule),
                   const SizedBox(width: Medidas.sm),
                   Expanded(
                     child: Text(

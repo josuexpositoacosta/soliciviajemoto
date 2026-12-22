@@ -60,7 +60,8 @@ class SupabaseLicenciaRepositorio implements LicenciaRepositorio {
 }
 
 final licenciaRepositorioProvider = Provider<LicenciaRepositorio>(
-  (ref) => throw UnimplementedError('licenciaRepositorioProvider sin configurar'),
+  (ref) =>
+      throw UnimplementedError('licenciaRepositorioProvider sin configurar'),
 );
 
 /// La licencia del usuario con sesión. Primero se registra el arranque (que da la prueba la primera vez).
@@ -69,5 +70,5 @@ final licenciaProvider = FutureProvider<Licencia?>((ref) async {
   final id = ref.watch(usuarioProvider.select((u) => u.value?.id));
   if (id == null) return null;
   await ref.watch(inicioRegistradoProvider.future);
-  return ref.read(licenciaRepositorioProvider).verificar();
+  return await ref.read(licenciaRepositorioProvider).verificar();
 }, retry: (_, _) => null);

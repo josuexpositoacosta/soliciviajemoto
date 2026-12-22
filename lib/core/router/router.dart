@@ -68,8 +68,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         Acceso.licenciaNoValida =>
           aqui == Rutas.licencia ? null : Rutas.licencia,
         Acceso.listo =>
-          aqui == Rutas.entrada || aqui == Rutas.cargando ||
-                  aqui == Rutas.licencia || enRegistro
+          aqui == Rutas.entrada ||
+                  aqui == Rutas.cargando ||
+                  aqui == Rutas.licencia ||
+                  enRegistro
               ? Rutas.inicio
               : null,
       };
