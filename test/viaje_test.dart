@@ -29,6 +29,8 @@ Future<PedidosFalso> enViaje(
     telefono: telefono,
     escala: escala,
   );
+  // Sin avisos en vivo, las ofertas se consultan a los 3 s.
+  if (avisos?.conecta == false) await tester.pump(const Duration(seconds: 3));
   await tocar(tester, 'elegir-o1');
   expect(find.byKey(const Key('viaje-nombre')), findsOneWidget);
   return pedidos;
