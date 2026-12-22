@@ -1,0 +1,133 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido.dart';
+import 'package:uuid/uuid.dart';
+
+/// Por qué falló una operación de pedidos.
+enum MotivoFallo {
+  /// PT404: no existe o no es tuyo.
+  noExiste,
+
+  /// PT409: el estado ya no lo permite.
+  yaNoSePuede,
+
+  /// 23514: un dato no vale o falta una regla (licencia, disponible…).
+  noValido,
+
+  /// 42501: hay que volver a entrar.
+  sinSesion,
+
+  /// No hubo respuesta: puede que el servidor SÍ lo guardara. Se reintenta con el mismo id.
+  sinRed,
+
+  /// El servidor falló. También se puede reintentar con el mismo id.
+  servidor,
+}
+
+/// Una operación de pedidos no salió; [mensaje] se enseña tal cual.
+class PedidoFallido implements Exception {
+  const new(this.motivo, this.mensaje);
+
+  final MotivoFallo motivo;
+  final String mensaje;
+
+  /// No se sabe si el servidor llegó a hacerlo: hay que reintentar con el mismo id o consultar.
+  bool get dudoso =>
+      motivo == MotivoFallo.sinRed || motivo == MotivoFallo.servidor;
+
+  /// La solicitud o la oferta ya no está como creíamos: hay que volver a leerla.
+  bool get cambioDeEstado =>
+      motivo == MotivoFallo.noExiste || motivo == MotivoFallo.yaNoSePuede;
+
+  @override
+  String toString() => mensaje;
+}
+
+/// Pedidos y ofertas. Todo lanza [PedidoFallido]. En las pruebas se sustituye por `PedidosFalso`.
+abstract class PedidosRepositorio {
+  // ── Cliente ──
+
+  /// Repetir con el mismo id devuelve el mismo pedido.
+  Future<PedidoCreado> pedirViaje(NuevoPedido pedido);
+
+  /// La solicitud abierta o, si no hay, el viaje asignado más reciente. null si no hay nada en curso.
+  Future<Solicitud?> solicitudEnCurso();
+
+  /// Una solicitud propia (para saber si sigue abierta o quién la canceló).
+  Future<Solicitud?> solicitud(String id);
+
+  Future<List<Oferta>> ofertasRecibidas(String solicitudId);
+
+  /// Repetir con el mismo id devuelve el mismo viaje.
+  Future<Viaje> aceptarOferta(String ofertaId);
+
+  /// La solicitud sigue abierta.
+  Future<void> rechazarOfertas(String solicitudId);
+
+  Future<void> cancelarSolicitud(String solicitudId);
+
+  // ── Conductor ──
+
+  Future<List<SolicitudCercana>> solicitudesCercanas();
+
+  /// Con un id nuevo sustituye a la oferta anterior. Devuelve en qué estado quedó.
+  Future<EstadoOferta> enviarOferta(NuevaOferta oferta);
+
+  Future<void> retirarOferta(String ofertaId);
+
+  /// El conductor asignado cancela el viaje. No reabre el pedido.
+  Future<void> cancelarViaje(String solicitudId);
+
+  // ── Los dos ──
+
+  /// Los viajes asignados; el primero es el que toca. Vacío si no hay.
+  Future<List<Viaje>> viajesActuales();
+
+  Future<void> terminarViaje(String solicitudId);
+}
+
+/// Qué pasa en el canal de avisos en vivo.
+enum TipoAviso {
+  /// Conectado o reconectado: hay que consultar, porque los avisos perdidos no se repiten.
+  conectado,
+
+  /// Sin avisos en vivo: hay que consultar cada cierto tiempo.
+  caido,
+
+  /// Cliente: llegó, cambió o se retiró una oferta.
+  ofertas,
+
+  /// Cliente: el conductor canceló. Conductor: aceptaron su oferta o el cliente canceló.
+  viaje,
+}
+
+class Aviso {
+  const new(this.tipo, [this.solicitudId]);
+
+  final TipoAviso tipo;
+
+  /// Solo en [TipoAviso.ofertas] y [TipoAviso.viaje].
+  final String? solicitudId;
+}
+
+/// Avisos en vivo (Realtime). El canal se abre al escuchar el stream y se cierra al cancelar la suscripción: hay que
+/// escucharlo SOLO con la pantalla que lo necesita delante y la app en primer plano.
+abstract class AvisosPedidos {
+  Stream<Aviso> deCliente();
+
+  Stream<Aviso> deConductor();
+}
+
+final pedidosRepositorioProvider = Provider<PedidosRepositorio>(
+  (ref) =>
+      throw UnimplementedError('pedidosRepositorioProvider sin configurar'),
+);
+
+final avisosPedidosProvider = Provider<AvisosPedidos>(
+  (ref) => throw UnimplementedError('avisosPedidosProvider sin configurar'),
+);
+
+/// Crea los identificadores (uuid) de pedidos y ofertas en el teléfono.
+final nuevoIdProvider = Provider<String Function()>(
+  (ref) =>
+      () => const Uuid().v4(),
+);

@@ -23,9 +23,12 @@ class TeselasCarto extends ConsumerWidget {
     final oscuro = Theme.of(context).brightness == Brightness.dark;
     return TileLayer(
       urlTemplate:
-          'https://{s}.basemaps.cartocdn.com/${oscuro ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png',
+          'https://{s}.basemaps.cartocdn.com/${oscuro ? 'dark_all' : 'light_all'}/{z}/{x}/{y}.png',
       subdomains: const ['a', 'b', 'c', 'd'],
-      retinaMode: RetinaMode.isHighDensity(context),
+      // Resolución normal y sin el anillo de imágenes de alrededor: menos datos.
+      retinaMode: false,
+      panBuffer: 0,
+      tileProvider: ref.watch(teselasProvider),
       userAgentPackageName: 'com.josuexpositoacosta.soliciviajemoto',
     );
   }
@@ -53,7 +56,8 @@ class AtribucionMapa extends StatelessWidget {
   }
 }
 
-/// P04 · Confirma tu ubicación: el pin se queda en el centro y se mueve el mapa.
+/// P04 · Confirma tu ubicación con el GPS y la dirección en texto. El mapa solo se abre para corregir el punto: el pin
+/// se queda en el centro y se mueve el mapa.
 class UbicacionPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -66,6 +70,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   static const _sinGps = LatLng(20, -40);
 
   final _mapa = MapController();
+  bool _verMapa = false;
   bool _mapaListo = false;
   LatLng _centro = _sinGps;
   LecturaGps? _gps;
@@ -180,6 +185,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
+    if (!_verMapa) return _sinMapa(context);
     return Scaffold(
       body: Column(
         children: [
@@ -271,18 +277,8 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
                 children: [
                   _estadoGps(),
                   _textoLugar(context),
-                  Text(
-                    'Solo verás motoristas de tu ciudad. Si el pin no está bien, arrastra el mapa.',
-                    style: TextStyle(fontSize: Letra.mini, color: p.tenue),
-                  ),
-                  Boton(
-                    key: const Key('boton-confirmar-ubicacion'),
-                    texto: 'Confirmar ubicación',
-                    cargando: _guardando,
-                    alPulsar: _lugar == null || _buscandoLugar
-                        ? null
-                        : _confirmar,
-                  ),
+                  _nota('Si el pin no está bien, arrastra el mapa.'),
+                  _botonConfirmar(),
                   // El botón queda por encima de la barra de gestos del sistema.
                   SizedBox(height: MediaQuery.paddingOf(context).bottom),
                 ],
@@ -293,6 +289,71 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
       ),
     );
   }
+
+  /// Sin abrir el mapa: GPS, dirección en texto y qué hacer si algo falla.
+  Widget _sinMapa(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(Medidas.m),
+                  children: [
+                    if (context.canPop()) ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: BotonRedondo(
+                          icono: Icons.arrow_back,
+                          descripcion: 'Volver',
+                          alPulsar: () => context.pop(),
+                        ),
+                      ),
+                      const SizedBox(height: Medidas.l),
+                    ],
+                    _estadoGps(),
+                    const SizedBox(height: Medidas.m),
+                    _textoLugar(context),
+                    const SizedBox(height: Medidas.m),
+                    _nota('Si el punto no está bien, corrígelo en el mapa.'),
+                    const SizedBox(height: Medidas.m),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: ChipOpcion(
+                        key: const Key('boton-corregir-mapa'),
+                        texto: 'Corregir en el mapa',
+                        icono: Icons.map,
+                        seleccionado: false,
+                        alPulsar: () => setState(() => _verMapa = true),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(Medidas.m),
+                child: _botonConfirmar(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _nota(String como) => Text(
+    'Solo verás motoristas de tu ciudad. $como',
+    style: TextStyle(fontSize: Letra.mini, color: Paleta.de(context).tenue),
+  );
+
+  Widget _botonConfirmar() => Boton(
+    key: const Key('boton-confirmar-ubicacion'),
+    texto: 'Confirmar ubicación',
+    cargando: _guardando,
+    alPulsar: _lugar == null || _buscandoLugar ? null : _confirmar,
+  );
 
   Widget _estadoGps() {
     final error = _errorGps;
@@ -369,13 +430,26 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
         : _sinRed
         ? (
             'Sin conexión',
-            'No podemos saber la ciudad. Revisa internet y mueve el mapa.',
+            '${_enGps ? 'El GPS ya tiene tu posición, pero' : 'El punto ya está elegido, pero'} hace falta internet '
+                'un momento para saber tu ciudad y guardarla. Activa los datos o el Wi-Fi y toca «Reintentar».',
           )
         : lugar != null
         ? ('Estás en ${lugar.ciudad}', lugar.direccion)
         : _gps == null && _errorGps != null
-        ? ('¿Dónde estás?', 'Acerca el mapa hasta tu calle.')
-        : ('Aquí no hay una ciudad', 'Mueve el mapa hasta tu calle.');
+        ? (
+            '¿Dónde estás?',
+            _verMapa
+                ? 'Acerca el mapa hasta tu calle.'
+                : 'Arregla el GPS o busca tu calle con «Corregir en el mapa».',
+          )
+        : _gps == null
+        ? ('Buscando dónde estás…', 'Tarda unos segundos.')
+        : (
+            'Aquí no hay una ciudad',
+            _verMapa
+                ? 'Mueve el mapa hasta tu calle.'
+                : 'Busca tu calle con «Corregir en el mapa».',
+          );
     return Semantics(
       liveRegion: true,
       child: Column(
@@ -391,6 +465,16 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
             detalle,
             style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
           ),
+          if (_sinRed) ...[
+            const SizedBox(height: Medidas.sm),
+            ChipOpcion(
+              key: const Key('boton-reintentar-direccion'),
+              texto: 'Reintentar',
+              icono: Icons.refresh,
+              seleccionado: false,
+              alPulsar: () => _buscarLugar(_centro),
+            ),
+          ],
         ],
       ),
     );

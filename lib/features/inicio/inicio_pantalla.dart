@@ -120,13 +120,7 @@ class _Perfil extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(Medidas.m),
             children: [
-              Center(
-                child: Avatar(
-                  iniciales: usuario.iniciales,
-                  fotoUrl: usuario.fotoUrl,
-                  grande: true,
-                ),
-              ),
+              Center(child: Avatar(iniciales: usuario.iniciales, grande: true)),
               const SizedBox(height: Medidas.sm),
               Text(
                 'Hola, ${usuario.nombre.split(' ').first}',
@@ -173,7 +167,7 @@ class _Perfil extends ConsumerWidget {
                           .read(perfilProvider.notifier)
                           .cambiarDisponible(disponible: false);
                     } on Exception {
-                      // Sin red: igualmente deja de verse a los 5 minutos.
+                      // Sin red: igualmente deja de verse cuando su posición se queda vieja (docs/09).
                     }
                   }
                   await ref.read(authRepositorioProvider).salir();

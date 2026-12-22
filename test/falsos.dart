@@ -1,16 +1,23 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soliciviajemoto/app.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
+
+import 'pedidos_falso.dart';
 
 /// Sesión falsa: entra y sale sin Google ni red.
 class AuthFalso implements AuthRepositorio {
@@ -68,6 +75,8 @@ class PerfilFalso implements PerfilRepositorio {
   LatLng? punto;
   bool disponible = false;
   final posiciones = <LatLng>[];
+  bool sinRedPosicion = false;
+  int intentosPosicion = 0;
 
   Perfil _perfil(String id, String nombre) => Perfil(
     id: id,
@@ -107,7 +116,11 @@ class PerfilFalso implements PerfilRepositorio {
   }
 
   @override
-  Future<void> actualizarPosicion(LatLng punto) async => posiciones.add(punto);
+  Future<void> actualizarPosicion(LatLng punto) async {
+    intentosPosicion++;
+    if (sinRedPosicion) throw Exception('sin red');
+    posiciones.add(punto);
+  }
 
   @override
   Future<Perfil> cambiarDisponible({required bool disponible}) async {
@@ -137,9 +150,11 @@ class CercaniaFalsa implements Cercania {
     MotoEnMapa(LatLng(22.403, -79.968), 900),
   ];
   bool sinRed = false;
+  int consultas = 0;
 
   @override
   Future<List<MotoEnMapa>> motosEnMapa(LatLng punto, String ciudad) async {
+    consultas++;
     if (sinRed) throw Exception('sin red');
     return motos;
   }
@@ -148,9 +163,17 @@ class CercaniaFalsa implements Cercania {
 /// Uso falso: cuenta los arranques registrados.
 class UsoFalso implements Uso {
   int inicios = 0;
+  bool sinRed = false;
+
+  /// Lo que hace el servidor al registrar (p. ej. dar la prueba o atar la licencia).
+  void Function()? alRegistrar;
 
   @override
-  Future<void> registrarInicio() async => inicios++;
+  Future<void> registrarInicio() async {
+    inicios++;
+    if (sinRed) throw Exception('sin red');
+    alRegistrar?.call();
+  }
 }
 
 /// Licencia falsa: por defecto, prueba activa con 23 días.
@@ -164,11 +187,13 @@ class LicenciaFalsa implements LicenciaRepositorio {
   ]);
 
   Licencia? licencia;
+  bool sinRed = false;
   int consultas = 0;
 
   @override
   Future<Licencia?> verificar() async {
     consultas++;
+    if (sinRed) throw Exception('sin red');
     return licencia;
   }
 }
@@ -179,6 +204,9 @@ class GpsFalso implements Gps {
 
   GpsNoDisponible? fallo;
   LecturaGps lectura = const LecturaGps(LatLng(22.4067, -79.9647), 12);
+
+  /// Si no es null, las lecturas de [seguir] salen de aquí.
+  StreamController<LecturaGps>? flujo;
   final ajustesAbiertos = <AjustesGps>[];
 
   @override
@@ -188,7 +216,7 @@ class GpsFalso implements Gps {
   }
 
   @override
-  Stream<LecturaGps> seguir() => Stream.value(lectura);
+  Stream<LecturaGps> seguir() => flujo?.stream ?? Stream.value(lectura);
 
   @override
   Future<void> abrirAjustes(AjustesGps cuales) async =>
@@ -212,6 +240,17 @@ class GeoFalso implements Geocodificador {
   }
 }
 
+/// Teselas falsas: apunta qué imágenes se piden y no baja ninguna.
+class TeselasFalsas extends TileProvider {
+  final pedidas = <String>[];
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
+    pedidas.add(getTileUrl(coordinates, options));
+    return MemoryImage(TileProvider.transparentImage);
+  }
+}
+
 Future<void> arrancar(
   WidgetTester tester,
   AuthFalso auth, {
@@ -221,8 +260,15 @@ Future<void> arrancar(
   CercaniaFalsa? cercania,
   UsoFalso? uso,
   LicenciaFalsa? licencia,
+  TeselasFalsas? teselas,
+  PedidosFalso? pedidos,
+  AvisosFalsos? avisos,
+  TelefonoFalso? telefono,
+  Map<String, Object> memoria = const {},
   double escalaTexto = 1,
 }) async {
+  SharedPreferences.setMockInitialValues(memoria);
+  var ids = 0;
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -230,12 +276,20 @@ Future<void> arrancar(
         perfilRepositorioProvider.overrideWithValue(perfil ?? PerfilFalso()),
         gpsProvider.overrideWithValue(gps ?? GpsFalso()),
         geocodificadorProvider.overrideWithValue(geo ?? GeoFalso()),
-        teselasEnRedProvider.overrideWithValue(false),
+        teselasEnRedProvider.overrideWithValue(teselas != null),
+        teselasProvider.overrideWithValue(teselas ?? TeselasFalsas()),
+        relojProvider.overrideWithValue(tester.binding.clock.now),
         cercaniaProvider.overrideWithValue(cercania ?? CercaniaFalsa()),
         usoProvider.overrideWithValue(uso ?? UsoFalso()),
         licenciaRepositorioProvider.overrideWithValue(
           licencia ?? LicenciaFalsa(),
         ),
+        pedidosRepositorioProvider.overrideWithValue(
+          (pedidos ?? PedidosFalso())..reloj = tester.binding.clock.now,
+        ),
+        avisosPedidosProvider.overrideWithValue(avisos ?? AvisosFalsos()),
+        telefonoProvider.overrideWithValue(telefono ?? TelefonoFalso()),
+        nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),
       ],
       child: MediaQuery(
         data: MediaQueryData.fromView(tester.view)

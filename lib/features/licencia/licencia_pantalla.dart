@@ -93,7 +93,7 @@ class LicenciaPantalla extends ConsumerWidget {
           texto: 'Volver a comprobar',
           icono: Icons.refresh,
           cargando: licencia.isLoading,
-          alPulsar: () => ref.invalidate(licenciaProvider),
+          alPulsar: () => volverAComprobarLicencia(ref),
         ),
         const SizedBox(height: Medidas.s),
         Boton(

@@ -1,0 +1,65 @@
+/// Textos de precios, distancias y horas de los pedidos.
+library;
+
+/// «150», «1 500», «150,50».
+String precioTexto(double precio) {
+  final centavos = (precio * 100).round();
+  final entero = '${centavos ~/ 100}'.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+$)'),
+    (_) => '\u00A0',
+  );
+  final resto = centavos % 100;
+  return resto == 0 ? entero : '$entero,${'$resto'.padLeft(2, '0')}';
+}
+
+/// «a 400 m», «a 1,2 km». La distancia ya viene redondeada a 100 m; 0 es «a menos de 100 m».
+String distanciaTexto(int metros) => metros < 100
+    ? 'a menos de 100 m'
+    : metros < 1000
+    ? 'a $metros m'
+    : 'a ${(metros / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
+
+const _dias = [
+  'lunes',
+  'martes',
+  'miércoles',
+  'jueves',
+  'viernes',
+  'sábado',
+  'domingo',
+];
+
+DateTime _dia(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+
+/// «Hoy», «Mañana», «Viernes 25».
+String diaTexto(DateTime dia, DateTime ahora) {
+  final faltan = _dia(dia).difference(_dia(ahora)).inDays;
+  if (faltan == 0) return 'Hoy';
+  if (faltan == 1) return 'Mañana';
+  final nombre = _dias[dia.weekday - 1];
+  return '${nombre[0].toUpperCase()}${nombre.substring(1)} ${dia.day}';
+}
+
+/// «15:30» o «3:30 p. m.», según el ajuste del teléfono.
+String horaTexto(DateTime hora, {required bool de24}) {
+  final minutos = '${hora.minute}'.padLeft(2, '0');
+  if (de24) return '${hora.hour}:$minutos';
+  final h = hora.hour % 12 == 0 ? 12 : hora.hour % 12;
+  return '$h:$minutos ${hora.hour < 12 ? 'a. m.' : 'p. m.'}';
+}
+
+/// Lo que falta para caducar: «28 min» y, en el último minuto, «45 s».
+String restanteTexto(Duration falta) {
+  if (falta <= Duration.zero) return '0 s';
+  final segundos = (falta.inMilliseconds / 1000).ceil();
+  return segundos >= 60 ? '${(segundos / 60).ceil()} min' : '$segundos s';
+}
+
+/// «Yunior» de «Yunior Pérez».
+String primerNombre(String nombre) => nombre.trim().split(RegExp(r'\s+')).first;
+
+String inicialesDe(String nombre) {
+  final partes = nombre.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+  final letras = partes.take(2).map((p) => String.fromCharCode(p.runes.first));
+  return letras.isEmpty ? '?' : letras.join().toUpperCase();
+}
