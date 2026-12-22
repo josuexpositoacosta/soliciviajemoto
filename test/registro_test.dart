@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
-import 'package:soliciviajemoto/features/registro/moto_pantalla.dart';
+import 'package:soliciviajemoto/features/registro/transporte_pantalla.dart';
 
 import 'falsos.dart';
 
@@ -32,11 +32,12 @@ Future<void> escribir(WidgetTester tester, String clave, String texto) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> rellenarMoto(WidgetTester tester) async {
+Future<void> rellenarTransporte(WidgetTester tester) async {
+  await tocar(tester, 'tipo-moto');
   await escribir(tester, 'campo-telefono', '+53 5 123 4567');
   await escribir(tester, 'campo-marca', 'Suzuki GN 125');
   await escribir(tester, 'campo-chapa', 'p123456');
-  await tocar(tester, 'color-Roja');
+  await tocar(tester, 'color-Rojo');
 }
 
 void main() {
@@ -67,63 +68,125 @@ void main() {
     expect(find.text('¿A dónde vas?'), findsOneWidget);
   });
 
-  testWidgets('motorista: pide moto y teléfono, valida y guarda', (
+  testWidgets('conductor: pide transporte y teléfono, valida y guarda', (
     tester,
   ) async {
     movil(tester);
     final perfil = await nuevo(tester);
-    await tocar(tester, 'opcion-motorista');
+    await tocar(tester, 'opcion-conductor');
     await tocar(tester, 'boton-continuar');
-    expect(find.text('Tu moto y tu teléfono'), findsOneWidget);
+    expect(find.text('Tu transporte y tu teléfono'), findsOneWidget);
 
     // Vacío: dice qué falta en cada campo y no guarda.
-    await tocar(tester, 'boton-guardar-moto');
+    await tocar(tester, 'boton-guardar-transporte');
     expect(perfil.guardados, 0);
     expect(
       find.text('Escribe tu teléfono: lo verán tus clientes.'),
       findsOneWidget,
     );
-    expect(find.text('Elige el color de la moto.'), findsOneWidget);
+    expect(find.text('Elige el color.'), findsOneWidget);
+    expect(find.text('Elige tu tipo de transporte.'), findsOneWidget);
 
-    await rellenarMoto(tester);
-    expect(find.text('Yunior · Suzuki GN 125 roja · P123456'), findsOneWidget);
+    await rellenarTransporte(tester);
+    expect(
+      find.text('Yunior · Moto · Suzuki GN 125 · rojo · P123456'),
+      findsOneWidget,
+    );
 
     // Sin aceptar que vean su teléfono no se puede, y se dice bajo la casilla.
-    await tocar(tester, 'boton-guardar-moto');
+    await tocar(tester, 'boton-guardar-transporte');
     expect(perfil.guardados, 0);
     expect(find.byKey(const Key('error-casilla')), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
 
     await tocar(tester, 'casilla-telefono');
-    await tocar(tester, 'boton-guardar-moto');
+    await tocar(tester, 'boton-guardar-transporte');
     expect(perfil.guardados, 1);
-    expect(perfil.rol, Rol.motorista);
+    expect(perfil.rol, Rol.conductor);
     expect(perfil.telefonoVisible, isTrue);
-    expect(perfil.moto?.chapa, 'P123456');
-    expect(perfil.moto?.color, 'Roja');
+    expect(perfil.vehiculo?.chapa, 'P123456');
+    expect(perfil.vehiculo?.color, 'Rojo');
+    expect(perfil.vehiculo?.tipo, TipoTransporte.moto);
+    expect(perfil.vehiculo?.plazas, 1);
     expect(find.text('No disponible'), findsOneWidget);
   });
 
-  testWidgets('motorista: «Otro» color pide escribirlo', (tester) async {
+  testWidgets('conductor: «Otro» color pide escribirlo', (tester) async {
     movil(tester);
     final perfil = await nuevo(tester);
-    await tocar(tester, 'opcion-motorista');
+    await tocar(tester, 'opcion-conductor');
     await tocar(tester, 'boton-continuar');
-    await rellenarMoto(tester);
+    await rellenarTransporte(tester);
     await tocar(tester, 'color-Otro');
     await escribir(tester, 'campo-color', 'Verde');
     await tocar(tester, 'casilla-telefono');
-    await tocar(tester, 'boton-guardar-moto');
-    expect(perfil.moto?.color, 'Verde');
+    await tocar(tester, 'boton-guardar-transporte');
+    expect(perfil.vehiculo?.color, 'Verde');
   });
 
-  testWidgets('desde la moto se puede volver a elegir el tipo', (tester) async {
+  testWidgets('bicitaxi: cambia las etiquetas y se guarda sin chapa', (
+    tester,
+  ) async {
+    movil(tester);
+    final perfil = await nuevo(tester);
+    await tocar(tester, 'opcion-conductor');
+    await tocar(tester, 'boton-continuar');
+    await tocar(tester, 'tipo-bicitaxi');
+    expect(find.text('Chapa (opcional)'), findsOneWidget);
+    expect(find.text('Cómo reconocerlo'), findsOneWidget);
+    await escribir(tester, 'campo-telefono', '55123456');
+    await escribir(tester, 'campo-marca', 'Techo verde');
+    await tocar(tester, 'color-Azul');
+    await tocar(tester, 'casilla-telefono');
+    await tocar(tester, 'boton-guardar-transporte');
+    expect(perfil.guardados, 1);
+    expect(perfil.vehiculo?.tipo, TipoTransporte.bicitaxi);
+    expect(perfil.vehiculo?.chapa, isNull);
+    expect(perfil.vehiculo?.plazas, 2);
+  });
+
+  testWidgets('moto sin chapa: lo dice y no guarda', (tester) async {
+    movil(tester);
+    final perfil = await nuevo(tester);
+    await tocar(tester, 'opcion-conductor');
+    await tocar(tester, 'boton-continuar');
+    await rellenarTransporte(tester);
+    await escribir(tester, 'campo-chapa', '');
+    await tocar(tester, 'casilla-telefono');
+    await tocar(tester, 'boton-guardar-transporte');
+    expect(perfil.guardados, 0);
+    expect(find.text('La chapa tiene al menos 3 caracteres.'), findsOneWidget);
+  });
+
+  testWidgets('las plazas propuestas cambian con el tipo; las escritas no', (
+    tester,
+  ) async {
     movil(tester);
     await nuevo(tester);
-    await tocar(tester, 'opcion-motorista');
+    await tocar(tester, 'opcion-conductor');
+    await tocar(tester, 'boton-continuar');
+    String plazas() => tester
+        .widget<TextField>(find.byKey(const Key('campo-plazas')))
+        .controller!
+        .text;
+    await tocar(tester, 'tipo-moto');
+    expect(plazas(), '1');
+    await tocar(tester, 'tipo-auto');
+    expect(plazas(), '4');
+    await escribir(tester, 'campo-plazas', '3');
+    await tocar(tester, 'tipo-furgoneta');
+    expect(plazas(), '3');
+  });
+
+  testWidgets('desde el transporte se puede volver a elegir el tipo', (
+    tester,
+  ) async {
+    movil(tester);
+    await nuevo(tester);
+    await tocar(tester, 'opcion-conductor');
     await tocar(tester, 'boton-continuar');
     await tocar(tester, 'boton-volver');
-    expect(find.text('Soy motorista'), findsOneWidget);
+    expect(find.text('Soy conductor'), findsOneWidget);
   });
 
   testWidgets('si falla al guardar lo dice y se queda', (tester) async {
@@ -167,11 +230,19 @@ void main() {
         movil(tester, alto: alto);
         await nuevo(tester, escala: escala);
         expect(tester.takeException(), isNull);
-        await tocar(tester, 'opcion-motorista');
+        await tocar(tester, 'opcion-conductor');
         await tocar(tester, 'boton-continuar');
         expect(tester.takeException(), isNull);
-        await tocar(tester, 'boton-guardar-moto');
+        await tocar(tester, 'boton-guardar-transporte');
         await tocar(tester, 'color-Otro');
+        await tocar(tester, 'tipo-bicitaxi');
+        await tocar(tester, 'tipo-furgoneta');
+        for (final t in TipoTransporte.values) {
+          expect(
+            tester.getSize(find.byKey(Key('tipo-${t.name}'))).height,
+            greaterThanOrEqualTo(48),
+          );
+        }
         expect(tester.takeException(), isNull);
       },
     );
@@ -187,9 +258,19 @@ void main() {
       expect(Validar.telefono('5-123-4567'), isNotNull);
     });
 
+    test('plazas', () {
+      for (final malo in ['', '0', '61', 'dos', '-1']) {
+        expect(Validar.plazas(malo), isNotNull, reason: malo);
+      }
+      expect(Validar.plazas(' 4 '), isNull);
+    });
+
     test('chapa y marca', () {
       expect(Validar.chapa('P1'), isNotNull);
       expect(Validar.chapa('P123456'), isNull);
+      expect(Validar.chapa('', TipoTransporte.moto), isNotNull);
+      expect(Validar.chapa('', TipoTransporte.bicitaxi), isNull);
+      expect(Validar.chapa('P1', TipoTransporte.otro), isNotNull);
       expect(Validar.marca('S'), isNotNull);
       expect(Validar.marca('Suzuki'), isNull);
     });

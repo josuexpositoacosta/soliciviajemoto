@@ -43,7 +43,7 @@ class SupabaseCercania implements Cercania {
   @override
   Future<List<MotoEnMapa>> motosEnMapa(LatLng punto, String ciudad) async {
     final filas = await _supabase.rpc<List<dynamic>>(
-      'motos_en_mapa',
+      'transportes_en_mapa',
       params: {'p_ubicacion': puntoPostgis(punto), 'p_ciudad': ciudad},
     );
     return [
@@ -72,7 +72,7 @@ class CompartirPosicion extends Notifier<LecturaGps?> {
       _ritmoActual ??= RitmoEnvio(ahora: ref.read(relojProvider));
 
   static bool _disponible(Perfil? p) =>
-      p != null && p.rol == Rol.motorista && p.disponible;
+      p != null && p.rol == Rol.conductor && p.disponible;
 
   @override
   LecturaGps? build() {
