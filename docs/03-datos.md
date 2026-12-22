@@ -66,8 +66,11 @@ Contrato que siguen las dos apps:
 - `vehiculos`: `conductor_id`, `tipo`, `marca`, `chapa` (opcional en bicitaxi y otro), `color`, `plazas`.
 - `completar_registro(p_rol, p_telefono, p_telefono_visible, p_marca, p_chapa, p_color, p_tipo, p_plazas)`.
 - `enviar_posicion(p_lat, p_lon)`: guarda la última posición y no devuelve nada.
+- `transportes_en_mapa(p_ubicacion, p_ciudad, p_tipo)` → `lat`, `lon`, `distancia_m`, `tipo`, `hace_min`. Es la que
+  llama la app. Distancia, radio y orden salen de la posición **ya redondeada** a ~100 m, y `distancia_m` va a 100 m:
+  con la exacta se podría deducir dónde está un conductor consultando desde varios puntos.
 - `conductores_cercanos(p_ubicacion, p_ciudad, p_tipo, p_minimo, p_limite)` → `conductor_id`, `distancia_m`, `hace_min`.
-- `transportes_en_mapa(p_ubicacion, p_ciudad, p_tipo)` → `lat`, `lon`, `distancia_m`, `tipo`, `hace_min`.
+  **Interna**: la app no puede llamarla; solo la usan funciones `security definer` del servidor.
 - `p_tipo` vacío = cualquiera. Orden: primero los de hasta 12 min, luego hasta 30 min; dentro de cada grupo, por distancia.
 
 ## Pedidos y ofertas (ola 2)
