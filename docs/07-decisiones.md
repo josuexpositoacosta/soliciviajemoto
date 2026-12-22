@@ -34,6 +34,8 @@
 - **Cualquier transporte, no solo motos** (22-12-2026, pedido por el usuario). En la base y el código, «conductor» y
   `vehiculos`. Tipos: moto, motocarro, bicitaxi, auto, furgoneta y otro. La chapa es obligatoria salvo en bicitaxi y otro.
   El cliente elige un tipo o «cualquiera». El nombre SoliciViajeMoto no cambia mientras el usuario no lo pida.
+- **Ubicación en segundo plano solo con internet** (22-12-2026, pedido por el usuario): sin conexión se apaga el GPS y no
+  se envía nada. No se pide el permiso «todo el tiempo». Detalle en [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2).
 
 ## Provisionales (tomadas por Claude para no parar; se cambian sin tocar código)
 

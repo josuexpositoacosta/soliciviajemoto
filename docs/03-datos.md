@@ -69,3 +69,35 @@ Contrato que siguen las dos apps:
 - `conductores_cercanos(p_ubicacion, p_ciudad, p_tipo, p_minimo, p_limite)` → `conductor_id`, `distancia_m`, `hace_min`.
 - `transportes_en_mapa(p_ubicacion, p_ciudad, p_tipo)` → `lat`, `lon`, `distancia_m`, `tipo`, `hace_min`.
 - `p_tipo` vacío = cualquiera. Orden: primero los de hasta 12 min, luego hasta 30 min; dentro de cada grupo, por distancia.
+
+## Pedidos y ofertas (ola 2)
+
+Contrato que siguen la base y la app. Todo se escribe con funciones; las tablas no admiten escritura directa.
+
+- `solicitudes`: `id` (lo crea el teléfono), `cliente_id`, `origen`, `ciudad`, `punto_referencia`, `destino_texto`, `destino`
+  (opcional), `hora_recogida` (vacía = ahora), `tipo` (vacío = cualquiera), `nota`, `estado`, `caduca_en`, `conductor_id`,
+  `oferta_aceptada_id`, `creada_en`, `cerrada_en`. Un cliente tiene como mucho una abierta.
+- `ofertas`: `id` (lo crea el teléfono), `solicitud_id`, `conductor_id`, `precio`, `moneda`, `llega_min`, `distancia_m`,
+  `estado`, `creada_en`. Una enviada por conductor y solicitud.
+
+| Función | Quién | Qué hace |
+|---|---|---|
+| `pedir_viaje(p_id, p_lat, p_lon, p_ciudad, p_referencia, p_destino, p_destino_lat, p_destino_lon, p_hora, p_tipo, p_nota)` | Cliente | Crea la solicitud. Devuelve `id`, `caduca_en`, `conductores_cerca` |
+| `solicitudes_cercanas()` | Conductor | Abiertas de su ciudad y transporte, cerca de su última posición: referencia, destino, hora, nota, distancia, `caduca_en` y su oferta si la hizo |
+| `enviar_oferta(p_id, p_solicitud, p_precio, p_moneda, p_llega_min)` | Conductor | Envía o cambia su oferta |
+| `retirar_oferta(p_id)` | Conductor | La retira si no está aceptada |
+| `ofertas_recibidas(p_solicitud)` | Cliente | Precio, moneda, `llega_min`, distancia, nombre, tipo, marca y color. Sin teléfono ni chapa |
+| `aceptar_oferta(p_id)` | Cliente | En una transacción: asigna, y rechaza las demás |
+| `rechazar_ofertas(p_solicitud)` | Cliente | Rechaza las enviadas; la solicitud sigue abierta |
+| `cancelar_solicitud(p_id)` | Cliente | Cancela si está abierta o asignada |
+| `viaje_actual()` | Los dos | El viaje asignado con los datos cruzados (teléfono, chapa, recogida exacta) |
+| `terminar_viaje(p_id)` | Los dos | Pasa a completada |
+
+Reglas:
+- **Reintentar no duplica:** repetir `pedir_viaje`, `enviar_oferta` o `aceptar_oferta` con el mismo `id` devuelve lo mismo.
+  Un `id` de otra persona se rechaza sin decir de quién es.
+- Antes de aceptar, distancias redondeadas a 100 m y ni teléfono, ni chapa, ni punto exacto.
+- Pedir, ofertar y aceptar exigen licencia activa. El conductor debe estar disponible para ofertar.
+- Dos aceptaciones a la vez: gana una; la otra recibe un error claro.
+- Un conductor no puede quedar asignado a dos viajes con menos de 45 min entre recogidas (valor provisional).
+- Una solicitud pasada de `caduca_en` cuenta como caducada aunque la tarea programada aún no la haya marcado.
