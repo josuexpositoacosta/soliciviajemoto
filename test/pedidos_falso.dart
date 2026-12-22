@@ -175,17 +175,65 @@ class PedidosFalso implements PedidosRepositorio {
   @override
   Future<EstadoOferta> enviarOferta(NuevaOferta o) =>
       _hacer('enviarOferta', o.id, () {
-        ofertasEnviadas[o.id] = o;
+        if (!ofertasEnviadas.containsKey(o.id)) {
+          ofertasEnviadas[o.id] = o;
+          _ponerOferta(
+            (s) => s.id == o.solicitudId,
+            MiOferta(
+              id: o.id,
+              estado: EstadoOferta.enviada,
+              precio: o.precio,
+              moneda: o.moneda,
+              llegaMin: o.llegaMin,
+            ),
+          );
+        }
         return EstadoOferta.enviada;
       });
 
-  @override
-  Future<void> retirarOferta(String id) =>
-      _hacer('retirar', id, () => ofertasRetiradas.add(id));
+  void _ponerOferta(bool Function(SolicitudCercana) cual, MiOferta? oferta) =>
+      cercanas = [
+        for (final s in cercanas)
+          if (cual(s)) s.conOferta(oferta) else s,
+      ];
+
+  /// El cliente eligió a este conductor para [solicitudId]. Quitar el viaje de [viajes] es que canceló.
+  Viaje asignarme(String solicitudId, {String? telefono}) {
+    final s = cercanas.firstWhere((s) => s.id == solicitudId);
+    cercanas = [...cercanas]..remove(s);
+    solicitudes[s.id] = Solicitud(
+      id: s.id,
+      estado: EstadoSolicitud.asignada,
+      caducaEn: s.caducaEn,
+    );
+    return viajes[s.id] = Viaje(
+      id: s.id,
+      estado: EstadoSolicitud.asignada,
+      soyConductor: true,
+      nombre: 'Ana Torres',
+      telefono: telefono,
+      precio: s.oferta?.precio ?? 150,
+      moneda: s.oferta?.moneda ?? 'CUP',
+      llegaMin: 5,
+      recogidaEn: s.hora ?? reloj(),
+      recogida: const LatLng(22.4067, -79.9647),
+      referencia: s.referencia,
+      destino: s.destino,
+      nota: s.nota,
+    );
+  }
 
   @override
-  Future<void> cancelarViaje(String id) =>
-      _hacer('cancelarViaje', id, () => viajesCancelados.add(id));
+  Future<void> retirarOferta(String id) => _hacer('retirar', id, () {
+    ofertasRetiradas.add(id);
+    _ponerOferta((s) => s.oferta?.id == id, null);
+  });
+
+  @override
+  Future<void> cancelarViaje(String id) => _hacer('cancelarViaje', id, () {
+    viajesCancelados.add(id);
+    viajes.remove(id);
+  });
 
   @override
   Future<List<Viaje>> viajesActuales() => _hacer(
@@ -198,8 +246,10 @@ class PedidosFalso implements PedidosRepositorio {
   );
 
   @override
-  Future<void> terminarViaje(String id) =>
-      _hacer('terminar', id, () => viajesTerminados.add(id));
+  Future<void> terminarViaje(String id) => _hacer('terminar', id, () {
+    viajesTerminados.add(id);
+    viajes.remove(id);
+  });
 }
 
 /// Avisos en vivo que se mandan a mano. Por defecto conecta al escuchar.

@@ -173,6 +173,17 @@ class SolicitudCercana {
   final int distancia;
   final DateTime caducaEn;
   final MiOferta? oferta;
+
+  SolicitudCercana conOferta(MiOferta? oferta) => SolicitudCercana(
+    id: id,
+    distancia: distancia,
+    caducaEn: caducaEn,
+    referencia: referencia,
+    destino: destino,
+    hora: hora,
+    nota: nota,
+    oferta: oferta,
+  );
 }
 
 /// Conductor: su última oferta para una solicitud.

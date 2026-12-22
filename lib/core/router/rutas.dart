@@ -10,4 +10,9 @@ abstract final class Rutas {
   static const String pedir = '/pedir';
   static const String ofertas = '/ofertas';
   static const String viaje = '/viaje';
+
+  /// Conductor: ofrecer precio a una solicitud y ver un viaje conseguido.
+  static String ofertar(String solicitudId) => '/ofertar/$solicitudId';
+  static String viajeConductor(String solicitudId) =>
+      '/viaje-conductor/$solicitudId';
 }

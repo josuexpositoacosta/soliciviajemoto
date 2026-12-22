@@ -74,9 +74,9 @@ Future<void> plano(WidgetTester tester, {required bool delante}) async {
     AppLifecycleState.inactive,
     AppLifecycleState.resumed,
   ];
-  for (final e in delante ? vuelta : ida) {
-    tester.binding.handleAppLifecycleStateChanged(e);
-  }
+  (delante ? vuelta : ida).forEach(
+    tester.binding.handleAppLifecycleStateChanged,
+  );
   await tester.pumpAndSettle();
 }
 
@@ -306,11 +306,6 @@ void main() {
     movil(tester);
     final pedidos = conOfertas();
     await conPedido(tester, pedidos);
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('boton-rechazar')),
-      200,
-      scrollable: find.byType(Scrollable).hitTestable().first,
-    );
     await tocar(tester, 'boton-rechazar');
     expect(pedidos.veces('rechazar'), 0);
     await tocar(tester, 'confirmar-si');
@@ -426,11 +421,17 @@ void main() {
   });
 
   for (final tema in Brightness.values) {
-    for (final (escala, alto) in [(1.0, 640.0), (1.4, 640.0), (2.0, 780.0)]) {
+    for (final (escala, alto) in [
+      (1.0, 640.0),
+      (1.4, 640.0),
+      (2.0, 780.0),
+      (1.0, 360.0),
+      (2.0, 360.0),
+    ]) {
       testWidgets(
-        'ofertas y viaje caben con letra al ${(escala * 100).round()} % en 360 × ${alto.round()}, tema ${tema.name}',
+        'ofertas y viaje caben con letra al ${(escala * 100).round()} % en ${alto < 480 ? 'horizontal' : '360 × ${alto.round()}'}, tema ${tema.name}',
         (tester) async {
-          movil(tester, alto: alto);
+          movil(tester, alto: alto, ancho: alto < 480 ? 780 : 360);
           tester.platformDispatcher.platformBrightnessTestValue = tema;
           addTearDown(
             tester.platformDispatcher.clearPlatformBrightnessTestValue,

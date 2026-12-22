@@ -74,45 +74,59 @@ class PantallaConPie extends StatelessWidget {
   final List<Widget> cuerpo;
   final List<Widget> pie;
 
+  /// En horizontal no queda alto para un pie fijo: se desplaza todo junto. Mira el alto del teléfono y no el hueco
+  /// libre, para que abrir el teclado no cambie de forma la pantalla (el campo perdería el foco).
+  static bool esBaja(BuildContext context) =>
+      MediaQuery.sizeOf(context).height < 480;
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-          child: Column(
-            children: [
-              ?cabecera,
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    Medidas.m,
-                    cabecera == null ? Medidas.m : Medidas.xs,
-                    Medidas.m,
-                    Medidas.m,
+  Widget build(BuildContext context) {
+    final medio = Padding(
+      padding: EdgeInsets.fromLTRB(
+        Medidas.m,
+        cabecera == null ? Medidas.m : Medidas.xs,
+        Medidas.m,
+        Medidas.m,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: cuerpo,
+      ),
+    );
+    final abajo = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Medidas.m,
+        Medidas.s,
+        Medidas.m,
+        Medidas.m,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: pie,
+      ),
+    );
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
+            child: esBaja(context)
+                ? SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [?cabecera, medio, abajo],
+                    ),
+                  )
+                : Column(
+                    children: [
+                      ?cabecera,
+                      Expanded(child: SingleChildScrollView(child: medio)),
+                      abajo,
+                    ],
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: cuerpo,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Medidas.m,
-                  Medidas.s,
-                  Medidas.m,
-                  Medidas.m,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: pie,
-                ),
-              ),
-            ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

@@ -290,7 +290,7 @@ class OfertasControl extends Notifier<OfertasEstado> {
   }
 }
 
-final ofertasProvider =
+final NotifierProvider<OfertasControl, OfertasEstado> ofertasProvider =
     NotifierProvider.autoDispose<OfertasControl, OfertasEstado>(
       OfertasControl.new,
     );
