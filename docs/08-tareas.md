@@ -94,7 +94,7 @@ contratos: [12-mapa-y-dia-a-dia.md](12-mapa-y-dia-a-dia.md). Las livianas van pr
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | L1 | Índice de lugares sacado del mapa (62 000 nombres, < 1 MB) y buscador sin internet: trigramas, letras que suenan igual y cercanía | P1 | 🪶 | M2 | 🔄 |
-| L2 | Base: `solicitudes_cercanas` con recogida aproximada y destino, «Ya llegué», terminar y cancelar como cliente, «Mi día», rechazar solo las ofertas vistas | P1 | 🪶 | 3.1 | 🔄 |
+| L2 | Base: `solicitudes_cercanas` con recogida aproximada y destino, «Ya llegué», terminar y cancelar como cliente, «Mi día», rechazar solo las ofertas vistas | P1 | 🪶 | 3.1 | 🧪 |
 | C0 | El mapa manda: ocupa toda la pantalla y la hoja se arrastra (recogida, media, completa). Pedido del usuario, 22-12-2026: «se tapa completo» | P1 | 🏋️ | M2 | 🔄 |
 | C1 | Cliente: tocar el mapa → «Ir aquí», «Recogerme aquí», «Guardar» | P1 | 🏋️ | M2, L1 | 🔄 |
 | C2 | Cliente: buscador «¿A dónde vas?» por nombre o por tipo de sitio | P1 | 🏋️ | L1 | 🔄 |
@@ -174,6 +174,10 @@ automáticas, SQL contra Supabase y la app en modo web. Una tarea solo pasa de �
 | 2.4 | Admin: desactivar y activar una licencia, y verlo en la app |
 | B1–B2 | Los pasos de abajo |
 | GPS | Que no salga el cuadro de Google; pasos de abajo |
+| C5 | Solicitudes en el mapa: tocar una, pasar a otra, ofrecer precio; mapa pequeño en «Tu oferta» |
+| C6, 4.2 | Viaje entero con dos teléfonos: «Ya llegué» suena y se ve en el del cliente; terminar y cancelar desde los dos lados; abrir la app de mapas; reabrir la app en modo avión y llamar |
+| C7 | «Mi día» tras terminar un viaje, y sin red |
+| C8 | Compartir por WhatsApp y por SMS: llega el texto que se enseñó |
 
 ### Ubicación con el Wi-Fi apagado
 
