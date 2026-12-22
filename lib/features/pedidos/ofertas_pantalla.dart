@@ -7,6 +7,7 @@ import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/pedidos/en_primer_plano.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
@@ -99,139 +100,149 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
     final mejor = ofertas.firstOrNull;
     final comparable =
         ofertas.where((o) => o.moneda == mejor?.moneda).length > 1;
+    final cabeza = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Medidas.m,
+        Medidas.l,
+        Medidas.m,
+        Medidas.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Medidas.s,
+            runSpacing: Medidas.xs,
+            children: [
+              Semantics(
+                header: true,
+                liveRegion: true,
+                child: Text(
+                  switch (ofertas.length) {
+                    0 => 'Buscando ofertas',
+                    1 => '1 oferta',
+                    final n => '$n ofertas',
+                  },
+                  key: const Key('titulo-ofertas'),
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ),
+              _conexion(estado),
+            ],
+          ),
+          const SizedBox(height: Medidas.s),
+          CuentaAtras(caduca: enCurso.caduca),
+        ],
+      ),
+    );
+    final lista = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Medidas.m,
+        Medidas.xs,
+        Medidas.m,
+        Medidas.m,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (ruta.isNotEmpty) ...[
+            Text(
+              ruta,
+              style: TextStyle(
+                fontSize: Letra.pequeno,
+                fontWeight: FontWeight.w500,
+                color: p.tenue,
+              ),
+            ),
+            const SizedBox(height: Medidas.sm),
+          ],
+          if (ofertas.isEmpty)
+            _vacio(estado, enCurso.conductoresCerca)
+          else ...[
+            for (final o in ofertas) ...[
+              TarjetaOferta(
+                key: Key('oferta-${o.id}'),
+                oferta: o,
+                mejor: identical(o, mejor),
+                conEtiqueta: comparable,
+                cargando: estado.ofertaElegida == o.id,
+                alElegir: ocupado ? null : () => unawaited(_control.aceptar(o)),
+              ),
+              const SizedBox(height: Medidas.sm),
+            ],
+            Boton(
+              key: const Key('boton-rechazar'),
+              texto: 'Rechazar todas',
+              tipo: TipoBoton.tonal,
+              alto: Medidas.altoToque,
+              cargando: estado.accion == Accion.rechazar,
+              alPulsar: ocupado ? null : _rechazar,
+            ),
+          ],
+        ],
+      ),
+    );
+    final pie = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Medidas.m,
+        Medidas.sm,
+        Medidas.m,
+        Medidas.m,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (estado.aviso case final aviso?) ...[
+            // Con la letra muy grande se desplaza en vez de comerse la lista.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height / 5,
+              ),
+              child: SingleChildScrollView(
+                child: Nota(
+                  key: const Key('aviso-ofertas'),
+                  texto: aviso,
+                  icono: Icons.error,
+                  error: true,
+                ),
+              ),
+            ),
+            const SizedBox(height: Medidas.sm),
+          ],
+          Boton(
+            key: const Key('boton-cancelar-pedido'),
+            texto: 'Cancelar pedido',
+            tipo: TipoBoton.peligro,
+            alto: Medidas.altoToque,
+            cargando: estado.accion == Accion.cancelar,
+            alPulsar: ocupado ? null : _cancelar,
+          ),
+        ],
+      ),
+    );
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Medidas.m,
-                    Medidas.l,
-                    Medidas.m,
-                    Medidas.sm,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: Medidas.s,
-                        runSpacing: Medidas.xs,
-                        children: [
-                          Semantics(
-                            header: true,
-                            liveRegion: true,
-                            child: Text(
-                              switch (ofertas.length) {
-                                0 => 'Buscando ofertas',
-                                1 => '1 oferta',
-                                final n => '$n ofertas',
-                              },
-                              key: const Key('titulo-ofertas'),
-                              style: Theme.of(context).textTheme.headlineSmall,
-                            ),
-                          ),
-                          _conexion(estado),
-                        ],
-                      ),
-                      const SizedBox(height: Medidas.s),
-                      CuentaAtras(caduca: enCurso.caduca),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(
-                      Medidas.m,
-                      Medidas.xs,
-                      Medidas.m,
-                      Medidas.m,
+            // En horizontal no queda alto para fijar cabeza y pie.
+            child: PantallaConPie.esBaja(context)
+                ? SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [cabeza, lista, pie],
                     ),
-                    children: [
-                      if (ruta.isNotEmpty) ...[
-                        Text(
-                          ruta,
-                          style: TextStyle(
-                            fontSize: Letra.pequeno,
-                            fontWeight: FontWeight.w500,
-                            color: p.tenue,
-                          ),
-                        ),
-                        const SizedBox(height: Medidas.sm),
-                      ],
-                      if (ofertas.isEmpty)
-                        _vacio(estado, enCurso.conductoresCerca)
-                      else ...[
-                        for (final o in ofertas) ...[
-                          TarjetaOferta(
-                            key: Key('oferta-${o.id}'),
-                            oferta: o,
-                            mejor: identical(o, mejor),
-                            conEtiqueta: comparable,
-                            cargando: estado.ofertaElegida == o.id,
-                            alElegir: ocupado
-                                ? null
-                                : () => unawaited(_control.aceptar(o)),
-                          ),
-                          const SizedBox(height: Medidas.sm),
-                        ],
-                        Boton(
-                          key: const Key('boton-rechazar'),
-                          texto: 'Rechazar todas',
-                          tipo: TipoBoton.tonal,
-                          alto: Medidas.altoToque,
-                          cargando: estado.accion == Accion.rechazar,
-                          alPulsar: ocupado ? null : _rechazar,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Medidas.m,
-                    Medidas.sm,
-                    Medidas.m,
-                    Medidas.m,
-                  ),
-                  child: Column(
+                  )
+                : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (estado.aviso case final aviso?) ...[
-                        // Con la letra muy grande se desplaza en vez de comerse la lista.
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxHeight: MediaQuery.sizeOf(context).height / 5,
-                          ),
-                          child: SingleChildScrollView(
-                            child: Nota(
-                              key: const Key('aviso-ofertas'),
-                              texto: aviso,
-                              icono: Icons.error,
-                              error: true,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: Medidas.sm),
-                      ],
-                      Boton(
-                        key: const Key('boton-cancelar-pedido'),
-                        texto: 'Cancelar pedido',
-                        tipo: TipoBoton.peligro,
-                        alto: Medidas.altoToque,
-                        cargando: estado.accion == Accion.cancelar,
-                        alPulsar: ocupado ? null : _cancelar,
-                      ),
+                      cabeza,
+                      Expanded(child: SingleChildScrollView(child: lista)),
+                      pie,
                     ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),

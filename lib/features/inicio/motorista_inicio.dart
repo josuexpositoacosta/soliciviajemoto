@@ -6,6 +6,7 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
+import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
@@ -113,6 +114,7 @@ class _MotoristaInicioState extends ConsumerState<MotoristaInicio> {
               ),
               const SizedBox(height: Medidas.m),
               const AvisoLicencia(),
+              const ViajesConductor(),
               const SizedBox(height: Medidas.s),
               _Estado(
                 disponible: disponible,
@@ -136,37 +138,7 @@ class _MotoristaInicioState extends ConsumerState<MotoristaInicio> {
                 ],
               ),
               const SizedBox(height: Medidas.l),
-              Text(
-                'Solicitudes cerca',
-                style: Letra.titular(
-                  Letra.grande,
-                  color: p.texto,
-                  espaciado: 0,
-                ),
-              ),
-              const SizedBox(height: Medidas.sm),
-              Tarjeta(
-                child: Row(
-                  children: [
-                    const IconoCirculo(
-                      icono: Icons.notifications_none,
-                      tono: Tono.neutro,
-                    ),
-                    const SizedBox(width: Medidas.sm),
-                    Expanded(
-                      child: Text(
-                        disponible
-                            ? 'Aún no hay solicitudes cerca. Cuando un cliente de tu ciudad pida moto, aparecerá aquí.'
-                            : 'Activa «Disponible» para recibir solicitudes de clientes cerca.',
-                        style: TextStyle(
-                          fontSize: Letra.cuerpo,
-                          color: p.tenue,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              const SolicitudesConductor(),
             ],
           ),
         ),

@@ -302,9 +302,9 @@ Future<void> arrancar(
 }
 
 /// Móvil de 360 dp de ancho (el más estrecho que se soporta).
-void movil(WidgetTester tester, {double alto = 780}) {
+void movil(WidgetTester tester, {double alto = 780, double ancho = 360}) {
   tester.view
-    ..physicalSize = Size(360, alto)
+    ..physicalSize = Size(ancho, alto)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }

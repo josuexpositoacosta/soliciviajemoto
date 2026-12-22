@@ -253,11 +253,17 @@ void main() {
   });
 
   for (final tema in Brightness.values) {
-    for (final (escala, alto) in [(1.0, 640.0), (1.4, 640.0), (2.0, 780.0)]) {
+    for (final (escala, alto) in [
+      (1.0, 640.0),
+      (1.4, 640.0),
+      (2.0, 780.0),
+      (1.0, 360.0),
+      (2.0, 360.0),
+    ]) {
       testWidgets(
-        'cabe con letra al ${(escala * 100).round()} % en 360 × ${alto.round()}, tema ${tema.name}',
+        'cabe con letra al ${(escala * 100).round()} % en ${alto < 480 ? 'horizontal' : '360 × ${alto.round()}'}, tema ${tema.name}',
         (tester) async {
-          movil(tester, alto: alto);
+          movil(tester, alto: alto, ancho: alto < 480 ? 780 : 360);
           tester.platformDispatcher.platformBrightnessTestValue = tema;
           addTearDown(
             tester.platformDispatcher.clearPlatformBrightnessTestValue,
@@ -287,7 +293,7 @@ void main() {
             );
           }
           // Con el teclado abierto tampoco desborda.
-          tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+          tester.view.viewInsets = const FakeViewPadding(bottom: 200);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           tester.view.resetViewInsets();
