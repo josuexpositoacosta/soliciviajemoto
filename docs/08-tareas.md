@@ -38,6 +38,8 @@ pantalla dice cuál construye («P01»…«P12») y se compara con su captura al
   `turno-pesado`. Solo una tarea a la vez cambia la base de datos, y solo una usa el teléfono.
 - **Comprobación (V):** cada ola termina con un subagente **distinto del que la hizo**: pruebas automáticas, uso en el
   Redmi, Supabase y consumo de datos. Sin su visto bueno la ola no se cierra.
+- **Codespace como segunda cola** (22-12-2026, pedido por el usuario): lo pesado se prueba y compila allí, con todos los núcleos
+  ocupados, y se apaga al acabar. El APK se firma en la PC, donde se le mete el mapa.
 - Los números 1.x–7.x son los de las fases originales.
 
 ## Ola 0 · Cerrar lo ya hecho
@@ -49,7 +51,7 @@ pantalla dice cuál construye («P01»…«P12») y se compara con su captura al
 | 1.5 | Inicio del cliente y del conductor (P05, P10) | P1 | 🏋️ | Redmi | 🧪 |
 | 1.6 | Registro del teléfono y del uso | P2 | 🏋️ | Redmi | 🧪 |
 | 2.1–2.2 | Licencias en el servidor | P2 | 🪶 | — | 🧪 |
-| 2.3 | Pantalla de licencia (P12) y aviso de días | P2 | 🏋️ | Redmi | 🔄 |
+| 2.3 | Pantalla de licencia (P12) y aviso de días | P2 | 🏋️ | Redmi | 🧪 |
 | V0 | Comprobación de la ola | P1 | 🏋️ | todo lo anterior | 🔄 |
 
 ## Ola 1 · Pocos datos y cualquier transporte
@@ -58,38 +60,60 @@ Va antes del pedido: cambiar ahora estas bases cuesta poco; con solicitudes y of
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| A1 | Base: `motos` → `vehiculos` con tipo de transporte; «motorista» → «conductor» | P1 | 🪶 | — | 🔄 |
-| A2 | Base: última ubicación con antigüedad (12 / 30 min), `enviar_posicion`, `transportes_en_mapa` | P1 | 🪶 | A1 | 🔄 |
-| A3 | App: elegir tipo de transporte en el alta; textos e iconos según el tipo | P1 | 🏋️ | A1 | 🔄 |
-| A4 | App: envío de posición por distancia, «sigo aquí» cada 10 min, solo la última al volver la red | P1 | 🏋️ | — | 🔄 |
-| A5 | App: lista primero y mapa si se pide; resolución normal; sin consultas repetidas | P1 | 🏋️ | — | 🔄 |
-| A6 | App: perfil y licencia guardados en el teléfono; abrir sin red | P1 | 🏋️ | 2.3 | ⬜ |
-| 2.4 | Admin: usuarios y licencias (ver, activar, desactivar, cambiar de teléfono, alargar) | P2 | 🏋️ | 2.1 | 🔄 |
-| M1 | Prueba corta en el Redmi: dibujar el mapa de Cuba desde un archivo del teléfono (fluidez, memoria, espacio). Ver [11](11-mapa-de-cuba.md) | P1 | 🏋️ | — | ⬜ |
-| M2 | Mapa de Cuba dentro del APK, claro y oscuro, sin internet; se quitan CARTO y su caché | P1 | 🏋️ | M1, A5 | ⬜ |
-| M3 | Ciudad, barrio y calle desde el propio mapa; buscar destino por nombre. Nominatim deja de hacer falta en Cuba | P1 | 🏋️ | M2 | ⬜ |
+| A1 | Base: `motos` → `vehiculos` con tipo de transporte; «motorista» → «conductor» | P1 | 🪶 | — | 🧪 |
+| A2 | Base: última ubicación con antigüedad (12 / 30 min), `enviar_posicion`, `transportes_en_mapa` | P1 | 🪶 | A1 | 🧪 |
+| A3 | App: elegir tipo de transporte en el alta; textos e iconos según el tipo | P1 | 🏋️ | A1 | 🧪 |
+| A4 | App: envío de posición por distancia, «sigo aquí» cada 10 min, solo la última al volver la red | P1 | 🏋️ | — | 🧪 |
+| A5 | App: lista primero y mapa si se pide; resolución normal; sin consultas repetidas | P1 | 🏋️ | — | 🧪 |
+| A6 | App: perfil y licencia guardados en el teléfono; abrir sin red | P1 | 🏋️ | 2.3 | 🧪 |
+| 2.4 | Admin: usuarios y licencias (ver, activar, desactivar, cambiar de teléfono, alargar) | P2 | 🏋️ | 2.1 | 🧪 |
+| M1 | Prueba corta en el Redmi: dibujar el mapa de Cuba desde un archivo del teléfono (fluidez, memoria, espacio). Ver [11](11-mapa-de-cuba.md) | P1 | 🏋️ | — | 🧪 |
+| M2 | Mapa de Cuba dentro del APK, claro y oscuro, sin internet; se quitan CARTO y su caché | P1 | 🏋️ | M1, A5 | 🧪 |
+| M3 | Ciudad, barrio y calle desde el propio mapa; buscar destino por nombre → se hace en L1 y C2 (ola 2b). Nominatim deja de hacer falta en Cuba | P1 | 🏋️ | M2 | 🔄 |
 | V1 | Comprobación, con corte de red y medida de datos | P1 | 🏋️ | A1–A6 | ⬜ |
 
 ## Ola 2 · Pedir y ofertar
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 3.1 | Tablas `solicitudes` (con tipo de transporte) y `ofertas`, RLS, caducidad de 30 min | P1 | 🪶 | A1 | ⬜ |
-| 3.2 | `pedir_viaje` y `solicitudes_cercanas`, con identificador para reintentar sin duplicar | P1 | 🪶 | 3.1, A2 | ⬜ |
-| 4.1 | Aceptar oferta en una transacción | P1 | 🪶 | 3.1 | ⬜ |
-| 3.6 | Caducidad (`pg_cron` y al leer) | P2 | 🪶 | 3.1 | ⬜ |
-| 3.3 | Pantalla de pedir (P06), destino escrito o en el mapa | P1 | 🏋️ | 3.2 | ⬜ |
-| 3.4 | Conductor: solicitudes y enviar oferta (P10, P11) | P1 | 🏋️ | 3.2 | ⬜ |
-| 3.5 | Ofertas en vivo solo con la pantalla delante (P07) | P1 | 🏋️ | 3.2 | ⬜ |
+| 3.1 | Tablas `solicitudes` (con tipo de transporte) y `ofertas`, RLS, caducidad de 30 min | P1 | 🪶 | A1 | 🧪 |
+| 3.2 | `pedir_viaje` y `solicitudes_cercanas`, con identificador para reintentar sin duplicar | P1 | 🪶 | 3.1, A2 | 🧪 |
+| 4.1 | Aceptar oferta en una transacción | P1 | 🪶 | 3.1 | 🧪 |
+| 3.6 | Caducidad (`pg_cron` y al leer) | P2 | 🪶 | 3.1 | 🧪 |
+| 3.3 | Pantalla de pedir (P06), destino escrito o en el mapa | P1 | 🏋️ | 3.2 | 🧪 |
+| 3.4 | Conductor: solicitudes y enviar oferta (P10, P11) | P1 | 🏋️ | 3.2 | 🧪 |
+| 3.5 | Ofertas en vivo solo con la pantalla delante (P07) | P1 | 🏋️ | 3.2 | 🧪 |
 | V2 | Comprobación: pedido entero con dos cuentas | P1 | 🏋️ | todo lo anterior | ⬜ |
+
+## Ola 2b · Mapa útil y día a día (idea del usuario, 22-12-2026)
+
+Propuesta aprobada entera por el usuario el 22-12-2026, en este orden y **sin maqueta previa**: las pantallas se construyen
+directamente con el estilo aprobado (`docs/diseno/README.md`) y la skill ui-ux-pro-max. Qué hace cada una, qué reutiliza y los
+contratos: [12-mapa-y-dia-a-dia.md](12-mapa-y-dia-a-dia.md). Las livianas van primero y a la vez; las pesadas, por ramas.
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| L1 | Índice de lugares sacado del mapa (62 000 nombres, < 1 MB) y buscador sin internet: trigramas, letras que suenan igual y cercanía | P1 | 🪶 | M2 | 🔄 |
+| L2 | Base: `solicitudes_cercanas` con recogida aproximada y destino, «Ya llegué», terminar y cancelar como cliente, «Mi día», rechazar solo las ofertas vistas | P1 | 🪶 | 3.1 | 🔄 |
+| C1 | Cliente: tocar el mapa → «Ir aquí», «Recogerme aquí», «Guardar» | P1 | 🏋️ | M2, L1 | 🔄 |
+| C2 | Cliente: buscador «¿A dónde vas?» por nombre o por tipo de sitio | P1 | 🏋️ | L1 | 🔄 |
+| C3 | Cliente: cercanos en mapa o lista, con tarjeta al tocar. El pedido sigue llegando a todos | P1 | 🏋️ | M2 | 🔄 |
+| C4 | Cliente: Mis lugares (Casa, Trabajo, recientes) en el teléfono y volver a pedir en dos toques | P2 | 🏋️ | C1, C2 | 🔄 |
+| C5 | Conductor: solicitudes en el mapa, con recogida, destino y cuánto se aleja | P1 | 🏋️ | L2 | 🔄 |
+| C6 | Conductor: botón «Ya llegué», y aviso al cliente (con 4.2, P08) | P1 | 🏋️ | L2 | 🔄 |
+| C7 | Conductor: Mi día, viajes y ganado por moneda | P2 | 🏋️ | L2 | 🔄 |
+| C8 | Compartir el viaje por SMS o WhatsApp: conductor, chapa y destino | P2 | 🏋️ | 4.2 | 🔄 |
+| C9 | Precio habitual según viajes parecidos, cuando haya suficientes | P3 | 🏋️ | viajes reales | ⬜ |
+| C10 | Lugares de la gente: el usuario añade lo que falta con su nombre popular y se aprueba en Admin | P3 | 🏋️ | C2, 2.4 | ⬜ |
+| V2b | Comprobación en el Redmi: buscar con faltas y sin red, tocar el mapa, viaje entero con «Ya llegué», datos gastados | P1 | 🏋️ | L1–C8 | ⬜ |
 
 ## Ola 3 · Viaje, avisos y funcionar con la pantalla apagada
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 4.2 | Datos cruzados tras aceptar, llamar y SMS (P08) | P1 | 🏋️ | 4.1 | ⬜ |
-| B1 | Conductor disponible en segundo plano o con la pantalla apagada: servicio con notificación fija y permisos de Android. Ver [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2) | P1 | 🏋️ | A4 | 🔄 |
-| B2 | Sin internet, GPS y envíos en pausa; al volver, una lectura nueva y un solo envío (idea del usuario, 22-12-2026) | P1 | 🏋️ | B1 | 🔄 |
+| 4.2 | Datos cruzados tras aceptar, llamar y SMS (P08) | P1 | 🏋️ | 4.1 | 🔄 |
+| B1 | Conductor disponible en segundo plano o con la pantalla apagada: servicio con notificación fija y permisos de Android. Ver [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2) | P1 | 🏋️ | A4 | 🧪 |
+| B2 | Sin internet, GPS y envíos en pausa; al volver, una lectura nueva y un solo envío (idea del usuario, 22-12-2026) | P1 | 🏋️ | B1 | 🧪 |
 | 7.1 | Avisos push. **Sube de la fase 7**: evitan consultar sin parar. Necesita Firebase, que crea el usuario | P1 | 🏋️ | 3.2 | ⬜ |
 | 4.3 | Archivo y «Mis conductores» con Llamar, también sin red (P09) | P1 | 🏋️ | 4.1 | ⬜ |
 | 4.4 | Limpieza por plazos (`pg_cron`) | P3 | 🪶 | 3.1 | ⬜ |
@@ -191,7 +215,6 @@ Mirar `ubicacion_en` del conductor en Supabase, sin anotar coordenadas. El servi
 
 | Qué | Para |
 |---|---|
-| Reconectar el Redmi por USB | V0 y todas las comprobaciones |
 | Crear el proyecto de Firebase | 7.1 |
 | Precio, cuenta de cobro y contacto de soporte | 6.3 |
 

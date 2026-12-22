@@ -1,0 +1,49 @@
+# 12 · Mapa útil y día a día
+
+Pedido del usuario (22-12-2026): que el mapa marque dónde estás, enseñe a los cercanos en el mapa o en una tarjeta, permita decir
+«ir aquí» tocando, y encuentre lugares aunque se escriban mal. Aprobó las diez mejoras. Tareas: [08](08-tareas.md), ola 2b.
+
+## Reglas
+
+- **Sin internet siempre que se pueda.** Buscar, tocar el mapa, Mis lugares y saber la calle no gastan datos.
+- **Privacidad como hasta ahora.** Antes de aceptar no hay nombres, teléfonos ni posiciones exactas: el cliente ve al conductor
+  redondeado, y el conductor ve la recogida redondeada a unos 150 m. Mis lugares no sale del teléfono y se borra al salir.
+- **El pedido llega a todos los cercanos**; tocar a un conductor solo enseña su tarjeta. Así responden antes y compiten en precio.
+- **Sin ruta por calles.** Necesitaría otros datos y más peso: se enseña la distancia en línea recta y se dice que lo es.
+- Estilo: [diseno/README.md](diseno/README.md). Una acción principal, toques de 48 dp, letra al 140 % y al 200 %, claro y oscuro,
+  vertical y horizontal, nada cortado con «…», el estado nunca solo por color.
+
+## Medido (22-12-2026, en la PC, con el mapa de Cuba a zoom 14)
+
+62 141 nombres: 40 630 tramos de calle, 14 522 sitios y 6 989 localidades y barrios. 2,85 MB en texto, 0,76 MB comprimidos. De 20
+búsquedas con faltas desde Santiago, 17 dan algo útil entre las tres primeras. «ospital provinsial» → Hospital Provincial
+Saturnino Lora; «calle enramada» → José Antonio Saco (Enramadas). No salen Parque Céspedes, Teatro Heredia ni Coppelia: no
+aparecieron con esos nombres (C10). **Sin medir en el Redmi**: tiempo de carga, memoria y tiempo por búsqueda.
+
+## Buscador (L1, C2)
+
+- El índice se genera con `tool/mapa/` desde el mismo archivo del mapa y va comprimido en `assets/mapa/`. Una prueba vigila que
+  exista, que se lea y que las búsquedas de referencia den lo esperado.
+- Texto → sin tildes ni signos → letras que suenan igual (b/v, s/c/z, ll/y, qu/k, g/j, h muda) → trigramas. Se ordena por parecido y
+  cercanía: primero lo que está cerca. Lo inútil para viajar (picos, costa, corrales) queda fuera.
+- Escribir un tipo («hospital», «gasolinera», «parada») da los más cercanos de ese tipo.
+- No depende de SQLite del sistema (Android 11 no trae trigramas): Dart puro y fuera del hilo de la pantalla.
+- Si no hay resultado: «Búscalo en el mapa» y «Usar lo que escribí». El destino escrito a mano sigue valiendo.
+
+Contrato en `lib/features/lugares/lugar.dart`: lo usan el buscador, el toque en el mapa y Mis lugares.
+
+## Qué se reutiliza
+
+| Pieza | Para |
+|---|---|
+| `MapaCuba` (`alTocar`, `marcadores`, `marcadoresTocables`) | C1, C3, C5 |
+| `MapaConHoja`, `Hoja`, `Tarjeta`, `Boton`, `EnlaceAccion` | Todas las pantallas |
+| `ElegirPuntoPantalla` | Corregir un punto, desde el buscador o la tarjeta |
+| `borradorProvider` | «Ir aquí», «Recogerme aquí» y volver a pedir |
+| `CopiaLocal` | Mis lugares |
+| Canales `cliente:<id>` y `conductor:<id>` | «Ya llegué» |
+
+## Añadir más después
+
+Otro tipo de sitio: una entrada en `TipoLugar`. Otra acción al tocar el mapa: un botón de la misma tarjeta. Lugares de la gente
+(C10): otra fuente para el mismo buscador, sin tocar las pantallas.
