@@ -5,20 +5,25 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion_pantalla.dart';
 
-/// Mapa del inicio del cliente: él y las motos libres. Solo se construye si lo ha pedido.
+/// Mapa del inicio del cliente: él y los transportes libres. Solo se construye si lo ha pedido.
 class MapaCerca extends StatefulWidget {
   const new({
     required this.yo,
-    required this.motos,
+    required this.transportes,
+    required this.edad,
     required this.arriba,
     super.key,
   });
 
   /// null mientras no hay GPS: no se bajan imágenes de un sitio que no es el suyo.
   final LatLng? yo;
-  final List<MotoEnMapa> motos;
+  final List<TransporteEnMapa> transportes;
+
+  /// Cuánto hace que se consultaron.
+  final Duration edad;
 
   /// Lo que va encima del mapa (ciudad y perfil).
   final Widget arriba;
@@ -48,6 +53,18 @@ class _MapaCercaState extends State<MapaCerca> {
   void _centrar() {
     final yo = widget.yo;
     if (_listo && yo != null) _mapa.move(yo, _zoom);
+  }
+
+  /// Los que no se ven hace rato van atenuados: puede que ya no estén ahí.
+  Widget _marcador(TransporteEnMapa t) {
+    final visto = vistoTexto(t, widget.edad);
+    return Semantics(
+      label: visto == null ? t.tipo.nombre : '${t.tipo.nombre}, $visto',
+      child: Opacity(
+        opacity: visto == null ? 1 : 0.55,
+        child: MarcadorTransporte(icono: t.tipo.icono),
+      ),
+    );
   }
 
   @override
@@ -82,12 +99,12 @@ class _MapaCercaState extends State<MapaCerca> {
                     const TeselasCarto(),
                     MarkerLayer(
                       markers: [
-                        for (final m in widget.motos)
+                        for (final t in widget.transportes)
                           Marker(
-                            point: m.punto,
+                            point: t.punto,
                             width: 40,
                             height: 40,
-                            child: const MarcadorMoto(),
+                            child: _marcador(t),
                           ),
                         Marker(
                           point: yo,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
@@ -7,25 +8,56 @@ import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart' show Nota;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
-/// P10 · Inicio del motorista: «Disponible» y las solicitudes cerca (estas llegan en la fase 3).
-class MotoristaInicio extends ConsumerStatefulWidget {
+/// P10 · Inicio del conductor: «Disponible» y las solicitudes cerca (estas llegan en la fase 3).
+class ConductorInicio extends ConsumerStatefulWidget {
   const new({required this.alAbrirPerfil, super.key});
 
   final VoidCallback alAbrirPerfil;
 
   @override
-  ConsumerState<MotoristaInicio> createState() => _MotoristaInicioState();
+  ConsumerState<ConductorInicio> createState() => _ConductorInicioState();
 }
 
-class _MotoristaInicioState extends ConsumerState<MotoristaInicio> {
+class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   bool _cambiando = false;
+
+  /// Por qué no se pudo cambiar, y qué ajustes abrir si es el GPS.
+  String? _error;
+  AjustesGps _ajustes = AjustesGps.ninguno;
+  late final AppLifecycleListener _ciclo;
+
+  @override
+  void initState() {
+    super.initState();
+    // Al volver de los ajustes el aviso del GPS ya no vale.
+    _ciclo = AppLifecycleListener(
+      onResume: () {
+        if (_ajustes != AjustesGps.ninguno) _avisar(null);
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _ciclo.dispose();
+    super.dispose();
+  }
+
+  void _avisar(String? error, [AjustesGps ajustes = AjustesGps.ninguno]) {
+    if (!mounted) return;
+    setState(() {
+      _error = error;
+      _ajustes = ajustes;
+    });
+  }
 
   Future<void> _cambiar({required bool disponible}) async {
     setState(() => _cambiando = true);
-    final aviso = ScaffoldMessenger.of(context);
+    _avisar(null);
     try {
       if (disponible) {
         // Antes de aparecer: permiso de GPS y una posición fresca, para que los clientes lo encuentren ya.
@@ -36,26 +68,11 @@ class _MotoristaInicioState extends ConsumerState<MotoristaInicio> {
           .read(perfilProvider.notifier)
           .cambiarDisponible(disponible: disponible);
     } on GpsNoDisponible catch (e) {
-      aviso.showSnackBar(
-        SnackBar(
-          content: Text(e.mensaje),
-          action: e.ajustes == AjustesGps.ninguno
-              ? null
-              : SnackBarAction(
-                  label: 'Ajustes',
-                  onPressed: () =>
-                      ref.read(gpsProvider).abrirAjustes(e.ajustes),
-                ),
-        ),
-      );
+      _avisar(e.mensaje, e.ajustes);
     } on RegistroFallido catch (e) {
-      aviso.showSnackBar(SnackBar(content: Text(e.mensaje)));
-    } on Exception {
-      aviso.showSnackBar(
-        const SnackBar(
-          content: Text('Sin conexión con el servidor. Inténtalo de nuevo.'),
-        ),
-      );
+      _avisar(e.mensaje);
+    } on Exception catch (e) {
+      _avisar(Fallo.de(e).mensaje);
     } finally {
       if (mounted) setState(() => _cambiando = false);
     }
@@ -122,6 +139,28 @@ class _MotoristaInicioState extends ConsumerState<MotoristaInicio> {
                 precision: lectura?.precision,
                 alCambiar: (v) => _cambiar(disponible: v),
               ),
+              if (_error case final error?) ...[
+                const SizedBox(height: Medidas.sm),
+                Nota(
+                  key: const Key('error-disponible'),
+                  texto: error,
+                  icono: Icons.error,
+                  error: true,
+                ),
+                if (_ajustes != AjustesGps.ninguno) ...[
+                  const SizedBox(height: Medidas.s),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: ChipOpcion(
+                      texto: 'Abrir ajustes',
+                      icono: Icons.settings,
+                      seleccionado: false,
+                      alPulsar: () =>
+                          ref.read(gpsProvider).abrirAjustes(_ajustes),
+                    ),
+                  ),
+                ],
+              ],
               const SizedBox(height: Medidas.sm),
               Row(
                 children: [

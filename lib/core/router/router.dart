@@ -100,6 +100,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      // Desde el perfil: pasar a conductor o corregir sus datos.
+      GoRoute(
+        path: Rutas.conductor,
+        builder: (context, state) => const TransportePantalla(enAlta: false),
+      ),
       GoRoute(
         path: Rutas.licencia,
         builder: (context, state) => const LicenciaPantalla(),

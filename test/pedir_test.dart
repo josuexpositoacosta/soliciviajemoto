@@ -26,7 +26,7 @@ Future<void> abrirPedir(
     teselas: teselas,
     escalaTexto: escala,
   );
-  await tocar(tester, 'boton-pedir-moto');
+  await tocar(tester, 'boton-pedir');
 }
 
 Future<void> tocar(WidgetTester tester, String clave) async {
@@ -96,7 +96,7 @@ void main() {
 
     // Salir y volver a entrar tampoco lo pierde.
     await tocar(tester, 'boton-volver');
-    await tocar(tester, 'boton-pedir-moto');
+    await tocar(tester, 'boton-pedir');
     expect(find.text('Terminal'), findsOneWidget);
     await tocar(tester, 'boton-pedir-ofertas');
     await tocar(tester, 'boton-pedir-ofertas');

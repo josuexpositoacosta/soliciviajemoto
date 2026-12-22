@@ -61,7 +61,8 @@ class Cabecera extends StatelessWidget {
   );
 }
 
-/// Pantalla con el cuerpo que se desplaza y un pie fijo (botón principal) por encima del teclado.
+/// Pantalla con el cuerpo que se desplaza y un pie fijo (botón principal) por encima del teclado. Si queda poco alto
+/// (en horizontal o con el teclado abierto), el pie va al final del cuerpo en vez de taparlo.
 class PantallaConPie extends StatelessWidget {
   const new({
     required this.cuerpo,

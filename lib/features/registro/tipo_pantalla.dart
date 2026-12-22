@@ -7,6 +7,7 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart' show Nota;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// P02 · ¿Cómo vas a usar la app? Cliente termina aquí; conductor sigue a su transporte (P03).
@@ -20,6 +21,7 @@ class TipoPantalla extends ConsumerStatefulWidget {
 class _TipoPantallaState extends ConsumerState<TipoPantalla> {
   Rol? _rol;
   bool _guardando = false;
+  String? _error;
 
   Future<void> _continuar() async {
     final rol = _rol;
@@ -28,15 +30,15 @@ class _TipoPantallaState extends ConsumerState<TipoPantalla> {
       await context.push(Rutas.registroTransporte);
       return;
     }
-    setState(() => _guardando = true);
+    setState(() {
+      _guardando = true;
+      _error = null;
+    });
     try {
       await ref.read(perfilProvider.notifier).completar(rol: Rol.cliente);
       // El router lleva al inicio al quedar el registro completo.
     } on RegistroFallido catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.mensaje)));
-      }
+      if (mounted) setState(() => _error = e.mensaje);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -96,6 +98,15 @@ class _TipoPantallaState extends ConsumerState<TipoPantalla> {
         ),
       ],
       pie: [
+        if (_error case final error?) ...[
+          Nota(
+            key: const Key('error-registro'),
+            texto: error,
+            icono: Icons.error,
+            error: true,
+          ),
+          const SizedBox(height: Medidas.s),
+        ],
         Boton(
           key: const Key('boton-continuar'),
           texto: 'Continuar',

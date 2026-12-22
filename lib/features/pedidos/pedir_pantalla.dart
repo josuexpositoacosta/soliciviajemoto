@@ -18,6 +18,7 @@ import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// P06 · Pedir un viaje. Todo en texto; el mapa solo se abre si se pide.
@@ -69,12 +70,21 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     try {
       final l = await ref.read(gpsProvider).leer();
       if (!mounted) return;
+      // El punto que corrigió a mano en Inicio también manda aquí.
+      final usuario = ref.read(perfilProvider).value?.id;
+      final corregido = usuario == null
+          ? null
+          : await ref
+                .read(correccionProvider.notifier)
+                .puntoPara(usuario, l.punto);
+      if (!mounted) return;
+      final punto = corregido ?? l.punto;
       setState(() {
         _localizando = false;
         _precision = l.precision;
-        _ponerRecogida(l.punto, enMapa: false);
+        _ponerRecogida(punto, enMapa: corregido != null);
       });
-      unawaited(_buscarDireccion(l.punto));
+      unawaited(_buscarDireccion(punto));
     } on GpsNoDisponible catch (e) {
       if (!mounted) return;
       setState(() {

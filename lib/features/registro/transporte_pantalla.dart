@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart' show Nota;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// Colores rápidos del transporte; «Otro» abre un campo.
@@ -64,9 +66,12 @@ abstract final class Validar {
   }
 }
 
-/// P03 · Tu transporte y tu teléfono (solo conductores).
+/// P03 · Tu transporte y tu teléfono (solo conductores). También se abre desde el perfil, para pasar a conductor o
+/// corregir los datos.
 class TransportePantalla extends ConsumerStatefulWidget {
-  const new({super.key});
+  const new({super.key, this.enAlta = true});
+
+  final bool enAlta;
 
   @override
   ConsumerState<TransportePantalla> createState() => _TransportePantallaState();
@@ -83,6 +88,14 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
   bool _acepto = false;
   bool _intentado = false;
   bool _guardando = false;
+  String? _error;
+
+  final GlobalKey<State<StatefulWidget>> _enTipo = GlobalKey();
+  final GlobalKey<State<StatefulWidget>> _enTelefono = GlobalKey();
+  final GlobalKey<State<StatefulWidget>> _enMarca = GlobalKey();
+  final GlobalKey<State<StatefulWidget>> _enChapa = GlobalKey();
+  final GlobalKey<State<StatefulWidget>> _enPlazas = GlobalKey();
+  final GlobalKey<State<StatefulWidget>> _enColor = GlobalKey();
 
   @override
   void initState() {
@@ -140,21 +153,46 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
     _tipo = tipo;
   });
 
-  bool get _valido =>
-      _tipo != null &&
-      Validar.telefono(_telefono.text) == null &&
-      Validar.marca(_marca.text, _tipo) == null &&
-      Validar.chapa(_chapa.text, _tipo) == null &&
-      Validar.plazas(_plazas.text) == null &&
-      _errorColor == null &&
-      _acepto;
+  /// El primer campo con un error, de arriba abajo; null si están todos bien.
+  GlobalKey? get _primerError => _tipo == null
+      ? _enTipo
+      : Validar.telefono(_telefono.text) != null
+      ? _enTelefono
+      : Validar.marca(_marca.text, _tipo) != null
+      ? _enMarca
+      : Validar.chapa(_chapa.text, _tipo) != null
+      ? _enChapa
+      : Validar.plazas(_plazas.text) != null
+      ? _enPlazas
+      : _errorColor != null
+      ? _enColor
+      : null;
+
+  /// Lleva la pantalla hasta [campo], con su mensaje ya pintado.
+  void _ensenar(GlobalKey campo) {
+    FocusScope.of(context).unfocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final donde = campo.currentContext;
+      if (donde == null || !donde.mounted) return;
+      Scrollable.ensureVisible(
+        donde,
+        alignment: 0.05,
+        duration: const Duration(milliseconds: 250),
+      ).ignore();
+    });
+  }
 
   Future<void> _continuar() async {
-    setState(() => _intentado = true);
+    setState(() {
+      _intentado = true;
+      _error = null;
+    });
     // Lo que falta se dice junto a cada campo (y bajo la casilla), sin
     // avisos flotantes que taparían la casilla y el botón del pie.
     final tipo = _tipo;
-    if (!_valido || tipo == null) return;
+    final malo = _primerError;
+    if (malo != null) _ensenar(malo);
+    if (malo != null || tipo == null || !_acepto) return;
     final chapa = _chapa.text.trim().toUpperCase();
     setState(() => _guardando = true);
     try {
@@ -172,12 +210,10 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
               plazas: int.parse(_plazas.text.trim()),
             ),
           );
-      // El router lleva al inicio al quedar el registro completo.
+      // En el alta el router sigue solo al quedar el registro completo.
+      if (!widget.enAlta && mounted) context.pop();
     } on RegistroFallido catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.mensaje)));
-      }
+      if (mounted) setState(() => _error = e.mensaje);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -202,7 +238,9 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
     ].where((t) => t.isNotEmpty).join(' · ');
 
     return PantallaConPie(
-      cabecera: const Cabecera(titulo: 'Paso 2 de 3'),
+      cabecera: Cabecera(
+        titulo: widget.enAlta ? 'Paso 2 de 3' : 'Datos de conductor',
+      ),
       cuerpo: [
         Semantics(
           header: true,
@@ -250,6 +288,7 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
         ),
         const SizedBox(height: Medidas.m),
         Text(
+          key: _enTipo,
           'Tipo de transporte',
           style: TextStyle(
             fontSize: Letra.pequeno,
@@ -281,6 +320,7 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
         ],
         const SizedBox(height: Medidas.m),
         Campo(
+          key: _enTelefono,
           claveCampo: const Key('campo-telefono'),
           etiqueta: 'Teléfono',
           controlador: _telefono,
@@ -292,6 +332,7 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
         ),
         const SizedBox(height: Medidas.m),
         Campo(
+          key: _enMarca,
           claveCampo: const Key('campo-marca'),
           etiqueta: conChapa ? 'Marca y modelo' : 'Cómo reconocerlo',
           controlador: _marca,
@@ -303,6 +344,7 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
         ),
         const SizedBox(height: Medidas.m),
         Campo(
+          key: _enChapa,
           claveCampo: const Key('campo-chapa'),
           etiqueta: conChapa ? 'Chapa' : 'Chapa (opcional)',
           controlador: _chapa,
@@ -314,6 +356,7 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
         ),
         const SizedBox(height: Medidas.m),
         Campo(
+          key: _enPlazas,
           claveCampo: const Key('campo-plazas'),
           etiqueta: 'Pasajeros que puedes llevar',
           controlador: _plazas,
@@ -325,6 +368,7 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
         ),
         const SizedBox(height: Medidas.m),
         Text(
+          key: _enColor,
           'Color',
           style: TextStyle(
             fontSize: Letra.pequeno,
@@ -390,11 +434,18 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
               style: TextStyle(fontSize: Letra.mini, color: p.peligro),
             ),
           ),
+        if (_error case final error?)
+          Nota(
+            key: const Key('error-registro'),
+            texto: error,
+            icono: Icons.error,
+            error: true,
+          ),
         const SizedBox(height: Medidas.s),
         Boton(
           key: const Key('boton-guardar-transporte'),
-          texto: 'Continuar',
-          icono: Icons.arrow_forward,
+          texto: widget.enAlta ? 'Continuar' : 'Guardar',
+          icono: widget.enAlta ? Icons.arrow_forward : Icons.check,
           cargando: _guardando,
           alPulsar: _continuar,
         ),

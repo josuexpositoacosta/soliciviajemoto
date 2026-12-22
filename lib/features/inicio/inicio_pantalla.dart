@@ -8,11 +8,13 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
-import 'package:soliciviajemoto/features/inicio/motorista_inicio.dart';
+import 'package:soliciviajemoto/features/inicio/conductor_inicio.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 
-/// Inicio tras el alta: P05 (cliente) o P10 (motorista), Mis viajes y Perfil, con la barra inferior.
+/// Inicio tras el alta: P05 (cliente) o P10 (conductor), Mis viajes y Perfil, con la barra inferior.
 class InicioPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -28,39 +30,46 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
     final rol = ref.watch(perfilProvider.select((p) => p.value?.rol));
     // Evento «inicio» para la app Admin, una vez por arranque.
     ref.watch(inicioRegistradoProvider);
-    final motorista = rol == Rol.conductor;
+    final conductor = rol == Rol.conductor;
     void abrirPerfil() => setState(() => _pestana = 2);
-    return Scaffold(
-      body: IndexedStack(
-        index: _pestana,
-        // Cada pestaña ocupa todo el cuerpo (si no, las que usan listas pueden quedarse en 0 de alto).
-        sizing: StackFit.expand,
-        children: [
-          if (motorista)
-            MotoristaInicio(alAbrirPerfil: abrirPerfil)
-          else
-            ClienteInicio(alAbrirPerfil: abrirPerfil),
-          const _MisViajes(),
-          const _Perfil(),
-        ],
-      ),
-      bottomNavigationBar: BarraInferior(
-        elegido: _pestana,
-        alElegir: (i) => setState(() => _pestana = i),
-        destinos: [
-          if (motorista)
-            const Destino(Icons.notifications, 'Solicitudes')
-          else
-            const Destino(Icons.home, 'Inicio'),
-          const Destino(Icons.history, 'Mis viajes'),
-          const Destino(Icons.person, 'Perfil'),
-        ],
+    // «Atrás» vuelve a la primera pestaña; desde ella, sale de la app.
+    return PopScope(
+      canPop: _pestana == 0,
+      onPopInvokedWithResult: (salio, _) {
+        if (!salio) setState(() => _pestana = 0);
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: _pestana,
+          // Cada pestaña ocupa todo el cuerpo (si no, las que usan listas pueden quedarse en 0 de alto).
+          sizing: StackFit.expand,
+          children: [
+            if (conductor)
+              ConductorInicio(alAbrirPerfil: abrirPerfil)
+            else
+              ClienteInicio(alAbrirPerfil: abrirPerfil),
+            const _MisViajes(),
+            const _Perfil(),
+          ],
+        ),
+        bottomNavigationBar: BarraInferior(
+          elegido: _pestana,
+          alElegir: (i) => setState(() => _pestana = i),
+          destinos: [
+            if (conductor)
+              const Destino(Icons.notifications, 'Solicitudes')
+            else
+              const Destino(Icons.home, 'Inicio'),
+            const Destino(Icons.history, 'Mis viajes'),
+            const Destino(Icons.person, 'Perfil'),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Mis viajes (se rellena en la fase 4 con el archivo y «Mis motoristas»).
+/// Mis viajes (se rellena en la fase 4 con el archivo y «Mis conductores»).
 class _MisViajes extends StatelessWidget {
   const new();
 
@@ -89,7 +98,7 @@ class _MisViajes extends StatelessWidget {
                 ),
                 const SizedBox(height: Medidas.s),
                 Text(
-                  'Aquí verás tus viajes y podrás volver a llamar a los motoristas con los que viajaste.',
+                  'Aquí verás tus viajes y podrás volver a llamar a los conductores con los que viajaste.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
                 ),
@@ -102,16 +111,58 @@ class _MisViajes extends StatelessWidget {
   }
 }
 
-/// Perfil: quién eres, tu ciudad y salir.
-class _Perfil extends ConsumerWidget {
+/// Perfil: quién eres, tu ciudad, cambiar entre cliente y conductor, y salir.
+class _Perfil extends ConsumerStatefulWidget {
   const new();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Perfil> createState() => _PerfilState();
+}
+
+class _PerfilState extends ConsumerState<_Perfil> {
+  bool _cambiando = false;
+  String? _error;
+
+  void _aConductor() {
+    final enCurso = ref.read(pedidoEnCursoProvider).value;
+    final ocupado = enCurso != null && (enCurso.abierta || enCurso.asignada);
+    setState(
+      () => _error = ocupado
+          ? 'Tienes un pedido en curso. Termínalo o cancélalo antes de pasar a conductor.'
+          : null,
+    );
+    if (!ocupado) context.push(Rutas.conductor).ignore();
+  }
+
+  Future<void> _aCliente() async {
+    final si = await confirmar(
+      context,
+      titulo: '¿Pasar a cliente?',
+      detalle: 'Dejas de recibir solicitudes. Tu transporte queda guardado por si vuelves.',
+      si: 'Pasar a cliente',
+      no: 'Seguir de conductor',
+    );
+    if (!si || !mounted) return;
+    setState(() {
+      _cambiando = true;
+      _error = null;
+    });
+    try {
+      await ref.read(perfilProvider.notifier).completar(rol: Rol.cliente);
+    } on RegistroFallido catch (e) {
+      if (mounted) setState(() => _error = e.mensaje);
+    } finally {
+      if (mounted) setState(() => _cambiando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final p = Paleta.de(context);
     final usuario = ref.watch(usuarioProvider).value;
     final perfil = ref.watch(perfilProvider).value;
     if (usuario == null) return const SizedBox.shrink();
+    final conductor = perfil?.rol == Rol.conductor;
     return SafeArea(
       bottom: false,
       child: Center(
@@ -139,8 +190,8 @@ class _Perfil extends ConsumerWidget {
               const SizedBox(height: Medidas.sm),
               Center(
                 child: Etiqueta(
-                  texto: perfil?.rol == Rol.conductor
-                      ? 'Registrado como motorista'
+                  texto: conductor
+                      ? 'Registrado como conductor'
                       : 'Registrado como cliente',
                   icono: Icons.check_circle,
                 ),
@@ -153,6 +204,34 @@ class _Perfil extends ConsumerWidget {
                 icono: Icons.location_on,
                 alPulsar: () => context.push(Rutas.ubicacion),
               ),
+              const SizedBox(height: Medidas.s),
+              if (conductor) ...[
+                Boton(
+                  key: const Key('boton-datos-conductor'),
+                  texto: 'Mi transporte y mi teléfono',
+                  tipo: TipoBoton.tonal,
+                  icono: Icons.edit,
+                  alPulsar: () => context.push(Rutas.conductor),
+                ),
+                const SizedBox(height: Medidas.s),
+              ],
+              Boton(
+                key: const Key('boton-cambiar-tipo'),
+                texto: conductor ? 'Pasar a cliente' : 'Pasar a conductor',
+                tipo: TipoBoton.tonal,
+                icono: conductor ? Icons.hail : Icons.commute,
+                cargando: _cambiando,
+                alPulsar: conductor ? _aCliente : _aConductor,
+              ),
+              if (_error case final error?) ...[
+                const SizedBox(height: Medidas.s),
+                Nota(
+                  key: const Key('error-cambiar-tipo'),
+                  texto: error,
+                  icono: Icons.error,
+                  error: true,
+                ),
+              ],
               const SizedBox(height: Medidas.s),
               Boton(
                 key: const Key('boton-salir'),

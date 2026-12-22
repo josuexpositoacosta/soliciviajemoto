@@ -22,18 +22,6 @@ import 'falsos.dart';
 LecturaGps lectura(double metros) =>
     LecturaGps(LatLng(22.4 + metros / 111195, -79.96), 10);
 
-/// La app se va a segundo plano y vuelve.
-void salirYVolver(WidgetTester tester) {
-  [
-    AppLifecycleState.inactive,
-    AppLifecycleState.hidden,
-    AppLifecycleState.paused,
-    AppLifecycleState.hidden,
-    AppLifecycleState.inactive,
-    AppLifecycleState.resumed,
-  ].forEach(tester.binding.handleAppLifecycleStateChanged);
-}
-
 void main() {
   group('posición del conductor', () {
     late PerfilFalso perfil;
@@ -269,7 +257,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(cercania.consultas, 2);
       expect(find.text('Placetas'), findsOneWidget);
-      expect(find.text('2 motoristas libres cerca'), findsOneWidget);
+      expect(find.text('2 conductores libres cerca'), findsOneWidget);
     });
 
     testWidgets('sin red enseña lo último guardado y cuándo fue', (
@@ -292,13 +280,14 @@ void main() {
       expect(find.text('Sin conexión'), findsOneWidget);
       expect(
         find.text(
-          'Hace 5 min había 2 motoristas libres cerca, el más próximo a 400 m.',
+          'Hace 5 min había 2 conductores libres cerca, el más próximo a 400 m.',
         ),
         findsOneWidget,
       );
     });
 
     test('textos de distancia y antigüedad', () {
+      expect(distanciaTexto(0), 'menos de 100 m');
       expect(distanciaTexto(400), '400 m');
       expect(distanciaTexto(1240), '1,2 km');
       expect(haceTexto(const Duration(seconds: 20)), 'ahora mismo');
