@@ -38,6 +38,7 @@ class PedidosFalso implements PedidosRepositorio {
   final ofertasRetiradas = <String>[];
   final viajesCancelados = <String>[];
   final viajesTerminados = <String>[];
+  List<Ganado> ganado = const [];
 
   int veces(String funcion) =>
       llamadas.where((l) => l.split(' ').first == funcion).length;
@@ -153,8 +154,13 @@ class PedidosFalso implements PedidosRepositorio {
   );
 
   @override
-  Future<void> rechazarOfertas(String id) =>
-      _hacer('rechazar', id, () => ofertas[id] = []);
+  Future<void> rechazarOfertas(String id, Iterable<String> ofertas) =>
+      _hacer('rechazar', id, () {
+        this.ofertas[id] = [
+          for (final o in this.ofertas[id] ?? const <Oferta>[])
+            if (!ofertas.contains(o.id)) o,
+        ];
+      });
 
   @override
   Future<void> cancelarSolicitud(String id) => _hacer('cancelar', id, () {
@@ -249,7 +255,33 @@ class PedidosFalso implements PedidosRepositorio {
   Future<void> terminarViaje(String id) => _hacer('terminar', id, () {
     viajesTerminados.add(id);
     viajes.remove(id);
+    final s = solicitudes[id];
+    if (s != null) solicitudes[id] = s.conEstado(EstadoSolicitud.completada);
   });
+
+  /// Como el servidor: la primera vez pone la hora y las demás devuelven la misma.
+  @override
+  Future<DateTime> yaLlegue(String id) => _hacer('yaLlegue', id, () {
+    final v = viajes[id];
+    if (v == null) {
+      throw const PedidoFallido(MotivoFallo.noExiste, 'No existe ese viaje');
+    }
+    final hora = v.llegadaEn ?? reloj();
+    llegar(id, hora);
+    return hora;
+  });
+
+  /// El conductor llegó: se ve en el viaje y en la solicitud del cliente.
+  void llegar(String id, DateTime hora) {
+    viajes[id] = viajes[id]!.conLlegada(hora);
+    solicitudes[id] = Solicitud.desde({
+      ...solicitudes[id]!.aMapa(),
+      'llegada_en': hora.toUtc().toIso8601String(),
+    });
+  }
+
+  @override
+  Future<List<Ganado>> miDia() => _hacer('miDia', '', () => ganado);
 }
 
 /// Avisos en vivo que se mandan a mano. Por defecto conecta al escuchar.
@@ -305,6 +337,18 @@ class TelefonoFalso implements Telefono {
   @override
   Future<bool> sms(String numero) async {
     llamadas.add('sms $numero');
+    return funciona;
+  }
+
+  @override
+  Future<bool> mapa(LatLng punto, String nombre) async {
+    llamadas.add('mapa ${punto.latitude},${punto.longitude} $nombre');
+    return funciona;
+  }
+
+  @override
+  Future<bool> compartir(String texto) async {
+    llamadas.add('compartir $texto');
     return funciona;
   }
 }
