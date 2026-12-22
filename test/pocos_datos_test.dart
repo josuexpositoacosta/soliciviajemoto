@@ -41,8 +41,9 @@ void main() {
     late ProviderContainer caja;
 
     Future<void> conducir(WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
       perfil = PerfilFalso()
-        ..rol = Rol.motorista
+        ..rol = Rol.conductor
         ..disponible = true;
       gps = StreamController<LecturaGps>();
       caja = ProviderContainer(
@@ -124,7 +125,7 @@ void main() {
     ) async {
       movil(tester);
       final perfil = PerfilFalso()
-        ..rol = Rol.motorista
+        ..rol = Rol.conductor
         ..disponible = true;
       await arrancar(
         tester,

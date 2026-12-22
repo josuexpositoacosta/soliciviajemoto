@@ -56,4 +56,12 @@ class Vehiculo {
 
   /// Pasajeros que puede llevar, sin contar al conductor.
   final int plazas;
+
+  Map<String, dynamic> aMapa() => {
+    'tipo': tipo.name,
+    'marca': marca,
+    'chapa': chapa,
+    'color': color,
+    'plazas': plazas,
+  };
 }

@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -43,6 +46,17 @@ class Perfil {
   final bool registroCompleto;
   final String? ciudad;
   final bool disponible;
+
+  Map<String, dynamic> aMapa() => {
+    'id': id,
+    'nombre': nombre,
+    'rol': rol.name,
+    'telefono': telefono,
+    'telefono_visible': telefonoVisible,
+    'registro_completo': registroCompleto,
+    'ciudad': ciudad,
+    'disponible': disponible,
+  };
 }
 
 /// No se pudo guardar el registro; [mensaje] se enseña tal cual.
@@ -237,14 +251,106 @@ final perfilRepositorioProvider = Provider<PerfilRepositorio>(
   (ref) => throw UnimplementedError('perfilRepositorioProvider sin configurar'),
 );
 
-/// El perfil del usuario con sesión (null sin sesión). Al completar el registro se actualiza solo.
+/// El perfil del usuario con sesión (null sin sesión). Si hay copia en el teléfono sale al momento y se pone al día
+/// después; sin red, se sigue con ella. Al salir de la cuenta, la copia se borra.
 class PerfilControl extends AsyncNotifier<Perfil?> {
+  /// Esperas para volver a intentar ponerse al día; la última se repite.
+  static const reintentos = [
+    Duration(minutes: 1),
+    Duration(minutes: 2),
+    Duration(minutes: 5),
+    Duration(minutes: 10),
+  ];
+
+  /// Cambios hechos aquí: una lectura empezada antes de uno ya no vale.
+  int _cambios = 0;
+
+  CopiaLocal get _copia => ref.read(copiaLocalProvider);
+
   @override
   Future<Perfil?> build() async {
-    final usuario = ref.watch(usuarioProvider).value;
-    if (usuario == null) return null;
-    return await ref.watch(perfilRepositorioProvider).leer(usuario);
+    final r = ref;
+    // Solo cuenta quién es: renovar la sesión no vuelve a pedir el perfil.
+    final (sabido, usuario) = r.watch(
+      usuarioProvider.select((u) => (u.hasValue, u.value)),
+    );
+    final repo = r.watch(perfilRepositorioProvider);
+    if (usuario == null) {
+      if (sabido) await _copia.borrar();
+      return null;
+    }
+    final guardado = await _leerCopia(usuario.id);
+    if (!r.mounted) return null;
+    if (guardado != null) {
+      unawaited(Future(() => _ponerAlDia(r, repo, usuario, 0)));
+      return guardado;
+    }
+    final perfil = await repo.leer(usuario);
+    if (r.mounted) _guardarCopia(perfil);
+    return perfil;
   }
+
+  Future<void> _ponerAlDia(
+    Ref r,
+    PerfilRepositorio repo,
+    Usuario usuario,
+    int intento,
+  ) async {
+    if (!r.mounted) return;
+    final antes = _cambios;
+    try {
+      final perfil = await repo.leer(usuario);
+      if (!r.mounted || antes != _cambios) return;
+      final igual = mapEquals(perfil.aMapa(), state.value?.aMapa());
+      if (!igual) _poner(perfil);
+    } on Exception {
+      if (!r.mounted) return;
+      final espera = Timer(
+        reintentos[min(intento, reintentos.length - 1)],
+        () => _ponerAlDia(r, repo, usuario, intento + 1),
+      );
+      r.onDispose(espera.cancel);
+    }
+  }
+
+  Future<Perfil?> _leerCopia(String usuario) async {
+    final datos = await _copia.leer(usuario, ParteCopia.perfil);
+    if (datos == null) return null;
+    try {
+      return Perfil.desde(datos);
+    } on Object {
+      // Guardada por otra versión de la app.
+      return null;
+    }
+  }
+
+  void _guardarCopia(Perfil perfil) =>
+      unawaited(_copia.guardar(perfil.id, ParteCopia.perfil, perfil.aMapa()));
+
+  void _poner(Perfil perfil) {
+    _cambios++;
+    state = AsyncData(perfil);
+    _guardarCopia(perfil);
+  }
+
+  /// El transporte propio: del servidor o, sin red, el guardado en el teléfono.
+  Future<Vehiculo?> vehiculo() async {
+    final r = ref;
+    final id = r.read(usuarioProvider).value?.id;
+    if (id == null) return null;
+    try {
+      final v = await r.read(perfilRepositorioProvider).leerVehiculo();
+      if (v != null && r.mounted) _guardarVehiculo(id, v);
+      return v;
+    } on Exception {
+      if (!r.mounted) return null;
+      final datos = await _copia.leer(id, ParteCopia.vehiculo);
+      return datos == null ? null : Vehiculo.desde(datos);
+    }
+  }
+
+  void _guardarVehiculo(String id, Vehiculo v) =>
+      unawaited(_copia.guardar(id, ParteCopia.vehiculo, v.aMapa()));
 
   /// Guarda el alta; si falla, el perfil anterior se queda y se lanza [RegistroFallido].
   Future<void> completar({
@@ -261,7 +367,9 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
           telefonoVisible: telefonoVisible,
           vehiculo: vehiculo,
         );
-    if (ref.mounted) state = AsyncData(perfil);
+    if (!ref.mounted) return;
+    _poner(perfil);
+    if (vehiculo != null) _guardarVehiculo(perfil.id, vehiculo);
   }
 
   /// Conductor: aparecer o no; lanza [RegistroFallido].
@@ -269,7 +377,7 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
     final perfil = await ref
         .read(perfilRepositorioProvider)
         .cambiarDisponible(disponible: disponible);
-    if (ref.mounted) state = AsyncData(perfil);
+    if (ref.mounted) _poner(perfil);
   }
 
   /// Guarda la ubicación confirmada; lanza [RegistroFallido].
@@ -277,7 +385,7 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
     final perfil = await ref
         .read(perfilRepositorioProvider)
         .guardarUbicacion(punto, ciudad);
-    if (ref.mounted) state = AsyncData(perfil);
+    if (ref.mounted) _poner(perfil);
   }
 }
 
@@ -287,7 +395,7 @@ final perfilProvider = AsyncNotifierProvider<PerfilControl, Perfil?>(
   retry: (_, _) => null,
 );
 
-/// Id del usuario con sesión cuando su perfil ya existe en el servidor; null mientras tanto.
+/// Id del usuario con sesión cuando su perfil ya existe en el servidor (leído ahora o en otra ocasión); null mientras tanto.
 /// Lo que cuelga del perfil (teléfono, licencia) espera a esto: en la primera entrada aún no hay fila.
 final usuarioConPerfilProvider = Provider<String?>((ref) {
   final id = ref.watch(usuarioProvider.select((u) => u.value?.id));

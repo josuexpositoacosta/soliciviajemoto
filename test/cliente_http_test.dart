@@ -1,0 +1,48 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:soliciviajemoto/core/red/cliente_http.dart';
+
+// Sin testWidgets: se usa la red de verdad, contra un servidor en esta misma máquina.
+void main() {
+  late HttpServer servidor;
+  late Uri uri;
+  final conexiones = <int>{};
+
+  setUp(() async {
+    conexiones.clear();
+    servidor = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    uri = Uri.parse('http://127.0.0.1:${servidor.port}/');
+  });
+  tearDown(() => servidor.close(force: true));
+
+  test('al arrancar, varias llamadas a la vez usan dos conexiones', () async {
+    servidor.listen((r) async {
+      conexiones.add(r.connectionInfo!.remotePort);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await r.response.close();
+    });
+    final cliente = ClientePocosDatos();
+    await Future.wait([for (var i = 0; i < 6; i++) cliente.get(uri)]);
+    await cliente.get(uri);
+    expect(conexiones.length, ClientePocosDatos.conexiones);
+    cliente.close();
+  });
+
+  test('una llamada colgada falla y no deja ocupada la conexión', () async {
+    var colgar = true;
+    servidor.listen((r) async {
+      if (colgar) return;
+      await r.response.close();
+    });
+    final cliente = ClientePocosDatos(plazo: const Duration(milliseconds: 300));
+    final colgadas = [cliente.get(uri), cliente.get(uri)];
+    for (final c in colgadas) {
+      await expectLater(c, throwsA(isA<http.ClientException>()));
+    }
+    colgar = false;
+    expect((await cliente.get(uri)).statusCode, 200);
+    cliente.close();
+  });
+}
