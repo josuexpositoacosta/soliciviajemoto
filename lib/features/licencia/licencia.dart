@@ -60,7 +60,8 @@ class SupabaseLicenciaRepositorio implements LicenciaRepositorio {
 }
 
 final licenciaRepositorioProvider = Provider<LicenciaRepositorio>(
-  (ref) => throw UnimplementedError('licenciaRepositorioProvider sin configurar'),
+  (ref) =>
+      throw UnimplementedError('licenciaRepositorioProvider sin configurar'),
 );
 
 /// La licencia del usuario con sesión. Primero se registra el arranque (que da la prueba la primera vez).

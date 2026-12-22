@@ -73,7 +73,10 @@ class LicenciaPantalla extends ConsumerWidget {
               const SizedBox(height: Medidas.sm),
               Row(
                 children: [
-                  const IconoCirculo(icono: Icons.schedule, tono: Tono.primario),
+                  const IconoCirculo(
+                    icono: Icons.schedule,
+                    tono: Tono.primario,
+                  ),
                   const SizedBox(width: Medidas.sm),
                   Expanded(
                     child: Text(

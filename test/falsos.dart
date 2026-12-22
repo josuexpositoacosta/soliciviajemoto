@@ -155,11 +155,13 @@ class UsoFalso implements Uso {
 
 /// Licencia falsa: por defecto, prueba activa con 23 días.
 class LicenciaFalsa implements LicenciaRepositorio {
-  new([this.licencia = const Licencia(
-    estado: EstadoLicencia.activa,
-    tipo: TipoLicencia.prueba,
-    dias: 23,
-  )]);
+  new([
+    this.licencia = const Licencia(
+      estado: EstadoLicencia.activa,
+      tipo: TipoLicencia.prueba,
+      dias: 23,
+    ),
+  ]);
 
   Licencia? licencia;
   int consultas = 0;
