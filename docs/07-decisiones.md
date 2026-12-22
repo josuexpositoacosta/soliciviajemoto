@@ -35,7 +35,8 @@
   `vehiculos`. Tipos: moto, motocarro, bicitaxi, auto, furgoneta y otro. La chapa es obligatoria salvo en bicitaxi y otro.
   El cliente elige un tipo o «cualquiera». El nombre SoliciViajeMoto no cambia mientras el usuario no lo pida.
 - **Ubicación en segundo plano solo con internet** (22-12-2026, pedido por el usuario): sin conexión se apaga el GPS y no
-  se envía nada. No se pide el permiso «todo el tiempo». Detalle en [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2).
+  se envía nada. No se pide el permiso «todo el tiempo». El servicio de Android es propio, en Kotlin, y todo corre en el
+  Dart de la app, para que la sesión se renueve en un solo sitio. Detalle en [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2).
 - **Mapa de Cuba completo dentro del APK** (22-12-2026, decidido por el usuario): se usa sin internet y sustituye a las
   imágenes de CARTO. Medidas y diseño en [11-mapa-de-cuba.md](11-mapa-de-cuba.md).
 
