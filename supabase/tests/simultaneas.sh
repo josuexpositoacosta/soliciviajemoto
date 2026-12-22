@@ -81,6 +81,7 @@ pedir() { como "$1" "select id from public.pedir_viaje('$(id "$2")', 22.4, -79.9
 ofertar() { como "$1" "select id from public.enviar_oferta('$(id "$2")', '$(id "$3")', 100, 'CUP')" "${4:-0}"; }
 cancelar() { como "$1" "select public.cancelar_solicitud('$(id "$2")')" "${3:-0}"; }
 cancelar_viaje() { como "$1" "select public.cancelar_viaje('$(id "$2")')" "${3:-0}"; }
+llegar() { como "$1" "select public.ya_llegue('$(id "$2")')" "${3:-0}"; }
 # avisos CANAL: cuántos hay de cada evento en ese canal
 avisos() {
   sql -c "select coalesce(string_agg(event || '=' || n, ' ' order by event), 'ninguno') from
@@ -199,6 +200,33 @@ igual "cancelan los dos, primero el conductor" "bien bien 1 cancelada conductor 
   "$r1 $r2 $esperando $(estado) · $(avisos conductor a1) · $(avisos cliente c1)"
 igual "aviso de viaje pequeño" '{"solicitud": "'"$(id c1)"'"}' \
   "$(sql -c "select distinct payload from realtime.messages where event = 'viaje'")"
+
+# 10b. Rechazar solo las vistas mientras llega otra oferta: la nueva se queda.
+sql -c "delete from solicitudes; delete from realtime.messages"
+pedir c1 c1 >/dev/null; ofertar a1 f1 c1 >/dev/null
+a_la_vez "ofertar a2 f2 c1 3" "como c1 \"select public.rechazar_ofertas('$(id c1)', array['$(id f1)']::uuid[])\""
+igual "rechazar las vistas mientras llega otra" "bien bien 1 rechazada,enviada" \
+  "$r1 $r2 $esperando $(sql -c "select string_agg(estado::text, ',' order by id) from ofertas")"
+
+# 10c. «Ya llegué» dos veces a la vez: una sola hora y un solo aviso. Y a la vez que cancela el cliente.
+preparar; aceptar c1 f1 >/dev/null
+a_la_vez "llegar a1 c1 3" "llegar a1 c1"
+igual "«Ya llegué» dos veces a la vez" "bien bien 1 iguales · ofertas=2 viaje=1" \
+  "$r1 $r2 $esperando $([ "$(head -1 "$DIR/1")" = "$(head -1 "$DIR/2")" ] && echo iguales) · $(avisos cliente c1)"
+preparar; aceptar c1 f1 >/dev/null
+a_la_vez "cancelar c1 c1 3" "llegar a1 c1"
+igual "cancelar y, a la vez, «Ya llegué»" "bien error PT409 1 cancelada cliente a1 · ofertas=2" \
+  "$r1 $r2 $codigo$esperando $(estado) · $(avisos cliente c1)"
+
+# 10d. Terminar avisa a la otra parte, una vez.
+preparar; aceptar c1 f1 >/dev/null
+como c1 "select public.terminar_viaje('$(id c1)')" >/dev/null; como a1 "select public.terminar_viaje('$(id c1)')" >/dev/null
+igual "termina el cliente y repite el conductor" "completada a1 · viaje=2 · ofertas=2" \
+  "$(estado) · $(avisos conductor a1) · $(avisos cliente c1)"
+preparar; aceptar c1 f1 >/dev/null
+como a1 "select public.terminar_viaje('$(id c1)')" >/dev/null
+igual "termina el conductor" "completada a1 · viaje=1 · ofertas=2 viaje=1" \
+  "$(estado) · $(avisos conductor a1) · $(avisos cliente c1)"
 
 # 11. Avisos: con las políticas reales, cada uno lee solo su canal y nadie envía.
 leer() { como "$1" "set local realtime.topic = '$2:00000000-0000-0000-0000-0000000008$3'; select count(*) > 0 from realtime.messages where topic = realtime.topic()" | head -1; }

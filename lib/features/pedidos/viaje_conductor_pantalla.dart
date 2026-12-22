@@ -1,26 +1,22 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:latlong2/latlong.dart';
-import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
-import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
-import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 
-/// El viaje conseguido, para el conductor: a quién recoge, dónde, y Llamar / SMS si el cliente dio su teléfono.
+/// Un viaje conseguido, para el conductor: ir a la recogida, «Ya llegué» y «Terminar viaje». Una acción principal cada vez.
+/// Al inicio del conductor le toca escuchar si el cliente cancela.
 class ViajeConductorPantalla extends ConsumerStatefulWidget {
   const new({required this.solicitudId, super.key});
 
@@ -31,48 +27,78 @@ class ViajeConductorPantalla extends ConsumerStatefulWidget {
       _ViajeConductorPantallaState();
 }
 
-enum _Cierre { terminar, cancelar }
+enum _Accion { llegar, terminar, cancelar }
 
 class _ViajeConductorPantallaState
     extends ConsumerState<ViajeConductorPantalla> {
-  _Cierre? _cerrando;
+  _Accion? _haciendo;
   bool _cerrado = false;
   PedidoFallido? _fallo;
 
-  Future<void> _cerrar(Viaje v, _Cierre como) async {
-    final terminar = como == _Cierre.terminar;
+  /// Hace [accion] sin dejar que un segundo toque la repita. true si salió.
+  Future<bool> _hacer(_Accion accion, Future<void> Function() que) async {
+    if (_haciendo != null) return false;
+    setState(() {
+      _haciendo = accion;
+      _fallo = null;
+    });
+    try {
+      await que();
+      return true;
+    } on PedidoFallido catch (e) {
+      if (mounted) setState(() => _fallo = e);
+      return false;
+    } finally {
+      if (mounted) setState(() => _haciendo = null);
+    }
+  }
+
+  Future<void> _llegar(Viaje v) => _hacer(
+    _Accion.llegar,
+    () => ref.read(conductorProvider.notifier).llegar(v),
+  );
+
+  Future<void> _cerrar(Viaje v, {required bool terminar}) async {
     final si = await confirmar(
       context,
       titulo: terminar ? '¿Terminó el viaje?' : '¿Cancelar el viaje?',
       detalle: terminar
-          ? 'Se guarda como hecho y sale de tus viajes en curso.'
+          ? 'Se guarda como hecho, cuenta en «Mi día» y sale de tus viajes en curso.'
           : 'Avisa antes a ${primerNombre(v.nombre)} si puedes: tendrá que pedir otro.',
       si: terminar ? 'Sí, terminado' : 'Sí, cancelar',
       no: 'Volver',
+      peligro: !terminar,
     );
-    if (!si || !mounted || _cerrando != null) return;
-    setState(() {
-      _cerrando = como;
-      _fallo = null;
-    });
+    if (!si || !mounted) return;
     final control = ref.read(conductorProvider.notifier);
-    try {
-      await (terminar ? control.terminar(v) : control.cancelar(v));
-      if (!mounted) return;
-      _cerrado = true;
-      context.go(Rutas.inicio);
-    } on PedidoFallido catch (e) {
-      if (mounted) setState(() => _fallo = e);
-    } finally {
-      if (mounted) setState(() => _cerrando = null);
-    }
+    final hecho = await _hacer(
+      terminar ? _Accion.terminar : _Accion.cancelar,
+      () async {
+        await (terminar ? control.terminar(v) : control.cancelar(v));
+        _cerrado = true;
+      },
+    );
+    if (hecho && mounted) context.go(Rutas.inicio);
   }
 
-  Future<void> _abrir(Future<bool> Function(String) como, String numero) async {
-    if (await como(numero) || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('No se pudo abrir. Marca tú el $numero.')),
-    );
+  void _volver() => Navigator.of(context).canPop()
+      ? Navigator.of(context).pop()
+      : context.go(Rutas.inicio);
+
+  String _cuando(Viaje v) {
+    final ahora = ref.read(relojProvider)();
+    if (v.llegadaEn case final hora?) {
+      final desde = horaTexto(
+        hora,
+        de24: MediaQuery.alwaysUse24HourFormatOf(context),
+      );
+      return 'Llegaste a las $desde. ${primerNombre(v.nombre)} ya lo sabe';
+    }
+    return v.recogidaEn.isAfter(ahora.add(const Duration(minutes: 1)))
+        ? 'Recogida: ${cuandoTexto(context, v.recogidaEn, ahora)}'
+        : v.llegaMin == null
+        ? 'Te espera ahora'
+        : 'Dijiste que llegas en ${v.llegaMin} min';
   }
 
   @override
@@ -102,204 +128,104 @@ class _ViajeConductorPantallaState
         ],
       );
     }
-    final p = Paleta.de(context);
     final telefono = v.telefono;
-    final marcador = ref.read(telefonoProvider);
-    final ahora = ref.read(relojProvider)();
-    final ocupado = _cerrando != null;
-    final luego = v.recogidaEn.isAfter(ahora.add(const Duration(minutes: 1)));
-    return PantallaConPie(
-      cabecera: const Cabecera(titulo: 'Tu viaje'),
-      cuerpo: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Etiqueta(
-            texto: luego
-                ? 'Recogida: ${cuandoTexto(context, v.recogidaEn, ahora)}'
-                : v.llegaMin == null
-                ? 'Te espera ahora'
-                : 'Dijiste que llegas en ${v.llegaMin} min',
-            icono: Icons.schedule,
-          ),
+    final ocupado = _haciendo != null;
+    final llego = v.llegadaEn != null;
+    final destino = v.destinoPunto;
+    return Scaffold(
+      body: MapaViaje(
+        puntos: [v.recogida, ?destino],
+        alVolver: _volver,
+        estado: EstadoSobreMapa(
+          texto: _cuando(v),
+          icono: llego ? Icons.where_to_vote : Icons.schedule,
         ),
-        const SizedBox(height: Medidas.m),
-        Row(
+        marcadores: [
+          if (destino != null) marcadorDestino(destino),
+          marcadorRecogida(v.recogida),
+        ],
+        hoja: Hoja(
+          recogidos: 3,
           children: [
-            Avatar(iniciales: inicialesDe(v.nombre), grande: true),
-            const SizedBox(width: Medidas.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    v.nombre,
-                    key: const Key('viaje-nombre'),
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  if (telefono != null)
-                    SelectableText(
-                      telefono,
-                      style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
-                    ),
-                ],
+            PersonaViaje(viaje: v),
+            if (llego)
+              _terminar(v, principal: true, ocupado: ocupado)
+            else
+              Boton(
+                key: const Key('boton-ya-llegue'),
+                texto: 'Ya llegué',
+                icono: Icons.where_to_vote,
+                alto: 64,
+                cargando: _haciendo == _Accion.llegar,
+                alPulsar: ocupado ? null : () => _llegar(v),
               ),
+            if (telefono == null)
+              const Nota(
+                key: Key('sin-telefono'),
+                texto: 'El cliente no dejó su teléfono, pero él tiene el tuyo y puede llamarte.',
+                icono: Icons.phone_disabled,
+              )
+            else
+              Contacto(telefono: telefono, principal: false),
+            if (_fallo case final fallo?)
+              ErrorViaje(fallo)
+            else if (estado.falloViajes)
+              const Nota(
+                key: Key('viaje-sin-comprobar'),
+                texto: 'Sin conexión: puede haber cambiado. Llamar y SMS funcionan sin internet.',
+                icono: Icons.cloud_off,
+                error: true,
+              ),
+            Ruta(
+              recogida: v.referencia ?? 'El cliente no dio referencia',
+              destino: v.destino,
+            ),
+            if (v.nota case final nota?)
+              Nota(texto: nota, icono: Icons.sticky_note_2),
+            if (!llego)
+              EnlaceMapas(
+                key: const Key('mapas-recogida'),
+                texto: 'Cómo llegar a la recogida',
+                punto: v.recogida,
+                nombre: 'Recogida',
+              )
+            else if (destino != null)
+              EnlaceMapas(
+                key: const Key('mapas-destino'),
+                texto: 'Cómo llegar al destino',
+                punto: destino,
+                nombre: v.destino ?? 'Destino',
+              ),
+            if (!llego || destino != null)
+              const Nota(
+                texto: 'Abre la app de mapas de tu teléfono, que puede gastar datos.',
+                icono: Icons.info,
+              ),
+            if (telefono != null) TelefonoEscrito(telefono),
+            if (!llego) _terminar(v, principal: false, ocupado: ocupado),
+            Boton(
+              key: const Key('boton-cancelar-viaje'),
+              texto: 'Cancelar viaje',
+              tipo: TipoBoton.peligro,
+              alto: Medidas.altoToque,
+              cargando: _haciendo == _Accion.cancelar,
+              alPulsar: ocupado ? null : () => _cerrar(v, terminar: false),
             ),
           ],
         ),
-        const SizedBox(height: Medidas.m),
-        Tarjeta(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Ruta(
-                recogida: v.referencia ?? 'El cliente no dio referencia',
-                destino: v.destino,
-              ),
-              const SizedBox(height: Medidas.xs),
-              EnlaceAccion(
-                key: const Key('ver-recogida'),
-                texto: 'Ver la recogida en el mapa',
-                icono: Icons.map,
-                alPulsar: () => Navigator.of(context)
-                    .push<void>(
-                      MaterialPageRoute(
-                        builder: (_) => _MapaRecogida(
-                          recogida: v.recogida,
-                          destino: v.destinoPunto,
-                        ),
-                      ),
-                    )
-                    .ignore(),
-              ),
-              const SizedBox(height: Medidas.s),
-              Text(
-                'Precio acordado',
-                style: TextStyle(fontSize: Letra.mini, color: p.tenue),
-              ),
-              const SizedBox(height: Medidas.xxs),
-              Text(
-                '${precioTexto(v.precio)} ${v.moneda}',
-                style: Letra.titular(Letra.titulo, color: p.primarioTexto),
-              ),
-              if (v.nota case final nota?) ...[
-                const SizedBox(height: Medidas.sm),
-                Nota(texto: nota, icono: Icons.sticky_note_2),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: Medidas.m),
-        if (_fallo case final fallo?) ...[
-          Nota(
-            key: const Key('error-viaje'),
-            texto: fallo.dudoso
-                ? '${fallo.mensaje} Repetirlo no hace daño.'
-                : fallo.mensaje,
-            icono: Icons.error,
-            error: true,
-          ),
-          const SizedBox(height: Medidas.sm),
-        ],
-        Boton(
-          key: const Key('boton-terminar'),
-          texto: 'Terminar viaje',
-          tipo: TipoBoton.tonal,
-          icono: Icons.check,
-          cargando: _cerrando == _Cierre.terminar,
-          alPulsar: ocupado ? null : () => _cerrar(v, _Cierre.terminar),
-        ),
-        const SizedBox(height: Medidas.s),
-        Boton(
-          key: const Key('boton-cancelar-viaje'),
-          texto: 'Cancelar viaje',
-          tipo: TipoBoton.peligro,
-          alto: Medidas.altoToque,
-          cargando: _cerrando == _Cierre.cancelar,
-          alPulsar: ocupado ? null : () => _cerrar(v, _Cierre.cancelar),
-        ),
-      ],
-      pie: [
-        if (telefono == null)
-          const Nota(
-            key: Key('sin-telefono'),
-            texto: 'El cliente no dejó su teléfono, pero él tiene el tuyo y puede llamarte.',
-            icono: Icons.phone_disabled,
-          )
-        else ...[
-          Boton(
-            key: const Key('boton-llamar'),
-            texto: 'Llamar',
-            icono: Icons.call,
-            alPulsar: () => _abrir(marcador.llamar, telefono),
-          ),
-          const SizedBox(height: Medidas.s),
-          Boton(
-            key: const Key('boton-sms'),
-            texto: 'Enviar SMS',
-            tipo: TipoBoton.tonal,
-            icono: Icons.sms,
-            alPulsar: () => _abrir(marcador.sms, telefono),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// La recogida exacta (y el destino, si se marcó). Solo se abre si se pide.
-class _MapaRecogida extends StatelessWidget {
-  const new({required this.recogida, required this.destino});
-
-  final LatLng recogida;
-  final LatLng? destino;
-
-  @override
-  Widget build(BuildContext context) {
-    final destino = this.destino;
-    return Scaffold(
-      body: Stack(
-        children: [
-          MapaCuba(
-            centro: recogida,
-            atribucion: false,
-            marcadores: [
-              if (destino != null)
-                MarcadorMapa(
-                  punto: destino,
-                  alineacion: Alignment.bottomCenter,
-                  hijo: const Icon(
-                    Icons.location_on,
-                    size: 40,
-                    color: Colores.primarioFuerte,
-                  ),
-                ),
-              MarcadorMapa(
-                punto: recogida,
-                tamano: const Size.square(64),
-                hijo: const MarcadorYo(),
-              ),
-            ],
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(Medidas.m),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  BotonRedondo(
-                    icono: Icons.arrow_back,
-                    descripcion: 'Volver',
-                    tono: TonoRedondo.vidrio,
-                    alPulsar: () => Navigator.of(context).pop(),
-                  ),
-                  const Spacer(),
-                  const AtribucionOsm(),
-                ],
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
+
+  /// La principal tras «Ya llegué»; antes, abajo, por si se le olvidó decirlo.
+  Widget _terminar(Viaje v, {required bool principal, required bool ocupado}) =>
+      Boton(
+        key: const Key('boton-terminar'),
+        texto: 'Terminar viaje',
+        tipo: principal ? TipoBoton.primario : TipoBoton.tonal,
+        icono: Icons.check,
+        alto: principal ? 64 : Medidas.altoControl,
+        cargando: _haciendo == _Accion.terminar,
+        alPulsar: ocupado ? null : () => _cerrar(v, terminar: true),
+      );
 }

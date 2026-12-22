@@ -82,6 +82,7 @@ class Solicitud {
     this.tipo,
     this.nota,
     this.canceladaPor,
+    this.llegadaEn,
   });
 
   factory desde(Map<String, dynamic> f) => Solicitud(
@@ -94,11 +95,12 @@ class Solicitud {
     tipo: _tipo(f['tipo']),
     nota: f['nota'] as String?,
     canceladaPor: ParteViaje.values.asNameMap()[f['cancelada_por']],
+    llegadaEn: _hora(f['llegada_en']),
   );
 
   /// Columnas que necesita [Solicitud.desde].
   static const columnas =
-      'id, estado, caduca_en, punto_referencia, destino_texto, hora_recogida, tipo, nota, cancelada_por';
+      'id, estado, caduca_en, punto_referencia, destino_texto, hora_recogida, tipo, nota, cancelada_por, llegada_en';
 
   final String id;
   final EstadoSolicitud estado;
@@ -116,6 +118,9 @@ class Solicitud {
   /// Solo si está cancelada.
   final ParteViaje? canceladaPor;
 
+  /// Cuándo dijo el conductor que llegó a la recogida.
+  final DateTime? llegadaEn;
+
   /// Con los nombres de la base: sirve para [Solicitud.desde].
   Map<String, dynamic> aMapa() => {
     'id': id,
@@ -127,6 +132,7 @@ class Solicitud {
     'tipo': tipo?.name,
     'nota': nota,
     'cancelada_por': canceladaPor?.name,
+    'llegada_en': llegadaEn?.toUtc().toIso8601String(),
   };
 
   Solicitud conEstado(EstadoSolicitud estado) => Solicitud(
@@ -139,6 +145,7 @@ class Solicitud {
     tipo: tipo,
     nota: nota,
     canceladaPor: canceladaPor,
+    llegadaEn: llegadaEn,
   );
 }
 
@@ -153,6 +160,8 @@ class SolicitudCercana {
     this.hora,
     this.nota,
     this.oferta,
+    this.recogida,
+    this.destinoPunto,
   });
 
   factory desde(Map<String, dynamic> f) => SolicitudCercana(
@@ -172,6 +181,8 @@ class SolicitudCercana {
             moneda: f['moneda'] as String,
             llegaMin: _entero(f['llega_min']),
           ),
+    recogida: _punto(f['lat'], f['lon']),
+    destinoPunto: _punto(f['destino_lat'], f['destino_lon']),
   );
 
   final String id;
@@ -187,6 +198,18 @@ class SolicitudCercana {
   final DateTime caducaEn;
   final MiOferta? oferta;
 
+  /// Los dos aproximados: el servidor los redondea a unos 150 m.
+  final LatLng? recogida;
+
+  /// null si el cliente no marcó el destino en el mapa.
+  final LatLng? destinoPunto;
+
+  /// Metros de la recogida al destino en línea recta, no por las calles; null si falta un punto.
+  double? get largo => switch ((recogida, destinoPunto)) {
+    (final LatLng a, final LatLng b) => const Distance()(a, b),
+    _ => null,
+  };
+
   SolicitudCercana conOferta(MiOferta? oferta) => SolicitudCercana(
     id: id,
     distancia: distancia,
@@ -196,6 +219,8 @@ class SolicitudCercana {
     hora: hora,
     nota: nota,
     oferta: oferta,
+    recogida: recogida,
+    destinoPunto: destinoPunto,
   );
 }
 
@@ -295,6 +320,7 @@ class Viaje {
     this.destino,
     this.destinoPunto,
     this.nota,
+    this.llegadaEn,
   });
 
   factory desde(Map<String, dynamic> f) => Viaje(
@@ -316,6 +342,7 @@ class Viaje {
     destino: f['destino'] as String?,
     destinoPunto: _punto(f['destino_lat'], f['destino_lon']),
     nota: f['nota'] as String?,
+    llegadaEn: _hora(f['llegada_en']),
   );
 
   /// El id de la solicitud.
@@ -341,4 +368,69 @@ class Viaje {
   final String? destino;
   final LatLng? destinoPunto;
   final String? nota;
+
+  /// Cuándo dijo el conductor que llegó a la recogida.
+  final DateTime? llegadaEn;
+
+  /// Con los nombres de la base: sirve para [Viaje.desde].
+  Map<String, dynamic> aMapa() => {
+    'id': id,
+    'estado': estado.name,
+    'soy_conductor': soyConductor,
+    'nombre': nombre,
+    'telefono': telefono,
+    'tipo': tipo?.name,
+    'marca': marca,
+    'color': color,
+    'chapa': chapa,
+    'precio': precio,
+    'moneda': moneda,
+    'llega_min': llegaMin,
+    'recogida_en': recogidaEn.toUtc().toIso8601String(),
+    'lat': recogida.latitude,
+    'lon': recogida.longitude,
+    'referencia': referencia,
+    'destino': destino,
+    'destino_lat': destinoPunto?.latitude,
+    'destino_lon': destinoPunto?.longitude,
+    'nota': nota,
+    'llegada_en': llegadaEn?.toUtc().toIso8601String(),
+  };
+
+  Viaje conLlegada(DateTime hora) =>
+      Viaje.desde({...aMapa(), 'llegada_en': hora.toUtc().toIso8601String()});
+}
+
+/// Conductor: lo ganado en una moneda (`mi_dia`). El día y la semana son los de Cuba; la semana empieza el lunes.
+class Ganado {
+  const new({
+    required this.moneda,
+    required this.viajesHoy,
+    required this.hoy,
+    required this.viajesSemana,
+    required this.semana,
+  });
+
+  factory desde(Map<String, dynamic> f) => Ganado(
+    moneda: f['moneda'] as String,
+    viajesHoy: _entero(f['viajes_hoy'])!,
+    hoy: _decimal(f['ganado_hoy'])!,
+    viajesSemana: _entero(f['viajes_semana'])!,
+    semana: _decimal(f['ganado_semana'])!,
+  );
+
+  final String moneda;
+  final int viajesHoy;
+  final double hoy;
+  final int viajesSemana;
+  final double semana;
+
+  /// Con los nombres de la base: sirve para [Ganado.desde].
+  Map<String, dynamic> aMapa() => {
+    'moneda': moneda,
+    'viajes_hoy': viajesHoy,
+    'ganado_hoy': hoy,
+    'viajes_semana': viajesSemana,
+    'ganado_semana': semana,
+  };
 }

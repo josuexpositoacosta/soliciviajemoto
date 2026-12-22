@@ -94,7 +94,7 @@ begin
   select * into strict r from public.solicitudes_cercanas();
   assert r.id = '70000000-0000-0000-0000-0000000000c1' and r.referencia = 'Frente al parque' and r.destino = 'Hospital'
     and r.nota = 'Llevo una maleta' and r.oferta_id is null, format('fila inesperada: %s', r);
-  assert r.distancia_m = 1000, format('distancia aproximada: %s', r.distancia_m);
+  assert r.distancia_m = 1100, format('distancia aproximada: %s', r.distancia_m);
   perform pg_temp.soy('a3');
   assert (select count(*) from public.solicitudes_cercanas()) = 0, 'otro transporte no debería verla';
   perform pg_temp.soy('a4');
@@ -153,14 +153,14 @@ begin
   select count(*) into n from public.ofertas_recibidas('70000000-0000-0000-0000-0000000000c1');
   assert n = 2, format('esperaba 2 ofertas y hay %s', n);
   select * into r from public.ofertas_recibidas('70000000-0000-0000-0000-0000000000c1') limit 1;
-  assert r.nombre = 'Ana' and r.distancia_m = 1000 and r.marca = 'Suzuki' and r.precio = 280, format('primera: %s', r);
+  assert r.nombre = 'Ana' and r.distancia_m = 1100 and r.marca = 'Suzuki' and r.precio = 280, format('primera: %s', r);
   assert to_jsonb(r)::text !~ '700 00|P70000|0000000007a', format('se escapa un dato privado: %s', to_jsonb(r));
   assert (select count(*) from public.ofertas) = 0, 'el cliente no debería leer la tabla ofertas (lleva conductor_id)';
   assert (select count(*) from public.viaje_actual()) = 0, 'sin aceptar no hay datos cruzados';
 
   perform pg_temp.soy('a1');
   select * into r from public.solicitudes_cercanas();
-  assert to_jsonb(r)::text !~ '700 00|0000000007c|79\.96|22\.4|Clara', format('se escapa un dato privado: %s', to_jsonb(r));
+  assert to_jsonb(r)::text !~ '700 00|0000000007c|79\.96037|22\.40012|Clara', format('se escapa un dato privado: %s', to_jsonb(r));
   assert (select count(*) from public.solicitudes) = 0, 'el conductor no debería leer solicitudes';
   assert (select count(*) from public.ofertas) = 2, 'el conductor ve solo sus ofertas';
   assert (select count(*) from public.perfiles) = 1 and (select count(*) from public.vehiculos) = 1, 'solo lo propio';

@@ -28,6 +28,7 @@ class MainActivity : FlutterActivity() {
         motores.put(MOTOR, flutterEngine)
         CanalTurno(applicationContext, flutterEngine)
         CanalGps(applicationContext, flutterEngine)
+        CanalCompartir(applicationContext, flutterEngine)
         // El motor puede vivir más que esta pantalla: el mapa se busca con el contexto de la app.
         val contexto = applicationContext
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "soliciviajemoto/mapa")

@@ -320,10 +320,9 @@ void main() {
       await tocar(tester, 'boton-llamar');
       await tocar(tester, 'boton-sms');
       expect(telefono.llamadas, ['tel +53 5 765 4321', 'sms +53 5 765 4321']);
-      // El mapa, solo si se pide.
-      expect(find.byType(FlutterMap), findsNothing);
-      await tocar(tester, 'ver-recogida');
       expect(find.byType(FlutterMap), findsOneWidget);
+      await tocar(tester, 'mapas-recogida');
+      expect(telefono.llamadas.last, 'mapa 22.4067,-79.9647 Recogida');
     });
 
     testWidgets('elegido mientras cambia su oferta: salta al viaje', (

@@ -130,8 +130,14 @@ internet; notificaciones negadas; quitar la app de recientes; y gasto de baterí
 ## Sin conexión
 
 - Perfil, licencia, viajes y teléfonos de «Mis conductores» se guardan en el teléfono y se abren sin red.
-- El pedido en curso también se guarda (sin los datos del conductor) hasta que se cierra o se sale de la cuenta. Sin red se
-  enseña avisando de que puede haber cambiado.
+- El pedido en curso también se guarda hasta que se cierra o se sale de la cuenta. Con el viaje acordado lleva los datos del
+  conductor (nombre, teléfono, chapa): sin red hay que poder reconocerlo y llamarlo. Lo mismo, al revés, con los viajes del
+  conductor. Sin red se enseña avisando de que puede haber cambiado.
+- «Mi día» se consulta al abrir, al terminar un viaje, al volver a la app en otro día y con «Actualizar»; nunca en bucle. Lo
+  guardado de ayer no se enseña como si fuera de hoy.
+- El mapa de solicitudes usa la misma lista que el inicio y su mismo ritmo (60 s): abrirlo no consulta.
+- El viaje del cliente se actualiza por el canal en vivo; sin él, una consulta por minuto con la pantalla delante.
+- La ruta por las calles la da la app de mapas del teléfono, si el conductor la abre; se avisa de que puede gastar datos.
 - **Llamar y SMS funcionan sin internet**: son la salida cuando no hay datos.
 - Pedir, ofertar y aceptar llevan un identificador creado en el teléfono: reintentar no crea duplicados.
 - La licencia tiene 72 h de gracia sin red. El servidor sigue mandando.

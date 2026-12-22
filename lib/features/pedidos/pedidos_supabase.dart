@@ -146,8 +146,11 @@ class SupabasePedidos implements PedidosRepositorio {
   }
 
   @override
-  Future<void> rechazarOfertas(String solicitudId) =>
-      _sinRespuesta('rechazar_ofertas', {'p_solicitud': solicitudId});
+  Future<void> rechazarOfertas(String solicitudId, Iterable<String> ofertas) =>
+      _sinRespuesta('rechazar_ofertas', {
+        'p_solicitud': solicitudId,
+        'p_ofertas': ofertas.toList(),
+      });
 
   @override
   Future<void> cancelarSolicitud(String solicitudId) =>
@@ -178,6 +181,20 @@ class SupabasePedidos implements PedidosRepositorio {
   @override
   Future<void> cancelarViaje(String solicitudId) =>
       _sinRespuesta('cancelar_viaje', {'p_id': solicitudId});
+
+  @override
+  Future<DateTime> yaLlegue(String solicitudId) => _hacer(() async {
+    final hora = await _supabase.rpc<String>(
+      'ya_llegue',
+      params: {'p_id': solicitudId},
+    );
+    return DateTime.parse(hora).toLocal();
+  });
+
+  @override
+  Future<List<Ganado>> miDia() async => [
+    for (final f in await _filas('mi_dia')) Ganado.desde(f),
+  ];
 
   @override
   Future<List<Viaje>> viajesActuales() async => [

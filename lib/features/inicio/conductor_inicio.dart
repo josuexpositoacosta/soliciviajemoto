@@ -10,13 +10,14 @@ import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
+import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
     show Nota, confirmar;
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
-/// P10 · Inicio del conductor: «Disponible» y las solicitudes cerca (estas llegan en la fase 3).
+/// P10 · Inicio del conductor: «Disponible», «Mi día» y las solicitudes cerca.
 class ConductorInicio extends ConsumerStatefulWidget {
   const new({required this.alAbrirPerfil, super.key});
 
@@ -160,6 +161,22 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
                             style: Theme.of(context).textTheme.headlineSmall,
                           ),
                         ),
+                        if (perfil?.ciudad case final ciudad?)
+                          Row(
+                            children: [
+                              Icon(Icons.place, size: 16, color: p.tenue),
+                              const SizedBox(width: Medidas.xs),
+                              Flexible(
+                                child: Text(
+                                  ciudad,
+                                  style: TextStyle(
+                                    fontSize: Letra.pequeno,
+                                    color: p.tenue,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                       ],
                     ),
                   ),
@@ -228,20 +245,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
                 ],
               ],
               const SizedBox(height: Medidas.sm),
-              Row(
-                children: [
-                  const Expanded(
-                    child: Indicador(valor: '0', etiqueta: 'viajes hoy'),
-                  ),
-                  const SizedBox(width: Medidas.sm),
-                  Expanded(
-                    child: Indicador(
-                      valor: perfil?.ciudad ?? '—',
-                      etiqueta: 'tu ciudad',
-                    ),
-                  ),
-                ],
-              ),
+              const TarjetaMiDia(),
               const SizedBox(height: Medidas.l),
               const SolicitudesConductor(),
             ],

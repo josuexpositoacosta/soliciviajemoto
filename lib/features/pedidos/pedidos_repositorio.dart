@@ -60,9 +60,10 @@ abstract class PedidosRepositorio {
   /// Repetir con el mismo id devuelve el mismo viaje.
   Future<Viaje> aceptarOferta(String ofertaId);
 
-  /// La solicitud sigue abierta.
-  Future<void> rechazarOfertas(String solicitudId);
+  /// Rechaza solo las de [ofertas], las que el cliente ha visto. La solicitud sigue abierta.
+  Future<void> rechazarOfertas(String solicitudId, Iterable<String> ofertas);
 
+  /// Abierta o ya con conductor.
   Future<void> cancelarSolicitud(String solicitudId);
 
   // ── Conductor ──
@@ -76,6 +77,12 @@ abstract class PedidosRepositorio {
 
   /// El conductor asignado cancela el viaje. No reabre el pedido.
   Future<void> cancelarViaje(String solicitudId);
+
+  /// Avisa al cliente de que está en la recogida. Devuelve la hora que quedó; repetirlo no la cambia ni avisa otra vez.
+  Future<DateTime> yaLlegue(String solicitudId);
+
+  /// Lo ganado hoy y esta semana, por moneda. Vacío si no ha terminado viajes.
+  Future<List<Ganado>> miDia();
 
   // ── Los dos ──
 
@@ -99,7 +106,7 @@ enum TipoAviso {
   /// Cliente: llegó, cambió o se retiró una oferta.
   ofertas,
 
-  /// Cliente: el conductor canceló. Conductor: aceptaron su oferta o el cliente canceló.
+  /// Cliente: el conductor llegó, terminó o canceló. Conductor: aceptaron su oferta, o el cliente terminó o canceló.
   viaje,
 }
 

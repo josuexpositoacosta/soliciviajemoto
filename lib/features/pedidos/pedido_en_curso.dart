@@ -31,6 +31,10 @@ class EnCurso {
   factory deCopia(Map<String, dynamic> f) => EnCurso(
     solicitud: Solicitud.desde(f['solicitud'] as Map<String, dynamic>),
     caduca: DateTime.parse(f['caduca'] as String).toLocal(),
+    viaje: switch (f['viaje']) {
+      final Map<String, dynamic> v => Viaje.desde(v),
+      _ => null,
+    },
     pendiente: true,
   );
 
@@ -55,10 +59,15 @@ class EnCurso {
 
   bool get asignada => solicitud.estado == EstadoSolicitud.asignada;
 
-  /// Sin los datos del conductor, que se piden al servidor.
+  /// Cuándo dijo el conductor que llegó; null si aún no.
+  DateTime? get llegadaEn => solicitud.llegadaEn ?? viaje?.llegadaEn;
+
+  /// Con un viaje acordado lleva también los datos del conductor: sin red hay que poder reconocerlo y llamarlo. La copia se
+  /// borra al cerrarse el viaje y al salir de la cuenta.
   Map<String, dynamic> aCopia() => {
     'solicitud': solicitud.aMapa(),
     'caduca': caduca.toUtc().toIso8601String(),
+    if (asignada) 'viaje': ?viaje?.aMapa(),
   };
 
   EnCurso sinComprobar(MotivoFallo motivo) => EnCurso(
@@ -203,6 +212,43 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     poner(nuevo);
     return nuevo;
   }
+
+  /// El cliente da el viaje por hecho. Lanza [PedidoFallido]; repetirlo no hace daño.
+  Future<void> terminar() => _cerrar(
+    ref.read(pedidosRepositorioProvider).terminarViaje,
+    EstadoSolicitud.completada,
+  );
+
+  /// El cliente cancela el viaje ya acordado. Lanza [PedidoFallido]; repetirlo no hace daño.
+  Future<void> cancelar() => _cerrar(
+    ref.read(pedidosRepositorioProvider).cancelarSolicitud,
+    EstadoSolicitud.cancelada,
+  );
+
+  Future<void> _cerrar(
+    Future<void> Function(String) como,
+    EstadoSolicitud estado,
+  ) async {
+    final id = state.value?.solicitud.id;
+    if (id == null) return;
+    try {
+      await como(id);
+    } on PedidoFallido catch (e) {
+      // Ya lo había cerrado el otro: se enseña cómo quedó.
+      if (ref.mounted && e.cambioDeEstado) {
+        try {
+          await recomprobar();
+        } on PedidoFallido {
+          // Sin red ahora: se verá al volver a mirar.
+        }
+      }
+      rethrow;
+    }
+    if (!ref.mounted) return;
+    final actual = state.value;
+    if (actual == null || actual.solicitud.id != id) return;
+    poner(actual.con(solicitud: actual.solicitud.conEstado(estado)));
+  }
 }
 
 final pedidoEnCursoProvider =
@@ -274,7 +320,17 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
     final caducado =
         enCurso.abierta && !enCurso.caduca.isAfter(ref.read(relojProvider)());
     final (icono, titulo, detalle) = enCurso.asignada
-        ? (Icons.handshake, 'Tienes un viaje acordado', 'Ver el conductor')
+        ? enCurso.llegadaEn != null
+              ? (
+                  Icons.where_to_vote,
+                  'Tu conductor ya llegó',
+                  'Ver el conductor',
+                )
+              : (
+                  Icons.handshake,
+                  'Tienes un viaje acordado',
+                  'Ver el conductor',
+                )
         : caducado
         ? (Icons.timer_off, 'Tu pedido caducó', 'Volver a pedir')
         : (Icons.sell, 'Tienes un pedido abierto', 'Ver las ofertas');

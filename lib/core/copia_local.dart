@@ -9,6 +9,8 @@ enum ParteCopia {
   vehiculo,
   licencia,
   pedido,
+  viajes,
+  dia,
 
   /// Mis lugares: solo están aquí, el servidor no los tiene.
   lugares,
