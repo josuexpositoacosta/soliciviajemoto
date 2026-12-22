@@ -29,7 +29,7 @@
 | Backend | **Supabase** | Postgres con **PostGIS** para «los más cercanos», auth con Google, realtime para las ofertas |
 | Registro | **Google Sign-In** (cuenta del teléfono) → Supabase Auth | El usuario no escribe contraseña; nombre y foto vienen de Google |
 | GPS | `geolocator` (Flutter), `@capacitor/geolocation` (admin) | Ubicación del teléfono |
-| Mapas | `flutter_map` + OpenStreetMap; en admin, Leaflet | Sin coste por petición |
+| Mapas | MapLibre con el mapa de Cuba dentro del APK ([11](11-mapa-de-cuba.md)); en admin, Leaflet | Sin coste por petición |
 | Ciudad | Geocodificación inversa (Nominatim o similar) al iniciar | Para saber en qué ciudad está cada uno |
 | Push | Firebase Cloud Messaging | Avisar al conductor de solicitudes y al cliente de ofertas con la app cerrada |
 

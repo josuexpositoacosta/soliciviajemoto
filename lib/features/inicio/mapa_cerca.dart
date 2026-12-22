@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
-import 'package:soliciviajemoto/features/ubicacion/ubicacion_pantalla.dart';
 
 /// Mapa del inicio del cliente: él y los transportes libres. Solo se construye si lo ha pedido.
 class MapaCerca extends StatefulWidget {
@@ -18,7 +17,7 @@ class MapaCerca extends StatefulWidget {
     super.key,
   });
 
-  /// null mientras no hay GPS: no se bajan imágenes de un sitio que no es el suyo.
+  /// null mientras no hay GPS: no se enseña un sitio que no es el suyo.
   final LatLng? yo;
   final List<TransporteEnMapa> transportes;
 
@@ -33,26 +32,21 @@ class MapaCerca extends StatefulWidget {
 }
 
 class _MapaCercaState extends State<MapaCerca> {
-  static const _zoom = 16.0;
-
-  final _mapa = MapController();
-  bool _listo = false;
+  final _mapa = ControlMapa();
 
   @override
   void didUpdateWidget(MapaCerca anterior) {
     super.didUpdateWidget(anterior);
-    if (anterior.yo != null && widget.yo != anterior.yo) _centrar();
-  }
-
-  @override
-  void dispose() {
-    _mapa.dispose();
-    super.dispose();
+    if (widget.yo == anterior.yo) return;
+    // Mover el mapa avisa a otros widgets: no se puede mientras se construyen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _centrar();
+    });
   }
 
   void _centrar() {
     final yo = widget.yo;
-    if (_listo && yo != null) _mapa.move(yo, _zoom);
+    if (yo != null) _mapa.mover(yo, zoom: MapaCuba.zoomInicial);
   }
 
   /// Los que no se ven hace rato van atenuados: puede que ya no estén ahí.
@@ -84,37 +78,17 @@ class _MapaCercaState extends State<MapaCerca> {
           bottom: -Medidas.radioHoja,
           child: yo == null
               ? ColoredBox(color: p.mapa)
-              : FlutterMap(
-                  mapController: _mapa,
-                  options: MapOptions(
-                    initialCenter: yo,
-                    initialZoom: _zoom,
-                    minZoom: 2,
-                    maxZoom: 19,
-                    backgroundColor: p.mapa,
-                    interactionOptions: const InteractionOptions(
-                      flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                    ),
-                    onMapReady: () => _listo = true,
-                  ),
-                  children: [
-                    const TeselasCarto(),
-                    MarkerLayer(
-                      markers: [
-                        for (final t in widget.transportes)
-                          Marker(
-                            point: t.punto,
-                            width: 40,
-                            height: 40,
-                            child: _marcador(t),
-                          ),
-                        Marker(
-                          point: yo,
-                          width: 64,
-                          height: 64,
-                          child: const MarcadorYo(),
-                        ),
-                      ],
+              : MapaCuba(
+                  centro: yo,
+                  control: _mapa,
+                  atribucion: false,
+                  marcadores: [
+                    for (final t in widget.transportes)
+                      MarcadorMapa(punto: t.punto, hijo: _marcador(t)),
+                    MarcadorMapa(
+                      punto: yo,
+                      tamano: const Size.square(64),
+                      hijo: const MarcadorYo(),
                     ),
                   ],
                 ),
@@ -130,7 +104,7 @@ class _MapaCercaState extends State<MapaCerca> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Flexible(child: AtribucionMapa()),
+                    const Flexible(child: AtribucionOsm()),
                     const SizedBox(width: Medidas.s),
                     const Spacer(),
                     BotonRedondo(

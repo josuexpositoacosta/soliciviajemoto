@@ -94,7 +94,7 @@ Path trazadoSvg(String d) {
 }
 
 /// Mapa dibujado (manzanas, parque, río y una carretera), con los colores del tema. Es el fondo ilustrado de la
-/// entrada; en las pantallas con mapa real se usa `flutter_map`.
+/// entrada; en las pantallas con mapa real se usa `MapaCuba`.
 class MapaIlustrado extends StatelessWidget {
   const new({super.key});
 

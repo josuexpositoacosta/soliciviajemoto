@@ -14,7 +14,7 @@ Future<void> abrirPedir(
   PedidosFalso? pedidos,
   GpsFalso? gps,
   GeoFalso? geo,
-  TeselasFalsas? teselas,
+  ArchivoMapaFalso? mapa,
   double escala = 1,
 }) async {
   await arrancar(
@@ -23,7 +23,7 @@ Future<void> abrirPedir(
     pedidos: pedidos,
     gps: gps,
     geo: geo,
-    teselas: teselas,
+    mapa: mapa,
     escalaTexto: escala,
   );
   await tocar(tester, 'boton-pedir');
@@ -201,12 +201,12 @@ void main() {
     tester,
   ) async {
     movil(tester);
-    final teselas = TeselasFalsas();
+    final mapa = ArchivoMapaFalso();
     final geo = GeoFalso();
     final pedidos = PedidosFalso();
-    await abrirPedir(tester, pedidos: pedidos, teselas: teselas, geo: geo);
+    await abrirPedir(tester, pedidos: pedidos, mapa: mapa, geo: geo);
     expect(find.byType(FlutterMap), findsNothing);
-    expect(teselas.pedidas, isEmpty);
+    expect(mapa.busquedas, 0);
 
     geo.lugar = const Lugar(ciudad: 'Santa Clara', direccion: 'Calle Maceo 9');
     await tocar(tester, 'destino-en-mapa');

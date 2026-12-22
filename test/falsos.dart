@@ -8,6 +8,9 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soliciviajemoto/app.dart';
+import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
+import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
+import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
@@ -278,15 +281,77 @@ class GeoFalso implements Geocodificador {
   }
 }
 
-/// Teselas falsas: apunta qué imágenes se piden y no baja ninguna.
-class TeselasFalsas extends TileProvider {
-  final pedidas = <String>[];
+/// Mapa falso: apunta cuántas veces se busca y no lee ni copia nada. Sin [url], el APK no trae mapa.
+class ArchivoMapaFalso extends ArchivoMapa {
+  new({this.url = 'asset://mapa/cuba.pmtiles'});
+  final String? url;
+  int busquedas = 0;
+  int guardados = 0;
 
   @override
-  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
-    pedidas.add(getTileUrl(coordinates, options));
-    return MemoryImage(TileProvider.transparentImage);
+  Future<String?> buscar() async {
+    busquedas++;
+    return url;
   }
+
+  @override
+  Future<ResultadoCopia> guardar() async {
+    guardados++;
+    return ResultadoCopia.yaEstaba;
+  }
+}
+
+/// MapLibre es código nativo y no corre en las pruebas: aquí mueve el mapa `flutter_map`, sin dibujar calles.
+class MotorFalso extends StatefulWidget {
+  const new(this.d, {super.key});
+  final DatosMotor d;
+
+  @override
+  State<MotorFalso> createState() => _MotorFalsoState();
+}
+
+class _MotorFalsoState extends State<MotorFalso> {
+  final _mapa = MapController();
+
+  @override
+  void dispose() {
+    _mapa.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FlutterMap(
+    mapController: _mapa,
+    options: MapOptions(
+      initialCenter: widget.d.centro,
+      initialZoom: widget.d.zoom,
+      minZoom: MapaCuba.zoomMinimo,
+      maxZoom: MapaCuba.zoomMaximo,
+      backgroundColor: widget.d.fondo,
+      interactionOptions: const InteractionOptions(
+        flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+      ),
+      onMapReady: () => widget.d.alCrear(_mapa.move),
+      onTap: (_, punto) => widget.d.alTocar(punto),
+      onPositionChanged: (camara, conGesto) =>
+          widget.d.alMover(camara.center, camara.zoom, conGesto: conGesto),
+    ),
+    children: [
+      MarkerLayer(
+        markers: [
+          for (final m in widget.d.marcadores)
+            Marker(
+              point: m.punto,
+              width: m.tamano.width,
+              height: m.tamano.height,
+              // En flutter_map la alineación dice hacia dónde sale el marcador, no qué lado toca el punto.
+              alignment: -m.alineacion,
+              child: m.hijo,
+            ),
+        ],
+      ),
+    ],
+  );
 }
 
 Future<void> arrancar(
@@ -298,7 +363,7 @@ Future<void> arrancar(
   CercaniaFalsa? cercania,
   UsoFalso? uso,
   LicenciaFalsa? licencia,
-  TeselasFalsas? teselas,
+  ArchivoMapaFalso? mapa,
   PedidosFalso? pedidos,
   AvisosFalsos? avisos,
   TelefonoFalso? telefono,
@@ -314,8 +379,8 @@ Future<void> arrancar(
         perfilRepositorioProvider.overrideWithValue(perfil ?? PerfilFalso()),
         gpsProvider.overrideWithValue(gps ?? GpsFalso()),
         geocodificadorProvider.overrideWithValue(geo ?? GeoFalso()),
-        teselasEnRedProvider.overrideWithValue(teselas != null),
-        teselasProvider.overrideWithValue(teselas ?? TeselasFalsas()),
+        archivoMapaProvider.overrideWithValue(mapa ?? ArchivoMapaFalso()),
+        motorMapaProvider.overrideWithValue(MotorFalso.new),
         relojProvider.overrideWithValue(tester.binding.clock.now),
         cercaniaProvider.overrideWithValue(cercania ?? CercaniaFalsa()),
         usoProvider.overrideWithValue(uso ?? UsoFalso()),

@@ -87,7 +87,7 @@ internet; notificaciones negadas; quitar la app de recientes; y gasto de baterí
 
 1. **Lista primero, mapa si se pide.** El inicio enseña «3 cerca · el más próximo a 400 m» en texto; el mapa se abre al
    tocar «Ver mapa». La app recuerda la elección.
-2. Imágenes del mapa de resolución normal, guardadas en el teléfono para no bajarlas dos veces.
+2. El mapa va dentro del APK ([11](11-mapa-de-cuba.md)): abrirlo y moverlo no gasta datos.
 3. Confirmar la ubicación funciona con GPS y texto; el mapa solo para corregir el punto.
 4. Sin consultas repetidas: los transportes cercanos se piden al abrir, al volver a la app y al tocar «Actualizar».
 5. Conexión en vivo (Realtime) solo con la pantalla de ofertas o de solicitudes delante. Con la app cerrada, aviso push.

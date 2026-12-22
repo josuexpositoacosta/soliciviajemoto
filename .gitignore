@@ -56,3 +56,9 @@ graphify-out/
 .fvm/
 # Registro local de lo generado por los agentes
 docs/REGISTRO.yaml
+
+# --- Mapa de Cuba: pesa demasiado para git; lo pone tool/mapa/generar.sh ---
+*.pmtiles
+*.pmtiles.parcial
+android/app/src/main/assets/flutter_assets/
+tool/mapa/node_modules/
