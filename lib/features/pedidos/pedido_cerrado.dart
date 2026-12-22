@@ -74,7 +74,7 @@ class PedidoCerrado extends ConsumerWidget {
           icono: Icons.refresh,
           alPulsar: () {
             ref.read(borradorProvider).volverAPedir(solicitud);
-            context.pushReplacement(Rutas.pedir).ignore();
+            context.pushReplacement(Rutas.pedir);
             ref.read(pedidoEnCursoProvider.notifier).poner(null);
           },
         ),
