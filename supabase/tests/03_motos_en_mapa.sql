@@ -13,6 +13,7 @@ insert into public.perfiles (id, nombre, rol, ciudad, ubicacion, ubicacion_en, t
    'SRID=4326;POINT(-79.961234 22.408765)', now(), '+53 5 000 0000', true);
 insert into public.motos (motorista_id, marca, chapa, color)
 values ('00000000-0000-0000-0000-0000000003a1', 'Suzuki', 'P000001', 'Roja');
+insert into public.licencias (usuario_id, hasta) values ('00000000-0000-0000-0000-0000000003a1', now() + interval '30 days');
 update public.perfiles set disponible = true where id = '00000000-0000-0000-0000-0000000003a1';
 
 set local role authenticated;

@@ -5,5 +5,6 @@ abstract final class Rutas {
   static const String registro = '/registro';
   static const String registroMoto = '/registro/moto';
   static const String ubicacion = '/ubicacion';
+  static const String licencia = '/licencia';
   static const String inicio = '/';
 }

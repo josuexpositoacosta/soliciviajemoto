@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/app.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
@@ -152,6 +153,24 @@ class UsoFalso implements Uso {
   Future<void> registrarInicio() async => inicios++;
 }
 
+/// Licencia falsa: por defecto, prueba activa con 23 días.
+class LicenciaFalsa implements LicenciaRepositorio {
+  new([this.licencia = const Licencia(
+    estado: EstadoLicencia.activa,
+    tipo: TipoLicencia.prueba,
+    dias: 23,
+  )]);
+
+  Licencia? licencia;
+  int consultas = 0;
+
+  @override
+  Future<Licencia?> verificar() async {
+    consultas++;
+    return licencia;
+  }
+}
+
 /// GPS falso: da [lectura] o lanza [fallo].
 class GpsFalso implements Gps {
   new({this.fallo});
@@ -199,6 +218,7 @@ Future<void> arrancar(
   GeoFalso? geo,
   CercaniaFalsa? cercania,
   UsoFalso? uso,
+  LicenciaFalsa? licencia,
   double escalaTexto = 1,
 }) async {
   await tester.pumpWidget(
@@ -211,6 +231,9 @@ Future<void> arrancar(
         teselasEnRedProvider.overrideWithValue(false),
         cercaniaProvider.overrideWithValue(cercania ?? CercaniaFalsa()),
         usoProvider.overrideWithValue(uso ?? UsoFalso()),
+        licenciaRepositorioProvider.overrideWithValue(
+          licencia ?? LicenciaFalsa(),
+        ),
       ],
       child: MediaQuery(
         data: MediaQueryData.fromView(tester.view)

@@ -13,6 +13,12 @@ insert into public.perfiles (id, nombre) values
   ('00000000-0000-0000-0000-0000000000a1', 'Motorista'),
   ('00000000-0000-0000-0000-0000000000a2', 'Otro');
 
+-- Licencias activas (sin ellas no se puede estar disponible; eso se prueba en 05_licencias).
+insert into public.licencias (usuario_id, hasta)
+select id, now() + interval '30 days' from public.perfiles
+where id in ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1',
+             '00000000-0000-0000-0000-0000000000a2');
+
 -- 1. Un perfil recién creado no tiene el registro completo.
 do $$
 begin

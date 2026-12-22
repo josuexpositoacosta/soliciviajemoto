@@ -6,6 +6,8 @@ import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/entrada_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/cargando_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
+import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/registro/moto_pantalla.dart';
 import 'package:soliciviajemoto/features/registro/tipo_pantalla.dart';
@@ -19,6 +21,7 @@ enum Acceso {
   cargando,
   registroPendiente,
   ubicacionPendiente,
+  licenciaNoValida,
   listo,
 }
 
@@ -33,7 +36,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (perfil == null || perfil.id != usuario.id) return Acceso.cargando;
     if (!perfil.registroCompleto) return Acceso.registroPendiente;
     // Paso 3 del alta: sin ciudad no se puede buscar ni ofrecer viajes.
-    return perfil.ciudad == null ? Acceso.ubicacionPendiente : Acceso.listo;
+    if (perfil.ciudad == null) return Acceso.ubicacionPendiente;
+    // Sin respuesta (cargando o sin red) no se bloquea: el servidor ya impide lo que necesita licencia.
+    final licencia = ref.read(licenciaProvider).value;
+    return licencia != null && !licencia.valida
+        ? Acceso.licenciaNoValida
+        : Acceso.listo;
   }
 
   // El router se reevalúa (redirect) con cada entrada, salida o cambio del perfil.
@@ -42,6 +50,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref
     ..listen(usuarioProvider, actualizar)
     ..listen(perfilProvider, actualizar)
+    ..listen(licenciaProvider, actualizar)
     ..onDispose(acceso.dispose);
 
   return GoRouter(
@@ -56,8 +65,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         Acceso.registroPendiente => enRegistro ? null : Rutas.registro,
         Acceso.ubicacionPendiente =>
           aqui == Rutas.ubicacion ? null : Rutas.ubicacion,
+        Acceso.licenciaNoValida =>
+          aqui == Rutas.licencia ? null : Rutas.licencia,
         Acceso.listo =>
-          aqui == Rutas.entrada || aqui == Rutas.cargando || enRegistro
+          aqui == Rutas.entrada || aqui == Rutas.cargando ||
+                  aqui == Rutas.licencia || enRegistro
               ? Rutas.inicio
               : null,
       };
@@ -80,6 +92,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const MotoPantalla(),
           ),
         ],
+      ),
+      GoRoute(
+        path: Rutas.licencia,
+        builder: (context, state) => const LicenciaPantalla(),
       ),
       GoRoute(
         path: Rutas.ubicacion,

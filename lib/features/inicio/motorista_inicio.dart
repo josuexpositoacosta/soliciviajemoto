@@ -5,6 +5,7 @@ import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
@@ -114,6 +115,8 @@ class _MotoristaInicioState extends ConsumerState<MotoristaInicio> {
                 ],
               ),
               const SizedBox(height: Medidas.m),
+              const AvisoLicencia(),
+              const SizedBox(height: Medidas.s),
               _Estado(
                 disponible: disponible,
                 cambiando: _cambiando,

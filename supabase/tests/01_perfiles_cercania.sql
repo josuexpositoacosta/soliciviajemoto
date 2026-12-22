@@ -32,6 +32,9 @@ insert into public.perfiles (id, nombre, rol, ciudad, ubicacion, ubicacion_en, d
 update public.perfiles set telefono = '+34 600 000 000', telefono_visible = true where rol = 'motorista';
 insert into public.motos (motorista_id, marca, chapa, color)
 select id, 'Suzuki GN 125', 'M' || right(id::text, 4), 'Roja' from public.perfiles where rol = 'motorista';
+-- Y licencia activa (migración de licencias).
+insert into public.licencias (usuario_id, hasta)
+select id, now() + interval '30 days' from public.perfiles where rol = 'motorista';
 update public.perfiles set disponible = true
 where id in ('00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-00000000a002',
              '00000000-0000-0000-0000-00000000a003', '00000000-0000-0000-0000-00000000a005',

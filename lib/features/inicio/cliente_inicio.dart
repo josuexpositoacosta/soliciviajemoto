@@ -11,6 +11,7 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion_pantalla.dart';
@@ -207,6 +208,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
           child: SingleChildScrollView(
             child: Hoja(
               children: [
+                const AvisoLicencia(),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
