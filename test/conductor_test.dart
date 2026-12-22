@@ -8,7 +8,7 @@ import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 
 import 'falsos.dart';
-import 'inicio_test.dart' show conductor;
+import 'inicio_test.dart' as inicio;
 import 'ofertas_test.dart' show plano;
 import 'pedidos_falso.dart';
 import 'pedir_test.dart' show tocar;
@@ -41,7 +41,7 @@ Future<PerfilFalso> conductor(
   Map<String, Object> memoria = const {},
   double escala = 1,
 }) async {
-  final perfil = conductor()..disponible = disponible;
+  final perfil = inicio.conductor()..disponible = disponible;
   await arrancar(
     tester,
     AuthFalso(conSesion: AuthFalso.yunior),
