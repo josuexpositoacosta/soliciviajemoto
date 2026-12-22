@@ -11,9 +11,13 @@ import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
+
+import 'pedidos_falso.dart';
 
 /// Sesión falsa: entra y sale sin Google ni red.
 class AuthFalso implements AuthRepositorio {
@@ -257,10 +261,14 @@ Future<void> arrancar(
   UsoFalso? uso,
   LicenciaFalsa? licencia,
   TeselasFalsas? teselas,
+  PedidosFalso? pedidos,
+  AvisosFalsos? avisos,
+  TelefonoFalso? telefono,
   Map<String, Object> memoria = const {},
   double escalaTexto = 1,
 }) async {
   SharedPreferences.setMockInitialValues(memoria);
+  var ids = 0;
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -276,6 +284,12 @@ Future<void> arrancar(
         licenciaRepositorioProvider.overrideWithValue(
           licencia ?? LicenciaFalsa(),
         ),
+        pedidosRepositorioProvider.overrideWithValue(
+          (pedidos ?? PedidosFalso())..reloj = tester.binding.clock.now,
+        ),
+        avisosPedidosProvider.overrideWithValue(avisos ?? AvisosFalsos()),
+        telefonoProvider.overrideWithValue(telefono ?? TelefonoFalso()),
+        nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),
       ],
       child: MediaQuery(
         data: MediaQueryData.fromView(tester.view)
