@@ -11,9 +11,13 @@ import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
+
+import 'pedidos_falso.dart';
 
 /// Sesión falsa: entra y sale sin Google ni red.
 class AuthFalso implements AuthRepositorio {
@@ -63,7 +67,7 @@ class PerfilFalso implements PerfilRepositorio {
   Rol rol = Rol.cliente;
   String? telefono;
   bool telefonoVisible = false;
-  Moto? moto;
+  Vehiculo? vehiculo;
   int guardados = 0;
 
   /// Con ciudad, la ubicación ya está confirmada; null = falta el paso 3.
@@ -92,21 +96,21 @@ class PerfilFalso implements PerfilRepositorio {
   }
 
   @override
-  Future<Moto?> leerMoto() async => moto;
+  Future<Vehiculo?> leerVehiculo() async => vehiculo;
 
   @override
   Future<Perfil> completarRegistro({
     required Rol rol,
     String? telefono,
     bool telefonoVisible = false,
-    Moto? moto,
+    Vehiculo? vehiculo,
   }) async {
     if (falloGuardar != null) throw falloGuardar!;
     guardados++;
     this.rol = rol;
     this.telefono = telefono;
     this.telefonoVisible = telefonoVisible;
-    this.moto = moto;
+    this.vehiculo = vehiculo;
     registroCompleto = true;
     return _perfil(AuthFalso.yunior.id, AuthFalso.yunior.nombre);
   }
@@ -120,10 +124,10 @@ class PerfilFalso implements PerfilRepositorio {
 
   @override
   Future<Perfil> cambiarDisponible({required bool disponible}) async {
-    // La misma regla que el servidor: sin moto ni teléfono visible no se puede.
-    if (disponible && (moto == null || !telefonoVisible)) {
+    // La misma regla que el servidor: sin transporte ni teléfono visible no se puede.
+    if (disponible && (vehiculo == null || !telefonoVisible)) {
       throw const RegistroFallido(
-        'Para estar disponible hace falta registrar la moto',
+        'Para estar disponible hace falta registrar tu transporte',
       );
     }
     this.disponible = disponible;
@@ -159,9 +163,17 @@ class CercaniaFalsa implements Cercania {
 /// Uso falso: cuenta los arranques registrados.
 class UsoFalso implements Uso {
   int inicios = 0;
+  bool sinRed = false;
+
+  /// Lo que hace el servidor al registrar (p. ej. dar la prueba o atar la licencia).
+  void Function()? alRegistrar;
 
   @override
-  Future<void> registrarInicio() async => inicios++;
+  Future<void> registrarInicio() async {
+    inicios++;
+    if (sinRed) throw Exception('sin red');
+    alRegistrar?.call();
+  }
 }
 
 /// Licencia falsa: por defecto, prueba activa con 23 días.
@@ -175,11 +187,13 @@ class LicenciaFalsa implements LicenciaRepositorio {
   ]);
 
   Licencia? licencia;
+  bool sinRed = false;
   int consultas = 0;
 
   @override
   Future<Licencia?> verificar() async {
     consultas++;
+    if (sinRed) throw Exception('sin red');
     return licencia;
   }
 }
@@ -247,10 +261,14 @@ Future<void> arrancar(
   UsoFalso? uso,
   LicenciaFalsa? licencia,
   TeselasFalsas? teselas,
+  PedidosFalso? pedidos,
+  AvisosFalsos? avisos,
+  TelefonoFalso? telefono,
   Map<String, Object> memoria = const {},
   double escalaTexto = 1,
 }) async {
   SharedPreferences.setMockInitialValues(memoria);
+  var ids = 0;
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -266,6 +284,12 @@ Future<void> arrancar(
         licenciaRepositorioProvider.overrideWithValue(
           licencia ?? LicenciaFalsa(),
         ),
+        pedidosRepositorioProvider.overrideWithValue(
+          (pedidos ?? PedidosFalso())..reloj = tester.binding.clock.now,
+        ),
+        avisosPedidosProvider.overrideWithValue(avisos ?? AvisosFalsos()),
+        telefonoProvider.overrideWithValue(telefono ?? TelefonoFalso()),
+        nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),
       ],
       child: MediaQuery(
         data: MediaQueryData.fromView(tester.view)

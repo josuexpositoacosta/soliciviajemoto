@@ -9,12 +9,12 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
-/// Colores rápidos de la moto; «Otro» abre un campo.
+/// Colores rápidos del transporte; «Otro» abre un campo.
 const _colores = [
-  ('Roja', Color(0xFFDC2626)),
-  ('Negra', Color(0xFF111111)),
+  ('Rojo', Color(0xFFDC2626)),
+  ('Negro', Color(0xFF111111)),
   ('Azul', Color(0xFF2563EB)),
-  ('Blanca', Color(0xFFF5F5F5)),
+  ('Blanco', Color(0xFFF5F5F5)),
   ('Gris', Color(0xFF9CA3AF)),
 ];
 const _otro = 'Otro';
@@ -32,38 +32,53 @@ abstract final class Validar {
     return null;
   }
 
-  static String? marca(String v) => v.trim().length < 2
-      ? 'Escribe la marca y el modelo (p. ej. Suzuki GN 125).'
+  static String? marca(String v, [TipoTransporte? tipo]) => v.trim().length < 2
+      ? tipo?.chapaObligatoria ?? true
+            ? 'Escribe la marca y el modelo.'
+            : 'Escribe cómo lo reconocerá el cliente.'
       : v.trim().length > 40
       ? 'Como mucho 40 letras.'
       : null;
 
-  static String? chapa(String v) => v.trim().length < 3
+  /// Sin tipo elegido se exige; en bicitaxi y otro puede quedar vacía.
+  static String? chapa(String v, [TipoTransporte? tipo]) =>
+      v.trim().isEmpty && !(tipo?.chapaObligatoria ?? true)
+      ? null
+      : v.trim().length < 3
       ? 'La chapa tiene al menos 3 caracteres.'
       : v.trim().length > 15
       ? 'Como mucho 15 caracteres.'
       : null;
 
   static String? color(String v) => v.trim().length < 2
-      ? 'Escribe el color de la moto.'
+      ? 'Escribe el color.'
       : v.trim().length > 20
       ? 'Como mucho 20 letras.'
       : null;
+
+  static String? plazas(String v) {
+    final n = int.tryParse(v.trim());
+    return n == null || n < 1 || n > 60
+        ? 'Escribe cuántos pasajeros llevas (de 1 a 60).'
+        : null;
+  }
 }
 
-/// P03 · Tu moto y tu teléfono (solo motoristas).
-class MotoPantalla extends ConsumerStatefulWidget {
+/// P03 · Tu transporte y tu teléfono (solo conductores).
+class TransportePantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
   @override
-  ConsumerState<MotoPantalla> createState() => _MotoPantallaState();
+  ConsumerState<TransportePantalla> createState() => _TransportePantallaState();
 }
 
-class _MotoPantallaState extends ConsumerState<MotoPantalla> {
+class _TransportePantallaState extends ConsumerState<TransportePantalla> {
   final _telefono = TextEditingController();
   final _marca = TextEditingController();
   final _chapa = TextEditingController();
+  final _plazas = TextEditingController();
   final _otroColor = TextEditingController();
+  TipoTransporte? _tipo;
   String? _color;
   bool _acepto = false;
   bool _intentado = false;
@@ -75,21 +90,23 @@ class _MotoPantallaState extends ConsumerState<MotoPantalla> {
     unawaited(_rellenar());
   }
 
-  /// Si ya era motorista (corrige sus datos), se rellena con lo guardado.
+  /// Si ya era conductor (corrige sus datos), se rellena con lo guardado.
   Future<void> _rellenar() async {
     final perfil = ref.read(perfilProvider).value;
     if (perfil?.telefono != null) _telefono.text = perfil!.telefono!;
     try {
-      final moto = await ref.read(perfilRepositorioProvider).leerMoto();
-      if (moto == null || !mounted) return;
+      final v = await ref.read(perfilRepositorioProvider).leerVehiculo();
+      if (v == null || !mounted) return;
       setState(() {
-        _marca.text = moto.marca;
-        _chapa.text = moto.chapa;
-        if (_colores.any((c) => c.$1 == moto.color)) {
-          _color = moto.color;
+        _tipo = v.tipo;
+        _plazas.text = '${v.plazas}';
+        _marca.text = v.marca;
+        _chapa.text = v.chapa ?? '';
+        if (_colores.any((c) => c.$1 == v.color)) {
+          _color = v.color;
         } else {
           _color = _otro;
-          _otroColor.text = moto.color;
+          _otroColor.text = v.color;
         }
         _acepto = perfil?.telefonoVisible ?? false;
       });
@@ -103,6 +120,7 @@ class _MotoPantallaState extends ConsumerState<MotoPantalla> {
     _telefono.dispose();
     _marca.dispose();
     _chapa.dispose();
+    _plazas.dispose();
     _otroColor.dispose();
     super.dispose();
   }
@@ -110,14 +128,24 @@ class _MotoPantallaState extends ConsumerState<MotoPantalla> {
   String get _colorElegido =>
       _color == _otro ? _otroColor.text.trim() : _color ?? '';
 
-  String? get _errorColor => _color == null
-      ? 'Elige el color de la moto.'
-      : Validar.color(_colorElegido);
+  String? get _errorColor =>
+      _color == null ? 'Elige el color.' : Validar.color(_colorElegido);
+
+  /// Al cambiar de tipo se proponen sus plazas, salvo que el conductor haya escrito las suyas.
+  void _elegirTipo(TipoTransporte tipo) => setState(() {
+    final escritas = _plazas.text.trim();
+    if (escritas.isEmpty || escritas == '${_tipo?.plazas}') {
+      _plazas.text = '${tipo.plazas}';
+    }
+    _tipo = tipo;
+  });
 
   bool get _valido =>
+      _tipo != null &&
       Validar.telefono(_telefono.text) == null &&
-      Validar.marca(_marca.text) == null &&
-      Validar.chapa(_chapa.text) == null &&
+      Validar.marca(_marca.text, _tipo) == null &&
+      Validar.chapa(_chapa.text, _tipo) == null &&
+      Validar.plazas(_plazas.text) == null &&
       _errorColor == null &&
       _acepto;
 
@@ -125,19 +153,23 @@ class _MotoPantallaState extends ConsumerState<MotoPantalla> {
     setState(() => _intentado = true);
     // Lo que falta se dice junto a cada campo (y bajo la casilla), sin
     // avisos flotantes que taparían la casilla y el botón del pie.
-    if (!_valido) return;
+    final tipo = _tipo;
+    if (!_valido || tipo == null) return;
+    final chapa = _chapa.text.trim().toUpperCase();
     setState(() => _guardando = true);
     try {
       await ref
           .read(perfilProvider.notifier)
           .completar(
-            rol: Rol.motorista,
+            rol: Rol.conductor,
             telefono: _telefono.text.trim(),
             telefonoVisible: _acepto,
-            moto: Moto(
+            vehiculo: Vehiculo(
+              tipo: tipo,
               marca: _marca.text.trim(),
-              chapa: _chapa.text.trim().toUpperCase(),
+              chapa: chapa.isEmpty ? null : chapa,
               color: _colorElegido,
+              plazas: int.parse(_plazas.text.trim()),
             ),
           );
       // El router lleva al inicio al quedar el registro completo.
@@ -156,14 +188,16 @@ class _MotoPantallaState extends ConsumerState<MotoPantalla> {
     final p = Paleta.de(context);
     final usuario = ref.watch(usuarioProvider).value;
     final nombre = usuario?.nombre.trim().split(RegExp(r'\s+')).first ?? '';
+    final tipo = _tipo;
+    // Sin tipo elegido, los campos se presentan como los de un transporte con chapa.
+    final conChapa = tipo?.chapaObligatoria ?? true;
     String? error(String? Function(String) regla, TextEditingController c) =>
         _intentado ? regla(c.text) : null;
     final resumen = [
       if (nombre.isNotEmpty) nombre,
-      [
-        _marca.text.trim(),
-        _colorElegido.toLowerCase(),
-      ].where((t) => t.isNotEmpty).join(' '),
+      if (tipo != null) tipo.nombre,
+      _marca.text.trim(),
+      _colorElegido.toLowerCase(),
       _chapa.text.trim().toUpperCase(),
     ].where((t) => t.isNotEmpty).join(' · ');
 
@@ -173,7 +207,7 @@ class _MotoPantallaState extends ConsumerState<MotoPantalla> {
         Semantics(
           header: true,
           child: Text(
-            'Tu moto y tu teléfono',
+            'Tu transporte y tu teléfono',
             style: Theme.of(context).textTheme.headlineSmall,
           ),
         ),
@@ -202,7 +236,7 @@ class _MotoPantallaState extends ConsumerState<MotoPantalla> {
                     const SizedBox(height: Medidas.xxs),
                     Text(
                       resumen,
-                      key: const Key('resumen-moto'),
+                      key: const Key('resumen-transporte'),
                       style: const TextStyle(
                         fontSize: Letra.cuerpo,
                         fontWeight: FontWeight.w700,
@@ -214,6 +248,37 @@ class _MotoPantallaState extends ConsumerState<MotoPantalla> {
             ],
           ),
         ),
+        const SizedBox(height: Medidas.m),
+        Text(
+          'Tipo de transporte',
+          style: TextStyle(
+            fontSize: Letra.pequeno,
+            fontWeight: FontWeight.w600,
+            color: p.tenue,
+          ),
+        ),
+        const SizedBox(height: Medidas.s),
+        Wrap(
+          spacing: Medidas.s,
+          runSpacing: Medidas.s,
+          children: [
+            for (final t in TipoTransporte.values)
+              ChipOpcion(
+                key: Key('tipo-${t.name}'),
+                texto: t.nombre,
+                icono: t.icono,
+                seleccionado: tipo == t,
+                alPulsar: () => _elegirTipo(t),
+              ),
+          ],
+        ),
+        if (_intentado && tipo == null) ...[
+          const SizedBox(height: Medidas.s),
+          Text(
+            'Elige tu tipo de transporte.',
+            style: TextStyle(fontSize: Letra.mini, color: p.peligro),
+          ),
+        ],
         const SizedBox(height: Medidas.m),
         Campo(
           claveCampo: const Key('campo-telefono'),
@@ -228,28 +293,39 @@ class _MotoPantallaState extends ConsumerState<MotoPantalla> {
         const SizedBox(height: Medidas.m),
         Campo(
           claveCampo: const Key('campo-marca'),
-          etiqueta: 'Marca y modelo',
+          etiqueta: conChapa ? 'Marca y modelo' : 'Cómo reconocerlo',
           controlador: _marca,
-          icono: Icons.two_wheeler,
-          pista: 'Suzuki GN 125',
+          icono: tipo?.icono ?? Icons.commute,
+          pista: conChapa ? 'Suzuki GN 125' : 'Techo azul de rayas',
           mayusculas: TextCapitalization.words,
-          error: error(Validar.marca, _marca),
+          error: error((v) => Validar.marca(v, tipo), _marca),
           alCambiar: (_) => setState(() {}),
         ),
         const SizedBox(height: Medidas.m),
         Campo(
           claveCampo: const Key('campo-chapa'),
-          etiqueta: 'Chapa',
+          etiqueta: conChapa ? 'Chapa' : 'Chapa (opcional)',
           controlador: _chapa,
           icono: Icons.badge,
           pista: 'P123456',
           mayusculas: TextCapitalization.characters,
-          error: error(Validar.chapa, _chapa),
+          error: error((v) => Validar.chapa(v, tipo), _chapa),
+          alCambiar: (_) => setState(() {}),
+        ),
+        const SizedBox(height: Medidas.m),
+        Campo(
+          claveCampo: const Key('campo-plazas'),
+          etiqueta: 'Pasajeros que puedes llevar',
+          controlador: _plazas,
+          icono: Icons.group,
+          pista: '1',
+          teclado: TextInputType.number,
+          error: error(Validar.plazas, _plazas),
           alCambiar: (_) => setState(() {}),
         ),
         const SizedBox(height: Medidas.m),
         Text(
-          'Color de la moto',
+          'Color',
           style: TextStyle(
             fontSize: Letra.pequeno,
             fontWeight: FontWeight.w600,
@@ -292,7 +368,7 @@ class _MotoPantallaState extends ConsumerState<MotoPantalla> {
         ] else if (_intentado && _color == null) ...[
           const SizedBox(height: Medidas.s),
           Text(
-            'Elige el color de la moto.',
+            'Elige el color.',
             style: TextStyle(fontSize: Letra.mini, color: p.peligro),
           ),
         ],
@@ -316,7 +392,7 @@ class _MotoPantallaState extends ConsumerState<MotoPantalla> {
           ),
         const SizedBox(height: Medidas.s),
         Boton(
-          key: const Key('boton-guardar-moto'),
+          key: const Key('boton-guardar-transporte'),
           texto: 'Continuar',
           icono: Icons.arrow_forward,
           cargando: _guardando,

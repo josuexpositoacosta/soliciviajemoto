@@ -1,11 +1,11 @@
 # 04 · APK SoliciViajeMoto (Flutter)
 
-Una sola APK; el modo (Cliente o Motorista) se elige al registrarse.
+Una sola APK; el modo (Cliente o Conductor) se elige al registrarse.
 
 ## Comunes
 
 1. **Entrar con Google** — botón «Continuar con Google» que usa la cuenta del teléfono. Nombre y foto vienen de Google; se pueden editar.
-2. **Tipo de usuario** — Cliente o Motorista. Si es Motorista: **teléfono** (Google no lo da), chapa, color y marca de la moto, y aceptar que su teléfono se muestre a los clientes con los que viaje.
+2. **Tipo de usuario** — Cliente o Conductor. Si es Conductor: **teléfono** (Google no lo da), chapa, color y marca de su transporte (moto, auto, bicitaxi…), y aceptar que su teléfono se muestre a los clientes con los que viaje.
 3. **Licencia** — al primer arranque se activa la licencia de prueba **ligada a ese teléfono**. Si está desactivada o caducada, pantalla de aviso con la opción de **suscribirse** (ver [05-app-admin.md](05-app-admin.md)).
 4. **Ubicación** — se toma del GPS, se muestra en el mapa con la ciudad detectada; «Confirmar» o «Modificar».
 
@@ -13,13 +13,13 @@ Una sola APK; el modo (Cliente o Motorista) se elige al registrarse.
 
 | Pantalla | Qué hace |
 |---|---|
-| Inicio | Mapa con su posición y los motoristas disponibles cerca (iconos, sin datos personales) |
+| Inicio | Mapa con su posición y los conductores disponibles cerca (iconos, sin datos personales) |
 | Pedir recogida | Punto de referencia, hora exacta, destino (tocando el mapa / GPS o escrito a mano) |
 | Ofertas | Lista en vivo: precio, distancia y tiempo estimado; «Elegir» o «Rechazar todas» |
-| Motorista asignado | Nombre, foto, teléfono, chapa, color, marca, hora y punto de recogida |
-| Mis viajes / Mis motoristas | Archivo de solicitudes; lista de motoristas con los que ya viajó con botón **Llamar** |
+| Conductor asignado | Nombre, foto, teléfono, chapa, color, marca, hora y punto de recogida |
+| Mis viajes / Mis conductores | Archivo de solicitudes; lista de conductores con los que ya viajó con botón **Llamar** |
 
-## Motorista
+## Conductor
 
 | Pantalla | Qué hace |
 |---|---|
@@ -30,7 +30,7 @@ Una sola APK; el modo (Cliente o Motorista) se elige al registrarse.
 
 ## Requisitos técnicos
 
-- Permisos de ubicación explicados antes de pedirlos; la ubicación de fondo solo para motoristas disponibles.
+- Permisos de ubicación explicados antes de pedirlos; la ubicación de fondo solo para conductores disponibles.
 - Funcionar con mala conexión: reintentos y aviso claro si no hay red.
 - Push (FCM) para nuevas solicitudes y nuevas ofertas.
 - En cada arranque registra el dispositivo y un evento `inicio` (para la supervisión).

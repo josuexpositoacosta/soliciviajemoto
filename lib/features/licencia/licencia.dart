@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -50,10 +50,12 @@ class SupabaseLicenciaRepositorio implements LicenciaRepositorio {
 
   @override
   Future<Licencia?> verificar() async {
-    final filas = await _supabase.rpc<List<dynamic>>(
-      'verificar_licencia',
-      params: {'p_instalacion_id': await SupabaseUso.instalacionId()},
-    );
+    final filas = await _supabase
+        .rpc<List<dynamic>>(
+          'verificar_licencia',
+          params: {'p_instalacion_id': await SupabaseUso.instalacionId()},
+        )
+        .timeout(SupabaseUso.espera);
     if (filas.isEmpty) return null;
     return Licencia.desde(Map<String, dynamic>.from(filas.first as Map));
   }
@@ -67,8 +69,16 @@ final licenciaRepositorioProvider = Provider<LicenciaRepositorio>(
 /// La licencia del usuario con sesión. Primero se registra el arranque (que da la prueba la primera vez).
 /// Sin red no bloquea: el servidor ya impide lo que hace falta licencia.
 final licenciaProvider = FutureProvider<Licencia?>((ref) async {
-  final id = ref.watch(usuarioProvider.select((u) => u.value?.id));
+  final id = ref.watch(usuarioConPerfilProvider);
   if (id == null) return null;
   await ref.watch(inicioRegistradoProvider.future);
   return await ref.read(licenciaRepositorioProvider).verificar();
 }, retry: (_, _) => null);
+
+/// «Volver a comprobar» (P12). Si la licencia no está atada a este teléfono hay que registrarlo de nuevo:
+/// es lo que la ata cuando el admin la soltó. Si no, basta con consultarla (menos datos).
+void volverAComprobarLicencia(WidgetRef ref) {
+  final l = ref.read(licenciaProvider).value;
+  if (l == null || !l.esteTelefono) ref.invalidate(inicioRegistradoProvider);
+  ref.invalidate(licenciaProvider);
+}

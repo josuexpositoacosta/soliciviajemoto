@@ -3,8 +3,11 @@ abstract final class Rutas {
   static const String entrada = '/entrada';
   static const String cargando = '/cargando';
   static const String registro = '/registro';
-  static const String registroMoto = '/registro/moto';
+  static const String registroTransporte = '/registro/transporte';
   static const String ubicacion = '/ubicacion';
   static const String licencia = '/licencia';
   static const String inicio = '/';
+  static const String pedir = '/pedir';
+  static const String ofertas = '/ofertas';
+  static const String viaje = '/viaje';
 }

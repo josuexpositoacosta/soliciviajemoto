@@ -34,6 +34,10 @@
 - **Cualquier transporte, no solo motos** (22-12-2026, pedido por el usuario). En la base y el código, «conductor» y
   `vehiculos`. Tipos: moto, motocarro, bicitaxi, auto, furgoneta y otro. La chapa es obligatoria salvo en bicitaxi y otro.
   El cliente elige un tipo o «cualquiera». El nombre SoliciViajeMoto no cambia mientras el usuario no lo pida.
+- **Ubicación en segundo plano solo con internet** (22-12-2026, pedido por el usuario): sin conexión se apaga el GPS y no
+  se envía nada. No se pide el permiso «todo el tiempo». Detalle en [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2).
+- **Mapa de Cuba completo dentro del APK** (22-12-2026, decidido por el usuario): se usa sin internet y sustituye a las
+  imágenes de CARTO. Medidas y diseño en [11-mapa-de-cuba.md](11-mapa-de-cuba.md).
 
 ## Provisionales (tomadas por Claude para no parar; se cambian sin tocar código)
 
@@ -42,6 +46,6 @@ Valores propuestos que el admin puede cambiar en la tabla `ajustes` (fase 6) o q
 1. **No la usa** = 7 días sin abrir la app.
 2. **Suscripción**: precio, moneda, periodo y cuenta en `ajustes`; de ejemplo 300 CUP al mes. **Falta la cuenta real** que recibe las transferencias.
 3. **Tipo de cambio**: lo fija el admin a mano en `tasas_cambio` (sin depender de un servicio externo).
-4. **Radio de búsqueda**: 2 → 5 → 10 km (ya está en `motoristas_cercanos`).
+4. **Radio de búsqueda**: 2 → 5 → 10 km (ya está en `conductores_cercanos`).
 5. **Moneda del viaje**: la moneda local de la ciudad, que elige el motorista al ofertar (por defecto la del país del teléfono); sin precio mínimo; se muestra un rango orientativo según la distancia.
 6. **Ayuda**: preguntas frecuentes cortas dentro de la app (en Perfil), además de `docs/`.

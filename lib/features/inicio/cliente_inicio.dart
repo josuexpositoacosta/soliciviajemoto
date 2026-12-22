@@ -15,6 +15,7 @@ import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/memoria_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
@@ -180,14 +181,6 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     );
   }
 
-  void _pedir() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Pedir moto llega en la próxima versión de la app.'),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen(perfilProvider.select((p) => p.value?.ciudad), (_, ciudad) {
@@ -216,7 +209,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       key: const Key('boton-pedir-moto'),
       texto: 'Pedir moto aquí',
       icono: Icons.two_wheeler,
-      alPulsar: _pedir,
+      alPulsar: () => abrirPedido(context, ref),
     );
     if (_mapaAbierto) {
       return Column(
@@ -231,6 +224,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
               child: Hoja(
                 children: [
                   const AvisoLicencia(),
+                  const AvisoPedidoEnCurso(),
                   _saludo(nombre),
                   pedir,
                   _cerca(),
@@ -255,6 +249,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
                     arriba,
                     const SizedBox(height: Medidas.l),
                     const AvisoLicencia(),
+                    const AvisoPedidoEnCurso(),
                     const SizedBox(height: Medidas.s),
                     _saludo(nombre),
                     const SizedBox(height: Medidas.m),

@@ -3,25 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+export 'package:soliciviajemoto/features/perfil/transporte.dart';
+
 /// Tipo de usuario (el enum `rol_usuario` de la base).
-enum Rol { cliente, motorista }
-
-/// La moto de un motorista: lo que el cliente busca en la calle.
-class Moto {
-  const new({required this.marca, required this.chapa, required this.color});
-
-  factory desde(Map<String, dynamic> fila) => Moto(
-    marca: fila['marca'] as String,
-    chapa: fila['chapa'] as String,
-    color: fila['color'] as String,
-  );
-
-  final String marca;
-  final String chapa;
-  final String color;
-}
+enum Rol { cliente, conductor }
 
 /// Fila de `perfiles` que usa la app (sin la ubicación, que va aparte).
 class Perfil {
@@ -72,24 +60,24 @@ abstract class PerfilRepositorio {
   /// El perfil del usuario; si aún no existe (la primera entrada falló sin red), lo crea.
   Future<Perfil> leer(Usuario usuario);
 
-  /// La moto propia, si la hay.
-  Future<Moto?> leerMoto();
+  /// El transporte propio, si lo hay.
+  Future<Vehiculo?> leerVehiculo();
 
   /// Alta en una llamada (función `completar_registro` del servidor). Lanza [RegistroFallido].
   Future<Perfil> completarRegistro({
     required Rol rol,
     String? telefono,
     bool telefonoVisible = false,
-    Moto? moto,
+    Vehiculo? vehiculo,
   });
 
   /// Guarda dónde está el usuario y su ciudad (P04). Lanza [RegistroFallido].
   Future<Perfil> guardarUbicacion(LatLng punto, String ciudad);
 
-  /// Posición al día (motorista disponible o cliente al abrir el inicio). Sin red no pasa nada.
+  /// Posición al día (conductor disponible o cliente al abrir el inicio). Sin red no pasa nada.
   Future<void> actualizarPosicion(LatLng punto);
 
-  /// Motorista: aparecer o no a los clientes. Lanza [RegistroFallido] (p. ej. sin moto o sin teléfono).
+  /// Conductor: aparecer o no a los clientes. Lanza [RegistroFallido] (p. ej. sin transporte o sin teléfono).
   Future<Perfil> cambiarDisponible({required bool disponible});
 }
 
@@ -133,15 +121,15 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
   }
 
   @override
-  Future<Moto?> leerMoto() async {
+  Future<Vehiculo?> leerVehiculo() async {
     final id = _supabase.auth.currentUser?.id;
     if (id == null) return null;
     final fila = await _supabase
-        .from('motos')
-        .select('marca, chapa, color')
-        .eq('motorista_id', id)
+        .from('vehiculos')
+        .select('tipo, marca, chapa, color, plazas')
+        .eq('conductor_id', id)
         .maybeSingle();
-    return fila == null ? null : Moto.desde(fila);
+    return fila == null ? null : Vehiculo.desde(fila);
   }
 
   @override
@@ -149,7 +137,7 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
     required Rol rol,
     String? telefono,
     bool telefonoVisible = false,
-    Moto? moto,
+    Vehiculo? vehiculo,
   }) async {
     try {
       final r = await _supabase.rpc<dynamic>(
@@ -158,9 +146,11 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
           'p_rol': rol.name,
           'p_telefono': telefono,
           'p_telefono_visible': telefonoVisible,
-          'p_marca': moto?.marca,
-          'p_chapa': moto?.chapa,
-          'p_color': moto?.color,
+          'p_marca': vehiculo?.marca,
+          'p_chapa': vehiculo?.chapa,
+          'p_color': vehiculo?.color,
+          'p_tipo': vehiculo?.tipo.name,
+          'p_plazas': vehiculo?.plazas,
         },
       );
       final fila = r is List ? r.first : r;
@@ -207,15 +197,12 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
 
   @override
   Future<void> actualizarPosicion(LatLng punto) async {
-    final id = _supabase.auth.currentUser?.id;
-    if (id == null) return;
-    await _supabase
-        .from('perfiles')
-        .update({
-          'ubicacion': puntoPostgis(punto),
-          'ubicacion_en': DateTime.now().toUtc().toIso8601String(),
-        })
-        .eq('id', id);
+    if (_supabase.auth.currentUser == null) return;
+    // No devuelve nada y la hora la pone el servidor (docs/09-ahorro-de-datos.md).
+    await _supabase.rpc<void>(
+      'enviar_posicion',
+      params: {'p_lat': punto.latitude, 'p_lon': punto.longitude},
+    );
   }
 
   @override
@@ -264,7 +251,7 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
     required Rol rol,
     String? telefono,
     bool telefonoVisible = false,
-    Moto? moto,
+    Vehiculo? vehiculo,
   }) async {
     final perfil = await ref
         .read(perfilRepositorioProvider)
@@ -272,12 +259,12 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
           rol: rol,
           telefono: telefono,
           telefonoVisible: telefonoVisible,
-          moto: moto,
+          vehiculo: vehiculo,
         );
     if (ref.mounted) state = AsyncData(perfil);
   }
 
-  /// Motorista: aparecer o no; lanza [RegistroFallido].
+  /// Conductor: aparecer o no; lanza [RegistroFallido].
   Future<void> cambiarDisponible({required bool disponible}) async {
     final perfil = await ref
         .read(perfilRepositorioProvider)
@@ -299,3 +286,11 @@ final perfilProvider = AsyncNotifierProvider<PerfilControl, Perfil?>(
   // Sin reintentos solos: la pantalla de carga ofrece «Reintentar».
   retry: (_, _) => null,
 );
+
+/// Id del usuario con sesión cuando su perfil ya existe en el servidor; null mientras tanto.
+/// Lo que cuelga del perfil (teléfono, licencia) espera a esto: en la primera entrada aún no hay fila.
+final usuarioConPerfilProvider = Provider<String?>((ref) {
+  final id = ref.watch(usuarioProvider.select((u) => u.value?.id));
+  final perfil = ref.watch(perfilProvider.select((p) => p.value?.id));
+  return id != null && id == perfil ? id : null;
+});
