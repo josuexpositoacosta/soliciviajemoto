@@ -1,6 +1,10 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -19,7 +23,16 @@ class EnCurso {
     required this.caduca,
     this.viaje,
     this.conductoresCerca,
+    this.pendiente = false,
+    this.fallo,
   });
+
+  /// Lo guardado en el teléfono, aún sin comprobar.
+  factory deCopia(Map<String, dynamic> f) => EnCurso(
+    solicitud: Solicitud.desde(f['solicitud'] as Map<String, dynamic>),
+    caduca: DateTime.parse(f['caduca'] as String).toLocal(),
+    pendiente: true,
+  );
 
   final Solicitud solicitud;
 
@@ -32,10 +45,32 @@ class EnCurso {
   /// Solo se sabe al pedir.
   final int? conductoresCerca;
 
+  /// Sale de la copia del teléfono y el servidor aún no lo ha confirmado.
+  final bool pendiente;
+
+  /// Por qué no se pudo comprobar, si ya se intentó.
+  final MotivoFallo? fallo;
+
   bool get abierta => solicitud.estado == EstadoSolicitud.abierta;
 
   bool get asignada => solicitud.estado == EstadoSolicitud.asignada;
 
+  /// Sin los datos del conductor, que se piden al servidor.
+  Map<String, dynamic> aCopia() => {
+    'solicitud': solicitud.aMapa(),
+    'caduca': caduca.toUtc().toIso8601String(),
+  };
+
+  EnCurso sinComprobar(MotivoFallo motivo) => EnCurso(
+    solicitud: solicitud,
+    caduca: caduca,
+    viaje: viaje,
+    conductoresCerca: conductoresCerca,
+    pendiente: true,
+    fallo: motivo,
+  );
+
+  /// Con lo que acaba de decir el servidor.
   EnCurso con({Solicitud? solicitud, Viaje? viaje}) => EnCurso(
     solicitud: solicitud ?? this.solicitud,
     caduca: caduca,
@@ -44,26 +79,95 @@ class EnCurso {
   );
 }
 
-/// Una consulta al abrir la app; después lo mantienen al día las pantallas de pedir, ofertas y viaje.
+/// El pedido o el viaje en curso. Si hay copia en el teléfono sale al momento y se comprueba después; sin red, se sigue
+/// con ella y se reintenta. Después lo mantienen al día las pantallas de pedir, ofertas y viaje.
 class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
+  /// Esperas para volver a comprobar la copia; la última se repite.
+  static const reintentos = [
+    Duration(seconds: 20),
+    Duration(seconds: 40),
+    Duration(minutes: 1),
+    Duration(minutes: 5),
+  ];
+
   bool _cambiado = false;
   bool _porAbrir = false;
 
+  CopiaLocal get _copia => ref.read(copiaLocalProvider);
+
   @override
   Future<EnCurso?> build() async {
+    final r = ref;
     _cambiado = false;
     _porAbrir = false;
-    final id = ref.watch(usuarioConPerfilProvider);
-    final cliente = ref.watch(
+    final id = r.watch(usuarioConPerfilProvider);
+    final cliente = r.watch(
       perfilProvider.select((p) => p.value?.rol == Rol.cliente),
     );
     if (id == null || !cliente) return null;
-    final s = await ref.read(pedidosRepositorioProvider).solicitudEnCurso();
+    final guardado = await _leerCopia(id);
+    if (!r.mounted) return null;
     // Si mientras tanto se pidió un viaje, manda lo nuevo.
+    if (_cambiado) return state.value;
+    if (guardado != null) {
+      unawaited(Future(() => _ponerAlDia(r, 0)));
+      return guardado;
+    }
+    final s = await r.read(pedidosRepositorioProvider).solicitudEnCurso();
+    if (!r.mounted) return null;
     if (_cambiado) return state.value;
     if (s == null) return null;
     _porAbrir = s.estado == EstadoSolicitud.abierta;
-    return EnCurso(solicitud: s, caduca: s.caducaEn);
+    final nuevo = EnCurso(solicitud: s, caduca: s.caducaEn);
+    _guardarCopia(nuevo);
+    return nuevo;
+  }
+
+  Future<void> _ponerAlDia(Ref r, int intento) async {
+    if (!r.mounted || _cambiado) return;
+    try {
+      final s = await r.read(pedidosRepositorioProvider).solicitudEnCurso();
+      if (!r.mounted || _cambiado) return;
+      final antes = state.value;
+      poner(
+        s == null
+            ? null
+            : antes != null && antes.solicitud.id == s.id
+            ? antes.con(solicitud: s)
+            : EnCurso(solicitud: s, caduca: s.caducaEn),
+      );
+      // Más tarde el cliente ya estará a otra cosa: tiene la tarjeta.
+      _porAbrir = intento == 0 && s?.estado == EstadoSolicitud.abierta;
+    } on PedidoFallido catch (e) {
+      if (!r.mounted || _cambiado) return;
+      state = AsyncData(state.value?.sinComprobar(e.motivo));
+      final espera = Timer(
+        reintentos[min(intento, reintentos.length - 1)],
+        () => _ponerAlDia(r, intento + 1),
+      );
+      r.onDispose(espera.cancel);
+    }
+  }
+
+  Future<EnCurso?> _leerCopia(String usuario) async {
+    final datos = await _copia.leer(usuario, ParteCopia.pedido);
+    if (datos == null) return null;
+    try {
+      return EnCurso.deCopia(datos);
+    } on Object {
+      // Guardada por otra versión de la app.
+      return null;
+    }
+  }
+
+  void _guardarCopia(EnCurso? e) {
+    if (e == null || !(e.abierta || e.asignada)) {
+      return unawaited(_copia.quitar(ParteCopia.pedido));
+    }
+    final id = ref.read(usuarioConPerfilProvider);
+    if (id != null) {
+      unawaited(_copia.guardar(id, ParteCopia.pedido, e.aCopia()));
+    }
   }
 
   /// true una sola vez, si al abrir la app había un pedido abierto: hay que volver a sus ofertas.
@@ -77,6 +181,7 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     _cambiado = true;
     _porAbrir = false;
     state = AsyncData(nuevo);
+    _guardarCopia(nuevo);
   }
 
   /// Vuelve a leer la solicitud (y el viaje, si ya tiene conductor). Lanza [PedidoFallido].
@@ -130,8 +235,9 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
     super.initState();
     _ciclo = AppLifecycleListener(
       onResume: () {
-        // Al abrir no había red: se mira ahora.
-        if (ref.read(pedidoEnCursoProvider).hasError) {
+        // No se pudo comprobar (p. ej. sin red): se mira ahora.
+        final p = ref.read(pedidoEnCursoProvider);
+        if (p.hasError || p.value?.fallo != null) {
           ref.invalidate(pedidoEnCursoProvider);
         }
       },
@@ -164,6 +270,7 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
       return const SizedBox.shrink();
     }
     final p = Paleta.de(context);
+    final fallo = enCurso.fallo;
     final caducado =
         enCurso.abierta && !enCurso.caduca.isAfter(ref.read(relojProvider)());
     final (icono, titulo, detalle) = enCurso.asignada
@@ -189,7 +296,7 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
               padding: const EdgeInsets.all(Medidas.m),
               child: Row(
                 children: [
-                  IconoCirculo(icono: icono),
+                  IconoCirculo(icono: fallo == null ? icono : Icons.cloud_off),
                   const SizedBox(width: Medidas.sm),
                   Expanded(
                     child: Column(
@@ -210,6 +317,19 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
                             color: p.tenue,
                           ),
                         ),
+                        if (fallo != null) ...[
+                          const SizedBox(height: Medidas.xxs),
+                          Text(
+                            fallo == MotivoFallo.sinRed
+                                ? 'Sin conexión: puede haber cambiado.'
+                                : 'No se pudo comprobar: puede haber cambiado.',
+                            key: const Key('pedido-sin-comprobar'),
+                            style: const TextStyle(
+                              fontSize: Letra.pequeno,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

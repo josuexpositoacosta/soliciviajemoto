@@ -91,11 +91,15 @@ internet; notificaciones negadas; quitar la app de recientes; y gasto de baterí
 3. Confirmar la ubicación funciona con GPS y texto; el mapa solo para corregir el punto.
 4. Sin consultas repetidas: los transportes cercanos se piden al abrir, al volver a la app y al tocar «Actualizar».
 5. Conexión en vivo (Realtime) solo con la pantalla de ofertas o de solicitudes delante. Con la app cerrada, aviso push.
+   Si no conecta, se reintenta con espera creciente (5 s a 1 min). Mientras, las ofertas se consultan cada 20 s y, tras
+   seis consultas sin novedad, cada 40 s.
 6. Foto de perfil: iniciales por defecto; la foto se baja una vez y pequeña.
 
 ## Sin conexión
 
 - Perfil, licencia, viajes y teléfonos de «Mis conductores» se guardan en el teléfono y se abren sin red.
+- El pedido en curso también se guarda (sin los datos del conductor) hasta que se cierra o se sale de la cuenta. Sin red se
+  enseña avisando de que puede haber cambiado.
 - **Llamar y SMS funcionan sin internet**: son la salida cuando no hay datos.
 - Pedir, ofertar y aceptar llevan un identificador creado en el teléfono: reintentar no crea duplicados.
 - La licencia tiene 72 h de gracia sin red. El servidor sigue mandando.

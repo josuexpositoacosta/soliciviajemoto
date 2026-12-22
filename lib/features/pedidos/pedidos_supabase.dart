@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:soliciviajemoto/features/pedidos/canal_persistente.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -203,47 +204,61 @@ class SupabaseAvisosPedidos implements AvisosPedidos {
       _escuchar('conductor', const [TipoAviso.viaje]);
 
   Stream<Aviso> _escuchar(String parte, List<TipoAviso> eventos) {
-    RealtimeChannel? canal;
     late final StreamController<Aviso> salida;
     void emitir(Aviso a) {
       if (!salida.isClosed) salida.add(a);
     }
 
-    void abrir() {
-      final id = _supabase.auth.currentUser?.id;
-      if (id == null) return emitir(const Aviso(TipoAviso.caido));
-      final nuevo = canal = _supabase.channel(
-        '$parte:$id',
+    CanalAbierto? abrir(
+      void Function(RealtimeSubscribeStatus, Object?) alCambiar,
+    ) {
+      final sesion = _supabase.auth.currentSession;
+      if (sesion == null) return null;
+      // El canal es privado: que entre con la sesión de ahora, no con una de antes de renovarla. No usa la red.
+      unawaited(_supabase.realtime.setAuth(sesion.accessToken));
+      final canal = _supabase.channel(
+        '$parte:${sesion.user.id}',
         opts: const RealtimeChannelConfig(private: true),
       );
       for (final evento in eventos) {
-        nuevo.onBroadcast(
+        canal.onBroadcast(
           event: evento.name,
           callback: (mensaje) => emitir(Aviso(evento, solicitudDe(mensaje))),
         );
       }
-      // Tras un corte, el cliente de Supabase reconecta solo y vuelve a avisar con «subscribed».
-      nuevo.subscribe(
-        (estado, _) => emitir(
-          Aviso(
-            estado == RealtimeSubscribeStatus.subscribed
-                ? TipoAviso.conectado
-                : TipoAviso.caido,
-          ),
-        ),
-      );
+      canal.subscribe(alCambiar);
+      return _CanalSupabase(_supabase.realtime, canal);
     }
 
-    Future<void> cerrar() async {
-      final abierto = canal;
-      canal = null;
-      unawaited(salida.close());
-      if (abierto != null) await _supabase.removeChannel(abierto);
-    }
-
-    salida = StreamController<Aviso>(onListen: abrir, onCancel: cerrar);
+    final canal = CanalPersistente(
+      abrir: abrir,
+      emitir: (tipo) => emitir(Aviso(tipo)),
+    );
+    salida = StreamController<Aviso>(
+      onListen: canal.empezar,
+      onCancel: () {
+        unawaited(salida.close());
+        return canal.terminar();
+      },
+    );
     return salida.stream;
   }
+}
+
+class _CanalSupabase implements CanalAbierto {
+  const new(this._realtime, this._canal);
+
+  final RealtimeClient _realtime;
+  final RealtimeChannel _canal;
+
+  @override
+  bool get conexionAbierta => _realtime.isConnected;
+
+  @override
+  Future<void> cerrar() => _realtime.removeChannel(_canal);
+
+  @override
+  Future<void> cortarConexion() => _realtime.disconnect();
 }
 
 /// El id de la solicitud en un mensaje de Realtime: `{event, type, payload: {solicitud}}`.

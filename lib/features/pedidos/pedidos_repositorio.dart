@@ -93,6 +93,9 @@ enum TipoAviso {
   /// Sin avisos en vivo: hay que consultar cada cierto tiempo.
   caido,
 
+  /// Como [caido], y se sabe que es porque el teléfono no tiene internet.
+  sinRed,
+
   /// Cliente: llegó, cambió o se retiró una oferta.
   ofertas,
 
