@@ -2,6 +2,11 @@
   "name": "mapa-estilo",
   "private": true,
   "type": "module",
-  "description": "Genera assets/mapa/claro.json y oscuro.json. Uso: npm ci --ignore-scripts && node estilo.mjs",
-  "dependencies": { "@protomaps/basemaps": "5.7.2" }
+  "description": "Genera los estilos (node estilo.mjs) y el índice de lugares (node lugares.mjs) de assets/mapa/. Antes: npm ci --ignore-scripts",
+  "dependencies": {
+    "@mapbox/vector-tile": "2.0.5",
+    "@protomaps/basemaps": "5.7.2",
+    "pbf": "4.0.2",
+    "pmtiles": "4.5.0"
+  }
 }
