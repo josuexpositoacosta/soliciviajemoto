@@ -1,10 +1,10 @@
 # SoliciViajeMoto
 
-App de mototaxi: el cliente pide un viaje y los motoristas **más cercanos de su misma ciudad**
+App de transporte por encargo: el cliente pide un viaje y los conductores **más cercanos de su misma ciudad**
 (por GPS) le ofrecen precio; el cliente elige. Los viajes quedan archivados para volver a
-llamar a ese motorista otro día.
+llamar a ese conductor otro día.
 
-- **App:** Flutter (Android) — modos Cliente y Motorista.
+- **App:** Flutter (Android) — modos Cliente y Conductor.
 - **Backend:** Supabase (Postgres + PostGIS, Auth con Google, Realtime) — en `supabase/`.
 - **Administración** (licencias y supervisión): repositorio aparte, `soliciviajemoto-admin` (Angular + Ionic).
 

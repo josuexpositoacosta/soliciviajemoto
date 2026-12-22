@@ -9,8 +9,8 @@ import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
-import 'package:soliciviajemoto/features/registro/moto_pantalla.dart';
 import 'package:soliciviajemoto/features/registro/tipo_pantalla.dart';
+import 'package:soliciviajemoto/features/registro/transporte_pantalla.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion_pantalla.dart';
 
 export 'package:soliciviajemoto/core/router/rutas.dart';
@@ -90,8 +90,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const TipoPantalla(),
         routes: [
           GoRoute(
-            path: 'moto',
-            builder: (context, state) => const MotoPantalla(),
+            path: 'transporte',
+            builder: (context, state) => const TransportePantalla(),
           ),
         ],
       ),

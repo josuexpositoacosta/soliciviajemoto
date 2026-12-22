@@ -63,7 +63,7 @@ class PerfilFalso implements PerfilRepositorio {
   Rol rol = Rol.cliente;
   String? telefono;
   bool telefonoVisible = false;
-  Moto? moto;
+  Vehiculo? vehiculo;
   int guardados = 0;
 
   /// Con ciudad, la ubicación ya está confirmada; null = falta el paso 3.
@@ -92,21 +92,21 @@ class PerfilFalso implements PerfilRepositorio {
   }
 
   @override
-  Future<Moto?> leerMoto() async => moto;
+  Future<Vehiculo?> leerVehiculo() async => vehiculo;
 
   @override
   Future<Perfil> completarRegistro({
     required Rol rol,
     String? telefono,
     bool telefonoVisible = false,
-    Moto? moto,
+    Vehiculo? vehiculo,
   }) async {
     if (falloGuardar != null) throw falloGuardar!;
     guardados++;
     this.rol = rol;
     this.telefono = telefono;
     this.telefonoVisible = telefonoVisible;
-    this.moto = moto;
+    this.vehiculo = vehiculo;
     registroCompleto = true;
     return _perfil(AuthFalso.yunior.id, AuthFalso.yunior.nombre);
   }
@@ -120,10 +120,10 @@ class PerfilFalso implements PerfilRepositorio {
 
   @override
   Future<Perfil> cambiarDisponible({required bool disponible}) async {
-    // La misma regla que el servidor: sin moto ni teléfono visible no se puede.
-    if (disponible && (moto == null || !telefonoVisible)) {
+    // La misma regla que el servidor: sin transporte ni teléfono visible no se puede.
+    if (disponible && (vehiculo == null || !telefonoVisible)) {
       throw const RegistroFallido(
-        'Para estar disponible hace falta registrar la moto',
+        'Para estar disponible hace falta registrar tu transporte',
       );
     }
     this.disponible = disponible;

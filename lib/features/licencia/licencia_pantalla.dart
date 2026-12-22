@@ -61,7 +61,7 @@ class LicenciaPantalla extends ConsumerWidget {
                   SizedBox(width: Medidas.sm),
                   Expanded(
                     child: Text(
-                      'Tus datos y tus motoristas guardados siguen ahí.',
+                      'Tus datos y tus conductores guardados siguen ahí.',
                       style: TextStyle(
                         fontSize: Letra.cuerpo,
                         fontWeight: FontWeight.w600,
