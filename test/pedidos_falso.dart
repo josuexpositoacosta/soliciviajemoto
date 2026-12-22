@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 
 const sinRed = PedidoFallido(MotivoFallo.sinRed, 'Sin conexión.');
 
@@ -238,4 +239,22 @@ class AvisosFalsos implements AvisosPedidos {
 
   @override
   Stream<Aviso> deConductor() => _abrir();
+}
+
+/// Teléfono falso: apunta a quién se llama.
+class TelefonoFalso implements Telefono {
+  final llamadas = <String>[];
+  bool funciona = true;
+
+  @override
+  Future<bool> llamar(String numero) async {
+    llamadas.add('tel $numero');
+    return funciona;
+  }
+
+  @override
+  Future<bool> sms(String numero) async {
+    llamadas.add('sms $numero');
+    return funciona;
+  }
 }

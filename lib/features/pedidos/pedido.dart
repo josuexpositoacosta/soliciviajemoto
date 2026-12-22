@@ -1,4 +1,5 @@
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 /// Datos de pedidos y ofertas: lo que mandan y devuelven las funciones de `docs/03-datos.md`, «Pedidos y ofertas».
 
@@ -16,6 +17,8 @@ int? _entero(Object? v) => (v as num?)?.toInt();
 DateTime? _hora(Object? v) =>
     v == null ? null : DateTime.parse(v as String).toLocal();
 DateTime _horaFija(Object? v) => DateTime.parse(v! as String).toLocal();
+TipoTransporte? _tipo(Object? v) =>
+    v == null ? null : TipoTransporte.desde(v as String);
 LatLng? _punto(Object? lat, Object? lon) =>
     lat == null || lon == null ? null : LatLng(_decimal(lat)!, _decimal(lon)!);
 
@@ -43,8 +46,8 @@ class NuevoPedido {
   /// null = ahora.
   final DateTime? hora;
 
-  /// Tipo de transporte (valor del enum `tipo_transporte`); null = cualquiera.
-  final String? tipo;
+  /// null = cualquiera.
+  final TipoTransporte? tipo;
   final String? nota;
 }
 
@@ -88,7 +91,7 @@ class Solicitud {
     referencia: f['punto_referencia'] as String?,
     destino: f['destino_texto'] as String?,
     hora: _hora(f['hora_recogida']),
-    tipo: f['tipo'] as String?,
+    tipo: _tipo(f['tipo']),
     nota: f['nota'] as String?,
     canceladaPor: ParteViaje.values.asNameMap()[f['cancelada_por']],
   );
@@ -106,8 +109,8 @@ class Solicitud {
   /// null = ahora.
   final DateTime? hora;
 
-  /// Valor del enum `tipo_transporte`; null = cualquiera.
-  final String? tipo;
+  /// null = cualquiera.
+  final TipoTransporte? tipo;
   final String? nota;
 
   /// Solo si está cancelada.
@@ -229,7 +232,7 @@ class Oferta {
     llegaMin: _entero(f['llega_min']),
     distancia: _entero(f['distancia_m']) ?? 0,
     nombre: (f['nombre'] as String?) ?? '',
-    tipo: f['tipo'] as String?,
+    tipo: _tipo(f['tipo']),
     marca: f['marca'] as String?,
     color: f['color'] as String?,
   );
@@ -242,7 +245,7 @@ class Oferta {
   /// Metros, redondeados a 100 por privacidad.
   final int distancia;
   final String nombre;
-  final String? tipo;
+  final TipoTransporte? tipo;
   final String? marca;
   final String? color;
 }
@@ -276,7 +279,7 @@ class Viaje {
     soyConductor: f['soy_conductor'] as bool,
     nombre: (f['nombre'] as String?) ?? '',
     telefono: f['telefono'] as String?,
-    tipo: f['tipo'] as String?,
+    tipo: _tipo(f['tipo']),
     marca: f['marca'] as String?,
     color: f['color'] as String?,
     chapa: f['chapa'] as String?,
@@ -301,7 +304,7 @@ class Viaje {
   final String? telefono;
 
   /// Transporte del conductor: [tipo], [marca], [color] y [chapa] solo le llegan al cliente.
-  final String? tipo;
+  final TipoTransporte? tipo;
   final String? marca;
   final String? color;
   final String? chapa;

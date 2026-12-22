@@ -78,7 +78,7 @@ class SupabasePedidos implements PedidosRepositorio {
       'p_destino_lat': p.destinoPunto?.latitude,
       'p_destino_lon': p.destinoPunto?.longitude,
       'p_hora': p.hora?.toUtc().toIso8601String(),
-      'p_tipo': p.tipo,
+      'p_tipo': p.tipo?.name,
       'p_nota': p.nota,
     })).first,
   );
