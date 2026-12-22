@@ -65,6 +65,9 @@ Va antes del pedido: cambiar ahora estas bases cuesta poco; con solicitudes y of
 | A5 | App: lista primero y mapa si se pide; resolución normal; sin consultas repetidas | P1 | 🏋️ | — | 🔄 |
 | A6 | App: perfil y licencia guardados en el teléfono; abrir sin red | P1 | 🏋️ | 2.3 | ⬜ |
 | 2.4 | Admin: usuarios y licencias (ver, activar, desactivar, cambiar de teléfono, alargar) | P2 | 🏋️ | 2.1 | 🔄 |
+| M1 | Prueba corta en el Redmi: dibujar el mapa de Cuba desde un archivo del teléfono (fluidez, memoria, espacio). Ver [11](11-mapa-de-cuba.md) | P1 | 🏋️ | — | ⬜ |
+| M2 | Mapa de Cuba dentro del APK, claro y oscuro, sin internet; se quitan CARTO y su caché | P1 | 🏋️ | M1, A5 | ⬜ |
+| M3 | Ciudad, barrio y calle desde el propio mapa; buscar destino por nombre. Nominatim deja de hacer falta en Cuba | P1 | 🏋️ | M2 | ⬜ |
 | V1 | Comprobación, con corte de red y medida de datos | P1 | 🏋️ | A1–A6 | ⬜ |
 
 ## Ola 2 · Pedir y ofertar
