@@ -351,7 +351,15 @@ void main() {
 
     // El servidor aún la tiene abierta (la tarea de caducar no ha pasado): se cancela sola.
     await tocar(tester, 'boton-volver-a-pedir');
-    expect(find.text('Hospital Arnaldo Milián'), findsOneWidget);
+    // Lo escrito, no el ejemplo del campo, que dice lo mismo.
+    final destino = find.descendant(
+      of: find.byKey(const Key('campo-destino')),
+      matching: find.byType(EditableText),
+    );
+    expect(
+      tester.widget<EditableText>(destino).controller.text,
+      'Hospital Arnaldo Milián',
+    );
     expect(find.text('Portal verde'), findsOneWidget);
     await tocar(tester, 'boton-pedir-ofertas');
     expect(pedidos.solicitudes['s1']!.estado, EstadoSolicitud.cancelada);

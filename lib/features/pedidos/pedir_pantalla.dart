@@ -198,11 +198,13 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     });
     if (_b.falta != null) return;
     setState(() => _enviando = true);
+    var pedido = false;
     try {
       final ciudad = ref.read(perfilProvider).value?.ciudad ?? '';
       final enCurso = ref.read(pedidoEnCursoProvider.notifier);
       final r = await _b.enviar(ciudad);
       // Aunque se haya salido de la pantalla, el pedido existe.
+      pedido = true;
       enCurso.poner(r.enCurso);
       if (!mounted) return;
       if (r.yaHabia) {
@@ -218,7 +220,8 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     } on PedidoFallido catch (e) {
       if (mounted) setState(() => _fallo = e);
     } finally {
-      if (mounted) setState(() => _enviando = false);
+      // Ya pedido, el botón sigue bloqueado hasta cambiar de pantalla: otro toque haría otro pedido.
+      if (mounted && !pedido) setState(() => _enviando = false);
     }
   }
 
