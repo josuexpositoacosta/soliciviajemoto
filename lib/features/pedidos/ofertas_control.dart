@@ -287,8 +287,8 @@ class OfertasControl extends Notifier<OfertasEstado> {
         );
       });
 
-  /// El servidor rechaza todas las que haya, no una lista: se mira antes. Si hay alguna que no está en [vistas], no
-  /// rechaza ninguna, las enseña y devuelve false.
+  /// Rechaza las de [vistas]. Se mira antes: si hay alguna que no está en ellas, no rechaza ninguna, las enseña y devuelve
+  /// false. La que llegue justo después tampoco se rechaza: el servidor recibe la lista.
   Future<bool> rechazarTodas(Set<String> vistas) async {
     var preguntar = false;
     await _hacer(
@@ -305,8 +305,14 @@ class OfertasControl extends Notifier<OfertasEstado> {
           state = state.con(ofertas: ordenarOfertas(ahora), sinRed: false);
           return;
         }
-        if (ahora.isNotEmpty) await _repo.rechazarOfertas(id);
-        if (ref.mounted) state = state.con(ofertas: const []);
+        if (ahora.isNotEmpty) await _repo.rechazarOfertas(id, vistas);
+        if (!ref.mounted) return;
+        state = state.con(
+          ofertas: [
+            for (final o in state.ofertas ?? const <Oferta>[])
+              if (!vistas.contains(o.id)) o,
+          ],
+        );
       },
     );
     return !preguntar;

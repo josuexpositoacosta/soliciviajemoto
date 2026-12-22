@@ -19,6 +19,14 @@ String distanciaTexto(int metros) => metros < 100
     ? 'a $metros m'
     : 'a ${(metros / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
 
+/// «Viaje de unos 3,2 km en línea recta». Entre puntos aproximados: más detalle engañaría.
+String largoTexto(double metros) => metros < 200
+    ? 'Viaje de menos de 200 m en línea recta'
+    : 'Viaje de unos ${metros < 950 ? '${(metros / 100).round() * 100} m' : '${(metros / 1000).toStringAsFixed(1).replaceAll('.', ',')} km'} en línea recta';
+
+/// «3 viajes», «1 viaje».
+String viajesTexto(int n) => n == 1 ? '1 viaje' : '$n viajes';
+
 const _dias = [
   'lunes',
   'martes',
@@ -39,6 +47,12 @@ String diaTexto(DateTime dia, DateTime ahora) {
   final nombre = _dias[dia.weekday - 1];
   return '${nombre[0].toUpperCase()}${nombre.substring(1)} ${dia.day}';
 }
+
+/// «Hoy», «Ayer», «Viernes 18».
+String pasadoTexto(DateTime dia, DateTime ahora) =>
+    _dia(ahora).difference(_dia(dia)).inDays == 1
+    ? 'Ayer'
+    : diaTexto(dia, ahora);
 
 /// «15:30» o «3:30 p. m.», según el ajuste del teléfono.
 String horaTexto(DateTime hora, {required bool de24}) {
