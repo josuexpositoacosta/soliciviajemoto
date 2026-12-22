@@ -1,0 +1,365 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
+
+import 'falsos.dart';
+import 'pedidos_falso.dart';
+
+final asa = find.byKey(const Key('asa-hoja'));
+final mapa = find.byType(FlutterMap);
+final pedir = find.byKey(const Key('boton-pedir'));
+
+/// Dónde empieza la hoja: el asa sobresale 20 dp para poder tocarla.
+double borde(WidgetTester tester) => tester.getTopLeft(asa).dy + 20;
+
+String estado(WidgetTester tester) =>
+    tester.widget<Semantics>(asa).properties.value!;
+
+Future<void> tocarAsa(WidgetTester tester) async {
+  await tester.tap(asa);
+  await tester.pumpAndSettle();
+}
+
+/// La hoja sola, sin la app: un mapa de mentira que cuenta sus toques.
+Future<List<String>> suelta(
+  WidgetTester tester, {
+  bool conControles = true,
+  int? recogidos = 1,
+  int filas = 20,
+}) async {
+  final toques = <String>[];
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: Tema.claro,
+      home: Scaffold(
+        body: MapaConHoja(
+          mapa: GestureDetector(
+            key: const Key('mapa-falso'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => toques.add('mapa'),
+            onPanUpdate: (_) => toques.add('arrastre'),
+          ),
+          abajo: conControles ? const Text('© mapa') : null,
+          hoja: Hoja(
+            recogidos: recogidos,
+            children: [
+              for (var i = 0; i < filas; i++)
+                SizedBox(height: 60, child: Text('fila $i')),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return toques;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  // Con la letra de verdad: la de las pruebas es el doble de ancha y las medidas no dirían nada.
+  setUpAll(() async {
+    for (final (familia, archivos) in [
+      (
+        'Inter',
+        ['Inter-Regular', 'Inter-Medium', 'Inter-SemiBold', 'Inter-Bold'],
+      ),
+      ('SpaceGrotesk', ['SpaceGrotesk-Variable']),
+    ]) {
+      final letra = FontLoader(familia);
+      for (final a in archivos) {
+        letra.addFont(rootBundle.load('assets/fonts/$a.ttf'));
+      }
+      await letra.load();
+    }
+  });
+
+  AuthFalso sesion() => AuthFalso(conSesion: AuthFalso.yunior);
+
+  group('inicio del cliente', () {
+    testWidgets(
+      'se abre con el mapa, y recogida deja libre el 65 % con letra al 140 %',
+      (tester) async {
+        movil(tester, alto: 760);
+        await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
+        expect(tester.takeException(), isNull);
+        expect(mapa, findsOneWidget);
+        expect(estado(tester), 'recogido');
+        expect(borde(tester), greaterThanOrEqualTo(760 * 0.65));
+        // Lo imprescindible se ve entero.
+        final barra = tester.getTopLeft(find.byKey(const Key('destino-0'))).dy;
+        final buscar = find.byKey(const Key('buscar-inicio'));
+        expect(tester.getTopLeft(buscar).dy, greaterThan(borde(tester)));
+        expect(tester.getBottomLeft(pedir).dy, lessThanOrEqualTo(barra));
+        expect(find.text('2 conductores cerca · 400 m'), findsOneWidget);
+      },
+    );
+
+    testWidgets('quien lo cerró lo sigue viendo cerrado', (tester) async {
+      movil(tester);
+      await arrancar(tester, sesion());
+      expect(mapa, findsNothing);
+    });
+
+    testWidgets('el asa pasa por las tres alturas y dice en cuál está', (
+      tester,
+    ) async {
+      movil(tester, alto: 760);
+      await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
+      final alturas = [borde(tester)];
+      final tamano = tester.getSize(mapa);
+      final motor = tester.state(find.byType(MotorFalso));
+      for (final cual in ['a media altura', 'completo']) {
+        await tocarAsa(tester);
+        expect(estado(tester), cual);
+        alturas.add(borde(tester));
+      }
+      expect(alturas[1], lessThan(alturas[0]));
+      expect(alturas[2], lessThan(alturas[1]));
+      // Ni se vuelve a crear ni cambia de tamaño.
+      expect(tester.getSize(mapa), tamano);
+      expect(tester.state(find.byType(MotorFalso)), same(motor));
+      // La atribución, siempre a la vista.
+      final osm = tester.getRect(find.text('© OpenStreetMap'));
+      expect(osm.top, greaterThanOrEqualTo(0));
+      expect(osm.bottom, lessThanOrEqualTo(borde(tester)));
+
+      await tocarAsa(tester);
+      expect(estado(tester), 'recogido');
+      expect(borde(tester), closeTo(alturas[0], 1));
+    });
+
+    testWidgets('«tú» queda en el centro del hueco libre', (tester) async {
+      movil(tester, alto: 760);
+      await arrancar(tester, sesion(), mapaInicio: null);
+      for (var i = 0; i < 2; i++) {
+        expect(
+          tester.getCenter(find.byType(MarcadorYo)).dy,
+          closeTo(borde(tester) / 2, 2),
+        );
+        await tocarAsa(tester);
+      }
+    });
+
+    testWidgets('tocar o mover el mapa recoge la hoja', (tester) async {
+      movil(tester, alto: 760);
+      await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
+      await tocarAsa(tester);
+      expect(estado(tester), 'a media altura');
+      await tester.tapAt(const Offset(60, 250));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(estado(tester), 'recogido');
+
+      await tocarAsa(tester);
+      await tester.dragFrom(const Offset(60, 200), const Offset(40, 30));
+      await tester.pumpAndSettle();
+      expect(estado(tester), 'recogido');
+    });
+
+    testWidgets('la línea de cercanos sube la hoja y «Atrás» la recoge', (
+      tester,
+    ) async {
+      movil(tester, alto: 760);
+      await arrancar(tester, sesion(), mapaInicio: null);
+      await tester.tap(find.byKey(const Key('pildora-cerca')));
+      await tester.pumpAndSettle();
+      expect(estado(tester), isNot('recogido'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(estado(tester), 'recogido');
+      expect(mapa, findsOneWidget);
+    });
+
+    for (final (escala, alto) in [(1.0, 640.0), (1.4, 640.0), (2.0, 760.0)]) {
+      testWidgets(
+        'cabe a las tres alturas, letra ${(escala * 100).round()} % en 360 × ${alto.round()}',
+        (tester) async {
+          movil(tester, alto: alto);
+          await arrancar(
+            tester,
+            sesion(),
+            mapaInicio: null,
+            escalaTexto: escala,
+          );
+          for (var i = 0; i < 3; i++) {
+            expect(tester.takeException(), isNull);
+            await tocarAsa(tester);
+          }
+          expect(
+            tester.getBottomLeft(pedir).dy,
+            lessThanOrEqualTo(
+              tester.getTopLeft(find.byKey(const Key('destino-0'))).dy,
+            ),
+          );
+        },
+      );
+    }
+
+    testWidgets('en horizontal va al lado y se puede esconder', (tester) async {
+      horizontal(tester, ancho: 780);
+      await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
+      expect(asa, findsNothing);
+      final tamano = tester.getSize(mapa);
+      final yo = find.byType(MarcadorYo);
+      final antes = tester.getCenter(yo).dx;
+      await tester.tap(find.byKey(const Key('esconder-hoja')));
+      await tester.pumpAndSettle();
+      expect(pedir, findsNothing);
+      expect(tester.getSize(mapa), tamano);
+      expect(tester.getCenter(yo).dx, greaterThan(antes));
+      await tester.tap(find.byKey(const Key('esconder-hoja')));
+      await tester.pumpAndSettle();
+      expect(pedir, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('al girar, el mapa es el mismo', (tester) async {
+      movil(tester);
+      await arrancar(tester, sesion(), mapaInicio: null);
+      final motor = tester.state(find.byType(MotorFalso));
+      tester.view.physicalSize = const Size(780, 360);
+      await tester.pumpAndSettle();
+      expect(tester.state(find.byType(MotorFalso)), same(motor));
+      tester.view.physicalSize = const Size(360, 780);
+      await tester.pumpAndSettle();
+      expect(tester.state(find.byType(MotorFalso)), same(motor));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('sin GPS no hay mapa que centrar y se dice', (tester) async {
+      movil(tester);
+      await arrancar(
+        tester,
+        sesion(),
+        mapaInicio: null,
+        gps: GpsFalso(
+          fallo: const GpsNoDisponible(
+            'La ubicación del teléfono está apagada.',
+            ajustes: AjustesGps.ubicacion,
+          ),
+        ),
+      );
+      expect(mapa, findsNothing);
+      expect(find.text('Sin GPS'), findsWidgets);
+      expect(find.textContaining('Sin tu ubicación'), findsOneWidget);
+    });
+  });
+
+  testWidgets('el punto elegido es exactamente el que marca el pin', (
+    tester,
+  ) async {
+    movil(tester, alto: 640);
+    final pedidos = PedidosFalso();
+    await arrancar(tester, sesion(), pedidos: pedidos, escalaTexto: 1.4);
+    await tester.tap(pedir);
+    await tester.pumpAndSettle();
+    final enMapa = find.byKey(const Key('destino-en-mapa'));
+    await tester.ensureVisible(enMapa);
+    await tester.pumpAndSettle();
+    await tester.tap(enMapa);
+    await tester.pumpAndSettle();
+    await tester.drag(mapa, const Offset(70, -45));
+    await tester.pumpAndSettle();
+
+    // La punta: el pin acaba en una sombra 3 dp más abajo.
+    final punta =
+        tester.getRect(find.byType(PinRecogida)).bottomCenter -
+        const Offset(0, 3);
+    final camara = tester.widget<FlutterMap>(mapa).mapController!.camera;
+    final bajoElPin = camara.screenOffsetToLatLng(
+      punta - tester.getTopLeft(mapa),
+    );
+    // Y se ve: por encima del botón de confirmar.
+    final usar = find.byKey(const Key('boton-usar-punto'));
+    expect(punta.dy, lessThan(tester.getTopLeft(usar).dy));
+
+    await tester.tap(usar);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('campo-destino')), 'Allí');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('boton-pedir-ofertas')));
+    await tester.pumpAndSettle();
+    final elegido = pedidos.pedidos.values.single.destinoPunto!;
+    expect(elegido.latitude, closeTo(bajoElPin.latitude, 1e-6));
+    expect(elegido.longitude, closeTo(bajoElPin.longitude, 1e-6));
+  });
+
+  group('la hoja sola', () {
+    testWidgets('arrastrarla no mueve el mapa, y al revés', (tester) async {
+      movil(tester);
+      final toques = await suelta(tester);
+      final recogida = borde(tester);
+      // Desde el contenido y desde el asa.
+      await tester.drag(find.text('fila 0'), const Offset(0, -260));
+      await tester.pumpAndSettle();
+      expect(borde(tester), lessThan(recogida - 100));
+      await tester.drag(asa, const Offset(0, 400));
+      await tester.pumpAndSettle();
+      expect(borde(tester), closeTo(recogida, 1));
+      expect(toques, isEmpty);
+
+      await tester.dragFrom(const Offset(100, 100), const Offset(60, 60));
+      await tester.pumpAndSettle();
+      expect(toques, contains('arrastre'));
+      expect(borde(tester), closeTo(recogida, 1));
+    });
+
+    testWidgets(
+      'completa se desplaza por dentro y al recogerla vuelve arriba',
+      (tester) async {
+        movil(tester);
+        await suelta(tester);
+        await tocarAsa(tester);
+        await tocarAsa(tester);
+        expect(estado(tester), 'completo');
+        final completa = borde(tester);
+        await tester.drag(find.text('fila 5'), const Offset(0, -300));
+        await tester.pumpAndSettle();
+        expect(borde(tester), closeTo(completa, 1));
+        expect(tester.getTopLeft(find.text('fila 0')).dy, lessThan(completa));
+        await tocarAsa(tester);
+        expect(estado(tester), 'recogido');
+        expect(
+          tester.getTopLeft(find.text('fila 0')).dy,
+          greaterThan(borde(tester)),
+        );
+      },
+    );
+
+    testWidgets('con poco contenido no hay nada que arrastrar', (tester) async {
+      movil(tester);
+      await suelta(tester, filas: 1);
+      expect(asa, findsNothing);
+      expect(find.text('fila 0').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('sin decir controles, el mapa ocupa lo que deja libre', (
+      tester,
+    ) async {
+      movil(tester);
+      await suelta(tester, conControles: false, recogidos: null);
+      final falso = find.byKey(const Key('mapa-falso'));
+      final tamano = tester.getSize(falso);
+      expect(tamano.height, closeTo(borde(tester), 1));
+      await tocarAsa(tester);
+      expect(tester.getSize(falso), tamano);
+    });
+
+    testWidgets('el teclado no cambia el tamaño del mapa', (tester) async {
+      movil(tester);
+      await suelta(tester);
+      final falso = find.byKey(const Key('mapa-falso'));
+      final tamano = tester.getSize(falso);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(falso), tamano);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

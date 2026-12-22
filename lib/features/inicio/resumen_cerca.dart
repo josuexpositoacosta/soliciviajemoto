@@ -83,6 +83,29 @@ String? vistoTexto(TransporteEnMapa t, Duration edad) {
   );
 }
 
+/// Quién hay cerca en una línea, para ponerla sobre el mapa.
+String lineaCerca(
+  CercaniaVista? vista, {
+  required DateTime ahora,
+  Fallo? fallo,
+}) {
+  final motivo = switch (fallo) {
+    Fallo.red => 'Sin conexión',
+    Fallo.servidor => 'El servidor no responde',
+    null => null,
+  };
+  if (vista == null) return motivo ?? 'Buscando conductores…';
+  final n = vista.transportes.length;
+  final cuantos = n == 1 ? '1 conductor' : '$n conductores';
+  final edad = ahora.difference(vista.hora);
+  if (motivo != null || edad > cercaAhora) {
+    return '${motivo == null ? '' : '$motivo · '}$cuantos ${haceTexto(edad)}';
+  }
+  return n == 0
+      ? 'Nadie libre cerca'
+      : '$cuantos cerca · ${distanciaTexto(vista.transportes.first.distancia)}';
+}
+
 /// Quién hay cerca, en texto, con «Actualizar» y «Ver mapa».
 class ResumenCerca extends StatelessWidget {
   const new({

@@ -438,9 +438,15 @@ Future<void> arrancar(
   TelefonoFalso? telefono,
   ServicioTurnoFalso? servicio,
   Map<String, Object> memoria = const {},
+
+  /// Cómo se dejó el mapa del inicio; null = nunca se tocó. Cerrado, para que las demás pruebas no dependan de él.
+  bool? mapaInicio = false,
   double escalaTexto = 1,
 }) async {
-  SharedPreferences.setMockInitialValues(memoria);
+  SharedPreferences.setMockInitialValues({
+    'inicio_mapa_abierto': ?mapaInicio,
+    ...memoria,
+  });
   // Flutter guarda los estilos leídos atados al reloj falso de la prueba que los pidió: en la siguiente, que ya tiene
   // otro reloj, no llegarían nunca y el mapa se quedaría cargando.
   for (final tema in ['claro', 'oscuro']) {

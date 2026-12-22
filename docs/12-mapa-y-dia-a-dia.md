@@ -20,6 +20,20 @@ búsquedas con faltas desde Santiago, 17 dan algo útil entre las tres primeras.
 Saturnino Lora; «calle enramada» → José Antonio Saco (Enramadas). No salen Parque Céspedes, Teatro Heredia ni Coppelia: no
 aparecieron con esos nombres (C10). **Sin medir en el Redmi**: tiempo de carga, memoria y tiempo por búsqueda.
 
+## Reparto de la pantalla (C0)
+
+Medido en el Redmi (letra al 140 %): la hoja fija tapaba el 60 % y, con la ciudad, la atribución y los botones encima, quedaba
+libre una franja pequeña. El asa parecía que se arrastraba y no hacía nada.
+
+- **El mapa ocupa toda la pantalla** y la hoja va encima, con tres alturas: **recogida** (al abrir), **media** y **completa**.
+- **Recogida**: el asa, «¿A dónde vas?» y lo imprescindible. Con letra al 140 %, el mapa libre es al menos el 65 % del alto.
+- **Arrastrar o tocar el asa** cambia la altura; mover o tocar el mapa la recoge. «Atrás» también, antes de salir.
+- **Una sola tarjeta a la vez**: la del punto tocado o la del conductor sustituye al contenido de la hoja, no se añade.
+- **Sobre el mapa, solo** ciudad, perfil, cercanos en una línea, centrar y la atribución en una línea (obligatoria, siempre visible).
+- **«Tú» y lo elegido quedan en el hueco libre**, no detrás de la hoja; al cambiar de altura se recolocan los controles.
+- En horizontal, la hoja va al lado y se puede esconder. Con lector de pantalla, el asa es un botón que dice su estado.
+- Vive en `MapaConHoja`, así que vale para inicio, ubicación, elegir punto, solicitudes del conductor y viaje.
+
 ## Buscador (L1, C2)
 
 - El índice se genera con `tool/mapa/` desde el mismo archivo del mapa y va comprimido en `assets/mapa/`. Una prueba vigila que

@@ -116,8 +116,9 @@ internet; notificaciones negadas; quitar la app de recientes; y gasto de baterí
 
 ## Mapa y pantallas
 
-1. **Lista primero, mapa si se pide.** El inicio enseña «3 cerca · el más próximo a 400 m» en texto; el mapa se abre al
-   tocar «Ver mapa». La app recuerda la elección.
+1. **El inicio se abre con el mapa** (22-12-2026; antes, primero el texto). Va dentro del APK y no gasta datos; sí memoria y
+   algo de batería mientras se dibuja (sin medir en el Redmi). «Ocultar mapa» deja solo el texto y la app lo recuerda:
+   quien ya lo había cerrado lo sigue viendo cerrado.
 2. El mapa va dentro del APK ([11](11-mapa-de-cuba.md)): abrirlo y moverlo no gasta datos.
 3. Confirmar la ubicación funciona con GPS y texto; el mapa solo para corregir el punto.
 4. Sin consultas repetidas: los transportes cercanos se piden al abrir, al volver a la app y al tocar «Actualizar».
