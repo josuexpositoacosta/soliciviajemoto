@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
@@ -85,6 +87,15 @@ class InicioPantalla extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: Medidas.xl),
+                  Boton(
+                    key: const Key('boton-cambiar-ubicacion'),
+                    texto:
+                        'En ${ref.watch(perfilProvider).value?.ciudad ?? '…'} · cambiar',
+                    tipo: TipoBoton.tonal,
+                    icono: Icons.location_on,
+                    alPulsar: () => context.push(Rutas.ubicacion),
+                  ),
+                  const SizedBox(height: Medidas.s),
                   Boton(
                     key: const Key('boton-salir'),
                     texto: 'Salir',

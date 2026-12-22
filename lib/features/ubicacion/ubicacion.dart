@@ -1,0 +1,203 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
+
+/// Una lectura del GPS: dónde y con qué precisión (en metros).
+class LecturaGps {
+  const new(this.punto, this.precision);
+
+  final LatLng punto;
+  final double precision;
+}
+
+/// Por qué no hay GPS. [mensaje] se enseña tal cual; [ajustes] dice qué ajustes abrir para arreglarlo.
+class GpsNoDisponible implements Exception {
+  const new(this.mensaje, {required this.ajustes});
+
+  final String mensaje;
+  final AjustesGps ajustes;
+
+  @override
+  String toString() => mensaje;
+}
+
+enum AjustesGps {
+  /// El permiso se puede volver a pedir desde la app.
+  ninguno,
+
+  /// La ubicación del teléfono está apagada.
+  ubicacion,
+
+  /// El permiso se negó para siempre: solo desde los ajustes de la app.
+  app,
+}
+
+/// El GPS del teléfono. En las pruebas se sustituye por uno falso.
+abstract class Gps {
+  /// Pide permiso si hace falta y lee la posición. Lanza [GpsNoDisponible].
+  Future<LecturaGps> leer();
+
+  /// Posición cada ~50 m (motorista disponible, fase 1.5).
+  Stream<LecturaGps> seguir();
+
+  Future<void> abrirAjustes(AjustesGps cuales);
+}
+
+class GeolocatorGps implements Gps {
+  const new();
+
+  Future<void> _permiso() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw const GpsNoDisponible(
+        'La ubicación del teléfono está apagada.',
+        ajustes: AjustesGps.ubicacion,
+      );
+    }
+    var permiso = await Geolocator.checkPermission();
+    if (permiso == LocationPermission.denied) {
+      permiso = await Geolocator.requestPermission();
+    }
+    if (permiso == LocationPermission.deniedForever) {
+      throw const GpsNoDisponible(
+        'Diste «No permitir» a la ubicación. Actívala en los ajustes de la app.',
+        ajustes: AjustesGps.app,
+      );
+    }
+    if (permiso == LocationPermission.denied) {
+      throw const GpsNoDisponible(
+        'Sin permiso de ubicación no podemos encontrar motoristas cerca.',
+        ajustes: AjustesGps.ninguno,
+      );
+    }
+  }
+
+  static LecturaGps _lectura(Position p) =>
+      LecturaGps(LatLng(p.latitude, p.longitude), p.accuracy);
+
+  @override
+  Future<LecturaGps> leer() async {
+    await _permiso();
+    try {
+      return _lectura(
+        await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            timeLimit: Duration(seconds: 20),
+          ),
+        ),
+      );
+    } on Exception {
+      // Bajo techo el GPS puede tardar: sirve la última posición conocida.
+      final ultima = await Geolocator.getLastKnownPosition();
+      if (ultima != null) return _lectura(ultima);
+      throw const GpsNoDisponible(
+        'El GPS no encuentra tu posición. Sal a un sitio abierto o mueve el mapa a mano.',
+        ajustes: AjustesGps.ninguno,
+      );
+    }
+  }
+
+  @override
+  Stream<LecturaGps> seguir() async* {
+    await _permiso();
+    yield* Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(distanceFilter: 50),
+    ).map(_lectura);
+  }
+
+  @override
+  Future<void> abrirAjustes(AjustesGps cuales) async {
+    switch (cuales) {
+      case AjustesGps.ubicacion:
+        await Geolocator.openLocationSettings();
+      case AjustesGps.app:
+        await Geolocator.openAppSettings();
+      case AjustesGps.ninguno:
+        break;
+    }
+  }
+}
+
+/// Ciudad y dirección legible de un punto.
+class Lugar {
+  const new({required this.ciudad, required this.direccion});
+
+  final String ciudad;
+  final String direccion;
+}
+
+/// De coordenadas a ciudad y calle. En las pruebas se sustituye por uno falso.
+abstract class Geocodificador {
+  /// null si en ese punto no hay ciudad (en el mar, sin red…).
+  Future<Lugar?> inverso(LatLng punto);
+}
+
+/// Nominatim de OpenStreetMap: gratis, sin clave; pide identificarse y como mucho 1 petición por segundo
+/// (la pantalla espera a que el mapa se quede quieto antes de preguntar).
+class NominatimGeocodificador implements Geocodificador {
+  new(this._cliente);
+
+  final http.Client _cliente;
+  DateTime _ultima = DateTime.fromMillisecondsSinceEpoch(0);
+
+  @override
+  Future<Lugar?> inverso(LatLng punto) async {
+    final espera =
+        const Duration(milliseconds: 1100) - DateTime.now().difference(_ultima);
+    if (!espera.isNegative) await Future<void>.delayed(espera);
+    _ultima = DateTime.now();
+    final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
+      'format': 'jsonv2',
+      'lat': punto.latitude.toStringAsFixed(6),
+      'lon': punto.longitude.toStringAsFixed(6),
+      'zoom': '18',
+      'addressdetails': '1',
+      'accept-language': 'es',
+    });
+    final r = await _cliente
+        .get(uri, headers: {'User-Agent': 'SoliciViajeMoto/0.1 (app Android)'})
+        .timeout(const Duration(seconds: 10));
+    if (r.statusCode != 200) return null;
+    final datos = jsonDecode(utf8.decode(r.bodyBytes));
+    if (datos is! Map<String, dynamic>) return null;
+    return lugarDeNominatim(datos);
+  }
+}
+
+/// Saca ciudad y dirección de una respuesta de Nominatim (aparte para poder probarlo sin red).
+Lugar? lugarDeNominatim(Map<String, dynamic> datos) {
+  final d = datos['address'];
+  if (d is! Map) return null;
+  String? campo(String k) {
+    final v = d[k];
+    return v is String && v.trim().isNotEmpty ? v.trim() : null;
+  }
+
+  final ciudad =
+      campo('city') ??
+      campo('town') ??
+      campo('village') ??
+      campo('municipality') ??
+      campo('county');
+  if (ciudad == null) return null;
+  final calle = [campo('road'), campo('house_number')].nonNulls.join(' ');
+  final barrio = campo('neighbourhood') ?? campo('suburb') ?? campo('quarter');
+  final direccion = [if (calle.isNotEmpty) calle, ?barrio].join(', ');
+  return Lugar(
+    ciudad: ciudad,
+    direccion: direccion.isEmpty ? ciudad : direccion,
+  );
+}
+
+final gpsProvider = Provider<Gps>((ref) => const GeolocatorGps());
+
+final geocodificadorProvider = Provider<Geocodificador>((ref) {
+  final cliente = http.Client();
+  ref.onDispose(cliente.close);
+  return NominatimGeocodificador(cliente);
+});
+
+/// false en las pruebas: el mapa se pinta sin pedir teselas a internet.
+final teselasEnRedProvider = Provider<bool>((ref) => true);

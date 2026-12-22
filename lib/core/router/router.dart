@@ -9,11 +9,18 @@ import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/registro/moto_pantalla.dart';
 import 'package:soliciviajemoto/features/registro/tipo_pantalla.dart';
+import 'package:soliciviajemoto/features/ubicacion/ubicacion_pantalla.dart';
 
 export 'package:soliciviajemoto/core/router/rutas.dart';
 
 /// En qué punto está el usuario: decide a qué parte de la app puede ir.
-enum Acceso { sinSesion, cargando, registroPendiente, listo }
+enum Acceso {
+  sinSesion,
+  cargando,
+  registroPendiente,
+  ubicacionPendiente,
+  listo,
+}
 
 final routerProvider = Provider<GoRouter>((ref) {
   Acceso calcular() {
@@ -24,7 +31,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     final perfil = ref.read(perfilProvider).value;
     // Sin perfil (o el de otra cuenta mientras se recarga): esperar.
     if (perfil == null || perfil.id != usuario.id) return Acceso.cargando;
-    return perfil.registroCompleto ? Acceso.listo : Acceso.registroPendiente;
+    if (!perfil.registroCompleto) return Acceso.registroPendiente;
+    // Paso 3 del alta: sin ciudad no se puede buscar ni ofrecer viajes.
+    return perfil.ciudad == null ? Acceso.ubicacionPendiente : Acceso.listo;
   }
 
   // El router se reevalúa (redirect) con cada entrada, salida o cambio del perfil.
@@ -45,6 +54,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         Acceso.sinSesion => aqui == Rutas.entrada ? null : Rutas.entrada,
         Acceso.cargando => aqui == Rutas.cargando ? null : Rutas.cargando,
         Acceso.registroPendiente => enRegistro ? null : Rutas.registro,
+        Acceso.ubicacionPendiente =>
+          aqui == Rutas.ubicacion ? null : Rutas.ubicacion,
         Acceso.listo =>
           aqui == Rutas.entrada || aqui == Rutas.cargando || enRegistro
               ? Rutas.inicio
@@ -69,6 +80,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const MotoPantalla(),
           ),
         ],
+      ),
+      GoRoute(
+        path: Rutas.ubicacion,
+        builder: (context, state) => const UbicacionPantalla(),
       ),
       GoRoute(
         path: Rutas.inicio,

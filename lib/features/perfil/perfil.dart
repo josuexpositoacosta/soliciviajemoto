@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -81,6 +82,9 @@ abstract class PerfilRepositorio {
     bool telefonoVisible = false,
     Moto? moto,
   });
+
+  /// Guarda dónde está el usuario y su ciudad (P04). Lanza [RegistroFallido].
+  Future<Perfil> guardarUbicacion(LatLng punto, String ciudad);
 }
 
 class SupabasePerfilRepositorio implements PerfilRepositorio {
@@ -168,7 +172,37 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
       );
     }
   }
+
+  @override
+  Future<Perfil> guardarUbicacion(LatLng punto, String ciudad) async {
+    final id = _supabase.auth.currentUser?.id;
+    if (id == null) throw const RegistroFallido('Vuelve a entrar.');
+    try {
+      return Perfil.desde(
+        await _supabase
+            .from('perfiles')
+            .update({
+              'ubicacion': puntoPostgis(punto),
+              'ubicacion_en': DateTime.now().toUtc().toIso8601String(),
+              'ciudad': ciudad,
+            })
+            .eq('id', id)
+            .select(_columnas)
+            .single(),
+      );
+    } on PostgrestException catch (e) {
+      throw RegistroFallido('No se pudo guardar la ubicación: ${e.message}');
+    } on Exception {
+      throw const RegistroFallido(
+        'Sin conexión con el servidor. Inténtalo de nuevo.',
+      );
+    }
+  }
 }
+
+/// Punto en el formato que entiende PostGIS (longitud primero).
+String puntoPostgis(LatLng p) =>
+    'SRID=4326;POINT(${p.longitude.toStringAsFixed(6)} ${p.latitude.toStringAsFixed(6)})';
 
 /// Se sobrescribe en main.dart con la implementación real y en las pruebas con una falsa.
 final perfilRepositorioProvider = Provider<PerfilRepositorio>(
@@ -199,6 +233,14 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
           telefonoVisible: telefonoVisible,
           moto: moto,
         );
+    if (ref.mounted) state = AsyncData(perfil);
+  }
+
+  /// Guarda la ubicación confirmada; lanza [RegistroFallido].
+  Future<void> guardarUbicacion(LatLng punto, String ciudad) async {
+    final perfil = await ref
+        .read(perfilRepositorioProvider)
+        .guardarUbicacion(punto, ciudad);
     if (ref.mounted) state = AsyncData(perfil);
   }
 }

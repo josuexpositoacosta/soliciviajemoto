@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/app.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// Sesión falsa: entra y sale sin Google ni red.
 class AuthFalso implements AuthRepositorio {
@@ -58,6 +60,10 @@ class PerfilFalso implements PerfilRepositorio {
   Moto? moto;
   int guardados = 0;
 
+  /// Con ciudad, la ubicación ya está confirmada; null = falta el paso 3.
+  String? ciudad = 'Santa Clara';
+  LatLng? punto;
+
   Perfil _perfil(String id, String nombre) => Perfil(
     id: id,
     nombre: nombre,
@@ -65,6 +71,7 @@ class PerfilFalso implements PerfilRepositorio {
     telefono: telefono,
     telefonoVisible: telefonoVisible,
     registroCompleto: registroCompleto,
+    ciudad: ciudad,
   );
 
   @override
@@ -92,12 +99,61 @@ class PerfilFalso implements PerfilRepositorio {
     registroCompleto = true;
     return _perfil(AuthFalso.yunior.id, AuthFalso.yunior.nombre);
   }
+
+  @override
+  Future<Perfil> guardarUbicacion(LatLng punto, String ciudad) async {
+    if (falloGuardar != null) throw falloGuardar!;
+    this.punto = punto;
+    this.ciudad = ciudad;
+    return _perfil(AuthFalso.yunior.id, AuthFalso.yunior.nombre);
+  }
+}
+
+/// GPS falso: da [lectura] o lanza [fallo].
+class GpsFalso implements Gps {
+  new({this.fallo});
+
+  GpsNoDisponible? fallo;
+  LecturaGps lectura = const LecturaGps(LatLng(22.4067, -79.9647), 12);
+  final ajustesAbiertos = <AjustesGps>[];
+
+  @override
+  Future<LecturaGps> leer() async {
+    if (fallo != null) throw fallo!;
+    return lectura;
+  }
+
+  @override
+  Stream<LecturaGps> seguir() => Stream.value(lectura);
+
+  @override
+  Future<void> abrirAjustes(AjustesGps cuales) async =>
+      ajustesAbiertos.add(cuales);
+}
+
+/// Geocodificador falso: siempre el mismo lugar (o ninguno, o sin red).
+class GeoFalso implements Geocodificador {
+  Lugar? lugar = const Lugar(
+    ciudad: 'Santa Clara',
+    direccion: 'Calle Independencia 52',
+  );
+  bool sinRed = false;
+  int consultas = 0;
+
+  @override
+  Future<Lugar?> inverso(LatLng punto) async {
+    consultas++;
+    if (sinRed) throw Exception('sin red');
+    return lugar;
+  }
 }
 
 Future<void> arrancar(
   WidgetTester tester,
   AuthFalso auth, {
   PerfilFalso? perfil,
+  GpsFalso? gps,
+  GeoFalso? geo,
   double escalaTexto = 1,
 }) async {
   await tester.pumpWidget(
@@ -105,6 +161,9 @@ Future<void> arrancar(
       overrides: [
         authRepositorioProvider.overrideWithValue(auth),
         perfilRepositorioProvider.overrideWithValue(perfil ?? PerfilFalso()),
+        gpsProvider.overrideWithValue(gps ?? GpsFalso()),
+        geocodificadorProvider.overrideWithValue(geo ?? GeoFalso()),
+        teselasEnRedProvider.overrideWithValue(false),
       ],
       child: MediaQuery(
         data: MediaQueryData.fromView(tester.view)

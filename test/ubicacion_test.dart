@@ -1,0 +1,129 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
+
+import 'falsos.dart';
+
+/// Registro hecho pero sin ciudad: debe abrir P04.
+Future<PerfilFalso> sinUbicacion(
+  WidgetTester tester, {
+  GpsFalso? gps,
+  GeoFalso? geo,
+  double escala = 1,
+}) async {
+  final perfil = PerfilFalso()..ciudad = null;
+  await arrancar(
+    tester,
+    AuthFalso(conSesion: AuthFalso.yunior),
+    perfil: perfil,
+    gps: gps,
+    geo: geo,
+    escalaTexto: escala,
+  );
+  return perfil;
+}
+
+void main() {
+  testWidgets('sin ciudad abre P04 con el GPS y la ciudad', (tester) async {
+    movil(tester);
+    await sinUbicacion(tester);
+    expect(find.text('Estás en Santa Clara'), findsOneWidget);
+    expect(find.text('Calle Independencia 52'), findsOneWidget);
+    expect(find.text('GPS activo · precisión 12 m'), findsOneWidget);
+  });
+
+  testWidgets('confirmar guarda el punto y la ciudad y va al inicio', (
+    tester,
+  ) async {
+    movil(tester);
+    final perfil = await sinUbicacion(tester);
+    await tester.tap(find.byKey(const Key('boton-confirmar-ubicacion')));
+    await tester.pumpAndSettle();
+    expect(perfil.ciudad, 'Santa Clara');
+    expect(perfil.punto?.latitude, closeTo(22.4067, 0.0001));
+    expect(find.textContaining('Hola,'), findsOneWidget);
+  });
+
+  testWidgets('sin permiso lo explica, ofrece ajustes y reintentar', (
+    tester,
+  ) async {
+    movil(tester);
+    final gps = GpsFalso(
+      fallo: const GpsNoDisponible(
+        'Diste «No permitir» a la ubicación.',
+        ajustes: AjustesGps.app,
+      ),
+    );
+    await sinUbicacion(tester, gps: gps);
+    expect(find.text('Diste «No permitir» a la ubicación.'), findsOneWidget);
+    expect(find.text('¿Dónde estás?'), findsOneWidget);
+
+    await tester.tap(find.text('Abrir ajustes'));
+    expect(gps.ajustesAbiertos, [AjustesGps.app]);
+
+    gps.fallo = null;
+    await tester.tap(find.byKey(const Key('boton-reintentar-gps')));
+    await tester.pumpAndSettle();
+    expect(find.text('Estás en Santa Clara'), findsOneWidget);
+  });
+
+  testWidgets('sin ciudad en ese punto no deja confirmar', (tester) async {
+    movil(tester);
+    final geo = GeoFalso()..lugar = null;
+    final perfil = await sinUbicacion(tester, geo: geo);
+    expect(find.text('Aquí no hay una ciudad'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('boton-confirmar-ubicacion')));
+    await tester.pumpAndSettle();
+    expect(perfil.ciudad, isNull);
+  });
+
+  testWidgets('sin red lo dice', (tester) async {
+    movil(tester);
+    await sinUbicacion(tester, geo: GeoFalso()..sinRed = true);
+    expect(find.text('Sin conexión'), findsOneWidget);
+  });
+
+  for (final (escala, alto) in [(1.4, 640.0), (2.0, 780.0)]) {
+    testWidgets(
+      'P04 con letra al ${(escala * 100).round()} % en 360 × ${alto.round()}',
+      (tester) async {
+        movil(tester, alto: alto);
+        await sinUbicacion(tester, escala: escala);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  group('Nominatim', () {
+    test('ciudad, calle y barrio', () {
+      final l = lugarDeNominatim({
+        'address': {
+          'road': 'Calle Independencia',
+          'house_number': '52',
+          'neighbourhood': 'Centro',
+          'city': 'Santa Clara',
+        },
+      });
+      expect(l?.ciudad, 'Santa Clara');
+      expect(l?.direccion, 'Calle Independencia 52, Centro');
+    });
+
+    test('pueblo sin calle', () {
+      final l = lugarDeNominatim({
+        'address': {'village': 'Manicaragua'},
+      });
+      expect(l?.ciudad, 'Manicaragua');
+      expect(l?.direccion, 'Manicaragua');
+    });
+
+    test('en el mar no hay ciudad', () {
+      expect(lugarDeNominatim({'error': 'Unable to geocode'}), isNull);
+      expect(
+        lugarDeNominatim({
+          'address': {'country': 'Cuba'},
+        }),
+        isNull,
+      );
+    });
+  });
+}
