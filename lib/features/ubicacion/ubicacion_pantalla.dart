@@ -227,9 +227,13 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        const Flexible(child: AtribucionOsm()),
+                        const Expanded(
+                          child: Align(
+                            alignment: Alignment.bottomLeft,
+                            child: AtribucionOsm(),
+                          ),
+                        ),
                         const SizedBox(width: Medidas.s),
-                        const Spacer(),
                         BotonRedondo(
                           key: const Key('boton-mi-ubicacion'),
                           icono: Icons.my_location,

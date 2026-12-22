@@ -290,9 +290,14 @@ class AtribucionOsm extends StatelessWidget {
             color: p.vidrio,
             borderRadius: BorderRadius.circular(Medidas.radioS),
           ),
-          child: Text(
-            '© OpenStreetMap',
-            style: TextStyle(fontSize: Letra.mini, color: p.tenue),
+          // Siempre en una línea: con letra muy grande se ajusta al ancho en vez de tapar el mapa.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '© OpenStreetMap',
+              maxLines: 1,
+              style: TextStyle(fontSize: Letra.mini, color: p.tenue),
+            ),
           ),
         ),
       ),
