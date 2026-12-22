@@ -163,12 +163,12 @@ class _Contenido extends StatelessWidget {
           ),
           const SizedBox(height: Medidas.sm),
           Text(
-            'Tu moto, en minutos.',
+            'Tu transporte, en minutos.',
             style: tema.textTheme.displaySmall?.copyWith(color: p.texto),
           ),
           const SizedBox(height: Medidas.s),
           Text(
-            'Pide, compara precios y viaja con motoristas de tu ciudad.',
+            'Pide, compara precios y viaja con conductores de tu ciudad.',
             style: tema.textTheme.bodyLarge?.copyWith(color: p.tenue),
           ),
         ],
@@ -177,7 +177,7 @@ class _Contenido extends StatelessWidget {
   );
 }
 
-/// Mapa ilustrado con una moto que va a buscar al cliente.
+/// Mapa ilustrado con dos transportes cerca: uno va a buscar al cliente.
 class _MapaConRuta extends StatelessWidget {
   const new();
 
@@ -192,7 +192,11 @@ class _MapaConRuta extends StatelessWidget {
           children: [
             const Positioned.fill(child: MapaIlustrado()),
             Positioned.fill(child: CustomPaint(painter: _PintorRuta(k))),
-            Positioned(left: 50 * k, top: 110 * k, child: const MarcadorMoto()),
+            Positioned(
+              left: 50 * k,
+              top: 110 * k,
+              child: const MarcadorTransporte(),
+            ),
             Positioned(
               left: 184 * k - 12,
               top: 298 * k - 12,
@@ -201,7 +205,10 @@ class _MapaConRuta extends StatelessWidget {
             Positioned(
               left: 290 * k,
               top: 150 * k,
-              child: const Opacity(opacity: 0.7, child: MarcadorMoto()),
+              child: const Opacity(
+                opacity: 0.7,
+                child: MarcadorTransporte(icono: Icons.directions_car),
+              ),
             ),
           ],
         ),

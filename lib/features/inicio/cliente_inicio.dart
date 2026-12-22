@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/barra.dart';
@@ -15,10 +16,12 @@ import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/memoria_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
-/// P05 · Inicio del cliente: quién hay cerca, en texto, y pedir moto. El mapa solo se abre si lo pide.
+/// P05 · Inicio del cliente: quién hay cerca, en texto, y pedir viaje. El mapa solo se abre si lo pide.
 ///
 /// Consulta al abrir, al volver a la app y al tocar «Actualizar»: nunca sola cada cierto tiempo.
 class ClienteInicio extends ConsumerStatefulWidget {
@@ -43,7 +46,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   LatLng? _yo;
   GpsNoDisponible? _errorGps;
   CercaniaVista? _vista;
-  bool _sinRed = false;
+  Fallo? _fallo;
   bool _cargando = false;
   bool _posicionGuardada = false;
   bool _mapaAbierto = false;
@@ -92,8 +95,12 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       _pendiente = true;
       return;
     }
+    // Pudo activar la ubicación en los ajustes: se comprueba ya.
+    final deAjustes =
+        _errorGps != null && _errorGps!.ajustes != AjustesGps.ninguno;
     final ultimo = _ultimoIntento;
-    if (ultimo != null &&
+    if (!deAjustes &&
+        ultimo != null &&
         ref.read(relojProvider)().difference(ultimo).abs() < _descanso) {
       return;
     }
@@ -118,7 +125,8 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   Future<void> _actualizar() async {
     final ciudad = _ciudad;
     // Sin ciudad no hay perfil (p. ej. al cerrar la sesión): ni GPS ni red.
-    if (_cargando || ciudad == null) return;
+    final usuario = ref.read(perfilProvider).value?.id;
+    if (_cargando || ciudad == null || usuario == null) return;
     setState(() {
       _cargando = true;
       _errorGps = null;
@@ -126,9 +134,17 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     try {
       final l = await ref.read(gpsProvider).leer();
       if (!mounted) return;
-      setState(() => _yo = l.punto);
-      if (!_posicionGuardada) unawaited(_guardarPosicion(l.punto));
-      await _consultar(l.punto, ciudad);
+      final corregido = await ref
+          .read(correccionProvider.notifier)
+          .puntoPara(usuario, l.punto);
+      if (!mounted) return;
+      final punto = corregido ?? l.punto;
+      setState(() => _yo = punto);
+      // El corregido ya se guardó al confirmarlo: el GPS no lo pisa.
+      if (corregido == null && !_posicionGuardada) {
+        unawaited(_guardarPosicion(punto));
+      }
+      await _consultar(punto, ciudad);
     } on GpsNoDisponible catch (e) {
       if (mounted) setState(() => _errorGps = e);
     } finally {
@@ -143,23 +159,23 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
 
   Future<void> _consultar(LatLng yo, String ciudad) async {
     try {
-      final motos = await ref
+      final transportes = await ref
           .read(cercaniaProvider)
-          .motosEnMapa(yo, ciudad)
+          .transportesEnMapa(yo, ciudad)
           .timeout(_plazo);
       if (!mounted || _ciudad != ciudad) return;
       final vista = CercaniaVista(
-        motos: motos,
+        transportes: transportes,
         hora: ref.read(relojProvider)(),
         ciudad: ciudad,
       );
       setState(() {
         _vista = vista;
-        _sinRed = false;
+        _fallo = null;
       });
       unawaited(ref.read(memoriaInicioProvider).guardarCercania(vista));
-    } on Exception {
-      if (mounted) setState(() => _sinRed = true);
+    } on Exception catch (e) {
+      if (mounted) setState(() => _fallo = Fallo.de(e));
     }
   }
 
@@ -180,14 +196,6 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     );
   }
 
-  void _pedir() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Pedir moto llega en la próxima versión de la app.'),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen(perfilProvider.select((p) => p.value?.ciudad), (_, ciudad) {
@@ -195,13 +203,20 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       setState(() => _vista = null);
       unawaited(_actualizar());
     });
+    // Corrigió el punto sin cambiar de ciudad.
+    ref.listen(correccionProvider, (_, _) => unawaited(_actualizar()));
     final usuario = ref.watch(usuarioProvider).value;
     final ciudad = ref.watch(perfilProvider).value?.ciudad ?? '';
     final nombre = usuario?.nombre.trim().split(RegExp(r'\s+')).first ?? '';
     final arriba = Row(
       children: [
-        Flexible(child: _ChipCiudad(ciudad: ciudad)),
-        const Spacer(),
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: _ChipCiudad(ciudad: ciudad),
+          ),
+        ),
+        const SizedBox(width: Medidas.s),
         Semantics(
           button: true,
           label: 'Tu perfil',
@@ -213,32 +228,28 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       ],
     );
     final pedir = Boton(
-      key: const Key('boton-pedir-moto'),
-      texto: 'Pedir moto aquí',
-      icono: Icons.two_wheeler,
-      alPulsar: _pedir,
+      key: const Key('boton-pedir'),
+      texto: 'Pedir viaje aquí',
+      icono: Icons.hail,
+      alPulsar: () => abrirPedido(context, ref),
     );
     if (_mapaAbierto) {
-      return Column(
-        children: [
-          Expanded(
-            flex: 2,
-            child: MapaCerca(yo: _yo, motos: _motosEnMapa(), arriba: arriba),
-          ),
-          Flexible(
-            flex: 3,
-            child: SingleChildScrollView(
-              child: Hoja(
-                children: [
-                  const AvisoLicencia(),
-                  _saludo(nombre),
-                  pedir,
-                  _cerca(),
-                ],
-              ),
-            ),
-          ),
-        ],
+      return MapaConHoja(
+        mapa: MapaCerca(
+          yo: _yo,
+          transportes: _transportesEnMapa(),
+          edad: _edad,
+          arriba: arriba,
+        ),
+        hoja: Hoja(
+          children: [
+            const AvisoLicencia(),
+            const AvisoPedidoEnCurso(),
+            _saludo(nombre),
+            pedir,
+            _cerca(),
+          ],
+        ),
       );
     }
     return SafeArea(
@@ -255,6 +266,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
                     arriba,
                     const SizedBox(height: Medidas.l),
                     const AvisoLicencia(),
+                    const AvisoPedidoEnCurso(),
                     const SizedBox(height: Medidas.s),
                     _saludo(nombre),
                     const SizedBox(height: Medidas.m),
@@ -270,12 +282,17 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     );
   }
 
-  List<MotoEnMapa> _motosEnMapa() {
+  Duration get _edad {
     final vista = _vista;
-    if (vista == null) return const [];
-    final edad = ref.read(relojProvider)().difference(vista.hora);
-    return edad > _caducidad ? const [] : vista.motos;
+    return vista == null
+        ? Duration.zero
+        : ref.read(relojProvider)().difference(vista.hora);
   }
+
+  List<TransporteEnMapa> _transportesEnMapa() => [
+    for (final t in _vista?.transportes ?? const <TransporteEnMapa>[])
+      if (_edad + Duration(minutes: t.haceMin) <= _caducidad) t,
+  ];
 
   Widget _saludo(String nombre) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -303,17 +320,15 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     final errorGps = _errorGps;
     final (titulo, detalle) = errorGps != null
         ? ('Sin GPS', errorGps.mensaje)
-        : textosCerca(
-            _vista,
-            ahora: ref.read(relojProvider)(),
-            sinRed: _sinRed,
-          );
-    final hay = _vista?.motos.isNotEmpty ?? false;
+        : textosCerca(_vista, ahora: ref.read(relojProvider)(), fallo: _fallo);
+    final primero = _vista?.transportes.firstOrNull;
     final (icono, tono) = errorGps != null
         ? (Icons.gps_off, Tono.peligro)
-        : _sinRed
+        : _fallo != null
         ? (Icons.cloud_off, Tono.peligro)
-        : (Icons.two_wheeler, hay ? Tono.exito : Tono.neutro);
+        : primero == null
+        ? (Icons.commute, Tono.neutro)
+        : (primero.tipo.icono, Tono.exito);
     return ResumenCerca(
       titulo: titulo,
       detalle: detalle,
@@ -337,7 +352,10 @@ class _ChipCiudad extends StatelessWidget {
     final p = Paleta.de(context);
     return Container(
       constraints: const BoxConstraints(minHeight: 48),
-      padding: const EdgeInsets.symmetric(horizontal: Medidas.m),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Medidas.m,
+        vertical: Medidas.xs,
+      ),
       decoration: BoxDecoration(
         color: p.vidrio,
         borderRadius: BorderRadius.circular(Medidas.radioPildora),
@@ -352,6 +370,8 @@ class _ChipCiudad extends StatelessWidget {
           Flexible(
             child: Text(
               ciudad,
+              // Con letra grande, «Santiago de Cuba» pasa a dos líneas en vez de cortarse.
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: Letra.cuerpo,

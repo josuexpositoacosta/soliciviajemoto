@@ -1,27 +1,19 @@
 import 'dart:async';
+import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/copia_local.dart';
+import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+export 'package:soliciviajemoto/features/perfil/transporte.dart';
+
 /// Tipo de usuario (el enum `rol_usuario` de la base).
-enum Rol { cliente, motorista }
-
-/// La moto de un motorista: lo que el cliente busca en la calle.
-class Moto {
-  const new({required this.marca, required this.chapa, required this.color});
-
-  factory desde(Map<String, dynamic> fila) => Moto(
-    marca: fila['marca'] as String,
-    chapa: fila['chapa'] as String,
-    color: fila['color'] as String,
-  );
-
-  final String marca;
-  final String chapa;
-  final String color;
-}
+enum Rol { cliente, conductor }
 
 /// Fila de `perfiles` que usa la app (sin la ubicación, que va aparte).
 class Perfil {
@@ -55,6 +47,17 @@ class Perfil {
   final bool registroCompleto;
   final String? ciudad;
   final bool disponible;
+
+  Map<String, dynamic> aMapa() => {
+    'id': id,
+    'nombre': nombre,
+    'rol': rol.name,
+    'telefono': telefono,
+    'telefono_visible': telefonoVisible,
+    'registro_completo': registroCompleto,
+    'ciudad': ciudad,
+    'disponible': disponible,
+  };
 }
 
 /// No se pudo guardar el registro; [mensaje] se enseña tal cual.
@@ -67,29 +70,51 @@ class RegistroFallido implements Exception {
   String toString() => mensaje;
 }
 
+/// El motivo para el usuario: el del servidor si lo escribimos nosotros; si no, falta de red o fallo del servidor.
+RegistroFallido registroFallido(Exception e) {
+  if (e is PostgrestException) {
+    switch (e.code) {
+      case '23514':
+        // Los motivos de las funciones ya vienen para el usuario; los de una restricción de la tabla, no.
+        return RegistroFallido(
+          e.message.contains('violates check')
+              ? 'Revisa los datos: alguno no tiene el formato correcto.'
+              : e.message,
+        );
+      case 'P0002':
+        return RegistroFallido(e.message);
+      case '42501' || 'PGRST301' || 'PGRST302' || 'PGRST303' || '401':
+        return const RegistroFallido(
+          'Tu sesión terminó. Sal y vuelve a entrar.',
+        );
+    }
+  }
+  return RegistroFallido(Fallo.de(e).mensaje);
+}
+
 /// Leer y guardar el perfil propio. En las pruebas se sustituye por uno falso.
 abstract class PerfilRepositorio {
   /// El perfil del usuario; si aún no existe (la primera entrada falló sin red), lo crea.
   Future<Perfil> leer(Usuario usuario);
 
-  /// La moto propia, si la hay.
-  Future<Moto?> leerMoto();
+  /// El transporte propio, si lo hay.
+  Future<Vehiculo?> leerVehiculo();
 
   /// Alta en una llamada (función `completar_registro` del servidor). Lanza [RegistroFallido].
   Future<Perfil> completarRegistro({
     required Rol rol,
     String? telefono,
     bool telefonoVisible = false,
-    Moto? moto,
+    Vehiculo? vehiculo,
   });
 
   /// Guarda dónde está el usuario y su ciudad (P04). Lanza [RegistroFallido].
   Future<Perfil> guardarUbicacion(LatLng punto, String ciudad);
 
-  /// Posición al día (motorista disponible o cliente al abrir el inicio). Sin red no pasa nada.
+  /// Posición al día (conductor disponible o cliente al abrir el inicio). Sin red no pasa nada.
   Future<void> actualizarPosicion(LatLng punto);
 
-  /// Motorista: aparecer o no a los clientes. Lanza [RegistroFallido] (p. ej. sin moto o sin teléfono).
+  /// Conductor: aparecer o no a los clientes. Lanza [RegistroFallido] (p. ej. sin transporte o sin teléfono).
   Future<Perfil> cambiarDisponible({required bool disponible});
 }
 
@@ -133,15 +158,15 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
   }
 
   @override
-  Future<Moto?> leerMoto() async {
+  Future<Vehiculo?> leerVehiculo() async {
     final id = _supabase.auth.currentUser?.id;
     if (id == null) return null;
     final fila = await _supabase
-        .from('motos')
-        .select('marca, chapa, color')
-        .eq('motorista_id', id)
+        .from('vehiculos')
+        .select('tipo, marca, chapa, color, plazas')
+        .eq('conductor_id', id)
         .maybeSingle();
-    return fila == null ? null : Moto.desde(fila);
+    return fila == null ? null : Vehiculo.desde(fila);
   }
 
   @override
@@ -149,7 +174,7 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
     required Rol rol,
     String? telefono,
     bool telefonoVisible = false,
-    Moto? moto,
+    Vehiculo? vehiculo,
   }) async {
     try {
       final r = await _supabase.rpc<dynamic>(
@@ -158,24 +183,17 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
           'p_rol': rol.name,
           'p_telefono': telefono,
           'p_telefono_visible': telefonoVisible,
-          'p_marca': moto?.marca,
-          'p_chapa': moto?.chapa,
-          'p_color': moto?.color,
+          'p_marca': vehiculo?.marca,
+          'p_chapa': vehiculo?.chapa,
+          'p_color': vehiculo?.color,
+          'p_tipo': vehiculo?.tipo.name,
+          'p_plazas': vehiculo?.plazas,
         },
       );
       final fila = r is List ? r.first : r;
       return Perfil.desde(Map<String, dynamic>.from(fila as Map));
-    } on PostgrestException catch (e) {
-      // Los motivos de completar_registro ya vienen en español para el usuario.
-      throw RegistroFallido(
-        e.code == '23514' && e.message.contains('_check')
-            ? 'Revisa los datos: alguno no tiene el formato correcto.'
-            : e.message,
-      );
-    } on Exception {
-      throw const RegistroFallido(
-        'Sin conexión con el servidor. Inténtalo de nuevo.',
-      );
+    } on Exception catch (e) {
+      throw registroFallido(e);
     }
   }
 
@@ -196,26 +214,19 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
             .select(_columnas)
             .single(),
       );
-    } on PostgrestException catch (e) {
-      throw RegistroFallido('No se pudo guardar la ubicación: ${e.message}');
-    } on Exception {
-      throw const RegistroFallido(
-        'Sin conexión con el servidor. Inténtalo de nuevo.',
-      );
+    } on Exception catch (e) {
+      throw registroFallido(e);
     }
   }
 
   @override
   Future<void> actualizarPosicion(LatLng punto) async {
-    final id = _supabase.auth.currentUser?.id;
-    if (id == null) return;
-    await _supabase
-        .from('perfiles')
-        .update({
-          'ubicacion': puntoPostgis(punto),
-          'ubicacion_en': DateTime.now().toUtc().toIso8601String(),
-        })
-        .eq('id', id);
+    if (_supabase.auth.currentUser == null) return;
+    // No devuelve nada y la hora la pone el servidor (docs/09-ahorro-de-datos.md).
+    await _supabase.rpc<void>(
+      'enviar_posicion',
+      params: {'p_lat': punto.latitude, 'p_lon': punto.longitude},
+    );
   }
 
   @override
@@ -231,12 +242,8 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
             .select(_columnas)
             .single(),
       );
-    } on PostgrestException catch (e) {
-      throw RegistroFallido(e.message);
-    } on Exception {
-      throw const RegistroFallido(
-        'Sin conexión con el servidor. Inténtalo de nuevo.',
-      );
+    } on Exception catch (e) {
+      throw registroFallido(e);
     }
   }
 }
@@ -250,21 +257,113 @@ final perfilRepositorioProvider = Provider<PerfilRepositorio>(
   (ref) => throw UnimplementedError('perfilRepositorioProvider sin configurar'),
 );
 
-/// El perfil del usuario con sesión (null sin sesión). Al completar el registro se actualiza solo.
+/// El perfil del usuario con sesión (null sin sesión). Si hay copia en el teléfono sale al momento y se pone al día
+/// después; sin red, se sigue con ella. Al salir de la cuenta, la copia se borra.
 class PerfilControl extends AsyncNotifier<Perfil?> {
+  /// Esperas para volver a intentar ponerse al día; la última se repite.
+  static const reintentos = [
+    Duration(minutes: 1),
+    Duration(minutes: 2),
+    Duration(minutes: 5),
+    Duration(minutes: 10),
+  ];
+
+  /// Cambios hechos aquí: una lectura empezada antes de uno ya no vale.
+  int _cambios = 0;
+
+  CopiaLocal get _copia => ref.read(copiaLocalProvider);
+
   @override
   Future<Perfil?> build() async {
-    final usuario = ref.watch(usuarioProvider).value;
-    if (usuario == null) return null;
-    return await ref.watch(perfilRepositorioProvider).leer(usuario);
+    final r = ref;
+    // Solo cuenta quién es: renovar la sesión no vuelve a pedir el perfil.
+    final (sabido, usuario) = r.watch(
+      usuarioProvider.select((u) => (u.hasValue, u.value)),
+    );
+    final repo = r.watch(perfilRepositorioProvider);
+    if (usuario == null) {
+      if (sabido) await _copia.borrar();
+      return null;
+    }
+    final guardado = await _leerCopia(usuario.id);
+    if (!r.mounted) return null;
+    if (guardado != null) {
+      unawaited(Future(() => _ponerAlDia(r, repo, usuario, 0)));
+      return guardado;
+    }
+    final perfil = await repo.leer(usuario);
+    if (r.mounted) _guardarCopia(perfil);
+    return perfil;
   }
+
+  Future<void> _ponerAlDia(
+    Ref r,
+    PerfilRepositorio repo,
+    Usuario usuario,
+    int intento,
+  ) async {
+    if (!r.mounted) return;
+    final antes = _cambios;
+    try {
+      final perfil = await repo.leer(usuario);
+      if (!r.mounted || antes != _cambios) return;
+      final igual = mapEquals(perfil.aMapa(), state.value?.aMapa());
+      if (!igual) _poner(perfil);
+    } on Exception {
+      if (!r.mounted) return;
+      final espera = Timer(
+        reintentos[min(intento, reintentos.length - 1)],
+        () => _ponerAlDia(r, repo, usuario, intento + 1),
+      );
+      r.onDispose(espera.cancel);
+    }
+  }
+
+  Future<Perfil?> _leerCopia(String usuario) async {
+    final datos = await _copia.leer(usuario, ParteCopia.perfil);
+    if (datos == null) return null;
+    try {
+      return Perfil.desde(datos);
+    } on Object {
+      // Guardada por otra versión de la app.
+      return null;
+    }
+  }
+
+  void _guardarCopia(Perfil perfil) =>
+      unawaited(_copia.guardar(perfil.id, ParteCopia.perfil, perfil.aMapa()));
+
+  void _poner(Perfil perfil) {
+    _cambios++;
+    state = AsyncData(perfil);
+    _guardarCopia(perfil);
+  }
+
+  /// El transporte propio: del servidor o, sin red, el guardado en el teléfono.
+  Future<Vehiculo?> vehiculo() async {
+    final r = ref;
+    final id = r.read(usuarioProvider).value?.id;
+    if (id == null) return null;
+    try {
+      final v = await r.read(perfilRepositorioProvider).leerVehiculo();
+      if (v != null && r.mounted) _guardarVehiculo(id, v);
+      return v;
+    } on Exception {
+      if (!r.mounted) return null;
+      final datos = await _copia.leer(id, ParteCopia.vehiculo);
+      return datos == null ? null : Vehiculo.desde(datos);
+    }
+  }
+
+  void _guardarVehiculo(String id, Vehiculo v) =>
+      unawaited(_copia.guardar(id, ParteCopia.vehiculo, v.aMapa()));
 
   /// Guarda el alta; si falla, el perfil anterior se queda y se lanza [RegistroFallido].
   Future<void> completar({
     required Rol rol,
     String? telefono,
     bool telefonoVisible = false,
-    Moto? moto,
+    Vehiculo? vehiculo,
   }) async {
     final perfil = await ref
         .read(perfilRepositorioProvider)
@@ -272,17 +371,19 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
           rol: rol,
           telefono: telefono,
           telefonoVisible: telefonoVisible,
-          moto: moto,
+          vehiculo: vehiculo,
         );
-    if (ref.mounted) state = AsyncData(perfil);
+    if (!ref.mounted) return;
+    _poner(perfil);
+    if (vehiculo != null) _guardarVehiculo(perfil.id, vehiculo);
   }
 
-  /// Motorista: aparecer o no; lanza [RegistroFallido].
+  /// Conductor: aparecer o no; lanza [RegistroFallido].
   Future<void> cambiarDisponible({required bool disponible}) async {
     final perfil = await ref
         .read(perfilRepositorioProvider)
         .cambiarDisponible(disponible: disponible);
-    if (ref.mounted) state = AsyncData(perfil);
+    if (ref.mounted) _poner(perfil);
   }
 
   /// Guarda la ubicación confirmada; lanza [RegistroFallido].
@@ -290,7 +391,7 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
     final perfil = await ref
         .read(perfilRepositorioProvider)
         .guardarUbicacion(punto, ciudad);
-    if (ref.mounted) state = AsyncData(perfil);
+    if (ref.mounted) _poner(perfil);
   }
 }
 
@@ -300,7 +401,7 @@ final perfilProvider = AsyncNotifierProvider<PerfilControl, Perfil?>(
   retry: (_, _) => null,
 );
 
-/// Id del usuario con sesión cuando su perfil ya existe en el servidor; null mientras tanto.
+/// Id del usuario con sesión cuando su perfil ya existe en el servidor (leído ahora o en otra ocasión); null mientras tanto.
 /// Lo que cuelga del perfil (teléfono, licencia) espera a esto: en la primera entrada aún no hay fila.
 final usuarioConPerfilProvider = Provider<String?>((ref) {
   final id = ref.watch(usuarioProvider.select((u) => u.value?.id));

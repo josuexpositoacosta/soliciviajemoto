@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Supabase y Google: la app necesita red también en la versión final. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- GPS: el cliente para pedir moto en su sitio; el motorista disponible, para que lo encuentren. -->
+    <!-- GPS: el cliente para pedir transporte en su sitio; el conductor disponible, para que lo encuentren. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <application

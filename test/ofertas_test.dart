@@ -1,0 +1,503 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart';
+import 'package:soliciviajemoto/features/pedidos/ofertas_control.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/telefono.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
+
+import 'falsos.dart';
+import 'pedidos_falso.dart';
+import 'pedir_test.dart' show tocar;
+
+Oferta oferta(
+  String id,
+  double precio, {
+  String moneda = 'CUP',
+  String nombre = 'Yunior Pérez',
+}) => Oferta(
+  id: id,
+  precio: precio,
+  moneda: moneda,
+  llegaMin: 3,
+  distancia: 400,
+  nombre: nombre,
+  tipo: TipoTransporte.moto,
+  marca: 'Suzuki GN 125',
+  color: 'Roja',
+);
+
+/// Abre la app con el pedido s1 ya abierto: tiene que volver sola a las ofertas.
+Future<void> conPedido(
+  WidgetTester tester,
+  PedidosFalso pedidos, {
+  AvisosFalsos? avisos,
+  TelefonoFalso? telefono,
+  Duration queda = const Duration(minutes: 28),
+  double escala = 1,
+}) async {
+  pedidos.solicitudes['s1'] ??= Solicitud(
+    id: 's1',
+    estado: EstadoSolicitud.abierta,
+    caducaEn: tester.binding.clock.now().add(queda),
+    referencia: 'Portal verde',
+    destino: 'Hospital Arnaldo Milián',
+    tipo: TipoTransporte.moto,
+  );
+  await arrancar(
+    tester,
+    AuthFalso(conSesion: AuthFalso.yunior),
+    pedidos: pedidos,
+    avisos: avisos,
+    telefono: telefono,
+    escalaTexto: escala,
+  );
+}
+
+PedidosFalso conOfertas() => PedidosFalso()
+  ..ofertas['s1'] = [
+    oferta('o2', 180, nombre: 'Marcos Ruiz'),
+    oferta('o1', 150),
+  ];
+
+Future<void> plano(WidgetTester tester, {required bool delante}) async {
+  const ida = [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+  ];
+  const vuelta = [
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ];
+  (delante ? vuelta : ida).forEach(
+    tester.binding.handleAppLifecycleStateChanged,
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('al reabrir con un pedido abierto vuelve a sus ofertas', (
+    tester,
+  ) async {
+    movil(tester);
+    final pedidos = conOfertas();
+    await conPedido(tester, pedidos);
+    expect(find.text('2 ofertas'), findsOneWidget);
+    expect(find.text('28 min'), findsOneWidget);
+    expect(find.text('En vivo'), findsOneWidget);
+    expect(find.text('Portal verde → Hospital Arnaldo Milián'), findsOneWidget);
+    // Una consulta al conectar, no dos.
+    expect(pedidos.veces('ofertas'), 1);
+    expect(pedidos.veces('enCurso'), 1);
+    // La más barata, primero y destacada.
+    expect(find.text('Mejor precio'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Elegir a Yunior')).dy,
+      lessThan(tester.getTopLeft(find.text('Elegir a Marcos')).dy),
+    );
+  });
+
+  testWidgets('al salir sigue a mano desde el inicio y no gasta datos', (
+    tester,
+  ) async {
+    movil(tester);
+    final avisos = AvisosFalsos();
+    final pedidos = conOfertas();
+    await conPedido(tester, pedidos, avisos: avisos);
+    expect(avisos.abiertos, 1);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(avisos.abiertos, 0);
+    final antes = pedidos.veces('ofertas');
+    await tester.pump(const Duration(minutes: 2));
+    expect(pedidos.veces('ofertas'), antes);
+
+    await tocar(tester, 'pedido-en-curso');
+    expect(find.text('2 ofertas'), findsOneWidget);
+    expect(avisos.abiertos, 1);
+  });
+
+  testWidgets(
+    'llega un aviso y aparece la oferta; los de otro pedido no cuentan',
+    (tester) async {
+      movil(tester);
+      final avisos = AvisosFalsos();
+      final pedidos = PedidosFalso();
+      await conPedido(tester, pedidos, avisos: avisos);
+      expect(find.text('Aún no hay ofertas'), findsOneWidget);
+      // En vivo no consulta sola.
+      await tester.pump(const Duration(minutes: 5));
+      expect(pedidos.veces('ofertas'), 1);
+
+      pedidos.ofertas['s1'] = [oferta('o1', 150)];
+      avisos.emitir(const Aviso(TipoAviso.ofertas, 'otra'));
+      await tester.pumpAndSettle();
+      expect(pedidos.veces('ofertas'), 1);
+      avisos.emitir(const Aviso(TipoAviso.ofertas, 's1'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 oferta'), findsOneWidget);
+      // Con una sola no hay nada que comparar.
+      expect(find.text('Mejor precio'), findsNothing);
+    },
+  );
+
+  testWidgets('sin avisos en vivo consulta cada 20 s; al reconectar, una vez', (
+    tester,
+  ) async {
+    movil(tester);
+    final avisos = AvisosFalsos()..conecta = false;
+    final pedidos = PedidosFalso();
+    await conPedido(tester, pedidos, avisos: avisos);
+    // No espera al canal más de 3 s.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(pedidos.veces('ofertas'), 1);
+    expect(find.text('Se actualiza cada 20 s'), findsOneWidget);
+    // El canal avisa de cada reintento: eso no adelanta la consulta.
+    for (var i = 0; i < 5; i++) {
+      avisos.emitir(const Aviso(TipoAviso.caido));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(pedidos.veces('ofertas'), 1);
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump(const Duration(seconds: 20));
+    expect(pedidos.veces('ofertas'), 3);
+
+    avisos.emitir(const Aviso(TipoAviso.conectado));
+    await tester.pumpAndSettle();
+    expect(pedidos.veces('ofertas'), 4);
+    await tester.pump(const Duration(minutes: 2));
+    expect(pedidos.veces('ofertas'), 4);
+
+    avisos.emitir(const Aviso(TipoAviso.caido));
+    await tester.pump(const Duration(seconds: 20));
+    expect(pedidos.veces('ofertas'), 5);
+  });
+
+  testWidgets('con la app en segundo plano no hay canal ni consultas', (
+    tester,
+  ) async {
+    movil(tester);
+    final avisos = AvisosFalsos();
+    final pedidos = conOfertas();
+    await conPedido(tester, pedidos, avisos: avisos);
+    await plano(tester, delante: false);
+    expect(avisos.abiertos, 0);
+    await tester.pump(const Duration(minutes: 5));
+    expect(pedidos.veces('ofertas'), 1);
+
+    await plano(tester, delante: true);
+    expect(avisos.abiertos, 1);
+    expect(pedidos.veces('ofertas'), 2);
+  });
+
+  testWidgets('sin red lo dice y lo vuelve a intentar a los 20 s', (
+    tester,
+  ) async {
+    movil(tester);
+    final pedidos = conOfertas()..fallos['ofertas'] = [sinRed];
+    await conPedido(tester, pedidos);
+    expect(find.text('Sin conexión'), findsOneWidget);
+    expect(find.text('No podemos ver tus ofertas'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pumpAndSettle();
+    expect(find.text('2 ofertas'), findsOneWidget);
+    expect(find.text('En vivo'), findsOneWidget);
+  });
+
+  testWidgets('el doble toque acepta una sola vez y enseña al conductor', (
+    tester,
+  ) async {
+    movil(tester);
+    final pedidos = conOfertas();
+    final telefono = TelefonoFalso();
+    await conPedido(tester, pedidos, telefono: telefono);
+    final freno = pedidos.freno = Completer<void>();
+    await tester.tap(find.byKey(const Key('elegir-o1')));
+    await tester.tap(find.byKey(const Key('elegir-o1')), warnIfMissed: false);
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('elegir-o1')), warnIfMissed: false);
+    await tester.tap(find.byKey(const Key('elegir-o2')), warnIfMissed: false);
+    await tester.pump();
+    expect(pedidos.veces('aceptar'), 1);
+    freno.complete();
+    pedidos.freno = null;
+    await tester.pumpAndSettle();
+
+    expect(find.text('Yunior Pérez'), findsOneWidget);
+    expect(find.text('P123456'), findsOneWidget);
+    expect(find.text('150 CUP'), findsOneWidget);
+    await tocar(tester, 'boton-llamar');
+    await tocar(tester, 'boton-sms');
+    expect(telefono.llamadas, ['tel +53 5 123 4567', 'sms +53 5 123 4567']);
+  });
+
+  testWidgets('aceptar sin respuesta: repetir usa la misma oferta', (
+    tester,
+  ) async {
+    movil(tester);
+    final pedidos = conOfertas()
+      ..fallos['aceptar'] = [sinRed]
+      ..fallos['ofertas'] = [];
+    await conPedido(tester, pedidos);
+    pedidos.fallos['ofertas'] = [sinRed];
+    await tester.tap(find.byKey(const Key('elegir-o1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('aviso-ofertas')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('elegir-o1')));
+    await tester.pumpAndSettle();
+    expect(pedidos.llamadas.where((l) => l.startsWith('aceptar')), [
+      'aceptar o1',
+      'aceptar o1',
+    ]);
+    expect(find.byKey(const Key('viaje-nombre')), findsOneWidget);
+  });
+
+  testWidgets(
+    'si el servidor aceptó pero se perdió la respuesta, lo descubre al volver la red',
+    (tester) async {
+      movil(tester);
+      final pedidos = conOfertas();
+      await conPedido(tester, pedidos);
+      pedidos
+        ..guardarAntesDeFallar = true
+        ..fallos['aceptar'] = [sinRed]
+        ..fallos['ofertas'] = [sinRed];
+      await tester.tap(find.byKey(const Key('elegir-o1')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('viaje-nombre')), findsNothing);
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('viaje-nombre')), findsOneWidget);
+      expect(pedidos.veces('aceptar'), 1);
+    },
+  );
+
+  testWidgets('la oferta ya no está (PT409): lo dice y refresca la lista', (
+    tester,
+  ) async {
+    movil(tester);
+    final pedidos = conOfertas();
+    await conPedido(tester, pedidos);
+    pedidos.fallos['aceptar'] = [
+      const PedidoFallido(
+        MotivoFallo.yaNoSePuede,
+        'Esa oferta ya no está disponible: elige otra',
+      ),
+    ];
+    pedidos.ofertas['s1'] = [oferta('o2', 180, nombre: 'Marcos Ruiz')];
+    await tester.tap(find.byKey(const Key('elegir-o1')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Esa oferta ya no está disponible: elige otra'),
+      findsOneWidget,
+    );
+    expect(find.text('1 oferta'), findsOneWidget);
+  });
+
+  testWidgets('rechazar todas pregunta y deja el pedido abierto', (
+    tester,
+  ) async {
+    movil(tester);
+    final pedidos = conOfertas();
+    await conPedido(tester, pedidos);
+    await tocar(tester, 'boton-rechazar');
+    expect(pedidos.veces('rechazar'), 0);
+    await tocar(tester, 'confirmar-si');
+    expect(pedidos.veces('rechazar'), 1);
+    expect(find.text('Aún no hay ofertas'), findsOneWidget);
+    expect(pedidos.solicitudes['s1']!.estado, EstadoSolicitud.abierta);
+  });
+
+  testWidgets('cancelar pregunta, cancela y vuelve al inicio', (tester) async {
+    movil(tester);
+    final avisos = AvisosFalsos();
+    final pedidos = conOfertas();
+    await conPedido(tester, pedidos, avisos: avisos);
+    await tocar(tester, 'boton-cancelar-pedido');
+    await tocar(tester, 'confirmar-no');
+    expect(pedidos.veces('cancelar'), 0);
+    await tocar(tester, 'boton-cancelar-pedido');
+    await tocar(tester, 'confirmar-si');
+    expect(pedidos.solicitudes['s1']!.estado, EstadoSolicitud.cancelada);
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
+    expect(find.byKey(const Key('pedido-en-curso')), findsNothing);
+    expect(avisos.abiertos, 0);
+  });
+
+  testWidgets('a los 30 min caduca, deja de gastar y se vuelve a pedir igual', (
+    tester,
+  ) async {
+    movil(tester);
+    final avisos = AvisosFalsos();
+    final pedidos = conOfertas();
+    await conPedido(
+      tester,
+      pedidos,
+      avisos: avisos,
+      queda: const Duration(minutes: 2),
+    );
+    await tester.pump(const Duration(seconds: 75));
+    expect(find.text('45 s'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 46));
+    await tester.pumpAndSettle();
+    expect(find.text('Tu pedido caducó'), findsOneWidget);
+    expect(avisos.abiertos, 0);
+
+    // El servidor aún la tiene abierta (la tarea de caducar no ha pasado): se cancela sola.
+    await tocar(tester, 'boton-volver-a-pedir');
+    // Lo escrito, no el ejemplo del campo, que dice lo mismo.
+    final destino = find.descendant(
+      of: find.byKey(const Key('campo-destino')),
+      matching: find.byType(EditableText),
+    );
+    expect(
+      tester.widget<EditableText>(destino).controller.text,
+      'Hospital Arnaldo Milián',
+    );
+    expect(find.text('Portal verde'), findsOneWidget);
+    await tocar(tester, 'boton-pedir-ofertas');
+    expect(pedidos.solicitudes['s1']!.estado, EstadoSolicitud.cancelada);
+    final nueva = pedidos.solicitudes.values.last;
+    expect(nueva.id, isNot('s1'));
+    expect(nueva.tipo, TipoTransporte.moto);
+    expect(find.text('Buscando ofertas'), findsOneWidget);
+    expect(find.text('30 min'), findsOneWidget);
+  });
+
+  testWidgets('caduca con la app detrás: al volver ya lo dice', (tester) async {
+    movil(tester);
+    final avisos = AvisosFalsos();
+    await conPedido(tester, conOfertas(), avisos: avisos);
+    await plano(tester, delante: false);
+    await tester.pump(const Duration(minutes: 40));
+    await plano(tester, delante: true);
+    expect(find.text('Tu pedido caducó'), findsOneWidget);
+    expect(avisos.abiertos, 0);
+  });
+
+  testWidgets(
+    'el conductor cancela el viaje: se avisa y se puede volver a pedir',
+    (tester) async {
+      movil(tester);
+      final avisos = AvisosFalsos();
+      final pedidos = conOfertas();
+      await conPedido(tester, pedidos, avisos: avisos);
+      await tester.tap(find.byKey(const Key('elegir-o1')));
+      await tester.pumpAndSettle();
+      expect(avisos.abiertos, 1);
+      pedidos.solicitudes['s1'] = Solicitud(
+        id: 's1',
+        estado: EstadoSolicitud.cancelada,
+        caducaEn: tester.binding.clock.now(),
+        destino: 'Hospital',
+        canceladaPor: ParteViaje.conductor,
+      );
+      avisos.emitir(const Aviso(TipoAviso.viaje, 's1'));
+      await tester.pumpAndSettle();
+      expect(find.text('El conductor canceló el viaje'), findsOneWidget);
+      await tocar(tester, 'boton-volver-a-pedir');
+      expect(find.text('Hospital'), findsOneWidget);
+    },
+  );
+
+  testWidgets('con un viaje ya acordado, el inicio lleva al conductor', (
+    tester,
+  ) async {
+    movil(tester);
+    final pedidos = conOfertas();
+    final s = pedidos.solicitudes['s1'] = Solicitud(
+      id: 's1',
+      estado: EstadoSolicitud.asignada,
+      caducaEn: tester.binding.clock.now(),
+      destino: 'Hospital',
+    );
+    pedidos.viajes['s1'] = pedidos.viajeCon(oferta('o1', 150), s);
+    await conPedido(tester, pedidos);
+    expect(find.text('Tienes un viaje acordado'), findsOneWidget);
+    pedidos.fallos['viajes'] = [sinRed, sinRed];
+    await tocar(tester, 'pedido-en-curso');
+    expect(find.byKey(const Key('reintentar-viaje')), findsOneWidget);
+    pedidos.fallos.clear();
+    await tocar(tester, 'reintentar-viaje');
+    expect(find.text('Yunior Pérez'), findsOneWidget);
+  });
+
+  for (final tema in Brightness.values) {
+    for (final (escala, alto) in [
+      (1.0, 640.0),
+      (1.4, 640.0),
+      (2.0, 780.0),
+      (1.0, 360.0),
+      (2.0, 360.0),
+    ]) {
+      testWidgets(
+        'ofertas y viaje caben con letra al ${(escala * 100).round()} % en ${alto < 480 ? 'horizontal' : '360 × ${alto.round()}'}, tema ${tema.name}',
+        (tester) async {
+          movil(tester, alto: alto, ancho: alto < 480 ? 780 : 360);
+          tester.platformDispatcher.platformBrightnessTestValue = tema;
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final pedidos = PedidosFalso()
+            ..ofertas['s1'] = [
+              oferta('o1', 10000000),
+              oferta('o2', 1500.5, nombre: 'Maximiliano Hernández de la Cruz'),
+            ];
+          await conPedido(tester, pedidos, escala: escala);
+          expect(tester.takeException(), isNull);
+          pedidos.fallos['aceptar'] = [sinRed];
+          await tocar(tester, 'elegir-o2');
+          expect(tester.takeException(), isNull);
+          for (final clave in ['elegir-o2', 'boton-cancelar-pedido']) {
+            expect(
+              tester.getSize(find.byKey(Key(clave))).height,
+              greaterThanOrEqualTo(48),
+              reason: clave,
+            );
+          }
+          await tocar(tester, 'boton-cancelar-pedido');
+          expect(tester.takeException(), isNull);
+          await tocar(tester, 'confirmar-no');
+          await tocar(tester, 'elegir-o2');
+          expect(find.byKey(const Key('viaje-nombre')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
+  test('ordena por precio dentro de la moneda más usada', () {
+    final orden = ordenarOfertas([
+      oferta('usd', 1, moneda: 'USD'),
+      oferta('b', 180),
+      oferta('a', 150),
+    ]);
+    expect(orden.map((o) => o.id), ['a', 'b', 'usd']);
+  });
+
+  test('textos de precio, distancia, día, hora y tiempo que queda', () {
+    expect(precioTexto(150), '150');
+    expect(precioTexto(1500.5), '1\u00A0500,50');
+    expect(precioTexto(10000000), '10\u00A0000\u00A0000');
+    expect(distanciaTexto(0), 'a menos de 100 m');
+    expect(distanciaTexto(400), 'a 400 m');
+    expect(distanciaTexto(1200), 'a 1,2 km');
+    final ahora = DateTime(2026, 12, 22, 23, 50);
+    expect(diaTexto(DateTime(2026, 12, 22), ahora), 'Hoy');
+    expect(diaTexto(DateTime(2026, 12, 23, 0, 5), ahora), 'Mañana');
+    expect(diaTexto(DateTime(2026, 12, 25), ahora), 'Viernes 25');
+    expect(horaTexto(DateTime(2026, 1, 1, 15, 5), de24: true), '15:05');
+    expect(horaTexto(DateTime(2026, 1, 1, 15, 5), de24: false), '3:05 p. m.');
+    expect(horaTexto(DateTime(2026), de24: false), '12:00 a. m.');
+    expect(restanteTexto(const Duration(minutes: 28)), '28 min');
+    expect(restanteTexto(const Duration(seconds: 45)), '45 s');
+    expect(inicialesDe('Yunior Pérez Gil'), 'YP');
+    expect(uriTelefono('tel', '+53 5 123 4567').toString(), 'tel:+5351234567');
+  });
+}

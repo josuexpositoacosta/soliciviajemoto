@@ -6,23 +6,27 @@ import 'package:soliciviajemoto/features/inicio/cercania.dart';
 
 /// El último resultado de transportes cerca y cuándo se pidió.
 class CercaniaVista {
-  const new({required this.motos, required this.hora, required this.ciudad});
+  const new({
+    required this.transportes,
+    required this.hora,
+    required this.ciudad,
+  });
 
   factory desde(Map<String, dynamic> datos) => CercaniaVista(
-    motos: [
-      for (final m in datos['motos'] as List)
-        MotoEnMapa.desde(m as Map<String, dynamic>),
+    transportes: [
+      for (final t in datos['transportes'] as List)
+        TransporteEnMapa.desde(t as Map<String, dynamic>),
     ],
     hora: DateTime.fromMillisecondsSinceEpoch(datos['hora'] as int),
     ciudad: datos['ciudad'] as String,
   );
 
-  final List<MotoEnMapa> motos;
+  final List<TransporteEnMapa> transportes;
   final DateTime hora;
   final String ciudad;
 
   Map<String, dynamic> aMapa() => {
-    'motos': [for (final m in motos) m.aMapa()],
+    'transportes': [for (final t in transportes) t.aMapa()],
     'hora': hora.millisecondsSinceEpoch,
     'ciudad': ciudad,
   };

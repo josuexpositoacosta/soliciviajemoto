@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 
@@ -149,9 +151,59 @@ class Hoja extends StatelessWidget {
   }
 }
 
-/// Marcador de motorista libre en el mapa (sin nombre: privacidad hasta aceptar).
-class MarcadorMoto extends StatelessWidget {
-  const new({super.key});
+/// Mapa con su hoja debajo o, en horizontal, al lado. La hoja ocupa lo que mide (como mucho el 60 % del alto) y se
+/// desplaza; el resto es para el mapa, sin huecos.
+class MapaConHoja extends StatelessWidget {
+  const new({required this.mapa, required this.hoja, super.key});
+
+  /// En vertical puede seguir [Medidas.radioHoja] por debajo de la hoja: sus esquinas redondas dejan verlo.
+  final Widget mapa;
+  final Widget hoja;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, caja) {
+      final alLado = caja.maxWidth > caja.maxHeight;
+      return Flex(
+        direction: alLado ? Axis.horizontal : Axis.vertical,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ClipRect(
+              clipBehavior: alLado ? Clip.hardEdge : Clip.none,
+              child: mapa,
+            ),
+          ),
+          ConstrainedBox(
+            constraints: alLado
+                ? BoxConstraints.tightFor(
+                    width: math.min(Medidas.anchoMaximo, caja.maxWidth * 0.55),
+                  )
+                : BoxConstraints(maxHeight: caja.maxHeight * 0.6),
+            child: ColoredBox(
+              color: alLado
+                  ? Paleta.de(context).superficie
+                  : Colors.transparent,
+              child: SafeArea(
+                top: alLado,
+                left: false,
+                right: alLado,
+                bottom: false,
+                child: SingleChildScrollView(child: hoja),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// Marcador de transporte libre en el mapa, con el icono de su tipo (sin nombre: privacidad hasta aceptar).
+class MarcadorTransporte extends StatelessWidget {
+  const new({super.key, this.icono = Icons.two_wheeler});
+
+  final IconData icono;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -163,11 +215,7 @@ class MarcadorMoto extends StatelessWidget {
       border: Border.all(color: Colores.blanco, width: 3),
       boxShadow: Paleta.de(context).sombraElevada,
     ),
-    child: const Icon(
-      Icons.two_wheeler,
-      size: 20,
-      color: Colores.sobrePrimario,
-    ),
+    child: Icon(icono, size: 20, color: Colores.sobrePrimario),
   );
 }
 

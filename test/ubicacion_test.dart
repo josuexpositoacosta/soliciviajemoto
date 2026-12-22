@@ -173,7 +173,7 @@ void main() {
       );
       expect(
         geo.inverso(const LatLng(22.4, -79.9)),
-        throwsA(isA<http.ClientException>()),
+        throwsA(isA<ServicioNoResponde>()),
       );
     });
 

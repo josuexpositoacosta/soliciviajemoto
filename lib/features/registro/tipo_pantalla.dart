@@ -7,9 +7,10 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart' show Nota;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
-/// P02 · ¿Cómo vas a usar la app? Cliente termina aquí; motorista sigue a su moto (P03).
+/// P02 · ¿Cómo vas a usar la app? Cliente termina aquí; conductor sigue a su transporte (P03).
 class TipoPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -20,23 +21,24 @@ class TipoPantalla extends ConsumerStatefulWidget {
 class _TipoPantallaState extends ConsumerState<TipoPantalla> {
   Rol? _rol;
   bool _guardando = false;
+  String? _error;
 
   Future<void> _continuar() async {
     final rol = _rol;
     if (rol == null) return;
-    if (rol == Rol.motorista) {
-      await context.push(Rutas.registroMoto);
+    if (rol == Rol.conductor) {
+      await context.push(Rutas.registroTransporte);
       return;
     }
-    setState(() => _guardando = true);
+    setState(() {
+      _guardando = true;
+      _error = null;
+    });
     try {
       await ref.read(perfilProvider.notifier).completar(rol: Rol.cliente);
       // El router lleva al inicio al quedar el registro completo.
     } on RegistroFallido catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.mensaje)));
-      }
+      if (mounted) setState(() => _error = e.mensaje);
     } finally {
       if (mounted) setState(() => _guardando = false);
     }
@@ -75,19 +77,19 @@ class _TipoPantallaState extends ConsumerState<TipoPantalla> {
           icono: Icons.hail,
           tono: Tono.primario,
           titulo: 'Necesito viajes',
-          descripcion: 'Pido moto, recibo ofertas y elijo la mejor.',
+          descripcion: 'Pido transporte, recibo ofertas y elijo la mejor.',
           seleccionada: _rol == Rol.cliente,
           alPulsar: () => setState(() => _rol = Rol.cliente),
         ),
         const SizedBox(height: Medidas.sm),
         _Opcion(
-          key: const Key('opcion-motorista'),
-          icono: Icons.two_wheeler,
+          key: const Key('opcion-conductor'),
+          icono: Icons.commute,
           tono: Tono.acento,
-          titulo: 'Soy motorista',
-          descripcion: 'Recibo solicitudes cerca y ofrezco mi precio.',
-          seleccionada: _rol == Rol.motorista,
-          alPulsar: () => setState(() => _rol = Rol.motorista),
+          titulo: 'Soy conductor',
+          descripcion: 'Moto, auto, bicitaxi… Recibo solicitudes cerca y ofrezco mi precio.',
+          seleccionada: _rol == Rol.conductor,
+          alPulsar: () => setState(() => _rol = Rol.conductor),
         ),
         const SizedBox(height: Medidas.m),
         Text(
@@ -96,6 +98,15 @@ class _TipoPantallaState extends ConsumerState<TipoPantalla> {
         ),
       ],
       pie: [
+        if (_error case final error?) ...[
+          Nota(
+            key: const Key('error-registro'),
+            texto: error,
+            icono: Icons.error,
+            error: true,
+          ),
+          const SizedBox(height: Medidas.s),
+        ],
         Boton(
           key: const Key('boton-continuar'),
           texto: 'Continuar',

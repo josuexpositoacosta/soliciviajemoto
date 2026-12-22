@@ -4,7 +4,14 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 
 /// «Cabecera» del diseño: botón redondo de volver y título corto.
 class Cabecera extends StatelessWidget {
-  const new({required this.titulo, super.key, this.alVolver, this.accion});
+  const new({
+    required this.titulo,
+    super.key,
+    this.alVolver,
+    this.accion,
+    this.icono = Icons.arrow_back,
+    this.descripcion = 'Volver',
+  });
 
   final String titulo;
 
@@ -13,6 +20,10 @@ class Cabecera extends StatelessWidget {
 
   /// Botón a la derecha (opcional).
   final Widget? accion;
+
+  /// Botón de la izquierda: «Volver» o, en un formulario que se abandona, «Cerrar».
+  final IconData icono;
+  final String descripcion;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -26,8 +37,8 @@ class Cabecera extends StatelessWidget {
       children: [
         BotonRedondo(
           key: const Key('boton-volver'),
-          icono: Icons.arrow_back,
-          descripcion: 'Volver',
+          icono: icono,
+          descripcion: descripcion,
           alPulsar: alVolver ?? () => Navigator.of(context).maybePop(),
         ),
         const SizedBox(width: Medidas.sm),
@@ -50,7 +61,8 @@ class Cabecera extends StatelessWidget {
   );
 }
 
-/// Pantalla con el cuerpo que se desplaza y un pie fijo (botón principal) por encima del teclado.
+/// Pantalla con el cuerpo que se desplaza y un pie fijo (botón principal) por encima del teclado. Si queda poco alto
+/// (en horizontal o con el teclado abierto), el pie va al final del cuerpo en vez de taparlo.
 class PantallaConPie extends StatelessWidget {
   const new({
     required this.cuerpo,
@@ -63,45 +75,59 @@ class PantallaConPie extends StatelessWidget {
   final List<Widget> cuerpo;
   final List<Widget> pie;
 
+  /// En horizontal no queda alto para un pie fijo: se desplaza todo junto. Mira el alto del teléfono y no el hueco
+  /// libre, para que abrir el teclado no cambie de forma la pantalla (el campo perdería el foco).
+  static bool esBaja(BuildContext context) =>
+      MediaQuery.sizeOf(context).height < 480;
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-          child: Column(
-            children: [
-              ?cabecera,
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    Medidas.m,
-                    cabecera == null ? Medidas.m : Medidas.xs,
-                    Medidas.m,
-                    Medidas.m,
+  Widget build(BuildContext context) {
+    final medio = Padding(
+      padding: EdgeInsets.fromLTRB(
+        Medidas.m,
+        cabecera == null ? Medidas.m : Medidas.xs,
+        Medidas.m,
+        Medidas.m,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: cuerpo,
+      ),
+    );
+    final abajo = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Medidas.m,
+        Medidas.s,
+        Medidas.m,
+        Medidas.m,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: pie,
+      ),
+    );
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
+            child: esBaja(context)
+                ? SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [?cabecera, medio, abajo],
+                    ),
+                  )
+                : Column(
+                    children: [
+                      ?cabecera,
+                      Expanded(child: SingleChildScrollView(child: medio)),
+                      abajo,
+                    ],
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: cuerpo,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Medidas.m,
-                  Medidas.s,
-                  Medidas.m,
-                  Medidas.m,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: pie,
-                ),
-              ),
-            ],
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

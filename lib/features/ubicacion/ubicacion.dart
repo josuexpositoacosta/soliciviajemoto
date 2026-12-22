@@ -69,7 +69,7 @@ class GeolocatorGps implements Gps {
     }
     if (permiso == LocationPermission.denied) {
       throw const GpsNoDisponible(
-        'Sin permiso de ubicación no podemos encontrar motoristas cerca.',
+        'Sin permiso de ubicación no podemos encontrar conductores cerca.',
         ajustes: AjustesGps.ninguno,
       );
     }
@@ -135,6 +135,16 @@ abstract class Geocodificador {
   Future<Lugar?> inverso(LatLng punto);
 }
 
+/// El servicio de direcciones contestó con un error: no es la conexión del teléfono.
+class ServicioNoResponde implements Exception {
+  const new(this.detalle);
+
+  final String detalle;
+
+  @override
+  String toString() => detalle;
+}
+
 /// Nominatim de OpenStreetMap: gratis, sin clave; pide identificarse y como mucho 1 petición por segundo
 /// (la pantalla espera a que el mapa se quede quieto antes de preguntar).
 class NominatimGeocodificador implements Geocodificador {
@@ -161,7 +171,7 @@ class NominatimGeocodificador implements Geocodificador {
         .get(uri, headers: {'User-Agent': 'SoliciViajeMoto/0.1 (app Android)'})
         .timeout(const Duration(seconds: 10));
     if (r.statusCode != 200) {
-      throw http.ClientException('Nominatim respondió ${r.statusCode}', uri);
+      throw ServicioNoResponde('Nominatim respondió ${r.statusCode}');
     }
     final datos = jsonDecode(utf8.decode(r.bodyBytes));
     if (datos is! Map<String, dynamic>) return null;

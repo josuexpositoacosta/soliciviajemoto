@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Usuario con sesión iniciada (datos que da Google a través de Supabase Auth).
+@immutable
 class Usuario {
   const new({
     required this.id,
@@ -16,6 +17,18 @@ class Usuario {
   final String nombre;
   final String email;
   final String? fotoUrl;
+
+  // Supabase vuelve a emitir el usuario al abrir y al renovar la sesión: si es igual, nadie tiene que releer nada.
+  @override
+  bool operator ==(Object other) =>
+      other is Usuario &&
+      other.id == id &&
+      other.nombre == nombre &&
+      other.email == email &&
+      other.fotoUrl == fotoUrl;
+
+  @override
+  int get hashCode => Object.hash(id, nombre, email, fotoUrl);
 
   /// Iniciales para el círculo cuando no hay foto («Yunior Pérez» → «YP»).
   String get iniciales {
@@ -57,6 +70,28 @@ abstract class AuthRepositorio {
   Future<void> salir();
 }
 
+const _sinRed =
+    'Sin conexión con el servidor. Activa los datos o el Wi-Fi e inténtalo de nuevo.';
+
+/// Qué contar de un fallo de Google. Sin internet, Android también lo da como «cancelado», pero con un código entre
+/// corchetes («[16] Account reauth failed.»); si de verdad lo cerró el usuario, el texto lo dice («…cancelled by the
+/// user»).
+Exception falloDeGoogle(GoogleSignInException e) {
+  final detalle = e.description ?? '';
+  if (e.code == GoogleSignInExceptionCode.canceled) {
+    final conCodigo = RegExp(r'\[\d+\]').hasMatch(detalle);
+    final porUsuario = detalle.toLowerCase().contains('cancel');
+    if (!conCodigo || porUsuario) return const EntradaCancelada();
+    return const EntradaFallida(
+      'Google no pudo comprobar tu cuenta. Revisa que tengas internet (datos o Wi-Fi) e inténtalo de nuevo.',
+    );
+  }
+  return EntradaFallida(
+    'Google no pudo iniciar sesión. Revisa que tengas internet e inténtalo de nuevo '
+    '(${e.code.name}${detalle.isEmpty ? '' : ': $detalle'}).',
+  );
+}
+
 /// Implementación real: Google Sign-In nativo de Android + `signInWithIdToken` de Supabase.
 class SupabaseAuthRepositorio implements AuthRepositorio {
   new(this._supabase, this._google);
@@ -68,8 +103,10 @@ class SupabaseAuthRepositorio implements AuthRepositorio {
   Usuario? get actual => _usuarioDe(_supabase.auth.currentUser);
 
   @override
-  Stream<Usuario?> get cambios =>
-      _supabase.auth.onAuthStateChange.map((e) => _usuarioDe(e.session?.user));
+  Stream<Usuario?> get cambios => _supabase.auth.onAuthStateChange
+      // No poder renovar la sesión sin red no es salir de ella.
+      .handleError((Object _) {})
+      .map((e) => _usuarioDe(e.session?.user));
 
   @override
   Future<Usuario> entrarConGoogle() async {
@@ -79,13 +116,7 @@ class SupabaseAuthRepositorio implements AuthRepositorio {
     } on GoogleSignInException catch (e) {
       // Queda en el registro del teléfono (adb logcat) para poder diagnosticar.
       debugPrint('Entrar con Google: ${e.code.name} · ${e.description}');
-      if (e.code == GoogleSignInExceptionCode.canceled) {
-        throw const EntradaCancelada();
-      }
-      final detalle = e.description == null ? '' : ': ${e.description}';
-      throw EntradaFallida(
-        'Google no pudo iniciar sesión (${e.code.name}$detalle).',
-      );
+      throw falloDeGoogle(e);
     }
 
     final idToken = cuenta.authentication.idToken;
@@ -104,12 +135,12 @@ class SupabaseAuthRepositorio implements AuthRepositorio {
       usuario =
           respuesta.user ??
           (throw const EntradaFallida('El servidor no devolvió el usuario.'));
+    } on AuthRetryableFetchException {
+      throw const EntradaFallida(_sinRed);
     } on AuthException catch (e) {
       throw EntradaFallida('El servidor rechazó la entrada: ${e.message}');
     } on Exception {
-      throw const EntradaFallida(
-        'Sin conexión con el servidor. Inténtalo de nuevo.',
-      );
+      throw const EntradaFallida(_sinRed);
     }
 
     final resultado = _usuarioDe(usuario)!;
@@ -142,8 +173,17 @@ class SupabaseAuthRepositorio implements AuthRepositorio {
 
   @override
   Future<void> salir() async {
-    await _google.signOut();
-    await _supabase.auth.signOut();
+    // Sin red se sale igual: la sesión del teléfono se borra antes de avisar al servidor.
+    try {
+      await _google.signOut();
+    } on Exception catch (e) {
+      debugPrint('Salir de Google: $e');
+    }
+    try {
+      await _supabase.auth.signOut();
+    } on Exception catch (e) {
+      debugPrint('Salir del servidor: $e');
+    }
   }
 
   static Usuario? _usuarioDe(User? u) {

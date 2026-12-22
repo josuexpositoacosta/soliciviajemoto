@@ -58,21 +58,22 @@ const RECORRIDOS = {
     await p.ver(/¿A dónde vas\?/);
   },
   'alta-conductor': async (p) => {
-    await p.tocar(/Soy (motorista|conductor)/);
+    await p.tocar(/Soy conductor/);
     await p.tocar(/^Continuar$/);
     await p.ver(/Paso 2 de 3/);
     await p.foto('paso2');
     await p.tocar(/^Continuar$/);
     await p.ver(/marca la casilla/);
     await p.foto('paso2-errores');
+    await p.tocar(/^Moto$/);
     await p.escribir(0, '+53 5 123 4567');
     await p.escribir(1, 'Suzuki GN 125');
     await p.escribir(2, 'p123456');
     await p.foto('paso2-escrito');
     await p.tocar(/^Otro$/);
-    await p.escribir(3, 'Verde');
+    await p.escribir(4, 'Verde');
     await p.foto('paso2-otro-color');
-    await p.tocar(/^Roja$/);
+    await p.tocar(/^Rojo$/);
     await p.tocar(/Mostrar mi teléfono/);
     await p.foto('paso2-listo');
     await p.tocar(/^Continuar$/);
@@ -85,8 +86,9 @@ const RECORRIDOS = {
     await p.bajar();
     await p.foto('inicio-abajo');
     await p.tocar(/^Pedir /);
-    await p.ver(/próxima versión/);
+    await p.ver(/Pedir ofertas/);
     await p.foto('pedir');
+    await p.tocar(/^Cerrar/);
     await p.tocar(/^Mis viajes$/);
     await p.ver(/Aún no tienes viajes/);
     await p.foto('mis-viajes');
@@ -107,7 +109,7 @@ const RECORRIDOS = {
     await p.ver(/Estás disponible/);
     await p.foto('disponible');
     await p.tocar(/^Tu perfil/);
-    await p.ver(/Registrado como (motorista|conductor)/);
+    await p.ver(/Registrado como conductor/);
     await p.foto('perfil');
     await p.tocar(/^Solicitudes$/);
     await p.bajar();
@@ -134,11 +136,11 @@ const RECORRIDOS = {
     await p.ver(/Continuar con Google/);
   },
   'cliente-sin-red': async (p) => {
-    await p.ver(/Sin conexión: no podemos ver/);
+    await p.ver(/No podemos ver quién hay cerca/);
     await p.foto('inicio');
     await p.tocar(/^Perfil$/);
     await p.tocar(/cambiar$/);
-    await p.ver(/No podemos saber la ciudad/);
+    await p.ver(/hace falta internet/);
     await p.foto('ubicacion');
   },
   'sin-gps': async (p) => {

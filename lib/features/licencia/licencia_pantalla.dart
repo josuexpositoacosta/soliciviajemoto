@@ -9,15 +9,70 @@ import 'package:soliciviajemoto/features/licencia/licencia.dart';
 
 /// P12 · La licencia no deja usar la app en este teléfono: por qué y qué hacer.
 /// (El plan, el precio y el pago por transferencia llegan con la fase 5.)
-class LicenciaPantalla extends ConsumerWidget {
+class LicenciaPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LicenciaPantalla> createState() => _LicenciaPantallaState();
+
+  /// Título y explicación según por qué no vale la licencia.
+  static (String, String) textos(Licencia? l) {
+    if (l == null) {
+      return ('Comprobando tu licencia…', '');
+    }
+    if (!l.esteTelefono && l.estado == EstadoLicencia.activa) {
+      return (
+        'Tu licencia está en otro teléfono',
+        'Cada licencia vale para un solo teléfono. Pide al administrador que la pase a este.',
+      );
+    }
+    return switch (l.estado) {
+      EstadoLicencia.caducada when l.tipo == TipoLicencia.prueba => (
+        'Tus 30 días de prueba terminaron',
+        'Gracias por probar SoliciViajeMoto. Activa tu plan para seguir viajando.',
+      ),
+      EstadoLicencia.sinComprobar => (
+        'Conéctate para seguir',
+        'Llevamos demasiado tiempo sin poder comprobar tu licencia. Activa los datos o el Wi-Fi un momento y toca «Volver a comprobar».',
+      ),
+      EstadoLicencia.caducada => (
+        'Tu plan terminó',
+        'Renueva tu plan para seguir viajando.',
+      ),
+      _ => (
+        'Tu licencia está desactivada',
+        l.motivo == null || l.motivo!.isEmpty
+            ? 'Habla con el administrador para volver a activarla.'
+            : '${l.motivo}. Habla con el administrador para volver a activarla.',
+      ),
+    };
+  }
+}
+
+class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
+  bool _comprobando = false;
+  Comprobacion? _resultado;
+
+  Future<void> _comprobar() async {
+    setState(() {
+      _comprobando = true;
+      _resultado = null;
+    });
+    final r = await ref.read(licenciaProvider.notifier).volverAComprobar();
+    // Si ya vale, el router abre el inicio y esta pantalla desaparece.
+    if (!mounted) return;
+    setState(() {
+      _comprobando = false;
+      _resultado = r;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final p = Paleta.de(context);
-    final licencia = ref.watch(licenciaProvider);
-    final l = licencia.value;
-    final (titulo, texto) = textos(l);
+    final l = ref.watch(licenciaProvider).value;
+    final (titulo, texto) = LicenciaPantalla.textos(l);
+    final resultado = _resultado;
     return PantallaConPie(
       cuerpo: [
         Align(
@@ -61,7 +116,7 @@ class LicenciaPantalla extends ConsumerWidget {
                   SizedBox(width: Medidas.sm),
                   Expanded(
                     child: Text(
-                      'Tus datos y tus motoristas guardados siguen ahí.',
+                      'Tus datos y tus conductores guardados siguen ahí.',
                       style: TextStyle(
                         fontSize: Letra.cuerpo,
                         fontWeight: FontWeight.w600,
@@ -88,12 +143,42 @@ class LicenciaPantalla extends ConsumerWidget {
         ),
       ],
       pie: [
+        if (resultado != null) ...[
+          Semantics(
+            liveRegion: true,
+            child: Row(
+              children: [
+                Icon(
+                  resultado == Comprobacion.bien
+                      ? Icons.info_outline
+                      : Icons.cloud_off,
+                  size: 20,
+                  color: resultado == Comprobacion.bien ? p.tenue : p.peligro,
+                ),
+                const SizedBox(width: Medidas.s),
+                Expanded(
+                  child: Text(
+                    switch (resultado) {
+                      Comprobacion.sinRed => 'Sin conexión: no se pudo comprobar. Activa los datos o el Wi-Fi e inténtalo de nuevo.',
+                      Comprobacion.servidor => 'El servidor no pudo responder. Inténtalo de nuevo en un momento.',
+                      Comprobacion.bien =>
+                        'Comprobado ahora mismo: todo sigue igual.',
+                    },
+                    key: const Key('resultado-comprobar'),
+                    style: const TextStyle(fontSize: Letra.pequeno),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Medidas.sm),
+        ],
         Boton(
           key: const Key('boton-comprobar-licencia'),
           texto: 'Volver a comprobar',
           icono: Icons.refresh,
-          cargando: licencia.isLoading,
-          alPulsar: () => volverAComprobarLicencia(ref),
+          cargando: _comprobando,
+          alPulsar: _comprobar,
         ),
         const SizedBox(height: Medidas.s),
         Boton(
@@ -103,35 +188,6 @@ class LicenciaPantalla extends ConsumerWidget {
         ),
       ],
     );
-  }
-
-  /// Título y explicación según por qué no vale la licencia.
-  static (String, String) textos(Licencia? l) {
-    if (l == null) {
-      return ('Comprobando tu licencia…', '');
-    }
-    if (!l.esteTelefono && l.estado == EstadoLicencia.activa) {
-      return (
-        'Tu licencia está en otro teléfono',
-        'Cada licencia vale para un solo teléfono. Pide al administrador que la pase a este.',
-      );
-    }
-    return switch (l.estado) {
-      EstadoLicencia.caducada when l.tipo == TipoLicencia.prueba => (
-        'Tus 30 días de prueba terminaron',
-        'Gracias por probar SoliciViajeMoto. Activa tu plan para seguir viajando.',
-      ),
-      EstadoLicencia.caducada => (
-        'Tu plan terminó',
-        'Renueva tu plan para seguir viajando.',
-      ),
-      _ => (
-        'Tu licencia está desactivada',
-        l.motivo == null || l.motivo!.isEmpty
-            ? 'Habla con el administrador para volver a activarla.'
-            : '${l.motivo}. Habla con el administrador para volver a activarla.',
-      ),
-    };
   }
 }
 
