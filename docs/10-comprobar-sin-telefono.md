@@ -1,6 +1,6 @@
 # 10 · Comprobar la app sin teléfono
 
-Para mirar las pantallas cuando no hay un móvil conectado. **La app publicada es solo la de Android**: la
+**Con el teléfono conectado se prueba en él**; esto es la reserva para cuando no lo está. **La app publicada es solo la de Android**: la
 carpeta `web/` y esta demostración son de desarrollo y no entran en el APK.
 
 Usa datos inventados (los falsos de `test/falsos.dart`): sin Google, sin Supabase y sin salir a internet.
