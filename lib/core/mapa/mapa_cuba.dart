@@ -181,12 +181,12 @@ class _MapaCubaState extends ConsumerState<MapaCuba> {
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
-    if (_buscando) return ColoredBox(color: p.mapa);
+    if (_buscando) return ColoredBox(color: p.manzana);
     final mapa = _mapa;
     final plantilla = _plantillas?[Theme.of(context).brightness];
     if (mapa == null || plantilla == null) return const _SinMapa();
     return ColoredBox(
-      color: p.mapa,
+      color: p.manzana,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -197,7 +197,7 @@ class _MapaCubaState extends ConsumerState<MapaCuba> {
                 mapa: mapa,
                 letra: MediaQuery.textScalerOf(context).scale(100) / 100,
               ),
-              fondo: p.mapa,
+              fondo: p.manzana,
               centro: _control._centro!,
               zoom: _control._zoom!,
               marcadores: widget.marcadores,

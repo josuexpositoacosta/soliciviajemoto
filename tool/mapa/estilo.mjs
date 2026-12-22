@@ -47,7 +47,8 @@ function sabor(p, base, oscuro) {
     ...f,
     // Sin esto Protomaps no crea la capa de sitios (hospitales, paradas…); sus colores se ponen más abajo.
     pois: base.pois,
-    background: p.agua, earth: suelo, water: p.agua, buildings: p.mapa, railway: p.tenue, boundaries: p.tenue,
+    // El fondo se ve un instante antes que las teselas: del color de la tierra, no del mar, que viene dibujado aparte.
+    background: suelo, earth: suelo, water: p.agua, buildings: p.mapa, railway: p.tenue, boundaries: p.tenue,
     ocean_label: mezcla(p.agua, p.texto, 0.75),
     regular: 'NotoSans-Regular', bold: 'NotoSans-Medium', italic: 'NotoSans-Italic',
   };
