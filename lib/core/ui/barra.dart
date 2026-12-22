@@ -99,3 +99,15 @@ class BarraInferior extends StatelessWidget {
     );
   }
 }
+
+/// Saludo según la hora del teléfono.
+String saludo([DateTime? ahora]) {
+  final h = (ahora ?? DateTime.now()).hour;
+  return h < 6
+      ? 'Buenas noches'
+      : h < 12
+      ? 'Buenos días'
+      : h < 20
+      ? 'Buenas tardes'
+      : 'Buenas noches';
+}
