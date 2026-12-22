@@ -185,7 +185,8 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
     }
   }
 
-  /// Quitaron la app de recientes. Al irse la pantalla, geolocator corta la lectura sin avisar: hay que abrirla otra vez.
+  /// Quitaron la app de recientes. Al irse la pantalla, geolocator (teléfonos sin servicios de Google) corta la lectura sin
+  /// avisar: hay que abrirla otra vez.
   void _alCerrarPantalla() {
     _ponerGps(null);
     _revisar();
@@ -275,7 +276,7 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
     final vez = ++_vez;
     final antes = _gps;
     _gps = null;
-    // Antes de abrir otra: geolocator comparte una sola lectura.
+    // Antes de abrir otra: solo hay una lectura a la vez.
     unawaited(antes?.cancel());
     if (cada == null) return;
     _gps = ref
