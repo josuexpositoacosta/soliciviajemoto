@@ -13,11 +13,14 @@ import 'package:soliciviajemoto/app.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 
 import '../falsos.dart';
+import '../pedidos_falso.dart';
 
 /// Los falsos con los que arranca un escenario.
 class Escenario {
@@ -41,14 +44,14 @@ final Map<String, void Function(Escenario)> escenarios = {
   'cliente': (_) {},
   'conductor': (e) {
     e.perfil
-      // El otro rol, se llame como se llame.
-      ..rol = Rol.values.firstWhere((r) => r != Rol.cliente)
+      ..rol = Rol.conductor
       ..telefono = '+53 5 123 4567'
       ..telefonoVisible = true
-      ..moto = const Moto(
+      ..vehiculo = const Vehiculo(
+        tipo: TipoTransporte.moto,
         marca: 'Suzuki GN 125',
         chapa: 'P123456',
-        color: 'Roja',
+        color: 'Rojo',
       );
     e.licencia = LicenciaFalsa(
       const Licencia(
@@ -113,6 +116,9 @@ void main() {
         cercaniaProvider.overrideWithValue(e.cercania),
         usoProvider.overrideWithValue(UsoFalso()),
         licenciaRepositorioProvider.overrideWithValue(e.licencia),
+        pedidosRepositorioProvider.overrideWithValue(PedidosFalso()),
+        avisosPedidosProvider.overrideWithValue(AvisosFalsos()),
+        telefonoProvider.overrideWithValue(TelefonoFalso()),
       ],
       child: _Ajustes(
         letra: double.tryParse(url['letra'] ?? '') ?? 1,
