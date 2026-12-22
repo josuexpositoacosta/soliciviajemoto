@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/mapa/encuadre.dart';
+import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -17,6 +20,7 @@ import 'package:soliciviajemoto/features/pedidos/memoria_oferta.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 
 const precioMaximo = 10000000.0;
@@ -243,6 +247,12 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
                       recogida: s.referencia ?? 'El cliente no dio referencia',
                       destino: s.destino,
                     ),
+                    if (s.recogida case final recogida?) ...[
+                      const SizedBox(height: Medidas.sm),
+                      _MapaPequeno(recogida: recogida, destino: s.destinoPunto),
+                      const SizedBox(height: Medidas.s),
+                      LargoViaje(solicitud: s),
+                    ],
                     const SizedBox(height: Medidas.sm),
                     Nota(
                       texto: cuandoTexto(
@@ -453,6 +463,56 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
             contentPadding: const EdgeInsets.symmetric(vertical: Medidas.s),
             hintText: '0',
             hintStyle: Letra.titular(Letra.precio, color: p.tenue),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// La recogida aproximada y el destino. Quieto: dentro de una pantalla que se desplaza, moverlo estorbaría.
+class _MapaPequeno extends StatelessWidget {
+  const new({required this.recogida, required this.destino});
+
+  final LatLng recogida;
+  final LatLng? destino;
+
+  static const _alto = 140.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final destino = this.destino;
+    return Semantics(
+      image: true,
+      label: destino == null
+          ? 'Mapa con la recogida aproximada'
+          : 'Mapa con la recogida aproximada y el destino',
+      excludeSemantics: true,
+      child: IgnorePointer(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(Medidas.radioControl),
+          child: SizedBox(
+            height: _alto,
+            child: LayoutBuilder(
+              builder: (context, caja) {
+                // El margen deja sitio a los marcadores.
+                final v = encuadrar(
+                  [recogida, ?destino],
+                  Size(caja.maxWidth - 64, _alto - 80),
+                  maximo: 15,
+                );
+                return MapaCuba(
+                  // Con otros puntos, otro mapa: el de antes no se mueve solo.
+                  key: ValueKey((recogida, destino)),
+                  centro: v.centro,
+                  zoom: v.zoom,
+                  marcadores: [
+                    marcadorRecogida(recogida),
+                    if (destino != null) marcadorDestino(destino),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),

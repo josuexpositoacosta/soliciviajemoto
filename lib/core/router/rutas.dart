@@ -12,6 +12,10 @@ abstract final class Rutas {
   static const String ofertas = '/ofertas';
   static const String viaje = '/viaje';
 
+  /// Conductor: las solicitudes cerca en el mapa, y lo ganado.
+  static const String solicitudesMapa = '/solicitudes-mapa';
+  static const String miDia = '/mi-dia';
+
   /// Conductor: ofrecer precio a una solicitud y ver un viaje conseguido.
   static String ofertar(String solicitudId) => '/ofertar/$solicitudId';
   static String viajeConductor(String solicitudId) =>

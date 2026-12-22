@@ -246,6 +246,17 @@ class SolicitudesConductor extends ConsumerWidget {
               icono: Icons.notifications_none,
               texto: estado.solicitudes == null ? 'Buscando solicitudes…' : 'Aún no hay solicitudes cerca. Se mira cada minuto mientras tengas esto abierto.',
             ),
+          if (lista.any((s) => s.recogida != null)) ...[
+            Boton(
+              key: const Key('ver-solicitudes-en-mapa'),
+              texto: 'Ver en el mapa',
+              tipo: TipoBoton.tonal,
+              icono: Icons.map,
+              alto: Medidas.altoToque,
+              alPulsar: () => context.push(Rutas.solicitudesMapa).ignore(),
+            ),
+            const SizedBox(height: Medidas.sm),
+          ],
           for (final s in lista) ...[
             TarjetaSolicitud(
               key: Key('solicitud-${s.id}'),
@@ -344,6 +355,10 @@ class TarjetaSolicitud extends ConsumerWidget {
             recogida: s.referencia ?? 'El cliente no dio referencia',
             destino: s.destino,
           ),
+          if (s.recogida != null) ...[
+            const SizedBox(height: Medidas.sm),
+            LargoViaje(solicitud: s),
+          ],
           if (s.nota case final nota?) ...[
             const SizedBox(height: Medidas.sm),
             Nota(texto: nota, icono: Icons.sticky_note_2),
@@ -352,42 +367,70 @@ class TarjetaSolicitud extends ConsumerWidget {
             const SizedBox(height: Medidas.sm),
             Align(
               alignment: Alignment.centerLeft,
-              child: Etiqueta(
-                key: Key('mi-oferta-${s.id}'),
-                texto:
-                    '${precioTexto(o.precio)} ${o.moneda} · ${switch (o.estado) {
-                      EstadoOferta.enviada => 'esperando respuesta',
-                      EstadoOferta.aceptada => 'aceptada',
-                      EstadoOferta.rechazada => 'rechazada',
-                      EstadoOferta.retirada => 'retirada',
-                    }}',
-                icono: switch (o.estado) {
-                  EstadoOferta.enviada => Icons.hourglass_top,
-                  EstadoOferta.aceptada => Icons.check_circle,
-                  _ => Icons.block,
-                },
-                tono: switch (o.estado) {
-                  EstadoOferta.enviada => Tono.primario,
-                  EstadoOferta.aceptada => Tono.exito,
-                  _ => Tono.peligro,
-                },
-              ),
+              child: EtiquetaOferta(key: Key('mi-oferta-${s.id}'), oferta: o),
             ),
           ],
           const SizedBox(height: Medidas.m),
           Boton(
             key: Key('ofrecer-${s.id}'),
-            texto: switch (s.oferta?.estado) {
-              null || EstadoOferta.retirada => 'Ofrecer precio',
-              EstadoOferta.rechazada => 'Ofrecer otro precio',
-              _ => 'Cambiar o retirar',
-            },
+            texto: textoOfrecer(s),
             tipo: principal ? TipoBoton.primario : TipoBoton.tonal,
             alto: Medidas.altoToque,
             alPulsar: alOfrecer,
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Lo que se puede hacer con una solicitud, según su oferta.
+String textoOfrecer(SolicitudCercana s) => switch (s.oferta?.estado) {
+  null || EstadoOferta.retirada => 'Ofrecer precio',
+  EstadoOferta.rechazada => 'Ofrecer otro precio',
+  _ => 'Cambiar o retirar',
+};
+
+/// Cuánto hay de la recogida al destino, dicho en línea recta: la app no sabe la ruta por las calles.
+class LargoViaje extends StatelessWidget {
+  const new({required this.solicitud, super.key});
+
+  final SolicitudCercana solicitud;
+
+  @override
+  Widget build(BuildContext context) {
+    final largo = solicitud.largo;
+    return Nota(
+      texto: largo == null
+          ? 'El cliente no marcó el destino en el mapa'
+          : largoTexto(largo),
+      icono: Icons.straighten,
+    );
+  }
+}
+
+/// «150 CUP · esperando respuesta».
+class EtiquetaOferta extends StatelessWidget {
+  const new({required this.oferta, super.key});
+
+  final MiOferta oferta;
+
+  @override
+  Widget build(BuildContext context) {
+    final (texto, icono, tono) = switch (oferta.estado) {
+      EstadoOferta.enviada => (
+        'esperando respuesta',
+        Icons.hourglass_top,
+        Tono.primario,
+      ),
+      EstadoOferta.aceptada => ('aceptada', Icons.check_circle, Tono.exito),
+      EstadoOferta.rechazada => ('rechazada', Icons.block, Tono.peligro),
+      EstadoOferta.retirada => ('retirada', Icons.block, Tono.peligro),
+    };
+    return Etiqueta(
+      texto: '${precioTexto(oferta.precio)} ${oferta.moneda} · $texto',
+      icono: icono,
+      tono: tono,
     );
   }
 }

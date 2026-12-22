@@ -8,9 +8,11 @@ import 'package:soliciviajemoto/features/inicio/cargando_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
+import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/pedidos/ofertar_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/ofertas_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/pedir_pantalla.dart';
+import 'package:soliciviajemoto/features/pedidos/solicitudes_mapa_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/viaje_conductor_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/viaje_pantalla.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -128,6 +130,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Rutas.viaje,
         builder: (context, state) => const ViajePantalla(),
+      ),
+      GoRoute(
+        path: Rutas.solicitudesMapa,
+        builder: (context, state) => const SolicitudesMapaPantalla(),
+      ),
+      GoRoute(
+        path: Rutas.miDia,
+        builder: (context, state) => const MiDiaPantalla(),
       ),
       GoRoute(
         path: Rutas.ofertar(':id'),

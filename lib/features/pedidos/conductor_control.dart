@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/copia_local.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
+import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -41,7 +44,7 @@ class ConductorEstado {
 /// Reúne lo del conductor: solicitudes cerca, sus ofertas y sus viajes.
 ///
 /// Solo gasta datos con la app delante: el canal en vivo avisa de los viajes, y las solicitudes se piden cada 60 s
-/// únicamente con la lista a la vista y el conductor disponible.
+/// únicamente con la lista o el mapa a la vista y el conductor disponible.
 class ConductorControl extends Notifier<ConductorEstado> {
   static const cadaCuanto = Duration(seconds: 60);
 
@@ -53,6 +56,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
   Timer? _ritmo;
   bool _delante = false;
   bool _lista = false;
+  bool _mapa = false;
   bool _enVivo = false;
   bool _pidiendoSolicitudes = false;
   bool _pidiendoViajes = false;
@@ -66,16 +70,53 @@ class ConductorControl extends Notifier<ConductorEstado> {
 
   /// Viajes que ha cerrado él: que desaparezcan no es noticia.
   final _cerrados = <String>{};
+
+  /// Llegadas ya apuntadas: una consulta que salió antes no puede borrarlas.
+  final _llegadas = <String, DateTime>{};
   String? _elegido;
 
   PedidosRepositorio get _repo => ref.read(pedidosRepositorioProvider);
 
   @override
   ConductorEstado build() {
-    ref
-      ..watch(usuarioConPerfilProvider)
-      ..onDispose(_parar);
+    final id = ref.watch(usuarioConPerfilProvider);
+    ref.onDispose(_parar);
+    if (id != null) unawaited(_abrirCopia(ref, id));
     return const ConductorEstado();
+  }
+
+  /// Los viajes de la última vez, para tener el teléfono y la recogida sin red. Los olvidados hace más de 12 h, no.
+  Future<void> _abrirCopia(Ref r, String usuario) async {
+    final copia = await r
+        .read(copiaLocalProvider)
+        .leer(usuario, ParteCopia.viajes);
+    if (copia == null || !r.mounted || state.viajes != null) return;
+    try {
+      final limite = r
+          .read(relojProvider)()
+          .subtract(const Duration(hours: 12));
+      final viajes = [
+        for (final f in copia['viajes'] as List)
+          Viaje.desde(f as Map<String, dynamic>),
+      ].where((v) => v.recogidaEn.isAfter(limite)).toList();
+      if (viajes.isNotEmpty) _poner(viajes: viajes);
+    } on Object {
+      // Guardada por otra versión de la app.
+    }
+  }
+
+  void _guardarCopia() {
+    final id = ref.read(usuarioConPerfilProvider);
+    final viajes = state.viajes;
+    if (id == null || viajes == null) return;
+    final copia = ref.read(copiaLocalProvider);
+    unawaited(
+      viajes.isEmpty
+          ? copia.quitar(ParteCopia.viajes)
+          : copia.guardar(id, ParteCopia.viajes, {
+              'viajes': [for (final v in viajes) v.aMapa()],
+            }),
+    );
   }
 
   void _poner({
@@ -116,7 +157,8 @@ class ConductorControl extends Notifier<ConductorEstado> {
         .deConductor()
         .listen(_alAvisar, onError: (_) => _enVivo = false);
     _marcarRitmo();
-    if (_lista) unawaited(consultarSolicitudes());
+    if (_mirando) unawaited(consultarSolicitudes());
+    ref.read(miDiaProvider.notifier).alVolver();
   }
 
   /// La lista de solicitudes está a la vista y el conductor disponible.
@@ -127,11 +169,23 @@ class ConductorControl extends Notifier<ConductorEstado> {
     }
     if (activa == _lista) return;
     _lista = activa;
-    // Al volver de otra pantalla, lo de hace menos de un minuto vale.
-    if (activa && _delante && !_reciente) {
-      _marcarRitmo();
-      unawaited(consultarSolicitudes());
-    }
+    if (activa) _siHaceFalta();
+  }
+
+  /// El mapa de solicitudes está a la vista. Pasar de la lista al mapa no repite la consulta.
+  void mapa({required bool activa}) {
+    if (activa == _mapa) return;
+    _mapa = activa;
+    if (activa) _siHaceFalta();
+  }
+
+  bool get _mirando => _lista || (_mapa && _disponible);
+
+  /// Al volver de otra pantalla, lo de hace menos de un minuto vale.
+  void _siHaceFalta() {
+    if (!_mirando || !_delante || _reciente) return;
+    _marcarRitmo();
+    unawaited(consultarSolicitudes());
   }
 
   void _parar() {
@@ -146,10 +200,10 @@ class ConductorControl extends Notifier<ConductorEstado> {
     _ritmo?.cancel();
     _ritmo = Timer.periodic(cadaCuanto, (_) {
       _reciente = false;
-      if (_lista) unawaited(consultarSolicitudes());
+      if (_mirando) unawaited(consultarSolicitudes());
       // Sin canal en vivo, los viajes se miran al mismo ritmo si puede haber alguno.
       if ((!_enVivo || state.falloViajes) &&
-          (_lista || (state.viajes?.isNotEmpty ?? true))) {
+          (_mirando || (state.viajes?.isNotEmpty ?? true))) {
         unawaited(consultarViajes());
       }
     });
@@ -220,7 +274,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
         final antes = state.viajes;
         final ahora = [
           for (final v in await _repo.viajesActuales())
-            if (v.soyConductor && !_cerrados.contains(v.id)) v,
+            if (v.soyConductor && !_cerrados.contains(v.id)) _conLlegada(v),
         ];
         if (!ref.mounted) return;
         final perdido = antes
@@ -250,11 +304,34 @@ class ConductorControl extends Notifier<ConductorEstado> {
               : () =>
                     'El viaje con ${perdido.nombre} ya no está en curso: el cliente lo canceló o lo dio por terminado.',
         );
+        _guardarCopia();
+        // Quizá lo terminó el cliente: cuenta en «Mi día».
+        if (perdido != null)
+          unawaited(ref.read(miDiaProvider.notifier).actualizar());
       } while (_otraVezViajes && _delante);
     } on PedidoFallido {
       _poner(falloViajes: true);
     } finally {
       _pidiendoViajes = false;
+    }
+  }
+
+  Viaje _conLlegada(Viaje v) => switch (_llegadas[v.id]) {
+    final hora? when v.llegadaEn == null => v.conLlegada(hora),
+    _ => v,
+  };
+
+  /// «Ya llegué»: avisa al cliente. Lanza [PedidoFallido]; repetirlo tras un corte no avisa dos veces.
+  Future<void> llegar(Viaje v) async {
+    try {
+      final hora = await _repo.yaLlegue(v.id);
+      if (!ref.mounted) return;
+      _llegadas[v.id] = hora;
+      _poner(viajes: [...?state.viajes?.map(_conLlegada)]);
+      _guardarCopia();
+    } on PedidoFallido catch (e) {
+      if (ref.mounted && e.cambioDeEstado) unawaited(consultarViajes());
+      rethrow;
     }
   }
 
@@ -346,7 +423,10 @@ class ConductorControl extends Notifier<ConductorEstado> {
   );
 
   /// Da el viaje por terminado. Lanza [PedidoFallido].
-  Future<void> terminar(Viaje v) => _cerrar(v, _repo.terminarViaje);
+  Future<void> terminar(Viaje v) async {
+    await _cerrar(v, _repo.terminarViaje);
+    if (ref.mounted) unawaited(ref.read(miDiaProvider.notifier).actualizar());
+  }
 
   /// Cancela el viaje. Lanza [PedidoFallido].
   Future<void> cancelar(Viaje v) => _cerrar(v, _repo.cancelarViaje);
@@ -362,6 +442,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
             if (x.id != v.id) x,
         ],
       );
+      _guardarCopia();
     } on PedidoFallido catch (e) {
       if (ref.mounted && e.cambioDeEstado) unawaited(consultarViajes());
       rethrow;
