@@ -50,6 +50,11 @@ class AuthFalso implements AuthRepositorio {
     return yunior;
   }
 
+  /// Como Supabase al renovar la sesión: el mismo usuario, en otro objeto.
+  void renovar() => _cambios.add(
+    Usuario(id: yunior.id, nombre: yunior.nombre, email: yunior.email),
+  );
+
   @override
   Future<void> salir() async {
     _actual = null;
@@ -69,6 +74,7 @@ class PerfilFalso implements PerfilRepositorio {
   bool telefonoVisible = false;
   Vehiculo? vehiculo;
   int guardados = 0;
+  int lecturas = 0;
 
   /// Con ciudad, la ubicación ya está confirmada; null = falta el paso 3.
   String? ciudad = 'Santa Clara';
@@ -91,12 +97,16 @@ class PerfilFalso implements PerfilRepositorio {
 
   @override
   Future<Perfil> leer(Usuario usuario) async {
+    lecturas++;
     if (falloLeer != null) throw falloLeer!;
     return _perfil(usuario.id, usuario.nombre);
   }
 
   @override
-  Future<Vehiculo?> leerVehiculo() async => vehiculo;
+  Future<Vehiculo?> leerVehiculo() async {
+    if (falloLeer != null) throw falloLeer!;
+    return vehiculo;
+  }
 
   @override
   Future<Perfil> completarRegistro({
@@ -190,9 +200,13 @@ class LicenciaFalsa implements LicenciaRepositorio {
   bool sinRed = false;
   int consultas = 0;
 
+  /// Si no es null, la respuesta no llega hasta completarlo.
+  Completer<void>? colgada;
+
   @override
   Future<Licencia?> verificar() async {
     consultas++;
+    await colgada?.future;
     if (sinRed) throw Exception('sin red');
     return licencia;
   }
