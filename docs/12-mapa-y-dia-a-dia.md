@@ -13,22 +13,50 @@ Pedido del usuario (22-12-2026): que el mapa marque dónde estás, enseñe a los
 - Estilo: [diseno/README.md](diseno/README.md). Una acción principal, toques de 48 dp, letra al 140 % y al 200 %, claro y oscuro,
   vertical y horizontal, nada cortado con «…», el estado nunca solo por color.
 
-## Medido (22-12-2026, en la PC, con el mapa de Cuba a zoom 14)
+## Medido (22-12-2026, en la PC, con el mapa de Cuba a zoom 15)
 
-62 141 nombres: 40 630 tramos de calle, 14 522 sitios y 6 989 localidades y barrios. 2,85 MB en texto, 0,76 MB comprimidos. De 20
-búsquedas con faltas desde Santiago, 17 dan algo útil entre las tres primeras. «ospital provinsial» → Hospital Provincial
-Saturnino Lora; «calle enramada» → José Antonio Saco (Enramadas). No salen Parque Céspedes, Teatro Heredia ni Coppelia: no
-aparecieron con esos nombres (C10). **Sin medir en el Redmi**: tiempo de carga, memoria y tiempo por búsqueda.
+94 115 lugares: 39 436 calles, 45 609 sitios y 9 070 localidades y barrios, en un archivo de **0,999 MB**
+(`assets/mapa/lugares.bin`; 1,6 MB en memoria antes de montarlo). A zoom 15 sí aparecen Parque Céspedes, Teatro Heredia (como
+parada) y Coppelia, que a zoom 14 faltaban.
+
+| Qué | PC (i3-1315U, compilado) | Objetivo en el Redmi |
+|---|---|---|
+| Descomprimir y montar | 0,3 a 0,45 s, una vez | < 1,5 s |
+| Una búsqueda | 3 ms la mitad, 9 ms la peor de las 37 de referencia | < 100 ms |
+| Calle más próxima | 0,2 ms | — |
+| Memoria | unos 22 MB con el índice cargado; el proceso entero llega a 59 MB al montarlo | < 40 MB |
+
+Salen las 37 búsquedas de `test/referencia_lugares.dart` (las 20 de antes y 17 más, desde Santiago y La Habana), cada una en su
+puesto. **Sin medir en el Redmi.** Se repite con `fvm dart tool/lugares/medir.dart`.
 
 ## Buscador (L1, C2)
 
-- El índice se genera con `tool/mapa/` desde el mismo archivo del mapa y va comprimido en `assets/mapa/`. Una prueba vigila que
-  exista, que se lea y que las búsquedas de referencia den lo esperado.
-- Texto → sin tildes ni signos → letras que suenan igual (b/v, s/c/z, ll/y, qu/k, g/j, h muda) → trigramas. Se ordena por parecido y
-  cercanía: primero lo que está cerca. Lo inútil para viajar (picos, costa, corrales) queda fuera.
-- Escribir un tipo («hospital», «gasolinera», «parada») da los más cercanos de ese tipo.
-- No depende de SQLite del sistema (Android 11 no trae trigramas): Dart puro y fuera del hilo de la pantalla.
-- Si no hay resultado: «Búscalo en el mapa» y «Usar lo que escribí». El destino escrito a mano sigue valiendo.
+- El índice lo genera `tool/mapa/lugares.mjs` desde el mismo archivo del mapa (30 s; dos veces seguidas da el mismo archivo).
+  **Al cambiar de mapa hay que repetirlo**: `lugares_test.dart` lo recuerda. Qué entra y con qué tipo, en `lugares_tipos.mjs`.
+- Fuera: naturaleza, límites, señales, casas particulares y zonas militares. De las 5 457 casas de alquiler, solo las que se
+  anuncian como negocio (hostal, villa…).
+- Las calles van enteras, simplificadas a 9 m (25 m en el campo): así se sabe en qué calle está un punto. Al buscarla se da el
+  punto de su mitad.
+- Texto → sin tildes ni signos → letras que suenan igual (b/v, s/c/z, ll/y, qu/k, g/j, h muda) → trigramas para encontrar las
+  palabras parecidas → faltas de cada una. Las palabras corrientes («calle», «parque») pesan poco.
+- Orden: parecido menos lejanía (0,1 a 10 km, 0,24 a 100 km; la mitad para una ciudad escrita entera). A igual parecido, antes la
+  calle o el hospital que su parada. El mismo nombre a menos de 400 m sale una vez.
+- Escribir un tipo («hospital», «gasolinera», «parada») da los más cercanos de ese tipo; «hospital bayamo», los de Bayamo.
+- No depende de SQLite del sistema (Android 11 no trae trigramas): Dart puro, en otro hilo que se abre con la primera pregunta.
+  Si el índice falla no lanza errores: no encuentra nada.
+- Si no hay resultado: «Buscarlo en el mapa» y «Usar lo que escribí». Esto último devuelve un `LugarEscrito`, **sin punto**: quien
+  llame a `BuscarLugarPantalla.abrir` lee `puntoConocido` (null en ese caso) y no `punto`, que lanza un error.
+
+### La ciudad sigue siendo la de Nominatim (M3)
+
+Cliente y conductor se emparejan por el nombre exacto de la ciudad. Preguntando a Nominatim por 66 puntos de Cuba, el índice da la
+misma en 38 de los 40 urbanos y en 5 de los 26 repartidos por el campo: allí Nominatim dice el municipio y el índice, el
+caserío. Y hay nombres distintos: Pinar del Río es «Ciudad de Pinar del Río» y Varadero, «Cárdenas».
+
+Por eso `GeocodificadorCuba` pregunta primero a Nominatim y, **solo si no contesta**, usa el índice dentro de 146 ciudades y
+pueblos grandes comprobados uno a uno. Fuera de ellos sigue diciendo que no hay conexión. Para quitar Nominatim faltan los
+límites de los municipios (el mapa trae las líneas, pero no a quién pertenece cada lado) y decidir qué hacer con los nombres que
+ya están en la base.
 
 Contrato en `lib/features/lugares/lugar.dart`: lo usan el buscador, el toque en el mapa y Mis lugares.
 

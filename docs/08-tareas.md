@@ -69,7 +69,7 @@ Va antes del pedido: cambiar ahora estas bases cuesta poco; con solicitudes y of
 | 2.4 | Admin: usuarios y licencias (ver, activar, desactivar, cambiar de teléfono, alargar) | P2 | 🏋️ | 2.1 | 🧪 |
 | M1 | Prueba corta en el Redmi: dibujar el mapa de Cuba desde un archivo del teléfono (fluidez, memoria, espacio). Ver [11](11-mapa-de-cuba.md) | P1 | 🏋️ | — | 🧪 |
 | M2 | Mapa de Cuba dentro del APK, claro y oscuro, sin internet; se quitan CARTO y su caché | P1 | 🏋️ | M1, A5 | 🧪 |
-| M3 | Ciudad, barrio y calle desde el propio mapa; buscar destino por nombre → se hace en L1 y C2 (ola 2b). Nominatim deja de hacer falta en Cuba | P1 | 🏋️ | M2 | 🔄 |
+| M3 | Ciudad, barrio y calle desde el propio mapa; buscar destino por nombre → se hace en L1 y C2 (ola 2b). Nominatim sigue primero para la ciudad; sin red, el índice en 146 ciudades comprobadas. Para quitarlo faltan los límites de los municipios ([12](12-mapa-y-dia-a-dia.md)) | P1 | 🏋️ | M2 | 🔄 |
 | V1 | Comprobación, con corte de red y medida de datos | P1 | 🏋️ | A1–A6 | ⬜ |
 
 ## Ola 2 · Pedir y ofertar
@@ -93,7 +93,7 @@ contratos: [12-mapa-y-dia-a-dia.md](12-mapa-y-dia-a-dia.md). Las livianas van pr
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| L1 | Índice de lugares sacado del mapa (62 000 nombres, < 1 MB) y buscador sin internet: trigramas, letras que suenan igual y cercanía | P1 | 🪶 | M2 | 🔄 |
+| L1 | Índice de lugares sacado del mapa (94 000 lugares, < 1 MB) y buscador sin internet: trigramas, letras que suenan igual y cercanía | P1 | 🪶 | M2 | 🔄 |
 | L2 | Base: `solicitudes_cercanas` con recogida aproximada y destino, «Ya llegué», terminar y cancelar como cliente, «Mi día», rechazar solo las ofertas vistas | P1 | 🪶 | 3.1 | 🔄 |
 | C1 | Cliente: tocar el mapa → «Ir aquí», «Recogerme aquí», «Guardar» | P1 | 🏋️ | M2, L1 | 🔄 |
 | C2 | Cliente: buscador «¿A dónde vas?» por nombre o por tipo de sitio | P1 | 🏋️ | L1 | 🔄 |
