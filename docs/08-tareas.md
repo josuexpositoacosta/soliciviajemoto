@@ -35,7 +35,7 @@ pantalla dice cuál construye («P01»…«P12») y se compara con su captura al
 |---|---|---|---|
 | 1.1 | Tema v2 en Flutter (tokens, Space Grotesk, oscuro y claro) y componentes base del diseño (botón, campo, chip, etiqueta, avatar, icono en círculo, hoja, ruta, barra inferior); entrada rediseñada | P01 | ✅ |
 | 1.2 | Base de datos: tabla `motos`, perfil completo (teléfono, consentimiento, `registro_completo`), un motorista solo puede estar disponible con teléfono y moto; pruebas SQL | — | ✅ |
-| 1.3 | Alta en 2 pasos: tipo de usuario y datos de moto/teléfono con vista previa «Así te verán»; el router no deja pasar sin completar | P02 · P03 | ⬜ |
+| 1.3 | Alta en 2 pasos: tipo de usuario y datos de moto/teléfono con vista previa «Así te verán»; el router no deja pasar sin completar | P02 · P03 | ✅ |
 | 1.4 | GPS (`geolocator`), ciudad por geocodificación inversa (Nominatim) y confirmar ubicación con `flutter_map` (teselas CARTO oscuras/claras) | P04 | ⬜ |
 | 1.5 | Inicio del cliente con mapa y motoristas cercanos; inicio del motorista con interruptor «Disponible» que comparte la posición | P05 · P10 | ⬜ |
 | 1.6 | Tablas `dispositivos` y `eventos_uso`: registro del teléfono y evento `inicio` en cada arranque | — | ⬜ |

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// Inicio provisional tras entrar: quién eres y salir.
 /// En la fase 1 se sustituye por la elección de tipo de usuario (cliente o motorista) y la ubicación.
@@ -12,6 +13,7 @@ class InicioPantalla extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final usuario = ref.watch(usuarioProvider).value;
+    final rol = ref.watch(perfilProvider).value?.rol;
     final tema = Theme.of(context);
     final p = Paleta.de(context);
     if (usuario == null) {
@@ -52,7 +54,11 @@ class InicioPantalla extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: Medidas.m),
-                          const _Pildora(texto: 'Sesión iniciada con Google'),
+                          _Pildora(
+                            texto: rol == Rol.motorista
+                                ? 'Registrado como motorista'
+                                : 'Registrado como cliente',
+                          ),
                         ],
                       ),
                     ),
@@ -70,7 +76,7 @@ class InicioPantalla extends ConsumerWidget {
                           const SizedBox(width: Medidas.m),
                           Expanded(
                             child: Text(
-                              'Pronto: elegir si eres cliente o motorista, y pedir tu primer viaje.',
+                              'Pronto: confirmar tu ubicación y, después, pedir o recibir viajes.',
                               style: tema.textTheme.bodyMedium,
                             ),
                           ),

@@ -1,0 +1,8 @@
+/// Rutas de la app. Cada función nueva añade aquí las suyas.
+abstract final class Rutas {
+  static const String entrada = '/entrada';
+  static const String cargando = '/cargando';
+  static const String registro = '/registro';
+  static const String registroMoto = '/registro/moto';
+  static const String inicio = '/';
+}

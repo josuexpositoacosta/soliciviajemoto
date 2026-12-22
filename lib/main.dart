@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:soliciviajemoto/app.dart';
 import 'package:soliciviajemoto/core/config/supabase_config.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
@@ -24,6 +25,9 @@ Future<void> main() async {
             Supabase.instance.client,
             GoogleSignIn.instance,
           ),
+        ),
+        perfilRepositorioProvider.overrideWithValue(
+          SupabasePerfilRepositorio(Supabase.instance.client),
         ),
       ],
       child: const SoliciViajeMotoApp(),
