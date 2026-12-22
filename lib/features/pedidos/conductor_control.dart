@@ -306,8 +306,9 @@ class ConductorControl extends Notifier<ConductorEstado> {
         );
         _guardarCopia();
         // Quizá lo terminó el cliente: cuenta en «Mi día».
-        if (perdido != null)
+        if (perdido != null) {
           unawaited(ref.read(miDiaProvider.notifier).actualizar());
+        }
       } while (_otraVezViajes && _delante);
     } on PedidoFallido {
       _poner(falloViajes: true);

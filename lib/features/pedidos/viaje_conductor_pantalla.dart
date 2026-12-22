@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -135,20 +133,19 @@ class _ViajeConductorPantallaState
     final llego = v.llegadaEn != null;
     final destino = v.destinoPunto;
     return Scaffold(
-      body: MapaConHoja(
-        mapa: MapaViaje(
-          puntos: [v.recogida, ?destino],
-          alVolver: _volver,
-          estado: EstadoSobreMapa(
-            texto: _cuando(v),
-            icono: llego ? Icons.where_to_vote : Icons.schedule,
-          ),
-          marcadores: [
-            if (destino != null) marcadorDestino(destino),
-            marcadorRecogida(v.recogida),
-          ],
+      body: MapaViaje(
+        puntos: [v.recogida, ?destino],
+        alVolver: _volver,
+        estado: EstadoSobreMapa(
+          texto: _cuando(v),
+          icono: llego ? Icons.where_to_vote : Icons.schedule,
         ),
+        marcadores: [
+          if (destino != null) marcadorDestino(destino),
+          marcadorRecogida(v.recogida),
+        ],
         hoja: Hoja(
+          recogidos: 3,
           children: [
             PersonaViaje(viaje: v),
             if (llego)
@@ -162,20 +159,6 @@ class _ViajeConductorPantallaState
                 cargando: _haciendo == _Accion.llegar,
                 alPulsar: ocupado ? null : () => _llegar(v),
               ),
-            if (_fallo case final fallo?)
-              Nota(
-                key: const Key('error-viaje'),
-                texto: falloDeViaje(fallo.mensaje, dudoso: fallo.dudoso),
-                icono: Icons.error,
-                error: true,
-              )
-            else if (estado.falloViajes)
-              const Nota(
-                key: Key('viaje-sin-comprobar'),
-                texto: 'Sin conexión: puede haber cambiado. Llamar y SMS funcionan sin internet.',
-                icono: Icons.cloud_off,
-                error: true,
-              ),
             if (telefono == null)
               const Nota(
                 key: Key('sin-telefono'),
@@ -184,6 +167,15 @@ class _ViajeConductorPantallaState
               )
             else
               Contacto(telefono: telefono, principal: false),
+            if (_fallo case final fallo?)
+              ErrorViaje(fallo)
+            else if (estado.falloViajes)
+              const Nota(
+                key: Key('viaje-sin-comprobar'),
+                texto: 'Sin conexión: puede haber cambiado. Llamar y SMS funcionan sin internet.',
+                icono: Icons.cloud_off,
+                error: true,
+              ),
             Ruta(
               recogida: v.referencia ?? 'El cliente no dio referencia',
               destino: v.destino,

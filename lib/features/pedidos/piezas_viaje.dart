@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 
@@ -35,28 +36,32 @@ MarcadorMapa marcadorDestino(LatLng punto) => MarcadorMapa(
   ),
 );
 
-/// El mapa de un viaje o de las solicitudes, para la parte de arriba de `MapaConHoja`. Todo lo que lleva encima va arriba,
-/// donde la hoja no lo tapa.
+/// El mapa de un viaje o de las solicitudes, a pantalla completa con su [hoja]. Encima solo va volver, lo que importa
+/// ([estado]), la atribución y centrar.
 class MapaViaje extends StatefulWidget {
   const new({
     required this.puntos,
     required this.marcadores,
+    required this.hoja,
     required this.alVolver,
     super.key,
     this.encuadre,
     this.tocables = false,
     this.estado,
+    this.control,
   });
 
   /// Lo que tiene que verse al abrir, al tocar «Centrar» y cuando cambia [encuadre].
   final List<LatLng> puntos;
   final Object? encuadre;
   final List<MarcadorMapa> marcadores;
+  final Hoja hoja;
   final bool tocables;
   final VoidCallback alVolver;
 
   /// Lo único que importa, sobre el mapa: cuándo llega.
   final Widget? estado;
+  final ControlHoja? control;
 
   @override
   State<MapaViaje> createState() => _MapaViajeState();
@@ -75,7 +80,7 @@ class _MapaViajeState extends State<MapaViaje> {
     });
   }
 
-  /// La parte del mapa que queda libre entre los botones de arriba y la hoja.
+  /// Lo que queda libre entre los botones y la hoja recogida, que tapa como mucho media pantalla.
   ({LatLng centro, double zoom}) _vista() {
     final pantalla = MediaQuery.sizeOf(context);
     final hueco = pantalla.width > pantalla.height
@@ -92,67 +97,60 @@ class _MapaViajeState extends State<MapaViaje> {
   @override
   Widget build(BuildContext context) {
     final inicio = _vista();
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        // El mapa sigue por debajo de la hoja (sus esquinas redondas dejan verlo).
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          bottom: -Medidas.radioHoja,
-          child: MapaCuba(
-            centro: inicio.centro,
-            zoom: inicio.zoom,
-            control: _mapa,
-            marcadores: widget.marcadores,
-            marcadoresTocables: widget.tocables,
-            atribucion: false,
-          ),
-        ),
-        SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.all(Medidas.m),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    BotonRedondo(
-                      key: const Key('boton-volver'),
-                      icono: Icons.arrow_back,
-                      descripcion: 'Volver',
-                      tono: TonoRedondo.vidrio,
-                      alPulsar: widget.alVolver,
-                    ),
-                    const SizedBox(width: Medidas.s),
-                    const Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: AtribucionOsm(),
-                      ),
-                    ),
-                    const SizedBox(width: Medidas.s),
-                    BotonRedondo(
-                      key: const Key('boton-centrar'),
-                      icono: Icons.center_focus_strong,
-                      descripcion: 'Centrar el mapa',
-                      tono: TonoRedondo.vidrio,
-                      alPulsar: _centrar,
-                    ),
-                  ],
-                ),
-                if (widget.estado case final estado?) ...[
-                  const SizedBox(height: Medidas.s),
-                  estado,
-                ],
-              ],
+    return MapaConHoja(
+      control: widget.control,
+      mapa: MapaCuba(
+        centro: inicio.centro,
+        zoom: inicio.zoom,
+        control: _mapa,
+        marcadores: widget.marcadores,
+        marcadoresTocables: widget.tocables,
+        atribucion: false,
+      ),
+      arriba: Padding(
+        padding: const EdgeInsets.all(Medidas.m),
+        child: Row(
+          children: [
+            BotonRedondo(
+              key: const Key('boton-volver'),
+              icono: Icons.arrow_back,
+              descripcion: 'Volver',
+              tono: TonoRedondo.vidrio,
+              alPulsar: widget.alVolver,
             ),
-          ),
+            const SizedBox(width: Medidas.s),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: widget.estado,
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
+      abajo: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Medidas.m),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const Expanded(
+              child: Align(
+                alignment: Alignment.bottomLeft,
+                child: AtribucionOsm(),
+              ),
+            ),
+            const SizedBox(width: Medidas.s),
+            BotonRedondo(
+              key: const Key('boton-centrar'),
+              icono: Icons.center_focus_strong,
+              descripcion: 'Centrar el mapa',
+              tono: TonoRedondo.vidrio,
+              alPulsar: _centrar,
+            ),
+          ],
+        ),
+      ),
+      hoja: widget.hoja,
     );
   }
 }
@@ -385,6 +383,32 @@ Future<void> abrirFuera(
     ..showSnackBar(SnackBar(content: Text(siNo)));
 }
 
-/// Lo que falló al llegar, terminar o cancelar.
-String falloDeViaje(String mensaje, {required bool dudoso}) =>
-    dudoso ? '$mensaje Repetirlo no hace daño.' : mensaje;
+/// Lo que falló al llegar, terminar o cancelar. Al salir se desplaza hasta verse: el botón pudo estar más abajo.
+class ErrorViaje extends StatefulWidget {
+  const new(this.fallo, {super.key});
+
+  final PedidoFallido fallo;
+
+  @override
+  State<ErrorViaje> createState() => _ErrorViajeState();
+}
+
+class _ErrorViajeState extends State<ErrorViaje> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Scrollable.ensureVisible(context, alignment: 0.5).ignore();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Nota(
+    key: const Key('error-viaje'),
+    texto: widget.fallo.dudoso
+        ? '${widget.fallo.mensaje} Repetirlo no hace daño.'
+        : widget.fallo.mensaje,
+    icono: Icons.error,
+    error: true,
+  );
+}

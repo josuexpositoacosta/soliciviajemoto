@@ -39,6 +39,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
   /// Para que «llega en 4 min» no se quede quieto. No usa la red.
   static const _tic = Duration(seconds: 30);
 
+  final _hoja = ControlHoja();
   StreamSubscription<Aviso>? _canal;
   Timer? _reloj;
   bool _enVivo = false;
@@ -196,8 +197,10 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       antes,
       ahora,
     ) {
-      // Que lo note aunque no esté mirando.
-      if (antes == null && ahora != null) HapticFeedback.vibrate().ignore();
+      if (antes != null || ahora == null) return;
+      // Que lo note aunque no esté mirando, y que lo vea aunque tuviera la hoja más abajo.
+      HapticFeedback.vibrate().ignore();
+      _hoja.ir(AlturaHoja.recogida);
     });
     final enCurso = ref.watch(pedidoEnCursoProvider).value;
     if (enCurso != null && !enCurso.asignada) {
@@ -248,41 +251,42 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       alPulsar: _cerrando != null ? null : () => _masOpciones(viaje),
     );
     return Scaffold(
-      body: MapaConHoja(
-        mapa: MapaViaje(
-          puntos: [viaje.recogida, ?destino],
-          alVolver: alInicio,
-          estado: llegada != null
-              ? null
-              : EstadoSobreMapa(
-                  texto: _cuandoLlega(enCurso, viaje),
-                  icono: Icons.schedule,
-                ),
-          marcadores: [
-            if (destino != null) marcadorDestino(destino),
-            marcadorRecogida(viaje.recogida),
-          ],
-        ),
+      body: MapaViaje(
+        puntos: [viaje.recogida, ?destino],
+        control: _hoja,
+        alVolver: alInicio,
+        estado: llegada != null
+            ? null
+            : EstadoSobreMapa(
+                texto: _cuandoLlega(enCurso, viaje),
+                icono: Icons.schedule,
+              ),
+        marcadores: [
+          if (destino != null) marcadorDestino(destino),
+          marcadorRecogida(viaje.recogida),
+        ],
         hoja: Hoja(
+          recogidos: llegada != null ? 3 : 2,
           children: [
             if (llegada != null) _Llego(viaje: viaje, hora: llegada),
             PersonaViaje(viaje: viaje),
             if (telefono != null)
               Contacto(telefono: telefono, principal: true, otro: mas)
             else ...[
-              const Nota(
-                texto: 'El conductor no tiene un teléfono visible.',
-                icono: Icons.phone_disabled,
+              Row(
+                children: [
+                  const Expanded(
+                    child: Nota(
+                      texto: 'El conductor no tiene un teléfono visible.',
+                      icono: Icons.phone_disabled,
+                    ),
+                  ),
+                  mas,
+                ],
               ),
-              Align(alignment: Alignment.centerLeft, child: mas),
             ],
             if (_fallo case final fallo?)
-              Nota(
-                key: const Key('error-viaje'),
-                texto: falloDeViaje(fallo.mensaje, dudoso: fallo.dudoso),
-                icono: Icons.error,
-                error: true,
-              )
+              ErrorViaje(fallo)
             else if (_sinDatos || enCurso.fallo != null)
               const Nota(
                 key: Key('viaje-sin-comprobar'),

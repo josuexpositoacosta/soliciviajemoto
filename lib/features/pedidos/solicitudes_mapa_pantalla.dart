@@ -86,6 +86,8 @@ class _SolicitudesMapaPantallaState
     ];
     final tocada = lista.where((s) => s.id == _elegida).firstOrNull;
     final actual = tocada ?? lista.firstOrNull;
+    // La que miraba ya no está y se enseña otra.
+    final perdida = _elegida != null && tocada == null && actual != null;
 
     // Varias recogidas pueden caer en el mismo punto: van en un solo marcador, que las pasa una a una.
     final sitios = <LatLng, List<SolicitudCercana>>{};
@@ -93,41 +95,41 @@ class _SolicitudesMapaPantallaState
       (sitios[s.recogida!] ??= []).add(s);
     }
     return Scaffold(
-      body: MapaConHoja(
-        mapa: MapaViaje(
-          puntos: [?yo, ?actual?.recogida, ?actual?.destinoPunto],
-          encuadre: (actual?.id, yo == null),
-          tocables: true,
-          alVolver: () => Navigator.of(context).maybePop().ignore(),
-          marcadores: [
-            if (yo != null)
-              MarcadorMapa(
-                punto: yo,
-                tamano: const Size.square(64),
-                // No se toca: que no tape a una recogida.
-                hijo: IgnorePointer(
-                  child: Semantics(
-                    container: true,
-                    label: 'Tú',
-                    child: const MarcadorYo(),
-                  ),
+      body: MapaViaje(
+        puntos: [?yo, ?actual?.recogida, ?actual?.destinoPunto],
+        encuadre: (actual?.id, yo == null),
+        tocables: true,
+        alVolver: () =>
+            context.canPop() ? context.pop() : context.go(Rutas.inicio),
+        marcadores: [
+          if (yo != null)
+            MarcadorMapa(
+              punto: yo,
+              tamano: const Size.square(64),
+              // No se toca: que no tape a una recogida.
+              hijo: IgnorePointer(
+                child: Semantics(
+                  container: true,
+                  label: 'Tú',
+                  child: const MarcadorYo(),
                 ),
               ),
-            if (actual?.destinoPunto case final destino?)
-              marcadorDestino(destino),
-            for (final MapEntry(key: punto, value: aqui) in sitios.entries)
-              if (!aqui.contains(actual)) _marcador(punto, aqui, null),
-            // La elegida, la última: queda encima.
-            if (actual != null)
-              _marcador(actual.recogida!, sitios[actual.recogida!]!, actual),
-          ],
-        ),
+            ),
+          if (actual?.destinoPunto case final destino?)
+            marcadorDestino(destino),
+          for (final MapEntry(key: punto, value: aqui) in sitios.entries)
+            if (!aqui.contains(actual)) _marcador(punto, aqui, null),
+          // La elegida, la última: queda encima.
+          if (actual != null)
+            _marcador(actual.recogida!, sitios[actual.recogida!]!, actual),
+        ],
         hoja: Hoja(
+          recogidos: perdida ? 2 : 1,
           separacion: Medidas.sm,
           children: actual == null
               ? _vacia(estado)
               : [
-                  if (_elegida != null && tocada == null)
+                  if (perdida)
                     const Nota(
                       key: Key('ya-no-esta'),
                       texto:
@@ -135,8 +137,9 @@ class _SolicitudesMapaPantallaState
                       icono: Icons.info,
                     ),
                   _Ficha(solicitud: actual),
-                  if (estado.fallo != null) _fallo(estado.fallo!),
                   if (lista.length > 1) _pasar(lista, lista.indexOf(actual)),
+                  if (estado.fallo != null) _fallo(estado.fallo!),
+                  _Detalle(solicitud: actual),
                 ],
         ),
       ),
@@ -227,7 +230,7 @@ class _SolicitudesMapaPantallaState
   );
 }
 
-/// Lo imprescindible primero (a cuánto está, cuánto dura y ofrecer); debajo, lo demás.
+/// Lo imprescindible, que se ve con la hoja recogida: a cuánto está, lo largo que es y ofrecer.
 class _Ficha extends ConsumerWidget {
   const new({required this.solicitud});
 
@@ -267,14 +270,30 @@ class _Ficha extends ConsumerWidget {
           texto: textoOfrecer(s),
           alPulsar: () => context.push(Rutas.ofertar(s.id)).ignore(),
         ),
+      ],
+    );
+  }
+}
+
+/// Lo demás de la solicitud, al subir la hoja.
+class _Detalle extends StatelessWidget {
+  const new({required this.solicitud});
+
+  final SolicitudCercana solicitud;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = solicitud;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         if (s.oferta case final o?) ...[
-          const SizedBox(height: Medidas.sm),
           Align(
             alignment: Alignment.centerLeft,
             child: EtiquetaOferta(oferta: o),
           ),
+          const SizedBox(height: Medidas.sm),
         ],
-        const SizedBox(height: Medidas.m),
         Ruta(
           recogidaEtiqueta: 'Recogida aproximada',
           recogida: s.referencia ?? 'El cliente no dio referencia',
