@@ -4,8 +4,8 @@
 
 | Tabla | Campos principales |
 |---|---|
-| `perfiles` | `id` (= usuario de Auth), `nombre`, `email`, `foto_url`, `telefono` (**obligatorio para motoristas**), `rol` (cliente · motorista · admin), `ciudad`, `ubicacion` (geography Point), `ubicacion_en`, `disponible` (motorista), `creado_en` |
-| `motos` | `motorista_id`, `chapa`, `color`, `marca` |
+| `perfiles` | `id` (= usuario de Auth), `nombre`, `email`, `foto_url`, `telefono` (**obligatorio para motoristas**), `rol` (cliente · motorista · admin), `ciudad`, `ubicacion` (geography Point), `ubicacion_en`, `disponible` (motorista), `telefono_visible` (consentimiento del motorista), `registro_completo`, `registrado_en`, `creado_en` |
+| `motos` | `motorista_id` (una moto por motorista), `chapa` (en mayúsculas), `color`, `marca` |
 | `solicitudes` | `id`, `cliente_id`, `origen` (Point), `punto_referencia`, `hora_recogida`, `destino` (Point, opcional), `destino_texto`, `ciudad`, `estado` (abierta · asignada · caducada · cancelada · completada), `oferta_aceptada_id`, `motorista_id`, `creada_en`, `caduca_en` (= creada + 30 min), `archivada_en` |
 | `ofertas` | `id`, `solicitud_id`, `motorista_id`, `precio`, `distancia_m`, `estado` (enviada · aceptada · rechazada · retirada), `creada_en` |
 | `licencias` | `id`, `usuario_id` (**único**), `dispositivo_id` (**único**: una licencia = un teléfono), `tipo` (prueba · suscripción), `estado` (activa · desactivada · caducada), `desde`, `hasta`, `motivo_desactivacion`, `notas` |
@@ -14,6 +14,15 @@
 | `eventos_uso` | `id`, `usuario_id`, `dispositivo_id`, `tipo` (inicio · solicitud · oferta · aceptación · llamada…), `ubicacion`, `momento` |
 
 `licencias`, `suscripciones`, `dispositivos` y `eventos_uso` alimentan la APK Admin.
+
+## Alta (registro completo)
+
+- La app solo escribe en `perfiles` las columnas seguras (`nombre`, `foto_url`, `telefono`, `ciudad`, `ubicacion`,
+  `ubicacion_en`, `disponible`). Tipo de usuario, consentimiento y moto se guardan con
+  **`completar_registro(rol, telefono, telefono_visible, marca, chapa, color)`**, que lo valida todo junto y marca
+  `registro_completo`. Se puede volver a llamar para corregir; deja al motorista no disponible.
+- **Un motorista solo puede estar disponible** con teléfono visible para sus clientes y moto registrada (lo comprueba
+  un disparador en el servidor, no solo la app).
 
 ## «Los más cercanos de la misma ciudad»
 

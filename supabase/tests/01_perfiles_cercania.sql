@@ -16,17 +16,26 @@ insert into auth.users (id, email) values
 insert into public.perfiles (id, nombre, rol, ciudad, ubicacion, ubicacion_en, disponible) values
   ('00000000-0000-0000-0000-00000000c001', 'Cliente',     'cliente',   'Madrid',   'SRID=4326;POINT(-3.7074 40.4155)', now(), false),
   -- ~0,5 km
-  ('00000000-0000-0000-0000-00000000a001', 'Cerca',       'motorista', 'Madrid',   'SRID=4326;POINT(-3.7015 40.4155)', now(), true),
+  ('00000000-0000-0000-0000-00000000a001', 'Cerca',       'motorista', 'Madrid',   'SRID=4326;POINT(-3.7015 40.4155)', now(), false),
   -- ~3,4 km
-  ('00000000-0000-0000-0000-00000000a002', 'Medio',       'motorista', 'Madrid',   'SRID=4326;POINT(-3.6674 40.4155)', now(), true),
+  ('00000000-0000-0000-0000-00000000a002', 'Medio',       'motorista', 'Madrid',   'SRID=4326;POINT(-3.6674 40.4155)', now(), false),
   -- ~8,5 km
-  ('00000000-0000-0000-0000-00000000a003', 'Lejos',       'motorista', 'Madrid',   'SRID=4326;POINT(-3.6074 40.4155)', now(), true),
+  ('00000000-0000-0000-0000-00000000a003', 'Lejos',       'motorista', 'Madrid',   'SRID=4326;POINT(-3.6074 40.4155)', now(), false),
   -- cerca pero no disponible
   ('00000000-0000-0000-0000-00000000a004', 'Ocupado',     'motorista', 'Madrid',   'SRID=4326;POINT(-3.7070 40.4155)', now(), false),
   -- cerca pero en otra ciudad
-  ('00000000-0000-0000-0000-00000000a005', 'Otra ciudad', 'motorista', 'Getafe',   'SRID=4326;POINT(-3.7072 40.4155)', now(), true),
+  ('00000000-0000-0000-0000-00000000a005', 'Otra ciudad', 'motorista', 'Getafe',   'SRID=4326;POINT(-3.7072 40.4155)', now(), false),
   -- cerca pero con la posición de hace 10 minutos
-  ('00000000-0000-0000-0000-00000000a006', 'GPS viejo',   'motorista', 'Madrid',   'SRID=4326;POINT(-3.7073 40.4155)', now() - interval '10 minutes', true);
+  ('00000000-0000-0000-0000-00000000a006', 'GPS viejo',   'motorista', 'Madrid',   'SRID=4326;POINT(-3.7073 40.4155)', now() - interval '10 minutes', false);
+
+-- Para estar disponible hace falta teléfono visible y moto (migración de registro): se dan y luego se activan.
+update public.perfiles set telefono = '+34 600 000 000', telefono_visible = true where rol = 'motorista';
+insert into public.motos (motorista_id, marca, chapa, color)
+select id, 'Suzuki GN 125', 'M' || right(id::text, 4), 'Roja' from public.perfiles where rol = 'motorista';
+update public.perfiles set disponible = true
+where id in ('00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-00000000a002',
+             '00000000-0000-0000-0000-00000000a003', '00000000-0000-0000-0000-00000000a005',
+             '00000000-0000-0000-0000-00000000a006');
 
 -- 1. Con mínimo 1: se queda en 2 km y solo encuentra al cercano.
 do $$
@@ -108,8 +117,9 @@ select set_config('request.jwt.claims',
 do $$
 declare n integer;
 begin
-  select count(*) into n from public.perfiles;
-  assert n = 7, format('admin: debería ver los 7 perfiles, ve %s', n);
+  -- Solo los de prueba: la base de desarrollo ya tiene usuarios reales.
+  select count(*) into n from public.perfiles where id::text like '00000000-0000-0000-0000-%';
+  assert n = 7, format('admin: debería ver los 7 perfiles de prueba, ve %s', n);
 end $$;
 
 -- 10. Anónimo (sin sesión) no ve nada ni puede buscar.
