@@ -6,6 +6,7 @@ import 'package:soliciviajemoto/core/config/supabase_config.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/uso/uso.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
@@ -33,6 +34,7 @@ Future<void> main() async {
         cercaniaProvider.overrideWithValue(
           SupabaseCercania(Supabase.instance.client),
         ),
+        usoProvider.overrideWithValue(SupabaseUso(Supabase.instance.client)),
       ],
       child: const SoliciViajeMotoApp(),
     ),

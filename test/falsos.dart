@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
+import 'package:soliciviajemoto/features/uso/uso.dart';
 
 /// Sesión falsa: entra y sale sin Google ni red.
 class AuthFalso implements AuthRepositorio {
@@ -143,6 +144,14 @@ class CercaniaFalsa implements Cercania {
   }
 }
 
+/// Uso falso: cuenta los arranques registrados.
+class UsoFalso implements Uso {
+  int inicios = 0;
+
+  @override
+  Future<void> registrarInicio() async => inicios++;
+}
+
 /// GPS falso: da [lectura] o lanza [fallo].
 class GpsFalso implements Gps {
   new({this.fallo});
@@ -189,6 +198,7 @@ Future<void> arrancar(
   GpsFalso? gps,
   GeoFalso? geo,
   CercaniaFalsa? cercania,
+  UsoFalso? uso,
   double escalaTexto = 1,
 }) async {
   await tester.pumpWidget(
@@ -200,6 +210,7 @@ Future<void> arrancar(
         geocodificadorProvider.overrideWithValue(geo ?? GeoFalso()),
         teselasEnRedProvider.overrideWithValue(false),
         cercaniaProvider.overrideWithValue(cercania ?? CercaniaFalsa()),
+        usoProvider.overrideWithValue(uso ?? UsoFalso()),
       ],
       child: MediaQuery(
         data: MediaQueryData.fromView(tester.view)

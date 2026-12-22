@@ -37,6 +37,18 @@
 
 Índices: GiST sobre `perfiles.ubicacion` y `solicitudes.origen`.
 
+**Mapa del cliente (P05):** `motos_en_mapa(punto, ciudad)` usa la misma búsqueda pero devuelve solo la posición
+redondeada a ~100 m y la distancia, sin id ni nombre. **Motorista disponible:** la app manda su posición al moverse
+~50 m y, aunque esté parado, cada minuto (solo cuentan las de los últimos 5 min); al salir deja de estar disponible.
+Con la app cerrada no se manda nada, así que a los 5 minutos deja de aparecer.
+
+## Uso (para la app Admin)
+
+- En cada arranque, `registrar_inicio(instalacion_id, modelo, version_app)` da de alta o actualiza el teléfono en
+  `dispositivos` (`instalacion_id` es un número aleatorio que la app guarda al instalarse; al reinstalar cambia) y
+  apunta un evento `inicio` en `eventos_uso`.
+- El usuario ve sus teléfonos; los eventos solo los ve el admin. Nadie escribe en esas tablas directamente.
+
 ## Reglas de negocio
 
 - **Caducidad:** una solicitud abierta caduca a los **30 minutos** sin aceptar (tarea programada o comprobación al leer).

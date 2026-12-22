@@ -10,6 +10,7 @@ import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/motorista_inicio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/uso/uso.dart';
 
 /// Inicio tras el alta: P05 (cliente) o P10 (motorista), Mis viajes y Perfil, con la barra inferior.
 class InicioPantalla extends ConsumerStatefulWidget {
@@ -25,6 +26,8 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
   @override
   Widget build(BuildContext context) {
     final rol = ref.watch(perfilProvider.select((p) => p.value?.rol));
+    // Evento «inicio» para la app Admin, una vez por arranque.
+    ref.watch(inicioRegistradoProvider);
     final motorista = rol == Rol.motorista;
     void abrirPerfil() => setState(() => _pestana = 2);
     return Scaffold(

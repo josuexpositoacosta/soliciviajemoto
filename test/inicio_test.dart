@@ -109,6 +109,19 @@ void main() {
     expect(find.text('Continuar con Google'), findsOneWidget);
   });
 
+  testWidgets('al llegar al inicio registra un arranque, solo uno', (
+    tester,
+  ) async {
+    movil(tester);
+    final uso = UsoFalso();
+    await arrancar(tester, AuthFalso(conSesion: AuthFalso.yunior), uso: uso);
+    await tester.tap(find.byKey(const Key('destino-2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('destino-0')));
+    await tester.pumpAndSettle();
+    expect(uso.inicios, 1);
+  });
+
   test('saludo según la hora', () {
     expect(saludo(DateTime(2026, 1, 1, 8)), 'Buenos días');
     expect(saludo(DateTime(2026, 1, 1, 15)), 'Buenas tardes');
