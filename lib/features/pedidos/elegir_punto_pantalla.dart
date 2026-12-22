@@ -77,103 +77,89 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
     final p = Paleta.de(context);
     final cerca = _zoom >= _zoomMinimo;
     return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            flex: 3,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  bottom: -Medidas.radioHoja,
-                  child: IgnorePointer(
-                    // Mientras se busca la dirección, el punto no cambia.
-                    ignoring: _confirmando,
-                    child: Stack(
-                      children: [
-                        FlutterMap(
-                          options: MapOptions(
-                            initialCenter: _centro,
-                            initialZoom: _zoom,
-                            minZoom: 2,
-                            maxZoom: 19,
-                            backgroundColor: p.mapa,
-                            interactionOptions: const InteractionOptions(
-                              flags:
-                                  InteractiveFlag.all & ~InteractiveFlag.rotate,
-                            ),
-                            onPositionChanged: (camara, conGesto) {
-                              _centro = camara.center;
-                              if (conGesto &&
-                                  cerca != camara.zoom >= _zoomMinimo) {
-                                setState(() => _zoom = camara.zoom);
-                              }
-                            },
-                          ),
-                          children: const [TeselasCarto()],
+      body: MapaConHoja(
+        mapa: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              bottom: -Medidas.radioHoja,
+              child: IgnorePointer(
+                // Mientras se busca la dirección, el punto no cambia.
+                ignoring: _confirmando,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    FlutterMap(
+                      options: MapOptions(
+                        initialCenter: _centro,
+                        initialZoom: _zoom,
+                        minZoom: 2,
+                        maxZoom: 19,
+                        backgroundColor: p.mapa,
+                        interactionOptions: const InteractionOptions(
+                          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                         ),
-                        Center(
-                          child: Transform.translate(
-                            offset: const Offset(0, -29),
-                            child: const IgnorePointer(child: PinRecogida()),
-                          ),
-                        ),
-                      ],
+                        onPositionChanged: (camara, conGesto) {
+                          _centro = camara.center;
+                          if (conGesto && cerca != camara.zoom >= _zoomMinimo) {
+                            setState(() => _zoom = camara.zoom);
+                          }
+                        },
+                      ),
+                      children: const [TeselasCarto()],
                     ),
-                  ),
-                ),
-                SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.all(Medidas.m),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        BotonRedondo(
-                          icono: Icons.arrow_back,
-                          descripcion: 'Volver',
-                          tono: TonoRedondo.vidrio,
-                          alPulsar: () => Navigator.of(context).pop(),
-                        ),
-                        const Spacer(),
-                        const AtribucionMapa(),
-                      ],
+                    Center(
+                      child: Transform.translate(
+                        offset: const Offset(0, -29),
+                        child: const IgnorePointer(child: PinRecogida()),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          Flexible(
-            flex: 2,
-            child: SingleChildScrollView(
-              child: Hoja(
-                children: [
-                  Text(
-                    widget.titulo,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  Text(
-                    cerca
-                        ? 'Mueve el mapa hasta que el pin quede en el sitio.'
-                        : 'Acerca el mapa hasta ver las calles.',
-                    style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
-                  ),
-                  Boton(
-                    key: const Key('boton-usar-punto'),
-                    texto: widget.boton,
-                    cargando: _confirmando,
-                    alPulsar: cerca ? _confirmar : null,
-                  ),
-                  SizedBox(height: MediaQuery.paddingOf(context).bottom),
-                ],
               ),
             ),
-          ),
-        ],
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.all(Medidas.m),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BotonRedondo(
+                      icono: Icons.arrow_back,
+                      descripcion: 'Volver',
+                      tono: TonoRedondo.vidrio,
+                      alPulsar: () => Navigator.of(context).pop(),
+                    ),
+                    const Spacer(),
+                    const AtribucionMapa(),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        hoja: Hoja(
+          children: [
+            Text(widget.titulo, style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              cerca
+                  ? 'Mueve el mapa hasta que el pin quede en el sitio.'
+                  : 'Acerca el mapa hasta ver las calles.',
+              style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+            ),
+            Boton(
+              key: const Key('boton-usar-punto'),
+              texto: widget.boton,
+              cargando: _confirmando,
+              alPulsar: cerca ? _confirmar : null,
+            ),
+            SizedBox(height: MediaQuery.paddingOf(context).bottom),
+          ],
+        ),
       ),
     );
   }

@@ -296,6 +296,14 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
             color: p.tenue,
           ),
         ),
+        // El aviso va antes de las opciones: debajo de tantas podría quedar tapado por el pie.
+        if (_intentado && tipo == null) ...[
+          const SizedBox(height: Medidas.xs),
+          Text(
+            'Elige tu tipo de transporte.',
+            style: TextStyle(fontSize: Letra.mini, color: p.peligro),
+          ),
+        ],
         const SizedBox(height: Medidas.s),
         Wrap(
           spacing: Medidas.s,
@@ -311,13 +319,6 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
               ),
           ],
         ),
-        if (_intentado && tipo == null) ...[
-          const SizedBox(height: Medidas.s),
-          Text(
-            'Elige tu tipo de transporte.',
-            style: TextStyle(fontSize: Letra.mini, color: p.peligro),
-          ),
-        ],
         const SizedBox(height: Medidas.m),
         Campo(
           key: _enTelefono,
@@ -376,6 +377,13 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
             color: p.tenue,
           ),
         ),
+        if (_intentado && _color == null) ...[
+          const SizedBox(height: Medidas.xs),
+          Text(
+            'Elige el color.',
+            style: TextStyle(fontSize: Letra.mini, color: p.peligro),
+          ),
+        ],
         const SizedBox(height: Medidas.s),
         Wrap(
           spacing: Medidas.s,
@@ -408,12 +416,6 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
             mayusculas: TextCapitalization.sentences,
             error: _intentado ? Validar.color(_otroColor.text) : null,
             alCambiar: (_) => setState(() {}),
-          ),
-        ] else if (_intentado && _color == null) ...[
-          const SizedBox(height: Medidas.s),
-          Text(
-            'Elige el color.',
-            style: TextStyle(fontSize: Letra.mini, color: p.peligro),
           ),
         ],
       ],

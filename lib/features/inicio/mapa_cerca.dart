@@ -59,6 +59,8 @@ class _MapaCercaState extends State<MapaCerca> {
   Widget _marcador(TransporteEnMapa t) {
     final visto = vistoTexto(t, widget.edad);
     return Semantics(
+      // Cada uno se lee por separado, no todos seguidos.
+      container: true,
       label: visto == null ? t.tipo.nombre : '${t.tipo.nombre}, $visto',
       child: Opacity(
         opacity: visto == null ? 1 : 0.55,
