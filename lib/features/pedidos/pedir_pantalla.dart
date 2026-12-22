@@ -18,7 +18,6 @@ import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
-import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// P06 · Pedir un viaje. Todo en texto; el mapa solo se abre si se pide.
@@ -205,7 +204,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           ),
         );
       }
-      context.pushReplacement(Rutas.ofertas).ignore();
+      context.pushReplacement(Rutas.ofertas);
     } on PedidoFallido catch (e) {
       if (mounted) setState(() => _fallo = e);
     } finally {

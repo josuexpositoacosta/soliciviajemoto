@@ -74,9 +74,9 @@ Future<void> plano(WidgetTester tester, {required bool delante}) async {
     AppLifecycleState.inactive,
     AppLifecycleState.resumed,
   ];
-  for (final e in delante ? vuelta : ida) {
-    tester.binding.handleAppLifecycleStateChanged(e);
-  }
+  (delante ? vuelta : ida).forEach(
+    tester.binding.handleAppLifecycleStateChanged,
+  );
   await tester.pumpAndSettle();
 }
 

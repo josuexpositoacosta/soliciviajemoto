@@ -37,7 +37,7 @@ class ConductorEstado {
   Viaje? viaje(String id) => viajes?.where((v) => v.id == id).firstOrNull;
 }
 
-/// Todo lo del conductor: solicitudes cerca, sus ofertas y sus viajes.
+/// Reúne lo del conductor: solicitudes cerca, sus ofertas y sus viajes.
 ///
 /// Solo gasta datos con la app delante: el canal en vivo avisa de los viajes, y las solicitudes se piden cada 60 s
 /// únicamente con la lista a la vista y el conductor disponible.
@@ -362,7 +362,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
   }
 }
 
-final conductorProvider =
+final NotifierProvider<ConductorControl, ConductorEstado> conductorProvider =
     NotifierProvider.autoDispose<ConductorControl, ConductorEstado>(
       ConductorControl.new,
     );

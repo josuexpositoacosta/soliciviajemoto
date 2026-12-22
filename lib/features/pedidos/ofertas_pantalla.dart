@@ -44,7 +44,7 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
     if (enCurso == null) {
       context.go(Rutas.inicio);
     } else {
-      context.pushReplacement(Rutas.viaje).ignore();
+      context.pushReplacement(Rutas.viaje);
     }
     return true;
   }

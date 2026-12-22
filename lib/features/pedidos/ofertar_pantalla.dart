@@ -176,7 +176,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
     if (!mounted || !(ModalRoute.of(context)?.isActive ?? false)) return;
     _control.tomarElegido();
     Navigator.of(context).popUntil((r) => r is! PopupRoute);
-    context.pushReplacement(Rutas.viajeConductor(widget.solicitudId)).ignore();
+    context.pushReplacement(Rutas.viajeConductor(widget.solicitudId));
   }
 
   @override

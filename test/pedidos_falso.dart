@@ -192,7 +192,10 @@ class PedidosFalso implements PedidosRepositorio {
       });
 
   void _ponerOferta(bool Function(SolicitudCercana) cual, MiOferta? oferta) =>
-      cercanas = [for (final s in cercanas) cual(s) ? s.conOferta(oferta) : s];
+      cercanas = [
+        for (final s in cercanas)
+          if (cual(s)) s.conOferta(oferta) else s,
+      ];
 
   /// El cliente eligió a este conductor para [solicitudId]. Quitar el viaje de [viajes] es que canceló.
   Viaje asignarme(String solicitudId, {String? telefono}) {

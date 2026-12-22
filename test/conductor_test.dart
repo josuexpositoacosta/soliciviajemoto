@@ -350,8 +350,9 @@ void main() {
       'al abrir la app con un viaje lo enseña, aunque no esté disponible',
       (tester) async {
         movil(tester);
-        final pedidos = PedidosFalso()..cercanas = [cercana('s1')];
-        pedidos.asignarme('s1');
+        final pedidos = PedidosFalso()
+          ..cercanas = [cercana('s1')]
+          ..asignarme('s1');
         await conductor(tester, pedidos, disponible: false);
         await tocar(tester, 'viaje-s1');
         expect(find.text('Ana Torres'), findsOneWidget);
@@ -363,8 +364,9 @@ void main() {
     ) async {
       movil(tester);
       final avisos = AvisosFalsos();
-      final pedidos = PedidosFalso()..cercanas = [cercana('s1')];
-      pedidos.asignarme('s1');
+      final pedidos = PedidosFalso()
+        ..cercanas = [cercana('s1')]
+        ..asignarme('s1');
       await conductor(tester, pedidos, avisos: avisos);
       await tocar(tester, 'viaje-s1');
       pedidos.viajes.clear();
@@ -403,8 +405,8 @@ void main() {
         final pedidos = PedidosFalso()
           ..cercanas = [cercana('s1')]
           ..fallos['terminar'] = [sinRed]
-          ..fallos['cancelarViaje'] = [sinRed];
-        pedidos.asignarme('s1');
+          ..fallos['cancelarViaje'] = [sinRed]
+          ..asignarme('s1');
         await conductor(tester, pedidos);
         await tocar(tester, 'viaje-s1');
         await tocar(tester, boton);

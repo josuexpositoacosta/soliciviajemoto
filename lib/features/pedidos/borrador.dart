@@ -5,7 +5,6 @@ import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
-import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 /// Lo que se escribe en P06. Vive fuera de la pantalla: si falla la red o se sale un momento, no se pierde nada y el
 /// reintento va con el mismo id.
@@ -154,7 +153,7 @@ class Borrador {
       a.tipo == b.tipo &&
       a.nota == b.nota;
 
-  /// Manda el pedido. [yaHabia] = el cliente ya tenía otro abierto y se devuelve ese. Lanza [PedidoFallido]; tras un
+  /// Manda el pedido. `yaHabia` = el cliente ya tenía otro abierto y se devuelve ese. Lanza [PedidoFallido]; tras un
   /// fallo de red, volver a llamar reintenta con el mismo id.
   Future<({EnCurso enCurso, bool yaHabia})> enviar(String ciudadPerfil) async {
     final anterior = _sinRespuesta;
@@ -209,7 +208,7 @@ class Borrador {
       // Para el teléfono ya había caducado, pero el servidor aún la tenía abierta.
       _reemplaza = null;
       await _cancelarSiExiste(otra.id);
-      return enviar(ciudadPerfil);
+      return await enviar(ciudadPerfil);
     }
   }
 
