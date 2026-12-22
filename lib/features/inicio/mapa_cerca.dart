@@ -104,9 +104,13 @@ class _MapaCercaState extends State<MapaCerca> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Flexible(child: AtribucionOsm()),
+                    const Expanded(
+                      child: Align(
+                        alignment: Alignment.bottomLeft,
+                        child: AtribucionOsm(),
+                      ),
+                    ),
                     const SizedBox(width: Medidas.s),
-                    const Spacer(),
                     BotonRedondo(
                       icono: Icons.my_location,
                       descripcion: 'Centrar en mi ubicación',

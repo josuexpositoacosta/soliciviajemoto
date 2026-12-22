@@ -40,11 +40,33 @@ todo fuera de las ciudades. No trae tráfico, fotos ni satélite. Tampoco rutas:
 | Paquete | Resultado |
 |---|---|
 | `maplibre` 0.5.0 | **Provisional**, a falta de medirlo en el Redmi. Marcadores con widgets de Flutter; Android 7 o más. Publicado hoy, con motor nuevo: ese es su riesgo |
-| `maplibre_gl` 0.28.1 | Se mide también. Motor más maduro, pero vista nativa aparte y marcadores que no son widgets |
-| `vector_map_tiles` 9 beta | Se mide como referencia. **Abandonado** por su autor; su lector de PMTiles choca con otros paquetes |
+| `maplibre_gl` 0.28.1 | Plan B: se mide si el primero va mal. Motor más maduro, pero vista nativa aparte y marcadores que no son widgets |
+| `vector_map_tiles` 9 beta | Solo como referencia. **Abandonado** por su autor; su lector de PMTiles choca con otros paquetes |
 | `flutter_mapigrade` 1.0.5 | Sustituto del anterior, sobre `flutter_map`. Descartado hoy: no dibuja en Android anterior a 10 y pide Flutter 3.47.5 |
 
 El motor se elige en un solo sitio (`motorMapaProvider`, `lib/core/mapa/motor_mapa.dart`).
+
+**Si hay que pasar a `maplibre_gl`:** pide Java 21 y la PC tiene 17 (`invalid source release: 21`). Su código no usa nada
+propio de 21, así que debería bastar con fijarlo a 17 en `android/build.gradle.kts`, **antes** del bloque de
+`evaluationDependsOn`. Está escrito, pero **sin compilar todavía**:
+
+```kotlin
+subprojects {
+    if (name == "maplibre_gl") {
+        afterEvaluate {
+            extensions.getByName("android").withGroovyBuilder {
+                getProperty("compileOptions")!!.withGroovyBuilder {
+                    setProperty("sourceCompatibility", JavaVersion.VERSION_17)
+                    setProperty("targetCompatibility", JavaVersion.VERSION_17)
+                }
+            }
+            tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+                compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+            }
+        }
+    }
+}
+```
 
 ### Generarlo
 
@@ -55,10 +77,21 @@ El motor se elige en un solo sitio (`motorMapaProvider`, `lib/core/mapa/motor_ma
   `~/.cache/soliciviajemoto/`: hay que guardarla en sitio seguro o fijar otra fecha con `--nueva`.
 - `tool/mapa/estilo.mjs` rehace los estilos si cambian los colores del tema (estilo de Protomaps: diseño CC0, código BSD-3).
 
-## Cómo se prueba
+## Qué medir en el Redmi
 
-Modo avión en el Redmi: abrir, mover y acercar La Habana y Santiago; nombres visibles; claro y oscuro; memoria y fluidez;
-instalar encima una versión sin mapa y ver que el mapa sigue; espacio insuficiente con mensaje claro.
+Todo pendiente: hasta ahora solo hay pruebas automáticas. Con el APK de publicación (*release*), Wi-Fi y datos apagados.
 
-**Pendiente en el Redmi:** todo lo de este apartado. Hasta ahora solo hay pruebas automáticas (copia cortada, sin espacio,
-suma mala, actualización sin mapa, tema y tamaño de letra).
+| # | Qué | Cómo | Vale si |
+|---|---|---|---|
+| 1 | Sin internet | Modo avión, app recién abierta; La Habana, Santiago y un pueblo | Se ven calles y nombres, sin huecos |
+| 2 | Tiempo hasta ver el mapa | Grabar la pantalla y contar desde el toque; 3 veces en frío y 3 en caliente | Menos de 2 s en caliente |
+| 3 | Fluidez al mover y acercar | `dumpsys SurfaceFlinger --latency` de la capa de la app, 10 s de gestos (`gfxinfo` no cuenta los cuadros de Flutter) | 9 de cada 10 cuadros en 33 ms o menos, sin parones de más de 0,2 s |
+| 4 | Memoria | `dumpsys meminfo` antes del mapa, con él, tras 2 min de uso y al salir | No sigue creciendo y baja al salir |
+| 5 | Copia en `noBackupFilesDir` | Tamaño de los datos de la app antes y después; mover el mapa mientras copia | Suben unos 137 MB y no se nota al usarlo |
+| 6 | Actualizar sin mapa | Instalar encima el APK sin mapa, con la misma firma | El mapa sigue y es el mismo |
+| 7 | Letras y acentos | Letra al 140 %; «Camagüey», «Peñas», «José Martí» | Se leen, sin cuadrados ni letras perdidas |
+| 8 | Claro y oscuro | Cambiar el tema con el mapa abierto | Cambia sin cerrarse y los nombres contrastan |
+| 9 | Pantallas de la app | Mapa cercano, elegir punto y viaje: marcadores, pin central, botones y «© OpenStreetMap» | Todo en su sitio y se puede tocar |
+
+Los límites de la última columna son una propuesta. Si fallan el 1, el 3 o el 4, se compara con `maplibre_gl`. La copia
+cortada y la falta de espacio quedan en las pruebas automáticas: llenar el teléfono a propósito no merece el riesgo.
