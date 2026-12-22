@@ -11,6 +11,7 @@ import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
@@ -40,6 +41,14 @@ const apagada = GpsNoDisponible(
 
 Future<void> tocar(WidgetTester tester, String clave) async {
   final f = find.byKey(Key(clave));
+  // Las listas solo construyen lo que está cerca de verse: se baja como lo haría el usuario.
+  if (f.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      f,
+      60,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
   await tester.ensureVisible(f);
   await tester.pumpAndSettle();
   await tester.tap(f);
@@ -132,14 +141,24 @@ void main() {
     });
   });
 
-  testWidgets('la hoja llega hasta la barra, sin franja debajo', (
-    tester,
-  ) async {
-    movil(tester, alto: 900);
-    await arrancar(tester, sesion(), memoria: {'inicio_mapa_abierto': true});
-    final barra = tester.getTopLeft(find.byKey(const Key('destino-0'))).dy;
-    expect(tester.getBottomLeft(find.byType(Hoja)).dy, closeTo(barra, 1.5));
-  });
+  // En 780 la hoja no cabe entera y se desplaza; en 1100 cabe con sitio de sobra, que era cuando salía la franja.
+  for (final (alto, cabe) in [(780.0, false), (1100.0, true)]) {
+    testWidgets('la hoja llega hasta la barra, sin franja, en 360 × $alto', (
+      tester,
+    ) async {
+      movil(tester, alto: alto);
+      await arrancar(tester, sesion(), memoria: {'inicio_mapa_abierto': true});
+      final barra = tester.getTopLeft(find.byKey(const Key('destino-0'))).dy;
+      final hoja = find.byType(Hoja);
+      final hueco = find.ancestor(
+        of: hoja,
+        matching: find.byType(SingleChildScrollView),
+      );
+      expect(tester.getBottomLeft(hueco).dy, closeTo(barra, 1.5));
+      final fin = tester.getBottomLeft(hoja).dy;
+      expect(fin, cabe ? closeTo(barra, 1.5) : greaterThan(barra));
+    });
+  }
 
   group('F5 · el punto corregido a mano manda sobre el GPS', () {
     testWidgets('al reabrir y hasta alejarse 300 m', (tester) async {
@@ -229,23 +248,30 @@ void main() {
     });
   });
 
-  testWidgets('F6 · la ciudad se lee entera', (tester) async {
-    movil(tester);
-    final perfil = PerfilFalso()..ciudad = 'Santiago de Cuba';
-    await arrancar(tester, sesion(), perfil: perfil, escalaTexto: 1.4);
-    final texto = tester.renderObject<RenderParagraph>(
-      find.descendant(
-        of: find.text('Santiago de Cuba'),
-        matching: find.byType(RichText),
-      ),
+  for (final escala in [1.0, 1.4]) {
+    testWidgets(
+      'F6 · la ciudad se lee entera, letra ${(escala * 100).round()} %',
+      (tester) async {
+        movil(tester);
+        final perfil = PerfilFalso()..ciudad = 'Santiago de Cuba';
+        await arrancar(tester, sesion(), perfil: perfil, escalaTexto: escala);
+        final texto = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text('Santiago de Cuba'),
+            matching: find.byType(RichText),
+          ),
+        );
+        // Ni puntos suspensivos ni palabras partidas.
+        expect(texto.didExceedMaxLines, isFalse);
+        expect(
+          texto.size.width,
+          greaterThanOrEqualTo(
+            texto.getMinIntrinsicWidth(double.infinity).floorToDouble(),
+          ),
+        );
+      },
     );
-    expect(
-      texto.size.width,
-      greaterThanOrEqualTo(
-        texto.getMaxIntrinsicWidth(double.infinity).floorToDouble(),
-      ),
-    );
-  });
+  }
 
   group('F8 · falta de red y fallo del servidor son cosas distintas', () {
     test('clasificación', () {
@@ -315,7 +341,10 @@ void main() {
     await tester.pumpAndSettle();
     final error = find.text('Elige tu tipo de transporte.');
     final pie = tester.getTopLeft(find.byKey(const Key('casilla-telefono'))).dy;
-    expect(tester.getTopLeft(error).dy, greaterThan(0));
+    final cabecera = tester
+        .getBottomLeft(find.byKey(const Key('boton-volver')))
+        .dy;
+    expect(tester.getTopLeft(error).dy, greaterThan(cabecera));
     expect(tester.getBottomLeft(error).dy, lessThan(pie));
 
     // Con el tipo puesto, el siguiente es el teléfono.
@@ -324,7 +353,7 @@ void main() {
     await tester.tap(find.byKey(const Key('boton-guardar-transporte')));
     await tester.pumpAndSettle();
     final tel = find.text('Escribe tu teléfono: lo verán tus clientes.');
-    expect(tester.getTopLeft(tel).dy, greaterThan(0));
+    expect(tester.getTopLeft(tel).dy, greaterThan(cabecera));
     expect(tester.getBottomLeft(tel).dy, lessThan(pie));
   });
 
@@ -553,7 +582,22 @@ void main() {
   ) async {
     movil(tester);
     final semantica = tester.ensureSemantics();
-    await arrancar(tester, sesion(), memoria: {'inicio_mapa_abierto': true});
+    // A menos de 200 m: caben los dos en lo que enseña el mapa al abrirse.
+    await arrancar(
+      tester,
+      sesion(),
+      cercania: CercaniaFalsa()
+        ..transportes = const [
+          TransporteEnMapa(LatLng(22.4075, -79.964), 100),
+          TransporteEnMapa(
+            LatLng(22.406, -79.9655),
+            100,
+            tipo: TipoTransporte.bicitaxi,
+            haceMin: 20,
+          ),
+        ],
+      memoria: {'inicio_mapa_abierto': true},
+    );
     final mapa = find.byType(FlutterMap);
     Finder icono(IconData i) =>
         find.descendant(of: mapa, matching: find.byIcon(i));
