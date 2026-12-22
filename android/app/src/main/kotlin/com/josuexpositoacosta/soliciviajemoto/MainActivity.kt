@@ -1,5 +1,68 @@
 package com.josuexpositoacosta.soliciviajemoto
 
+import android.Manifest
+import android.content.Context
+import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterEngineCache
 
-class MainActivity : FlutterActivity()
+/**
+ * Mientras el conductor está disponible, el motor de Flutter sobrevive a la pantalla: si quitan la app de recientes, el
+ * mismo Dart (y la misma sesión de Supabase) sigue trabajando bajo [ServicioTurno], y al volver a abrirla se reutiliza.
+ * Sin servicio se destruye con la pantalla, como siempre.
+ */
+class MainActivity : FlutterActivity() {
+    private var alResponder: (() -> Unit)? = null
+
+    override fun provideFlutterEngine(context: Context): FlutterEngine? =
+        // Fuera del servicio, el motor de otra pantalla abierta no se comparte: se destruirá con ella.
+        if (ServicioTurno.enMarcha || CanalTurno.pantalla == null) motores.get(MOTOR) else null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        CanalTurno.pantalla = this
+        if (motores.get(MOTOR) === flutterEngine) return
+        motores.put(MOTOR, flutterEngine)
+        CanalTurno(applicationContext, flutterEngine)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        super.cleanUpFlutterEngine(flutterEngine)
+        if (CanalTurno.pantalla === this) CanalTurno.pantalla = null
+        if (!ServicioTurno.enMarcha && motores.get(MOTOR) === flutterEngine) motores.remove(MOTOR)
+    }
+
+    override fun shouldDestroyEngineWithHost(): Boolean =
+        !(ServicioTurno.enMarcha && motores.get(MOTOR) === flutterEngine)
+
+    /** Pide el permiso de notificaciones (Android 13 o más) y avisa al contestar, sea lo que sea. */
+    fun pedirNotificaciones(alResponder: () -> Unit) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return alResponder()
+        this.alResponder?.invoke()
+        this.alResponder = alResponder
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), PEDIR_NOTIFICACIONES)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        if (requestCode != PEDIR_NOTIFICACIONES) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+            return
+        }
+        alResponder?.invoke()
+        alResponder = null
+    }
+
+    override fun onDestroy() {
+        // Nadie va a contestar ya: que Dart no se quede esperando.
+        alResponder?.invoke()
+        alResponder = null
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val MOTOR = "app"
+        const val PEDIR_NOTIFICACIONES = 7301
+        val motores: FlutterEngineCache get() = FlutterEngineCache.getInstance()
+    }
+}

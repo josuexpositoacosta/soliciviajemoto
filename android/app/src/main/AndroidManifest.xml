@@ -4,6 +4,14 @@
     <!-- GPS: el cliente para pedir transporte en su sitio; el conductor disponible, para que lo encuentren. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Conductor disponible con la pantalla apagada: el servicio y su notificación (docs/09-ahorro-de-datos.md).
+         La ubicación es solo «mientras se usa»: aquí nunca va ACCESS_BACKGROUND_LOCATION. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Saber si hay red sin preguntar cada rato, y no dormirse a mitad de un envío. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application
         android:label="SoliciViajeMoto"
         android:name="${applicationName}"
@@ -30,6 +38,10 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <service
+            android:name=".ServicioTurno"
+            android:exported="false"
+            android:foregroundServiceType="location" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
