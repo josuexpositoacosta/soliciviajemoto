@@ -1,0 +1,197 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/inicio/ritmo_envio.dart';
+import 'package:soliciviajemoto/features/inicio/turno.dart';
+
+void main() {
+  late DateTime ahora;
+  late Turno turno;
+
+  /// Un punto [metros] al norte del origen.
+  LatLng a(double metros) => LatLng(22.4 + metros / 111195, -79.96);
+  void pasan(Duration d) => ahora = ahora.add(d);
+
+  /// Llega una lectura que toca enviar, y se envía.
+  void enviar(double metros) {
+    turno.posicion(a(metros));
+    expect(turno.paso().enviar, isTrue);
+    turno
+      ..empezarEnvio()
+      ..enviado();
+  }
+
+  void fallar(double metros) {
+    turno
+      ..posicion(a(metros))
+      ..empezarEnvio()
+      ..fallo();
+  }
+
+  setUp(() {
+    ahora = DateTime(2026, 12, 22, 8);
+    turno = Turno(ahora: () => ahora);
+  });
+
+  test('al empezar enciende el GPS y espera una lectura', () {
+    final p = turno.paso();
+    expect(p.gps, isTrue);
+    expect(p.ocupado, isTrue);
+    expect(p.enviar, isFalse);
+    expect(p.aviso, AvisoTurno.disponible);
+  });
+
+  test('tras enviar, vuelve a mirar en 10 min', () {
+    enviar(0);
+    final p = turno.paso();
+    expect(p.gps, isTrue);
+    expect(p.ocupado, isFalse);
+    expect(p.enviar, isFalse);
+    expect(p.revisarEn, const Duration(minutes: 10));
+  });
+
+  test('mientras envía no se duerme ni empieza otro', () {
+    turno
+      ..posicion(a(0))
+      ..empezarEnvio()
+      ..posicion(a(900));
+    final p = turno.paso();
+    expect(p.ocupado, isTrue);
+    expect(p.enviar, isFalse);
+  });
+
+  group('sin red', () {
+    test('GPS apagado y nada que hacer, pasen las horas que pasen', () {
+      enviar(0);
+      turno.red(hay: false);
+      for (var i = 0; i < 11; i++) {
+        final p = turno.paso();
+        expect(p.gps, isFalse);
+        expect(p.enviar, isFalse);
+        expect(p.aviso, AvisoTurno.sinConexion);
+        // Solo la pregunta de las 12 h.
+        expect(p.revisarEn, Duration(hours: 12 - i));
+        pasan(const Duration(hours: 1));
+      }
+    });
+
+    test('al volver: una lectura nueva y un solo envío, no la vieja', () {
+      enviar(0);
+      turno.posicion(a(100));
+      pasan(const Duration(minutes: 3));
+      turno.red(hay: false);
+      pasan(const Duration(minutes: 5));
+      turno.red(hay: true);
+      final p = turno.paso();
+      expect(p.gps, isTrue);
+      expect(p.ocupado, isTrue);
+      expect(p.enviar, isFalse, reason: 'la lectura de antes no vale');
+      // Aunque no se haya movido.
+      turno.posicion(a(10));
+      expect(turno.paso().enviar, isTrue);
+      expect(turno.empezarEnvio(), a(10));
+      turno.enviado();
+      expect(turno.paso().revisarEn, const Duration(minutes: 10));
+    });
+
+    test('cortes cortos: sigue siendo como mucho uno por minuto', () {
+      enviar(0);
+      pasan(const Duration(seconds: 10));
+      turno
+        ..red(hay: false)
+        ..red(hay: true)
+        ..posicion(a(0));
+      final p = turno.paso();
+      expect(p.enviar, isFalse);
+      expect(p.revisarEn, const Duration(seconds: 50));
+    });
+
+    test('repetir que hay red no adelanta nada si todo iba bien', () {
+      enviar(0);
+      turno.red(hay: true);
+      expect(turno.paso().revisarEn, const Duration(minutes: 10));
+    });
+  });
+
+  group('datos activados pero sin internet', () {
+    test('GPS apagado entre intentos: 1, 2, 5, 10 y 10 min', () {
+      for (final minutos in [1, 2, 5, 10, 10]) {
+        fallar(0);
+        final espera = turno.paso();
+        expect(espera.gps, isFalse);
+        expect(espera.aviso, AvisoTurno.sinConexion);
+        expect(espera.revisarEn, Duration(minutes: minutos));
+        pasan(Duration(minutes: minutos));
+        final intento = turno.paso();
+        expect(intento.gps, isTrue);
+        expect(intento.enviar, isFalse, reason: 'falta la lectura nueva');
+        expect(intento.aviso, AvisoTurno.sinConexion);
+      }
+      enviar(0);
+      expect(turno.paso().aviso, AvisoTurno.disponible);
+    });
+
+    test('si Android avisa de que hay internet, no espera', () {
+      fallar(0);
+      turno.red(hay: true);
+      expect(turno.paso().gps, isTrue);
+      enviar(0);
+    });
+  });
+
+  group('12 horas', () {
+    test('pregunta, y sin respuesta en 15 min se para', () {
+      enviar(0);
+      pasan(const Duration(hours: 12));
+      expect(turno.paso().aviso, AvisoTurno.preguntando);
+      expect(turno.paso().parar, isFalse);
+      pasan(const Duration(minutes: 14));
+      expect(turno.paso().parar, isFalse);
+      expect(turno.paso().revisarEn, lessThan(const Duration(minutes: 2)));
+      pasan(const Duration(minutes: 1));
+      expect(turno.paso().parar, isTrue);
+    });
+
+    test('el plazo cuenta desde que se pregunta, aunque despierte tarde', () {
+      pasan(const Duration(hours: 13));
+      expect(turno.paso().parar, isFalse);
+      pasan(const Duration(minutes: 15));
+      expect(turno.paso().parar, isTrue);
+    });
+
+    test('«Sigo trabajando» da otras 12 h', () {
+      pasan(const Duration(hours: 12));
+      turno
+        ..paso()
+        ..seguir();
+      expect(turno.paso().aviso, AvisoTurno.disponible);
+      pasan(const Duration(hours: 11, minutes: 59));
+      expect(turno.paso().aviso, AvisoTurno.disponible);
+      pasan(const Duration(minutes: 1));
+      expect(turno.paso().aviso, AvisoTurno.preguntando);
+    });
+
+    test('también sin red', () {
+      turno.red(hay: false);
+      pasan(const Duration(hours: 12));
+      expect(turno.paso().aviso, AvisoTurno.preguntando);
+      expect(turno.paso().gps, isFalse);
+      pasan(const Duration(minutes: 15));
+      expect(turno.paso().parar, isTrue);
+    });
+
+    test('si atrasan la hora del teléfono, no se alarga más de 12 h', () {
+      ahora = ahora.subtract(const Duration(days: 2));
+      expect(turno.paso().revisarEn, const Duration(hours: 12));
+    });
+  });
+
+  test('cadencia: rápida solo alrededor de la hora de recogida', () {
+    Cadencia con(Duration d) => Cadencia.segun([ahora.add(d)], ahora);
+    expect(Cadencia.segun(const [], ahora), same(Cadencia.disponible));
+    expect(con(Duration.zero), same(Cadencia.recogida));
+    expect(con(const Duration(minutes: 44)), same(Cadencia.recogida));
+    expect(con(const Duration(hours: 5)), same(Cadencia.disponible));
+    // Nadie tocó «Terminar»: se acaba sola.
+    expect(con(const Duration(minutes: -46)), same(Cadencia.disponible));
+  });
+}
