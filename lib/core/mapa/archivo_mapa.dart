@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -86,7 +85,10 @@ class ArchivoMapa {
       return ResultadoCopia.sinEspacio;
     }
     try {
-      await Isolate.run(() => copiarMapa(apk, destino));
+      await compute((d) => copiarMapa(d.$1, d.$2), (
+        apk,
+        destino,
+      ), debugLabel: 'copia del mapa');
     } on Exception catch (e) {
       debugPrint('No se pudo guardar el mapa: $e');
       _borrar([parcial]);

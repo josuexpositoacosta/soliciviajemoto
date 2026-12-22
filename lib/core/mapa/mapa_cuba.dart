@@ -53,20 +53,32 @@ class MapaCuba extends ConsumerStatefulWidget {
     this.zoom = zoomInicial,
     this.control,
     this.marcadores = const [],
+    this.marcadoresTocables = false,
+    this.enCentro,
     this.alTocar,
     this.alMover,
     this.alParar,
-    this.margenAtribucion = const EdgeInsets.all(Medidas.s),
+    this.atribucion = true,
   });
 
   static const zoomInicial = 16.0;
   static const zoomMinimo = 5.0;
   static const zoomMaximo = 19.0;
 
+  /// Para empezar viendo toda la isla, cuando no se sabe dónde está el usuario.
+  static const LatLng cuba = LatLng(21.7, -79.5);
+  static const zoomCuba = 5.5;
+
   final LatLng centro;
   final double zoom;
   final ControlMapa? control;
   final List<MarcadorMapa> marcadores;
+
+  /// Si los marcadores responden al toque; si no, tocarlos o arrastrar desde ellos es tocar el mapa.
+  final bool marcadoresTocables;
+
+  /// Fijo en el centro mientras el mapa se mueve debajo (el pin para elegir un punto). No sale si no hay mapa.
+  final Widget? enCentro;
   final void Function(LatLng punto)? alTocar;
 
   /// Mientras se mueve. `conGesto` es false si lo movió la app.
@@ -75,8 +87,15 @@ class MapaCuba extends ConsumerStatefulWidget {
   /// Al quedarse quieto después de moverse.
   final void Function(LatLng centro)? alParar;
 
-  /// Separación de «© OpenStreetMap» a los bordes, por si algo tapa la esquina.
-  final EdgeInsets margenAtribucion;
+  /// false solo si la pantalla coloca ella misma [AtribucionOsm] donde se vea: es obligatoria.
+  final bool atribucion;
+
+  /// Si el mapa trae datos de ese sitio (la zona de `tool/mapa/generar.sh`).
+  static bool cubre(LatLng p) =>
+      p.latitude > 19.7 &&
+      p.latitude < 23.35 &&
+      p.longitude > -85 &&
+      p.longitude < -74;
 
   @override
   ConsumerState<MapaCuba> createState() => _MapaCubaState();
@@ -84,12 +103,13 @@ class MapaCuba extends ConsumerStatefulWidget {
 
 class _MapaCubaState extends ConsumerState<MapaCuba> {
   late ControlMapa _control = widget.control ?? ControlMapa();
+  late LatLng _inicio;
   String? _mapa;
   bool _buscando = true;
-  final Map<Brightness, String> _plantillas = {};
+  bool _fuera = false;
 
-  /// La que se ve. Al cambiar de tema sigue la anterior hasta leer la nueva: así el mapa no se cierra y se abre.
-  String? _plantilla;
+  /// Los estilos claro y oscuro: con los dos leídos, el cambio de tema es inmediato.
+  Map<Brightness, String>? _plantillas;
 
   @override
   void initState() {
@@ -97,6 +117,8 @@ class _MapaCubaState extends ConsumerState<MapaCuba> {
     _control
       .._centro ??= widget.centro
       .._zoom ??= widget.zoom;
+    _inicio = _control._centro!;
+    _fuera = !MapaCuba.cubre(_inicio);
     unawaited(_buscar());
   }
 
@@ -114,12 +136,6 @@ class _MapaCubaState extends ConsumerState<MapaCuba> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    unawaited(_leerPlantilla(Theme.of(context).brightness));
-  }
-
-  @override
   void dispose() {
     _control._mover = null;
     super.dispose();
@@ -128,29 +144,47 @@ class _MapaCubaState extends ConsumerState<MapaCuba> {
   Future<void> _buscar() async {
     final archivo = ref.read(archivoMapaProvider);
     final mapa = await archivo.buscar();
+    final plantillas = mapa == null
+        ? null
+        : {
+            Brightness.light: await rootBundle.loadString(
+              'assets/mapa/claro.json',
+            ),
+            Brightness.dark: await rootBundle.loadString(
+              'assets/mapa/oscuro.json',
+            ),
+          };
     if (!mounted) return;
     setState(() {
       _mapa = mapa;
+      _plantillas = plantillas;
       _buscando = false;
     });
     if (mapa != null) unawaited(archivo.guardar());
   }
 
-  Future<void> _leerPlantilla(Brightness brillo) async {
-    if (_plantillas.containsKey(brillo)) return;
-    final nombre = brillo == Brightness.dark ? 'oscuro' : 'claro';
-    final texto = await rootBundle.loadString('assets/mapa/$nombre.json');
-    if (mounted) setState(() => _plantillas[brillo] = texto);
+  /// El motor tarda en estar listo: si mientras tanto se pidió otro sitio, se va ahora.
+  void _alCrear(void Function(LatLng, double) mover) {
+    _control._mover = mover;
+    if (_control._centro != _inicio) mover(_control._centro!, _control._zoom!);
+  }
+
+  void _alMover(LatLng centro, double zoom, {required bool conGesto}) {
+    _control
+      .._centro = centro
+      .._zoom = zoom;
+    final fuera = !MapaCuba.cubre(centro);
+    if (fuera != _fuera) setState(() => _fuera = fuera);
+    widget.alMover?.call(centro, conGesto: conGesto);
   }
 
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
+    if (_buscando) return ColoredBox(color: p.mapa);
     final mapa = _mapa;
-    final plantilla = _plantilla =
-        _plantillas[Theme.of(context).brightness] ?? _plantilla;
-    if (!_buscando && mapa == null) return const _SinMapa();
-    if (mapa == null || plantilla == null) return ColoredBox(color: p.mapa);
+    final plantilla = _plantillas?[Theme.of(context).brightness];
+    if (mapa == null || plantilla == null) return const _SinMapa();
     return ColoredBox(
       color: p.mapa,
       child: Stack(
@@ -167,23 +201,53 @@ class _MapaCubaState extends ConsumerState<MapaCuba> {
               centro: _control._centro!,
               zoom: _control._zoom!,
               marcadores: widget.marcadores,
-              alCrear: (mover) => _control._mover = mover,
+              marcadoresTocables: widget.marcadoresTocables,
+              alCrear: _alCrear,
               alTocar: (punto) => widget.alTocar?.call(punto),
-              alMover: (centro, zoom, {required conGesto}) {
-                _control
-                  .._centro = centro
-                  .._zoom = zoom;
-                widget.alMover?.call(centro, conGesto: conGesto);
-              },
+              alMover: _alMover,
               alParar: () => widget.alParar?.call(_control._centro!),
             ),
           ),
-          Positioned(
-            left: widget.margenAtribucion.left,
-            bottom: widget.margenAtribucion.bottom,
-            child: const AtribucionOsm(),
-          ),
+          if (_fuera)
+            const Align(
+              alignment: Alignment(0, 0.4),
+              child: IgnorePointer(child: _FueraDeCuba()),
+            ),
+          if (widget.enCentro case final centro?)
+            Center(child: IgnorePointer(child: centro)),
+          if (widget.atribucion)
+            const Positioned(
+              left: Medidas.s,
+              bottom: Medidas.s,
+              child: AtribucionOsm(),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+class _FueraDeCuba extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Container(
+      key: const Key('fuera-de-cuba'),
+      margin: const EdgeInsets.symmetric(horizontal: Medidas.l),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Medidas.sm,
+        vertical: Medidas.s,
+      ),
+      decoration: BoxDecoration(
+        color: p.superficie,
+        borderRadius: BorderRadius.circular(Medidas.radioS),
+      ),
+      child: Text(
+        'El mapa solo cubre Cuba',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: Letra.pequeno, color: p.texto),
       ),
     );
   }

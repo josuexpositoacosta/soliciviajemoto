@@ -15,6 +15,7 @@ class DatosMotor {
     required this.centro,
     required this.zoom,
     required this.marcadores,
+    required this.marcadoresTocables,
     required this.alCrear,
     required this.alTocar,
     required this.alMover,
@@ -28,6 +29,7 @@ class DatosMotor {
   final LatLng centro;
   final double zoom;
   final List<MarcadorMapa> marcadores;
+  final bool marcadoresTocables;
   final void Function(void Function(LatLng punto, double zoom) mover) alCrear;
   final void Function(LatLng punto) alTocar;
   final void Function(LatLng centro, double zoom, {required bool conGesto})
@@ -82,7 +84,7 @@ class _MapLibre extends StatelessWidget {
       onError: (e) => debugPrint('Mapa: $e'),
       children: [
         ml.WidgetLayer(
-          allowInteraction: true,
+          allowInteraction: d.marcadoresTocables,
           markers: [
             for (final m in d.marcadores)
               ml.Marker(
@@ -98,7 +100,7 @@ class _MapLibre extends StatelessWidget {
     );
   }
 
-  /// MapLibre usa cuadros de 512: su zoom es uno menos que el de `flutter_map` para ver lo mismo.
+  /// MapLibre usa cuadros de 512: su zoom es uno menos que el habitual (cuadros de 256) para ver lo mismo.
   static double _aMapLibre(double zoom) => zoom - 1;
 
   static ml.Geographic _geo(LatLng p) =>
