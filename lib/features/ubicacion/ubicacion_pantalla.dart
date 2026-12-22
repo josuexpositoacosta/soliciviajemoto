@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
+import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
@@ -15,49 +15,6 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart' show Nota;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
-
-/// Teselas CARTO (sobre OpenStreetMap), oscuras o claras según el tema.
-class TeselasCarto extends ConsumerWidget {
-  const new({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(teselasEnRedProvider)) return const SizedBox.shrink();
-    final oscuro = Theme.of(context).brightness == Brightness.dark;
-    return TileLayer(
-      urlTemplate:
-          'https://{s}.basemaps.cartocdn.com/${oscuro ? 'dark_all' : 'light_all'}/{z}/{x}/{y}.png',
-      subdomains: const ['a', 'b', 'c', 'd'],
-      // Resolución normal y sin el anillo de imágenes de alrededor: menos datos.
-      retinaMode: false,
-      panBuffer: 0,
-      tileProvider: ref.watch(teselasProvider),
-      userAgentPackageName: 'com.josuexpositoacosta.soliciviajemoto',
-    );
-  }
-}
-
-/// Atribución obligatoria de los datos del mapa.
-class AtribucionMapa extends StatelessWidget {
-  const new({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Medidas.s, vertical: 2),
-      decoration: BoxDecoration(
-        color: p.vidrio,
-        borderRadius: BorderRadius.circular(Medidas.radioS),
-      ),
-      child: Text(
-        '© OpenStreetMap · © CARTO',
-        textScaler: TextScaler.noScaling,
-        style: TextStyle(fontSize: 11, color: p.tenue),
-      ),
-    );
-  }
-}
 
 /// P04 · Confirma tu ubicación con el GPS y la dirección en texto. El mapa solo se abre para corregir el punto: el pin
 /// se queda en el centro y se mueve el mapa.
@@ -69,13 +26,11 @@ class UbicacionPantalla extends ConsumerStatefulWidget {
 }
 
 class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
-  /// Sin GPS, el mapa empieza viendo el mundo y el usuario busca su calle.
-  static const _sinGps = LatLng(20, -40);
-
-  final _mapa = MapController();
+  final _mapa = ControlMapa();
   bool _verMapa = false;
-  bool _mapaListo = false;
-  LatLng _centro = _sinGps;
+
+  /// Sin GPS, el mapa empieza viendo toda Cuba y el usuario busca su calle.
+  LatLng _centro = MapaCuba.cuba;
   LecturaGps? _gps;
   bool _enGps = false;
   bool _buscandoGps = true;
@@ -100,7 +55,6 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   void dispose() {
     _ciclo.dispose();
     _espera?.cancel();
-    _mapa.dispose();
     super.dispose();
   }
 
@@ -135,7 +89,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
         _buscandoGps = false;
         _centro = corregido ?? lectura.punto;
       });
-      if (_mapaListo) _mapa.move(_centro, 17);
+      _mapa.mover(_centro, zoom: 17);
       unawaited(_buscarLugar(_centro));
     } on GpsNoDisponible catch (e) {
       if (mounted) {
@@ -148,9 +102,9 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   }
 
   /// Al moverse el mapa: espera a que se quede quieto (Nominatim admite 1 consulta por segundo).
-  void _alMover(MapCamera camara, bool conGesto) {
-    _centro = camara.center;
+  void _alMover(LatLng centro, {required bool conGesto}) {
     if (!conGesto) return;
+    _centro = centro;
     // El punto ya es otro: ni la ciudad de antes ni una respuesta en camino valen.
     _consulta++;
     if (_enGps || !_buscandoLugar) {
@@ -162,7 +116,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     _espera?.cancel();
     _espera = Timer(
       const Duration(milliseconds: 900),
-      () => unawaited(_buscarLugar(camara.center)),
+      () => unawaited(_buscarLugar(centro)),
     );
   }
 
@@ -230,7 +184,6 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
 
   @override
   Widget build(BuildContext context) {
-    final p = Paleta.de(context);
     if (!_verMapa) return _sinMapa(context);
     return Scaffold(
       body: MapaConHoja(
@@ -243,37 +196,17 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
               right: 0,
               top: 0,
               bottom: -Medidas.radioHoja,
-              child: Stack(
-                // El mapa ocupa todo el hueco aunque no haya imágenes que pintar.
-                fit: StackFit.expand,
-                children: [
-                  FlutterMap(
-                    mapController: _mapa,
-                    options: MapOptions(
-                      initialCenter: _centro,
-                      initialZoom: _gps == null ? 2 : 17,
-                      minZoom: 2,
-                      maxZoom: 19,
-                      backgroundColor: p.mapa,
-                      interactionOptions: const InteractionOptions(
-                        flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                      ),
-                      onMapReady: () {
-                        _mapaListo = true;
-                        if (_gps != null) _mapa.move(_centro, 17);
-                      },
-                      onPositionChanged: _alMover,
-                    ),
-                    children: const [TeselasCarto()],
-                  ),
-                  // La punta del pin marca el centro del mapa.
-                  Center(
-                    child: Transform.translate(
-                      offset: const Offset(0, -29),
-                      child: const IgnorePointer(child: PinRecogida()),
-                    ),
-                  ),
-                ],
+              child: MapaCuba(
+                centro: _centro,
+                zoom: _gps == null ? MapaCuba.zoomCuba : 17,
+                control: _mapa,
+                atribucion: false,
+                alMover: _alMover,
+                // La punta del pin marca el centro del mapa.
+                enCentro: Transform.translate(
+                  offset: const Offset(0, -29),
+                  child: const PinRecogida(),
+                ),
               ),
             ),
             SafeArea(
@@ -294,7 +227,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        const Flexible(child: AtribucionMapa()),
+                        const Flexible(child: AtribucionOsm()),
                         const SizedBox(width: Medidas.s),
                         const Spacer(),
                         BotonRedondo(

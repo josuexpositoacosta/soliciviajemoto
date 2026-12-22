@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -211,19 +210,3 @@ final geocodificadorProvider = Provider<Geocodificador>((ref) {
   ref.onDispose(cliente.close);
   return NominatimGeocodificador(cliente);
 });
-
-/// Imágenes del mapa. flutter_map ya las guarda en el teléfono el tiempo que diga el servidor (CARTO: 30 días), sin
-/// volver a pedirlas; aquí solo se baja su límite de 1 GB, demasiado para un móvil sencillo.
-final teselasProvider = Provider<TileProvider>((ref) {
-  final cliente = http.Client();
-  ref.onDispose(cliente.close);
-  return NetworkTileProvider(
-    httpClient: cliente,
-    cachingProvider: BuiltInMapCachingProvider.getOrCreateInstance(
-      maxCacheSize: 100_000_000,
-    ),
-  );
-});
-
-/// false en las pruebas: el mapa se pinta sin pedir teselas a internet.
-final teselasEnRedProvider = Provider<bool>((ref) => true);

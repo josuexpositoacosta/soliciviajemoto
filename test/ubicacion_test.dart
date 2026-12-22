@@ -13,7 +13,7 @@ Future<PerfilFalso> sinUbicacion(
   WidgetTester tester, {
   GpsFalso? gps,
   GeoFalso? geo,
-  TeselasFalsas? teselas,
+  ArchivoMapaFalso? mapa,
   double escala = 1,
 }) async {
   final perfil = PerfilFalso()..ciudad = null;
@@ -23,7 +23,7 @@ Future<PerfilFalso> sinUbicacion(
     perfil: perfil,
     gps: gps,
     geo: geo,
-    teselas: teselas,
+    mapa: mapa,
     escalaTexto: escala,
   );
   return perfil;
@@ -54,15 +54,15 @@ void main() {
     tester,
   ) async {
     movil(tester);
-    final teselas = TeselasFalsas();
-    await sinUbicacion(tester, teselas: teselas);
+    final mapa = ArchivoMapaFalso();
+    await sinUbicacion(tester, mapa: mapa);
     expect(find.byType(FlutterMap), findsNothing);
-    expect(teselas.pedidas, isEmpty);
+    expect(mapa.busquedas, 0);
 
     await tester.tap(find.byKey(const Key('boton-corregir-mapa')));
     await tester.pumpAndSettle();
     expect(find.byType(FlutterMap), findsOneWidget);
-    expect(teselas.pedidas, isNotEmpty);
+    expect(mapa.busquedas, 1);
 
     await tester.drag(find.byType(FlutterMap), const Offset(80, 60));
     await tester.pump(const Duration(seconds: 1));

@@ -10,22 +10,9 @@ import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 
+import 'falsos.dart';
+
 const santiago = LatLng(20.0217, -75.8294);
-
-class ArchivoFalso extends ArchivoMapa {
-  new(this.url);
-  final String? url;
-  int guardados = 0;
-
-  @override
-  Future<String?> buscar() async => url;
-
-  @override
-  Future<ResultadoCopia> guardar() async {
-    guardados++;
-    return ResultadoCopia.copiado;
-  }
-}
 
 void main() {
   late DatosMotor motor;
@@ -37,6 +24,7 @@ void main() {
     ThemeData? tema,
     double letra = 1,
     MapaCuba? mapa,
+    VoidCallback? antes,
   }) async {
     movidos = [];
     // Leer los estilos es trabajo de verdad con archivos: va fuera del reloj de la prueba.
@@ -45,10 +33,12 @@ void main() {
         ProviderScope(
           overrides: [
             archivoMapaProvider.overrideWithValue(
-              archivo ?? ArchivoFalso('asset://mapa/cuba.pmtiles'),
+              archivo ?? ArchivoMapaFalso(),
             ),
             motorMapaProvider.overrideWithValue((d) {
               motor = d;
+              // Lo que se pida mientras el motor arranca.
+              antes?.call();
               d.alCrear((p, z) => movidos.add(p));
               return Stack(children: [for (final m in d.marcadores) m.hijo]);
             }),
@@ -65,11 +55,6 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
     await tester.pumpAndSettle();
-    // Al cambiar de tema se lee otro estilo.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
-    await tester.pumpAndSettle();
   }
 
   Map<String, dynamic> estilo() =>
@@ -78,7 +63,7 @@ void main() {
   testWidgets('dibuja el mapa del teléfono, sin internet y con atribución', (
     tester,
   ) async {
-    final archivo = ArchivoFalso('asset://mapa/cuba.pmtiles');
+    final archivo = ArchivoMapaFalso();
     await abrir(tester, archivo: archivo);
     expect(motor.centro, santiago);
     expect(motor.zoom, 16);
@@ -140,6 +125,39 @@ void main() {
     expect(movidos, [const LatLng(23.1, -82.4)]);
   });
 
+  testWidgets('va al sitio pedido antes de que el motor esté listo', (
+    tester,
+  ) async {
+    final control = ControlMapa();
+    await abrir(
+      tester,
+      mapa: MapaCuba(centro: santiago, control: control),
+      antes: () => control.mover(const LatLng(23.1, -82.4), zoom: 17),
+    );
+    expect(movidos.toSet(), {const LatLng(23.1, -82.4)});
+    expect(control.zoom, 17);
+  });
+
+  testWidgets('fuera de Cuba lo dice, y deja de decirlo al volver', (
+    tester,
+  ) async {
+    await abrir(tester, mapa: const MapaCuba(centro: LatLng(40.4, -3.7)));
+    final aviso = find.byKey(const Key('fuera-de-cuba'));
+    expect(aviso, findsOneWidget);
+    motor.alMover(santiago, 16, conGesto: true);
+    await tester.pump();
+    expect(aviso, findsNothing);
+  });
+
+  testWidgets('el pin del centro solo sale si hay mapa', (tester) async {
+    const mapa = MapaCuba(centro: santiago, enCentro: Text('pin'));
+    await abrir(tester, mapa: mapa);
+    expect(find.text('pin'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await abrir(tester, mapa: mapa, archivo: ArchivoMapaFalso(url: null));
+    expect(find.text('pin'), findsNothing);
+  });
+
   testWidgets('sin mapa lo dice con claridad, también con letra grande', (
     tester,
   ) async {
@@ -147,7 +165,7 @@ void main() {
       ..physicalSize = const Size(320, 240)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await abrir(tester, archivo: ArchivoFalso(null), letra: 2);
+    await abrir(tester, archivo: ArchivoMapaFalso(url: null), letra: 2);
     expect(find.byKey(const Key('sin-mapa')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

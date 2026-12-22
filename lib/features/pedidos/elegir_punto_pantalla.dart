@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
-import 'package:soliciviajemoto/features/ubicacion/ubicacion_pantalla.dart';
 
 /// Un punto elegido en el mapa; [lugar] es null si no se pudo saber la dirección.
 class PuntoElegido {
@@ -16,8 +15,7 @@ class PuntoElegido {
   final Lugar? lugar;
 }
 
-/// Elegir un punto moviendo el mapa. Solo se abre si el usuario lo pide: el mapa gasta datos. La dirección se busca
-/// una vez, al confirmar.
+/// Elegir un punto moviendo el mapa. El mapa no gasta datos; la dirección se busca una vez, al confirmar.
 class ElegirPuntoPantalla extends ConsumerStatefulWidget {
   const new({
     required this.titulo,
@@ -51,14 +49,24 @@ class ElegirPuntoPantalla extends ConsumerStatefulWidget {
 }
 
 class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
-  static const _lejos = LatLng(20, -40);
-
   /// Por debajo de este zoom el pin no señala una calle.
   static const _zoomMinimo = 13.0;
 
-  late LatLng _centro = widget.inicial ?? _lejos;
-  late double _zoom = widget.inicial == null ? 2 : 16;
+  late LatLng _centro = widget.inicial ?? MapaCuba.cuba;
+  late double _zoom = widget.inicial == null
+      ? MapaCuba.zoomCuba
+      : MapaCuba.zoomInicial;
+  final _mapa = ControlMapa();
   bool _confirmando = false;
+
+  void _alMover(LatLng centro, {required bool conGesto}) {
+    if (!conGesto) return;
+    _centro = centro;
+    final zoom = _mapa.zoom ?? _zoom;
+    if ((zoom >= _zoomMinimo) != (_zoom >= _zoomMinimo)) {
+      setState(() => _zoom = zoom);
+    }
+  }
 
   Future<void> _confirmar() async {
     setState(() => _confirmando = true);
@@ -89,35 +97,17 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
               child: IgnorePointer(
                 // Mientras se busca la dirección, el punto no cambia.
                 ignoring: _confirmando,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    FlutterMap(
-                      options: MapOptions(
-                        initialCenter: _centro,
-                        initialZoom: _zoom,
-                        minZoom: 2,
-                        maxZoom: 19,
-                        backgroundColor: p.mapa,
-                        interactionOptions: const InteractionOptions(
-                          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-                        ),
-                        onPositionChanged: (camara, conGesto) {
-                          _centro = camara.center;
-                          if (conGesto && cerca != camara.zoom >= _zoomMinimo) {
-                            setState(() => _zoom = camara.zoom);
-                          }
-                        },
-                      ),
-                      children: const [TeselasCarto()],
-                    ),
-                    Center(
-                      child: Transform.translate(
-                        offset: const Offset(0, -29),
-                        child: const IgnorePointer(child: PinRecogida()),
-                      ),
-                    ),
-                  ],
+                child: MapaCuba(
+                  centro: _centro,
+                  zoom: _zoom,
+                  control: _mapa,
+                  atribucion: false,
+                  alMover: _alMover,
+                  // La punta del pin marca el centro del mapa.
+                  enCentro: Transform.translate(
+                    offset: const Offset(0, -29),
+                    child: const PinRecogida(),
+                  ),
                 ),
               ),
             ),
@@ -135,7 +125,7 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
                       alPulsar: () => Navigator.of(context).pop(),
                     ),
                     const Spacer(),
-                    const AtribucionMapa(),
+                    const AtribucionOsm(),
                   ],
                 ),
               ),
