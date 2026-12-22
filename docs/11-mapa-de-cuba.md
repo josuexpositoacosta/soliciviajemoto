@@ -30,7 +30,7 @@ todo fuera de las ciudades. No trae tráfico, fotos ni satélite. Tampoco rutas:
   existan las dos, el mapa ocupa el doble (unos 275 MB). Se escribe con otro nombre, se comprueba la suma y solo entonces
   vale; si se corta o no cabe (se dejan 200 MB libres), el mapa del APK se sigue viendo. No entra en la copia de seguridad.
 - El mapa se renueva en versiones con mapa, por ejemplo cada 6 meses.
-- **Fuera de Cuba** la app sigue con lista, distancia y GPS, sin mapa de fondo. Otros países serían otro archivo.
+- **Fuera de Cuba** la app sigue con lista, distancia y GPS; el mapa sale vacío y dice «El mapa solo cubre Cuba». Otros países serían otro archivo.
 - Letras (Noto Sans) e iconos van en `assets/mapa/` (1,2 MB). El estilo no contiene ninguna dirección de internet.
 - **Atribución obligatoria:** «© OpenStreetMap» visible sobre el mapa; al tocarla se abren las licencias. Falta añadir ahí
   las de `assets/mapa/LICENCIAS.txt` y revisar la licencia ODbL completa antes de publicar.
