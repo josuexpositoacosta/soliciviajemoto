@@ -284,6 +284,9 @@ class Campo extends StatelessWidget {
     this.mayusculas = TextCapitalization.none,
     this.alCambiar,
     this.claveCampo,
+    this.conFoco = false,
+    this.accion,
+    this.alFinal,
   });
 
   final String etiqueta;
@@ -295,6 +298,13 @@ class Campo extends StatelessWidget {
   final TextCapitalization mayusculas;
   final ValueChanged<String>? alCambiar;
   final Key? claveCampo;
+
+  /// Se abre con el teclado puesto.
+  final bool conFoco;
+  final TextInputAction? accion;
+
+  /// Botón dentro del campo, a la derecha (p. ej. borrar).
+  final Widget? alFinal;
 
   @override
   Widget build(BuildContext context) {
@@ -321,6 +331,8 @@ class Campo extends StatelessWidget {
           keyboardType: teclado,
           textCapitalization: mayusculas,
           onChanged: alCambiar,
+          autofocus: conFoco,
+          textInputAction: accion,
           style: TextStyle(
             fontSize: Letra.grande,
             fontWeight: FontWeight.w500,
@@ -332,6 +344,7 @@ class Campo extends StatelessWidget {
             hintText: pista,
             hintStyle: TextStyle(color: p.tenue, fontWeight: FontWeight.w400),
             prefixIcon: icono == null ? null : Icon(icono, color: p.tenue),
+            suffixIcon: alFinal,
             errorText: error,
             errorMaxLines: 3,
             contentPadding: const EdgeInsets.all(Medidas.m),

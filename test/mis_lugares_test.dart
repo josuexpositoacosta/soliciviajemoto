@@ -219,6 +219,29 @@ void main() {
     );
   }
 
+  testWidgets('«Usar lo que escribí» pide con ese texto, sin punto', (
+    tester,
+  ) async {
+    movil(tester);
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      lugares: LugaresFalso(),
+      mapaInicio: null,
+    );
+    await tocar(tester, 'buscar-inicio');
+    await tester.enterText(
+      find.byKey(const Key('campo-buscar-lugar')),
+      'La bodega de Pepe',
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    await tocar(tester, 'boton-usar-escrito');
+    expect(tester.takeException(), isNull);
+    expect(find.text('La bodega de Pepe'), findsOneWidget);
+    expect(find.byKey(const Key('boton-pedir-ofertas')), findsOneWidget);
+  });
+
   group('los datos', () {
     const casa = LugarGuardado(
       clase: ClaseLugar.casa,
@@ -246,6 +269,16 @@ void main() {
       final destino = mios.destinoDe(mios.sugeridos.single);
       expect(destino.texto, 'Hospital Viejo, Centro');
       expect(destino.punto, hospital.punto);
+    });
+
+    test('lo escrito a mano no trae punto, salvo que sea uno guardado', () {
+      const mios = MisLugares(guardados: [casa]);
+      final aMano = mios.destinoDe(const LugarEscrito('La bodega de Pepe'));
+      expect(aMano.texto, 'La bodega de Pepe');
+      expect(aMano.punto, isNull);
+      final escrita = mios.destinoDe(const LugarEscrito('casa'));
+      expect(escrita.texto, 'Hospital Viejo, Centro');
+      expect(escrita.punto, hospital.punto);
     });
   });
 }

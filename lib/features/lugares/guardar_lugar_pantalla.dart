@@ -124,7 +124,14 @@ class _GuardarLugarPantallaState extends ConsumerState<GuardarLugarPantalla> {
       titulo: '¿Dónde está?',
       cerca: _lugar?.punto ?? widget.cerca,
     );
-    if (elegido != null && mounted) _poner(elegido);
+    if (elegido == null || !mounted) return;
+    if (elegido.puntoConocido != null) return _poner(elegido);
+    // Lo escribió a mano: vale como dirección, pero falta saber dónde está.
+    setState(() {
+      _lugar = null;
+      _direccion.text = elegido.nombre;
+      _intentado = true;
+    });
   }
 
   Future<void> _marcar() async {

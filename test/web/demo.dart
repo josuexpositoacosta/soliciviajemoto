@@ -15,6 +15,7 @@ import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -114,6 +115,7 @@ void main() {
         perfilRepositorioProvider.overrideWithValue(e.perfil),
         gpsProvider.overrideWithValue(e.gps),
         geocodificadorProvider.overrideWithValue(e.geo),
+        buscadorLugaresProvider.overrideWithValue(LugaresFalso()),
         archivoMapaProvider.overrideWithValue(ArchivoMapaFalso()),
         motorMapaProvider.overrideWithValue(MotorFalso.new),
         cercaniaProvider.overrideWithValue(e.cercania),

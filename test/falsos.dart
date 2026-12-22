@@ -169,6 +169,7 @@ class PerfilFalso implements PerfilRepositorio {
 }
 
 /// Buscador falso: todo punto está junto a [cerca].
+/// Contesta siempre lo mismo. Para probar el buscador en sí, [LugaresFalso].
 class LugaresFalsos implements BuscadorLugares {
   LugarMapa? cerca = const LugarMapa(
     nombre: 'Calle Maceo',
@@ -446,6 +447,38 @@ class _MotorFalsoState extends State<MotorFalso> {
   );
 }
 
+/// Buscador falso: da los lugares cuyo nombre contiene lo escrito, sin mirar mayúsculas.
+class LugaresFalso implements BuscadorLugares {
+  new([this.lugares = const []]);
+
+  List<LugarMapa> lugares;
+  LugarMapa? aqui;
+
+  /// Si no es null, la respuesta espera a que se complete.
+  Completer<void>? freno;
+  final List<String> busquedas = [];
+
+  @override
+  Future<List<LugarMapa>> buscar(
+    String texto, {
+    LatLng? cerca,
+    int max = 8,
+  }) async {
+    if (texto.trim().isEmpty) return const [];
+    busquedas.add(texto);
+    await freno?.future;
+    final t = texto.trim().toLowerCase();
+    return [
+      for (final l in lugares)
+        if (l.nombre.toLowerCase().contains(t)) l,
+    ].take(max).toList();
+  }
+
+  @override
+  Future<LugarMapa?> masCercano(LatLng punto, {double metros = 150}) async =>
+      aqui;
+}
+
 Future<void> arrancar(
   WidgetTester tester,
   AuthFalso auth, {
@@ -453,7 +486,7 @@ Future<void> arrancar(
   GpsFalso? gps,
   GeoFalso? geo,
   CercaniaFalsa? cercania,
-  LugaresFalsos? lugares,
+  BuscadorLugares? lugares,
   UsoFalso? uso,
   LicenciaFalsa? licencia,
   ArchivoMapaFalso? mapa,

@@ -164,12 +164,14 @@ class MisLugares {
           LugarMapa(nombre: r.texto, punto: punto),
   ];
 
-  /// Lo elegido en el buscador. Si es un lugar guardado, con su dirección: «Casa» no le dice nada al conductor.
+  /// Lo elegido en el buscador. Si es un lugar guardado, con su dirección: «Casa» no le dice nada al conductor. Vale
+  /// también para quien escribe «casa» a mano, que no trae punto.
   DestinoViaje destinoDe(LugarMapa elegido) {
+    final punto = elegido.puntoConocido;
     final guardado = llamado(elegido.nombre);
-    return guardado != null && guardado.lugar.punto == elegido.punto
+    return guardado != null && (punto == null || guardado.lugar.punto == punto)
         ? guardado.destino
-        : DestinoViaje(texto: elegido.completo, punto: elegido.punto);
+        : DestinoViaje(texto: elegido.completo, punto: punto);
   }
 
   Map<String, dynamic> aMapa() => {

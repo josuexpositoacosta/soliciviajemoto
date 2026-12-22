@@ -1,28 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/lugares/buscador_indice.dart';
+import 'package:soliciviajemoto/features/lugares/tipo_lugar.dart';
 
-/// Qué es un lugar del índice; [nombre] es lo que lee el usuario.
-enum TipoLugar {
-  calle('Calle'),
-  barrio('Barrio'),
-  localidad('Localidad'),
-  hospital('Hospital'),
-  policlinico('Policlínico'),
-  farmacia('Farmacia'),
-  escuela('Escuela'),
-  parada('Parada o terminal'),
-  gasolinera('Gasolinera'),
-  hotel('Hotel'),
-  comida('Comida'),
-  tienda('Tienda'),
-  parque('Parque'),
-  iglesia('Iglesia'),
-  otro('Lugar');
-
-  const new(this.nombre);
-
-  final String nombre;
-}
+export 'package:soliciviajemoto/features/lugares/tipo_lugar.dart';
 
 /// Un sitio con nombre: del mapa, de Mis lugares o escrito por el usuario.
 class LugarMapa {
@@ -39,6 +20,32 @@ class LugarMapa {
 
   /// Barrio o localidad donde está, para distinguir nombres repetidos.
   final String? zona;
+
+  /// [punto], o null en un [LugarEscrito]. Es lo que hay que usar con lo que devuelve `BuscarLugarPantalla`.
+  LatLng? get puntoConocido => punto;
+}
+
+/// «Usar lo que escribí»: un destino solo con texto, que nadie ha situado en el mapa.
+///
+/// No tiene punto. Pedir [punto] lanza un error a propósito: inventarse uno mandaría al conductor a otro sitio.
+class LugarEscrito implements LugarMapa {
+  const new(this.nombre);
+
+  @override
+  final String nombre;
+
+  @override
+  TipoLugar get tipo => TipoLugar.otro;
+
+  @override
+  String? get zona => null;
+
+  @override
+  LatLng? get puntoConocido => null;
+
+  @override
+  LatLng get punto =>
+      throw UnsupportedError('«$nombre» se escribió a mano y no tiene punto');
 }
 
 /// Busca en el índice que va dentro de la app: sin internet.
@@ -50,7 +57,7 @@ abstract class BuscadorLugares {
   Future<LugarMapa?> masCercano(LatLng punto, {double metros = 150});
 }
 
-/// Mientras el índice no esté, no encuentra nada: las pantallas siguen sirviendo con lo escrito a mano.
+/// No encuentra nada: para las pruebas y para donde no haya índice.
 class SinLugares implements BuscadorLugares {
   const new();
 
@@ -66,6 +73,7 @@ class SinLugares implements BuscadorLugares {
       null;
 }
 
+/// El del mapa. En las pruebas se sustituye por uno falso.
 final buscadorLugaresProvider = Provider<BuscadorLugares>(
-  (ref) => const SinLugares(),
+  (ref) => ref.watch(buscadorIndiceProvider),
 );
