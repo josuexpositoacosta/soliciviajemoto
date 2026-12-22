@@ -95,7 +95,7 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
     final perfil = ref.read(perfilProvider).value;
     if (perfil?.telefono != null) _telefono.text = perfil!.telefono!;
     try {
-      final v = await ref.read(perfilRepositorioProvider).leerVehiculo();
+      final v = await ref.read(perfilProvider.notifier).vehiculo();
       if (v == null || !mounted) return;
       setState(() {
         _tipo = v.tipo;
