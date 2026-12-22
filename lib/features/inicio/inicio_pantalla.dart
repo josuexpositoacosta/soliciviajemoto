@@ -10,6 +10,7 @@ import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/inicio/conductor_inicio.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -206,6 +207,16 @@ class _PerfilState extends ConsumerState<_Perfil> {
                 alPulsar: () => context.push(Rutas.ubicacion),
               ),
               const SizedBox(height: Medidas.s),
+              if (!conductor) ...[
+                Boton(
+                  key: const Key('boton-mis-lugares'),
+                  texto: 'Mis lugares',
+                  tipo: TipoBoton.tonal,
+                  icono: Icons.bookmarks,
+                  alPulsar: () => MisLugaresPantalla.abrir(context, ref),
+                ),
+                const SizedBox(height: Medidas.s),
+              ],
               if (conductor) ...[
                 Boton(
                   key: const Key('boton-datos-conductor'),

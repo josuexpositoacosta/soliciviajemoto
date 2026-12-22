@@ -14,7 +14,10 @@ final mapa = find.byType(FlutterMap);
 final pedir = find.byKey(const Key('boton-pedir'));
 
 /// Dónde empieza la hoja: el asa sobresale 20 dp para poder tocarla.
-double borde(WidgetTester tester) => tester.getTopLeft(asa).dy + 20;
+/// Si no hay más alturas no hay asa: entonces empieza 28 dp por encima de su contenido.
+double borde(WidgetTester tester) => asa.evaluate().isEmpty
+    ? tester.getTopLeft(find.byType(Hoja)).dy - 28
+    : tester.getTopLeft(asa).dy + 20;
 
 String estado(WidgetTester tester) =>
     tester.widget<Semantics>(asa).properties.value!;
@@ -151,8 +154,12 @@ void main() {
       await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
       await tocarAsa(tester);
       expect(estado(tester), 'a media altura');
-      await tester.tapAt(const Offset(60, 250));
+      final arriba = borde(tester);
+      await tester.tapAt(const Offset(60, 215));
       await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(borde(tester), greaterThan(arriba));
+      await tester.tap(find.byKey(const Key('cerrar-tarjeta')));
       await tester.pumpAndSettle();
       expect(estado(tester), 'recogido');
 

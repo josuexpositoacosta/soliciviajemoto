@@ -14,11 +14,13 @@ import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -164,6 +166,27 @@ class PerfilFalso implements PerfilRepositorio {
     this.ciudad = ciudad;
     return _perfil(AuthFalso.yunior.id, AuthFalso.yunior.nombre);
   }
+}
+
+/// Buscador falso: todo punto está junto a [cerca].
+class LugaresFalsos implements BuscadorLugares {
+  LugarMapa? cerca = const LugarMapa(
+    nombre: 'Calle Maceo',
+    punto: LatLng(22.4, -79.9),
+    tipo: TipoLugar.calle,
+    zona: 'Centro',
+  );
+
+  @override
+  Future<List<LugarMapa>> buscar(
+    String texto, {
+    LatLng? cerca,
+    int max = 8,
+  }) async => [?this.cerca];
+
+  @override
+  Future<LugarMapa?> masCercano(LatLng punto, {double metros = 150}) async =>
+      cerca;
 }
 
 /// Transportes falsos cerca del cliente.
@@ -430,6 +453,7 @@ Future<void> arrancar(
   GpsFalso? gps,
   GeoFalso? geo,
   CercaniaFalsa? cercania,
+  LugaresFalsos? lugares,
   UsoFalso? uso,
   LicenciaFalsa? licencia,
   ArchivoMapaFalso? mapa,
@@ -464,6 +488,7 @@ Future<void> arrancar(
         motorMapaProvider.overrideWithValue(MotorFalso.new),
         relojProvider.overrideWithValue(tester.binding.clock.now),
         cercaniaProvider.overrideWithValue(cercania ?? CercaniaFalsa()),
+        buscadorLugaresProvider.overrideWithValue(lugares ?? LugaresFalsos()),
         if (servicio != null) servicioTurnoProvider.overrideWithValue(servicio),
         usoProvider.overrideWithValue(uso ?? UsoFalso()),
         licenciaRepositorioProvider.overrideWithValue(
@@ -496,6 +521,19 @@ void salirYVolver(WidgetTester tester) {
     AppLifecycleState.inactive,
     AppLifecycleState.resumed,
   ].forEach(tester.binding.handleAppLifecycleStateChanged);
+}
+
+/// «Mapa» o «Lista» en el inicio del cliente.
+Finder opcionInicio(String texto) => find.descendant(
+  of: find.byKey(const Key('mapa-o-lista')),
+  matching: find.widgetWithText(ChipOpcion, texto),
+);
+
+Future<void> cambiarInicio(WidgetTester tester, String texto) async {
+  await tester.ensureVisible(opcionInicio(texto));
+  await tester.pumpAndSettle();
+  await tester.tap(opcionInicio(texto));
+  await tester.pumpAndSettle();
 }
 
 /// El mismo móvil tumbado.

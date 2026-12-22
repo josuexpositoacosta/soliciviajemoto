@@ -1,0 +1,251 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
+import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
+
+import 'falsos.dart';
+import 'pedidos_falso.dart';
+
+const hospital = LugarMapa(
+  nombre: 'Hospital Viejo',
+  punto: LatLng(22.41, -79.97),
+  tipo: TipoLugar.hospital,
+  zona: 'Centro',
+);
+
+Finder clave(String c) => find.byKey(Key(c));
+
+Future<void> tocar(WidgetTester tester, String c) async {
+  await tester.ensureVisible(clave(c));
+  await tester.pumpAndSettle();
+  await tester.tap(clave(c));
+  await tester.pumpAndSettle();
+}
+
+/// Elige [lugar] en el buscador, sea como sea su pantalla.
+Future<void> elegir(WidgetTester tester, LugarMapa? lugar) async {
+  final buscador = find.byType(BuscarLugarPantalla);
+  expect(buscador, findsOneWidget);
+  Navigator.of(tester.element(buscador)).pop(lugar);
+  await tester.pumpAndSettle();
+}
+
+Future<void> abrir(
+  WidgetTester tester, {
+  AuthFalso? auth,
+  PedidosFalso? pedidos,
+  Map<String, Object> memoria = const {},
+  double escala = 1,
+}) => arrancar(
+  tester,
+  auth ?? AuthFalso(conSesion: AuthFalso.yunior),
+  pedidos: pedidos,
+  memoria: memoria,
+  escalaTexto: escala,
+);
+
+Future<void> anadirCasa(WidgetTester tester) async {
+  await tocar(tester, 'acceso-anadir-casa');
+  await tocar(tester, 'buscar-lugar');
+  await elegir(tester, hospital);
+  await tocar(tester, 'boton-guardar-lugar');
+}
+
+void main() {
+  testWidgets('«¿A dónde vas?» busca y abre Pedir con lo elegido', (
+    tester,
+  ) async {
+    movil(tester);
+    final pedidos = PedidosFalso();
+    await abrir(tester, pedidos: pedidos);
+    await tocar(tester, 'buscar-inicio');
+    await elegir(tester, hospital);
+    await tocar(tester, 'boton-pedir-ofertas');
+    final p = pedidos.pedidos.values.single;
+    expect(p.destino, 'Hospital Viejo, Centro');
+    expect(p.destinoPunto, hospital.punto);
+  });
+
+  testWidgets('volver del buscador sin elegir no abre nada', (tester) async {
+    movil(tester);
+    await abrir(tester);
+    await tocar(tester, 'buscar-inicio');
+    await elegir(tester, null);
+    expect(clave('campo-destino'), findsNothing);
+    expect(clave('buscar-inicio'), findsOneWidget);
+  });
+
+  testWidgets(
+    'en Pedir, el buscador pone el destino; borrarlo quita el punto',
+    (tester) async {
+      movil(tester);
+      final pedidos = PedidosFalso();
+      await abrir(tester, pedidos: pedidos);
+      await tocar(tester, 'boton-pedir');
+      await tocar(tester, 'buscar-destino');
+      await elegir(tester, hospital);
+      expect(find.text('Hospital Viejo, Centro'), findsOneWidget);
+      await tester.enterText(clave('campo-destino'), '');
+      await tester.enterText(clave('campo-destino'), 'Otro sitio');
+      await tester.pumpAndSettle();
+      await tocar(tester, 'boton-pedir-ofertas');
+      expect(pedidos.pedidos.values.single.destinoPunto, isNull);
+    },
+  );
+
+  testWidgets('Casa: se añade, se pide con un toque y al conductor le llega la '
+      'dirección', (tester) async {
+    movil(tester);
+    final pedidos = PedidosFalso();
+    await abrir(tester, pedidos: pedidos);
+    await anadirCasa(tester);
+    await tocar(tester, 'acceso-Casa');
+    await tocar(tester, 'boton-pedir-ofertas');
+    final p = pedidos.pedidos.values.single;
+    expect(p.destino, 'Hospital Viejo, Centro');
+    expect(p.destinoPunto, hospital.punto);
+  });
+
+  testWidgets('se guarda en el teléfono, se cambia y se borra preguntando', (
+    tester,
+  ) async {
+    movil(tester);
+    await abrir(tester);
+    await anadirCasa(tester);
+    final memoria = await guardado();
+    await tester.pumpWidget(const SizedBox());
+    await abrir(tester, memoria: memoria);
+    expect(clave('acceso-Casa'), findsOneWidget);
+
+    await tocar(tester, 'mis-lugares');
+    await tocar(tester, 'cambiar-Casa');
+    await tester.enterText(clave('campo-direccion-lugar'), 'Maceo 9');
+    await tocar(tester, 'boton-guardar-lugar');
+    expect(find.text('Maceo 9'), findsOneWidget);
+
+    await tocar(tester, 'borrar-Casa');
+    await tocar(tester, 'confirmar-no');
+    expect(clave('lugar-Casa'), findsOneWidget);
+    await tocar(tester, 'borrar-Casa');
+    await tocar(tester, 'confirmar-si');
+    expect(clave('lugar-Casa'), findsNothing);
+    expect(clave('anadir-casa'), findsOneWidget);
+  });
+
+  testWidgets('no se guarda sin sitio ni con un nombre repetido', (
+    tester,
+  ) async {
+    movil(tester);
+    await abrir(tester);
+    await tocar(tester, 'mis-lugares');
+    await tocar(tester, 'boton-anadir-lugar');
+    await tester.enterText(clave('campo-nombre-lugar'), 'casa');
+    await tocar(tester, 'boton-guardar-lugar');
+    expect(clave('falta-lugar'), findsOneWidget);
+    await tocar(tester, 'buscar-lugar');
+    await elegir(tester, hospital);
+    await tocar(tester, 'boton-guardar-lugar');
+    expect(find.textContaining('usa otro nombre'), findsOneWidget);
+    await tester.enterText(clave('campo-nombre-lugar'), 'Mamá');
+    await tocar(tester, 'boton-guardar-lugar');
+    expect(clave('lugar-Mamá'), findsOneWidget);
+  });
+
+  testWidgets('al salir de la cuenta no queda nada', (tester) async {
+    movil(tester);
+    await abrir(tester);
+    await anadirCasa(tester);
+    expect((await guardado()).toString(), contains('Hospital Viejo'));
+    await tocar(tester, 'destino-2');
+    await tocar(tester, 'boton-salir');
+    expect((await guardado()).toString(), isNot(contains('Hospital Viejo')));
+  });
+
+  testWidgets('«Pedir otra vez»: mismo destino y transporte, en dos toques', (
+    tester,
+  ) async {
+    movil(tester);
+    final pedidos = PedidosFalso();
+    await abrir(tester, pedidos: pedidos);
+    await tocar(tester, 'buscar-inicio');
+    await elegir(tester, hospital);
+    await tocar(tester, 'tipo-bicitaxi');
+    await tocar(tester, 'boton-pedir-ofertas');
+
+    // El viaje terminó y se vuelve a abrir la app.
+    final id = pedidos.solicitudes.keys.single;
+    pedidos.solicitudes[id] = pedidos.solicitudes[id]!.conEstado(
+      EstadoSolicitud.cancelada,
+    );
+    final memoria = {...await guardado()}
+      ..removeWhere((k, _) => k.contains('pedido'));
+    await tester.pumpWidget(const SizedBox());
+    await abrir(tester, pedidos: pedidos, memoria: memoria);
+
+    await tocar(tester, 'pedir-otra-vez');
+    // El id falso vuelve a empezar: sin esto sería el mismo pedido.
+    pedidos.solicitudes.clear();
+    pedidos.pedidos.clear();
+    await tocar(tester, 'boton-pedir-ofertas');
+    final p = pedidos.pedidos.values.single;
+    expect(p.destino, 'Hospital Viejo, Centro');
+    expect(p.destinoPunto, hospital.punto);
+    expect(p.tipo, TipoTransporte.bicitaxi);
+  });
+
+  for (final (ancho, alto, escala) in [
+    (360.0, 640.0, 1.4),
+    (360.0, 640.0, 2.0),
+    (640.0, 360.0, 1.4),
+  ]) {
+    testWidgets(
+      'caben en ${ancho.round()} × ${alto.round()}, letra ${(escala * 100).round()} %',
+      (tester) async {
+        movil(tester, ancho: ancho, alto: alto);
+        await abrir(tester, escala: escala);
+        await anadirCasa(tester);
+        expect(tester.takeException(), isNull);
+        await tocar(tester, 'mis-lugares');
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getSize(clave('borrar-Casa')).height,
+          greaterThanOrEqualTo(48),
+        );
+      },
+    );
+  }
+
+  group('los datos', () {
+    const casa = LugarGuardado(
+      clase: ClaseLugar.casa,
+      etiqueta: 'Casa',
+      lugar: hospital,
+    );
+
+    test('van y vuelven del teléfono', () {
+      final vuelta = MisLugares.desde(
+        const MisLugares(
+          guardados: [casa],
+          recientes: [
+            DestinoViaje(texto: 'A mano', tipo: TipoTransporte.bicitaxi),
+          ],
+        ).aMapa(),
+      );
+      expect(vuelta.de(ClaseLugar.casa)!.lugar.punto, hospital.punto);
+      expect(vuelta.de(ClaseLugar.casa)!.lugar.tipo, TipoLugar.hospital);
+      expect(vuelta.recientes.single.punto, isNull);
+      expect(vuelta.recientes.single.tipo, TipoTransporte.bicitaxi);
+    });
+
+    test('elegir «Casa» en el buscador da su dirección', () {
+      const mios = MisLugares(guardados: [casa]);
+      final destino = mios.destinoDe(mios.sugeridos.single);
+      expect(destino.texto, 'Hospital Viejo, Centro');
+      expect(destino.punto, hospital.punto);
+    });
+  });
+}

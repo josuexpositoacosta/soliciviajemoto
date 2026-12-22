@@ -4,6 +4,7 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/memoria_inicio.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 
 /// «400 m» o «1,2 km». Viene redondeada a 100 m: 0 es «menos de 100 m».
 String distanciaTexto(double metros) => metros < 100
@@ -31,6 +32,25 @@ String? vistoTexto(TransporteEnMapa t, Duration edad) {
   final min = t.haceMin + edad.inMinutes;
   return min > cercaAhora.inMinutes ? 'visto hace $min min' : null;
 }
+
+/// «a unos 300 m»: siempre aproximada, porque la posición del conductor lo es.
+String aUnos(double metros) => metros < 100
+    ? 'a ${distanciaTexto(metros)}'
+    : 'a unos ${distanciaTexto(metros)}';
+
+/// «A 440 m», hasta un punto tocado en el mapa.
+String lineaRecta(double metros) => metros < 10
+    ? 'A menos de 10 m'
+    : metros < 995
+    ? 'A ${(metros / 10).round() * 10} m'
+    : 'A ${(metros / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
+
+String mayuscula(String t) =>
+    t.isEmpty ? t : '${t[0].toUpperCase()}${t.substring(1)}';
+
+/// «visto hace 5 min», también si es reciente.
+String haceVisto(TransporteEnMapa t, Duration edad) =>
+    'visto ${haceTexto(edad + Duration(minutes: t.haceMin))}';
 
 /// Título y detalle de quién hay cerca, según lo último visto y si la consulta falló.
 (String, String) textosCerca(
@@ -106,7 +126,19 @@ String lineaCerca(
       : '$cuantos cerca · ${distanciaTexto(vista.transportes.first.distancia)}';
 }
 
-/// Quién hay cerca, en texto, con «Actualizar» y «Ver mapa».
+/// Tocar a un conductor no es pedírselo solo a él.
+class NotaParaTodos extends StatelessWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Nota(
+    key: Key('para-todos'),
+    texto: 'Lo verán todos los conductores cercanos: te mandan su precio y tú eliges.',
+    icono: Icons.campaign,
+  );
+}
+
+/// Quién hay cerca, en texto, con «Actualizar» y el cambio entre mapa y lista.
 class ResumenCerca extends StatelessWidget {
   const new({
     required this.titulo,
@@ -118,6 +150,9 @@ class ResumenCerca extends StatelessWidget {
     required this.alActualizar,
     required this.alCambiarMapa,
     super.key,
+    this.lista,
+    this.hayCerca = false,
+    this.alActivarGps,
   });
 
   final String titulo;
@@ -127,7 +162,16 @@ class ResumenCerca extends StatelessWidget {
   final bool cargando;
   final bool mapaAbierto;
   final VoidCallback alActualizar;
-  final VoidCallback alCambiarMapa;
+  final ValueChanged<bool> alCambiarMapa;
+
+  /// Las filas, si se ve la lista.
+  final Widget? lista;
+
+  /// Hay alguien a quien le llegaría el pedido.
+  final bool hayCerca;
+
+  /// Abre los ajustes de ubicación, si es lo que falta.
+  final VoidCallback? alActivarGps;
 
   @override
   Widget build(BuildContext context) {
@@ -179,15 +223,34 @@ class ResumenCerca extends StatelessWidget {
                 seleccionado: false,
                 alPulsar: cargando ? null : alActualizar,
               ),
-              ChipOpcion(
-                key: const Key('boton-mapa'),
-                texto: mapaAbierto ? 'Ocultar mapa' : 'Ver mapa',
-                icono: mapaAbierto ? Icons.close : Icons.map,
-                seleccionado: false,
-                alPulsar: alCambiarMapa,
-              ),
+              if (alActivarGps != null)
+                ChipOpcion(
+                  key: const Key('activar-gps'),
+                  texto: 'Abrir ajustes',
+                  icono: Icons.settings,
+                  seleccionado: false,
+                  alPulsar: alActivarGps,
+                ),
             ],
           ),
+          const SizedBox(height: Medidas.s),
+          Segmentado<bool>(
+            key: const Key('mapa-o-lista'),
+            valor: mapaAbierto,
+            opciones: const [
+              (valor: true, texto: 'Mapa', icono: Icons.map),
+              (valor: false, texto: 'Lista', icono: Icons.list),
+            ],
+            alCambiar: alCambiarMapa,
+          ),
+          if (lista case final lista?) ...[
+            const SizedBox(height: Medidas.sm),
+            lista,
+          ],
+          if (hayCerca) ...[
+            const SizedBox(height: Medidas.sm),
+            const NotaParaTodos(),
+          ],
         ],
       ),
     );

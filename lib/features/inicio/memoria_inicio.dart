@@ -37,6 +37,7 @@ class MemoriaInicio {
   const new();
 
   static const _claveMapa = 'inicio_mapa_abierto';
+  static const _clavePista = 'inicio_pista_mapa';
   static const _claveCercania = 'inicio_cercania';
 
   /// Abierto mientras no se cierre: el mapa va en la app y no gasta datos. Quien lo cerró lo sigue viendo cerrado.
@@ -55,6 +56,25 @@ class MemoriaInicio {
       await prefs.setBool(_claveMapa, abierto);
     } on Exception {
       // Solo se pierde la preferencia.
+    }
+  }
+
+  /// Ya sabe que el mapa se puede tocar.
+  Future<bool> pistaVista() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_clavePista) ?? false;
+    } on Exception {
+      return true;
+    }
+  }
+
+  Future<void> guardarPistaVista() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_clavePista, true);
+    } on Exception {
+      // Solo saldrá otra vez.
     }
   }
 

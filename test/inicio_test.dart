@@ -139,7 +139,7 @@ void main() {
         movil(tester, alto: alto);
         await conSesion(tester, escala: escala);
         expect(tester.takeException(), isNull);
-        final mapa = find.byKey(const Key('boton-mapa'));
+        final mapa = opcionInicio('Mapa');
         await tester.ensureVisible(mapa);
         await tester.pumpAndSettle();
         expect(tester.getSize(mapa).height, greaterThanOrEqualTo(48));

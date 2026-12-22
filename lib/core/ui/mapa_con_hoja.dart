@@ -20,7 +20,8 @@ enum AlturaHoja {
   final String estado;
 }
 
-/// Cambia la altura de la hoja desde fuera. Antes de dibujarse no hace nada.
+/// Cambia la altura de la hoja desde fuera. En horizontal, cualquiera la enseña si estaba escondida. Antes de dibujarse no
+/// hace nada.
 class ControlHoja {
   void Function(AlturaHoja)? _ir;
 
@@ -269,7 +270,11 @@ class _MapaConHojaState extends State<MapaConHoja> {
   ];
 
   void _ir(AlturaHoja pedida) {
-    if (!mounted || !_hoja.isAttached) return;
+    if (!mounted) return;
+    if (!_hoja.isAttached) {
+      if (_escondida) setState(() => _escondida = false);
+      return;
+    }
     // Sin media (poco contenido), la siguiente.
     final altura = _distintas.contains(pedida) ? pedida : _distintas.last;
     final dentro = _dentro;

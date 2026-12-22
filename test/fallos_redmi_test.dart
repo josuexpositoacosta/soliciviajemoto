@@ -75,7 +75,7 @@ void main() {
         horizontal(tester, ancho: ancho);
         await arrancar(tester, sesion(), escalaTexto: escala);
         expect(tester.takeException(), isNull);
-        await tocar(tester, 'boton-mapa');
+        await cambiarInicio(tester, 'Mapa');
         expect(find.byType(FlutterMap), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tocar(tester, 'boton-pedir');
@@ -593,7 +593,7 @@ void main() {
     expect(icono(TipoTransporte.moto.icono), findsOneWidget);
     expect(icono(TipoTransporte.bicitaxi.icono), findsOneWidget);
     expect(
-      find.bySemanticsLabel('Bicitaxi, visto hace 20 min'),
+      find.bySemanticsLabel('Bicitaxi, a unos 100 m, visto hace 20 min'),
       findsOneWidget,
     );
     semantica.dispose();

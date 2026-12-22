@@ -156,20 +156,14 @@ void main() {
       expect(find.byType(FlutterMap), findsNothing);
       expect(mapa.busquedas, 0);
 
-      await tester.ensureVisible(find.text('Ver mapa'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Ver mapa'));
-      await tester.pumpAndSettle();
+      await cambiarInicio(tester, 'Mapa');
       expect(find.byType(FlutterMap), findsOneWidget);
       expect(mapa.busquedas, 1);
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('inicio_mapa_abierto'), isTrue);
 
-      await tester.ensureVisible(find.text('Ocultar mapa'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Ocultar mapa'));
-      await tester.pumpAndSettle();
+      await cambiarInicio(tester, 'Lista');
       expect(find.byType(FlutterMap), findsNothing);
       expect(prefs.getBool('inicio_mapa_abierto'), isFalse);
     });
