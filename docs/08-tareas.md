@@ -148,6 +148,23 @@ automáticas, SQL contra Supabase y la app en modo web. Una tarea solo pasa de �
 | A1–A6 | Alta con cada transporte, envío al moverse, corte de red y consumo de datos |
 | 2.4 | Admin: desactivar y activar una licencia, y verlo en la app |
 | B1–B2 | Los pasos de abajo |
+| GPS | Que no salga el cuadro de Google; pasos de abajo |
+
+### Ubicación con el Wi-Fi apagado
+
+Con datos móviles, **Wi-Fi apagado** y, en los ajustes de ubicación, «Precisión de la ubicación de Google» y «Búsqueda de
+Wi-Fi» desactivadas: así salía el cuadro «Para mejorar la experiencia…».
+
+| # | Pasos | Debe pasar |
+|---|---|---|
+| 1 | Abrir la app 3 veces, como cliente y como conductor; pedir; «Cambiar ubicación» | El cuadro no sale nunca |
+| 2 | Al aire libre | Posición en menos de 20 s, con su precisión |
+| 3 | Bajo techo, con una posición de hace menos de 30 min | A los 20 s usa la última conocida |
+| 4 | Bajo techo, sin posición reciente (tras reiniciar) | «El GPS no encuentra tu posición…» |
+| 5 | Ubicación del teléfono apagada | El aviso de la app «La ubicación del teléfono está apagada» y «Abrir ajustes», como antes |
+| 6 | «Disponible», pantalla apagada 15 min; quitar la app de recientes y otros 15 min en la calle | Sigue enviando y el cuadro no sale, tampoco al volver a abrirla |
+| 7 | Con «Disponible», apagar la ubicación 6 min y encenderla | Vuelve a enviar sola en unos 5 min |
+| 8 | Repetir 2 y 3 con «Precisión de la ubicación» activada | Bajo techo encuentra la posición mejor que en 3 |
 
 ### B1 y B2 · Conductor en segundo plano
 
