@@ -88,17 +88,19 @@ class IconoCirculo extends StatelessWidget {
   }
 }
 
-/// Avatar: foto de Google si la hay; si no, iniciales sobre el degradado de la marca.
+/// Avatar: iniciales sobre el degradado de la marca. La foto gasta datos en cada arranque: solo se baja con [conFoto].
 class Avatar extends StatelessWidget {
   const new({
     required this.iniciales,
     super.key,
     this.fotoUrl,
+    this.conFoto = false,
     this.grande = false,
   });
 
   final String iniciales;
   final String? fotoUrl;
+  final bool conFoto;
   final bool grande;
 
   @override
@@ -114,7 +116,7 @@ class Avatar extends StatelessWidget {
         gradient: Colores.degradado,
       ),
       alignment: Alignment.center,
-      child: foto != null && foto.isNotEmpty
+      child: conFoto && foto != null && foto.isNotEmpty
           ? Image.network(
               foto,
               width: lado,

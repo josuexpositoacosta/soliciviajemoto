@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -32,8 +33,9 @@ void main() {
     final perfil = PerfilFalso();
     await conSesion(tester, perfil: perfil);
     expect(find.text('¿A dónde vas?'), findsOneWidget);
+    expect(find.text('2 motoristas libres cerca'), findsOneWidget);
     expect(
-      find.text('2 motoristas libres cerca · el más cercano a 2 min'),
+      find.text('El más próximo a 400 m, unos 2 min. Actualizado ahora mismo.'),
       findsOneWidget,
     );
     expect(find.text('Santa Clara'), findsOneWidget);
@@ -44,19 +46,14 @@ void main() {
   testWidgets('cliente: sin motos cerca lo dice', (tester) async {
     movil(tester);
     await conSesion(tester, cercania: CercaniaFalsa()..motos = const []);
-    expect(
-      find.text('Ahora no hay motoristas libres cerca. Puedes pedir igual.'),
-      findsOneWidget,
-    );
+    expect(find.text('Ahora no hay motoristas libres cerca'), findsOneWidget);
   });
 
   testWidgets('cliente: sin red lo dice', (tester) async {
     movil(tester);
     await conSesion(tester, cercania: CercaniaFalsa()..sinRed = true);
-    expect(
-      find.text('Sin conexión: no podemos ver las motos cerca.'),
-      findsOneWidget,
-    );
+    expect(find.text('Sin conexión'), findsOneWidget);
+    expect(find.textContaining('No podemos ver quién hay cerca'), findsOne);
   });
 
   testWidgets('motorista: «Disponible» manda su posición y se puede quitar', (
@@ -72,7 +69,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(perfil.disponible, isTrue);
     expect(find.text('Estás disponible'), findsOneWidget);
-    expect(perfil.posiciones, isNotEmpty);
+    // Una sola vez: la primera lectura del seguimiento no repite el envío.
+    expect(perfil.posiciones, hasLength(1));
 
     await tester.tap(find.byKey(const Key('interruptor-disponible')));
     await tester.pumpAndSettle();
@@ -135,6 +133,14 @@ void main() {
       (tester) async {
         movil(tester, alto: alto);
         await conSesion(tester, escala: escala);
+        expect(tester.takeException(), isNull);
+        final mapa = find.byKey(const Key('boton-mapa'));
+        await tester.ensureVisible(mapa);
+        await tester.pumpAndSettle();
+        expect(tester.getSize(mapa).height, greaterThanOrEqualTo(48));
+        await tester.tap(mapa);
+        await tester.pumpAndSettle();
+        expect(find.byType(FlutterMap), findsOneWidget);
         expect(tester.takeException(), isNull);
         for (final i in [1, 2, 0]) {
           await tester.tap(find.byKey(Key('destino-$i')));

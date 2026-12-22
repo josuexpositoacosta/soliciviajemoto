@@ -1,0 +1,384 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
+import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
+
+import 'falsos.dart';
+
+LecturaGps lectura(double metros) =>
+    LecturaGps(LatLng(22.4 + metros / 111195, -79.96), 10);
+
+/// La app se va a segundo plano y vuelve.
+void salirYVolver(WidgetTester tester) {
+  [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ].forEach(tester.binding.handleAppLifecycleStateChanged);
+}
+
+void main() {
+  group('posición del conductor', () {
+    late PerfilFalso perfil;
+    late StreamController<LecturaGps> gps;
+    late ProviderContainer caja;
+
+    Future<void> conducir(WidgetTester tester) async {
+      perfil = PerfilFalso()
+        ..rol = Rol.motorista
+        ..disponible = true;
+      gps = StreamController<LecturaGps>();
+      caja = ProviderContainer(
+        overrides: [
+          authRepositorioProvider.overrideWithValue(
+            AuthFalso(conSesion: AuthFalso.yunior),
+          ),
+          perfilRepositorioProvider.overrideWithValue(perfil),
+          gpsProvider.overrideWithValue(GpsFalso()..flujo = gps),
+          relojProvider.overrideWithValue(tester.binding.clock.now),
+        ],
+      )..listen(compartirPosicionProvider, (_, _) {});
+      await tester.pump(const Duration(milliseconds: 10));
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+
+    testWidgets('parado, moviéndose y dentro del minuto', (tester) async {
+      await conducir(tester);
+      gps.add(lectura(0));
+      await tester.pump();
+      expect(perfil.posiciones, hasLength(1));
+
+      // 9 min parado: nada. A los 10: «sigo aquí».
+      await tester.pump(const Duration(minutes: 9));
+      expect(perfil.posiciones, hasLength(1));
+      await tester.pump(const Duration(minutes: 1));
+      expect(perfil.posiciones, hasLength(2));
+
+      // Se mueve dentro del minuto: espera y manda la más reciente.
+      gps
+        ..add(lectura(400))
+        ..add(lectura(600));
+      await tester.pump(const Duration(seconds: 50));
+      expect(perfil.posiciones, hasLength(2));
+      await tester.pump(const Duration(seconds: 11));
+      expect(perfil.posiciones, hasLength(3));
+      expect(perfil.posiciones.last, lectura(600).punto);
+      caja.dispose();
+    });
+
+    testWidgets('sin red reintenta espaciado y al volver manda una', (
+      tester,
+    ) async {
+      await conducir(tester);
+      perfil.sinRedPosicion = true;
+      for (var i = 0; i < 5; i++) {
+        gps.add(lectura(i * 500));
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(perfil.intentosPosicion, 1);
+      await tester.pump(const Duration(minutes: 1));
+      expect(perfil.intentosPosicion, 2);
+      await tester.pump(const Duration(minutes: 1));
+      expect(perfil.intentosPosicion, 2);
+      perfil.sinRedPosicion = false;
+      await tester.pump(const Duration(minutes: 1));
+      expect(perfil.posiciones, [lectura(2000).punto]);
+      caja.dispose();
+    });
+
+    testWidgets('al dejar de estar disponible no se manda nada más', (
+      tester,
+    ) async {
+      await conducir(tester);
+      gps.add(lectura(0));
+      await tester.pump();
+      await caja
+          .read(perfilProvider.notifier)
+          .cambiarDisponible(disponible: false);
+      await tester.pump();
+      gps.add(lectura(900));
+      await tester.pump(const Duration(minutes: 30));
+      expect(perfil.intentosPosicion, 1);
+      caja.dispose();
+    });
+
+    testWidgets('al salir desde Perfil, con el inicio tapado, tampoco', (
+      tester,
+    ) async {
+      movil(tester);
+      final perfil = PerfilFalso()
+        ..rol = Rol.motorista
+        ..disponible = true;
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        perfil: perfil,
+      );
+      expect(perfil.intentosPosicion, 1);
+      await tester.tap(find.byKey(const Key('destino-2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('boton-salir')));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(minutes: 30));
+      expect(perfil.intentosPosicion, 1);
+    });
+  });
+
+  group('inicio del cliente', () {
+    testWidgets('sin abrir el mapa no pide ninguna imagen; la elección queda', (
+      tester,
+    ) async {
+      movil(tester);
+      final teselas = TeselasFalsas();
+      final auth = AuthFalso(conSesion: AuthFalso.yunior);
+      await arrancar(tester, auth, teselas: teselas);
+      for (final i in [1, 2, 0]) {
+        await tester.tap(find.byKey(Key('destino-$i')));
+        await tester.pumpAndSettle();
+      }
+      expect(find.byType(FlutterMap), findsNothing);
+      expect(teselas.pedidas, isEmpty);
+
+      await tester.tap(find.text('Ver mapa'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FlutterMap), findsOneWidget);
+      expect(teselas.pedidas, isNotEmpty);
+      expect(teselas.pedidas.join(), isNot(contains('@2x')));
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('inicio_mapa_abierto'), isTrue);
+
+      final antes = teselas.pedidas.length;
+      await tester.ensureVisible(find.text('Ocultar mapa'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ocultar mapa'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FlutterMap), findsNothing);
+      expect(teselas.pedidas, hasLength(antes));
+      expect(prefs.getBool('inicio_mapa_abierto'), isFalse);
+    });
+
+    testWidgets('si dejó el mapa abierto, se abre con él', (tester) async {
+      movil(tester);
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        memoria: {'inicio_mapa_abierto': true},
+      );
+      expect(find.byType(FlutterMap), findsOneWidget);
+    });
+
+    testWidgets('mapa abierto sin GPS: tampoco baja imágenes', (tester) async {
+      movil(tester);
+      final teselas = TeselasFalsas();
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        teselas: teselas,
+        memoria: {'inicio_mapa_abierto': true},
+        gps: GpsFalso(
+          fallo: const GpsNoDisponible(
+            'La ubicación está apagada.',
+            ajustes: AjustesGps.ubicacion,
+          ),
+        ),
+      );
+      expect(teselas.pedidas, isEmpty);
+      expect(find.text('La ubicación está apagada.'), findsOneWidget);
+    });
+
+    testWidgets('consulta al abrir, al volver y al tocar; nunca sola', (
+      tester,
+    ) async {
+      movil(tester);
+      final cercania = CercaniaFalsa();
+      final perfil = PerfilFalso();
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        cercania: cercania,
+        perfil: perfil,
+      );
+      expect(cercania.consultas, 1);
+
+      salirYVolver(tester);
+      await tester.pumpAndSettle();
+      expect(cercania.consultas, 1, reason: 'aún no han pasado 60 s');
+
+      await tester.pump(const Duration(minutes: 10));
+      expect(cercania.consultas, 1, reason: 'no consulta sola');
+      expect(find.textContaining('Actualizado hace 10 min'), findsOneWidget);
+
+      salirYVolver(tester);
+      await tester.pumpAndSettle();
+      expect(cercania.consultas, 2);
+
+      await tester.tap(find.byKey(const Key('boton-actualizar')));
+      await tester.pumpAndSettle();
+      expect(cercania.consultas, 3);
+      expect(perfil.posiciones, hasLength(1));
+
+      // Con otra pestaña delante no consulta hasta volver al inicio.
+      await tester.tap(find.byKey(const Key('destino-2')));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(minutes: 2));
+      salirYVolver(tester);
+      await tester.pumpAndSettle();
+      expect(cercania.consultas, 3);
+      await tester.tap(find.byKey(const Key('destino-0')));
+      await tester.pumpAndSettle();
+      expect(cercania.consultas, 4);
+    });
+
+    testWidgets('al cambiar de ciudad vuelve a consultar', (tester) async {
+      movil(tester);
+      final cercania = CercaniaFalsa();
+      final geo = GeoFalso()
+        ..lugar = const Lugar(ciudad: 'Placetas', direccion: 'Calle 1');
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        cercania: cercania,
+        geo: geo,
+      );
+      await tester.tap(find.byKey(const Key('destino-2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('boton-cambiar-ubicacion')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('boton-confirmar-ubicacion')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('destino-0')));
+      await tester.pumpAndSettle();
+      expect(cercania.consultas, 2);
+      expect(find.text('Placetas'), findsOneWidget);
+      expect(find.text('2 motoristas libres cerca'), findsOneWidget);
+    });
+
+    testWidgets('sin red enseña lo último guardado y cuándo fue', (
+      tester,
+    ) async {
+      movil(tester);
+      await arrancar(tester, AuthFalso(conSesion: AuthFalso.yunior));
+      final guardado = (await SharedPreferences.getInstance()).getString(
+        'inicio_cercania',
+      )!;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 5));
+
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        cercania: CercaniaFalsa()..sinRed = true,
+        memoria: {'inicio_cercania': guardado},
+      );
+      expect(find.text('Sin conexión'), findsOneWidget);
+      expect(
+        find.text(
+          'Hace 5 min había 2 motoristas libres cerca, el más próximo a 400 m.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    test('textos de distancia y antigüedad', () {
+      expect(distanciaTexto(400), '400 m');
+      expect(distanciaTexto(1240), '1,2 km');
+      expect(haceTexto(const Duration(seconds: 20)), 'ahora mismo');
+      expect(haceTexto(const Duration(minutes: 7)), 'hace 7 min');
+      expect(haceTexto(const Duration(hours: 3)), 'hace 3 h');
+      expect(haceTexto(const Duration(days: 1)), 'hace 1 día');
+    });
+  });
+
+  testWidgets('Avatar: iniciales, sin bajar la foto si no se pide', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Avatar(iniciales: 'YP', fotoUrl: 'https://prueba.test/f.png'),
+      ),
+    );
+    expect(find.text('YP'), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+  });
+
+  testWidgets('la caché de flutter_map no baja dos veces la misma imagen', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final carpeta = await Directory.systemTemp.createTemp('teselas');
+      final cache = BuiltInMapCachingProvider.getOrCreateInstance(
+        cacheDirectory: carpeta.path,
+        maxCacheSize: 100_000_000,
+      );
+      var peticiones = 0;
+      final cliente = MockClient((_) async {
+        peticiones++;
+        // Las cabeceras que manda CARTO.
+        return http.Response.bytes(
+          TileProvider.transparentImage,
+          200,
+          headers: {
+            'cache-control': 'public, max-age=2592000, immutable',
+            'date': HttpDate.format(DateTime.now()),
+          },
+        );
+      });
+      Future<void> cargar() async {
+        final hecho = Completer<void>();
+        final proveedor = NetworkTileProvider(
+          httpClient: cliente,
+          cachingProvider: cache,
+        );
+        proveedor
+            .getImageWithCancelLoadingSupport(
+              const TileCoordinates(1, 1, 2),
+              TileLayer(urlTemplate: 'https://prueba.test/{z}/{x}/{y}.png'),
+              Completer<void>().future,
+            )
+            .resolve(ImageConfiguration.empty)
+            .addListener(
+              ImageStreamListener(
+                (_, _) => hecho.complete(),
+                onError: hecho.completeError,
+              ),
+            );
+        await hecho.future;
+      }
+
+      await cargar();
+      // El archivo se escribe en otro hilo.
+      final limite = DateTime.now().add(const Duration(seconds: 20));
+      while (carpeta.listSync(recursive: true).whereType<File>().length < 2 &&
+          DateTime.now().isBefore(limite)) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      // Como al volver a abrir la app: sin nada en memoria.
+      imageCache
+        ..clear()
+        ..clearLiveImages();
+      await cargar();
+      expect(peticiones, 1);
+      await cache.destroy();
+      await carpeta.delete(recursive: true);
+    });
+  });
+}

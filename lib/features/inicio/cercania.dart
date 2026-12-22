@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/features/inicio/ritmo_envio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -10,8 +12,19 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class MotoEnMapa {
   const new(this.punto, this.distancia);
 
+  factory desde(Map<String, dynamic> fila) => MotoEnMapa(
+    LatLng((fila['lat'] as num).toDouble(), (fila['lon'] as num).toDouble()),
+    (fila['distancia_m'] as num).toDouble(),
+  );
+
   final LatLng punto;
   final double distancia;
+
+  Map<String, dynamic> aMapa() => {
+    'lat': punto.latitude,
+    'lon': punto.longitude,
+    'distancia_m': distancia,
+  };
 
   /// Minutos aproximados en moto por ciudad (~20 km/h), al menos 1.
   int get minutos => (distancia / 333).ceil().clamp(1, 999);
@@ -34,11 +47,7 @@ class SupabaseCercania implements Cercania {
       params: {'p_ubicacion': puntoPostgis(punto), 'p_ciudad': ciudad},
     );
     return [
-      for (final f in filas.cast<Map<String, dynamic>>())
-        MotoEnMapa(
-          LatLng((f['lat'] as num).toDouble(), (f['lon'] as num).toDouble()),
-          (f['distancia_m'] as num).toDouble(),
-        ),
+      for (final f in filas.cast<Map<String, dynamic>>()) MotoEnMapa.desde(f),
     ];
   }
 }
@@ -47,46 +56,94 @@ final cercaniaProvider = Provider<Cercania>(
   (ref) => throw UnimplementedError('cercaniaProvider sin configurar'),
 );
 
-/// Mientras el motorista está disponible, manda su posición: al moverse ~50 m y, aunque esté parado, cada
-/// minuto (los clientes solo ven posiciones de los últimos 5 minutos). El estado es la última lectura.
+/// Con qué cadencia se comparte la posición. Al haber viajes, pasará a [Cadencia.recogida] mientras se va a recoger.
+final cadenciaProvider = Provider<Cadencia>((ref) => Cadencia.disponible);
+
+/// Mientras el motorista está disponible, manda su posición cuando lo dice [RitmoEnvio]: al alejarse 300 m (una vez
+/// por minuto como mucho) o, parado, cada 10 minutos. El estado es la última lectura del GPS.
 class CompartirPosicion extends Notifier<LecturaGps?> {
+  static const _plazo = Duration(seconds: 30);
+
   StreamSubscription<LecturaGps>? _gps;
-  Timer? _latido;
+  Timer? _proximo;
+  RitmoEnvio? _ritmoActual;
+
+  RitmoEnvio get _ritmo =>
+      _ritmoActual ??= RitmoEnvio(ahora: ref.read(relojProvider));
+
+  static bool _disponible(Perfil? p) =>
+      p != null && p.rol == Rol.motorista && p.disponible;
 
   @override
   LecturaGps? build() {
     final disponible = ref.watch(
-      perfilProvider.select(
-        (p) => p.value?.rol == Rol.motorista && (p.value?.disponible ?? false),
-      ),
+      perfilProvider.select((p) => _disponible(p.value)),
     );
+    final cadencia = ref.watch(cadenciaProvider);
     ref.onDispose(() {
       unawaited(_gps?.cancel());
-      _latido?.cancel();
+      _proximo?.cancel();
     });
-    if (disponible) {
-      _gps = ref.read(gpsProvider).seguir().listen(
-        (l) {
-          state = l;
-          unawaited(_enviar(l.punto));
-        },
-        // Si el GPS se corta, el latido sigue mandando la última posición.
-        onError: (Object _) {},
-      );
-      _latido = Timer.periodic(const Duration(minutes: 1), (_) {
-        final ultima = state;
-        if (ultima != null) unawaited(_enviar(ultima.punto));
-      });
+    if (!disponible) {
+      _ritmoActual = null;
+      return null;
     }
+    _ritmo.cadencia = cadencia;
+    _gps = ref.read(gpsProvider).seguir().listen(
+      (l) {
+        state = l;
+        _ritmo.posicion(l.punto);
+        _programar();
+      },
+      // Si el GPS se corta, se sigue diciendo «sigo aquí» con la última posición.
+      onError: (Object _) {},
+    );
     return null;
   }
 
-  Future<void> _enviar(LatLng punto) async {
+  /// Justo antes de ponerse disponible: manda [punto] y lo cuenta como último envío, para no repetirlo.
+  /// Lanza una excepción si no llega.
+  Future<void> enviarAhora(LatLng punto) async {
+    final ritmo = _ritmo..posicion(punto);
+    await _enviar(ritmo);
+  }
+
+  Future<void> _enviar(RitmoEnvio ritmo) async {
+    final punto = ritmo.empezar();
+    if (punto == null) return;
     try {
-      await ref.read(perfilRepositorioProvider).actualizarPosicion(punto);
-    } on Exception {
-      // Sin red: lo intentará con la siguiente posición o el siguiente latido.
+      await ref
+          .read(perfilRepositorioProvider)
+          .actualizarPosicion(punto)
+          .timeout(_plazo);
+      ritmo.enviado();
+    } on Object {
+      ritmo.fallo();
+      rethrow;
     }
+  }
+
+  /// Envía si toca; si no, deja un solo temporizador para cuando toque.
+  void _programar() {
+    _proximo?.cancel();
+    // El perfil se mira aquí también: si el inicio no está montado, este proveedor queda en pausa y no se entera del cambio.
+    if (!ref.mounted || !_disponible(ref.read(perfilProvider).value)) return;
+    final faltan = _ritmo.faltan();
+    if (faltan == null) return;
+    if (faltan > Duration.zero) {
+      _proximo = Timer(faltan, _programar);
+    } else {
+      unawaited(_enviarYSeguir());
+    }
+  }
+
+  Future<void> _enviarYSeguir() async {
+    try {
+      await _enviar(_ritmo);
+    } on Exception {
+      // Sin red: el ritmo ya sabe cuándo reintentar, con la posición que haya entonces.
+    }
+    if (ref.mounted) _programar();
   }
 }
 

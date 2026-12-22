@@ -29,7 +29,7 @@ class _MotoristaInicioState extends ConsumerState<MotoristaInicio> {
       if (disponible) {
         // Antes de aparecer: permiso de GPS y una posición fresca, para que los clientes lo encuentren ya.
         final l = await ref.read(gpsProvider).leer();
-        await ref.read(perfilRepositorioProvider).actualizarPosicion(l.punto);
+        await ref.read(compartirPosicionProvider.notifier).enviarAhora(l.punto);
       }
       await ref
           .read(perfilProvider.notifier)
@@ -106,10 +106,7 @@ class _MotoristaInicioState extends ConsumerState<MotoristaInicio> {
                     label: 'Tu perfil',
                     child: GestureDetector(
                       onTap: widget.alAbrirPerfil,
-                      child: Avatar(
-                        iniciales: usuario?.iniciales ?? '?',
-                        fotoUrl: usuario?.fotoUrl,
-                      ),
+                      child: Avatar(iniciales: usuario?.iniciales ?? '?'),
                     ),
                   ),
                 ],
