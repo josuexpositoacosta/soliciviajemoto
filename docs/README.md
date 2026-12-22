@@ -13,6 +13,7 @@ Todo lo que hay que saber del proyecto. Antes de tocar código, leer esto.
 | [07-decisiones.md](07-decisiones.md) | Decisiones tomadas y provisionales |
 | [08-tareas.md](08-tareas.md) | Lista de tareas paso a paso y su estado |
 | [09-ahorro-de-datos.md](09-ahorro-de-datos.md) | Cómo gasta pocos datos la app y qué hace sin conexión |
+| [10-comprobar-sin-telefono.md](10-comprobar-sin-telefono.md) | Comprobar la app en web cuando no hay teléfono |
 | [diseno/](diseno/README.md) | Diseño de las 12 pantallas (`app.lienzo.json`) y sus reglas |
 | [diagrama-casos-de-uso.png](diagrama-casos-de-uso.png) | Diagrama UML original (de `APK Moto-Taxi.pdf`) |
 
