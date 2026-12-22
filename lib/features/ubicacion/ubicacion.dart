@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -47,8 +48,20 @@ abstract class Gps {
   Future<void> abrirAjustes(AjustesGps cuales);
 }
 
+/// Los permisos los lleva geolocator, pero la posición se lee con `CanalGps.kt` de los servicios de Google: geolocator
+/// comprueba antes los ajustes del teléfono y, con el Wi-Fi apagado, Google tapa la app con un cuadro para activarlo.
+/// En un teléfono sin esos servicios se usa el GPS de Android, que no enseña nada.
 class GeolocatorGps implements Gps {
   const new();
+
+  static const _canal = MethodChannel('soliciviajemoto/gps');
+  static const _lecturas = EventChannel('soliciviajemoto/gps/lecturas');
+
+  /// Lo que se espera una lectura nueva.
+  static const _plazo = Duration(seconds: 20);
+
+  /// Una posición guardada más vieja ya no dice dónde está (el mismo límite que en docs/09).
+  static const _reciente = Duration(minutes: 30);
 
   Future<void> _permiso() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
@@ -78,35 +91,98 @@ class GeolocatorGps implements Gps {
   static LecturaGps _lectura(Position p) =>
       LecturaGps(LatLng(p.latitude, p.longitude), p.accuracy);
 
+  static LecturaGps _deCanal(Object? datos) {
+    final d = datos! as Map<Object?, Object?>;
+    return LecturaGps(
+      LatLng(d['lat']! as double, d['lon']! as double),
+      d['precision']! as double,
+    );
+  }
+
+  static Future<bool> _conGoogle() async {
+    try {
+      return await _canal.invokeMethod<bool>('conGoogle') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  static Future<LecturaGps?> _leerAhora() async {
+    try {
+      if (!await _conGoogle()) {
+        return _lectura(
+          await Geolocator.getCurrentPosition(
+            locationSettings: AndroidSettings(
+              forceLocationManager: true,
+              timeLimit: _plazo,
+            ),
+          ),
+        );
+      }
+      final datos = await _canal
+          .invokeMethod<Object>('leer', {'ms': _plazo.inMilliseconds})
+          // Android ya corta en el plazo; esto es por si no contesta.
+          .timeout(_plazo + const Duration(seconds: 5));
+      return datos == null ? null : _deCanal(datos);
+    } on Exception {
+      return null;
+    }
+  }
+
+  /// La más nueva de las que ya tenía el teléfono, si es reciente: la de Google y la del GPS pueden no ser la misma.
+  static Future<LecturaGps?> _ultimaConocida() async {
+    Position? mejor;
+    for (final gpsDeAndroid in [false, true]) {
+      try {
+        final p = await Geolocator.getLastKnownPosition(
+          forceAndroidLocationManager: gpsDeAndroid,
+        );
+        if (p != null &&
+            (mejor == null || p.timestamp.isAfter(mejor.timestamp))) {
+          mejor = p;
+        }
+      } on Exception {
+        // Queda la otra.
+      }
+    }
+    if (mejor == null ||
+        DateTime.now().difference(mejor.timestamp) > _reciente) {
+      return null;
+    }
+    return _lectura(mejor);
+  }
+
   @override
   Future<LecturaGps> leer() async {
     await _permiso();
-    try {
-      return _lectura(
-        await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            timeLimit: Duration(seconds: 20),
-          ),
-        ),
-      );
-    } on Exception {
-      // Bajo techo el GPS puede tardar: sirve la última posición conocida.
-      final ultima = await Geolocator.getLastKnownPosition();
-      if (ultima != null) return _lectura(ultima);
-      throw const GpsNoDisponible(
-        'El GPS no encuentra tu posición. Sal a un sitio abierto y reintenta.',
-        ajustes: AjustesGps.ninguno,
-      );
-    }
+    // Bajo techo el GPS puede no llegar: sirve la última posición conocida.
+    final lectura = await _leerAhora() ?? await _ultimaConocida();
+    if (lectura != null) return lectura;
+    throw const GpsNoDisponible(
+      'El GPS no encuentra tu posición. Sal a un sitio abierto y reintenta.',
+      ajustes: AjustesGps.ninguno,
+    );
   }
 
   @override
   Stream<LecturaGps> seguir({required Duration cada}) async* {
     await _permiso();
-    yield* Geolocator.getPositionStream(
-      // El GPS descansa entre lecturas. Sin la notificación de geolocator: el servicio es el de la app.
-      locationSettings: AndroidSettings(intervalDuration: cada),
-    ).map(_lectura);
+    // El GPS descansa entre lecturas.
+    if (await _conGoogle()) {
+      yield* _lecturas
+          .receiveBroadcastStream(cada.inMilliseconds)
+          .map(_deCanal);
+    } else {
+      // Sin la notificación de geolocator: el servicio es el de la app.
+      yield* Geolocator.getPositionStream(
+        locationSettings: AndroidSettings(
+          forceLocationManager: true,
+          intervalDuration: cada,
+        ),
+      ).map(_lectura);
+    }
   }
 
   @override

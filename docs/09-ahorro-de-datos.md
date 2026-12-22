@@ -93,6 +93,15 @@ Consecuencia: tras reiniciar el teléfono, el conductor tiene que abrir la app p
 - **Con el teléfono dormido** no corren los relojes de Dart: despiertan la lectura de cada minuto y una alarma inexacta
   (`setAndAllowWhileIdle`), que puede llegar unos minutos tarde.
 - Al irse la pantalla, geolocator corta la lectura sin avisar: `CompartirPosicion` la vuelve a abrir.
+- **La posición no se lee con geolocator** (22-12-2026), sino con `CanalGps.kt`, también de los servicios de Google.
+  geolocator 5.3.1 comprueba antes los ajustes (`checkLocationSettings`): con el Wi-Fi apagado, Google tapa la app con
+  «Precisión de la ubicación… Búsqueda de Wi-Fi» y, sin pantalla, la lectura falla como si la ubicación estuviera
+  apagada. Ahora se lee con lo que haya (GPS y, si el usuario ya activó esa opción, antenas).
+  - Se descartó `forceLocationManager`: en Android 11 solo usa el GPS, sin combinarlo con antenas. Queda para teléfonos
+    sin servicios de Google.
+  - Si en 20 s no hay lectura, vale la última conocida de hace 30 min como mucho; si no, se dice que el GPS no encuentra
+    la posición.
+  - geolocator sigue llevando los permisos y saber si la ubicación está apagada: eso no abre ningún cuadro.
 
 **También cambian:** el inicio del conductor (P10: estado «sin conexión» y permiso que falta), la política de privacidad
 y el texto que explica el permiso antes de pedirlo.
