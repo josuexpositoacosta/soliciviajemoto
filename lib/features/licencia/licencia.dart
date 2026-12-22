@@ -72,7 +72,7 @@ final licenciaProvider = FutureProvider<Licencia?>((ref) async {
   final id = ref.watch(usuarioConPerfilProvider);
   if (id == null) return null;
   await ref.watch(inicioRegistradoProvider.future);
-  return ref.read(licenciaRepositorioProvider).verificar();
+  return await ref.read(licenciaRepositorioProvider).verificar();
 }, retry: (_, _) => null);
 
 /// «Volver a comprobar» (P12). Si la licencia no está atada a este teléfono hay que registrarlo de nuevo:
