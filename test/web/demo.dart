@@ -10,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/app.dart';
+import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
+import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
@@ -112,7 +114,8 @@ void main() {
         perfilRepositorioProvider.overrideWithValue(e.perfil),
         gpsProvider.overrideWithValue(e.gps),
         geocodificadorProvider.overrideWithValue(e.geo),
-        teselasEnRedProvider.overrideWithValue(false),
+        archivoMapaProvider.overrideWithValue(ArchivoMapaFalso()),
+        motorMapaProvider.overrideWithValue(MotorFalso.new),
         cercaniaProvider.overrideWithValue(e.cercania),
         usoProvider.overrideWithValue(UsoFalso()),
         licenciaRepositorioProvider.overrideWithValue(e.licencia),

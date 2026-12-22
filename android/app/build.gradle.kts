@@ -14,6 +14,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // El mapa se lee por trozos dentro del APK: tiene que ir sin comprimir.
+    androidResources { noCompress += "pmtiles" }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.josuexpositoacosta.soliciviajemoto"

@@ -6,6 +6,8 @@ import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
+import io.flutter.plugin.common.MethodChannel
+import java.io.IOException
 
 /**
  * Mientras el conductor está disponible, el motor de Flutter sobrevive a la pantalla: si quitan la app de recientes, el
@@ -25,6 +27,12 @@ class MainActivity : FlutterActivity() {
         if (motores.get(MOTOR) === flutterEngine) return
         motores.put(MOTOR, flutterEngine)
         CanalTurno(applicationContext, flutterEngine)
+        // El motor puede vivir más que esta pantalla: el mapa se busca con el contexto de la app.
+        val contexto = applicationContext
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "soliciviajemoto/mapa")
+            .setMethodCallHandler { llamada, respuesta ->
+                if (llamada.method == "sitio") respuesta.success(sitioDelMapa(contexto)) else respuesta.notImplemented()
+            }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
@@ -64,5 +72,24 @@ class MainActivity : FlutterActivity() {
         const val MOTOR = "app"
         const val PEDIR_NOTIFICACIONES = 7301
         val motores: FlutterEngineCache get() = FlutterEngineCache.getInstance()
+
+        /** Dónde está el mapa dentro del APK (va sin comprimir) y dónde guardar la copia, que no entra en la copia de seguridad. */
+        fun sitioDelMapa(contexto: Context): Map<String, Any> {
+            val carpeta = contexto.noBackupFilesDir
+            val datos = mutableMapOf<String, Any>("carpeta" to carpeta.path, "libre" to carpeta.usableSpace)
+            try {
+                val ficha =
+                    contexto.assets.open("flutter_assets/mapa/cuba.json").bufferedReader().use { it.readText() }
+                contexto.assets.openFd("flutter_assets/mapa/cuba.pmtiles").use {
+                    datos["apk"] = contexto.applicationInfo.sourceDir
+                    datos["inicio"] = it.startOffset
+                    datos["largo"] = it.length
+                }
+                datos["ficha"] = ficha
+            } catch (_: IOException) {
+                // Este APK no trae mapa: se usará la copia, si la hay.
+            }
+            return datos
+        }
     }
 }

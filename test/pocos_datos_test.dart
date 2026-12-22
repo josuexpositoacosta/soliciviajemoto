@@ -1,12 +1,9 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
@@ -145,36 +142,33 @@ void main() {
   });
 
   group('inicio del cliente', () {
-    testWidgets('sin abrir el mapa no pide ninguna imagen; la elección queda', (
+    testWidgets('sin abrir el mapa ni se busca; la elección queda', (
       tester,
     ) async {
       movil(tester);
-      final teselas = TeselasFalsas();
+      final mapa = ArchivoMapaFalso();
       final auth = AuthFalso(conSesion: AuthFalso.yunior);
-      await arrancar(tester, auth, teselas: teselas);
+      await arrancar(tester, auth, mapa: mapa);
       for (final i in [1, 2, 0]) {
         await tester.tap(find.byKey(Key('destino-$i')));
         await tester.pumpAndSettle();
       }
       expect(find.byType(FlutterMap), findsNothing);
-      expect(teselas.pedidas, isEmpty);
+      expect(mapa.busquedas, 0);
 
       await tester.tap(find.text('Ver mapa'));
       await tester.pumpAndSettle();
       expect(find.byType(FlutterMap), findsOneWidget);
-      expect(teselas.pedidas, isNotEmpty);
-      expect(teselas.pedidas.join(), isNot(contains('@2x')));
+      expect(mapa.busquedas, 1);
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('inicio_mapa_abierto'), isTrue);
 
-      final antes = teselas.pedidas.length;
       await tester.ensureVisible(find.text('Ocultar mapa'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ocultar mapa'));
       await tester.pumpAndSettle();
       expect(find.byType(FlutterMap), findsNothing);
-      expect(teselas.pedidas, hasLength(antes));
       expect(prefs.getBool('inicio_mapa_abierto'), isFalse);
     });
 
@@ -188,13 +182,13 @@ void main() {
       expect(find.byType(FlutterMap), findsOneWidget);
     });
 
-    testWidgets('mapa abierto sin GPS: tampoco baja imágenes', (tester) async {
+    testWidgets('mapa abierto sin GPS: no enseña otro sitio', (tester) async {
       movil(tester);
-      final teselas = TeselasFalsas();
+      final mapa = ArchivoMapaFalso();
       await arrancar(
         tester,
         AuthFalso(conSesion: AuthFalso.yunior),
-        teselas: teselas,
+        mapa: mapa,
         memoria: {'inicio_mapa_abierto': true},
         gps: GpsFalso(
           fallo: const GpsNoDisponible(
@@ -203,7 +197,7 @@ void main() {
           ),
         ),
       );
-      expect(teselas.pedidas, isEmpty);
+      expect(mapa.busquedas, 0);
       expect(find.text('La ubicación está apagada.'), findsOneWidget);
     });
 
@@ -321,68 +315,5 @@ void main() {
     );
     expect(find.text('YP'), findsOneWidget);
     expect(find.byType(Image), findsNothing);
-  });
-
-  testWidgets('la caché de flutter_map no baja dos veces la misma imagen', (
-    tester,
-  ) async {
-    await tester.runAsync(() async {
-      final carpeta = await Directory.systemTemp.createTemp('teselas');
-      final cache = BuiltInMapCachingProvider.getOrCreateInstance(
-        cacheDirectory: carpeta.path,
-        maxCacheSize: 100_000_000,
-      );
-      var peticiones = 0;
-      final cliente = MockClient((_) async {
-        peticiones++;
-        // Las cabeceras que manda CARTO.
-        return http.Response.bytes(
-          TileProvider.transparentImage,
-          200,
-          headers: {
-            'cache-control': 'public, max-age=2592000, immutable',
-            'date': HttpDate.format(DateTime.now()),
-          },
-        );
-      });
-      Future<void> cargar() async {
-        final hecho = Completer<void>();
-        final proveedor = NetworkTileProvider(
-          httpClient: cliente,
-          cachingProvider: cache,
-        );
-        proveedor
-            .getImageWithCancelLoadingSupport(
-              const TileCoordinates(1, 1, 2),
-              TileLayer(urlTemplate: 'https://prueba.test/{z}/{x}/{y}.png'),
-              Completer<void>().future,
-            )
-            .resolve(ImageConfiguration.empty)
-            .addListener(
-              ImageStreamListener(
-                (_, _) => hecho.complete(),
-                onError: hecho.completeError,
-              ),
-            );
-        await hecho.future;
-      }
-
-      await cargar();
-      // El archivo se escribe en otro hilo.
-      final limite = DateTime.now().add(const Duration(seconds: 20));
-      while (carpeta.listSync(recursive: true).whereType<File>().length < 2 &&
-          DateTime.now().isBefore(limite)) {
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-      // Como al volver a abrir la app: sin nada en memoria.
-      imageCache
-        ..clear()
-        ..clearLiveImages();
-      await cargar();
-      expect(peticiones, 1);
-      await cache.destroy();
-      await carpeta.delete(recursive: true);
-    });
   });
 }

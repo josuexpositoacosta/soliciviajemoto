@@ -1,0 +1,7 @@
+{
+  "name": "mapa-estilo",
+  "private": true,
+  "type": "module",
+  "description": "Genera assets/mapa/claro.json y oscuro.json. Uso: npm ci --ignore-scripts && node estilo.mjs",
+  "dependencies": { "@protomaps/basemaps": "5.7.2" }
+}

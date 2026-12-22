@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -19,7 +19,6 @@ import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
-import 'package:soliciviajemoto/features/ubicacion/ubicacion_pantalla.dart';
 
 /// El viaje conseguido, para el conductor: a quién recoge, dónde, y Llamar / SMS si el cliente dio su teléfono.
 class ViajeConductorPantalla extends ConsumerStatefulWidget {
@@ -247,7 +246,7 @@ class _ViajeConductorPantallaState
   }
 }
 
-/// La recogida exacta (y el destino, si se marcó). Solo se abre si se pide: el mapa gasta datos.
+/// La recogida exacta (y el destino, si se marcó). Solo se abre si se pide.
 class _MapaRecogida extends StatelessWidget {
   const new({required this.recogida, required this.destino});
 
@@ -260,40 +259,24 @@ class _MapaRecogida extends StatelessWidget {
     return Scaffold(
       body: Stack(
         children: [
-          FlutterMap(
-            options: MapOptions(
-              initialCenter: recogida,
-              initialZoom: 16,
-              minZoom: 2,
-              maxZoom: 19,
-              backgroundColor: Paleta.de(context).mapa,
-              interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-              ),
-            ),
-            children: [
-              const TeselasCarto(),
-              MarkerLayer(
-                markers: [
-                  if (destino != null)
-                    Marker(
-                      point: destino,
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.topCenter,
-                      child: const Icon(
-                        Icons.location_on,
-                        size: 40,
-                        color: Colores.primarioFuerte,
-                      ),
-                    ),
-                  Marker(
-                    point: recogida,
-                    width: 64,
-                    height: 64,
-                    child: const MarcadorYo(),
+          MapaCuba(
+            centro: recogida,
+            atribucion: false,
+            marcadores: [
+              if (destino != null)
+                MarcadorMapa(
+                  punto: destino,
+                  alineacion: Alignment.bottomCenter,
+                  hijo: const Icon(
+                    Icons.location_on,
+                    size: 40,
+                    color: Colores.primarioFuerte,
                   ),
-                ],
+                ),
+              MarcadorMapa(
+                punto: recogida,
+                tamano: const Size.square(64),
+                hijo: const MarcadorYo(),
               ),
             ],
           ),
@@ -310,7 +293,7 @@ class _MapaRecogida extends StatelessWidget {
                     alPulsar: () => Navigator.of(context).pop(),
                   ),
                   const Spacer(),
-                  const AtribucionMapa(),
+                  const AtribucionOsm(),
                 ],
               ),
             ),
