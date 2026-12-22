@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soliciviajemoto/app.dart';
@@ -16,6 +17,7 @@ import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import 'pedidos_falso.dart';
 
@@ -108,9 +110,11 @@ class PerfilFalso implements PerfilRepositorio {
     if (falloGuardar != null) throw falloGuardar!;
     guardados++;
     this.rol = rol;
-    this.telefono = telefono;
+    // Como el servidor: al pasar a cliente el transporte y el teléfono quedan guardados.
+    this.telefono = telefono ?? this.telefono;
     this.telefonoVisible = telefonoVisible;
-    this.vehiculo = vehiculo;
+    this.vehiculo = vehiculo ?? this.vehiculo;
+    disponible = false;
     registroCompleto = true;
     return _perfil(AuthFalso.yunior.id, AuthFalso.yunior.nombre);
   }
@@ -118,7 +122,7 @@ class PerfilFalso implements PerfilRepositorio {
   @override
   Future<void> actualizarPosicion(LatLng punto) async {
     intentosPosicion++;
-    if (sinRedPosicion) throw Exception('sin red');
+    if (sinRedPosicion) throw http.ClientException('sin red');
     posiciones.add(punto);
   }
 
@@ -143,20 +147,34 @@ class PerfilFalso implements PerfilRepositorio {
   }
 }
 
-/// Motos falsas cerca del cliente.
+/// Transportes falsos cerca del cliente.
 class CercaniaFalsa implements Cercania {
-  List<MotoEnMapa> motos = const [
-    MotoEnMapa(LatLng(22.409, -79.961), 400),
-    MotoEnMapa(LatLng(22.403, -79.968), 900),
+  List<TransporteEnMapa> transportes = const [
+    TransporteEnMapa(LatLng(22.409, -79.961), 400),
+    TransporteEnMapa(
+      LatLng(22.403, -79.968),
+      900,
+      tipo: TipoTransporte.bicitaxi,
+      haceMin: 20,
+    ),
   ];
   bool sinRed = false;
+
+  /// El servidor contesta con un error.
+  bool caido = false;
   int consultas = 0;
+  LatLng? ultimoPunto;
 
   @override
-  Future<List<MotoEnMapa>> motosEnMapa(LatLng punto, String ciudad) async {
+  Future<List<TransporteEnMapa>> transportesEnMapa(
+    LatLng punto,
+    String ciudad,
+  ) async {
     consultas++;
-    if (sinRed) throw Exception('sin red');
-    return motos;
+    ultimoPunto = punto;
+    if (sinRed) throw http.ClientException('sin red');
+    if (caido) throw const PostgrestException(message: 'boom', code: '500');
+    return transportes;
   }
 }
 
@@ -230,12 +248,18 @@ class GeoFalso implements Geocodificador {
     direccion: 'Calle Independencia 52',
   );
   bool sinRed = false;
+  bool caido = false;
+
+  /// Si no es null, la respuesta espera a que se complete.
+  Completer<void>? freno;
   int consultas = 0;
 
   @override
   Future<Lugar?> inverso(LatLng punto) async {
     consultas++;
-    if (sinRed) throw Exception('sin red');
+    await freno?.future;
+    if (sinRed) throw http.ClientException('sin red');
+    if (caido) throw const ServicioNoResponde('503');
     return lugar;
   }
 }
@@ -301,10 +325,36 @@ Future<void> arrancar(
   await tester.pumpAndSettle();
 }
 
+/// La app se va a segundo plano y vuelve.
+void salirYVolver(WidgetTester tester) {
+  [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ].forEach(tester.binding.handleAppLifecycleStateChanged);
+}
+
+/// El mismo móvil tumbado.
+void horizontal(WidgetTester tester, {double ancho = 640}) {
+  tester.view
+    ..physicalSize = Size(ancho, 360)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 /// Móvil de 360 dp de ancho (el más estrecho que se soporta).
 void movil(WidgetTester tester, {double alto = 780}) {
   tester.view
     ..physicalSize = Size(360, alto)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+}
+
+/// Lo que hay guardado en el teléfono, para volver a arrancar con ello.
+Future<Map<String, Object>> guardado() async {
+  final prefs = await SharedPreferences.getInstance();
+  return {for (final k in prefs.getKeys()) k: prefs.get(k)!};
 }

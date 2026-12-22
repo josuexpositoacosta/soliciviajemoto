@@ -6,7 +6,7 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 import 'falsos.dart';
 
-PerfilFalso motorista() => PerfilFalso()
+PerfilFalso conductor() => PerfilFalso()
   ..rol = Rol.conductor
   ..telefono = '+53 5 123 4567'
   ..telefonoVisible = true
@@ -31,27 +31,27 @@ Future<void> conSesion(
 );
 
 void main() {
-  testWidgets('cliente: ve cuántas motos hay cerca y la más cercana', (
+  testWidgets('cliente: ve cuántos transportes hay cerca y el más cercano', (
     tester,
   ) async {
     movil(tester);
     final perfil = PerfilFalso();
     await conSesion(tester, perfil: perfil);
     expect(find.text('¿A dónde vas?'), findsOneWidget);
-    expect(find.text('2 motoristas libres cerca'), findsOneWidget);
+    expect(find.text('2 conductores libres cerca'), findsOneWidget);
     expect(
       find.text('El más próximo a 400 m, unos 2 min. Actualizado ahora mismo.'),
       findsOneWidget,
     );
     expect(find.text('Santa Clara'), findsOneWidget);
-    // Al abrir manda su posición (la búsqueda de motoristas la necesita).
+    // Al abrir manda su posición (la búsqueda de conductores la necesita).
     expect(perfil.posiciones, hasLength(1));
   });
 
-  testWidgets('cliente: sin motos cerca lo dice', (tester) async {
+  testWidgets('cliente: sin transportes cerca lo dice', (tester) async {
     movil(tester);
-    await conSesion(tester, cercania: CercaniaFalsa()..motos = const []);
-    expect(find.text('Ahora no hay motoristas libres cerca'), findsOneWidget);
+    await conSesion(tester, cercania: CercaniaFalsa()..transportes = const []);
+    expect(find.text('Ahora no hay conductores libres cerca'), findsOneWidget);
   });
 
   testWidgets('cliente: sin red lo dice', (tester) async {
@@ -61,11 +61,11 @@ void main() {
     expect(find.textContaining('No podemos ver quién hay cerca'), findsOne);
   });
 
-  testWidgets('motorista: «Disponible» manda su posición y se puede quitar', (
+  testWidgets('conductor: «Disponible» manda su posición y se puede quitar', (
     tester,
   ) async {
     movil(tester);
-    final perfil = motorista();
+    final perfil = conductor();
     await conSesion(tester, perfil: perfil);
     expect(find.text('No disponible'), findsOneWidget);
     expect(find.text('Solicitudes'), findsOneWidget);
@@ -87,7 +87,7 @@ void main() {
     tester,
   ) async {
     movil(tester);
-    final perfil = motorista()..vehiculo = null;
+    final perfil = conductor()..vehiculo = null;
     await conSesion(tester, perfil: perfil);
     await tester.tap(find.byKey(const Key('interruptor-disponible')));
     await tester.pumpAndSettle();
@@ -98,11 +98,11 @@ void main() {
     );
   });
 
-  testWidgets('al salir, el motorista deja de estar disponible', (
+  testWidgets('al salir, el conductor deja de estar disponible', (
     tester,
   ) async {
     movil(tester);
-    final perfil = motorista()..disponible = true;
+    final perfil = conductor()..disponible = true;
     await conSesion(tester, perfil: perfil);
     await tester.tap(find.byKey(const Key('destino-2')));
     await tester.pumpAndSettle();
@@ -155,10 +155,10 @@ void main() {
       },
     );
     testWidgets(
-      'inicio del motorista con letra al ${(escala * 100).round()} % en 360 × ${alto.round()}',
+      'inicio del conductor con letra al ${(escala * 100).round()} % en 360 × ${alto.round()}',
       (tester) async {
         movil(tester, alto: alto);
-        await conSesion(tester, perfil: motorista(), escala: escala);
+        await conSesion(tester, perfil: conductor(), escala: escala);
         expect(tester.takeException(), isNull);
       },
     );
