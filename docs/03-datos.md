@@ -56,3 +56,16 @@ Con la app cerrada no se manda nada, así que a los 5 minutos deja de aparecer.
 - **Datos cruzados:** solo entonces cada parte ve los datos de la otra (nombre, teléfono, chapa, color, marca; hora y punto de recogida).
 - **Archivo:** las solicitudes **no se borran**; al terminar o caducar se archivan. El cliente conserva acceso a los datos y al **teléfono** de los motoristas con los que tuvo un viaje asignado, para llamarlos otro día.
 - **Una licencia, un teléfono:** al entrar desde otro teléfono, la licencia no se traslada sola; el admin la cambia de dispositivo (o el usuario pide el cambio).
+
+## Transporte y última ubicación (ola 1)
+
+Contrato que siguen las dos apps:
+
+- `rol_usuario`: `cliente` · `conductor`.
+- `tipo_transporte`: `moto` · `motocarro` · `bicitaxi` · `auto` · `furgoneta` · `otro`.
+- `vehiculos`: `conductor_id`, `tipo`, `marca`, `chapa` (opcional en bicitaxi y otro), `color`, `plazas`.
+- `completar_registro(p_rol, p_telefono, p_telefono_visible, p_marca, p_chapa, p_color, p_tipo, p_plazas)`.
+- `enviar_posicion(p_lat, p_lon)`: guarda la última posición y no devuelve nada.
+- `conductores_cercanos(p_ubicacion, p_ciudad, p_tipo, p_minimo, p_limite)` → `conductor_id`, `distancia_m`, `hace_min`.
+- `transportes_en_mapa(p_ubicacion, p_ciudad, p_tipo)` → `lat`, `lon`, `distancia_m`, `tipo`, `hace_min`.
+- `p_tipo` vacío = cualquiera. Orden: primero los de hasta 12 min, luego hasta 30 min; dentro de cada grupo, por distancia.

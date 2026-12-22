@@ -1,5 +1,7 @@
 # 06 · Fases
 
+> El orden de trabajo actual está en [08-tareas.md](08-tareas.md), por olas. Esta tabla explica qué incluye cada fase.
+
 | Fase | Qué incluye | Resultado |
 |---|---|---|
 | **0. Cimientos** | Los dos repositorios públicos, `.gitignore` de secretos, proyecto Supabase, PostGIS, tablas y RLS base, login con Google en las dos apps | Las dos apps abren y entran con Google |

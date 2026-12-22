@@ -6,7 +6,7 @@ solo se para cuando hace falta algo del usuario.
 Cada tarea es una rama `feat/…` o `chore/…` desde `develop`, con commits en español (Conventional Commits),
 que se fusiona en `develop`. `main` solo recibe versiones etiquetadas. Sin firmas de IA en git.
 
-Estado: ⬜ pendiente · 🔄 en curso · ✅ hecha
+Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfono · ✅ hecha y probada
 
 ## Fase 0 · Cimientos ✅ (cerrada el 21-12-2026, probada en el teléfono)
 
@@ -29,58 +29,93 @@ componentes, revisado a 360 dp con letra al 140 % y en tema claro y oscuro. **Es
 pantalla dice cuál construye («P01»…«P12») y se compara con su captura al probar en el teléfono. Reglas en
 `docs/diseno/README.md`.
 
-## Fase 1 · Registro y ubicación
+## Cómo se trabaja desde el 22-12-2026
 
-| # | Tarea | Pantallas | Estado |
-|---|---|---|---|
-| 1.1 | Tema v2 en Flutter (tokens, Space Grotesk, oscuro y claro) y componentes base del diseño (botón, campo, chip, etiqueta, avatar, icono en círculo, hoja, ruta, barra inferior); entrada rediseñada | P01 | ✅ |
-| 1.2 | Base de datos: tabla `motos`, perfil completo (teléfono, consentimiento, `registro_completo`), un motorista solo puede estar disponible con teléfono y moto; pruebas SQL | — | ✅ |
-| 1.3 | Alta en 2 pasos: tipo de usuario y datos de moto/teléfono con vista previa «Así te verán»; el router no deja pasar sin completar | P02 · P03 | ✅ |
-| 1.4 | GPS (`geolocator`), ciudad por geocodificación inversa (Nominatim) y confirmar ubicación con `flutter_map` (teselas CARTO oscuras/claras) | P04 | ⬜ |
-| 1.5 | Inicio del cliente con mapa y motoristas cercanos; inicio del motorista con interruptor «Disponible» que comparte la posición | P05 · P10 | ⬜ |
-| 1.6 | Tablas `dispositivos` y `eventos_uso`: registro del teléfono y evento `inicio` en cada arranque | — | ⬜ |
+- **Prioridad:** P1 = sin esto no se puede pedir un viaje con mala conexión · P2 = hace falta para repartir la app ·
+  P3 = hace falta para cobrar o es mejora.
+- **Peso:** 🪶 liviana (SQL, documentos, código sin compilar) · 🏋️ pesada (compilar, pruebas de Flutter o Angular, teléfono).
+- **En paralelo:** las livianas de una ola van a la vez, cada una en su rama y carpeta. Las pesadas pasan por la cola
+  `turno-pesado`. Solo una tarea a la vez cambia la base de datos, y solo una usa el teléfono.
+- **Comprobación (V):** cada ola termina con un subagente **distinto del que la hizo**: pruebas automáticas, uso en el
+  Redmi, Supabase y consumo de datos. Sin su visto bueno la ola no se cierra.
+- Los números 1.x–7.x son los de las fases originales.
 
-## Fase 2 · Licencias
+## Ola 0 · Cerrar lo ya hecho
 
-| # | Tarea | Pantallas | Estado |
-|---|---|---|---|
-| 2.1 | Tabla `licencias` (una por usuario y teléfono) con la prueba de 30 días automática al registrar el dispositivo | — | ⬜ |
-| 2.2 | `verificar_licencia()` y RLS: sin licencia activa no se puede pedir, ofrecer ni estar disponible | — | ⬜ |
-| 2.3 | Pantalla de licencia (prueba terminada / desactivada) y aviso de días que quedan | P12 | ⬜ |
-| 2.4 | Admin: usuarios y licencias (ver, activar, desactivar, cambiar de teléfono, alargar) | Admin | ⬜ |
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 1.1–1.3 | Tema, base del alta, alta en dos pasos (P01–P03) | P1 | — | — | ✅ |
+| 1.4 | Confirmar ubicación (P04) | P1 | 🏋️ | Redmi | 🧪 |
+| 1.5 | Inicio del cliente y del conductor (P05, P10) | P1 | 🏋️ | Redmi | 🧪 |
+| 1.6 | Registro del teléfono y del uso | P2 | 🏋️ | Redmi | 🧪 |
+| 2.1–2.2 | Licencias en el servidor | P2 | 🪶 | — | 🧪 |
+| 2.3 | Pantalla de licencia (P12) y aviso de días | P2 | 🏋️ | Redmi | 🔄 |
+| V0 | Comprobación de la ola | P1 | 🏋️ | todo lo anterior | 🔄 |
 
-## Fase 3 · Pedido y ofertas
+## Ola 1 · Pocos datos y cualquier transporte
 
-| # | Tarea | Pantallas | Estado |
-|---|---|---|---|
-| 3.1 | Tablas `solicitudes` y `ofertas` con RLS y caducidad (`caduca_en` = +30 min) | — | ⬜ |
-| 3.2 | RPC `pedir_moto` y `solicitudes_cercanas` (PostGIS, radio 2 → 5 → 10 km, misma ciudad) | — | ⬜ |
-| 3.3 | Pedir moto: ruta, «¿Cómo te encuentra?», Ahora / Más tarde, nota opcional | P06 | ⬜ |
-| 3.4 | Motorista: solicitudes cerca y enviar oferta (precio ± 10, llego en) | P10 · P11 | ⬜ |
-| 3.5 | Ofertas en vivo para el cliente (Realtime), la mejor destacada, cancelar | P07 | ⬜ |
-| 3.6 | Caducidad a los 30 min (`pg_cron` + comprobación al leer) | — | ⬜ |
+Va antes del pedido: cambiar ahora estas bases cuesta poco; con solicitudes y ofertas encima, mucho.
 
-## Fase 4 · Asignación y archivo
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| A1 | Base: `motos` → `vehiculos` con tipo de transporte; «motorista» → «conductor» | P1 | 🪶 | — | 🔄 |
+| A2 | Base: última ubicación con antigüedad (12 / 30 min), `enviar_posicion`, `transportes_en_mapa` | P1 | 🪶 | A1 | 🔄 |
+| A3 | App: elegir tipo de transporte en el alta; textos e iconos según el tipo | P1 | 🏋️ | A1 | 🔄 |
+| A4 | App: envío de posición por distancia, «sigo aquí» cada 10 min, solo la última al volver la red | P1 | 🏋️ | — | 🔄 |
+| A5 | App: lista primero y mapa si se pide; resolución normal; sin consultas repetidas | P1 | 🏋️ | — | 🔄 |
+| A6 | App: perfil y licencia guardados en el teléfono; abrir sin red | P1 | 🏋️ | 2.3 | ⬜ |
+| 2.4 | Admin: usuarios y licencias (ver, activar, desactivar, cambiar de teléfono, alargar) | P2 | 🏋️ | 2.1 | 🔄 |
+| V1 | Comprobación, con corte de red y medida de datos | P1 | 🏋️ | A1–A6 | ⬜ |
 
-| # | Tarea | Pantallas | Estado |
-|---|---|---|---|
-| 4.1 | Aceptar oferta en una transacción (las demás se rechazan) | P07 | ⬜ |
-| 4.2 | Datos cruzados tras aceptar: el cliente ve motorista y chapa, el motorista ve al cliente y la recogida; llamar y SMS | P08 | ⬜ |
-| 4.3 | Archivo y «Mis motoristas» con Llamar | P09 | ⬜ |
-| 4.4 | Limpieza según los plazos de conservación (`pg_cron`) | — | ⬜ |
+## Ola 2 · Pedir y ofertar
 
-## Fase 5 · Supervisión (app Admin) → **primera entrega gratuita**
-5.1 Pantalla Uso (no la usan / candidatos) · 5.2 Desactivar en bloque · 5.3 Resumen y mapa en vivo · 5.4 Actividad.
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 3.1 | Tablas `solicitudes` (con tipo de transporte) y `ofertas`, RLS, caducidad de 30 min | P1 | 🪶 | A1 | ⬜ |
+| 3.2 | `pedir_viaje` y `solicitudes_cercanas`, con identificador para reintentar sin duplicar | P1 | 🪶 | 3.1, A2 | ⬜ |
+| 4.1 | Aceptar oferta en una transacción | P1 | 🪶 | 3.1 | ⬜ |
+| 3.6 | Caducidad (`pg_cron` y al leer) | P2 | 🪶 | 3.1 | ⬜ |
+| 3.3 | Pantalla de pedir (P06), destino escrito o en el mapa | P1 | 🏋️ | 3.2 | ⬜ |
+| 3.4 | Conductor: solicitudes y enviar oferta (P10, P11) | P1 | 🏋️ | 3.2 | ⬜ |
+| 3.5 | Ofertas en vivo solo con la pantalla delante (P07) | P1 | 🏋️ | 3.2 | ⬜ |
+| V2 | Comprobación: pedido entero con dos cuentas | P1 | 🏋️ | todo lo anterior | ⬜ |
 
-## Fase 6 · Suscripción y pagos
-6.1 Tablas `suscripciones`, `pagos`, `tasas_cambio`, `ajustes` (precio, moneda, cuenta) · 6.2 Conversión de moneda ·
-6.3 Subir comprobante en la app (P12) · 6.4 Admin: pagos pendientes, aprobar / rechazar · 6.5 Avisos de caducidad.
+## Ola 3 · Viaje, avisos y funcionar con la pantalla apagada
 
-## Fase 7 · Pulido
-7.1 Push FCM (necesita crear el proyecto de Firebase: lo hace el usuario) · 7.2 Mala conexión · 7.3 Pruebas ·
-7.4 APK firmadas (añadir en Google Cloud la SHA-1 de la llave definitiva en los dos clientes Android, y comprobar que
-la versión firmada de Admin no escribe en el registro del teléfono las respuestas de los complementos, que en
-depuración incluyen el token de Google).
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 4.2 | Datos cruzados tras aceptar, llamar y SMS (P08) | P1 | 🏋️ | 4.1 | ⬜ |
+| B1 | Conductor disponible con la pantalla apagada (servicio con notificación fija) | P1 | 🏋️ | A4 | ⬜ |
+| 7.1 | Avisos push. **Sube de la fase 7**: evitan consultar sin parar. Necesita Firebase, que crea el usuario | P1 | 🏋️ | 3.2 | ⬜ |
+| 4.3 | Archivo y «Mis conductores» con Llamar, también sin red (P09) | P1 | 🏋️ | 4.1 | ⬜ |
+| 4.4 | Limpieza por plazos (`pg_cron`) | P3 | 🪶 | 3.1 | ⬜ |
+| V3 | Comprobación: viaje completo, pantalla apagada y cortes de red | P1 | 🏋️ | todo lo anterior | ⬜ |
+
+## Ola 4 · Supervisión → **primera entrega gratuita**
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 5.1–5.2 | Admin: quién no la usa, desactivar en bloque | P2 | 🏋️ | 2.4 | ⬜ |
+| 5.3–5.4 | Admin: resumen, mapa y actividad | P3 | 🏋️ | 2.4 | ⬜ |
+| 7.4 | APK firmadas y ligeras (una por tipo de procesador). En Google Cloud, añadir la SHA-1 definitiva en los dos clientes Android; comprobar que la versión firmada de Admin no escribe el token de Google en el registro del teléfono | P2 | 🏋️ | V3 | ⬜ |
+| V4 | Comprobación de las dos APK firmadas | P2 | 🏋️ | todo lo anterior | ⬜ |
+
+## Ola 5 · Cobrar
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 6.1–6.2 | Tablas de suscripción, pagos, tasas y ajustes; conversión de moneda | P3 | 🪶 | — | ⬜ |
+| 6.3 | Pago y comprobante en la app (P12), foto comprimida antes de subir | P3 | 🏋️ | 6.1, cuenta real | ⬜ |
+| 6.4–6.5 | Admin: aprobar pagos; avisos de caducidad | P3 | 🏋️ | 6.1 | ⬜ |
+| V5 | Comprobación del cobro completo | P3 | 🏋️ | todo lo anterior | ⬜ |
+
+## Hace falta del usuario
+
+| Qué | Para |
+|---|---|
+| Reconectar el Redmi por USB | V0 y todas las comprobaciones |
+| Crear el proyecto de Firebase | 7.1 |
+| Precio, cuenta de cobro y contacto de soporte | 6.3 |
 
 ## Estado de la PC (21-12-2026)
 

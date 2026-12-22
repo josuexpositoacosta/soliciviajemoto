@@ -12,6 +12,7 @@ Todo lo que hay que saber del proyecto. Antes de tocar código, leer esto.
 | [06-fases.md](06-fases.md) | Plan por fases |
 | [07-decisiones.md](07-decisiones.md) | Decisiones tomadas y provisionales |
 | [08-tareas.md](08-tareas.md) | Lista de tareas paso a paso y su estado |
+| [09-ahorro-de-datos.md](09-ahorro-de-datos.md) | Cómo gasta pocos datos la app y qué hace sin conexión |
 | [diseno/](diseno/README.md) | Diseño de las 12 pantallas (`app.lienzo.json`) y sus reglas |
 | [diagrama-casos-de-uso.png](diagrama-casos-de-uso.png) | Diagrama UML original (de `APK Moto-Taxi.pdf`) |
 

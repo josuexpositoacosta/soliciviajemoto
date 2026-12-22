@@ -30,6 +30,11 @@
   - En P04 (tarea 1.4) la atribución «© OpenStreetMap · © CARTO» se ve siempre sobre el mapa, y Nominatim se consulta con User-Agent propio (`SoliciViajeMoto/0.1`) y como mucho 1 petición por segundo (espera a que el mapa se quede quieto y deja 1,1 s entre consultas).
 - **Prueba en el móvil al cerrar cada fase** (y cada tarea con pantalla): además de las pruebas automáticas, Claude usa la app en el teléfono de pruebas tocando la pantalla (adb), recorre cada función nueva, revisa las capturas y comprueba en Supabase lo que debe haber cambiado. El teléfono tiene la letra al 140 %, y las pruebas de widgets dibujan las pantallas al 140 % y al 200 % para que nada se desborde.
 
+- **Pocos datos ante todo** (22-12-2026, pedido por el usuario): ver [09-ahorro-de-datos.md](09-ahorro-de-datos.md).
+- **Cualquier transporte, no solo motos** (22-12-2026, pedido por el usuario). En la base y el código, «conductor» y
+  `vehiculos`. Tipos: moto, motocarro, bicitaxi, auto, furgoneta y otro. La chapa es obligatoria salvo en bicitaxi y otro.
+  El cliente elige un tipo o «cualquiera». El nombre SoliciViajeMoto no cambia mientras el usuario no lo pida.
+
 ## Provisionales (tomadas por Claude para no parar; se cambian sin tocar código)
 
 Valores propuestos que el admin puede cambiar en la tabla `ajustes` (fase 6) o que se cambian en una línea:
