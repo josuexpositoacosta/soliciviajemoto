@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/lugares/buscador_indice.dart';
+import 'package:soliciviajemoto/features/ubicacion/geocodificador_cuba.dart';
 
 /// Una lectura del GPS: dónde y con qué precisión (en metros).
 class LecturaGps {
@@ -286,5 +288,8 @@ final gpsProvider = Provider<Gps>((ref) => const GeolocatorGps());
 final geocodificadorProvider = Provider<Geocodificador>((ref) {
   final cliente = http.Client();
   ref.onDispose(cliente.close);
-  return NominatimGeocodificador(cliente);
+  return GeocodificadorCuba(
+    NominatimGeocodificador(cliente),
+    ref.watch(buscadorIndiceProvider).situacion,
+  );
 });
