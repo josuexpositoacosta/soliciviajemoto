@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+# Pruebas con dos conexiones a la vez: aceptar, pedir y ofertar en el mismo instante.
+#
+# Hace falta confirmar los datos para que las dos conexiones los vean, así que NO usa la nube: crea un PostgreSQL
+# temporal en esta PC (sin puerto de red) y lo borra al salir. Aplica las migraciones reales con PostGIS, Auth,
+# pg_cron y Realtime imitados: aquí se prueban los bloqueos y la política del canal, no las distancias.
+#
+# Uso: supabase/tests/simultaneas.sh     (necesita initdb, pg_ctl y psql)
+set -euo pipefail
+cd "$(dirname "$0")"
+
+DIR=$(mktemp -d)
+trap 'pg_ctl -D "$DIR/datos" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$DIR"' EXIT
+initdb -D "$DIR/datos" -U postgres -A trust --no-sync --locale=C -E UTF8 >/dev/null
+pg_ctl -D "$DIR/datos" -w -l "$DIR/registro" -o "-c listen_addresses='' -k $DIR -c fsync=off -c deadlock_timeout=200ms" start >/dev/null
+unset PGPASSWORD PGSERVICE PGOPTIONS
+export PGHOST=$DIR PGUSER=postgres PGDATABASE=postgres PGPORT=5432
+sql() { psql -X -q -At -v ON_ERROR_STOP=1 "$@"; }
+
+sql <<'SQL'
+create role anon; create role authenticated; create role service_role;
+create schema extensions; create schema auth; create schema cron; create schema realtime;
+grant usage on schema extensions, auth, realtime to anon, authenticated;
+alter default privileges in schema public grant all on tables to anon, authenticated;
+create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb, raw_app_meta_data jsonb);
+create function auth.jwt() returns jsonb language sql stable as
+  $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
+create function auth.uid() returns uuid language sql stable as $$ select (auth.jwt() ->> 'sub')::uuid $$;
+create domain extensions.geography as text;
+create domain extensions.geometry as text;
+create function extensions.st_makepoint(float8, float8) returns text language sql immutable as $$ select $1 || ' ' || $2 $$;
+create function extensions.st_setsrid(text, integer) returns text language sql immutable as $$ select $1 $$;
+create function extensions.st_snaptogrid(text, float8) returns text language sql immutable as $$ select $1 $$;
+create function extensions.st_distance(text, text) returns float8 language sql immutable as $$ select 0::float8 $$;
+create function extensions.st_dwithin(text, text, float8) returns boolean language sql immutable as $$ select true $$;
+create function extensions.st_x(text) returns float8 language sql immutable as $$ select split_part($1, ' ', 1)::float8 $$;
+create function extensions.st_y(text) returns float8 language sql immutable as $$ select split_part($1, ' ', 2)::float8 $$;
+create function cron.schedule(text, text, text) returns bigint language sql as $$ select 1::bigint $$;
+create table realtime.messages (topic text, extension text, payload jsonb, event text, private boolean);
+alter table realtime.messages enable row level security;
+grant select, insert on realtime.messages to authenticated;
+create function realtime.topic() returns text language sql stable as
+  $$ select nullif(current_setting('realtime.topic', true), '') $$;
+create function realtime.send(jsonb, text, text, boolean) returns void language sql as
+  $$ insert into realtime.messages values ($3, 'broadcast', $1, $2, $4) $$;
+SQL
+
+for f in ../migrations/*.sql; do
+  { echo 'set check_function_bodies = off;'
+    sed -E -e '/^create extension/d' -e '/ using gist /d' \
+        -e 's/extensions\.geography\(point(, 4326)?\)/extensions.geography/g' "$f"
+  } | sql -1 -f - >/dev/null
+done
+
+# c1…c4 clientes, a1 y a2 conductores.
+sql <<'SQL'
+insert into auth.users (id) select ('00000000-0000-0000-0000-0000000008' || s)::uuid
+from unnest(array['c1', 'c2', 'c3', 'c4', 'a1', 'a2']) s;
+insert into public.perfiles (id, nombre, rol, ciudad, ubicacion, ubicacion_en, telefono, telefono_visible)
+select id, right(id::text, 2), case when id::text like '%a_' then 'conductor' else 'cliente' end::public.rol_usuario,
+       'Pedilandia', '-79.96 22.4', now(), '+53 5 000 0000', id::text like '%a_' from auth.users;
+insert into public.vehiculos (conductor_id, tipo, marca, chapa, color)
+select id, 'moto', 'Suzuki', 'P800001', 'Roja' from public.perfiles where rol = 'conductor';
+insert into public.licencias (usuario_id, hasta) select id, now() + interval '30 days' from public.perfiles;
+update public.perfiles set disponible = true where rol = 'conductor';
+SQL
+
+# como QUIÉN ORDEN SEGUNDOS: la ejecuta como la app, con ese usuario, y la mantiene SEGUNDOS sin confirmar.
+como() {
+  sql -v VERBOSITY=verbose 2>&1 <<SQL
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000008$1", "role": "authenticated"}';
+$2;
+select pg_sleep(${3:-0});
+commit;
+SQL
+}
+id() { echo "80000000-0000-0000-0000-0000000000$1"; }
+pedir() { como "$1" "select id from public.pedir_viaje('$(id "$2")', 22.4, -79.96, 'Pedilandia')" "${3:-0}"; }
+ofertar() { como "$1" "select id from public.enviar_oferta('$(id "$2")', '$(id "$3")', 100, 'CUP')" "${4:-0}"; }
+aceptar() { como "$1" "select id from public.aceptar_oferta('$(id "$2")')" "${3:-0}"; }
+
+fallos=0
+# igual NOMBRE ESPERADO OBTENIDO
+igual() {
+  if [ "$2" = "$3" ]; then echo "✔ $1"; else echo "✘ $1: esperaba «$2» y hubo «$3»"; fallos=$((fallos + 1)); fi
+}
+# espera_a SUCESO: hasta 2 s a que una conexión esté parada en él (PgSleep: la primera ya hizo lo suyo).
+espera_a() {
+  for _ in $(seq 20); do
+    [ "$(sql -c "select count(*) from pg_stat_activity where '$1' in (wait_event, wait_event_type)")" = 0 ] || return 0
+    sleep 0.1
+  done
+}
+# a_la_vez ORDEN1 ORDEN2: la segunda llega con la primera sin confirmar. Deja lo que dice cada una en $DIR/1 y $DIR/2.
+a_la_vez() {
+  eval "$1" >"$DIR/1" 2>&1 & local uno=$!
+  espera_a PgSleep
+  eval "$2" >"$DIR/2" 2>&1 & local dos=$!
+  espera_a Lock
+  esperando=$(sql -c "select count(*) from pg_stat_activity where wait_event_type = 'Lock'")
+  wait $uno && r1=bien || r1=error
+  wait $dos && r2=bien || r2=error
+  codigo=$(grep -ohE 'ERROR: +[0-9A-Z]{5}' "$DIR/1" "$DIR/2" | grep -oE '[0-9A-Z]{5}$' | sort -u | tr '\n' ' ' || true)
+}
+
+# 1. El mismo pedido dos veces a la vez: uno solo, y los dos reciben la misma respuesta.
+a_la_vez "pedir c1 c1 3" "pedir c1 c1"
+igual "mismo pedido a la vez" "bien bien 1 1" "$r1 $r2 $esperando $(sql -c 'select count(*) from solicitudes')"
+
+# 2. Dos pedidos distintos del mismo cliente a la vez: gana uno.
+a_la_vez "pedir c2 c2 3" "pedir c2 d2"
+igual "dos pedidos del mismo cliente" "bien error PT409 1" \
+  "$r1 $r2 $codigo$(sql -c "select count(*) from solicitudes where cliente_id::text like '%c2'")"
+
+# 3. La misma oferta dos veces a la vez.
+a_la_vez "ofertar a1 f1 c1 3" "ofertar a1 f1 c1"
+igual "misma oferta a la vez" "bien bien 1 1" "$r1 $r2 $esperando $(sql -c 'select count(*) from ofertas')"
+
+# 4. Dos ofertas de la misma solicitud aceptadas a la vez: gana la primera.
+ofertar a2 f2 c1 >/dev/null
+a_la_vez "aceptar c1 f1 3" "aceptar c1 f2"
+igual "dos aceptaciones de una solicitud" "bien error PT409 1 aceptada,rechazada a1" "$r1 $r2 $codigo$esperando $(sql -c \
+  "select string_agg(estado::text, ',' order by id) from ofertas") $(sql -c "select right(conductor_id::text, 2) from solicitudes where estado = 'asignada'")"
+
+# 5. Dos clientes aceptan a la vez al mismo conductor (a2, libre): solo uno se lo queda (45 min).
+pedir c3 c3 >/dev/null
+ofertar a2 f3 c2 >/dev/null
+ofertar a2 f4 c3 >/dev/null
+a_la_vez "aceptar c2 f3 3" "aceptar c3 f4"
+igual "dos clientes y un conductor" "bien error PT409 1 1" "$r1 $r2 $codigo$esperando $(sql -c \
+  "select count(*) from solicitudes where estado = 'asignada' and conductor_id::text like '%a2'")"
+
+# 6. La misma aceptación dos veces a la vez: las dos reciben el viaje.
+sql -c "update solicitudes set estado = 'completada' where estado = 'asignada'"
+a_la_vez "aceptar c3 f4 3" "aceptar c3 f4"
+igual "misma aceptación a la vez" "bien bien 1 $(id c3)" "$r1 $r2 $esperando $(head -1 "$DIR/2")"
+
+# 7. Ofertar mientras el cliente acepta otra: llega tarde y se rechaza.
+sql -c "update solicitudes set estado = 'completada' where estado = 'asignada'"
+pedir c4 c4 >/dev/null
+ofertar a1 f5 c4 >/dev/null
+a_la_vez "aceptar c4 f5 3" "ofertar a2 f6 c4"
+igual "oferta durante la aceptación" "bien error PT404 1" "$r1 $r2 $codigo$esperando"
+
+# 8. Muchas vueltas cruzadas sin esperas: nunca hay bloqueo mutuo ni dos viajes a la vez para un conductor.
+sql -c "update solicitudes set estado = 'completada' where estado = 'asignada'"
+malas=0
+for v in 1 2 3 4 5 6 7 8; do
+  sql -c "delete from solicitudes"
+  for c in 1 2 3 4; do
+    pedir c$c c$c >/dev/null
+    ofertar a1 a$c c$c >/dev/null
+    ofertar a2 b$c c$c >/dev/null
+  done
+  : >"$DIR/vueltas"
+  for c in 1 2 3 4; do
+    aceptar c$c a$c >>"$DIR/vueltas" 2>&1 &
+    aceptar c$c b$c >>"$DIR/vueltas" 2>&1 &
+  done
+  # Solo los de esta vuelta: el servidor no es hijo de este script.
+  wait
+  n=$(sql -c "select count(*) || ' ' || count(distinct conductor_id) from solicitudes where estado = 'asignada'")
+  if [ "$n" != "2 2" ] || grep -q 40P01 "$DIR/vueltas"; then malas=$((malas + 1)); echo "  vuelta $v: $n"; fi
+done
+igual "8 vueltas de 8 aceptaciones cruzadas" 0 "$malas"
+
+# 9. Avisos: con la política real, cada cliente lee solo su canal; el conductor, ninguno; y nadie envía.
+leer() { como "$1" "set local realtime.topic = 'cliente:00000000-0000-0000-0000-0000000008$2'; select count(*) > 0 from realtime.messages where topic = realtime.topic()" | head -1; }
+igual "canal propio, ajeno y de conductor" "t f f" "$(leer c1 c1) $(leer c2 c1) $(leer a1 c1)"
+igual "nadie envía por el canal" "1" "$(como c1 "insert into realtime.messages (topic, extension) values ('x', 'broadcast')" | grep -c 42501)"
+igual "aviso pequeño" '{"solicitud": "'"$(id c1)"'"}' "$(sql -c "select distinct payload from realtime.messages where topic like '%c1'")"
+
+[ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }
