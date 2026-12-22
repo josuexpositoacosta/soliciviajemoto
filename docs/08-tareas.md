@@ -85,7 +85,8 @@ Va antes del pedido: cambiar ahora estas bases cuesta poco; con solicitudes y of
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | 4.2 | Datos cruzados tras aceptar, llamar y SMS (P08) | P1 | 🏋️ | 4.1 | ⬜ |
-| B1 | Conductor disponible con la pantalla apagada (servicio con notificación fija) | P1 | 🏋️ | A4 | ⬜ |
+| B1 | Conductor disponible en segundo plano o con la pantalla apagada: servicio con notificación fija y permisos de Android. Ver [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2) | P1 | 🏋️ | A4 | ⬜ |
+| B2 | Sin internet, GPS y envíos en pausa; al volver, una lectura nueva y un solo envío (idea del usuario, 22-12-2026) | P1 | 🏋️ | B1 | ⬜ |
 | 7.1 | Avisos push. **Sube de la fase 7**: evitan consultar sin parar. Necesita Firebase, que crea el usuario | P1 | 🏋️ | 3.2 | ⬜ |
 | 4.3 | Archivo y «Mis conductores» con Llamar, también sin red (P09) | P1 | 🏋️ | 4.1 | ⬜ |
 | 4.4 | Limpieza por plazos (`pg_cron`) | P3 | 🪶 | 3.1 | ⬜ |

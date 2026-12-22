@@ -13,7 +13,7 @@ El servidor guarda **solo la última posición** de cada conductor, nunca el rec
 | Disponible y parado | Una vez cada 10 min («sigo aquí») |
 | Disponible y en marcha | Al alejarse 300 m del último envío, y como mucho una vez por minuto |
 | Con un viaje aceptado, yendo a recoger | Cada 150 m, como mucho cada 30 s |
-| Sin red | Guarda solo la última; al volver la red envía esa y descarta las anteriores |
+| Sin red | Nada. Con B2, además, el GPS se apaga; al volver la red se lee la posición actual y se envía una vez |
 
 Lo que ve el cliente, según la edad de la posición:
 
@@ -27,6 +27,61 @@ Lo que ve el cliente, según la edad de la posición:
 - **Contrapartida:** quien cierra la app sin desactivarse puede salir hasta 30 min. Por eso la solicitud va a varios
   conductores a la vez: uno que no contesta no bloquea al cliente.
 - La posición enseñada antes de aceptar sigue redondeada a ~100 m.
+
+## En segundo plano (B1 y B2)
+
+Pedido del usuario (22-12-2026): enviar la ubicación en segundo plano, con los permisos de Android, y solo si hay
+datos; si no los hay, no hacer nada para no gastar batería.
+
+**Lo que hay hoy:** `CompartirPosicion` (`lib/features/inicio/cercania.dart`) funciona con la app abierta. El manifiesto
+solo declara internet y ubicación; no hay servicio ni detección de red.
+
+**Cómo funciona**
+
+| Estado | GPS | Envíos | Notificación fija |
+|---|---|---|---|
+| No disponible | Apagado | No | No hay |
+| Disponible, con internet | Encendido | Según la tabla de arriba | «Estás disponible» |
+| Disponible, sin internet | **Apagado** | No | «Sin conexión: los clientes pueden dejar de verte» |
+| Vuelve internet | Una lectura nueva | Uno | «Estás disponible» |
+
+- Android **avisa** a la app de los cambios de red: no se pregunta cada rato.
+- Tener los datos activados no asegura que haya internet (sin saldo, sin cobertura). Si el envío falla, también se
+  pausa y se reintenta a los 1, 2, 5 y 10 min, y luego cada 10 min.
+- La notificación lleva un botón «Dejar de estar disponible».
+
+**Permisos**
+
+| Permiso | Se le pide al usuario | Para qué |
+|---|---|---|
+| Ubicación «mientras se usa la app» | Sí (ya se pide) | Basta en segundo plano si el servicio empieza con la app a la vista |
+| Notificaciones (Android 13 o más) | Sí, al activar «Disponible» por primera vez | Ver el aviso fijo; si lo niega, el servicio funciona igual |
+| `FOREGROUND_SERVICE` y `FOREGROUND_SERVICE_LOCATION` | No | Declarar el servicio |
+| `ACCESS_NETWORK_STATE` | No | Saber si hay red |
+| Ubicación «todo el tiempo» | **No se pide** | Solo haría falta para arrancar con la app cerrada |
+
+Consecuencia: tras reiniciar el teléfono, el conductor tiene que abrir la app para volver a compartir su posición.
+
+**Diseño técnico**
+
+- El servicio debe seguir vivo con el GPS apagado. El de `geolocator_android` 5.3.1 no sirve: al cancelar la lectura
+  se cierra (`StreamHandlerImpl.disposeListeners`), y Android no permite abrir uno de ubicación desde segundo plano.
+- Candidato: `flutter_foreground_task`, con geolocator solo para leer. Se valida primero con una prueba corta en el
+  Redmi; si no aguanta, servicio propio en Kotlin.
+- **Se reutiliza:** la regla «¿toca enviar?» de A4 y `enviar_posicion` de A2. **Se modifica:** `CompartirPosicion` y
+  `Gps`. **Nuevo y común:** `Conexion` (hay internet o no), que también usarán el inicio, los pedidos y las ofertas.
+- La sesión de Supabase debe renovarse en un solo sitio: dos procesos renovándola a la vez podrían cerrarla.
+
+**También cambian:** el inicio del conductor (P10: estado «sin conexión» y permiso que falta), la política de privacidad
+y el texto que explica el permiso antes de pedirlo.
+
+**Riesgo:** MIUI y otras marcas cierran servicios para ahorrar batería. Si se detecta un cierre, P10 lo explica y abre el
+ajuste de batería. No hay garantía de que funcione igual en todas las marcas.
+
+**Provisional:** tras 12 h seguidas disponible se pregunta «¿Sigues trabajando?»; sin respuesta en 15 min, se desactiva.
+
+**Cómo se prueba (V3, en el Redmi):** 1 h con la pantalla apagada; modo avión 10 min y vuelta; datos activos sin
+internet; notificaciones negadas; quitar la app de recientes; y gasto de batería y datos con y sin conexión.
 
 ## Mapa y pantallas
 
