@@ -424,7 +424,7 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
       final perfil = await repo.cambiarDisponible(disponible: disponible);
       if (ref.mounted) _poner(perfil);
     } on Object {
-      if (pendiente && id != null) {
+      if (pendiente) {
         await copia.marcar(id, Marca.apagadoPendiente, puesta: true);
       }
       rethrow;

@@ -82,7 +82,7 @@ class CopiaLocal {
     Marca marca, {
     required bool puesta,
   }) async {
-    if (!puesta) return desmarcar(marca);
+    if (!puesta) return await desmarcar(marca);
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_claveMarca(marca), usuario);

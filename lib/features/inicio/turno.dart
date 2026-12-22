@@ -17,7 +17,7 @@ enum AvisoTurno {
     pregunta: 'Llevas 12 horas disponible. Si no contestas en 15 minutos, dejarás de estarlo.',
   );
 
-  const new(this.titulo, this.texto, {this.pregunta});
+  new(this.titulo, this.texto, {this.pregunta});
 
   final String titulo;
   final String texto;
