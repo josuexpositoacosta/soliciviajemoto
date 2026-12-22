@@ -4,13 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
+import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/inicio/barra_buscar.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/memoria_inicio.dart';
@@ -21,7 +24,8 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
-/// P05 · Inicio del cliente: quién hay cerca, en texto, y pedir viaje. El mapa solo se abre si lo pide.
+/// P05 · Inicio del cliente: el mapa con quién hay cerca y, en la hoja, a dónde va y pedir viaje. El mapa va en la app y
+/// no gasta datos; quien prefiera solo texto lo cierra y así se queda.
 ///
 /// Consulta al abrir, al volver a la app y al tocar «Actualizar»: nunca sola cada cierto tiempo.
 class ClienteInicio extends ConsumerStatefulWidget {
@@ -49,7 +53,11 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   Fallo? _fallo;
   bool _cargando = false;
   bool _posicionGuardada = false;
-  bool _mapaAbierto = false;
+
+  /// null hasta leer lo que eligió la última vez: así no aparece un mapa que se cierra solo.
+  bool? _mapaAbierto;
+  final _mapa = ControlMapa();
+  final _hoja = ControlHoja();
   DateTime? _ultimoIntento;
 
   /// Se volvió a la app con esta pantalla tapada: se consulta al enseñarla.
@@ -111,13 +119,12 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   Future<void> _recordar() async {
     final memoria = ref.read(memoriaInicioProvider);
     final abierto = await memoria.mapaAbierto();
+    if (!mounted) return;
+    setState(() => _mapaAbierto ??= abierto);
     final ciudad = _ciudadSiSigue();
     final vista = ciudad == null ? null : await memoria.cercania(ciudad);
     if (!mounted) return;
-    setState(() {
-      _mapaAbierto = abierto;
-      _vista ??= vista;
-    });
+    setState(() => _vista ??= vista);
   }
 
   String? _ciudadSiSigue() => mounted ? _ciudad : null;
@@ -190,9 +197,10 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   }
 
   void _cambiarMapa() {
-    setState(() => _mapaAbierto = !_mapaAbierto);
+    final abierto = !(_mapaAbierto ?? true);
+    setState(() => _mapaAbierto = abierto);
     unawaited(
-      ref.read(memoriaInicioProvider).guardarMapaAbierto(abierto: _mapaAbierto),
+      ref.read(memoriaInicioProvider).guardarMapaAbierto(abierto: abierto),
     );
   }
 
@@ -237,25 +245,70 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       icono: conPedido ? Icons.sell : Icons.hail,
       alPulsar: () => abrirPedido(context, ref),
     );
-    if (_mapaAbierto) {
+    final mapaAbierto = _mapaAbierto;
+    // Un instante, al abrir la app.
+    if (mapaAbierto == null) return const SizedBox.shrink();
+    final buscar = BarraBuscar(
+      key: const Key('buscar-inicio'),
+      alPulsar: () => abrirPedido(context, ref),
+    );
+    if (mapaAbierto) {
+      // Un viaje acordado no tiene otro botón que lleve a él: su tarjeta se ve siempre.
+      final acordado = ref.watch(
+        pedidoEnCursoProvider.select((e) => e.value?.asignada ?? false),
+      );
+      final yo = _yo;
       return MapaConHoja(
+        control: _hoja,
         mapa: MapaCerca(
-          yo: _yo,
+          yo: yo,
           transportes: _transportesEnMapa(),
           edad: _edad,
-          arriba: arriba,
+          control: _mapa,
+          sinGps: _errorGps != null,
+        ),
+        arriba: Padding(
+          padding: const EdgeInsets.all(Medidas.m),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              arriba,
+              const SizedBox(height: Medidas.s),
+              PildoraCerca(
+                key: const Key('pildora-cerca'),
+                texto: _errorGps != null
+                    ? 'Sin GPS'
+                    : lineaCerca(
+                        _vista,
+                        ahora: ref.read(relojProvider)(),
+                        fallo: _fallo,
+                      ),
+                icono: _aspectoCerca().$1,
+                alPulsar: () => _hoja.ir(AlturaHoja.media),
+              ),
+            ],
+          ),
+        ),
+        abajo: PieMapa(
+          alCentrar: yo == null
+              ? null
+              : () => _mapa.mover(yo, zoom: MapaCuba.zoomInicial),
         ),
         hoja: Hoja(
+          separacion: Medidas.s,
+          recogidos: acordado ? 3 : 2,
           children: [
-            const AvisoLicencia(),
-            const AvisoPedidoEnCurso(),
-            _saludo(nombre),
+            buscar,
             pedir,
-            _cerca(),
+            const AvisoPedidoEnCurso(),
+            const AvisoLicencia(),
+            _cerca(mapaAbierto: true),
           ],
         ),
       );
     }
+    // En horizontal no queda alto para un botón fijo: va antes de los detalles.
+    final baja = PantallaConPie.esBaja(context);
     return SafeArea(
       bottom: false,
       child: Center(
@@ -264,21 +317,28 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
           child: Column(
             children: [
               Expanded(
-                child: ListView(
+                child: SingleChildScrollView(
                   padding: const EdgeInsets.all(Medidas.m),
-                  children: [
-                    arriba,
-                    const SizedBox(height: Medidas.l),
-                    const AvisoLicencia(),
-                    const AvisoPedidoEnCurso(),
-                    const SizedBox(height: Medidas.s),
-                    _saludo(nombre),
-                    const SizedBox(height: Medidas.m),
-                    _cerca(),
-                  ],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      arriba,
+                      const SizedBox(height: Medidas.l),
+                      const AvisoLicencia(),
+                      const AvisoPedidoEnCurso(),
+                      const SizedBox(height: Medidas.s),
+                      _saludo(nombre),
+                      const SizedBox(height: Medidas.s),
+                      buscar,
+                      const SizedBox(height: Medidas.m),
+                      if (baja) ...[pedir, const SizedBox(height: Medidas.m)],
+                      _cerca(mapaAbierto: false),
+                    ],
+                  ),
                 ),
               ),
-              Padding(padding: const EdgeInsets.all(Medidas.m), child: pedir),
+              if (!baja)
+                Padding(padding: const EdgeInsets.all(Medidas.m), child: pedir),
             ],
           ),
         ),
@@ -298,48 +358,39 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       if (_edad + Duration(minutes: t.haceMin) <= _caducidad) t,
   ];
 
-  Widget _saludo(String nombre) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        nombre.isEmpty ? saludo() : '${saludo()}, $nombre',
-        style: TextStyle(
-          fontSize: Letra.pequeno,
-          fontWeight: FontWeight.w600,
-          color: Paleta.de(context).tenue,
-        ),
-      ),
-      const SizedBox(height: Medidas.xs),
-      Semantics(
-        header: true,
-        child: Text(
-          '¿A dónde vas?',
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-      ),
-    ],
+  Widget _saludo(String nombre) => Text(
+    nombre.isEmpty ? saludo() : '${saludo()}, $nombre',
+    style: TextStyle(
+      fontSize: Letra.pequeno,
+      fontWeight: FontWeight.w600,
+      color: Paleta.de(context).tenue,
+    ),
   );
 
-  Widget _cerca() {
-    final errorGps = _errorGps;
-    final (titulo, detalle) = errorGps != null
-        ? ('Sin GPS', errorGps.mensaje)
-        : textosCerca(_vista, ahora: ref.read(relojProvider)(), fallo: _fallo);
+  (IconData, Tono) _aspectoCerca() {
     final primero = _vista?.transportes.firstOrNull;
-    final (icono, tono) = errorGps != null
+    return _errorGps != null
         ? (Icons.gps_off, Tono.peligro)
         : _fallo != null
         ? (Icons.cloud_off, Tono.peligro)
         : primero == null
         ? (Icons.commute, Tono.neutro)
         : (primero.tipo.icono, Tono.exito);
+  }
+
+  Widget _cerca({required bool mapaAbierto}) {
+    final errorGps = _errorGps;
+    final (titulo, detalle) = errorGps != null
+        ? ('Sin GPS', errorGps.mensaje)
+        : textosCerca(_vista, ahora: ref.read(relojProvider)(), fallo: _fallo);
+    final (icono, tono) = _aspectoCerca();
     return ResumenCerca(
       titulo: titulo,
       detalle: detalle,
       icono: icono,
       tono: tono,
       cargando: _cargando,
-      mapaAbierto: _mapaAbierto,
+      mapaAbierto: mapaAbierto,
       alActualizar: _actualizar,
       alCambiarMapa: _cambiarMapa,
     );

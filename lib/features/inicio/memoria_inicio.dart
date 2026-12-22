@@ -39,12 +39,13 @@ class MemoriaInicio {
   static const _claveMapa = 'inicio_mapa_abierto';
   static const _claveCercania = 'inicio_cercania';
 
+  /// Abierto mientras no se cierre: el mapa va en la app y no gasta datos. Quien lo cerró lo sigue viendo cerrado.
   Future<bool> mapaAbierto() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return prefs.getBool(_claveMapa) ?? false;
+      return prefs.getBool(_claveMapa) ?? true;
     } on Exception {
-      return false;
+      return true;
     }
   }
 

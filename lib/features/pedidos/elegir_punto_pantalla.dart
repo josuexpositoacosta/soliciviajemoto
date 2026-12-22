@@ -86,53 +86,41 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
     final cerca = _zoom >= _zoomMinimo;
     return Scaffold(
       body: MapaConHoja(
-        mapa: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              bottom: -Medidas.radioHoja,
-              child: IgnorePointer(
-                // Mientras se busca la dirección, el punto no cambia.
-                ignoring: _confirmando,
-                child: MapaCuba(
-                  centro: _centro,
-                  zoom: _zoom,
-                  control: _mapa,
-                  atribucion: false,
-                  alMover: _alMover,
-                  // La punta del pin marca el centro del mapa.
-                  enCentro: Transform.translate(
-                    offset: const Offset(0, -29),
-                    child: const PinRecogida(),
-                  ),
-                ),
-              ),
+        mapa: IgnorePointer(
+          // Mientras se busca la dirección, el punto no cambia.
+          ignoring: _confirmando,
+          child: MapaCuba(
+            centro: _centro,
+            zoom: _zoom,
+            control: _mapa,
+            atribucion: false,
+            alMover: _alMover,
+            // La punta del pin marca el centro del mapa.
+            enCentro: Transform.translate(
+              offset: const Offset(0, -29),
+              child: const PinRecogida(),
             ),
-            SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.all(Medidas.m),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    BotonRedondo(
-                      icono: Icons.arrow_back,
-                      descripcion: 'Volver',
-                      tono: TonoRedondo.vidrio,
-                      alPulsar: () => Navigator.of(context).pop(),
-                    ),
-                    const Spacer(),
-                    const AtribucionOsm(),
-                  ],
-                ),
-              ),
+          ),
+        ),
+        arriba: Padding(
+          padding: const EdgeInsets.all(Medidas.m),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: BotonRedondo(
+              icono: Icons.arrow_back,
+              descripcion: 'Volver',
+              tono: TonoRedondo.vidrio,
+              alPulsar: () => Navigator.of(context).pop(),
             ),
-          ],
+          ),
+        ),
+        abajo: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: Medidas.m),
+          child: Align(alignment: Alignment.bottomLeft, child: AtribucionOsm()),
         ),
         hoja: Hoja(
+          separacion: Medidas.sm,
+          recogidos: 3,
           children: [
             Text(widget.titulo, style: Theme.of(context).textTheme.titleLarge),
             Text(
@@ -147,7 +135,6 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
               cargando: _confirmando,
               alPulsar: cerca ? _confirmar : null,
             ),
-            SizedBox(height: MediaQuery.paddingOf(context).bottom),
           ],
         ),
       ),
