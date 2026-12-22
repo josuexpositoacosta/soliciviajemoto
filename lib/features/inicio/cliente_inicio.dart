@@ -393,6 +393,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
         pedidoEnCursoProvider.select((e) => e.value?.asignada ?? false),
       );
       final yo = _yo;
+      final letraGrande = MediaQuery.textScalerOf(context).scale(10) > 15;
       return MapaConHoja(
         control: _hoja,
         mapa: MapaCerca(
@@ -476,11 +477,13 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
               )
             : Hoja(
                 separacion: Medidas.s,
-                recogidos: acordado ? 3 : 2,
+                // Con la letra muy grande, los dos juntos se comerían más de medio mapa: recogida, solo el principal.
+                recogidos: (letraGrande ? 1 : 2) + (acordado ? 1 : 0),
                 children: [
-                  buscar,
+                  if (!letraGrande) buscar,
                   pedir,
                   const AvisoPedidoEnCurso(),
+                  if (letraGrande) buscar,
                   const AvisoLicencia(),
                   if (!conPedido) AccesosRapidos(cerca: yo),
                   _cerca(mapaAbierto: true),

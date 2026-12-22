@@ -99,9 +99,27 @@ void main() {
         final buscar = find.byKey(const Key('buscar-inicio'));
         expect(tester.getTopLeft(buscar).dy, greaterThan(borde(tester)));
         expect(tester.getBottomLeft(pedir).dy, lessThanOrEqualTo(barra));
+        // La primera vez, la pista ocupa la línea de cercanos.
+        await tester.tap(find.byKey(const Key('cerrar-pista')));
+        await tester.pumpAndSettle();
         expect(find.text('2 conductores cerca · 400 m'), findsOneWidget);
       },
     );
+
+    testWidgets('con letra al 200 % también queda más de medio mapa libre', (
+      tester,
+    ) async {
+      movil(tester, alto: 640);
+      await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 2);
+      expect(estado(tester), 'recogido');
+      expect(borde(tester), greaterThanOrEqualTo(640 * 0.55));
+      expect(
+        tester.getBottomLeft(pedir).dy,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.byKey(const Key('destino-0'))).dy,
+        ),
+      );
+    });
 
     testWidgets('quien lo cerró lo sigue viendo cerrado', (tester) async {
       movil(tester);

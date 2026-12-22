@@ -293,6 +293,7 @@ void main() {
                   )
                   .first,
             );
+            await tester.pumpAndSettle();
             expect(_escrito.hitTestable(), findsOneWidget);
             semantica.dispose();
           },

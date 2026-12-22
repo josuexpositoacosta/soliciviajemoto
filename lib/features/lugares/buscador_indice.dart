@@ -87,7 +87,7 @@ class BuscadorIndice implements BuscadorLugares {
         max: max,
       ),
     );
-    return [for (final h in (r as List<Hallazgo>?) ?? const []) _lugar(h)];
+    return [for (final h in r as List<Hallazgo>? ?? <Hallazgo>[]) _lugar(h)];
   }
 
   /// De una calle, [LugarMapa.punto] es el sitio de la calle más próximo a [punto], no su mitad.

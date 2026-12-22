@@ -10,7 +10,6 @@ import 'package:soliciviajemoto/features/lugares/indice_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/texto_lugares.dart';
 import 'package:soliciviajemoto/features/ubicacion/geocodificador_cuba.dart';
-import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 import 'falsos.dart';
 import 'referencia_lugares.dart';
