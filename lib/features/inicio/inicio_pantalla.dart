@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/ui/barra.dart';
+import 'package:soliciviajemoto/features/actualizar/aviso_version.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/archivo/pestana_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
@@ -104,19 +105,26 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
             const PerfilPantalla(),
           ],
         ),
-        bottomNavigationBar: BarraInferior(
-          elegido: _pestana,
-          alElegir: _ir,
-          destinos: [
-            if (conductor)
-              const Destino(Icons.notifications, 'Solicitudes')
-            else
-              const Destino(Icons.home, 'Inicio'),
-            if (conductor)
-              const Destino(Icons.today, 'Mi día')
-            else
-              const Destino(Icons.group, 'Conductores'),
-            const Destino(Icons.person, 'Perfil'),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const AvisoVersionTira(),
+            BarraInferior(
+              elegido: _pestana,
+              alElegir: _ir,
+              destinos: [
+                if (conductor)
+                  const Destino(Icons.notifications, 'Solicitudes')
+                else
+                  const Destino(Icons.home, 'Inicio'),
+                if (conductor)
+                  const Destino(Icons.today, 'Mi día')
+                else
+                  const Destino(Icons.group, 'Conductores'),
+                const Destino(Icons.person, 'Perfil'),
+              ],
+            ),
           ],
         ),
       ),

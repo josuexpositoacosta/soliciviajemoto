@@ -46,6 +46,12 @@
             android:name=".ServicioTurno"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <!-- La APK nueva para el instalador y la app para pasarla a otro teléfono. Solo lee quien recibe el permiso del momento. -->
+        <provider
+            android:name=".ArchivosActualizar"
+            android:authorities="${applicationId}.actualizar"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
