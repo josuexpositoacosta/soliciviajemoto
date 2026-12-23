@@ -88,6 +88,10 @@ class _SolicitudesMapaPantallaState
     final actual = tocada ?? lista.firstOrNull;
     // La que miraba ya no está y se enseña otra.
     final perdida = _elegida != null && tocada == null && actual != null;
+    // Sin elegir entre varias se ven todas: que se sepa que hay más que la de la hoja.
+    final todas = tocada == null && lista.length > 1;
+    // En texto y en orden: el refresco trae otra lista, y el mapa solo se mueve si cambian los sitios.
+    final recogidas = [for (final s in lista) '${s.recogida}']..sort();
 
     // Varias recogidas pueden caer en el mismo punto: van en un solo marcador, que las pasa una a una.
     final sitios = <LatLng, List<SolicitudCercana>>{};
@@ -96,8 +100,16 @@ class _SolicitudesMapaPantallaState
     }
     return Scaffold(
       body: MapaViaje(
-        puntos: [?yo, ?actual?.recogida, ?actual?.destinoPunto],
-        encuadre: (actual?.id, yo == null),
+        puntos: todas
+            ? [?yo, for (final s in lista) s.recogida!]
+            : [?yo, ?actual?.recogida, ?actual?.destinoPunto],
+        encuadre: (todas ? recogidas.join() : actual?.id, yo == null),
+        estado: lista.length > 1
+            ? EstadoSobreMapa(
+                texto: '${lista.length} solicitudes',
+                icono: Icons.hail,
+              )
+            : null,
         tocables: true,
         alVolver: () =>
             context.canPop() ? context.pop() : context.go(Rutas.inicio),
@@ -115,7 +127,7 @@ class _SolicitudesMapaPantallaState
                 ),
               ),
             ),
-          if (actual?.destinoPunto case final destino?)
+          if (actual?.destinoPunto case final destino? when !todas)
             marcadorDestino(destino),
           for (final MapEntry(key: punto, value: aqui) in sitios.entries)
             if (!aqui.contains(actual)) _marcador(punto, aqui, null),
@@ -132,8 +144,7 @@ class _SolicitudesMapaPantallaState
                   if (perdida)
                     const Nota(
                       key: Key('ya-no-esta'),
-                      texto:
-                          'La que mirabas ya no está. Esta es la más próxima.',
+                      texto: 'La que mirabas ya no está. Esta es la primera de la lista.',
                       icono: Icons.info,
                     ),
                   _Ficha(solicitud: actual),
