@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/hilo.dart';
 import 'package:soliciviajemoto/features/lugares/indice_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 
@@ -45,7 +45,7 @@ class BuscadorIndice implements BuscadorLugares {
   static const _lejos = 30000.0;
 
   final Future<ByteData> Function() _leer;
-  Future<_Hilo>? _hilo;
+  Future<Hilo<IndiceLugares>>? _hilo;
   bool _cerrado = false;
 
   /// null también si algo falla: sin índice, la app sigue con el mapa y con lo escrito a mano.
@@ -60,10 +60,12 @@ class BuscadorIndice implements BuscadorLugares {
     }
   }
 
-  Future<_Hilo> _abrir() async {
-    // Se cede la memoria al otro hilo en vez de copiarla.
-    final datos = TransferableTypedData.fromList([await _leer()]);
-    final hilo = await _Hilo.abrir(datos);
+  Future<Hilo<IndiceLugares>> _abrir() async {
+    final hilo = await Hilo.abrir(
+      await _leer(),
+      _montar,
+      nombre: 'buscador de lugares',
+    );
     if (_cerrado) hilo.cerrar();
     return hilo;
   }
@@ -135,85 +137,11 @@ class BuscadorIndice implements BuscadorLugares {
 
 typedef _Orden = Object? Function(IndiceLugares indice);
 
-/// El hilo con el índice cargado. Contesta en orden.
-class _Hilo {
-  new _(this._isolate, this._ordenes, this._respuestas) {
-    _respuestas.handler = (Object? mensaje) {
-      final (int id, Object? valor, String? fallo) =
-          mensaje! as (int, Object?, String?);
-      final espera = _esperan.remove(id);
-      if (fallo == null) {
-        espera?.complete(valor);
-      } else {
-        espera?.completeError(StateError(fallo));
-      }
-    };
-  }
-
-  final Isolate _isolate;
-  final SendPort _ordenes;
-  final RawReceivePort _respuestas;
-  final Map<int, Completer<Object?>> _esperan = {};
-  int _ultimo = 0;
-
-  static Future<_Hilo> abrir(TransferableTypedData datos) async {
-    final respuestas = RawReceivePort();
-    final listo = Completer<SendPort>();
-    respuestas.handler = (Object? m) => m is SendPort
-        ? listo.complete(m)
-        : listo.completeError(StateError('$m'));
-    try {
-      final isolate = await Isolate.spawn(_trabajar, (
-        datos,
-        respuestas.sendPort,
-      ), debugName: 'buscador de lugares');
-      return _Hilo._(isolate, await listo.future, respuestas);
-    } on Object {
-      respuestas.close();
-      rethrow;
-    }
-  }
-
-  Future<Object?> pide(_Orden orden) {
-    final espera = Completer<Object?>();
-    _esperan[++_ultimo] = espera;
-    _ordenes.send((_ultimo, orden));
-    return espera.future;
-  }
-
-  void cerrar() {
-    _isolate.kill(priority: Isolate.immediate);
-    _respuestas.close();
-    for (final e in _esperan.values) {
-      e.completeError(StateError('El buscador se cerró'));
-    }
-    _esperan.clear();
-  }
-
-  static void _trabajar((TransferableTypedData, SendPort) inicio) {
-    final (datos, salida) = inicio;
-    final IndiceLugares indice;
-    try {
-      final comprimido = datos.materialize().asUint8List();
-      final entero = gzip.decode(comprimido);
-      indice = IndiceLugares(
-        entero is Uint8List ? entero : Uint8List.fromList(entero),
-      );
-    } on Object catch (e) {
-      salida.send('No se pudo leer el índice de lugares: $e');
-      return;
-    }
-    final ordenes = RawReceivePort();
-    ordenes.handler = (Object? mensaje) {
-      final (int id, _Orden orden) = mensaje! as (int, _Orden);
-      try {
-        salida.send((id, orden(indice), null));
-      } on Object catch (e) {
-        salida.send((id, null, '$e'));
-      }
-    };
-    salida.send(ordenes.sendPort);
-  }
+IndiceLugares _montar(Uint8List comprimido) {
+  final entero = gzip.decode(comprimido);
+  return IndiceLugares(
+    entero is Uint8List ? entero : Uint8List.fromList(entero),
+  );
 }
 
 /// Uno para toda la app: ocupa unos megas y tarda en abrirse.

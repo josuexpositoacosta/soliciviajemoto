@@ -137,8 +137,8 @@ servidor, lo que se pinta en el mapa y el cálculo, **sin quitar funciones ya de
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| R1 | Archivo de calles de Cuba para la app, y el programa que lo genera | P1 | 🏋️ | M1 | 🔄 |
-| R2 | Calcular el camino en el teléfono, en otro hilo: distancia, minutos, sentido de las calles | P1 | 🏋️ | R1 | 🔄 |
+| R1 | Archivo de calles de Cuba para la app, y el programa que lo genera | P1 | 🏋️ | M1 | 🧪 |
+| R2 | Calcular el camino en el teléfono, en otro hilo: distancia, minutos, sentido de las calles | P1 | 🏋️ | R1 | 🧪 |
 | R3 | Pintar el camino y ver el avance con el GPS; al desviarse, recalcular | P1 | 🏋️ | R2, D11 | ⬜ |
 | R4 | Conductor: camino hasta el cliente y después hasta el destino | P1 | 🏋️ | R3, U2 | ⬜ |
 | R5 | Cliente: camino hasta un lugar o un conductor, y el de quien viene a recogerle | P1 | 🏋️ | R3, D9, U2 | ⬜ |

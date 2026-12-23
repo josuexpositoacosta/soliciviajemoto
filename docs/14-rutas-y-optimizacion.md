@@ -15,6 +15,43 @@ Ideas del usuario, aprobadas el 22-12-2026. Tareas: [08](08-tareas.md), ola 2d. 
 - No sabe de tráfico, baches ni calles cortadas. Sin voz por ahora.
 - Los datos son de OpenStreetMap: misma atribución y licencia que el mapa.
 
+### Las calles (R1)
+
+`assets/mapa/calles.bin`, hecho por `tool/mapa/calles.mjs` con el extracto de Cuba de Geofabrik (el formato, en su cabecera). El
+mismo extracto da el mismo archivo. Generarlo aquí tarda menos de un minuto y usa unos 640 MB. Con el del 22-12-2026:
+
+- 373 047 cruces, 484 790 tramos y 114 488 km de calles, en 4,71 MB (3,68 MB comprimido, lo que crecería la app).
+- El archivo se queda como está y solo se montan las celdas de 5 km por las que pasa la búsqueda. Cabría Cuba entera, pero así
+  una ruta de ciudad ocupa 6 MB y no cientos de miles de cruces.
+- Fuera: aceras, escaleras, senderos, lo privado y 424 km sueltos o de los que no se puede volver.
+- **Un solo mapa para todos los transportes.** Los senderos para motos no aportan (2 699 km en total, casi todos de caminar).
+  El bicitaxi evita la autopista con un rodeo de hasta 5 veces, pero no se le prohíbe: habría sitios sin camino.
+- No se guardan los 3 224 giros prohibidos: la ruta puede proponer alguno.
+
+### El cálculo (R2)
+
+`lib/features/rutas/`: `Rutas` es lo que usa la app (otro hilo, que se cierra a los 2 minutos sin uso); `MotorRutas`, el cálculo;
+`Seguidor`, el avance; `velocidades.dart`, el único sitio con las velocidades, elegidas a mano y **sin medir en la calle**.
+
+- Elige el camino más rápido, no el más corto. Engancha a la calle por cualquier punto, no por sus cruces, y prueba también las
+  que quedan casi igual de cerca.
+- Medido en la PC, compilado (`tool/rutas/medir.dart`), con 300 rutas por ciudad en un cuadro de unos 11 km:
+
+| | La mitad | El 95 % | La peor | Calles entre recta: mitad, 90 % |
+|---|---|---|---|---|
+| La Habana | 3,5 ms | 11,1 ms | 16,0 ms | 1,38 · 1,71 |
+| Santa Clara | 2,2 ms | 4,6 ms | 7,7 ms | 1,40 · 1,98 |
+| Santiago | 2,2 ms | 4,8 ms | 6,9 ms | 1,45 · 1,96 |
+| Camagüey | 2,1 ms | 5,3 ms | 6,5 ms | 1,38 · 1,78 |
+
+- Ninguna de las 1 200 se quedó sin camino. La Habana – Santiago, 867 km: 0,3–0,6 s. No hacen falta atajos.
+- Memoria del proceso: de 6 a 12 MB con una ruta en La Habana, 48 MB tras las 1 200 y 91 MB tras las de punta a punta.
+- **Sin medir en el Redmi:** tiempo, memoria ni batería (V2d).
+- Con solo la línea recta (listas, o sin camino), los minutos cuentan 1,3 veces la recta a la velocidad media de ciudad que da el
+  propio motor: `TipoTransporte.minutosEnRecta`. `cercania.dart` sigue con la recta a 20 km/h hasta R3.
+- **Avance:** se deja a cada posición 30 m más su precisión (hasta 50 m). Se recalcula tras varias seguidas fuera, o al ir hacia
+  atrás, con 5 s como mínimo y 10 s entre avisos. En una calle paralela más cerca que eso no se nota.
+
 ## Optimizar sin quitar
 
 Regla del usuario: si algo decidido gasta mucho, se busca cómo hacerlo más ligero; quitarlo no es una opción sin preguntarle.
