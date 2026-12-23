@@ -8,21 +8,24 @@ import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
+import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/buscar_guardados.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/cerca/cerca_control.dart';
 import 'package:soliciviajemoto/features/cerca/conductor_elegido.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
+import 'package:soliciviajemoto/features/conductores/acciones_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
+import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
-import 'package:soliciviajemoto/features/perfil/transporte.dart';
+import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// D5 · Buscar un conductor por nombre, teléfono o chapa. Al escribir se mira lo que ya está en el teléfono, sin red; al
 /// servidor se le pregunta solo con «Buscar». Lo buscado no se guarda en ningún sitio.
@@ -106,7 +109,7 @@ class _BuscarConductorPantallaState
   }
 
   /// Su tarjeta está en el inicio, con el mapa y «Pedir a…».
-  void _abrir(Ficha ficha) {
+  void _enElMapa(Ficha ficha) {
     ref.read(conductorElegidoProvider.notifier).abrir(ficha);
     context.go(Rutas.inicio);
   }
@@ -149,14 +152,19 @@ class _BuscarConductorPantallaState
                     },
                   ),
           ),
-          const SizedBox(height: Medidas.sm),
-          Boton(
-            key: const Key('boton-buscar'),
-            texto: 'Buscar',
-            icono: Icons.search,
-            cargando: _buscando,
-            alPulsar: _larga || _clase == ClaseBusqueda.corta ? null : _buscar,
-          ),
+          // Sin nada escrito, o ya con la respuesta, estorba.
+          if (_texto.isNotEmpty && _delServidor == null) ...[
+            const SizedBox(height: Medidas.sm),
+            Boton(
+              key: const Key('boton-buscar'),
+              texto: _fallo == null ? 'Buscar' : 'Reintentar',
+              icono: _fallo == null ? Icons.search : Icons.refresh,
+              cargando: _buscando,
+              alPulsar: _larga || _clase == ClaseBusqueda.corta
+                  ? null
+                  : _buscar,
+            ),
+          ],
         ],
       ),
     );
@@ -194,20 +202,44 @@ class _BuscarConductorPantallaState
     );
   }
 
+  List<Widget> _sinEscribir() {
+    final mios =
+        ref.watch(misConductoresProvider.select((e) => e.visibles)) ??
+        const <ConductorGuardado>[];
+    return [
+      const Nota(
+        texto: 'Solo salen los que enseñan su ficha. Por nombre, en tu ciudad; por teléfono o chapa, en todas y enteros.',
+        icono: Icons.info,
+      ),
+      if (mios.isNotEmpty) ...[
+        const SizedBox(height: Medidas.m),
+        const _Titulo('Tus guardados'),
+        ListaFilas(
+          filas: [
+            for (final g in mios)
+              FilaAccion(
+                key: Key('mio-${g.id}'),
+                icono: g.tipo?.icono ?? Icons.person,
+                titulo: g.nombre,
+                detalle: [
+                  ?g.tipo?.nombre,
+                  ?g.marca,
+                  ?g.color?.toLowerCase(),
+                ].join(' · '),
+                alPulsar: () {
+                  FocusScope.of(context).unfocus();
+                  _campo.text = g.nombre;
+                  _alEscribir();
+                },
+              ),
+          ],
+        ),
+      ],
+    ];
+  }
+
   List<Widget> _cuerpo() {
-    if (_texto.isEmpty) {
-      return const [
-        Nota(
-          texto: 'Por nombre se busca en tu ciudad; por teléfono o por chapa, en todas. Los números, escríbelos enteros.',
-          icono: Icons.info,
-        ),
-        SizedBox(height: Medidas.s),
-        Nota(
-          texto: 'Solo aparecen los que activaron su ficha pública, y por lo que enseñan en ella. Si uno oculta su teléfono o su chapa, por ahí no aparece.',
-          icono: Icons.badge,
-        ),
-      ];
-    }
+    if (_texto.isEmpty) return _sinEscribir();
     if (_larga || _clase == ClaseBusqueda.corta) {
       return [
         Nota(
@@ -241,7 +273,7 @@ class _BuscarConductorPantallaState
         for (final h in guardados) _tarjeta(h),
       ],
       if (encontrados.isNotEmpty) ...[
-        const _Titulo('Encontrados'),
+        _Titulo(_donde(numero: numero)),
         for (final h in encontrados) _tarjeta(h),
         if (_delServidor!.length >= _maximoFichas)
           const Nota(
@@ -251,7 +283,7 @@ class _BuscarConductorPantallaState
           ),
       ] else if (preguntado)
         guardados.isEmpty
-            ? _NoAparece(numero: numero)
+            ? _NoAparece(texto: _texto, numero: numero)
             : Semantics(
                 liveRegion: true,
                 child: const Nota(
@@ -271,6 +303,12 @@ class _BuscarConductorPantallaState
     ];
   }
 
+  /// Por nombre solo se busca en su ciudad.
+  String _donde({required bool numero}) {
+    final ciudad = ref.watch(perfilProvider.select((p) => p.value?.ciudad));
+    return numero || ciudad == null ? 'Encontrados' : 'Encontrados en $ciudad';
+  }
+
   Widget _notaFallo(PedidoFallido fallo, {required bool numero}) => Nota(
     key: const Key('fallo-buscar'),
     texto: switch (fallo.motivo) {
@@ -284,7 +322,11 @@ class _BuscarConductorPantallaState
       MotivoFallo.yaNoSePuede => Icons.hourglass_top,
       _ => Icons.error,
     },
-    error: true,
+    tono:
+        fallo.motivo == MotivoFallo.sinRed ||
+            fallo.motivo == MotivoFallo.yaNoSePuede
+        ? TonoNota.aviso
+        : TonoNota.error,
   );
 
   /// Los del teléfono y, aparte, los que añade el servidor. Nadie sale dos veces, y de cada uno se junta lo que se sabe.
@@ -292,7 +334,7 @@ class _BuscarConductorPantallaState
     final ahora = ref.read(relojProvider)();
     final mios = ref.watch(misConductoresProvider);
     final cerca = ref.watch(cercaProvider).value?.guardado;
-    final lista = mios.lista ?? const <ConductorGuardado>[];
+    final lista = mios.visibles ?? const <ConductorGuardado>[];
     final vistos = {
       for (final c
           in cerca?.vistos(
@@ -370,82 +412,106 @@ class _BuscarConductorPantallaState
         telefonoNormal(_texto) == suyo;
   }
 
-  Widget _tarjeta(_Hallado h) => Padding(
-    padding: const EdgeInsets.only(bottom: Medidas.sm),
-    child: Semantics(
-      container: true,
-      explicitChildNodes: true,
-      child: Tarjeta(
-        key: Key('hallado-${h.clave}'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DatosConductor(
-              nombre: h.nombre,
-              tipo: h.tipo,
-              marca: h.marca,
-              color: h.color,
-              disponible: h.disponible,
-            ),
-            if (h.mio case final g?) ...[
-              const SizedBox(height: Medidas.sm),
-              const Nota(
-                texto: 'Está en «Mis conductores».',
-                icono: Icons.bookmark,
+  Widget _tarjeta(_Hallado h) {
+    final suyo = h.mio?.telefono;
+    final ficha = h.ficha;
+    final abierta = ficha != null && _abiertas.contains(ficha.id);
+    final queVer = suyo == null ? 'Ver su teléfono y su chapa' : 'Ver su chapa';
+    void ver() => setState(() => _abiertas.add(ficha!.id));
+    // Lejos y sin estar disponible no se le puede pedir.
+    final sePide =
+        ficha != null && (h.cerca != null || (h.disponible ?? false));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Medidas.sm),
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        child: Tarjeta(
+          key: Key('hallado-${h.clave}'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DatosConductor(
+                nombre: h.nombre,
+                tipo: h.tipo,
+                marca: h.marca,
+                color: h.color,
+                disponible: h.disponible,
               ),
-              const SizedBox(height: Medidas.sm),
-              if (g.telefono case final telefono?)
-                Contacto(telefono: telefono, principal: false)
-              else
+              if (h.mio != null) ...[
+                const SizedBox(height: Medidas.sm),
                 const Nota(
-                  texto: 'No tiene el teléfono visible.',
-                  icono: Icons.phone_disabled,
+                  texto: 'Está en «Mis conductores».',
+                  icono: Icons.bookmark,
                 ),
-            ],
-            if (h.cerca case final c?) ...[
-              const SizedBox(height: Medidas.sm),
-              Nota(
-                texto: 'Está entre los de cerca, visto ${haceTexto(c.edad)}.',
-                icono: Icons.near_me,
-              ),
-            ],
-            // De uno en uno y con un toque: cada ficha gasta datos y cuenta para el tope por hora.
-            if (h.ficha case final ficha?) ...[
-              const SizedBox(height: Medidas.sm),
-              if (_abiertas.contains(ficha.id))
+                if (suyo == null) ...[
+                  const SizedBox(height: Medidas.s),
+                  const Nota(
+                    texto: 'No tiene el teléfono visible.',
+                    icono: Icons.phone_disabled,
+                  ),
+                ],
+              ],
+              if (h.cerca case final c?) ...[
+                const SizedBox(height: Medidas.sm),
+                Nota(
+                  texto: 'Está entre los de cerca, visto ${haceTexto(c.edad)}.',
+                  icono: Icons.near_me,
+                ),
+              ],
+              // De uno en uno y con un toque: cada ficha gasta datos y cuenta para el tope por hora.
+              if (abierta) ...[
+                const SizedBox(height: Medidas.sm),
                 NumerosDeFicha(
                   ficha: ficha.id,
-                  conTelefono: h.mio?.telefono == null,
+                  conTelefono: suyo == null,
                   pedidos: true,
-                )
-              else
-                EnlaceAccion(
-                  key: const Key('ver-numeros'),
-                  texto: h.mio?.telefono == null
-                      ? 'Ver su teléfono y su chapa'
-                      : 'Ver su chapa',
-                  icono: Icons.badge,
-                  alPulsar: () => setState(() => _abiertas.add(ficha.id)),
                 ),
+              ],
+              if (sePide) ...[
+                const SizedBox(height: Medidas.sm),
+                PedirleYMas(
+                  nombre: h.nombre,
+                  telefono: suyo,
+                  alPedir: () => pedirAConductor(context, ref, ficha),
+                  otros: [
+                    if (h.cerca != null)
+                      BotonRedondo(
+                        key: const Key('ver-en-mapa'),
+                        icono: Icons.map,
+                        descripcion: 'Ver en el mapa',
+                        alPulsar: () => _enElMapa(ficha),
+                      ),
+                    if (!abierta)
+                      BotonRedondo(
+                        key: const Key('ver-numeros'),
+                        icono: Icons.badge,
+                        descripcion: queVer,
+                        alPulsar: ver,
+                      ),
+                  ],
+                ),
+              ] else ...[
+                if (ficha != null && !abierta) ...[
+                  const SizedBox(height: Medidas.xs),
+                  EnlaceAccion(
+                    key: const Key('ver-numeros'),
+                    texto: queVer,
+                    icono: Icons.badge,
+                    alPulsar: ver,
+                  ),
+                ],
+                if (suyo != null) ...[
+                  const SizedBox(height: Medidas.sm),
+                  Contacto(telefono: suyo, principal: false),
+                ],
+              ],
             ],
-            // Lejos y sin estar disponible no se le puede pedir.
-            if (h.ficha case final ficha?
-                when h.cerca != null || (h.disponible ?? false)) ...[
-              const SizedBox(height: Medidas.sm),
-              Boton(
-                key: const Key('ver-en-mapa'),
-                texto: h.cerca != null ? 'Ver en el mapa' : 'Pedirle un viaje',
-                tipo: TipoBoton.tonal,
-                icono: h.cerca != null ? Icons.map : Icons.hail,
-                alto: Medidas.altoToque,
-                alPulsar: () => _abrir(ficha),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Un conductor encontrado, con lo que se sabe de él por los tres lados.
@@ -495,42 +561,43 @@ class _Titulo extends StatelessWidget {
 }
 
 /// Lo mismo si no existe que si no activó su ficha o lo oculta: no se puede averiguar de quién es un número.
-class _NoAparece extends StatelessWidget {
-  const new({required this.numero});
+class _NoAparece extends ConsumerWidget {
+  const new({required this.texto, required this.numero});
 
+  final String texto;
   final bool numero;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    child: Padding(
-      key: const Key('no-aparece'),
-      padding: const EdgeInsets.symmetric(vertical: Medidas.l),
-      child: Column(
-        children: [
-          const IconoCirculo(
-            icono: Icons.search_off,
-            tono: Tono.neutro,
-            grande: true,
-          ),
-          const SizedBox(height: Medidas.m),
-          Text(
-            'No aparece',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: Medidas.s),
-          Text(
-            '${numero ? 'Revisa que el número esté entero y bien escrito.' : 'Prueba con otra forma de escribirlo o con el apellido.'} '
-            'También puede ser que no use la app, que no haya activado su ficha${numero ? ' o que oculte ese número' : ''}.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: Letra.cuerpo,
-              color: Paleta.de(context).tenue,
-            ),
-          ),
-        ],
+  Widget build(BuildContext context, WidgetRef ref) => Column(
+    key: const Key('no-aparece'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: Medidas.s),
+      Semantics(
+        liveRegion: true,
+        header: true,
+        child: Text(
+          'No sale nadie con «$texto»',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
       ),
-    ),
+      const SizedBox(height: Medidas.s),
+      Text(
+        '${numero ? 'Revisa que esté entero y bien escrito.' : 'Prueba a escribirlo de otra forma o con el apellido.'} '
+        'Puede que ese conductor no use la app o no enseñe su ficha${numero ? ' o ese número' : ''}.',
+        style: TextStyle(
+          fontSize: Letra.cuerpo,
+          fontWeight: FontWeight.w500,
+          color: Paleta.de(context).tenue,
+        ),
+      ),
+      const SizedBox(height: Medidas.m),
+      Boton(
+        key: const Key('pedir-a-todos'),
+        texto: 'Pedir a todos',
+        icono: Icons.hail,
+        alPulsar: () => buscarYPedir(context, ref).ignore(),
+      ),
+    ],
   );
 }

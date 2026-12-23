@@ -160,12 +160,16 @@ void main() {
       await tocar(tester, 'boton-buscar');
       // De quien no está disponible no hay nada que hacer.
       expect(en('f-lejana', 'ver-en-mapa'), findsNothing);
-      final boton = en('f-lejos', 'ver-en-mapa');
+      // Lejos no hay dónde señalarle, pero se le puede pedir.
+      expect(en('f-lejos', 'ver-en-mapa'), findsNothing);
+      expect(en('f-lejana', 'pedirle'), findsNothing);
+      final boton = en('f-lejos', 'pedirle');
       await tester.ensureVisible(boton);
       await tester.pumpAndSettle();
       await tester.tap(boton);
       await tester.pumpAndSettle();
-      expect(find.text('Pedir a Berta'), findsOneWidget);
+      expect(find.byKey(const Key('lo-ve-primero')), findsOneWidget);
+      expect(find.textContaining('Berta'), findsWidgets);
     },
   );
 
@@ -180,7 +184,7 @@ void main() {
       expect(conductores.veces('buscar'), 0);
       await tocar(tester, 'boton-buscar');
       expect(conductores.llamadas.last, 'buscar yuni');
-      expect(find.text('Encontrados'), findsOneWidget);
+      expect(find.text('Encontrados en Santa Clara'), findsOneWidget);
       expect(find.text('Yunior Pérez Muñoz'), findsOneWidget);
       expect(find.byKey(const Key('hallado-f-lejana')), findsOneWidget);
       expect(find.text('No disponible ahora'), findsOneWidget);
@@ -188,7 +192,7 @@ void main() {
       expect(en('f-lejana', 'boton-llamar'), findsNothing);
 
       await escribir(tester, 'yunie');
-      expect(find.text('Encontrados'), findsNothing);
+      expect(find.text('Encontrados en Santa Clara'), findsNothing);
       expect(conductores.veces('buscar'), 1);
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
@@ -337,20 +341,32 @@ void main() {
     expect(conductores.veces('buscar'), 1);
   });
 
-  testWidgets('«No aparece» no distingue el motivo, y nada de lo buscado se '
+  testWidgets('sin escribir enseña los guardados: tocar uno lo busca', (
+    tester,
+  ) async {
+    movil(tester);
+    final conductores = await abrir(tester);
+    await tocar(tester, 'mio-g1');
+    expect(find.byKey(const Key('hallado-g1')), findsOneWidget);
+    expect(conductores.veces('buscar'), 0);
+  });
+
+  testWidgets('«No sale nadie» no distingue el motivo, y nada de lo buscado se '
       'guarda', (tester) async {
     movil(tester);
     await abrir(tester);
     final antes = await guardado();
     await escribir(tester, '59876543');
     await tocar(tester, 'boton-buscar');
-    expect(find.text('No aparece'), findsOneWidget);
+    expect(find.text('No sale nadie con «59876543»'), findsOneWidget);
     expect(
-      find.textContaining('no haya activado su ficha o que oculte ese número'),
+      find.textContaining('no use la app o no enseñe su ficha o ese número'),
       findsOneWidget,
     );
     expect('${await guardado()}', isNot(contains('59876543')));
     expect((await guardado()).keys, antes.keys);
+
+    expect(find.byKey(const Key('pedir-a-todos')), findsOneWidget);
 
     // Con alguno del teléfono delante, lo que no hay es nadie más.
     await escribir(tester, 'dayana');
@@ -391,7 +407,7 @@ void main() {
     bool activo() =>
         tester.widget<Boton>(find.byKey(const Key('boton-buscar'))).alPulsar !=
         null;
-    expect(activo(), isFalse);
+    expect(find.byKey(const Key('boton-buscar')), findsNothing);
     for (final t in ['yu', '  y ', 'a' * 61]) {
       await escribir(tester, t);
       expect(activo(), isFalse, reason: t);
@@ -403,7 +419,10 @@ void main() {
     await escribir(tester, 'yun');
     expect(activo(), isTrue);
     await tocar(tester, 'boton-borrar-busqueda');
-    expect(find.textContaining('activaron su ficha pública'), findsOneWidget);
+    expect(
+      find.textContaining('Solo salen los que enseñan su ficha'),
+      findsOneWidget,
+    );
   });
 
   for (final tema in Brightness.values) {
@@ -445,6 +464,7 @@ void main() {
           await tocar(tester, 'boton-buscar');
           expect(find.byKey(const Key('no-aparece')), findsOneWidget);
           conductores.sinConexion = true;
+          await escribir(tester, 'P999998');
           await tocar(tester, 'boton-buscar');
           expect(find.byKey(const Key('fallo-buscar')), findsOneWidget);
           expect(tester.takeException(), isNull);
