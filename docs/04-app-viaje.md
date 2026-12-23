@@ -17,6 +17,7 @@ Una sola APK; el modo (Cliente o Conductor) se elige al registrarse.
 | Pedir recogida | Punto de referencia, hora exacta, destino (tocando el mapa / GPS o escrito a mano) |
 | Ofertas | Lista en vivo: precio, distancia y tiempo estimado; «Elegir» o «Rechazar todas» |
 | Conductor asignado | Nombre, foto, teléfono, chapa, color, marca, hora y punto de recogida |
+| Buscar conductor | Por nombre, con faltas, o por teléfono o chapa enteros. Al escribir mira lo guardado en el teléfono; a la red solo con «Buscar» |
 | Mis viajes / Mis conductores | Archivo de solicitudes; lista de conductores con los que ya viajó con botón **Llamar** |
 
 ## Conductor
@@ -24,7 +25,7 @@ Una sola APK; el modo (Cliente o Conductor) se elige al registrarse.
 | Pantalla | Qué hace |
 |---|---|
 | Inicio | Interruptor **Disponible / No disponible** (solo disponible comparte posición) |
-| Solicitudes cercanas | Lista ordenada por distancia: referencia, hora, destino |
+| Solicitudes cercanas | Lista ordenada por distancia: referencia, hora, destino. Si un cliente le eligió, esa va primero, con «Te eligió a ti» y los segundos que le quedan de ventaja |
 | Proponer precio | Escribe el precio y lo envía |
 | Perfil | **Ficha pública** (antes de activarla enseña cómo se verá) y «Que me guarden mis clientes» |
 | Respuesta | Aceptada → datos de recogida del cliente; rechazada → vuelve a la lista |

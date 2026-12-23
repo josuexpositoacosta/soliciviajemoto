@@ -291,6 +291,7 @@ class Campo extends StatelessWidget {
     this.claveCampo,
     this.conFoco = false,
     this.accion,
+    this.alEnviar,
     this.alFinal,
   });
 
@@ -307,6 +308,9 @@ class Campo extends StatelessWidget {
   /// Se abre con el teclado puesto.
   final bool conFoco;
   final TextInputAction? accion;
+
+  /// Al pulsar la tecla de [accion].
+  final VoidCallback? alEnviar;
 
   /// Botón dentro del campo, a la derecha (p. ej. borrar).
   final Widget? alFinal;
@@ -338,6 +342,7 @@ class Campo extends StatelessWidget {
           onChanged: alCambiar,
           autofocus: conFoco,
           textInputAction: accion,
+          onSubmitted: alEnviar == null ? null : (_) => alEnviar!(),
           style: TextStyle(
             fontSize: Letra.grande,
             fontWeight: FontWeight.w500,

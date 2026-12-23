@@ -51,8 +51,20 @@ y al revés; y buscar conductores por nombre y por números. Tareas: [08](08-tar
 | `cercaProvider`: `consultar(yo)`, `pedirFichas()` | Lo único que usa la red. `pedirFichas` lo llama la pantalla que las enseñe |
 | `EstadoCerca.sinConexionDesde` y `sinConexionTexto` | «Sin conexión desde las 18:40» |
 | `Cerca.buscar`, `buscarPorNombre`, `ClaseBusqueda`, `telefonoNormal` | Buscar entre lo guardado, también en «Mis conductores» |
+| `verEnMapaProvider` | «Ver en el mapa» desde otra pantalla: deja el identificador de la ficha y el inicio lo recoge con `tomar()` |
 
 Una ficha se guarda 7 días y solo mientras su conductor salga en la última consulta: así desaparece quien la apagó.
+
+## Te eligió a ti (D7, conductor)
+
+El aviso `pedido` renueva la lista al momento si está a la vista; si no, al volver a ella. `TeEligio` sale en la lista, el mapa y
+«Tu oferta», con la cuenta de `ventaja_s`. Sin ese dato no enseña ninguna. En segundo plano no avisa: hace falta el push (7.1).
+
+## Buscar (D5)
+
+`BuscarConductorPantalla` (`Rutas.buscarConductor`). Junta lo de «Mis conductores», los cercanos y el servidor: nadie sale dos veces.
+Al abrirla se piden las fichas que falten de los cercanos; al servidor se busca solo con «Buscar» (30 por hora). Lo escrito no se guarda.
+La chapa no está en el teléfono: sin red solo se encuentra por nombre, o por el teléfono entero de uno guardado.
 
 ## Qué se reutiliza
 

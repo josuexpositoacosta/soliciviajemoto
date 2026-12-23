@@ -182,10 +182,13 @@ class SupabasePedidos implements PedidosRepositorio {
       _sinRespuesta('cancelar_solicitud', {'p_id': solicitudId});
 
   @override
-  Future<List<SolicitudCercana>> solicitudesCercanas() async => [
-    for (final f in await _filas('solicitudes_cercanas'))
-      SolicitudCercana.desde(f),
-  ];
+  Future<List<SolicitudCercana>> solicitudesCercanas() async {
+    final pedida = DateTime.now();
+    return [
+      for (final f in await _filas('solicitudes_cercanas'))
+        SolicitudCercana.desde(f, pedida: pedida),
+    ];
+  }
 
   @override
   Future<EstadoOferta> enviarOferta(NuevaOferta o) async {
@@ -243,7 +246,7 @@ class SupabaseAvisosPedidos implements AvisosPedidos {
 
   @override
   Stream<Aviso> deConductor() =>
-      _escuchar('conductor', const [TipoAviso.viaje]);
+      _escuchar('conductor', const [TipoAviso.viaje, TipoAviso.pedido]);
 
   Stream<Aviso> _escuchar(String parte, List<TipoAviso> eventos) {
     late final StreamController<Aviso> salida;

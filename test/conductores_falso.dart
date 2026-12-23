@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
@@ -32,6 +33,9 @@ class ConductoresFalso implements ConductoresRepositorio {
   final llamadas = <String>[];
 
   List<ConductorGuardado> lista = const [];
+
+  /// Lo que encuentra `buscar`, sea lo que sea lo escrito.
+  List<Ficha> encontrados = const [];
   bool ficha = false;
   bool guardable = true;
 
@@ -80,6 +84,10 @@ class ConductoresFalso implements ConductoresRepositorio {
         if (c.id != id) c,
     ];
   });
+
+  @override
+  Future<List<Ficha>> buscar(String texto) =>
+      _hacer('buscar $texto', () => encontrados);
 
   @override
   Future<Permisos> permisos() =>

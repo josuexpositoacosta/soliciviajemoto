@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
@@ -41,6 +43,15 @@ class MisConductores extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: Medidas.sm),
+              Boton(
+                key: const Key('buscar-conductor'),
+                texto: 'Buscar conductor',
+                tipo: TipoBoton.tonal,
+                icono: Icons.search,
+                alto: Medidas.altoToque,
+                alPulsar: () => context.push(Rutas.buscarConductor).ignore(),
+              ),
+              const SizedBox(height: Medidas.m),
               if (fallo != null) ...[
                 Nota(
                   key: const Key('fallo-mis-conductores'),

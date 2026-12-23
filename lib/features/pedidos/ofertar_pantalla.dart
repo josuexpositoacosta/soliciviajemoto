@@ -241,6 +241,10 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (s.paraTi) ...[
+                      TeEligio(solicitud: s),
+                      const SizedBox(height: Medidas.sm),
+                    ],
                     Ruta(
                       recogidaEtiqueta:
                           'Recogida · ${distanciaTexto(s.distancia)} de ti',

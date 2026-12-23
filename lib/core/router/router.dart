@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/entrada_pantalla.dart';
+import 'package:soliciviajemoto/features/conductores/buscar_conductor_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/cargando_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
@@ -130,6 +131,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Rutas.viaje,
         builder: (context, state) => const ViajePantalla(),
+      ),
+      GoRoute(
+        path: Rutas.buscarConductor,
+        builder: (context, state) => const BuscarConductorPantalla(),
       ),
       GoRoute(
         path: Rutas.solicitudesMapa,

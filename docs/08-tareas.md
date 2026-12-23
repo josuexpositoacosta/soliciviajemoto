@@ -119,9 +119,9 @@ D1 y D2 pueden ir ya; las pantallas empiezan cuando V2b dé por bueno el inicio 
 | D2 | Teléfono: guardar fichas y posiciones, edades de cada dato, distancia recalculada sin red y filtro por distancia y tipo | P1 | 🪶 | D1 | 🧪 |
 | D3 | Conductor: activar su ficha pública, con lo que enseña y cómo lo encuentran | P1 | 🏋️ | D1 | 🧪 |
 | D4 | Cliente: barra de distancia, tipos, «Sin conexión desde…», tarjeta con ficha; lista y mapa enlazados en los dos sentidos | P1 | 🏋️ | D2, C3 | ⬜ |
-| D5 | Cliente: buscar conductores con faltas; teléfono y chapa, enteros | P1 | 🏋️ | D2, L1 | ⬜ |
+| D5 | Cliente: buscar conductores con faltas; teléfono y chapa, enteros | P1 | 🏋️ | D2, L1 | 🧪 |
 | D6 | «Mis conductores»: guardar, Llamar y SMS también sin red, borrar | P1 | 🏋️ | D1 | 🧪 |
-| D7 | Pedir a un conductor: lo ve 1 min antes que los demás, y el cliente ve la cuenta | P2 | 🏋️ | D1, D4 | ⬜ |
+| D7 | Pedir a un conductor: lo ve 1 min antes que los demás, y el cliente ve la cuenta | P2 | 🏋️ | D1, D4 | 🔄 |
 | V2c | Comprobación en el Redmi: todo con red y en modo sin red, bytes al abrir (≤ 30 KB) y privacidad (nada de quien no activó su ficha) | P1 | 🏋️ | D1–D7 | ⬜ |
 
 ## Ola 3 · Viaje, avisos y funcionar con la pantalla apagada

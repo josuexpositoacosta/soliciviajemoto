@@ -43,8 +43,8 @@ class ConductorEstado {
 
 /// Reúne lo del conductor: solicitudes cerca, sus ofertas y sus viajes.
 ///
-/// Solo gasta datos con la app delante: el canal en vivo avisa de los viajes, y las solicitudes se piden cada 60 s
-/// únicamente con la lista o el mapa a la vista y el conductor disponible.
+/// Solo gasta datos con la app delante: el canal en vivo avisa de los viajes y de que un cliente le eligió, y las
+/// solicitudes se piden cada 60 s únicamente con la lista o el mapa a la vista y el conductor disponible.
 class ConductorControl extends Notifier<ConductorEstado> {
   static const cadaCuanto = Duration(seconds: 60);
 
@@ -59,6 +59,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
   bool _mapa = false;
   bool _enVivo = false;
   bool _pidiendoSolicitudes = false;
+  bool _otraVezSolicitudes = false;
   bool _pidiendoViajes = false;
   bool _otraVezViajes = false;
 
@@ -216,6 +217,14 @@ class ConductorControl extends Notifier<ConductorEstado> {
         unawaited(consultarViajes());
       case TipoAviso.viaje:
         unawaited(consultarViajes());
+      case TipoAviso.pedido:
+        // Con la lista tapada se pide al volver a ella, aunque haga menos de un minuto de la anterior.
+        _reciente = false;
+        if (_pidiendoSolicitudes) {
+          _otraVezSolicitudes = true;
+        } else if (_mirando) {
+          unawaited(consultarSolicitudes());
+        }
       case TipoAviso.caido || TipoAviso.sinRed:
         _enVivo = false;
       case TipoAviso.ofertas:
@@ -235,6 +244,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
   Future<void> consultarSolicitudes() async {
     if (_pidiendoSolicitudes || !_delante) return;
     _pidiendoSolicitudes = true;
+    _otraVezSolicitudes = false;
     _poner(consultando: true);
     try {
       final lista = await _repo.solicitudesCercanas();
@@ -255,6 +265,11 @@ class ConductorControl extends Notifier<ConductorEstado> {
     } finally {
       _pidiendoSolicitudes = false;
       _poner(consultando: false);
+    }
+    // Le eligieron mientras tanto: esa respuesta puede no traerlo.
+    if (_otraVezSolicitudes && ref.mounted) {
+      _reciente = false;
+      if (_mirando) await consultarSolicitudes();
     }
   }
 

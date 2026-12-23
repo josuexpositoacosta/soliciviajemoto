@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
+import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 /// Un conductor de «Mis conductores».
@@ -94,7 +95,7 @@ class Permisos {
   Map<String, dynamic> aMapa() => {'ficha': ficha, 'guardarme': guardarme};
 }
 
-/// «Mis conductores» y los permisos del conductor. Todo lanza `PedidoFallido`; repetir cualquiera no hace daño.
+/// «Mis conductores», buscar conductores y los permisos del conductor. Todo lanza `PedidoFallido`; repetir cualquiera no hace daño.
 abstract class ConductoresRepositorio {
   /// El último guardado, primero.
   Future<List<ConductorGuardado>> misConductores();
@@ -103,6 +104,10 @@ abstract class ConductoresRepositorio {
   Future<String> guardar(String solicitudId);
 
   Future<void> quitar(String id);
+
+  /// Fichas activas por nombre parecido, en su ciudad, o por teléfono o chapa enteros, en cualquiera. Diez como mucho.
+  /// Cada llamada gasta una de las 30 por hora: solo al pulsar «Buscar». `yaNoSePuede` = no quedan.
+  Future<List<Ficha>> buscar(String texto);
 
   /// Los del conductor con sesión.
   Future<Permisos> permisos();

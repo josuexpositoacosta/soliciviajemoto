@@ -242,7 +242,7 @@ begin
   assert (select count(*) from public.solicitudes_cercanas()) = 0, 'los demás aún no la ven';
   perform pg_temp.falla($q$select * from public.enviar_oferta('a0000000-0000-0000-0000-0000000000f2', 'a0000000-0000-0000-0000-0000000000c1', 90, 'CUP')$q$, 'PT404');
   perform pg_temp.soy('a1');
-  assert (select para_ti from public.solicitudes_cercanas()), 'el elegido la ve y lo sabe';
+  assert (select para_ti and ventaja_s = 60 from public.solicitudes_cercanas()), 'el elegido la ve y sabe lo que le queda';
   perform public.enviar_oferta('a0000000-0000-0000-0000-0000000000f1', 'a0000000-0000-0000-0000-0000000000c1', 100, 'CUP');
 end $$;
 reset role;
@@ -261,6 +261,8 @@ begin
   assert (select count(*) from public.solicitudes) = 1, 'ni duplicarse';
   perform pg_temp.soy('a2');
   assert (select count(*) from public.solicitudes_cercanas()) = 0, 'sigue siendo solo para el primero';
+  perform pg_temp.soy('a1');
+  assert (select ventaja_s from public.solicitudes_cercanas()) = 20, 'la cuenta baja';
 end $$;
 reset role;
 update public.pedidos_preferidos set hasta = now();
@@ -268,8 +270,10 @@ set local role authenticated;
 do $$
 begin
   perform pg_temp.soy('a2');
-  assert (select para_ti from public.solicitudes_cercanas()) is false, 'pasado el minuto la ven todos';
+  assert (select para_ti is false and ventaja_s is null from public.solicitudes_cercanas()), 'pasado el minuto la ven todos, sin cuenta';
   perform public.enviar_oferta('a0000000-0000-0000-0000-0000000000f2', 'a0000000-0000-0000-0000-0000000000c1', 90, 'CUP');
+  perform pg_temp.soy('a1');
+  assert (select para_ti and ventaja_s = 0 from public.solicitudes_cercanas()), 'al elegido se le acabó la ventaja';
   perform pg_temp.soy('c1');
   assert (select count(*) from public.ofertas_recibidas('a0000000-0000-0000-0000-0000000000c1')) = 2, 'y ofertan los dos';
 end $$;
