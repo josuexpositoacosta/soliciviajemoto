@@ -117,7 +117,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(cercania.consultas, 2);
 
-      await tocar(tester, 'boton-pedir');
+      await irAPedir(tester);
       await pasan(tester, 3);
       expect(cercania.consultas, 2);
       await tester.binding.handlePopRoute();
@@ -206,7 +206,7 @@ void main() {
       await abrir(tester, enMapa: true, cercania: cercania);
       await tester.tap(marcador(TipoTransporte.moto));
       await tester.pumpAndSettle();
-      expect(find.textContaining('A unos 100 m'), findsOneWidget);
+      expect(find.text('a unos 100 m'), findsOneWidget);
       final antes = centro(tester);
       final hoja = tester.getTopLeft(clave('tarjeta-transporte'));
 
@@ -214,7 +214,7 @@ void main() {
       await pasan(tester, 1);
       expect(cercania.consultas, 2);
       expect(find.text('Yunior Pérez'), findsOneWidget);
-      expect(find.textContaining('A unos 200 m'), findsOneWidget);
+      expect(find.text('a unos 200 m'), findsOneWidget);
       expect(clave('transporte-elegido'), findsOneWidget);
       expect(tester.getTopLeft(clave('tarjeta-transporte')), hoja);
       expect(centro(tester), antes);

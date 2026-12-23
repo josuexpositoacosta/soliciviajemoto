@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,12 +85,12 @@ void main() {
         // Lo imprescindible se ve entero.
         final barra = tester.getTopLeft(find.byKey(const Key('destino-0'))).dy;
         final buscar = find.byKey(const Key('buscar-inicio'));
-        expect(tester.getTopLeft(buscar).dy, greaterThan(borde(tester)));
+        expect(buscar.hitTestable(), findsOneWidget);
         expect(tester.getBottomLeft(pedir).dy, lessThanOrEqualTo(barra));
         // La primera vez, la pista ocupa la línea de cercanos.
         await tester.tap(find.byKey(const Key('cerrar-pista')));
         await tester.pumpAndSettle();
-        expect(find.text('2 conductores cerca · 400 m'), findsOneWidget);
+        expect(find.text('2 cerca · 400 m'), findsOneWidget);
       },
     );
 
@@ -107,10 +109,14 @@ void main() {
       );
     });
 
-    testWidgets('quien lo cerró lo sigue viendo cerrado', (tester) async {
+    testWidgets('quien dejó la lista la sigue viendo, con el mapa detrás', (
+      tester,
+    ) async {
       movil(tester);
-      await arrancar(tester, sesion());
-      expect(mapa, findsNothing);
+      await arrancar(tester, sesion(), mapaInicio: false);
+      expect(mapa, findsOneWidget);
+      expect(find.byKey(const Key('cerca-0')).hitTestable(), findsOneWidget);
+      expect(estado(tester), 'a media altura');
     });
 
     testWidgets('el asa pasa por las tres alturas y dice en cuál está', (
@@ -143,9 +149,12 @@ void main() {
 
     // La fila de arriba lleva 16 dp de margen por debajo.
     void enElHueco(WidgetTester tester) {
-      final desde =
-          tester.getBottomLeft(find.byKey(const Key('cerrar-pista'))).dy + 16;
       final hasta = tester.getTopLeft(find.byType(PieMapa)).dy;
+      // Con menos de 64 dp libres, lo de arriba deja de contar.
+      final desde = math.min(
+        tester.getBottomLeft(find.byKey(const Key('fila-accesos'))).dy + 16,
+        hasta - 64,
+      );
       expect(
         tester.getCenter(find.byType(MarcadorYo)).dy,
         closeTo((desde + hasta) / 2, 2),
@@ -186,9 +195,8 @@ void main() {
       await tocarAsa(tester);
       final cajas = [
         for (final (clave, texto) in [
-          ('acceso-anadir-casa', 'Casa'),
+          ('acceso-anadir-casa', 'Añadir casa'),
           ('acceso-anadir-trabajo', 'Trabajo'),
-          ('mis-lugares', 'Lugares'),
         ])
           () {
             final acceso = find.byKey(Key(clave));
@@ -203,28 +211,29 @@ void main() {
         expect(c.top, cajas.first.top);
         expect(c.height, inInclusiveRange(48, 56), reason: 'una sola línea');
       }
-      // El último asoma: se nota que la fila sigue.
-      expect(cajas.last.left, lessThan(360));
+      // Los filtros no se van con la fila: se ven siempre.
+      final filtros = find.byKey(const Key('abrir-filtros'));
+      expect(tester.getRect(filtros).right, lessThanOrEqualTo(344));
+      expect(tester.getRect(filtros).top, cajas.first.top);
       await tester.drag(
         find.byKey(const Key('fila-accesos')),
         const Offset(-200, 0),
       );
       await tester.pumpAndSettle();
       expect(estado(tester), 'a media altura');
-      expect(
-        tester.getRect(find.byKey(const Key('mis-lugares'))).right,
-        lessThanOrEqualTo(360),
-      );
+      expect(filtros.hitTestable(), findsOneWidget);
     });
 
-    testWidgets('la línea de cercanos lleva a los detalles enteros', (
-      tester,
-    ) async {
+    testWidgets('lo que falla lleva a los detalles enteros', (tester) async {
       movil(tester, alto: 760);
-      await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
-      await tester.tap(find.byKey(const Key('cerrar-pista')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('pildora-cerca')));
+      await arrancar(
+        tester,
+        sesion(),
+        mapaInicio: null,
+        escalaTexto: 1.4,
+        cercania: CercaniaFalsa()..caido = true,
+      );
+      await tester.tap(find.byKey(const Key('pildora-problema')));
       await tester.pumpAndSettle();
       final detalles = tester.getRect(find.byType(ResumenCerca));
       expect(detalles.top, greaterThanOrEqualTo(borde(tester)));
@@ -242,7 +251,7 @@ void main() {
       await tocarAsa(tester);
       expect(estado(tester), 'a media altura');
       final arriba = borde(tester);
-      await tester.tapAt(const Offset(60, 215));
+      await tester.tapAt(const Offset(60, 170));
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
       expect(borde(tester), greaterThan(arriba));
@@ -251,7 +260,7 @@ void main() {
       expect(estado(tester), 'recogido');
 
       await tocarAsa(tester);
-      await tester.dragFrom(const Offset(60, 200), const Offset(40, 30));
+      await tester.dragFrom(const Offset(60, 160), const Offset(40, 20));
       await tester.pumpAndSettle();
       expect(estado(tester), 'recogido');
     });
@@ -354,8 +363,7 @@ void main() {
     movil(tester, alto: 640);
     final pedidos = PedidosFalso();
     await arrancar(tester, sesion(), pedidos: pedidos, escalaTexto: 1.4);
-    await tester.tap(pedir);
-    await tester.pumpAndSettle();
+    await irAPedir(tester);
     final enMapa = find.byKey(const Key('destino-en-mapa'));
     await tester.ensureVisible(enMapa);
     await tester.pumpAndSettle();

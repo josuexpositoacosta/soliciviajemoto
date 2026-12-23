@@ -146,19 +146,17 @@ void main() {
   });
 
   group('inicio del cliente', () {
-    testWidgets('con el mapa cerrado ni se busca; la elección queda', (
-      tester,
-    ) async {
+    testWidgets('el mapa se carga una vez; la elección queda', (tester) async {
       movil(tester);
       final mapa = ArchivoMapaFalso();
       final auth = AuthFalso(conSesion: AuthFalso.yunior);
-      await arrancar(tester, auth, mapa: mapa);
+      await arrancar(tester, auth, mapa: mapa, mapaInicio: false);
       for (final i in [1, 2, 0]) {
         await tester.tap(find.byKey(Key('destino-$i')));
         await tester.pumpAndSettle();
       }
-      expect(find.byType(FlutterMap), findsNothing);
-      expect(mapa.busquedas, 0);
+      expect(find.byKey(const Key('cerca-0')), findsOneWidget);
+      expect(mapa.busquedas, 1);
 
       await cambiarInicio(tester, 'Mapa');
       expect(find.byType(FlutterMap), findsOneWidget);
@@ -168,7 +166,8 @@ void main() {
       expect(prefs.getBool('inicio_mapa_abierto'), isTrue);
 
       await cambiarInicio(tester, 'Lista');
-      expect(find.byType(FlutterMap), findsNothing);
+      expect(find.byKey(const Key('cerca-0')), findsOneWidget);
+      expect(mapa.busquedas, 1);
       expect(prefs.getBool('inicio_mapa_abierto'), isFalse);
     });
 
@@ -212,6 +211,7 @@ void main() {
         AuthFalso(conSesion: AuthFalso.yunior),
         cercania: cercania,
         perfil: perfil,
+        mapaInicio: false,
       );
       expect(cercania.consultas, 1);
 
@@ -266,7 +266,6 @@ void main() {
       await tester.tap(find.byKey(const Key('destino-0')));
       await tester.pumpAndSettle();
       expect(cercania.consultas, 2);
-      expect(find.text('Placetas'), findsOneWidget);
       expect(find.text('2 conductores libres cerca'), findsOneWidget);
     });
 

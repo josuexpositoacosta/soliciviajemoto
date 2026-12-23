@@ -39,7 +39,13 @@ void main() {
       movil(tester);
       final gps = GpsFalso();
       final cercania = tres();
-      await arrancar(tester, sesion(), gps: gps, cercania: cercania);
+      await arrancar(
+        tester,
+        sesion(),
+        gps: gps,
+        cercania: cercania,
+        mapaInicio: false,
+      );
       gps.lectura = const LecturaGps(salto, 500);
       await tocar(tester, 'boton-actualizar');
       expect(cercania.consultas, 2);
@@ -79,7 +85,7 @@ void main() {
       expect(
         find.descendant(
           of: clave('pildora-gps'),
-          matching: find.text('El GPS puede fallar unos 500 m'),
+          matching: find.text('GPS impreciso · corregir'),
         ),
         findsOneWidget,
       );
@@ -259,13 +265,18 @@ void main() {
     }
   });
 
-  testWidgets('F19 · al pasar a «Lista» se ve la lista', (tester) async {
-    movil(tester, alto: 640);
-    await arrancar(tester, sesion(), cercania: tres(), mapaInicio: true);
-    await cambiarInicio(tester, 'Lista');
-    expect(clave('cerca-0').hitTestable(), findsOneWidget);
-    // Y se puede volver al mapa sin buscarlo.
-    expect(opcionInicio('Mapa').hitTestable(), findsOneWidget);
+  group('F19 · con la letra de verdad', () {
+    // La de relleno es el doble de ancha y parte el título.
+    setUpAll(letraReal);
+
+    testWidgets('F19 · al pasar a «Lista» se ve la lista', (tester) async {
+      movil(tester, alto: 640);
+      await arrancar(tester, sesion(), cercania: tres(), mapaInicio: true);
+      await cambiarInicio(tester, 'Lista');
+      expect(clave('cerca-0').hitTestable(), findsOneWidget);
+      // Y se puede volver al mapa sin buscarlo.
+      expect(opcionInicio('Mapa').hitTestable(), findsOneWidget);
+    });
   });
 
   group('F20 · en horizontal nada se pisa', () {

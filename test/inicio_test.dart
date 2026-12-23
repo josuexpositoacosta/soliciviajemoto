@@ -43,7 +43,6 @@ void main() {
       find.text('El más próximo a 400 m, unos 2 min. Actualizado ahora mismo.'),
       findsOneWidget,
     );
-    expect(find.text('Santa Clara'), findsOneWidget);
     // Al abrir manda su posición (la búsqueda de conductores la necesita).
     expect(perfil.posiciones, hasLength(1));
   });
@@ -143,7 +142,7 @@ void main() {
         movil(tester, alto: alto);
         await conSesion(tester, escala: escala);
         expect(tester.takeException(), isNull);
-        final mapa = opcionInicio('Mapa');
+        final mapa = opcionInicio('Lista');
         await tester.ensureVisible(mapa);
         await tester.pumpAndSettle();
         expect(tester.getSize(mapa).height, greaterThanOrEqualTo(48));

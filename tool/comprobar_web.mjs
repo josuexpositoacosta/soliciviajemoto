@@ -81,17 +81,21 @@ const RECORRIDOS = {
     await p.ver(/No disponible/);
   },
   cliente: async (p) => {
-    await p.ver(/conductores cerca/);
+    await p.ver(/¿A dónde vas/);
     await p.foto('inicio');
-    // La línea sobre el mapa sube la hoja.
-    await p.tocar(/conductores cerca/);
+    // La línea sobre el mapa abre la lista.
+    await p.tocar(/cerca ·/);
     await p.ver(/libres cerca/);
     await p.foto('inicio-detalles');
-    await p.tocar(/^Pedir /);
+    await p.tocar(/^Pedir viaje a todos/);
+    await p.ver(/En el mapa/);
+    await p.foto('buscar');
+    await p.escribir(0, 'zzz');
+    await p.tocar(/Usar lo que escribí/);
     await p.ver(/Pedir ofertas/);
     await p.foto('pedir');
     await p.tocar(/^Cerrar/);
-    await p.tocar(/^Mis viajes$/);
+    await p.tocar(/^Conductores$/);
     await p.ver(/Yunior Pérez Muñoz/);
     await p.foto('mis-viajes');
     await p.tocar(/^Buscar conductor$/);

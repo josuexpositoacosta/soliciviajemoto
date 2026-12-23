@@ -122,8 +122,15 @@ void main() {
     await _abrir(tester, LugaresFalso(_lugares), sugeridos: [_casa]);
     expect(tester.testTextInput.isVisible, isTrue);
     expect(find.text('Casa'), findsOneWidget);
+    expect(find.text('En el mapa'), findsOneWidget);
+    expect(find.text('Lugares'), findsOneWidget);
+    await tester.tap(find.text('Sitios cerca'));
+    await tester.pumpAndSettle();
     expect(find.text('Hospital'), findsOneWidget);
-    expect(find.text('Sitios cerca'), findsOneWidget);
+    // «Atrás» vuelve al buscador, no sale de él.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Casa'), findsOneWidget);
   });
 
   testWidgets('busca al escribir y devuelve lo elegido', (tester) async {
@@ -168,10 +175,12 @@ void main() {
   testWidgets('tocar un tipo de sitio lo busca', (tester) async {
     final buscador = LugaresFalso(_lugares);
     await _abrir(tester, buscador);
+    await tester.tap(find.byKey(const Key('sitios-cerca')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('tipo-hospital')));
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump();
-    expect(buscador.busquedas, ['Hospital']);
+    expect(buscador.busquedas.last, 'Hospital');
     expect(find.text('Hospital Provincial Saturnino Lora'), findsOneWidget);
   });
 
