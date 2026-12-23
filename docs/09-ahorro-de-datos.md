@@ -154,6 +154,19 @@ Por eso se ahorra **quitando peticiones y conexiones**, no columnas:
 Con esto se espera bajar de 6 peticiones y 2 conexiones a 2 y 1: unos 15–20 KB. **Es una estimación**, sin medir en el Redmi. Si la
 sesión caducó (dura una hora), renovarla añade otra petición.
 
+Como **conductor disponible** se midieron 31,4–35,7 KB, con cinco peticiones: `abrir_app`, `viaje_actual`, `mi_dia`,
+`solicitudes_cercanas` y `enviar_posicion`. Desde `20261223010000_abrir_conductor.sql` las tres del medio van dentro de `abrir_app`:
+
+| Al abrir | Peticiones | Previsión (**sin medir**) |
+|---|---|---|
+| Lo normal | 2: `abrir_app` y `enviar_posicion` | 22–27 KB |
+| Con un viaje, o con una oferta sin contestar | 3: también `viaje_actual` | 25–30 KB |
+| Sin posición reciente, o a más de 1 km de la última | 3: también `solicitudes_cercanas`, tras mandar la posición | 25–30 KB |
+| Las dos cosas | 4 | 28–33 KB: puede pasarse del tope |
+
+`enviar_posicion` va aparte porque espera al GPS y no debe retrasar la apertura. No hay más peticiones repetidas: el canal en vivo
+se abre una vez y la licencia y el perfil ya salían de `abrir_app`.
+
 ## Sin conexión
 
 - Perfil, licencia, viajes y teléfonos de «Mis conductores» se guardan en el teléfono y se abren sin red.
