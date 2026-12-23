@@ -66,12 +66,12 @@ class OtraVez extends ConsumerWidget {
   }
 }
 
-/// «Pedido sin enviar»: a dónde iba y cómo dejarlo. [alBorrar] es null si se mandó y no se sabe si llegó.
-class PedidoSinEnviar extends StatelessWidget {
+/// «Pedido sin enviar»: a dónde iba y cómo dejarlo.
+class TarjetaSinEnviar extends StatelessWidget {
   const new({required this.detalle, required this.alBorrar, super.key});
 
   final String detalle;
-  final VoidCallback? alBorrar;
+  final VoidCallback alBorrar;
 
   @override
   Widget build(BuildContext context) {
@@ -102,15 +102,13 @@ class PedidoSinEnviar extends StatelessWidget {
             ],
           ),
         ),
-        if (alBorrar != null) ...[
-          const SizedBox(width: Medidas.s),
-          BotonRedondo(
-            key: const Key('borrar-borrador'),
-            icono: Icons.close,
-            descripcion: 'Borrar el pedido sin enviar',
-            alPulsar: alBorrar,
-          ),
-        ],
+        const SizedBox(width: Medidas.s),
+        BotonRedondo(
+          key: const Key('borrar-borrador'),
+          icono: Icons.close,
+          descripcion: 'Borrar el pedido sin enviar',
+          alPulsar: alBorrar,
+        ),
       ],
     );
   }

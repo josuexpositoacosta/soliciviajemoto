@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -37,7 +38,18 @@ String _paraCampo(double precio) => precio == precio.roundToDouble()
     ? '${precio.round()}'
     : precio.toStringAsFixed(2).replaceAll('.', ',');
 
-/// P11 · Ofrecer precio, cambiarlo o retirar la oferta.
+/// Tres precios a un toque alrededor de [base], de un salto redondo (más o menos la quinta parte).
+List<double> preciosRapidos(double base) {
+  final quinta = base / 5;
+  if (quinta < 0.5) return const [];
+  final decena = math.pow(10, (math.log(quinta) / math.ln10).floor());
+  final salto = [
+    for (final n in const [1, 2, 5, 10]) (n * decena).toDouble(),
+  ].reduce((a, b) => (a - quinta).abs() <= (b - quinta).abs() ? a : b);
+  return [base - salto, base, if (base + salto <= precioMaximo) base + salto];
+}
+
+/// P11 · Ofrecer precio, verlo enviado, cambiarlo o retirarlo.
 class OfertarPantalla extends ConsumerStatefulWidget {
   const new({required this.solicitudId, super.key});
 
@@ -48,22 +60,31 @@ class OfertarPantalla extends ConsumerStatefulWidget {
 }
 
 class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
-  static const _monedas = ['CUP', 'USD', 'EUR', 'MLC'];
   static const _minutos = [3, 5, 10, 15, 20, 30];
+
+  /// El botón principal del conductor: se toca en marcha y con guantes.
+  static const _altoPrincipal = 64.0;
 
   /// Lo que se vio al entrar: la lista puede refrescarse por detrás.
   late SolicitudCercana? _solicitud = ref
       .read(conductorProvider)
       .solicitud(widget.solicitudId);
   final _precio = TextEditingController();
-  final _otraMoneda = TextEditingController();
   String _moneda = 'CUP';
-  bool _otra = false;
+  List<double> _rapidos = const [];
   int? _llega;
   bool _enviando = false;
   bool _retirando = false;
-  bool _cambiada = false;
+
+  /// Ya escribió algo: lo recordado de otra vez no lo pisa.
+  bool _tocada = false;
+
+  /// Tiene una oferta enviada y quiere otro precio.
+  bool _cambiando = false;
   PedidoFallido? _fallo;
+
+  /// Se cerró antes de que llegara su oferta: lo que dijo el servidor.
+  String? _cerrada;
 
   ConductorControl get _control => ref.read(conductorProvider.notifier);
 
@@ -73,13 +94,11 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
     final s = _solicitud;
     if (s == null) return;
     final pendiente = _control.sinRespuesta(s.id);
-    final oferta = s.oferta;
     if (pendiente != null) {
       _poner(pendiente.precio, pendiente.moneda);
       _llega = pendiente.llegaMin;
-    } else if (oferta != null) {
-      _poner(oferta.precio, oferta.moneda);
-      _llega = oferta.llegaMin;
+    } else if (s.oferta case final oferta?) {
+      _ponerOferta(oferta);
     } else {
       // Unos 20 km/h por ciudad.
       final estimado = (s.distancia / 333).ceil();
@@ -96,38 +115,64 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
   Future<void> _recordar() async {
     final m = await ref.read(memoriaOfertaProvider).leer();
     // Lo que ya haya escrito manda.
-    if (!mounted || _cambiada) return;
+    if (!mounted || _tocada) return;
     setState(() => _poner(m.precio, m.moneda));
   }
 
   void _poner(double? precio, String moneda) {
     _precio.text = precio == null ? '' : _paraCampo(precio);
-    _otra = !_monedas.contains(moneda);
     _moneda = moneda;
-    if (_otra) _otraMoneda.text = moneda;
+    _rapidos = precio == null ? const [] : preciosRapidos(precio);
+  }
+
+  void _ponerOferta(MiOferta oferta) {
+    _poner(oferta.precio, oferta.moneda);
+    _llega = oferta.llegaMin;
   }
 
   @override
   void dispose() {
     _precio.dispose();
-    _otraMoneda.dispose();
     super.dispose();
   }
 
-  String get _monedaElegida =>
-      _otra ? _otraMoneda.text.trim().toUpperCase() : _moneda;
+  void _escribir(double precio) => setState(() {
+    _tocada = true;
+    _fallo = null;
+    _precio.text = precio == 0 ? '' : _paraCampo(precio);
+  });
 
-  void _sumar(int cuanto) {
-    final ahora = leerPrecio(_precio.text) ?? 0;
-    final nuevo = (ahora + cuanto).clamp(0, precioMaximo).toDouble();
+  void _sumar(int cuanto) => _escribir(
+    ((leerPrecio(_precio.text) ?? 0) + cuanto)
+        .clamp(0, precioMaximo)
+        .toDouble(),
+  );
+
+  Future<void> _elegirMoneda() async {
+    FocusScope.of(context).unfocus();
+    final moneda = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _HojaMoneda(moneda: _moneda),
+    );
+    if (moneda == null || !mounted) return;
     setState(() {
-      _cambiada = true;
+      _tocada = true;
       _fallo = null;
-      _precio.text = nuevo == 0 ? '' : _paraCampo(nuevo);
+      _moneda = moneda;
     });
   }
 
-  Future<void> _enviar(double precio, String moneda) async {
+  void _fallar(PedidoFallido e) {
+    if (!mounted) return;
+    HapticFeedback.lightImpact().ignore();
+    setState(() => _fallo = e);
+  }
+
+  void _salir() => context.canPop() ? context.pop() : context.go(Rutas.inicio);
+
+  Future<void> _enviar(double precio) async {
     if (_enviando || _retirando) return;
     FocusScope.of(context).unfocus();
     setState(() {
@@ -135,6 +180,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
       _fallo = null;
     });
     final memoria = ref.read(memoriaOfertaProvider);
+    final moneda = _moneda;
     try {
       await _control.ofertar(
         widget.solicitudId,
@@ -143,9 +189,17 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
         llegaMin: _llega,
       );
       unawaited(memoria.guardar(moneda, precio));
-      if (mounted) context.pop();
+      if (!mounted) return;
+      final s = ref.read(conductorProvider).solicitud(widget.solicitudId);
+      // Sin la solicitud en la lista no se puede enseñar enviada, y dejar el formulario invitaría a mandar otra.
+      if (s?.oferta == null) return _salir();
+      setState(() {
+        _solicitud = s;
+        _cambiando = false;
+      });
     } on PedidoFallido catch (e) {
-      if (mounted) setState(() => _fallo = e);
+      if (e.motivo == MotivoFallo.noExiste) _cerrada = e.mensaje;
+      _fallar(e);
     } finally {
       if (mounted) setState(() => _enviando = false);
     }
@@ -166,20 +220,21 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
     });
     try {
       await _control.retirar(widget.solicitudId, oferta.id);
-      if (mounted) context.pop();
+      if (mounted) _salir();
     } on PedidoFallido catch (e) {
-      if (mounted) setState(() => _fallo = e);
+      _fallar(e);
     } finally {
       if (mounted) setState(() => _retirando = false);
     }
   }
 
-  /// Le eligieron mientras miraba esto: directo al viaje.
+  /// Le eligieron mientras miraba esto: el inicio se lo dice y lleva al viaje.
   void _siElegido(List<Viaje>? viajes) {
     if (!(viajes?.any((v) => v.id == widget.solicitudId) ?? false)) return;
     if (!mounted || !(ModalRoute.of(context)?.isActive ?? false)) return;
-    _control.tomarElegido();
     Navigator.of(context).popUntil((r) => r is! PopupRoute);
+    if (context.canPop()) return context.pop();
+    _control.tomarElegido();
     context.pushReplacement(Rutas.viajeConductor(widget.solicitudId));
   }
 
@@ -196,84 +251,192 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
         },
       );
     final s = _solicitud;
-    if (s == null) {
-      return PantallaConPie(
-        cabecera: const Cabecera(titulo: 'Tu oferta'),
-        cuerpo: const [
-          Nota(
-            texto: 'Esta solicitud ya no está disponible.',
-            icono: Icons.info,
-          ),
-        ],
-        pie: [
-          Boton(
-            texto: 'Ver otras solicitudes',
-            alPulsar: () => context.go(Rutas.inicio),
-          ),
-        ],
-      );
-    }
-    final p = Paleta.de(context);
+    if (s == null || _cerrada != null) return _yaNoEsta();
     final oferta = s.oferta;
+    final pendiente = _control.sinRespuesta(s.id) != null;
+    if (oferta != null &&
+        oferta.estado == EstadoOferta.enviada &&
+        !pendiente &&
+        !_cambiando) {
+      return _enviada(s, oferta);
+    }
+    // De cambiar el precio se vuelve a la oferta enviada, que sigue como estaba.
+    final aLaEnviada = _cambiando && !pendiente && !_enviando;
+    return PopScope(
+      canPop: !aLaEnviada,
+      onPopInvokedWithResult: (salio, _) {
+        if (salio || !aLaEnviada || oferta == null) return;
+        setState(() {
+          _cambiando = false;
+          _fallo = null;
+          _ponerOferta(oferta);
+        });
+      },
+      child: _formulario(s, oferta, pendiente: pendiente),
+    );
+  }
+
+  /// La cerraron antes de que ofreciera.
+  Widget _yaNoEsta() => PantallaConPie(
+    cabecera: const Cabecera(titulo: 'Tu oferta'),
+    cuerpo: [
+      const SizedBox(height: Medidas.l),
+      Vacio(
+        key: const Key('oferta-tarde'),
+        icono: Icons.block,
+        titulo: 'Ya no está disponible',
+        texto:
+            _cerrada ??
+            'El cliente eligió a otro, la canceló o se le pasó el tiempo.',
+      ),
+    ],
+    pie: [_verOtras()],
+  );
+
+  Widget _verOtras() => Boton(
+    key: const Key('ver-otras-solicitudes'),
+    texto: 'Ver otras solicitudes',
+    icono: Icons.list,
+    alto: _altoPrincipal,
+    alPulsar: _salir,
+  );
+
+  Widget _enviada(SolicitudCercana s, MiOferta oferta) {
+    final p = Paleta.de(context);
+    final llega = oferta.llegaMin;
+    final cambiar = Boton(
+      key: const Key('boton-cambiar-oferta'),
+      texto: 'Cambiar',
+      tipo: TipoBoton.tonal,
+      alto: Medidas.altoToque,
+      alPulsar: _retirando
+          ? null
+          : () => setState(() {
+              _cambiando = true;
+              _fallo = null;
+              _ponerOferta(oferta);
+            }),
+    );
+    final retirar = _botonRetirar(oferta, 'Retirar');
+    return PantallaConPie(
+      cabecera: const Cabecera(titulo: 'Tu oferta'),
+      cuerpo: [
+        Semantics(
+          liveRegion: true,
+          child: const Vacio(
+            key: Key('oferta-enviada'),
+            icono: Icons.check_circle,
+            tono: Tono.exito,
+            titulo: 'Oferta enviada',
+            texto: 'Si el cliente te elige, sale aquí.',
+          ),
+        ),
+        const SizedBox(height: Medidas.sm),
+        Tarjeta(
+          color: p.superficieAlta,
+          child: MergeSemantics(
+            child: Column(
+              children: [
+                const EtiquetaGrupo('Tu precio'),
+                const SizedBox(height: Medidas.xs),
+                Text(
+                  '${precioTexto(oferta.precio)} ${oferta.moneda}',
+                  textAlign: TextAlign.center,
+                  style: Letra.titular(Letra.display, color: p.primarioTexto),
+                ),
+                if (llega != null) ...[
+                  const SizedBox(height: Medidas.xs),
+                  Text(
+                    'Llegas en $llega min',
+                    style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: Medidas.sm),
+        _Trayecto(solicitud: s),
+      ],
+      pie: [
+        ..._error(),
+        _verOtras(),
+        const SizedBox(height: Medidas.sm),
+        // Con la letra grande no caben uno al lado del otro.
+        if (MediaQuery.textScalerOf(context).scale(1) > 1.5) ...[
+          cambiar,
+          const SizedBox(height: Medidas.s),
+          retirar,
+        ] else
+          Row(
+            children: [
+              Expanded(child: cambiar),
+              const SizedBox(width: Medidas.sm),
+              Expanded(child: retirar),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _botonRetirar(MiOferta oferta, String texto) => Boton(
+    key: const Key('boton-retirar'),
+    texto: texto,
+    tipo: TipoBoton.peligro,
+    alto: Medidas.altoToque,
+    cargando: _retirando,
+    alPulsar: () => _retirar(oferta),
+  );
+
+  List<Widget> _error() => [
+    if (_fallo case final fallo?) ...[
+      Nota(
+        key: const Key('error-ofertar'),
+        texto: fallo.dudoso
+            ? '${fallo.mensaje} Repetirlo no manda dos ofertas.'
+            : fallo.mensaje,
+        icono: fallo.motivo == MotivoFallo.sinRed
+            ? Icons.cloud_off
+            : Icons.error,
+        tono: TonoNota.error,
+      ),
+      const SizedBox(height: Medidas.sm),
+    ],
+  ];
+
+  Widget _formulario(
+    SolicitudCercana s,
+    MiOferta? oferta, {
+    required bool pendiente,
+  }) {
+    final p = Paleta.de(context);
     final enviada = oferta?.estado == EstadoOferta.enviada;
     final precio = leerPrecio(_precio.text);
-    final moneda = _monedaElegida;
-    final monedaVale = RegExp(r'^[A-Z]{3}$').hasMatch(moneda);
-    final pendiente = _control.sinRespuesta(s.id) != null;
+    final noVale = _precio.text.isNotEmpty && precio == null;
     final sinCambios =
         enviada &&
         !pendiente &&
         oferta!.precio == precio &&
-        oferta.moneda == moneda &&
+        oferta.moneda == _moneda &&
         oferta.llegaMin == _llega;
-    final ocupado = _enviando || _retirando;
     final teclado = MediaQuery.viewInsetsOf(context).bottom > 0;
     final reintentar = _fallo?.dudoso ?? false;
+    final cuanto = precio == null ? '' : '${precioTexto(precio)} $_moneda';
     return PantallaConPie(
       cabecera: const Cabecera(titulo: 'Tu oferta'),
       cuerpo: [
         IgnorePointer(
-          ignoring: ocupado,
+          ignoring: _enviando || _retirando,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Tarjeta(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (s.paraTi) ...[
-                      TeEligio(solicitud: s),
-                      const SizedBox(height: Medidas.sm),
-                    ],
-                    Ruta(
-                      recogidaEtiqueta:
-                          'Recogida · ${distanciaTexto(s.distancia)} de ti',
-                      recogida: s.referencia ?? 'El cliente no dio referencia',
-                      destino: s.destino,
-                    ),
-                    if (s.recogida case final recogida?) ...[
-                      const SizedBox(height: Medidas.sm),
-                      _MapaPequeno(recogida: recogida, destino: s.destinoPunto),
-                      const SizedBox(height: Medidas.s),
-                      LargoViaje(solicitud: s),
-                    ],
-                    const SizedBox(height: Medidas.sm),
-                    Nota(
-                      texto: cuandoTexto(
-                        context,
-                        s.hora,
-                        ref.read(relojProvider)(),
-                      ),
-                      icono: s.hora == null ? Icons.bolt : Icons.schedule,
-                    ),
-                    if (s.nota case final nota?) ...[
-                      const SizedBox(height: Medidas.s),
-                      Nota(texto: nota, icono: Icons.sticky_note_2),
-                    ],
-                  ],
+              if (oferta?.estado == EstadoOferta.rechazada) ...[
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: EtiquetaOferta(oferta: oferta!),
                 ),
-              ),
-              const SizedBox(height: Medidas.m),
+                const SizedBox(height: Medidas.s),
+              ],
               Tarjeta(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -299,134 +462,107 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: Medidas.s),
-                    Text(
-                      _precio.text.isNotEmpty && precio == null
-                          ? 'Escribe un precio entre 0,01 y 10 000 000.'
-                          : 'Toca la cifra para escribir otro precio.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: Letra.pequeno,
-                        color: _precio.text.isNotEmpty && precio == null
-                            ? p.peligro
-                            : p.tenue,
+                    if (noVale || _precio.text.isEmpty)
+                      Text(
+                        noVale
+                            ? 'Escribe un precio entre 0,01 y 10 000 000.'
+                            : 'Toca la cifra para escribir tu precio.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: Letra.pequeno,
+                          color: noVale ? p.peligro : p.tenue,
+                        ),
                       ),
-                    ),
                     const SizedBox(height: Medidas.sm),
                     Wrap(
                       alignment: WrapAlignment.center,
                       spacing: Medidas.s,
                       runSpacing: Medidas.s,
                       children: [
-                        for (final m in _monedas)
+                        for (final (i, r) in _rapidos.indexed)
                           ChipOpcion(
-                            key: Key('moneda-$m'),
-                            texto: m,
-                            seleccionado: !_otra && _moneda == m,
-                            alPulsar: () => setState(() {
-                              _cambiada = true;
-                              _otra = false;
-                              _moneda = m;
-                            }),
+                            key: Key('precio-rapido-$i'),
+                            texto: precioTexto(r),
+                            descripcion: '${precioTexto(r)} $_moneda',
+                            seleccionado: precio == r,
+                            alPulsar: () => _escribir(r),
                           ),
                         ChipOpcion(
-                          key: const Key('moneda-otra'),
-                          texto: 'Otra',
-                          seleccionado: _otra,
-                          alPulsar: () => setState(() {
-                            _cambiada = true;
-                            _otra = true;
-                          }),
+                          key: const Key('moneda'),
+                          texto: _moneda,
+                          descripcion: 'Moneda: $_moneda. Cambiar',
+                          seleccionado: false,
+                          alPulsar: _elegirMoneda,
                         ),
                       ],
                     ),
-                    if (_otra) ...[
-                      const SizedBox(height: Medidas.sm),
-                      Campo(
-                        claveCampo: const Key('campo-moneda'),
-                        etiqueta: 'Moneda (tres letras)',
-                        controlador: _otraMoneda,
-                        icono: Icons.payments,
-                        pista: 'CAD',
-                        mayusculas: TextCapitalization.characters,
-                        error: _otraMoneda.text.isNotEmpty && !monedaVale
-                            ? 'Son tres letras, por ejemplo CAD.'
-                            : null,
-                        alCambiar: (_) => setState(() => _cambiada = true),
-                      ),
-                    ],
                   ],
                 ),
               ),
               // Para más tarde ya hay una hora: los minutos no dicen nada.
               if (s.hora == null) ...[
-                const SizedBox(height: Medidas.m),
+                const SizedBox(height: Medidas.sm),
                 const EtiquetaGrupo('Llego en'),
                 const SizedBox(height: Medidas.s),
                 Wrap(
                   spacing: Medidas.s,
                   runSpacing: Medidas.s,
                   children: [
-                    for (final m in {..._minutos, ?_llega}.toList()..sort())
+                    for (final (i, m) in ({
+                      ..._minutos,
+                      ?_llega,
+                    }.toList()..sort()).indexed)
                       ChipOpcion(
                         key: Key('llego-$m'),
-                        texto: '$m min',
+                        texto: i == 0 ? '$m min' : '$m',
+                        descripcion: '$m minutos',
                         seleccionado: _llega == m,
                         alPulsar: () => setState(() {
-                          _cambiada = true;
+                          _tocada = true;
+                          _fallo = null;
                           _llega = m;
                         }),
                       ),
                   ],
                 ),
               ],
+              const SizedBox(height: Medidas.sm),
+              _Trayecto(solicitud: s),
               if (enviada) ...[
                 const SizedBox(height: Medidas.l),
-                Boton(
-                  key: const Key('boton-retirar'),
-                  texto: 'Retirar mi oferta',
-                  tipo: TipoBoton.peligro,
-                  alto: Medidas.altoToque,
-                  cargando: _retirando,
-                  alPulsar: () => _retirar(oferta!),
-                ),
+                _botonRetirar(oferta!, 'Retirar mi oferta'),
               ],
             ],
           ),
         ),
       ],
       pie: [
-        if (_fallo case final fallo? when !teclado) ...[
-          Nota(
-            key: const Key('error-ofertar'),
-            texto: reintentar
-                ? '${fallo.mensaje} Repetirlo no manda dos ofertas.'
-                : fallo.mensaje,
-            icono: fallo.motivo == MotivoFallo.sinRed
-                ? Icons.cloud_off
-                : Icons.error,
-            error: true,
-          ),
-          const SizedBox(height: Medidas.sm),
-        ],
+        if (!teclado) ..._error(),
         Boton(
           key: const Key('boton-enviar-oferta'),
-          texto: precio == null || !monedaVale
+          texto: precio == null
               ? 'Escribe tu precio'
+              : _enviando
+              ? 'Enviando $cuanto…'
               : sinCambios
-              ? 'Oferta enviada · ${precioTexto(precio)} $moneda'
-              : '${enviada ? 'Cambiar a' : 'Enviar oferta ·'} ${precioTexto(precio)} $moneda',
+              ? 'Oferta enviada · $cuanto'
+              : reintentar
+              ? 'Reintentar · $cuanto'
+              : enviada
+              ? 'Cambiar a $cuanto'
+              : 'Enviar oferta · $cuanto',
+          icono: reintentar ? Icons.refresh : null,
+          alto: _altoPrincipal,
           cargando: _enviando,
-          alPulsar: precio == null || !monedaVale || sinCambios || _retirando
+          alPulsar: precio == null || sinCambios || _retirando
               ? null
-              : () => _enviar(precio, moneda),
+              : () => _enviar(precio),
         ),
         if (!teclado && _fallo == null) ...[
           const SizedBox(height: Medidas.sm),
-          Text(
-            'El cliente verá tu nombre, tu transporte y el precio. Tu teléfono, solo si te elige.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+          const Nota(
+            texto: 'Verá tu nombre, tu transporte y el precio. Tu teléfono, solo si te elige.',
+            icono: Icons.lock,
           ),
         ],
       ],
@@ -439,7 +575,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.2,
       child: Semantics(
-        label: 'Precio en $_monedaElegida',
+        label: 'Precio en $_moneda',
         child: TextField(
           key: const Key('campo-precio'),
           controller: _precio,
@@ -450,7 +586,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
             LengthLimitingTextInputFormatter(11),
           ],
           onChanged: (_) => setState(() {
-            _cambiada = true;
+            _tocada = true;
             _fallo = null;
           }),
           style: Letra.titular(
@@ -464,11 +600,147 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
           decoration: InputDecoration(
             border: InputBorder.none,
             isDense: true,
-            contentPadding: const EdgeInsets.symmetric(vertical: Medidas.s),
+            contentPadding: const EdgeInsets.symmetric(vertical: Medidas.xs),
             hintText: '0',
             hintStyle: Letra.titular(Letra.precio, color: p.tenue),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// «¿En qué moneda?»: las de siempre u otra de tres letras. Devuelve la elegida; cerrarla deja la que había.
+class _HojaMoneda extends StatefulWidget {
+  const new({required this.moneda});
+
+  final String moneda;
+
+  @override
+  State<_HojaMoneda> createState() => _HojaMonedaState();
+}
+
+class _HojaMonedaState extends State<_HojaMoneda> {
+  static const _monedas = ['CUP', 'USD', 'EUR', 'MLC'];
+
+  late String _moneda = widget.moneda;
+  late bool _otra = !_monedas.contains(widget.moneda);
+  late final _escrita = TextEditingController(text: _otra ? widget.moneda : '');
+
+  @override
+  void dispose() {
+    _escrita.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final moneda = _otra ? _escrita.text.trim().toUpperCase() : _moneda;
+    final vale = RegExp(r'^[A-Z]{3}$').hasMatch(moneda);
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Hoja(
+        separacion: Medidas.sm,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              '¿En qué moneda?',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+          Wrap(
+            spacing: Medidas.s,
+            runSpacing: Medidas.s,
+            children: [
+              for (final m in _monedas)
+                ChipOpcion(
+                  key: Key('moneda-$m'),
+                  texto: m,
+                  seleccionado: !_otra && _moneda == m,
+                  alPulsar: () => setState(() {
+                    _otra = false;
+                    _moneda = m;
+                  }),
+                ),
+              ChipOpcion(
+                key: const Key('moneda-otra'),
+                texto: 'Otra',
+                seleccionado: _otra,
+                alPulsar: () => setState(() => _otra = true),
+              ),
+            ],
+          ),
+          if (_otra)
+            Campo(
+              claveCampo: const Key('campo-moneda'),
+              etiqueta: 'Moneda (tres letras)',
+              controlador: _escrita,
+              icono: Icons.payments,
+              pista: 'CAD',
+              mayusculas: TextCapitalization.characters,
+              error: _escrita.text.isNotEmpty && !vale
+                  ? 'Son tres letras, por ejemplo CAD.'
+                  : null,
+              alCambiar: (_) => setState(() {}),
+            ),
+          Boton(
+            key: const Key('moneda-lista'),
+            texto: 'Listo',
+            icono: Icons.check,
+            alPulsar: vale ? () => Navigator.of(context).pop(moneda) : null,
+          ),
+          SizedBox(height: MediaQuery.paddingOf(context).bottom),
+        ],
+      ),
+    );
+  }
+}
+
+/// De dónde a dónde, cuándo y lo que dijo el cliente, con el mapa pequeño al final.
+class _Trayecto extends ConsumerWidget {
+  const new({required this.solicitud});
+
+  final SolicitudCercana solicitud;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = solicitud;
+    return Tarjeta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (s.paraTi) ...[
+            TeEligio(solicitud: s),
+            const SizedBox(height: Medidas.sm),
+          ],
+          Ruta(
+            recogidaEtiqueta:
+                '${s.hora == null ? 'Recogida ahora' : 'Recogida'} · '
+                '${distanciaTexto(s.distancia)}',
+            recogida: s.referencia ?? 'El cliente no dio referencia',
+            destino: s.destino,
+          ),
+          if (s.hora != null) ...[
+            const SizedBox(height: Medidas.sm),
+            Nota(
+              texto: cuandoTexto(context, s.hora, ref.read(relojProvider)()),
+              icono: Icons.schedule,
+            ),
+          ],
+          if (s.recogida != null) ...[
+            const SizedBox(height: Medidas.s),
+            LargoViaje(solicitud: s),
+          ],
+          if (s.nota case final nota?) ...[
+            const SizedBox(height: Medidas.s),
+            Nota(texto: nota, icono: Icons.sticky_note_2),
+          ],
+          if (s.recogida case final recogida?) ...[
+            const SizedBox(height: Medidas.sm),
+            _MapaPequeno(recogida: recogida, destino: s.destinoPunto),
+          ],
+        ],
       ),
     );
   }

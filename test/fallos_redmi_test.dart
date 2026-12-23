@@ -17,6 +17,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import 'falsos.dart';
 import 'pedidos_falso.dart';
+import 'pedir_test.dart' show escribirDestino;
 
 /// Fallos vistos en el Redmi (docs/08-tareas.md, F4–F14).
 PerfilFalso conductor() => PerfilFalso()
@@ -476,10 +477,7 @@ void main() {
       final pedidos = PedidosFalso();
       await arrancar(tester, sesion(), pedidos: pedidos);
       await irAPedir(tester);
-      await tester.enterText(
-        find.byKey(const Key('campo-destino')),
-        'Terminal',
-      );
+      await escribirDestino(tester, 'Terminal');
       await tocar(tester, 'boton-pedir-ofertas');
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();

@@ -49,7 +49,7 @@ class ConductorEstado {
 /// Reúne lo del conductor: solicitudes cerca, sus ofertas y sus viajes.
 ///
 /// Solo gasta datos con la app delante: el canal en vivo avisa de los viajes y de que un cliente le eligió, y las
-/// solicitudes se piden cada 60 s únicamente con la lista o el mapa a la vista y el conductor disponible.
+/// solicitudes se piden cada 60 s únicamente con ellas a la vista, en el mapa o en la lista, y el conductor disponible.
 class ConductorControl extends Notifier<ConductorEstado> {
   static const cadaCuanto = Duration(seconds: 60);
 
@@ -69,7 +69,6 @@ class ConductorControl extends Notifier<ConductorEstado> {
   Timer? _ritmo;
   bool _delante = false;
   bool _lista = false;
-  bool _mapa = false;
   bool _enVivo = false;
   bool _pidiendoSolicitudes = false;
   bool _otraVezSolicitudes = false;
@@ -183,11 +182,11 @@ class ConductorControl extends Notifier<ConductorEstado> {
         .deConductor()
         .listen(_alAvisar, onError: (_) => _enVivo = false);
     _marcarRitmo();
-    if (_mirando) unawaited(consultarSolicitudes());
+    if (_lista) unawaited(consultarSolicitudes());
     ref.read(miDiaProvider.notifier).alVolver();
   }
 
-  /// La lista de solicitudes está a la vista y el conductor disponible.
+  /// Las solicitudes, en el mapa o en la lista, están a la vista y el conductor disponible.
   void lista({required bool activa, required bool disponible}) {
     if (!disponible && (state.solicitudes != null || state.fallo != null)) {
       _poner(sinSolicitudes: true, fallo: () => null);
@@ -198,18 +197,9 @@ class ConductorControl extends Notifier<ConductorEstado> {
     if (activa) _siHaceFalta();
   }
 
-  /// El mapa de solicitudes está a la vista. Pasar de la lista al mapa no repite la consulta.
-  void mapa({required bool activa}) {
-    if (activa == _mapa) return;
-    _mapa = activa;
-    if (activa) _siHaceFalta();
-  }
-
-  bool get _mirando => _lista || (_mapa && _disponible);
-
   /// Al volver de otra pantalla, lo de hace menos de un minuto vale.
   void _siHaceFalta() {
-    if (!_mirando || !_delante || _reciente) return;
+    if (!_lista || !_delante || _reciente) return;
     _marcarRitmo();
     unawaited(consultarSolicitudes());
   }
@@ -226,10 +216,10 @@ class ConductorControl extends Notifier<ConductorEstado> {
     _ritmo?.cancel();
     _ritmo = Timer.periodic(cadaCuanto, (_) {
       _reciente = false;
-      if (_mirando) unawaited(consultarSolicitudes());
+      if (_lista) unawaited(consultarSolicitudes());
       // Sin canal en vivo, los viajes se miran al mismo ritmo si puede haber alguno.
       if ((!_enVivo || state.falloViajes) &&
-          (_mirando || (state.viajes?.isNotEmpty ?? true))) {
+          (_lista || (state.viajes?.isNotEmpty ?? true))) {
         unawaited(consultarViajes());
       }
     });
@@ -259,7 +249,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
     _reciente = false;
     if (_pidiendoSolicitudes) {
       _otraVezSolicitudes = true;
-    } else if (_mirando) {
+    } else if (_lista) {
       unawaited(consultarSolicitudes());
     }
   }
@@ -326,7 +316,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
     // Le eligieron mientras tanto: esa respuesta puede no traerlo.
     if (_otraVezSolicitudes && ref.mounted) {
       _reciente = false;
-      if (_mirando) await consultarSolicitudes();
+      if (_lista) await consultarSolicitudes();
     }
   }
 

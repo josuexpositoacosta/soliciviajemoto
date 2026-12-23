@@ -386,10 +386,7 @@ void main() {
       await conductor(tester, disponible: true);
       servicio.suceder(SucesoTurno.sinRed);
       await tester.pumpAndSettle();
-      expect(
-        find.text('Sin conexión: los clientes pueden dejar de verte.'),
-        findsOneWidget,
-      );
+      expect(find.text('Sin conexión: pueden dejar de verte'), findsOneWidget);
       perfil.sinRedDisponible = true;
       await tocar(tester, 'interruptor-disponible');
       expect(find.text('No disponible'), findsOneWidget);

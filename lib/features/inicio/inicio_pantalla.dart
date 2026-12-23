@@ -18,12 +18,13 @@ import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/inicio/conductor_inicio.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares_pantalla.dart';
+import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 
-/// Inicio tras el alta, con la barra inferior: P05, Conductores y Perfil (cliente) o P10, Mis viajes y Perfil (conductor).
+/// Inicio tras el alta, con la barra inferior: P05, Conductores y Perfil (cliente) o P10, Mi día y Perfil (conductor).
 class InicioPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -95,13 +96,13 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
           sizing: StackFit.expand,
           children: [
             if (conductor)
-              ConductorInicio(alAbrirPerfil: abrirPerfil)
+              const ConductorInicio()
             else
               ClienteInicio(
                 alAbrirPerfil: abrirPerfil,
                 alMostrar: () => setState(() => _pestana = 0),
               ),
-            if (conductor) const _MisViajes() else const MisConductores(),
+            if (conductor) const MiDiaPantalla() else const MisConductores(),
             const _Perfil(),
           ],
         ),
@@ -114,61 +115,11 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
             else
               const Destino(Icons.home, 'Inicio'),
             if (conductor)
-              const Destino(Icons.history, 'Mis viajes')
+              const Destino(Icons.today, 'Mi día')
             else
               const Destino(Icons.group, 'Conductores'),
             const Destino(Icons.person, 'Perfil'),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Mis viajes del conductor (se rellena en la fase 4 con el archivo).
-class _MisViajes extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    return SafeArea(
-      bottom: false,
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(Medidas.l),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-            child: Column(
-              children: [
-                const IconoCirculo(
-                  icono: Icons.history,
-                  tono: Tono.neutro,
-                  grande: true,
-                ),
-                const SizedBox(height: Medidas.m),
-                Text(
-                  'Tus viajes hechos',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: Medidas.s),
-                Text(
-                  'Los de hoy y los de esta semana, con lo que ganaste, están en «Mi día». Pronto verás aquí la lista completa.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
-                ),
-                const SizedBox(height: Medidas.l),
-                Boton(
-                  key: const Key('ir-a-mi-dia'),
-                  texto: 'Ver «Mi día»',
-                  icono: Icons.today,
-                  tipo: TipoBoton.tonal,
-                  alPulsar: () => context.push(Rutas.miDia).ignore(),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );

@@ -53,8 +53,8 @@ void main() {
       expect(find.text('Tienes un pedido abierto'), findsOneWidget);
       expect(find.byKey(const Key('pedido-sin-comprobar')), findsOneWidget);
       expect(find.text('Pedir viaje'), findsNothing);
-      await tocar(tester, 'pedido-en-curso');
-      expect(find.text('Buscando ofertas'), findsOneWidget);
+      await tocar(tester, 'boton-pedir');
+      expect(find.text('Tus ofertas'), findsOneWidget);
       expect(find.text('Sin conexión'), findsOneWidget);
       expect(pedidos.veces('pedir'), 0);
     },

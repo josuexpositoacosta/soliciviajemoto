@@ -236,21 +236,4 @@ mixin _Acciones on _Base, _Consultas, _Camara {
       context,
     ).showSnackBar(const SnackBar(content: Text('Guardado en Mis lugares.')));
   }
-
-  /// La X de «Pedido sin enviar».
-  void _borrarBorrador() {
-    ref.read(borradorProvider)
-      ..destino = ''
-      ..destinoPunto = null
-      ..recogida = null
-      ..recogidaEnMapa = false
-      ..direccion = null
-      ..ciudad = null
-      ..referencia = ''
-      ..hora = null
-      ..tipo = null
-      ..nota = ''
-      ..preferido = null;
-    setState(() {});
-  }
 }

@@ -163,9 +163,11 @@ class MisLugares {
         zona: g.lugar.completo,
       ),
     for (final r in recientes)
-      if (r.punto case final punto?)
+      if (r.punto case final punto?) ...[
         if (!guardados.any((g) => g.lugar.punto == punto))
           LugarMapa(nombre: r.texto, punto: punto),
+      ] else
+        LugarEscrito(r.texto),
   ];
 
   /// Lo elegido en el buscador. Si es un lugar guardado, con su dirección: «Casa» no le dice nada al conductor. Vale

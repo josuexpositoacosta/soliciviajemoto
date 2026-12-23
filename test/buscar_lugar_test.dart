@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
@@ -116,6 +117,28 @@ Future<void> _escribir(WidgetTester tester, String texto) async {
 
 /// C2 · El buscador «¿A dónde vas?».
 void main() {
+  testWidgets('los últimos destinos, también los escritos a mano', (
+    tester,
+  ) async {
+    const mios = MisLugares(
+      recientes: [
+        DestinoViaje(texto: 'Terminal'),
+        DestinoViaje(texto: 'Parque Vidal', punto: LatLng(20.02, -75.83)),
+      ],
+    );
+    final vuelta = await _abrir(
+      tester,
+      LugaresFalso(_lugares),
+      sugeridos: mios.sugeridos,
+    );
+    expect(find.text('Últimos destinos'), findsOneWidget);
+    expect(find.text('Parque Vidal'), findsOneWidget);
+    await tester.tap(find.text('Terminal'));
+    await tester.pumpAndSettle();
+    expect(vuelta.lugar!.nombre, 'Terminal');
+    expect(vuelta.lugar!.puntoConocido, isNull);
+  });
+
   testWidgets('se abre con el teclado, los sugeridos y los tipos de sitio', (
     tester,
   ) async {

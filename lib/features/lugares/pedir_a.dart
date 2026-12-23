@@ -32,6 +32,7 @@ void pedirCon(
     ..empezar()
     ..preferido = null;
   rellenar(b);
+  b.anotar();
   abrirPedido(context, ref);
 }
 
@@ -39,7 +40,11 @@ void pedirCon(
 /// reintento tiene que ser el mismo pedido.
 void pedirATodos(BuildContext context, WidgetRef ref) {
   final b = ref.read(borradorProvider);
-  if (!b.hayEnvioSinRespuesta) b.preferido = null;
+  if (!b.hayEnvioSinRespuesta) {
+    b
+      ..preferido = null
+      ..anotar();
+  }
   abrirPedido(context, ref);
 }
 

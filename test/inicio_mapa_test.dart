@@ -12,8 +12,9 @@ import 'conductores_falso.dart' as guardados;
 import 'conductores_mapa_test.dart' show clave, mapa, tres;
 import 'falsos.dart';
 import 'mapa_vivo_test.dart' show marcador, pasan, plano;
+import 'ofertas_test.dart' show conOfertas, conPedido;
 import 'pedidos_falso.dart';
-import 'pedir_test.dart' show escribir, tocar;
+import 'pedir_test.dart' show escribirDestino, tocar;
 
 /// El inicio del cliente rediseñado (U2b): qué enseña la hoja en cada caso.
 void main() {
@@ -94,7 +95,7 @@ void main() {
       movil(tester);
       await abrir(tester);
       await irAPedir(tester);
-      await escribir(tester, 'campo-destino', 'Hospital');
+      await escribirDestino(tester, 'Hospital');
       await tocar(tester, 'boton-volver');
       expect(find.text('A Hospital'), findsOneWidget);
       expect(principal(tester), 'Seguir con el pedido');
@@ -107,18 +108,18 @@ void main() {
       expect(principal(tester), 'Pedir viaje');
     });
 
-    testWidgets('si no se sabe si llegó, no se puede borrar: se reintenta', (
+    testWidgets('si no se sabe si llegó lo dice, y reintentar no lo repite', (
       tester,
     ) async {
       movil(tester);
       final pedidos = PedidosFalso()..fallos['pedir'] = [sinRed];
       await abrir(tester, pedidos: pedidos);
       await irAPedir(tester);
-      await escribir(tester, 'campo-destino', 'Hospital');
+      await escribirDestino(tester, 'Hospital');
       await tocar(tester, 'boton-pedir-ofertas');
       await tocar(tester, 'boton-volver');
       expect(clave('pedido-sin-enviar'), findsOneWidget);
-      expect(clave('borrar-borrador'), findsNothing);
+      expect(find.textContaining('No sabemos si llegó'), findsOneWidget);
       await tocar(tester, 'boton-pedir');
       await tocar(tester, 'boton-pedir-ofertas');
       expect(pedidos.pedidos, hasLength(1));
@@ -130,15 +131,38 @@ void main() {
       movil(tester);
       await abrir(tester);
       await irAPedir(tester);
-      await escribir(tester, 'campo-destino', 'Hospital');
+      await escribirDestino(tester, 'Hospital');
       await tocar(tester, 'boton-pedir-ofertas');
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       aLaVista(tester, clave('pedido-en-curso'));
       expect(clave('pedido-sin-enviar'), findsNothing);
       expect(clave('buscar-inicio'), findsNothing);
-      expect(clave('boton-pedir'), findsNothing);
+      expect(principal(tester), 'Ir a tu pedido');
+      aLaVista(tester, clave('boton-pedir'));
       expect(clave('pildora-cerca').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('con ofertas, el botón dice cuántas; caducado, ya no', (
+      tester,
+    ) async {
+      for (final escala in [1.0, 1.4]) {
+        movil(tester, alto: 640);
+        final pedidos = conOfertas();
+        await conPedido(tester, pedidos, escala: escala);
+        final n = pedidos.ofertas['s1']!.length;
+        final consultas = pedidos.llamadas.length;
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(principal(tester), 'Ver las $n ofertas');
+        aLaVista(tester, clave('pedido-en-curso'));
+        aLaVista(tester, clave('boton-pedir'));
+        expect(pedidos.llamadas.length, consultas, reason: 'nada nuevo');
+        await tester.pump(const Duration(minutes: 29));
+        await tester.pumpAndSettle();
+        expect(principal(tester), 'Ir a tu pedido');
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('sin red: desde cuándo, y llamar a los guardados', (

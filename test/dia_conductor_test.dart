@@ -45,23 +45,26 @@ const _ganado = [
   Ganado(moneda: 'USD', viajesHoy: 1, hoy: 5, viajesSemana: 1, semana: 5),
 ];
 
-String _textoDia(WidgetTester tester) =>
-    tester.widget<Text>(find.byKey(const Key('mi-dia-texto'))).data!;
+/// Está en su pestaña; mientras esta solo tenga un botón, detrás de él.
+Future<void> _abrirDia(WidgetTester tester) async {
+  await tocar(tester, 'destino-1');
+  if (find.byKey(const Key('ir-a-mi-dia')).evaluate().isNotEmpty) {
+    await tocar(tester, 'ir-a-mi-dia');
+  }
+}
 
 void main() {
   group('C5 · solicitudes en el mapa', () {
-    testWidgets('abrirlo no consulta; tocar una enseña solo su tarjeta', (
+    testWidgets('el mapa es lo primero; tocar otra enseña solo la suya', (
       tester,
     ) async {
       movil(tester);
       final pedidos = PedidosFalso()
         ..cercanas = [
           conPuntos('s1'),
-          conPuntos('s2', recogida: const LatLng(22.4055, -79.9680)),
+          conPuntos('s2', recogida: const LatLng(22.4100, -79.9900)),
         ];
       await conductor(tester, pedidos);
-      expect(find.byType(FlutterMap), findsNothing);
-      await tocar(tester, 'ver-solicitudes-en-mapa');
       expect(find.byType(FlutterMap), findsOneWidget);
       expect(pedidos.veces('cercanas'), 1);
       expect(find.byKey(const Key('ficha-s1')), findsOneWidget);
@@ -90,7 +93,6 @@ void main() {
       final pedidos = PedidosFalso()
         ..cercanas = [conPuntos('s1'), conPuntos('s2')];
       await conductor(tester, pedidos);
-      await tocar(tester, 'ver-solicitudes-en-mapa');
       await tester.pump(const Duration(seconds: 61));
       await tester.pumpAndSettle();
       expect(pedidos.veces('cercanas'), 2);
@@ -111,7 +113,6 @@ void main() {
       final pedidos = PedidosFalso()
         ..cercanas = [conPuntos('s1'), conPuntos('s2')];
       await conductor(tester, pedidos);
-      await tocar(tester, 'ver-solicitudes-en-mapa');
       expect(find.text('1 de 2'), findsOneWidget);
       await tester.tap(find.byKey(const Key('punto-s1')));
       await tester.pumpAndSettle();
@@ -129,7 +130,6 @@ void main() {
       final pedidos = PedidosFalso()
         ..cercanas = [conPuntos('s1'), conPuntos('s2')];
       await conductor(tester, pedidos);
-      await tocar(tester, 'ver-solicitudes-en-mapa');
       await tocar(tester, 'solicitud-siguiente');
       pedidos.cercanas = [conPuntos('s1')];
       await tester.pump(const Duration(seconds: 61));
@@ -138,24 +138,26 @@ void main() {
       pedidos.cercanas = const [];
       await tester.pump(const Duration(seconds: 61));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('mapa-vacio')), findsOneWidget);
+      expect(find.byKey(const Key('sin-solicitudes')), findsOneWidget);
     });
 
-    testWidgets('elegido mientras mira el mapa: salta al viaje', (
-      tester,
-    ) async {
+    testWidgets('elegido mientras mira el mapa: se lo dice', (tester) async {
       movil(tester);
       final avisos = AvisosFalsos();
       final pedidos = PedidosFalso()
         ..cercanas = [conPuntos('s1', oferta: mia())];
       await conductor(tester, pedidos, avisos: avisos);
-      await tocar(tester, 'ver-solicitudes-en-mapa');
       pedidos.asignarme('s1');
       avisos.emitir(const Aviso(TipoAviso.viaje, 's1'));
       await tester.pumpAndSettle();
+      expect(find.text('Ana te eligió'), findsOneWidget);
+      // Ni mapa ni nada que distraiga.
+      expect(find.byType(FlutterMap), findsNothing);
+      await tocar(tester, 'abrir-elegido');
       expect(find.text('Ana Torres'), findsOneWidget);
       await tocar(tester, 'boton-volver');
-      expect(find.text('Viaje con Ana'), findsOneWidget);
+      expect(find.text('Tu viaje con Ana'), findsOneWidget);
+      expect(find.byKey(const Key('te-eligieron')), findsNothing);
     });
   });
 
@@ -269,7 +271,6 @@ void main() {
         ..asignarme('s1');
       await conductor(tester, pedidos);
       expect(pedidos.veces('miDia'), 1);
-      expect(_textoDia(tester), 'Hoy aún no has terminado viajes');
       await tester.pump(const Duration(minutes: 10));
       await plano(tester, delante: false);
       await plano(tester, delante: true);
@@ -280,12 +281,12 @@ void main() {
       await tocar(tester, 'boton-terminar');
       await tocar(tester, 'confirmar-si');
       expect(pedidos.veces('miDia'), 2);
-      expect(_textoDia(tester), 'Hoy: 3 viajes · 450 CUP + 5 USD');
 
-      await tocar(tester, 'mi-dia');
+      await _abrirDia(tester);
+      expect(find.text('450\u00A0CUP + 5\u00A0USD'), findsOneWidget);
       expect(find.text('3 viajes'), findsOneWidget);
       expect(find.text('7 viajes'), findsOneWidget);
-      expect(find.text('1\u00A0500,50 CUP'), findsOneWidget);
+      expect(find.text('1\u00A0500,50\u00A0CUP + 5\u00A0USD'), findsOneWidget);
       expect(pedidos.veces('miDia'), 2);
     });
 
@@ -296,8 +297,8 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       final pedidos = PedidosFalso()..fallos['miDia'] = [sinRed];
       await conductor(tester, pedidos, memoria: memoria);
-      expect(_textoDia(tester), 'Hoy: 3 viajes · 450 CUP + 5 USD');
-      await tocar(tester, 'mi-dia');
+      await _abrirDia(tester);
+      expect(find.text('450\u00A0CUP + 5\u00A0USD'), findsOneWidget);
       expect(find.byKey(const Key('fallo-mi-dia')), findsOneWidget);
       await tocar(tester, 'actualizar-mi-dia');
       expect(find.byKey(const Key('fallo-mi-dia')), findsNothing);
@@ -362,17 +363,12 @@ void main() {
             ..cercanas = [conPuntos('s1', oferta: mia()), conPuntos('s2')];
           await conductor(tester, pedidos, avisos: avisos, escala: escala);
           expect(tester.takeException(), isNull);
-          Future<void> bajarA(String clave) => tester.scrollUntilVisible(
-            find.byKey(Key(clave)),
-            200,
-            scrollable: find.byType(Scrollable).first,
-          );
-          await bajarA('mi-dia');
-          await tocar(tester, 'mi-dia');
+          await _abrirDia(tester);
+          expect(find.byKey(const Key('resumen-hoy')), findsOneWidget);
           expect(tester.takeException(), isNull);
-          await tocar(tester, 'boton-volver');
-          await bajarA('ver-solicitudes-en-mapa');
-          await tocar(tester, 'ver-solicitudes-en-mapa');
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          await tocar(tester, 'destino-0');
           expect(tester.takeException(), isNull);
           for (final boton in [
             'ofrecer-en-mapa',
@@ -391,6 +387,8 @@ void main() {
           pedidos.asignarme('s1', telefono: '+53 5 765 4321');
           avisos.emitir(const Aviso(TipoAviso.viaje, 's1'));
           await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await tocar(tester, 'abrir-elegido');
           expect(tester.takeException(), isNull);
           await tocar(tester, 'boton-ya-llegue');
           expect(find.byKey(const Key('boton-ya-llegue')), findsNothing);

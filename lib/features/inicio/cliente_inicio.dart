@@ -76,8 +76,8 @@ class _ClienteInicioState extends _Base
   late final AppLifecycleListener _ciclo;
   late final Timer _minutero;
 
-  /// A dónde iba lo último que se pidió: lo escrito que coincide con eso ya se envió.
-  String? _pedido;
+  /// Lo que dice el botón con un pedido abierto. El número sale de la última vez que se miraron sus ofertas.
+  String _verPedido = '';
 
   @override
   void initState() {
@@ -186,12 +186,20 @@ class _ClienteInicioState extends _Base
     );
     final filtro = ref.watch(filtroCercaProvider);
     // Con uno abierto no se puede pedir otro: se va a ese.
-    final (conPedido, pedido) = ref.watch(
+    final (conPedido, caduca, ofertas) = ref.watch(
       pedidoEnCursoProvider.select(
-        (e) => (e.value?.abierta ?? false, e.value?.solicitud.destino),
+        (e) => (
+          e.value?.abierta ?? false,
+          e.value?.caduca,
+          e.value?.ofertas?.cuantas ?? 0,
+        ),
       ),
     );
-    _pedido = pedido?.trim() ?? _pedido;
+    _verPedido = ofertas == 0 || caduca == null || !caduca.isAfter(_ahora)
+        ? 'Ir a tu pedido'
+        : ofertas == 1
+        ? 'Ver la oferta'
+        : 'Ver las $ofertas ofertas';
     final vista = _vista;
     // Un instante, al abrir la app.
     if (vista == null) return const SizedBox.shrink();
@@ -404,13 +412,8 @@ class _ClienteInicioState extends _Base
     required bool conPedido,
   }) {
     final sinRed = _fallo == Fallo.red;
-    final borrador = ref.watch(borradorProvider);
-    final escrito = borrador.destino.trim();
-    final aMedias =
-        !conPedido &&
-        (borrador.hayEnvioSinRespuesta ||
-            (escrito != _pedido &&
-                (escrito.isNotEmpty || borrador.recogidaEnMapa)));
+    final sinEnviar = conPedido ? null : ref.watch(pedidoSinEnviarProvider);
+    final aMedias = sinEnviar != null;
     final ultimo = ref.watch(
       misLugaresProvider.select((m) => m.value?.recientes.firstOrNull),
     );
@@ -422,13 +425,17 @@ class _ClienteInicioState extends _Base
     final bloque = conPedido
         ? null
         : aMedias
-        ? PedidoSinEnviar(
-            detalle: borrador.hayEnvioSinRespuesta
+        ? TarjetaSinEnviar(
+            detalle: sinEnviar.dudoso
                 ? 'No sabemos si llegó: ábrelo para volver a intentarlo.'
-                : escrito.isNotEmpty
-                ? 'A $escrito'
-                : 'Te recogen en ${borrador.direccion ?? 'el punto que elegiste'}',
-            alBorrar: borrador.hayEnvioSinRespuesta ? null : _borrarBorrador,
+                : [
+                    if (sinEnviar.destino case final destino?)
+                      'A $destino'
+                    else
+                      'Falta decir a dónde vas',
+                    if (sinEnviar.para case final para?) 'para $para',
+                  ].join(' · '),
+            alBorrar: () => ref.read(borradorProvider).descartar(),
           )
         : sinRed
         ? LlamarSinRed(maximo: MediaQuery.sizeOf(context).height < 700 ? 1 : 2)
@@ -439,7 +446,12 @@ class _ClienteInicioState extends _Base
         : null;
     final apretado = _apretado && bloque != null;
     final pedir = conPedido
-        ? null
+        ? Boton(
+            key: const Key('boton-pedir'),
+            texto: _verPedido,
+            icono: Icons.sell,
+            alPulsar: () => abrirPedido(context, ref),
+          )
         : Boton(
             key: const Key('boton-pedir'),
             texto: aMedias
@@ -470,7 +482,7 @@ class _ClienteInicioState extends _Base
                 const SizedBox(height: Medidas.sm),
               ],
             ],
-            ?pedir,
+            pedir,
             if (bloque == null && !conPedido) ...[
               const SizedBox(height: Medidas.sm),
               const Nota(
@@ -620,7 +632,7 @@ class _ClienteInicioState extends _Base
     final boton = switch (_vista) {
       _Vista.lista => Boton(
         key: const Key('boton-pedir'),
-        texto: conPedido ? 'Ir a tu pedido' : 'Pedir viaje a todos',
+        texto: conPedido ? _verPedido : 'Pedir viaje a todos',
         icono: conPedido ? Icons.sell : Icons.campaign,
         alPulsar: () => conPedido
             ? abrirPedido(context, ref)
@@ -681,7 +693,7 @@ class _ClienteInicioState extends _Base
     }
     return Boton(
       key: const Key('boton-pedir'),
-      texto: conPedido ? 'Ir a tu pedido' : 'Pedir a todos',
+      texto: conPedido ? _verPedido : 'Pedir a todos',
       icono: conPedido ? Icons.sell : Icons.campaign,
       alPulsar: () => conPedido
           ? abrirPedido(context, ref)

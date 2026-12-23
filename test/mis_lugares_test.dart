@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 import 'falsos.dart';
 import 'pedidos_falso.dart';
+import 'pedir_test.dart' show escribirDestino, opcion;
 
 const hospital = LugarMapa(
   nombre: 'Hospital Viejo',
@@ -80,12 +81,12 @@ void main() {
     await abrir(tester);
     await tocar(tester, 'buscar-inicio');
     await elegir(tester, null);
-    expect(clave('campo-destino'), findsNothing);
+    expect(clave('buscar-destino'), findsNothing);
     expect(clave('buscar-inicio'), findsOneWidget);
   });
 
   testWidgets(
-    'en Pedir, el buscador pone el destino; borrarlo quita el punto',
+    'en Pedir, el buscador pone el destino; escribir otro quita el punto',
     (tester) async {
       movil(tester);
       final pedidos = PedidosFalso();
@@ -94,9 +95,7 @@ void main() {
       await tocar(tester, 'buscar-destino');
       await elegir(tester, hospital);
       expect(find.text('Hospital Viejo, Centro'), findsOneWidget);
-      await tester.enterText(clave('campo-destino'), '');
-      await tester.enterText(clave('campo-destino'), 'Otro sitio');
-      await tester.pumpAndSettle();
+      await escribirDestino(tester, 'Otro sitio');
       await tocar(tester, 'boton-pedir-ofertas');
       expect(pedidos.pedidos.values.single.destinoPunto, isNull);
     },
@@ -182,7 +181,7 @@ void main() {
     await abrir(tester, pedidos: pedidos);
     await tocar(tester, 'buscar-inicio');
     await elegir(tester, hospital);
-    await tocar(tester, 'tipo-bicitaxi');
+    await opcion(tester, 'tipo', 'tipo-bicitaxi');
     await tocar(tester, 'boton-pedir-ofertas');
 
     // El viaje terminó y se vuelve a abrir la app.

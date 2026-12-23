@@ -131,7 +131,7 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
           style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
         ),
         if (rol == Rol.conductor)
-          const ViajesConductor(soloAcabar: true)
+          const ViajesConductor()
         else if (rol == Rol.cliente)
           const AvisoPedidoEnCurso(soloViaje: true),
         const SizedBox(height: Medidas.l),

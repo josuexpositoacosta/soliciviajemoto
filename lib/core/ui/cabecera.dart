@@ -69,11 +69,15 @@ class PantallaConPie extends StatelessWidget {
     required this.pie,
     super.key,
     this.cabecera,
+    this.enBarra = false,
   });
 
   final Widget? cabecera;
   final List<Widget> cuerpo;
   final List<Widget> pie;
+
+  /// El pie, sobre su propia barra con línea arriba, hasta el borde de la pantalla.
+  final bool enBarra;
 
   /// En horizontal no queda alto para un pie fijo: se desplaza todo junto. Mira el alto del teléfono y no el hueco
   /// libre, para que abrir el teclado no cambie de forma la pantalla (el campo perdería el foco).
@@ -94,20 +98,33 @@ class PantallaConPie extends StatelessWidget {
         children: cuerpo,
       ),
     );
-    final abajo = Padding(
-      padding: const EdgeInsets.fromLTRB(
+    final relleno = Padding(
+      padding: EdgeInsets.fromLTRB(
         Medidas.m,
-        Medidas.s,
+        enBarra ? Medidas.sm : Medidas.s,
         Medidas.m,
-        Medidas.m,
+        Medidas.m + (enBarra ? MediaQuery.paddingOf(context).bottom : 0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: pie,
       ),
     );
+    final p = Paleta.de(context);
+    final abajo = pie.isEmpty
+        ? SizedBox(height: enBarra ? MediaQuery.paddingOf(context).bottom : 0)
+        : enBarra
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              color: p.superficie,
+              border: Border(top: BorderSide(color: p.borde)),
+            ),
+            child: relleno,
+          )
+        : relleno;
     return Scaffold(
       body: SafeArea(
+        bottom: !enBarra,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
