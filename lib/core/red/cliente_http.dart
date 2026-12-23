@@ -27,7 +27,8 @@ class ClientePocosDatos extends http.BaseClient {
   static IOClient _nuevo() => IOClient(
     HttpClient()
       ..maxConnectionsPerHost = conexiones
-      ..idleTimeout = const Duration(seconds: 60)
+      // Más que lo que pasa entre dos consultas del mapa (una por minuto): con 60 s justos se abriría otra cada vez, unos 5 KB.
+      ..idleTimeout = const Duration(seconds: 90)
       ..connectionTimeout = const Duration(seconds: 15),
   );
 

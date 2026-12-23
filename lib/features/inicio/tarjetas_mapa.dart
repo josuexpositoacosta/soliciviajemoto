@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 /// Lo que se tocó en el mapa, con su botón de cerrar.
 class _Cabeza extends StatelessWidget {
@@ -156,6 +157,7 @@ class TarjetaPunto extends StatelessWidget {
 /// que él ve en su vista previa). Nunca su teléfono ni su chapa.
 class TarjetaTransporte extends StatelessWidget {
   const new({
+    required this.tipo,
     required this.conductor,
     required this.ficha,
     required this.disponible,
@@ -165,7 +167,9 @@ class TarjetaTransporte extends StatelessWidget {
     this.sinFicha,
   });
 
-  /// null si no se sabe dónde está (se encontró en el buscador).
+  final TipoTransporte tipo;
+
+  /// null si no se sabe dónde está: se encontró en el buscador, o ya no sale entre los cercanos.
   final ConductorCerca? conductor;
   final Ficha? ficha;
 
@@ -189,7 +193,6 @@ class TarjetaTransporte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ficha = this.ficha;
-    final tipo = conductor?.transporte.tipo;
     final haceRato = conductor?.estado == EdadPosicion.haceRato;
     return Column(
       key: const Key('tarjeta-transporte'),
@@ -230,12 +233,12 @@ class TarjetaTransporte extends StatelessWidget {
                 ? Icons.location_off
                 : Icons.near_me,
           ),
-        ] else if (tipo != null)
+        ] else
           _Cabeza(
             icono: tipo.icono,
-            tono: haceRato ? Tono.neutro : Tono.exito,
+            tono: haceRato || conductor == null ? Tono.neutro : Tono.exito,
             titulo: tipo.nombre,
-            detalle: _donde!,
+            detalle: _donde ?? 'Ya no sale en el mapa: pudo moverse o dejar de estar disponible.',
             alCerrar: alCerrar,
           ),
         if (sinFicha case final motivo?) ...[

@@ -101,7 +101,10 @@ La chapa no está en el teléfono: sin red solo se encuentra por nombre, o por e
 - **Viaje aceptado (D9):** la posición de su conductor la ve solo ese cliente, desde que acepta hasta que el viaje termina o se
   cancela. Siempre con cuándo se actualizó. Sin red, lo último visto y su hora.
 - **Cercanos (D10):** una consulta por minuto, solo con el mapa delante y la app a la vista. A los 5 min sin tocar la pantalla se para y lo
-  dice; un toque lo reanuda. Previsión sin medir: 4–5 KB por consulta. Antes de aceptar, la posición sigue redondeada a unos 100 m.
+  dice; un toque lo reanuda. Previsión sin medir: 3–4 KB por consulta, si aprovecha la conexión abierta. Antes de aceptar, la posición
+  sigue redondeada a unos 100 m. Sin red no se insiste.
+  - Se desliza solo quien tiene ficha: a los demás no se les puede seguir de una consulta a otra, y cambian de sitio sin animación.
+  - El refresco no mueve el mapa ni cierra la tarjeta. Si su conductor ya no sale, la tarjeta lo dice y quita su nombre: pudo apagar su ficha.
 - **«Tú» (D11):** GPS solo mientras el mapa está a la vista. No manda nada al servidor.
 
 ## Añadir más después

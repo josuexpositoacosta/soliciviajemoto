@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/mapa/encuadre.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
@@ -19,6 +22,7 @@ class MapaCerca extends StatefulWidget {
     this.punto,
     this.elegido,
     this.sinGps = false,
+    this.alMover,
   });
 
   /// null mientras no hay GPS: no se enseña un sitio que no es el suyo.
@@ -29,6 +33,9 @@ class MapaCerca extends StatefulWidget {
   /// Tocó el mapa fuera de los marcadores.
   final ValueChanged<LatLng> alTocar;
   final ValueChanged<ConductorCerca> alElegir;
+
+  /// Mientras se mueve el mapa; con el dedo o porque lo movió la app.
+  final void Function(LatLng centro, {required bool conGesto})? alMover;
 
   /// El punto que tocó, con su pin.
   final LatLng? punto;
@@ -41,23 +48,66 @@ class MapaCerca extends StatefulWidget {
   State<MapaCerca> createState() => _MapaCercaState();
 }
 
-class _MapaCercaState extends State<MapaCerca> {
+class _MapaCercaState extends State<MapaCerca>
+    with SingleTickerProviderStateMixin {
+  /// Más lejos que esto no se ha ido en un minuto: se perdió su pista un rato, y se le pone donde está sin más.
+  static const _maxDesliza = 1500;
+
+  late final _paso = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  );
+
+  /// Dónde estaban antes los que se acaban de mover, por su ficha. Sin ella no se sabe si es el mismo: cambia sin animación.
+  Map<String, LatLng> _desde = const {};
+
   @override
   void didUpdateWidget(MapaCerca anterior) {
     super.didUpdateWidget(anterior);
-    // Con algo elegido, moverlo lo sacaría de la vista.
-    if (widget.yo == anterior.yo ||
-        widget.punto != null ||
-        widget.elegido != null) {
-      return;
+    final antes = {
+      for (final c in anterior.conductores)
+        ?c.transporte.ficha: c.transporte.punto,
+    };
+    final movidos = {
+      for (final ConductorCerca(:transporte) in widget.conductores)
+        if (antes[transporte.ficha] case final punto?
+            when punto != transporte.punto &&
+                const Distance()(punto, transporte.punto) <= _maxDesliza)
+          transporte.ficha!: punto,
+    };
+    if (movidos.isEmpty) return;
+    _desde = movidos;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _paso.value = 1;
+    } else {
+      unawaited(_paso.forward(from: 0));
     }
-    // Mover el mapa avisa a otros widgets: no se puede mientras se construyen.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final yo = widget.yo;
-      if (mounted && yo != null) {
-        widget.control.mover(yo, zoom: MapaCuba.zoomInicial);
-      }
-    });
+  }
+
+  @override
+  void dispose() {
+    _paso.dispose();
+    super.dispose();
+  }
+
+  /// El marcador ya está en su sitio nuevo; mientras dura, se dibuja corrido hacia el de antes. Así solo se repinta él.
+  Widget _deslizar(ConductorCerca c, Widget hijo) {
+    final desde = _desde[c.transporte.ficha];
+    if (desde == null) return hijo;
+    return AnimatedBuilder(
+      animation: _paso,
+      builder: (_, hijo) => Transform.translate(
+        offset:
+            enPantalla(
+              c.transporte.punto,
+              desde,
+              widget.control.zoom ?? MapaCuba.zoomInicial,
+            ) *
+            (1 - Curves.easeInOut.transform(_paso.value)),
+        child: hijo,
+      ),
+      child: hijo,
+    );
   }
 
   /// En una zona con muchos, los letreros se taparían: solo los primeros, que son los más próximos, y el elegido.
@@ -75,53 +125,56 @@ class _MapaCercaState extends State<MapaCerca> {
       tamano: conHora
           ? Size(96, (elegido ? 60 : Medidas.altoToque) + 2 * _Hace.alto)
           : Size.square(elegido ? 60 : Medidas.altoToque),
-      hijo: Semantics(
-        // Cada uno se lee por separado, no todos seguidos.
-        container: true,
-        button: true,
-        selected: elegido,
-        label: [
-          ?c.ficha?.nombre,
-          t.tipo.nombre,
-          aUnos(t.distancia),
-          haceVisto(c),
-        ].join(', '),
-        excludeSemantics: true,
-        onTap: () => widget.alElegir(c),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // Solo se toca el icono: lo de alrededor es mapa u otro conductor.
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => widget.alElegir(c),
-              child: SizedBox.square(
-                dimension: elegido ? 60 : Medidas.altoToque,
-                child: Center(
-                  child: elegido
-                      ? _Anillo(child: marcador)
-                      : haceRato
-                      ? Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Opacity(opacity: 0.55, child: marcador),
-                            const Positioned(
-                              right: -4,
-                              top: -4,
-                              child: _Reloj(),
-                            ),
-                          ],
-                        )
-                      : marcador,
+      hijo: _deslizar(
+        c,
+        Semantics(
+          // Cada uno se lee por separado, no todos seguidos.
+          container: true,
+          button: true,
+          selected: elegido,
+          label: [
+            ?c.ficha?.nombre,
+            t.tipo.nombre,
+            aUnos(t.distancia),
+            haceVisto(c),
+          ].join(', '),
+          excludeSemantics: true,
+          onTap: () => widget.alElegir(c),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Solo se toca el icono: lo de alrededor es mapa u otro conductor.
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => widget.alElegir(c),
+                child: SizedBox.square(
+                  dimension: elegido ? 60 : Medidas.altoToque,
+                  child: Center(
+                    child: elegido
+                        ? _Anillo(child: marcador)
+                        : haceRato
+                        ? Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Opacity(opacity: 0.55, child: marcador),
+                              const Positioned(
+                                right: -4,
+                                top: -4,
+                                child: _Reloj(),
+                              ),
+                            ],
+                          )
+                        : marcador,
+                  ),
                 ),
               ),
-            ),
-            if (conHora)
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: _Hace(haceTexto(c.edad), tenue: haceRato),
-              ),
-          ],
+              if (conHora)
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: _Hace(haceTexto(c.edad), tenue: haceRato),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -139,6 +192,7 @@ class _MapaCercaState extends State<MapaCerca> {
       atribucion: false,
       marcadoresTocables: true,
       alTocar: widget.alTocar,
+      alMover: widget.alMover,
       marcadores: [
         // Al revés: el más próximo queda encima.
         for (final (i, c) in widget.conductores.indexed.toList().reversed)
