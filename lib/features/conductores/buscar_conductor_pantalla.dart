@@ -194,13 +194,12 @@ class _BuscarConductorPantallaState
     if (_texto.isEmpty) {
       return const [
         Nota(
-          texto: 'Por nombre se busca en tu ciudad. Por teléfono o chapa, en cualquiera: escríbelos enteros.',
+          texto: 'Por nombre se busca en tu ciudad. Si ya sabes su teléfono o su chapa, escríbelos enteros y se busca en todas.',
           icono: Icons.info,
         ),
         SizedBox(height: Medidas.s),
         Nota(
-          texto:
-              'Solo aparecen los conductores que activaron su ficha pública.',
+          texto: 'Solo aparecen los que activaron su ficha pública. Verás su nombre y su transporte; el teléfono y la chapa, cuando aceptes su oferta.',
           icono: Icons.badge,
         ),
       ];

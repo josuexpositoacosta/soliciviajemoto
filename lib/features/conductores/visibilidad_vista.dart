@@ -181,9 +181,15 @@ class _HojaFichaState extends ConsumerState<_HojaFicha> {
   }
 
   List<Widget> _previa(Vehiculo v, Perfil perfil) {
-    final numeros = v.chapa == null
-        ? 'tu número de teléfono entero'
-        : 'tu número de teléfono o tu chapa enteros';
+    final (loVen, siLoSaben) = v.chapa == null
+        ? (
+            'Tu teléfono lo ve',
+            'por tu teléfono, si ya lo saben y lo escriben entero',
+          )
+        : (
+            'Tu teléfono y tu chapa los ve',
+            'por tu teléfono o tu chapa, si ya los saben y los escriben enteros',
+          );
     return [
       Tarjeta(
         key: const Key('previa-ficha'),
@@ -198,14 +204,13 @@ class _HojaFichaState extends ConsumerState<_HojaFicha> {
       ),
       Nota(
         texto:
-            'Te podrán encontrar buscando tu nombre, o escribiendo $numeros.',
-        icono: Icons.search,
+            'Qué ven: solo lo de arriba. $loVen únicamente el cliente que acepta tu oferta.',
+        icono: Icons.visibility,
       ),
       Nota(
-        texto: v.chapa == null
-            ? 'Tu teléfono no sale en la ficha ni al buscarte.'
-            : 'Tu teléfono y tu chapa no salen en la ficha ni al buscarte.',
-        icono: Icons.lock,
+        texto:
+            'Cómo te encuentran: por tu nombre, o $siLoSaben. Les sale esta misma ficha, sin el número.',
+        icono: Icons.search,
       ),
       const Nota(
         texto: 'En el mapa solo sales cuando estás disponible, y con una posición aproximada.',

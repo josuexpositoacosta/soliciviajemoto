@@ -57,7 +57,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.textContaining('tu número de teléfono o tu chapa enteros'),
+      find.textContaining('por tu teléfono o tu chapa, si ya los saben'),
       findsOneWidget,
     );
     expect(find.textContaining('P123456'), findsNothing);
