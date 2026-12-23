@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
+import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_copia.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -64,12 +65,21 @@ abstract class LicenciaRepositorio {
 }
 
 class SupabaseLicenciaRepositorio implements LicenciaRepositorio {
-  new(this._supabase);
+  new(this._supabase, [this._apertura]);
 
   final SupabaseClient _supabase;
+  final Apertura? _apertura;
 
   @override
   Future<Licencia?> verificar() async {
+    final id = _supabase.auth.currentUser?.id;
+    if (id != null) {
+      final junta = await _apertura?.tomar(ParteApertura.licencia, id);
+      if (junta != null) {
+        final datos = junta.datos;
+        return datos == null ? null : Licencia.desde(datos);
+      }
+    }
     final filas = await _supabase
         .rpc<List<dynamic>>(
           'verificar_licencia',

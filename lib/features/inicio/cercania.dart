@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -10,6 +11,7 @@ class TransporteEnMapa {
     this.distancia, {
     this.tipo = TipoTransporte.moto,
     this.haceMin = 0,
+    this.ficha,
   });
 
   factory desde(Map<String, dynamic> fila) => TransporteEnMapa(
@@ -17,6 +19,7 @@ class TransporteEnMapa {
     (fila['distancia_m'] as num).toDouble(),
     tipo: TipoTransporte.desde(fila['tipo'] as String?),
     haceMin: (fila['hace_min'] as num?)?.toInt() ?? 0,
+    ficha: fila['ficha'] as String?,
   );
 
   final LatLng punto;
@@ -26,12 +29,28 @@ class TransporteEnMapa {
   /// Minutos desde su última posición, cuando se consultó.
   final int haceMin;
 
+  /// Identificador de su ficha pública; null si no la activó.
+  final String? ficha;
+
+  /// El mismo, a otra distancia: el cliente se movió.
+  TransporteEnMapa a(double metros) => TransporteEnMapa(
+    punto,
+    metros,
+    tipo: tipo,
+    haceMin: haceMin,
+    ficha: ficha,
+  );
+
+  TransporteEnMapa sinFicha() =>
+      TransporteEnMapa(punto, distancia, tipo: tipo, haceMin: haceMin);
+
   Map<String, dynamic> aMapa() => {
     'lat': punto.latitude,
     'lon': punto.longitude,
     'distancia_m': distancia,
     'tipo': tipo.name,
     'hace_min': haceMin,
+    'ficha': ?ficha,
   };
 
   /// Minutos aproximados por ciudad (~20 km/h), al menos 1.
@@ -40,7 +59,15 @@ class TransporteEnMapa {
 
 /// Transportes libres cerca de un punto. En las pruebas se sustituye por uno falso.
 abstract class Cercania {
-  Future<List<TransporteEnMapa>> transportesEnMapa(LatLng punto, String ciudad);
+  /// Con [radio] (metros, hasta 10 000), todos los que haya dentro, 60 como mucho. Sin él, los 20 más próximos.
+  Future<List<TransporteEnMapa>> transportesEnMapa(
+    LatLng punto,
+    String ciudad, {
+    int? radio,
+  });
+
+  /// Hasta 60 fichas. La que no viene ya no vale: hay que borrarla del teléfono.
+  Future<List<Ficha>> fichas(List<String> ids);
 }
 
 class SupabaseCercania implements Cercania {
@@ -51,16 +78,30 @@ class SupabaseCercania implements Cercania {
   @override
   Future<List<TransporteEnMapa>> transportesEnMapa(
     LatLng punto,
-    String ciudad,
-  ) async {
+    String ciudad, {
+    int? radio,
+  }) async {
     final filas = await _supabase.rpc<List<dynamic>>(
       'transportes_en_mapa',
-      params: {'p_ubicacion': puntoPostgis(punto), 'p_ciudad': ciudad},
+      params: {
+        'p_ubicacion': puntoPostgis(punto),
+        'p_ciudad': ciudad,
+        'p_radio': ?radio,
+      },
     );
     return [
       for (final f in filas.cast<Map<String, dynamic>>())
         TransporteEnMapa.desde(f),
     ];
+  }
+
+  @override
+  Future<List<Ficha>> fichas(List<String> ids) async {
+    final filas = await _supabase.rpc<List<dynamic>>(
+      'fichas',
+      params: {'p_ids': ids},
+    );
+    return [for (final f in filas.cast<Map<String, dynamic>>()) Ficha.desde(f)];
   }
 }
 

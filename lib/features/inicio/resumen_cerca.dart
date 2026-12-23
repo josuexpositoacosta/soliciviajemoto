@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
-import 'package:soliciviajemoto/features/inicio/memoria_inicio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 
 /// «400 m» o «1,2 km». Viene redondeada a 100 m: 0 es «menos de 100 m».
@@ -23,9 +23,6 @@ String haceTexto(Duration d) => d.inMinutes < 1
     : d.inDays == 1
     ? 'hace 1 día'
     : 'hace ${d.inDays} días';
-
-/// Hasta esta edad, el resultado se cuenta en presente (docs/09-ahorro-de-datos.md).
-const cercaAhora = Duration(minutes: 12);
 
 /// «visto hace 20 min», si su última posición ya no es reciente. [edad]: cuánto hace que se consultó.
 String? vistoTexto(TransporteEnMapa t, Duration edad) {

@@ -17,13 +17,29 @@ void main() {
   });
   tearDown(() => servidor.close(force: true));
 
-  test('al arrancar, varias llamadas a la vez usan dos conexiones', () async {
+  test('al arrancar, varias llamadas rápidas usan una sola conexión', () async {
     servidor.listen((r) async {
       conexiones.add(r.connectionInfo!.remotePort);
       await Future<void>.delayed(const Duration(milliseconds: 20));
+      r.response.write('hola');
       await r.response.close();
     });
     final cliente = ClientePocosDatos();
+    final r = await Future.wait([for (var i = 0; i < 6; i++) cliente.get(uri)]);
+    expect([for (final x in r) x.body], everyElement('hola'));
+    expect(conexiones, hasLength(1));
+    cliente.close();
+  });
+
+  test('si una tarda, las demás abren otra; nunca más de dos', () async {
+    servidor.listen((r) async {
+      conexiones.add(r.connectionInfo!.remotePort);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await r.response.close();
+    });
+    final cliente = ClientePocosDatos(
+      paciencia: const Duration(milliseconds: 20),
+    );
     await Future.wait([for (var i = 0; i < 6; i++) cliente.get(uri)]);
     await cliente.get(uri);
     expect(conexiones.length, ClientePocosDatos.conexiones);

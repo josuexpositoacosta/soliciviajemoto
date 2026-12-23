@@ -39,7 +39,7 @@ libre una franja pequeña. El asa parecía que se arrastraba y no hacía nada.
 - **Arrastrar o tocar el asa** cambia la altura; mover o tocar el mapa la recoge. «Atrás» también, antes de salir.
 - **Una sola tarjeta a la vez**: la del punto tocado o la del conductor sustituye al contenido de la hoja, no se añade.
 - **Sobre el mapa, solo** ciudad, perfil, cercanos en una línea, centrar y la atribución en una línea (obligatoria, siempre visible).
-- **«Tú» y lo elegido quedan en el hueco libre**, no detrás de la hoja; al cambiar de altura se recolocan los controles.
+- **«Tú» y lo elegido quedan en el hueco libre**, entre los controles de arriba y los de abajo, no detrás de la hoja; al cambiar de altura se recolocan los controles.
 - En horizontal, la hoja va al lado y se puede esconder. Con lector de pantalla, el asa es un botón que dice su estado.
 - Vive en `MapaConHoja`, así que vale para inicio, ubicación, elegir punto, solicitudes del conductor y viaje.
 

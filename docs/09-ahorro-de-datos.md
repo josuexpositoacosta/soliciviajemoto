@@ -127,6 +127,28 @@ internet; notificaciones negadas; quitar la app de recientes; y gasto de baterí
    seis consultas sin novedad, cada 40 s.
 6. Foto de perfil: iniciales por defecto; la foto se baja una vez y pequeña.
 
+## Qué se gasta al abrir la app
+
+Medido en el Redmi (22-12-2026): 33–34 KB como cliente. Casi todo es envoltorio, no datos:
+
+| Parte | Bytes | Cómo se sabe |
+|---|---|---|
+| Abrir una conexión cifrada | 3,3 KB bajan y 1,6 KB suben | Medido con `openssl s_client` (TLS 1.3) |
+| Cabeceras de cada respuesta | 0,9–1,0 KB, sin comprimir | Medido con `curl` |
+| Cabeceras de cada petición con sesión | unos 2 KB: el token va entero cada vez | Estimado |
+| Datos | Pocos cientos de bytes; Supabase los comprime con gzip | Medido: 610 → 277 bytes |
+
+Por eso se ahorra **quitando peticiones y conexiones**, no columnas:
+
+- **`abrir_app`**: una llamada en vez de cuatro (arranque, perfil, licencia y pedido en curso). Si el servidor no la tiene, la app
+  hace las cuatro de siempre. Lo reparte `Apertura` (`lib/core/red/apertura.dart`).
+- **Una conexión mientras baste**: la segunda solo se abre si la primera lleva 1,5 s ocupada.
+- **La posición del cliente** solo se manda al abrir si se alejó 300 m o pasó un día: al pedir va siempre la de ese momento.
+- **Las fichas** se piden cuando una pantalla las enseña, y solo las que faltan.
+
+Con esto se espera bajar de 6 peticiones y 2 conexiones a 2 y 1: unos 15–20 KB. **Es una estimación**, sin medir en el Redmi. Si la
+sesión caducó (dura una hora), renovarla añade otra petición.
+
 ## Sin conexión
 
 - Perfil, licencia, viajes y teléfonos de «Mis conductores» se guardan en el teléfono y se abren sin red.

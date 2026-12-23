@@ -143,6 +143,13 @@ cumplir (licencia, disponible) · `42501` falta entrar. El mensaje se puede ense
   que los necesita delante.
 - Si un aviso falla, la operación queda guardada igual.
 
+## Abrir la app
+
+`abrir_app(p_instalacion_id, p_modelo, p_version_app)`, para los dos: registra el arranque (`registrar_inicio`) y devuelve un objeto con
+`perfil`, `licencia` (como `verificar_licencia`) y, si es cliente, `solicitud` (su pedido en curso). Lo vacío no sale. Al conductor le
+añade en `perfil` `guardable` y `fichas_publicas.id`. Sin perfil todavía devuelve `{"perfil": null}` y no registra nada. Lee con las
+políticas del usuario: no da acceso a nada que no tuviera. **Si se añade una columna al perfil o a la solicitud en la app, va también aquí.**
+
 ## Conductores cerca (ola 2c)
 
 Reglas y decisiones: [13](13-conductores-cerca.md). Ninguna de estas funciones devuelve la chapa ni el id de una cuenta.

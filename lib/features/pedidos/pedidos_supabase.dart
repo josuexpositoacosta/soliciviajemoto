@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/features/pedidos/canal_persistente.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -53,20 +54,38 @@ Future<T> conFallo<T>(Future<T> Function() operacion) async {
 }
 
 class SupabasePedidos implements PedidosRepositorio {
-  new(this._supabase);
+  new(this._supabase, [this._apertura]);
 
   final SupabaseClient _supabase;
+  final Apertura? _apertura;
 
   Future<List<Map<String, dynamic>>> _filas(
     String funcion, [
     Map<String, dynamic>? datos,
   ]) => conFallo(() async {
+    _alLlamar(funcion);
     final filas = await _supabase.rpc<List<dynamic>>(funcion, params: datos);
     return filas.cast<Map<String, dynamic>>();
   });
 
   Future<void> _sinRespuesta(String funcion, Map<String, dynamic> datos) =>
-      conFallo(() => _supabase.rpc<void>(funcion, params: datos));
+      conFallo(() {
+        _alLlamar(funcion);
+        return _supabase.rpc<void>(funcion, params: datos);
+      });
+
+  /// Lo que cambia el pedido en curso deja viejo el que llegó al abrir la app.
+  void _alLlamar(String funcion) {
+    if (const {
+      'pedir_viaje',
+      'aceptar_oferta',
+      'cancelar_solicitud',
+      'cancelar_viaje',
+      'terminar_viaje',
+    }.contains(funcion)) {
+      _apertura?.olvidar(ParteApertura.solicitud);
+    }
+  }
 
   @override
   Future<PedidoCreado> pedirViaje(NuevoPedido p) async => PedidoCreado.desde(
@@ -98,6 +117,11 @@ class SupabasePedidos implements PedidosRepositorio {
 
   @override
   Future<Solicitud?> solicitudEnCurso() => conFallo(() async {
+    final junta = await _apertura?.tomar(ParteApertura.solicitud, _yo);
+    if (junta != null) {
+      final datos = junta.datos;
+      return datos == null ? null : Solicitud.desde(datos);
+    }
     // Un viaje asignado hace más de 12 h quedó olvidado: ya no se enseña.
     final hace12h = DateTime.now()
         .toUtc()

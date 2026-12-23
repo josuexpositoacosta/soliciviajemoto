@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
+import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -121,15 +122,18 @@ abstract class PerfilRepositorio {
 }
 
 class SupabasePerfilRepositorio implements PerfilRepositorio {
-  new(this._supabase);
+  new(this._supabase, [this._apertura]);
 
   final SupabaseClient _supabase;
+  final Apertura? _apertura;
 
   static const _columnas =
       'id, nombre, rol, telefono, telefono_visible, registro_completo, ciudad, disponible';
 
   @override
   Future<Perfil> leer(Usuario usuario) async {
+    final junto = await _apertura?.tomar(ParteApertura.perfil, usuario.id);
+    if (junto?.datos case final datos?) return Perfil.desde(datos);
     final fila = await _supabase
         .from('perfiles')
         .select(_columnas)
@@ -178,6 +182,7 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
     bool telefonoVisible = false,
     Vehiculo? vehiculo,
   }) async {
+    _apertura?.olvidar(ParteApertura.perfil);
     try {
       final r = await _supabase.rpc<dynamic>(
         'completar_registro',
@@ -201,6 +206,7 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
 
   @override
   Future<Perfil> guardarUbicacion(LatLng punto, String ciudad) async {
+    _apertura?.olvidar(ParteApertura.perfil);
     final id = _supabase.auth.currentUser?.id;
     if (id == null) throw const RegistroFallido('Vuelve a entrar.');
     try {
@@ -233,6 +239,7 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
 
   @override
   Future<Perfil> cambiarDisponible({required bool disponible}) async {
+    _apertura?.olvidar(ParteApertura.perfil);
     final id = _supabase.auth.currentUser?.id;
     if (id == null) throw const RegistroFallido('Vuelve a entrar.');
     try {

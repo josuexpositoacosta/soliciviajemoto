@@ -274,7 +274,7 @@ void main() {
       movil(tester);
       await arrancar(tester, AuthFalso(conSesion: AuthFalso.yunior));
       final guardado = (await SharedPreferences.getInstance()).getString(
-        'inicio_cercania',
+        'copia.cerca',
       )!;
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(minutes: 5));
@@ -283,7 +283,7 @@ void main() {
         tester,
         AuthFalso(conSesion: AuthFalso.yunior),
         cercania: CercaniaFalsa()..sinRed = true,
-        memoria: {'inicio_cercania': guardado},
+        memoria: {'copia.cerca': guardado},
       );
       expect(find.text('Sin conexión'), findsOneWidget);
       expect(
@@ -292,6 +292,79 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('sin red, la distancia es desde donde está ahora', (
+      tester,
+    ) async {
+      movil(tester);
+      await arrancar(tester, AuthFalso(conSesion: AuthFalso.yunior));
+      final memoria = await guardado();
+      await tester.pumpWidget(const SizedBox());
+      // Junto al primero de los guardados.
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        gps: GpsFalso()..lectura = const LecturaGps(LatLng(22.409, -79.961), 9),
+        cercania: CercaniaFalsa()..sinRed = true,
+        memoria: memoria,
+      );
+      expect(
+        find.textContaining('el más próximo a menos de 100 m'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('al reabrir solo manda la posición si se movió o pasó un día', (
+      tester,
+    ) async {
+      movil(tester);
+      final perfil = PerfilFalso();
+      final gps = GpsFalso();
+      Future<void> abrir([Map<String, Object> memoria = const {}]) => arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        perfil: perfil,
+        gps: gps,
+        memoria: memoria,
+      );
+      await abrir();
+      expect(perfil.posiciones, hasLength(1));
+
+      await tester.pumpWidget(const SizedBox());
+      await abrir(await guardado());
+      expect(perfil.posiciones, hasLength(1));
+
+      gps.lectura = const LecturaGps(LatLng(22.42, -79.9647), 9);
+      await tester.pumpWidget(const SizedBox());
+      await abrir(await guardado());
+      expect(perfil.posiciones, hasLength(2));
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(hours: 25));
+      await abrir(await guardado());
+      expect(perfil.posiciones, hasLength(3));
+    });
+
+    testWidgets('al salir de la cuenta no queda a quién vio, ni lo de antes', (
+      tester,
+    ) async {
+      movil(tester);
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        memoria: {'inicio_cercania': '{"de":"una versión anterior"}'},
+      );
+      expect(await guardado(), isNot(contains('inicio_cercania')));
+      expect(await guardado(), contains('copia.cerca'));
+      await tester.tap(find.byKey(const Key('destino-2')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('boton-salir')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('boton-salir')));
+      await tester.pumpAndSettle();
+      expect(await guardado(), isNot(contains('copia.cerca')));
+      expect(await guardado(), isNot(contains('copia.posicion')));
     });
 
     test('textos de distancia y antigüedad', () {

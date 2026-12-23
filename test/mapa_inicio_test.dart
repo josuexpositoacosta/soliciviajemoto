@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
@@ -225,6 +227,50 @@ void main() {
       expect(clave('tarjeta-punto'), findsOneWidget);
       // Todo sale de lo que ya se había pedido al abrir.
       expect(cercania.consultas, 1);
+    });
+
+    testWidgets('al elegirlo se ven él y «Tú»', (tester) async {
+      movil(tester);
+      await abrir(
+        tester,
+        cercania: CercaniaFalsa()
+          // Casi en el borde: con el mapa centrado en él, «Tú» se saldría.
+          ..transportes = const [
+            TransporteEnMapa(LatLng(22.4067, -79.9615), 300),
+          ],
+      );
+      await tester.tap(marcador(TipoTransporte.moto));
+      await tester.pumpAndSettle();
+      final arriba = tester.getBottomLeft(clave('cerrar-pista')).dy;
+      final abajo = tester.getTopLeft(find.byType(PieMapa)).dy;
+      for (final cual in [
+        clave('transporte-elegido'),
+        find.byType(MarcadorYo),
+      ]) {
+        final sitio = tester.getRect(cual);
+        expect(sitio.left, greaterThanOrEqualTo(0));
+        expect(sitio.right, lessThanOrEqualTo(360));
+        expect(sitio.top, greaterThanOrEqualTo(arriba));
+        expect(sitio.bottom, lessThanOrEqualTo(abajo));
+      }
+    });
+
+    testWidgets('si está muy lejos, solo él y sin alejar el mapa', (
+      tester,
+    ) async {
+      movil(tester);
+      const lejos = LatLng(22.47, -79.9647);
+      await abrir(
+        tester,
+        enMapa: false,
+        cercania: CercaniaFalsa()
+          ..transportes = const [TransporteEnMapa(lejos, 7000)],
+      );
+      await tocar(tester, 'cerca-0');
+      await tocar(tester, 'ver-en-mapa');
+      final camara = tester.widget<FlutterMap>(mapa).mapController!.camera;
+      mismoPunto(camara.center, lejos);
+      expect(camara.zoom, 16);
     });
 
     testWidgets('en la lista: tipo, distancia y cuándo se vio', (tester) async {
