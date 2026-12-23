@@ -8,6 +8,9 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
+import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
+import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart' show Nota;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
@@ -223,19 +226,36 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
     final usuario = ref.watch(usuarioProvider).value;
-    final nombre = usuario?.nombre.trim().split(RegExp(r'\s+')).first ?? '';
+    final perfil = ref.watch(perfilProvider).value;
     final tipo = _tipo;
     // Sin tipo elegido, los campos se presentan como los de un transporte con chapa.
     final conChapa = tipo?.chapaObligatoria ?? true;
     String? error(String? Function(String) regla, TextEditingController c) =>
         _intentado ? regla(c.text) : null;
-    final resumen = [
-      if (nombre.isNotEmpty) nombre,
-      if (tipo != null) tipo.nombre,
-      _marca.text.trim(),
-      _colorElegido.toLowerCase(),
-      _chapa.text.trim().toUpperCase(),
-    ].where((t) => t.isNotEmpty).join(' · ');
+    final marca = _marca.text.trim();
+    // Las reglas de su ficha: sin ella, o si no los enseña, sus números solo los ve quien viaja con él.
+    final permisos = perfil?.rol == Rol.conductor
+        ? ref.watch(visibilidadProvider.select((v) => v.permisos))
+        : null;
+    final conFicha = permisos?.ficha ?? false;
+    String? ensenado(TextEditingController c, {required bool si}) {
+      final texto = c.text.trim();
+      return conFicha && si && texto.isNotEmpty ? texto : null;
+    }
+
+    final chapa = ensenado(_chapa, si: permisos?.chapa ?? false)?.toUpperCase();
+    final telefono = ensenado(
+      _telefono,
+      si: _acepto && (permisos?.telefono ?? false),
+    );
+    final faltaChapa =
+        chapa == null && (conChapa || _chapa.text.trim().isNotEmpty);
+    final alElegirle = switch ((faltaChapa, telefono == null)) {
+      (true, true) => 'Tu chapa y tu teléfono los',
+      (true, false) => 'Tu chapa la',
+      (false, true) => 'Tu teléfono lo',
+      (false, false) => null,
+    };
 
     return PantallaConPie(
       cabecera: Cabecera(
@@ -252,37 +272,37 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
         const SizedBox(height: Medidas.m),
         Tarjeta(
           color: p.primarioSuave,
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Avatar(
-                iniciales: usuario?.iniciales ?? '?',
-                fotoUrl: usuario?.fotoUrl,
-              ),
-              const SizedBox(width: Medidas.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Así te verán los clientes',
-                      style: TextStyle(
-                        fontSize: Letra.mini,
-                        fontWeight: FontWeight.w600,
-                        color: p.primarioTexto,
-                      ),
-                    ),
-                    const SizedBox(height: Medidas.xxs),
-                    Text(
-                      resumen,
-                      key: const Key('resumen-transporte'),
-                      style: const TextStyle(
-                        fontSize: Letra.cuerpo,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+              Text(
+                'Así te verán los clientes',
+                style: TextStyle(
+                  fontSize: Letra.mini,
+                  fontWeight: FontWeight.w600,
+                  color: p.primarioTexto,
                 ),
               ),
+              const SizedBox(height: Medidas.s),
+              DatosConductor(
+                key: const Key('resumen-transporte'),
+                nombre: perfil?.nombre ?? usuario?.nombre ?? '',
+                tipo: tipo,
+                marca: marca.isEmpty ? null : marca,
+                color: _colorElegido.isEmpty ? null : _colorElegido,
+              ),
+              if (chapa != null || telefono != null) ...[
+                const SizedBox(height: Medidas.sm),
+                NumerosVista(telefono: telefono, chapa: chapa, soloVer: true),
+              ],
+              if (alElegirle != null) ...[
+                const SizedBox(height: Medidas.s),
+                Text(
+                  '$alElegirle ve quien viaja contigo.',
+                  key: const Key('numeros-al-elegirte'),
+                  style: TextStyle(fontSize: Letra.mini, color: p.tenue),
+                ),
+              ],
             ],
           ),
         ),
