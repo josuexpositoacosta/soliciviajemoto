@@ -475,6 +475,9 @@ class Viaje {
   /// Cuándo dijo el conductor que llegó a la recogida.
   final DateTime? llegadaEn;
 
+  /// Nadie lo cerró y su recogida fue hace mucho. El servidor no caduca los viajes acordados.
+  bool olvidado(DateTime ahora) => viajeOlvidado(recogidaEn, ahora);
+
   /// Con los nombres de la base: sirve para [Viaje.desde].
   Map<String, dynamic> aMapa() => {
     'id': id,
@@ -537,3 +540,7 @@ class Ganado {
     'ganado_semana': semana,
   };
 }
+
+/// Un viaje con esta hora de recogida ya no se da por en curso. El mismo límite que `abrir_app()` en el servidor.
+bool viajeOlvidado(DateTime recogida, DateTime ahora) =>
+    !recogida.isAfter(ahora.subtract(const Duration(hours: 12)));

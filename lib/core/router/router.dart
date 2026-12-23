@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/entrada_pantalla.dart';
@@ -9,9 +10,12 @@ import 'package:soliciviajemoto/features/inicio/cargando_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
+import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
 import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/pedidos/ofertar_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/ofertas_pantalla.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/pedir_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_mapa_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/viaje_conductor_pantalla.dart';
@@ -45,23 +49,68 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (!perfil.registroCompleto) return Acceso.registroPendiente;
     // Paso 3 del alta: sin ciudad no se puede buscar ni ofrecer viajes.
     if (perfil.ciudad == null) return Acceso.ubicacionPendiente;
-    // Sin respuesta (cargando o sin red) no se bloquea: el servidor ya impide lo que necesita licencia.
-    final licencia = ref.read(licenciaProvider).value;
-    return licencia != null && !licencia.valida
-        ? Acceso.licenciaNoValida
-        : Acceso.listo;
+    return ref.read(licenciaProvider).vale
+        ? Acceso.listo
+        : Acceso.licenciaNoValida;
   }
+
+  /// Sin licencia solo se abre un viaje ya acordado y en marcha, para acabarlo. Si [aqui] es uno, su ruta encima de la
+  /// pantalla de licencia; si no, null.
+  String? viajePorAcabar(String aqui) {
+    final ahora = ref.read(relojProvider)();
+    if (aqui == Rutas.viaje || aqui == Rutas.licenciaViaje) {
+      final suyo = ref.read(pedidoEnCursoProvider).value;
+      return suyo != null && suyo.viajeEnMarcha(ahora)
+          ? Rutas.licenciaViaje
+          : null;
+    }
+    // Lo mantiene vivo el inicio del conductor o la pantalla de licencia.
+    if (!ref.exists(conductorProvider)) return null;
+    for (final v in ref.read(conductorProvider).viajes ?? const <Viaje>[]) {
+      final encima = Rutas.licenciaViajeConductor(v.id);
+      if ((aqui == Rutas.viajeConductor(v.id) || aqui == encima) &&
+          !v.olvidado(ahora)) {
+        return encima;
+      }
+    }
+    return null;
+  }
+
+  late final GoRouter router;
+
+  /// El viaje que estaba delante justo cuando la licencia dejó de valer: se sigue en él.
+  String? seguirEn;
 
   // El router se reevalúa (redirect) con cada entrada, salida o cambio del perfil.
   final acceso = ValueNotifier<Acceso>(calcular());
-  void actualizar(_, _) => acceso.value = calcular();
+  void actualizar(_, _) {
+    final nuevo = calcular();
+    if (nuevo == Acceso.licenciaNoValida && acceso.value != nuevo) {
+      // Suele estar encima del inicio, y «redirect» solo recibe lo de abajo.
+      final delante = router.routerDelegate.currentConfiguration.lastOrNull;
+      seguirEn = delante == null
+          ? null
+          : viajePorAcabar(delante.matchedLocation);
+    }
+    acceso.value = nuevo;
+  }
+
+  String? sinLicencia(String aqui) {
+    final seguir = seguirEn;
+    seguirEn = null;
+    if (seguir != null) return seguir == aqui ? null : seguir;
+    return aqui == Rutas.licencia || viajePorAcabar(aqui) != null
+        ? null
+        : Rutas.licencia;
+  }
+
   ref
     ..listen(usuarioProvider, actualizar)
     ..listen(perfilProvider, actualizar)
     ..listen(licenciaProvider, actualizar)
     ..onDispose(acceso.dispose);
 
-  return GoRouter(
+  return router = GoRouter(
     initialLocation: Rutas.inicio,
     refreshListenable: acceso,
     redirect: (context, state) {
@@ -73,12 +122,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         Acceso.registroPendiente => enRegistro ? null : Rutas.registro,
         Acceso.ubicacionPendiente =>
           aqui == Rutas.ubicacion ? null : Rutas.ubicacion,
-        Acceso.licenciaNoValida =>
-          aqui == Rutas.licencia ? null : Rutas.licencia,
+        Acceso.licenciaNoValida => sinLicencia(aqui),
         Acceso.listo =>
           aqui == Rutas.entrada ||
                   aqui == Rutas.cargando ||
-                  aqui == Rutas.licencia ||
+                  aqui.startsWith(Rutas.licencia) ||
                   enRegistro
               ? Rutas.inicio
               : null,
@@ -111,6 +159,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Rutas.licencia,
         builder: (context, state) => const LicenciaPantalla(),
+        routes: [
+          GoRoute(
+            path: 'viaje',
+            builder: (context, state) => const ViajePantalla(),
+          ),
+          GoRoute(
+            path: 'viaje-conductor/:id',
+            builder: (context, state) => ViajeConductorPantalla(
+              solicitudId: state.pathParameters['id']!,
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: Rutas.ubicacion,

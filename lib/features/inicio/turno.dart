@@ -7,6 +7,12 @@ enum AvisoTurno {
     'Estás disponible',
     'Los clientes cercanos te ven. Tu ubicación se envía aunque apagues la pantalla.',
   ),
+
+  /// La licencia ya no vale: los demás clientes no le ven, solo el del viaje que va a recoger.
+  viaje(
+    'Tienes un viaje en curso',
+    'Tu cliente te ve venir aunque apagues la pantalla.',
+  ),
   sinConexion(
     'Sin conexión',
     'Los clientes pueden dejar de verte. El GPS está apagado hasta que vuelva internet.',

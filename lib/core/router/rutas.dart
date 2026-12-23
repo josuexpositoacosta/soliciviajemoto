@@ -23,4 +23,9 @@ abstract final class Rutas {
   static String ofertar(String solicitudId) => '/ofertar/$solicitudId';
   static String viajeConductor(String solicitudId) =>
       '/viaje-conductor/$solicitudId';
+
+  /// Los mismos, encima de la pantalla de licencia: se puede acabar el viaje acordado antes de que dejara de valer.
+  static const String licenciaViaje = '$licencia$viaje';
+  static String licenciaViajeConductor(String solicitudId) =>
+      '$licencia${viajeConductor(solicitudId)}';
 }

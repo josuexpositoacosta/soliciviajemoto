@@ -96,15 +96,36 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
   ServicioTurno get _servicio => ref.read(servicioTurnoProvider);
   DateTime get _ahora => ref.read(relojProvider)();
 
-  /// Conductor disponible, con sesión y sin que la licencia lo bloquee (el mismo criterio que el router).
-  bool get _activo {
+  /// Conductor disponible y con sesión. Sin licencia, solo mientras va a recoger a un cliente que ya le eligió.
+  bool get _activo =>
+      _disponible &&
+      (ref.read(licenciaProvider).vale ||
+          Cadencia.segun(ref.read(recogidasProvider), _ahora) ==
+              Cadencia.recogida);
+
+  bool get _disponible {
     final usuario = ref.read(usuarioProvider).value;
     final perfil = ref.read(perfilProvider).value;
     if (usuario == null || perfil == null || perfil.id != usuario.id) {
       return false;
     }
-    if (perfil.rol != Rol.conductor || !perfil.disponible) return false;
-    return ref.read(licenciaProvider).value?.valida ?? true;
+    return perfil.rol == Rol.conductor && perfil.disponible;
+  }
+
+  /// Sin licencia y con un viaje para más tarde: se empieza cuando el cliente ya puede verle venir.
+  void _esperarRecogida() {
+    if (!_disponible) return;
+    final ahora = _ahora;
+    final empiezan = [
+      for (final r in ref.read(recogidasProvider))
+        r.subtract(Cadencia.margenRecogida),
+    ].where((d) => !d.isBefore(ahora)).toList()..sort();
+    final primera = empiezan.firstOrNull;
+    if (primera == null) return;
+    _proximo = Timer(
+      primera.difference(ahora) + const Duration(seconds: 1),
+      _revisar,
+    );
   }
 
   @override
@@ -208,7 +229,10 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
   void _revisar() {
     if (!ref.mounted || _dejando) return;
     _proximo?.cancel();
-    if (!_activo) return _parar();
+    if (!_activo) {
+      _parar();
+      return _esperarRecogida();
+    }
     if (!_enMarcha) _empezar();
     final turno = _turno!
       ..cadencia = Cadencia.segun(ref.read(recogidasProvider), _ahora);
@@ -217,9 +241,13 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
       unawaited(dejar());
       return;
     }
-    if (paso.aviso != state.aviso) {
-      state = state.con(aviso: paso.aviso);
-      if (_conServicio) unawaited(_servicio.avisar(paso.aviso));
+    final aviso =
+        paso.aviso == AvisoTurno.disponible && !ref.read(licenciaProvider).vale
+        ? AvisoTurno.viaje
+        : paso.aviso;
+    if (aviso != state.aviso) {
+      state = state.con(aviso: aviso);
+      if (_conServicio) unawaited(_servicio.avisar(aviso));
     }
     _asegurarServicio();
     _ponerGps(paso.gps ? turno.cadencia.espera : null);

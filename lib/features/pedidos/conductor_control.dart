@@ -118,13 +118,11 @@ class ConductorControl extends Notifier<ConductorEstado> {
         .leer(usuario, ParteCopia.viajes);
     if (copia == null || !r.mounted || state.viajes != null) return;
     try {
-      final limite = r
-          .read(relojProvider)()
-          .subtract(const Duration(hours: 12));
+      final ahora = r.read(relojProvider)();
       final viajes = [
         for (final f in copia['viajes'] as List)
           Viaje.desde(f as Map<String, dynamic>),
-      ].where((v) => v.recogidaEn.isAfter(limite)).toList();
+      ].where((v) => !v.olvidado(ahora)).toList();
       if (viajes.isNotEmpty) _poner(viajes: viajes);
     } on Object {
       // Guardada por otra versión de la app.

@@ -48,5 +48,8 @@ Los comprobantes van a Supabase Storage, **privados** (solo el dueño y los admi
 1. En cada arranque la app llama a `verificar_licencia()`: devuelve estado, tipo, caducidad y si **ese teléfono** es el de la licencia.
 2. La respuesta se guarda firmada en el teléfono con un **periodo de gracia** sin conexión (p. ej. 72 h).
 3. Aunque se manipule la APK, el servidor (RLS) **no deja** crear solicitudes ni ofertas sin licencia activa.
-4. Si el admin ofrece suscripción, al usuario le sale un aviso con el precio y cómo pagar.
-5. Avisos antes de caducar (push y en pantalla).
+4. Si la licencia deja de valer **con un viaje ya acordado**, cliente y conductor pueden verlo, llamarse, terminarlo y cancelarlo, y nada
+   más. El servidor no caduca los viajes acordados: la app deja de abrirlos 12 h después de la hora de recogida. Como se puede pedir con
+   7 días de antelación, lo máximo son 7 días y medio, y solo con los viajes que ya tuviera.
+5. Si el admin ofrece suscripción, al usuario le sale un aviso con el precio y cómo pagar.
+6. Avisos antes de caducar (push y en pantalla).

@@ -147,6 +147,48 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
   }
 }
 
+/// Los guardados en el teléfono, sin consultar ni cambiar nada: para la pantalla de licencia.
+class ConductoresSoloVer extends ConsumerWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lista = ref.watch(misConductoresProvider.select((e) => e.lista));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            'Mis conductores',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        for (final c in lista ?? const <ConductorGuardado>[]) ...[
+          const SizedBox(height: Medidas.sm),
+          Tarjeta(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DatosConductor(
+                  nombre: c.nombre,
+                  tipo: c.tipo,
+                  marca: c.marca,
+                  color: c.color,
+                ),
+                if (c.telefono case final telefono?) ...[
+                  const SizedBox(height: Medidas.s),
+                  TelefonoEscrito(telefono),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 /// Cómo se llena la lista.
 class _Vacio extends StatelessWidget {
   const new();
