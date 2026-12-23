@@ -9,10 +9,15 @@ y al revés; y buscar conductores por nombre y por números. Tareas: [08](08-tar
 1. **Cada conductor decide** si activa su ficha pública. Sin activarla, todo sigue como hoy: solo tipo, distancia y cuándo se vio.
 2. **El pedido sigue llegando a todos**, pero el conductor elegido lo ve **1 minuto antes**.
 3. **Se busca por nombre, por teléfono y por chapa** (los dos números; no hay número corto de conductor).
+4. **Lo que sirve para buscarle, se ve** (cambio del usuario, el mismo día): la ficha enseña también teléfono y chapa, salvo que el
+   conductor los oculte en su perfil, cada uno por separado. Lo oculto ni se ve ni sirve para buscarle (D12).
 
 ## Reglas
 
-- **La ficha** enseña nombre, tipo, marca y color. Teléfono y chapa **no se enseñan** hasta aceptar un viaje, tampoco al buscar por ellos.
+- **La ficha** enseña nombre, tipo, marca, color, teléfono y chapa. Los dos últimos se pueden ocultar por separado; antes de activarla, el
+  conductor ve exactamente cómo queda. Quien la activó antes de este cambio los tiene ocultos hasta que él los encienda.
+- El teléfono y la chapa se piden **al abrir una ficha, de una en una** y con tope por hora: nunca en la lista ni en el mapa, para que
+  nadie se lleve los números de una ciudad entera. A quien los ocultó se le sigue viendo todo al aceptar un viaje, como siempre.
 - **Teléfono y chapa, enteros y exactos** (sin espacios, guiones ni prefijo): por trozos se podría ir adivinando a quién pertenecen.
   Solo encuentran a quien activó su ficha, con un tope de búsquedas por hora. «No aparece» dice lo mismo si no existe o no la activó.
 - El interruptor del conductor lo dice antes de activarse: qué se ve y que lo pueden encontrar por teléfono o chapa. Apagado de fábrica;
