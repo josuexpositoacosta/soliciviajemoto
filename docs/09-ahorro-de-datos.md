@@ -167,6 +167,9 @@ sesión caducó (dura una hora), renovarla añade otra petición.
   guardado de ayer no se enseña como si fuera de hoy.
 - El mapa de solicitudes usa la misma lista que el inicio y su mismo ritmo (60 s): abrirlo no consulta.
 - El viaje del cliente se actualiza por el canal en vivo; sin él, una consulta por minuto con la pantalla delante.
+- Ver venir al conductor usa ese mismo canal: cada posición son unos 0,4 KB (359 bytes el mensaje, sin contar el transporte), frente a
+  unos 3 KB por consulta. El conductor no manda nada más. Con el canal caído viene en la consulta de cada minuto, y sin red se ve
+  lo último con su hora (hasta 2 h).
 - La ruta por las calles la da la app de mapas del teléfono, si el conductor la abre; se avisa de que puede gastar datos.
 - **Llamar y SMS funcionan sin internet**: son la salida cuando no hay datos.
 - Pedir, ofertar y aceptar llevan un identificador creado en el teléfono: reintentar no crea duplicados.

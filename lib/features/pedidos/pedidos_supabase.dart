@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/features/pedidos/canal_persistente.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
@@ -144,7 +145,7 @@ class SupabasePedidos implements PedidosRepositorio {
   Future<Solicitud?> solicitud(String id) => conFallo(() async {
     final fila = await _supabase
         .from('solicitudes')
-        .select(Solicitud.columnas)
+        .select(Solicitud.columnasConConductor)
         .eq('id', id)
         .eq('cliente_id', _yo)
         .maybeSingle();
@@ -242,8 +243,11 @@ class SupabaseAvisosPedidos implements AvisosPedidos {
   final SupabaseClient _supabase;
 
   @override
-  Stream<Aviso> deCliente() =>
-      _escuchar('cliente', const [TipoAviso.ofertas, TipoAviso.viaje]);
+  Stream<Aviso> deCliente() => _escuchar('cliente', const [
+    TipoAviso.ofertas,
+    TipoAviso.viaje,
+    TipoAviso.posicion,
+  ]);
 
   @override
   Stream<Aviso> deConductor() =>
@@ -269,7 +273,8 @@ class SupabaseAvisosPedidos implements AvisosPedidos {
       for (final evento in eventos) {
         canal.onBroadcast(
           event: evento.name,
-          callback: (mensaje) => emitir(Aviso(evento, solicitudDe(mensaje))),
+          callback: (mensaje) =>
+              emitir(Aviso(evento, solicitudDe(mensaje), puntoDe(mensaje))),
         );
       }
       canal.subscribe(alCambiar);
@@ -308,8 +313,19 @@ class _CanalSupabase implements CanalAbierto {
 }
 
 /// El id de la solicitud en un mensaje de Realtime: `{event, type, payload: {solicitud}}`.
-String? solicitudDe(Map<String, dynamic> mensaje) {
+String? solicitudDe(Map<String, dynamic> mensaje) =>
+    _datosDe(mensaje)['solicitud'] as String?;
+
+/// Dónde está el conductor, en los avisos que lo dicen.
+LatLng? puntoDe(Map<String, dynamic> mensaje) => switch (_datosDe(mensaje)) {
+  {'lat': final num lat, 'lon': final num lon} => LatLng(
+    lat.toDouble(),
+    lon.toDouble(),
+  ),
+  _ => null,
+};
+
+Map<dynamic, dynamic> _datosDe(Map<String, dynamic> mensaje) {
   final dentro = mensaje['payload'];
-  final datos = dentro is Map ? dentro : mensaje;
-  return datos['solicitud'] as String?;
+  return dentro is Map ? dentro : mensaje;
 }

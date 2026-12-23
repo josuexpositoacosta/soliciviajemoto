@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:uuid/uuid.dart';
 
@@ -111,15 +112,21 @@ enum TipoAviso {
 
   /// Conductor: un cliente le eligió a él; la solicitud la ve antes que nadie.
   pedido,
+
+  /// Cliente: por dónde viene su conductor.
+  posicion,
 }
 
 class Aviso {
-  const new(this.tipo, [this.solicitudId]);
+  const new(this.tipo, [this.solicitudId, this.punto]);
 
   final TipoAviso tipo;
 
-  /// Solo en [TipoAviso.ofertas], [TipoAviso.viaje] y [TipoAviso.pedido].
+  /// Solo en [TipoAviso.ofertas], [TipoAviso.viaje], [TipoAviso.pedido] y [TipoAviso.posicion].
   final String? solicitudId;
+
+  /// Solo en [TipoAviso.posicion].
+  final LatLng? punto;
 }
 
 /// Avisos en vivo (Realtime). El canal se abre al escuchar el stream y se cierra al cancelar la suscripción: hay que

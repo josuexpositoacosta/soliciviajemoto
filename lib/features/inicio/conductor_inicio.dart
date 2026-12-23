@@ -80,7 +80,8 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       titulo: 'Un aviso mientras estés disponible',
       detalle:
           'Tu ubicación se envía aunque apagues la pantalla o cierres la app, solo si hay internet. Android te '
-          'pedirá permiso para enseñar un aviso fijo: con él lo sabes y puedes pararlo.',
+          'pedirá permiso para enseñar un aviso fijo: con él lo sabes y puedes pararlo.\n\n'
+          'Cuando un cliente acepta tu precio, te ve venir en su mapa hasta que avisas de que llegaste.',
       si: 'Continuar',
       no: 'Seguir sin el aviso',
       peligro: false,

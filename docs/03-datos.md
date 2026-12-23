@@ -63,7 +63,8 @@ Contrato que siguen las dos apps:
 - `tipo_transporte`: `moto` · `motocarro` · `bicitaxi` · `auto` · `furgoneta` · `otro`.
 - `vehiculos`: `conductor_id`, `tipo`, `marca`, `chapa` (opcional en bicitaxi y otro), `color`, `plazas`.
 - `completar_registro(p_rol, p_telefono, p_telefono_visible, p_marca, p_chapa, p_color, p_tipo, p_plazas)`.
-- `enviar_posicion(p_lat, p_lon)`: guarda la última posición y no devuelve nada.
+- `enviar_posicion(p_lat, p_lon)`: guarda la última posición y no devuelve nada. Si va a recoger a alguien, se la manda a ese cliente
+  (evento `posicion`).
 - `transportes_en_mapa(p_ubicacion, p_ciudad, p_tipo, p_radio)` → `lat`, `lon`, `distancia_m`, `tipo`, `hace_min`, `ficha`. Es la que
   llama la app (`p_radio` y `ficha`: [ola 2c](#conductores-cerca-ola-2c)). Distancia, radio y orden salen de la posición **ya redondeada** a ~100 m, y `distancia_m` va a 100 m:
   con la exacta se podría deducir dónde está un conductor consultando desde varios puntos.
@@ -129,12 +130,13 @@ Columnas que devuelven:
 Códigos de error: `PT404` no existe o no es tuyo · `PT409` el estado ya no lo permite · `23514` dato no válido o regla sin
 cumplir (licencia, disponible) · `42501` falta entrar. El mensaje se puede enseñar tal cual.
 
-**Avisos en vivo:** canales privados; cada uno solo escucha los suyos. Todos llevan `{"solicitud": "<id>"}`.
+**Avisos en vivo:** canales privados; cada uno solo escucha los suyos. Todos llevan `{"solicitud": "<id>"}`; `posicion` lleva además `lat` y `lon`.
 
 | Canal | Evento | Cuándo | La app pide |
 |---|---|---|---|
 | `cliente:<id del usuario>` | `ofertas` | Un conductor envía, cambia o retira una oferta | `ofertas_recibidas()` |
 | `cliente:<id del usuario>` | `viaje` | El conductor llega, termina o cancela el viaje | Su fila de `solicitudes` (`estado`, `cancelada_por`, `llegada_en`) |
+| `cliente:<id del usuario>` | `posicion` | Su conductor viene y manda su posición | Nada: viene dentro |
 | `conductor:<id del usuario>` | `pedido` | Un cliente le eligió: tiene 1 min de ventaja | `solicitudes_cercanas()` |
 | `conductor:<id del usuario>` | `viaje` | Aceptan su oferta, o el cliente cancela o termina el viaje asignado | `viaje_actual()` (si ya no sale, se cerró) |
 
@@ -142,6 +144,12 @@ cumplir (licencia, disponible) · `42501` falta entrar. El mensaje se puede ense
 - Al suscribirse o reconectar hay que consultar siempre, porque los avisos perdidos no se repiten. Solo con la pantalla
   que los necesita delante.
 - Si un aviso falla, la operación queda guardada igual.
+
+**Ver venir al conductor (D9):** `solicitudes?select=…,conductor_en` → `{lat, lon, hace_s}` (segundos, no la hora: el reloj del teléfono
+puede ir mal) o vacío. Solo para el cliente de ese viaje, asignado, sin «Ya llegué», desde 45 min antes de la recogida hasta 12 h
+después; nunca una posición de hace más de 30 min. Los 45 min son los de `Cadencia.margenRecogida`: antes, el conductor está con
+otros clientes y no viene hacia este. `realtime.messages` guarda los avisos unos días: se borra el anterior de cada cliente, así que no
+queda el recorrido.
 
 ## Abrir la app
 

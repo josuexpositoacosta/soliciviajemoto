@@ -103,8 +103,8 @@ La chapa no está en el teléfono: sin red solo se encuentra por nombre, o por e
 ## Posiciones que se mueven (D8–D11, idea del usuario, 22-12-2026)
 
 - El conductor **no manda más que ahora**: cada 300 m libre y cada 150 m con un viaje (docs/09). Se ve a saltos, no al segundo.
-- **Viaje aceptado (D9):** la posición de su conductor la ve solo ese cliente, desde que acepta hasta que el viaje termina o se
-  cancela. Siempre con cuándo se actualizó. Sin red, lo último visto y su hora.
+- **Viaje aceptado (D9):** la posición de su conductor la ve solo ese cliente, desde que acepta (si es para más tarde,
+  desde 45 min antes de la recogida) hasta que toca «Ya llegué», o el viaje termina o se cancela. Al llegar ya está con él. Siempre con cuándo se actualizó. Sin red, lo último visto y su hora.
 - **Cercanos (D10):** una consulta por minuto, solo con el mapa delante y la app a la vista. A los 5 min sin tocar la pantalla se para y lo
   dice; un toque lo reanuda. Previsión sin medir: 3–4 KB por consulta, si aprovecha la conexión abierta. Antes de aceptar, la posición
   sigue redondeada a unos 100 m. Sin red no se insiste.

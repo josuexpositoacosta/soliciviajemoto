@@ -77,3 +77,9 @@ String inicialesDe(String nombre) {
   final letras = partes.take(2).map((p) => String.fromCharCode(p.runes.first));
   return letras.isEmpty ? '?' : letras.join().toUpperCase();
 }
+
+/// «a las 15:04», «a la 1:05».
+String aLasTexto(DateTime hora, {required bool de24}) {
+  final esLaUna = hora.hour == 1 || (!de24 && hora.hour == 13);
+  return 'a ${esLaUna ? 'la' : 'las'} ${horaTexto(hora, de24: de24)}';
+}
