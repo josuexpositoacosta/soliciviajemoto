@@ -1,7 +1,19 @@
 /// Lo que hace falta al abrir la app.
-enum ParteApertura { perfil, registro, licencia, solicitud }
+enum ParteApertura {
+  perfil,
+  registro,
+  licencia,
 
-/// Junta en una sola llamada (`abrir_app`) lo que al abrir la app pedían cuatro: cada una gasta unos 3 KB solo en
+  /// Del cliente: su pedido en curso.
+  solicitud,
+
+  /// Del conductor.
+  viajes,
+  dia,
+  solicitudes,
+}
+
+/// Junta en una sola llamada (`abrir_app`) lo que al abrir la app pedían cuatro (y siete, un conductor disponible): cada una gasta unos 3 KB solo en
 /// cabeceras. Quien necesita su parte llama a [tomar]; la primera hace la llamada y las demás esperan la misma.
 ///
 /// Cada parte se da una vez. Si no la hay (ya se dio, es vieja o el servidor no tiene la función), [tomar] devuelve null y
@@ -20,8 +32,9 @@ class Apertura {
   Future<({Map<String, dynamic>? datos, DateTime hora})>? _llamada;
   final _dadas = <ParteApertura>{};
 
-  /// La parte de [usuario]. `datos` es null si el servidor dice que no hay (p. ej. ningún pedido en curso).
-  Future<({Map<String, dynamic>? datos})?> tomar(
+  /// La parte de [usuario]. `datos` es null si no viene: no hay (p. ej. ningún pedido en curso) o el servidor no la manda.
+  /// `hora`: cuándo se pidió.
+  Future<({Object? datos, DateTime hora})?> tomar(
     ParteApertura parte,
     String usuario,
   ) async {
@@ -43,7 +56,7 @@ class Apertura {
     if (!identical(_llamada, llamada) || !_dadas.add(parte)) return null;
     final datos = r.datos;
     if (datos == null || _ahora().difference(r.hora).abs() > vale) return null;
-    return (datos: datos[parte.name] as Map<String, dynamic>?);
+    return (datos: datos[parte.name], hora: r.hora);
   }
 
   Future<({Map<String, dynamic>? datos, DateTime hora})> _llamar() async {

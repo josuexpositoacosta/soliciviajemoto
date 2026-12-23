@@ -76,7 +76,7 @@ class SupabaseLicenciaRepositorio implements LicenciaRepositorio {
     if (id != null) {
       final junta = await _apertura?.tomar(ParteApertura.licencia, id);
       if (junta != null) {
-        final datos = junta.datos;
+        final datos = junta.datos as Map<String, dynamic>?;
         return datos == null ? null : Licencia.desde(datos);
       }
     }

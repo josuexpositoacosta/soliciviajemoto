@@ -127,6 +127,7 @@ D1 y D2 pueden ir ya; las pantallas empiezan cuando V2b dé por bueno el inicio 
 | D10 | Mapa de cercanos que se actualiza solo: cada minuto con el mapa delante, y se para a los 5 min sin tocar. Los iconos se deslizan a su nueva posición | P2 | 🏋️ | D4 | 🧪 |
 | D11 | «Tú» se mueve en el mapa con el GPS mientras se mira, sin gastar datos | P2 | 🏋️ | D4 | 🧪 |
 | D12 | Ficha: enseña teléfono y chapa, con un interruptor para cada uno en el perfil del conductor. Lo oculto ni se ve ni sirve para buscarle. Decisión del usuario, 22-12-2026 | P1 | 🏋️ | D3, D5 | 🧪 |
+| D13 | Abrir como conductor disponible por debajo de 30 KB: viajes, «Mi día» y solicitudes dentro de `abrir_app` | P1 | 🪶 | D2 | 🧪 |
 | V2c | Comprobación en el Redmi: todo con red y en modo sin red, bytes al abrir (≤ 30 KB) y privacidad (nada de quien no activó su ficha) | P1 | 🏋️ | D1–D7 | ⬜ |
 
 ## Ola 3 · Viaje, avisos y funcionar con la pantalla apagada

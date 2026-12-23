@@ -244,7 +244,11 @@ class SolicitudesConductor extends ConsumerWidget {
           if (lista.isEmpty && estado.fallo == null)
             _Vacio(
               icono: Icons.notifications_none,
-              texto: estado.solicitudes == null ? 'Buscando solicitudes…' : 'Aún no hay solicitudes cerca. Se mira cada minuto mientras tengas esto abierto.',
+              texto: estado.sinPosicion
+                  ? 'Buscando tu ubicación para ver las solicitudes de cerca…'
+                  : estado.solicitudes == null
+                  ? 'Buscando solicitudes…'
+                  : 'Aún no hay solicitudes cerca. Se mira cada minuto mientras tengas esto abierto.',
             ),
           if (lista.any((s) => s.recogida != null)) ...[
             Boton(

@@ -43,6 +43,11 @@ class PedidoFallido implements Exception {
   String toString() => mensaje;
 }
 
+/// Las solicitudes que el servidor buscó al abrir la app, y desde dónde.
+///
+/// [lista] null = no tenía una posición reciente del conductor: no se sabe, que no es lo mismo que ninguna.
+typedef SolicitudesAlAbrir = ({List<SolicitudCercana>? lista, LatLng? desde});
+
 /// Pedidos y ofertas. Todo lanza [PedidoFallido]. En las pruebas se sustituye por `PedidosFalso`.
 abstract class PedidosRepositorio {
   // ── Cliente ──
@@ -70,6 +75,9 @@ abstract class PedidosRepositorio {
   // ── Conductor ──
 
   Future<List<SolicitudCercana>> solicitudesCercanas();
+
+  /// Las que ya llegaron con la apertura, sin pedir nada; null si no hay o ya se dieron.
+  Future<SolicitudesAlAbrir?> solicitudesAlAbrir();
 
   /// Con un id nuevo sustituye a la oferta anterior. Devuelve en qué estado quedó.
   Future<EstadoOferta> enviarOferta(NuevaOferta oferta);

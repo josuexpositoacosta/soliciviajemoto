@@ -37,6 +37,7 @@ Future<PerfilFalso> conductor(
   PedidosFalso pedidos, {
   AvisosFalsos? avisos,
   TelefonoFalso? telefono,
+  GpsFalso? gps,
   bool disponible = true,
   Map<String, Object> memoria = const {},
   double escala = 1,
@@ -49,6 +50,7 @@ Future<PerfilFalso> conductor(
     pedidos: pedidos,
     avisos: avisos,
     telefono: telefono,
+    gps: gps,
     memoria: memoria,
     escalaTexto: escala,
   );

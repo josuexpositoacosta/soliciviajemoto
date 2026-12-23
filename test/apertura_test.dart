@@ -15,6 +15,7 @@ void main() {
     contesta = () async => {
       'perfil': {'id': 'u1'},
       'licencia': {'estado': 'activa'},
+      'viajes': <dynamic>[],
     };
     apertura = Apertura(
       pedir: () {
@@ -25,7 +26,7 @@ void main() {
     );
   });
 
-  test('las cuatro partes salen de una sola llamada', () async {
+  test('todas las partes salen de una sola llamada', () async {
     final r = await Future.wait([
       for (final p in ParteApertura.values) apertura.tomar(p, 'u1'),
     ]);
@@ -35,6 +36,10 @@ void main() {
     // Registrado, y sin pedido en curso: contestado, aunque vacío.
     expect(r[ParteApertura.registro.index], isNotNull);
     expect(r[ParteApertura.solicitud.index]!.datos, isNull);
+    // Vacío no es lo mismo que no venir, y se sabe de cuándo es.
+    expect(r[ParteApertura.viajes.index]!.datos, isEmpty);
+    expect(r[ParteApertura.dia.index]!.datos, isNull);
+    expect(r[ParteApertura.dia.index]!.hora, ahora);
   });
 
   test('cada parte se da una vez: después se pide aparte', () async {

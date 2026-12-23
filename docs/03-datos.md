@@ -158,6 +158,18 @@ queda el recorrido.
 añade en `perfil` `guardable` y `fichas_publicas.id`. Sin perfil todavía devuelve `{"perfil": null}` y no registra nada. Lee con las
 políticas del usuario: no da acceso a nada que no tuviera. **Si se añade una columna al perfil o a la solicitud en la app, va también aquí.**
 
+Al conductor le añade además tres claves, sacadas de las funciones de siempre, que siguen para todo lo que se pide después:
+
+| Clave | Trae | Cuándo no sale |
+|---|---|---|
+| `dia` | Las filas de `mi_dia()`; `[]` si no hay | Nunca falta |
+| `viajes` | `[]`: no lleva ninguno | Lleva un viaje o tiene una oferta esperando. Lo que se avise antes de conectarse el canal se pierde, así que se pide `viaje_actual()` ya conectado |
+| `solicitudes` | `filas`, las de `solicitudes_cercanas()`, y `desde`: `[lat, lon]` con la que se buscaron | No está disponible. **`{}` = sin posición de los últimos 30 min: no se sabe si hay**, que no es lo mismo que `filas: []` |
+
+La app vuelve a pedir las solicitudes cuando el servidor recibe la primera posición si está a más de 1 km de `desde`, o si no
+había ninguna. Con la lista delante ya se trabaja con ese margen: la posición se manda cada 300 m y la lista cada 60 s, que en
+moto son otros 700 m.
+
 ## Conductores cerca (ola 2c)
 
 Reglas y decisiones: [13](13-conductores-cerca.md). Ninguna de estas funciones devuelve el id de una cuenta; teléfono y chapa,
