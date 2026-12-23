@@ -122,12 +122,43 @@ class _MapaCercaState extends State<MapaCerca>
   /// así, cuando cambia otra cosa de la pantalla, los demás conductores no se rehacen.
   Map<Object, MarcadorMapa> _hechos = const {};
 
+  /// A menos metros que esto del elegido, los letreros se apartan. Fijo, y no según el zoom: así no saltan al alejar el mapa.
+  static const _junto = 500;
+
+  /// Los que llevan el letrero encima en vez de debajo: el elegido es grande y taparía el de quien tiene al norte, y el suyo
+  /// taparía al que tiene al sur.
+  Set<int> _conLetreroEncima() {
+    final elegido = widget.elegido;
+    if (elegido == null) return const {};
+    final suyo = elegido.transporte.punto;
+    final encima = <int>{};
+    ConductorCerca? vecino;
+    var menos = double.infinity;
+    for (final c in widget.conductores) {
+      final punto = c.transporte.punto;
+      if (c.indice == elegido.indice) continue;
+      final metros = const Distance()(suyo, punto);
+      if (metros > _junto) continue;
+      if (punto.latitude >= suyo.latitude) encima.add(c.indice);
+      if (metros < menos) {
+        menos = metros;
+        vecino = c;
+      }
+    }
+    if (vecino != null && !encima.contains(vecino.indice)) {
+      encima.add(elegido.indice);
+    }
+    return encima;
+  }
+
   /// Los de ahora: aprovecha los de [_hechos] y olvida los que ya no están.
   List<MarcadorMapa> _marcadores() {
     final antes = _hechos;
     final ahora = <Object, MarcadorMapa>{};
+    final conEncima = _conLetreroEncima();
     MarcadorMapa uno(ConductorCerca c, {required bool conHora}) {
       final t = c.transporte;
+      final encima = conEncima.contains(c.indice);
       final que = (
         c.indice,
         t.punto,
@@ -138,9 +169,11 @@ class _MapaCercaState extends State<MapaCerca>
         haceVisto(c),
         c.indice == widget.elegido?.indice,
         conHora,
+        encima,
         _desde[t.ficha],
       );
-      return ahora[que] = antes[que] ?? _marcador(c, conHora: conHora);
+      return ahora[que] =
+          antes[que] ?? _marcador(c, conHora: conHora, encima: encima);
     }
 
     final lista = [
@@ -155,14 +188,18 @@ class _MapaCercaState extends State<MapaCerca>
   }
 
   /// Con cuándo se supo de él debajo. Los que no se ven hace rato van atenuados y con un reloj: puede que ya no estén ahí.
-  MarcadorMapa _marcador(ConductorCerca c, {required bool conHora}) {
+  MarcadorMapa _marcador(
+    ConductorCerca c, {
+    required bool conHora,
+    required bool encima,
+  }) {
     final t = c.transporte;
     final elegido = c.indice == widget.elegido?.indice;
     final haceRato = c.estado == EdadPosicion.haceRato;
     final marcador = MarcadorTransporte(icono: t.tipo.icono);
     return MarcadorMapa(
       punto: t.punto,
-      // El icono queda en el centro, que es el punto; el letrero, debajo.
+      // El icono queda en el centro, que es el punto; el letrero, debajo o encima, y hay sitio para los dos.
       tamano: conHora
           ? Size(96, (elegido ? 60 : Medidas.altoToque) + 2 * _Hace.alto)
           : Size.square(elegido ? 60 : Medidas.altoToque),
@@ -213,7 +250,9 @@ class _MapaCercaState extends State<MapaCerca>
                 ),
                 if (conHora)
                   Align(
-                    alignment: Alignment.bottomCenter,
+                    alignment: encima
+                        ? Alignment.topCenter
+                        : Alignment.bottomCenter,
                     child: _Hace(haceTexto(c.edad), tenue: haceRato),
                   ),
               ],
