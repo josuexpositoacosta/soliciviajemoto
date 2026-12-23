@@ -461,6 +461,21 @@ class GpsFalso implements Gps {
   @override
   Future<void> abrirAjustes(AjustesGps cuales) async =>
       ajustesAbiertos.add(cuales);
+
+  /// Si hay Google e internet y la «Precisión de ubicación» está apagada, lo que contesta en el cuadro y cuántas veces salió.
+  bool precisionApagada = false;
+  bool aceptaPrecision = true;
+  int cuadros = 0;
+
+  @override
+  Future<bool> puedeAfinar() async => precisionApagada;
+
+  @override
+  Future<bool?> afinar() async {
+    cuadros++;
+    if (aceptaPrecision) precisionApagada = false;
+    return aceptaPrecision;
+  }
 }
 
 /// Servicio de Android falso: apunta lo que se le pide y cuenta lo que se quiera con [suceder].

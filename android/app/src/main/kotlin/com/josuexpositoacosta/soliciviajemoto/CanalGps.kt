@@ -8,17 +8,21 @@ import android.location.GnssStatus
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
+import com.google.android.gms.common.api.ResolvableApiException
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationAvailability
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.LocationSettingsRequest
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import io.flutter.embedding.engine.FlutterEngine
@@ -27,7 +31,8 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Lee la ubicación de los servicios de Google sin pasar por LocationSettings (lib/features/ubicacion/ubicacion.dart).
+ * Lee la ubicación de los servicios de Google sin pasar por LocationSettings (lib/features/ubicacion/ubicacion.dart), que
+ * solo se usa para «Ubicarme bajo techo» (bajo_techo.dart).
  *
  * geolocator sí pregunta a LocationSettings antes de cada lectura: con el Wi-Fi apagado, Google tapa la app pidiendo
  * activar «Precisión de la ubicación» y, sin pantalla, da la ubicación por apagada. Aquí se lee con lo que haya.
@@ -76,9 +81,54 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
                 leyendo = null
                 resultado.success(null)
             }
+            "conInternet" -> resultado.success(conInternet())
+            "puedeAfinar" -> puedeAfinar(resultado)
+            "afinar" -> afinar(resultado)
             else -> resultado.notImplemented()
         }
     }
+
+    private fun conInternet(): Boolean {
+        val redes = contexto.getSystemService(ConnectivityManager::class.java)
+        return redes.getNetworkCapabilities(redes.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ?: false
+    }
+
+    /** Solo mira, sin enseñar nada: ubicación encendida, «Precisión de ubicación» apagada y un cuadro que la activa. */
+    private fun puedeAfinar(resultado: MethodChannel.Result) {
+        if (!encendida()) return resultado.success(false)
+        LocationServices.getSettingsClient(contexto).isGoogleLocationAccuracyEnabled()
+            .addOnSuccessListener { activa ->
+                if (activa) {
+                    resultado.success(false)
+                } else {
+                    ajustes()
+                        .addOnSuccessListener { resultado.success(false) }
+                        .addOnFailureListener { resultado.success(it is ResolvableApiException) }
+                }
+            }
+            .addOnFailureListener { resultado.success(false) }
+    }
+
+    /** Abre el cuadro de Google: solo lo pide Dart tras un toque. */
+    private fun afinar(resultado: MethodChannel.Result) {
+        ajustes()
+            .addOnSuccessListener { resultado.success(true) }
+            .addOnFailureListener { fallo ->
+                val pantalla = CanalTurno.pantalla
+                if (fallo is ResolvableApiException && pantalla != null) {
+                    pantalla.activarPrecision(fallo) { resultado.success(it) }
+                } else {
+                    resultado.success(null)
+                }
+            }
+    }
+
+    private fun ajustes() = LocationServices.getSettingsClient(contexto).checkLocationSettings(
+        LocationSettingsRequest.Builder()
+            .addLocationRequest(LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1000).build())
+            .build(),
+    )
 
     /** Una lectura en [ms] como mucho; null si no la hay. */
     private fun leer(ms: Long, resultado: MethodChannel.Result) {

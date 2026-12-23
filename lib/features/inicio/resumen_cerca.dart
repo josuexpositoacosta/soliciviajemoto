@@ -8,6 +8,7 @@ import 'package:soliciviajemoto/features/cerca/filtros_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
+import 'package:soliciviajemoto/features/ubicacion/bajo_techo.dart';
 
 /// «400 m» o «1,2 km». Viene redondeada a 100 m: 0 es «menos de 100 m».
 String distanciaTexto(double metros) => metros < 100
@@ -241,6 +242,7 @@ class ResumenCerca extends StatelessWidget {
           alPulsar: arreglar.alPulsar,
         ),
       ],
+      const BotonBajoTecho(),
       if (cambiarPunto case final cambiar?)
         EnlaceAccion(
           key: const Key('cambiar-punto'),
