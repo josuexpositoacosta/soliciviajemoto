@@ -241,3 +241,27 @@ $$;
 
 select cron.schedule('limpiar-registro-tareas', '53 8 * * *',
   $$delete from cron.job_run_details where coalesce(end_time, start_time) < now() - interval '7 days'$$);
+
+-- ---------------------------------------------------------------------------------------------
+-- 7. Al cliente en pausa no se le habla de licencias
+-- ---------------------------------------------------------------------------------------------
+
+-- Solo cambia el texto de las cuatro que puede usar un cliente; lo demás de cada función, su código de error y sus permisos quedan igual.
+do $$
+declare
+  f regprocedure;
+  viejo constant text := 'Tu licencia no está activa: ';
+  cambiadas integer := 0;
+begin
+  for f in
+    select p.oid from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and strpos(p.prosrc, viejo) > 0
+      and p.proname in ('pedir_viaje', 'aceptar_oferta', 'buscar_conductor', 'numeros_de_ficha')
+  loop
+    execute replace(pg_get_functiondef(f), viejo, 'Tu cuenta está en pausa: ');
+    cambiadas := cambiadas + 1;
+  end loop;
+  if cambiadas <> 4 then
+    raise exception 'Se esperaban 4 funciones y hay %', cambiadas;
+  end if;
+end $$;

@@ -130,5 +130,26 @@ begin
   execute (select command from cron.job where jobname = 'limpiar-registro-tareas');
 end $$;
 
+-- 7. A un cliente bloqueado se le habla de su cuenta, no de licencias, con el mismo código.
+insert into public.licencias (usuario_id, hasta, estado) values (pg_temp.id('c1'), now() + interval '30 days', 'desactivada')
+on conflict (usuario_id) do update set estado = 'desactivada';
+set local role authenticated;
+do $$
+declare orden text; codigo text; texto text;
+begin
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', '00000000-0000-0000-0000-0000000220c1', 'role', 'authenticated')::text, true);
+  foreach orden in array array['public.buscar_conductor(''P922001'')', 'public.numeros_de_ficha(''abcdefghijkl'')',
+    'public.pedir_viaje(gen_random_uuid(), 22.4, -79.95, ''Corregilandia'')'] loop
+    codigo := null;
+    begin
+      execute 'select ' || orden;
+    exception when others then
+      codigo := sqlstate; texto := sqlerrm;
+    end;
+    assert codigo = '23514' and texto like 'Tu cuenta está en pausa: no puedes %', concat_ws(' ', orden, codigo, texto);
+  end loop;
+end $$;
+reset role;
+
 rollback;
 \echo '✔ 22_correcciones_cobro'
