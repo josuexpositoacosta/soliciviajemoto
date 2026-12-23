@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,6 +106,65 @@ void main() {
       expect(cercania.consultas, 2);
     });
 
+    testWidgets('los filtros abiertos desde la lista tampoco consultan', (
+      tester,
+    ) async {
+      movil(tester);
+      final cercania = tres();
+      final gps = GpsFalso();
+      await abrir(tester, cercania: cercania, gps: gps);
+      await pasan(tester, 3);
+      await tocar(tester, 'filtro-distancia');
+      expect(clave('ver-filtrados'), findsOneWidget);
+      await pasan(tester, 10);
+      expect(cercania.consultas, 1);
+      expect(gps.seguimientos, 0);
+      await tocar(tester, 'ver-filtrados');
+      await pasan(tester, 3);
+      expect(cercania.consultas, 1);
+      expect(gps.seguimientos, 0);
+    });
+
+    testWidgets('con otra pantalla encima el mapa se suelta, y vuelve igual', (
+      tester,
+    ) async {
+      movil(tester);
+      await abrir(tester, enMapa: true);
+      await tester.tap(marcador(TipoTransporte.moto));
+      await tester.pumpAndSettle();
+      await tester.drag(mapa, const Offset(-40, 60), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      ({LatLng centro, double zoom}) camara() {
+        final c = tester.widget<FlutterMap>(mapa).mapController!.camera;
+        return (centro: c.center, zoom: c.zoom);
+      }
+
+      final antes = camara();
+      final navegador = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+      unawaited(
+        navegador.push(
+          MaterialPageRoute<void>(builder: (_) => const Scaffold()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(FlutterMap, skipOffstage: false), findsNothing);
+      navegador.pop();
+      await tester.pumpAndSettle();
+      final despues = camara();
+      expect(despues.zoom, closeTo(antes.zoom, 1e-6));
+      expect(
+        const Distance()(despues.centro, antes.centro),
+        lessThanOrEqualTo(1),
+      );
+      expect(clave('tarjeta-transporte'), findsOneWidget);
+      expect(clave('transporte-elegido'), findsOneWidget);
+      // En otra pestaña se queda montado.
+      await tocar(tester, 'destino-2');
+      expect(find.byType(FlutterMap, skipOffstage: false), findsOneWidget);
+    });
+
     testWidgets('en otra pestaña, detrás de otra pantalla o de otra app, no', (
       tester,
     ) async {
@@ -206,7 +267,7 @@ void main() {
       await abrir(tester, enMapa: true, cercania: cercania);
       await tester.tap(marcador(TipoTransporte.moto));
       await tester.pumpAndSettle();
-      expect(find.text('a unos 100 m'), findsOneWidget);
+      expect(find.text('a unos 200 m'), findsOneWidget);
       final antes = centro(tester);
       final hoja = tester.getTopLeft(clave('tarjeta-transporte'));
 
@@ -214,7 +275,7 @@ void main() {
       await pasan(tester, 1);
       expect(cercania.consultas, 2);
       expect(find.text('Yunior Pérez'), findsOneWidget);
-      expect(find.text('a unos 200 m'), findsOneWidget);
+      expect(find.text('a unos 300 m'), findsOneWidget);
       expect(clave('transporte-elegido'), findsOneWidget);
       expect(tester.getTopLeft(clave('tarjeta-transporte')), hoja);
       expect(centro(tester), antes);

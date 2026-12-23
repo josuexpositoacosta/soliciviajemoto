@@ -27,6 +27,7 @@ import 'package:soliciviajemoto/features/cerca/filtro_control.dart';
 import 'package:soliciviajemoto/features/cerca/filtros_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/accesos_rapidos.dart';
 import 'package:soliciviajemoto/features/inicio/barra_buscar.dart';
+import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/hojas_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/lista_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
@@ -47,6 +48,8 @@ import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
     show EnlaceAccion, Nota, NotaPrimero;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/rutas/camino.dart';
+import 'package:soliciviajemoto/features/rutas/rutas.dart' show rutasProvider;
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
@@ -76,12 +79,16 @@ class _ClienteInicioState extends _Base
   late final AppLifecycleListener _ciclo;
   late final Timer _minutero;
 
+  /// Hasta el lugar tocado, o el del conductor elegido hasta aquí. Al avanzar solo se repintan la línea y su texto.
+  late final Camino _camino;
+
   /// Lo que dice el botón con un pedido abierto. El número sale de la última vez que se miraron sus ofertas.
   String _verPedido = '';
 
   @override
   void initState() {
     super.initState();
+    _camino = Camino(ref.read(rutasProvider), reloj: ref.read(relojProvider));
     _prepararCamara();
     _ciclo = AppLifecycleListener(
       onResume: _alTenerFoco,
@@ -118,6 +125,7 @@ class _ClienteInicioState extends _Base
   void dispose() {
     _ciclo.dispose();
     _alejar.dispose();
+    _camino.cerrar();
     _minutero.cancel();
     _refresco.cerrar();
     unawaited(_pasos?.cancel());
@@ -158,6 +166,34 @@ class _ClienteInicioState extends _Base
       child: _contenido(context),
     ),
   );
+
+  /// Solo hay camino con algo elegido y el mapa delante; al cerrar la tarjeta se quita y lo que se calculaba se descarta.
+  void _ponerCamino(LatLng? punto, TransporteEnMapa? conductor) {
+    final yo = _yo;
+    final precision = _corregido ? 15.0 : _lectura?.precision ?? 15.0;
+    final viene = punto == null && yo != null ? conductor : null;
+    final quien = viene == null ? null : _elegido;
+    // Después: avisa a otros widgets, y no se puede mientras se construyen.
+    scheduleMicrotask(() {
+      if (!mounted) return;
+      if (viene != null) {
+        return _camino.ir(
+          desde: viene.punto,
+          hasta: yo,
+          tipo: viene.tipo,
+          // La suya es aproximada.
+          precision: math.max(50, precision),
+          quien: quien,
+        );
+      }
+      _camino.ir(
+        desde: punto == null ? null : yo,
+        hasta: punto,
+        tipo: TipoTransporte.moto,
+        precision: precision,
+      );
+    });
+  }
 
   Widget _contenido(BuildContext context) {
     ref
@@ -214,6 +250,11 @@ class _ClienteInicioState extends _Base
     ];
     final punto = _punto;
     final yo = _yo;
+    if (vista == _Vista.mapa) {
+      _ponerCamino(punto, elegido?.transporte);
+    } else {
+      _ponerCamino(null, null);
+    }
     final hoja = switch (vista) {
       _Vista.lista => _hojaLista(
         todos,
@@ -257,6 +298,7 @@ class _ClienteInicioState extends _Base
                 sinGps: _errorGps != null,
                 punto: punto,
                 elegido: elegido,
+                trazo: _camino.trazo,
                 alTocar: _tocarMapa,
                 alElegir: _elegir,
                 alMover: (_, {required conGesto}) {
@@ -548,6 +590,7 @@ class _ClienteInicioState extends _Base
           final yo? => const Distance()(yo, punto),
           null => null,
         },
+        camino: _camino.resumen,
         conPedido: conPedido,
         alIr: () => _irAlPunto(punto),
         alRecoger: () => _recogerEnPunto(punto),
@@ -729,6 +772,7 @@ class _ClienteInicioState extends _Base
             TarjetaTransporte(
               tipo: c?.transporte.tipo ?? _elegido!.tipo,
               conductor: c,
+              camino: _camino.resumen,
               ficha: ficha,
               disponible: disponible,
               sinFicha: ficha != null || c?.transporte.ficha == null

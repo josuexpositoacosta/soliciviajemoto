@@ -11,9 +11,6 @@ mixin _Acciones on _Base, _Consultas, _Camara {
   /// La lista se está abriendo: la hoja pasa por abajo, y eso no es cerrarla.
   bool _abriendo = false;
 
-  /// Los filtros se abrieron desde la lista: al cerrarlos se vuelve a ella.
-  bool _filtrosDeLista = false;
-
   /// Lo que enseña la hoja acaba de cambiar: hay que esperar a que se mida antes de moverla.
   Future<bool> _medida() async {
     await WidgetsBinding.instance.endOfFrame;

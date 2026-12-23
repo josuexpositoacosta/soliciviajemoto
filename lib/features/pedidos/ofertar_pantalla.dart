@@ -730,7 +730,7 @@ class _Trayecto extends ConsumerWidget {
           ],
           if (s.recogida != null) ...[
             const SizedBox(height: Medidas.s),
-            LargoViaje(solicitud: s),
+            LargoViaje(solicitud: s, porCalles: true),
           ],
           if (s.nota case final nota?) ...[
             const SizedBox(height: Medidas.s),

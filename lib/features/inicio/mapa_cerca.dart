@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/mapa/encuadre.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
+import 'package:soliciviajemoto/core/mapa/trazo.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
@@ -26,6 +28,7 @@ class MapaCerca extends StatefulWidget {
     this.elegido,
     this.sinGps = false,
     this.alMover,
+    this.trazo,
   });
 
   /// null mientras no hay GPS: no se enseña un sitio que no es el suyo.
@@ -46,6 +49,9 @@ class MapaCerca extends StatefulWidget {
   /// El punto que tocó, con su pin.
   final LatLng? punto;
   final ConductorCerca? elegido;
+
+  /// El camino al punto, o el del conductor elegido. Al cambiar solo se repinta él.
+  final ValueListenable<TrazoMapa?>? trazo;
 
   /// No se pudo saber dónde está (si no, se está buscando).
   final bool sinGps;
@@ -266,6 +272,11 @@ class _MapaCercaState extends State<MapaCerca>
 
   @override
   Widget build(BuildContext context) {
+    // Con otra pantalla encima (el viaje, elegir un punto o mi ubicación, que llevan su mapa) este se suelta: nunca hay dos
+    // en memoria. Al volver, [MapaCerca.control] sabe dónde estaba. En otra pestaña se queda, para volver al momento.
+    if (Visibility.of(context) && !TickerMode.valuesOf(context).enabled) {
+      return ColoredBox(color: Paleta.de(context).manzana);
+    }
     final yo = widget.yo;
     // Sin GPS se puede ver a quien se eligió, pero no a uno mismo.
     final centro = yo ?? widget.elegido?.transporte.punto;
@@ -277,6 +288,7 @@ class _MapaCercaState extends State<MapaCerca>
       marcadoresTocables: true,
       alTocar: widget.alTocar,
       alMover: widget.alMover,
+      trazo: widget.trazo,
       marcadores: [
         // Debajo de todo.
         if (widget.precision case final precision? when yo != null)

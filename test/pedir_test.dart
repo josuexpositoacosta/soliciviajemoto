@@ -243,6 +243,11 @@ void main() {
     expect(find.text('Calle Maceo 9'), findsOneWidget);
     // Con los dos puntos se sabe cuánto hay.
     expect(find.byKey(const Key('largo-viaje')), findsOneWidget);
+    // Por las calles, en cuanto se calcula.
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('en línea recta'), findsNothing);
+    expect(find.textContaining('en moto · unos '), findsOneWidget);
 
     await tocar(tester, 'boton-pedir-ofertas');
     expect(pedidos.pedidos.values.single.destinoPunto, isNotNull);

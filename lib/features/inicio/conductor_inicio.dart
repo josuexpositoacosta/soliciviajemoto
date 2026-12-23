@@ -654,7 +654,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         ],
       ),
       if (s.destino case final destino?) _Destino(destino),
-      if (s.recogida != null) LargoViaje(solicitud: s),
+      if (s.recogida != null) LargoViaje(solicitud: s, porCalles: true),
       if (s.nota case final nota?)
         Nota(texto: nota, icono: Icons.sticky_note_2),
     ];
