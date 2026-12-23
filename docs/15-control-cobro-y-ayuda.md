@@ -24,7 +24,7 @@ a [05](05-app-admin.md) o [06](06-fases.md), manda este documento.
 | `dias_prueba` | 30 |
 | `minimo_nuevo`, viajes o llamadas para empezar a pagar | 5 |
 | `minimo_mes`, viajes o llamadas para cobrar el mes | 5 |
-| `dias_margen` | 5 |
+| `dias_margen`, al menos 1 | 5 |
 | `dias_aviso` | 7, 3 y 1 |
 | `dias_aviso_previo`, a quienes ya la usaban | 15 |
 | `version_minima`, `version_ultima`, `version_plazo`, `version_enlaces` (hasta 4, `https`) | vacíos = no se exige ni se avisa |
@@ -57,14 +57,14 @@ Un cambio vale desde ese momento y **nunca acorta** lo que alguien ya tenía. To
 4. La descarga se reanuda donde se cortó, y la APK armada se puede pasar a otro teléfono.
 
 Medido el 23-12-2026 entre dos versiones seguidas (8d012b8 → 6c8321a, icono y botón nuevos), archivo por archivo con zstd: **2,5 MB** de parche.
-La APK sin mapa ocupa 45 MB, y unos 24 MB si se baja comprimida. Entre versiones más lejanas pesará más: falta medirlo.
+Hecho en G7 con un formato propio: **1,5 MB** entre esas dos, y 25 MB la app entera sin mapa. Cómo va y cómo se publica: [16](16-actualizar.md).
 
 ## Contar el uso
 
 Cuentan los viajes acordados y las **llamadas**: cada toque en «Llamar» o «SMS» de un cliente a un conductor. No se sabe si contestó. Se
-guarda en el teléfono y viaja con la siguiente petición, en grupo. Un mismo cliente cuenta como mucho una vez al día por conductor, para
-que nadie infle los números. El conductor puede ver lo que se le cuenta. Se borra a los
-13 meses.
+guarda en el teléfono y viaja con la siguiente petición, en grupo. Para el mínimo cuentan **todos los viajes acordados**, y de las llamadas de un
+mismo cliente, **una por periodo de 30 días** y conductor, para que nadie infle los números. El conductor ve justo lo que se le cuenta. Se
+borra a los 13 meses.
 
 ## Precio del conductor: enseñarlo o no (decidido por el usuario, 23-12-2026: las dos cosas)
 
@@ -96,7 +96,7 @@ La app de control lee SMS, así que se instala directamente y no va a Google Pla
 
 ## Contrato con el servidor
 
-Lo de G1–G4 es lo que hay en `supabase/migrations/20261224*`. Fechas en ISO 8601. Códigos de error: `42501` sin permiso · `22023` petición
+Es lo que hay en `supabase/migrations/20261224*` (G1–G4, G9, S2 y S3). Fechas en ISO 8601. Códigos de error: `42501` sin permiso · `22023` petición
 que no vale · `23514`/`23502` valor fuera de rango · `PT404` no existe · `PT409` ya se decidió otra cosa.
 
 ### Al abrir: `abrir_app(…)`
@@ -121,6 +121,7 @@ Mismos parámetros. **Si no hay nada que decir, responde igual que antes, byte p
 - `estado` en pausa: `caducada` con `sin_pagar`; `desactivada` con las demás. La app nueva mira `causa`.
 - `version` sin `minima`: aviso. Con `minima` y `plazo`: obligatoria ese día. Con `minima` y sin `plazo`: obligatoria ya, y además
   `causa: "version"`. Se comparan como números (0.10 > 0.9). `enlaces`, por orden: si falla uno, el siguiente.
+- Para `causa: "version"` cuenta la versión del teléfono de la licencia, no la de otro en que se abra la cuenta. Si no se conoce, no frena.
 - Una versión obligatoria impide pedir, ofertar, aceptar y salir en el mapa. No impide nada de un viaje acordado.
 - `verificar_licencia(p_instalacion_id)` devuelve lo mismo que `licencia`, y además `hasta`.
 
@@ -130,7 +131,8 @@ Mismos parámetros. **Si no hay nada que decir, responde igual que antes, byte p
 - Vence: el nuevo, `dias_prueba` después de entrar como conductor; el que ya estaba, `dias_prueba` después de `cobro_desde`. Para
   `dias_margen` después. Se da una vez: pasar a cliente y volver no lo repite.
 - **Mínimo:** se miran los 30 días antes de vencer. Sin llegar, el servidor le da solo otros 30 (cada 10 min). `minimo_nuevo` es para quien
-  entró con el cobro en marcha y aún no ha pagado nunca; `minimo_mes`, para los demás. Un cliente cuenta una vez al día, entre viajes y llamadas.
+  entró con el cobro en marcha y aún no ha pagado nunca; `minimo_mes`, para los demás. Se cuenta como dice «Contar el uso».
+- El mes en que llegó al mínimo queda decidido (`licencias.mes_decidido`): borrar después contactos o cuentas no se lo regala.
 - Si un cambio de ajustes acortara a alguien que ya tenía su fecha dicha, el servidor se la guarda.
 
 ### Número, aparato o chapa repetidos
@@ -155,7 +157,8 @@ Mismos parámetros. **Si no hay nada que decir, responde igual que antes, byte p
   `guardado`: la app no conoce el id del conductor.
 - Repetir el envío no duplica. Lo que no vale, o tiene más de 7 días, se salta sin error: con respuesta buena se borra todo lo enviado.
 
-`mi_uso()`, el conductor. `minimo` solo sale cuando ya se cobra. Una llamada del mismo cliente el día de su viaje no suma:
+`mi_uso()`, el conductor. `minimo` solo sale cuando ya se cobra. Cuenta igual que el cobro: cada viaje,
+y una llamada por cliente en todo el periodo, puesta en su primer día. La del día de su viaje no suma:
 
 ```json
 {"desde": "2027-06-23T04:00:00+00:00", "hasta": "2027-07-23T04:00:00+00:00", "cuenta": 3, "minimo": 5,
@@ -167,12 +170,82 @@ Mismos parámetros. **Si no hay nada que decir, responde igual que antes, byte p
 | Función | Qué hace |
 |---|---|
 | `control_ajustes()` | Un objeto con todos los ajustes y `cambios`: los 20 últimos, `{clave, antes, despues, correo, en}` |
-| `control_cambiar_ajustes(p_cambios)` | Solo las claves que cambian; devuelve lo mismo que la anterior. `cobro_desde`: `null`, `"ahora"`, `"2027-06-23"` (medianoche de Cuba) o fecha con hora, nunca pasada. `version_minima` va siempre con `version_plazo` (`null` = ya) y exige enlaces |
+| `control_cambiar_ajustes(p_cambios)` | Solo las claves que cambian; devuelve lo mismo que la anterior. `cobro_desde`: `null`, `"ahora"`, `"2027-06-23"` (medianoche de Cuba), `"2027-06-23T08:00"` (hora de Cuba) o con zona (`Z`, `-04:00`); nunca pasada. Otra cosa: `22023`. `version_plazo` se lee igual. `version_minima` va siempre con `version_plazo` (`null` = ya) y exige enlaces |
 | `control_por_revisar(p_desde, p_limite)` | Lo pendiente: `id, tipo, creada_en, usuario_id, nombre, telefono, chapa, en_pausa, otros: [{id, nombre, creado_en}]`. `tipo`: `telefono_repetido`, `instalacion_repetida`, `chapa_repetida`. `otros` vacío: esa cuenta ya no existe |
 | `control_resolver_revision(p_id, p_decision, p_nota)` | `dar_prueba` o `sin_prueba` (número y aparato); `visto` (chapa). Repetirla no cambia nada |
+| `control_resumen()` | Los números de la primera pantalla |
+| `control_conductores(p_filtros, p_orden, p_pagina)` | La lista, de 20 en 20 |
+| `control_ficha(p_id)` | Todo lo de una persona, conductor o cliente |
+| `control_activar(p_id, p_cambiada_en)` | Quita la pausa que puso un administrador; no cambia su plazo |
+| `control_pausar(p_id, p_cambiada_en, p_motivo)` | Motivo de 3 a 200 letras, que la persona ve. No corta un viaje acordado |
+| `control_alargar(p_id, p_cambiada_en, p_dias)` | De 1 a 365 días desde que vence o, si ya venció, desde hoy. Sin fecha de cobro no hay plazo: `PT409` |
+| `control_telefono(p_id, p_cambiada_en, p_telefono)` | Pasa la licencia a otro de sus teléfonos (`telefonos[].id`). Sin `p_telefono`, la suelta para el próximo con el que entre |
 
-Activar, pausar, alargar y soltar el teléfono siguen siendo escribir en `licencias`. Al desactivar, `causa` es `bloqueado` si no se dice
-`sin_uso`; al reactivar se borra sola. Por hacer: resumen, conductores y ficha (S2), tarifas y pagos (P1, P2).
+En todas, lo vacío no sale y `p_id` es el id de la persona. Los días, semanas (de lunes a domingo) y meses son los de Cuba.
+
+**Resumen.** `activos`: `hoy`, `semana` (7 días) y `total`. `viajes` son los acordados. `versiones`: las 10 más usadas, según el teléfono de
+la licencia; sin `version`, no se sabe. Con cobro puesto sale `cobro_desde`; `gratis` dice si hoy se cobra o no:
+
+```json
+{"gratis": true, "por_revisar": 1, "hoy": {"viajes": 1, "pedidos": 2}, "mes": {"viajes": 10, "pedidos": 17},
+ "activos": {"cliente": {"hoy": 3, "total": 8, "semana": 6}, "conductor": {"hoy": 3, "total": 50, "semana": 3}},
+ "pausa": {"conductor": {"bloqueado": 1, "sin_pagar": 4}}, "versiones": [{"version": "0.4.0", "personas": 3}, {"personas": 2}]}
+```
+
+**Lista.** Los filtros se pueden juntar; uno desconocido da `22023`:
+
+| Filtro | Valores |
+|---|---|
+| `rol` | `conductor` (si no se dice), `cliente` o `todos` |
+| `texto` | Parte del nombre, del teléfono o de la chapa; da igual cómo se escriban. Teléfono y chapa, desde 3 letras |
+| `estado` | `prueba`, `pagando`, `pausa`, `gratis` (cliente) o `sin_licencia` |
+| `causa` | `sin_pagar`, `numero_repetido`, `sin_uso`, `bloqueado` o `version` |
+| `ciudad`, `tipo`, `version` | Por dónde empieza la ciudad; transporte; versión exacta (`""` = no se sabe) |
+| `uso` | `hoy`, `usan7`, `usan30`, `sin7`, `sin30` o `nunca`. Los tres últimos, solo con 7 días o más de alta |
+| `dias`, `min_viajes`, `min_llamadas` | Periodo en que se cuentan (30 si no se dice, hasta 365) y mínimos |
+
+`p_orden`: `ultimo_uso`, `ultimo_uso_asc`, `uso` (viajes y llamadas), `uso_asc` o `nombre`. `p_pagina` empieza en 0. En la fila, `cliente: true`
+si lo es, y `creado_en` si nunca la ha usado. `impedimento` sale solo con `sin7`, `sin30` y `nunca`:
+
+```json
+{"mas": false, "filas": [{"id": "…", "nombre": "Ana Núñez", "telefono": "+53 5 923 0001", "chapa": "P923-001", "tipo": "moto",
+  "ciudad": "Sagua", "estado": "prueba", "version": "0.4.0", "ultimo_uso": "2026-12-23T22:42:43+00:00", "viajes": 2, "llamadas": 1}]}
+```
+
+**Ficha.** 8 semanas y 6 meses, solo los que tienen algo. Aquí `llamadas` son todas, una al día por cliente: puede ser más que lo que cuenta para el
+mínimo. Al cliente le salen `pedidos` en vez de `ofertas`. `vence` y `para`, solo si hay fecha de cobro. Los 20 últimos `cambios` de su licencia van
+como `[antes, después]`; `por` es un correo, `servidor` o `usuario`. `yo: true` si es quien mira:
+
+```json
+{"id": "…", "rol": "conductor", "nombre": "Aldo", "telefono": "+53 5 923 0003", "ciudad": "Sagua", "creado_en": "…", "ultimo_uso": "…",
+ "vehiculo": {"tipo": "auto", "chapa": "P923003", "color": "Azul", "marca": "Lada", "plazas": 1},
+ "licencia": {"estado": "pausa", "causa": "bloqueado", "motivo": "Quejas", "telefono": "id del teléfono", "cambiada_en": "2026-12-23T22:42:43.041827+00:00"},
+ "telefonos": [{"id": "…", "modelo": "Redmi", "version": "0.4.0", "ultimo_uso": "…"}],
+ "semanas": [{"desde": "2026-12-21", "viajes": 2, "ofertas": 2}], "meses": [{"desde": "2026-12-01", "viajes": 2, "ofertas": 2, "llamadas": 2}],
+ "revisiones": [{"id": "…", "tipo": "chapa_repetida", "creada_en": "…", "decision": "visto", "resuelta_en": "…"}],
+ "cambios": [{"en": "…", "por": "admin@…", "cambios": {"estado": ["activa", "desactivada"], "motivo": [null, "Quejas"]}}]}
+```
+
+**Cambiar una licencia.** `p_cambiada_en` es `licencia.cambiada_en` tal como vino, sin tocarle las milésimas. Las cuatro devuelven `licencia`
+ya cambiada, con la suya nueva. `PT409`: alguien la cambió antes, o la orden sí llegó y se cortó la respuesta; se vuelve a abrir la ficha. Así,
+repetir no alarga dos veces. Nadie puede pausarse a sí mismo (`22023`). Lo que se escriba directamente en `licencias` también queda apuntado.
+
+#### Quién no la usa
+
+La lista es `control_conductores` con `{"rol": "todos", "uso": "sin7"}` y orden `ultimo_uso_asc`; los ya desactivados van al final. Después:
+
+| Función | Qué hace |
+|---|---|
+| `control_vista_previa_baja(p_usuarios, p_criterio)` | De 1 a 100 ids; `sin7`, `sin30` o `nunca`. Por persona: `id, nombre, ultimo_uso, impedimento` (vacío = se puede). No cambia nada |
+| `control_desactivar_en_bloque(p_id, p_usuarios, p_criterio, p_motivo)` | `p_id` lo crea la app y **se repite en cada reintento**: no desactiva dos veces. Por persona: `id, nombre, resultado` |
+| `control_deshacer_baja(p_id)` | `resultado`: `reactivada`, `cambiada` (un administrador la tocó después y no se pisa) o `error` |
+| `control_bajas()` | Las 10 últimas: `id, creada_en, correo, criterio, motivo, desactivadas, reactivadas` |
+
+- `resultado` es `desactivada`, `error` (sigue como estaba; los demás no se paran) o un impedimento: `yo`, `admin`, `sin_licencia`,
+  `ya_desactivada`, `con_viaje`, `suscripcion`, `reciente` (menos de 7 días), `usada`; en la vista previa, también `no_existe`.
+- El uso se vuelve a mirar al confirmar: quien la haya abierto mientras tanto no cae. La persona ve `causa: "sin_uso"` y el motivo.
+
+Por hacer: tarifas y pagos (P1, P2).
 
 ## Ayuda y guías
 

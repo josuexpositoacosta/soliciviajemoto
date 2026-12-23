@@ -8,6 +8,7 @@ import 'package:soliciviajemoto/app.dart';
 import 'package:soliciviajemoto/core/config/supabase_config.dart';
 import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/red/cliente_http.dart';
+import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_supabase.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
@@ -67,6 +68,9 @@ Future<void> main() async {
         contactosProvider.overrideWithValue(contactos),
         licenciaRepositorioProvider.overrideWithValue(
           SupabaseLicenciaRepositorio(supabase, apertura),
+        ),
+        versionRepositorioProvider.overrideWithValue(
+          VersionDeApertura(apertura),
         ),
         pedidosRepositorioProvider.overrideWithValue(
           SupabasePedidos(supabase, apertura),

@@ -22,7 +22,7 @@ La contraseña de la base y la clave `service_role` **nunca** van al repositorio
 | Carpeta | Qué hay |
 |---|---|
 | `migrations/` | Cambios de la base de datos en orden (tablas, PostGIS, RLS, funciones). Una migración subida **no se edita**: un cambio nuevo es una migración nueva. |
-| `tests/` | Pruebas SQL (`ejecutar.sh`). Cada archivo va en una transacción que se deshace: no deja datos. `simultaneas.sh` prueba dos conexiones a la vez en un PostgreSQL temporal de esta PC. |
+| `tests/` | Pruebas SQL (`ejecutar.sh`). Cada archivo va en una transacción que se deshace: no deja datos. `simultaneas.sh` prueba dos conexiones a la vez, y lo que tarda la app de control con muchos datos, en un PostgreSQL temporal. |
 | `config.toml` | Configuración de la CLI (y de un Supabase local, si algún día se usa). |
 
 ## Puesta en marcha (una vez por PC)

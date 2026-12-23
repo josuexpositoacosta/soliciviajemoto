@@ -186,13 +186,13 @@ declare antes_1 timestamptz; antes_2 timestamptz;
 begin
   perform pg_temp.empezo('10 days');
   perform pg_temp.fechas('a2', '5 days', '20 days');
-  perform pg_temp.ajustar('{"dias_prueba": 3, "dias_margen": 0}');
-  assert pg_temp.lic('a1') ->> 'dias_restantes' = '25' and pg_temp.lic('a2') ->> 'dias_restantes' = '25', 'guarda hasta su último día';
+  perform pg_temp.ajustar('{"dias_prueba": 3, "dias_margen": 1}');
+  assert pg_temp.lic('a1') ->> 'dias_restantes' = '24' and pg_temp.lic('a2') ->> 'dias_restantes' = '24', 'guarda hasta su último día, que ahora es el del margen';
   -- Volver a gratis y empezar otra vez tampoco.
   perform pg_temp.ajustar('{"cobro_desde": null}');
   assert pg_temp.lic('a1') ->> 'dias_restantes' = '30' and not pg_temp.lic('a1') ? 'pagar_antes', 'gratis otra vez';
   perform pg_temp.ajustar('{"cobro_desde": "ahora"}');
-  assert pg_temp.lic('a1') ->> 'dias_restantes' = '25' and pg_temp.lic('a2') ->> 'dias_restantes' = '25', pg_temp.lic('a1')::text;
+  assert pg_temp.lic('a1') ->> 'dias_restantes' = '24' and pg_temp.lic('a2') ->> 'dias_restantes' = '24', pg_temp.lic('a1')::text;
   -- Alargar sí vale desde ya.
   perform pg_temp.ajustar('{"dias_margen": 5}');
 end $$;
