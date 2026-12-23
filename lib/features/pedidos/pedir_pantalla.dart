@@ -83,7 +83,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           ? null
           : await ref
                 .read(correccionProvider.notifier)
-                .puntoPara(usuario, l.punto);
+                .puntoPara(usuario, l.punto, precision: l.precision);
       if (!mounted) return;
       final punto = corregido ?? l.punto;
       setState(() {
@@ -467,13 +467,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           ] else if (punto != null &&
               !_b.recogidaEnMapa &&
               precision != null &&
-              precision > 50) ...[
+              gpsFlojo(precision)) ...[
             const SizedBox(height: Medidas.s),
-            Nota(
-              texto:
-                  'El GPS puede fallar unos ${precision.round()} m: explica bien cómo te encuentra.',
-              icono: Icons.gps_not_fixed,
-            ),
+            Nota(texto: avisoGpsFlojo(precision), icono: Icons.gps_not_fixed),
           ],
           const SizedBox(height: Medidas.xs),
           EnlaceAccion(

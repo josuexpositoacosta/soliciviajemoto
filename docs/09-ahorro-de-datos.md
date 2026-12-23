@@ -147,6 +147,7 @@ Por eso se ahorra **quitando peticiones y conexiones**, no columnas:
   hace las cuatro de siempre. Lo reparte `Apertura` (`lib/core/red/apertura.dart`).
 - **Una conexión mientras baste**: la segunda solo se abre si la primera lleva 1,5 s ocupada.
 - **La conexión se guarda 90 s sin usarse**, más que el minuto entre dos consultas del mapa: con 60 s se abriría otra cada vez.
+  Si la red falla o cambia se suelta: por una conexión de la red anterior se esperaría hasta 30 s sin respuesta.
 - **La posición del cliente** solo se manda al abrir si se alejó 300 m o pasó un día: al pedir va siempre la de ese momento.
 - **Las fichas** se piden cuando una pantalla las enseña, y solo las que faltan. Sus números, al abrir una: dos peticiones la primera
   vez y una si se repite en la hora; en memoria duran 10 min y nunca se guardan.
@@ -157,7 +158,8 @@ sesión caducó (dura una hora), renovarla añade otra petición.
 ## Sin conexión
 
 - Perfil, licencia, viajes y teléfonos de «Mis conductores» se guardan en el teléfono y se abren sin red.
-- «Mis conductores» se consulta al abrir la pestaña «Mis viajes» (como mucho una vez por minuto), nunca en bucle. Lo que el
+- «Mis conductores» se consulta al abrir la pestaña «Mis viajes» (como mucho una vez por minuto) y al volver la red
+  si falló por eso, nunca en bucle. Lo que el
   servidor ya no devuelve se borra del teléfono, con su número. Sin red no se dice si están disponibles.
 - La ficha pública del conductor se consulta al abrir su perfil. Apagarla vale al momento y sin red: queda apuntado en el teléfono y se
   manda solo, aunque se cierre la app. Si se pierde la respuesta al encenderla, también se manda apagar.

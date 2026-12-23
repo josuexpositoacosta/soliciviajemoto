@@ -199,6 +199,7 @@ void main() {
     expect(copia.keys, contains(clave));
     await tocar(tester, 'destino-2');
     await tocar(tester, 'boton-salir');
+    await tocar(tester, 'confirmar-si');
     expect((await guardado()).keys, isNot(contains(clave)));
 
     conductores.sinConexion = true;

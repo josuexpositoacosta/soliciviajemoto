@@ -15,11 +15,44 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 
 /// D6 · «Mis conductores», en la pestaña «Mis viajes» del cliente. La consulta la pide quien abre la pestaña.
-class MisConductores extends ConsumerWidget {
+class MisConductores extends ConsumerStatefulWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MisConductores> createState() => _MisConductoresState();
+}
+
+class _MisConductoresState extends ConsumerState<MisConductores> {
+  late final _control = ref.read(misConductoresProvider.notifier);
+  late final AppLifecycleListener _ciclo;
+  bool _visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ciclo = AppLifecycleListener(
+      onShow: () => _control.mirar(si: _visible),
+      onHide: () => _control.mirar(si: false),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Tapada por otra pestaña (IndexedStack) o por otra pantalla encima.
+    _visible = Visibility.of(context) && TickerMode.valuesOf(context).enabled;
+    _control.mirar(si: _visible);
+  }
+
+  @override
+  void dispose() {
+    _ciclo.dispose();
+    _control.mirar(si: false);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final estado = ref.watch(misConductoresProvider);
     final ahora = ref.read(relojProvider)();
     final lista = estado.lista;
@@ -190,6 +223,10 @@ class _ConductorState extends ConsumerState<_Conductor> {
 
   @override
   Widget build(BuildContext context) {
+    // El servidor ha contestado después: ya hay red y se puede volver a probar.
+    ref.listen(misConductoresProvider.select((e) => e.hora), (_, _) {
+      if (_fallo?.motivo == MotivoFallo.sinRed) setState(() => _fallo = null);
+    });
     final c = widget.conductor;
     final quitar = _quitando
         ? const SizedBox(

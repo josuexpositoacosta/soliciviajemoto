@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/auth/confirmar_salir.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// Mientras se lee el perfil tras entrar. Si falla (sin red), lo dice y deja reintentar o salir.
@@ -68,7 +69,12 @@ class CargandoPantalla extends ConsumerWidget {
                     Boton(
                       texto: 'Salir',
                       tipo: TipoBoton.tonal,
-                      alPulsar: () => ref.read(authRepositorioProvider).salir(),
+                      alPulsar: () async {
+                        final auth = ref.read(authRepositorioProvider);
+                        if (await confirmarSalir(context, ref)) {
+                          await auth.salir();
+                        }
+                      },
                     ),
                   ],
                 ],

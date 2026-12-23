@@ -61,4 +61,24 @@ void main() {
     expect((await cliente.get(uri)).statusCode, 200);
     cliente.close();
   });
+
+  test('al renovar, lo que está en marcha acaba y lo siguiente abre otra '
+      'conexión', () async {
+    servidor.listen((r) async {
+      conexiones.add(r.connectionInfo!.remotePort);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      r.response.write('hola');
+      await r.response.close();
+    });
+    final cliente = ClientePocosDatos();
+    await cliente.get(uri);
+    final enMarcha = cliente.get(uri);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(conexiones, hasLength(1));
+    cliente.renovar();
+    expect((await enMarcha).body, 'hola');
+    expect((await cliente.get(uri)).body, 'hola');
+    expect(conexiones, hasLength(2));
+    cliente.close();
+  });
 }

@@ -34,7 +34,7 @@ y al revés; y buscar conductores por nombre y por números. Tareas: [08](08-tar
 | De 30 min a 2 h | Atenuado y con «hace rato» |
 | Más de 2 h | Ya no sale en el mapa ni en la lista |
 
-- Una línea fija: «Sin conexión desde las 18:40». Al volver la red, se actualiza sola una vez.
+- Una línea fija: «Sin conexión desde las 18:40». Al volver la red, se actualiza sola.
 - El GPS no necesita datos: la distancia se recalcula desde donde esté el cliente, con la posición guardada.
 - Buscar funciona entre lo ya guardado (y «Mis conductores»). Un teléfono o una chapa que no estén en el teléfono necesitan red, y se dice.
 - Sin red no se puede pedir por la app. A quien está en «Mis conductores» y dio permiso, se le puede llamar o mandar un SMS.
@@ -91,7 +91,8 @@ Los números de cada ficha se piden con un toque, no con la lista. La chapa no e
 - Tocar una fila lleva al mapa con su tarjeta; cerrarla vuelve a la lista con la fila marcada. Tocar en el mapa marca su fila.
 - Bajo cada icono, «hace 2 min»: la última vez que se actualizó su ubicación. Solo en los 8 más próximos y en el elegido, para que no se tapen.
 - Fichas: en la lista se piden las que falten; en el mapa, solo la del elegido. Al abrir con el mapa, ninguna.
-- `avisoRedProvider` (`CanalRed.kt`) avisa de que volvió internet: una sola consulta, y solo si la última falló por la red.
+- `avisoRedProvider` (`CanalRed.kt`) avisa de que volvió internet, solo si la última consulta falló por la red y se está
+  mirando. `EsperaRed` consulta en el momento y, si aún no va, dos veces más cada 20 s. Se usa igual en «Mis conductores».
 - Desde otra pantalla: `ref.read(conductorElegidoProvider.notifier).abrir(ficha)`. El inicio enseña su tarjeta.
 
 ## Pedir a uno (D7, lado del cliente)
@@ -113,6 +114,8 @@ Los números de cada ficha se piden con un toque, no con la lista. La chapa no e
   - El refresco no mueve el mapa ni cierra la tarjeta. Si su conductor ya no sale, la tarjeta lo dice y quita su nombre: pudo apagar su ficha.
 - **«Tú» (D11):** GPS solo mientras el mapa está a la vista y sin pausa: al alejarse 15 m, como mucho cada 10 s. No manda nada al
   servidor por moverse; las distancias se recalculan en el teléfono. La consulta de cada minuto sale desde la posición nueva.
+  - Una lectura mala no sustituye a una buena y reciente: a la guardada se le suma 1,5 m por segundo (quien anda) y vale la que menos
+    pueda fallar. A más de 50 m se avisa, como al pedir, y a más de 100 m la posición no se manda al servidor.
   - El mapa va detrás de «Tú» hasta que el usuario lo mueve o elige algo; «Centrar» lo vuelve a poner detrás.
   - El punto corregido a mano manda hasta alejarse 300 m, igual que al pedir: si no, «Tú» y la recogida serían sitios distintos. Se ignoran
     las lecturas con más de 100 m de error, para que una mala no borre la corrección.

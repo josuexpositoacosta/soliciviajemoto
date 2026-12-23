@@ -80,7 +80,11 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
           ? null
           : await ref
                 .read(correccionProvider.notifier)
-                .puntoPara(usuario, lectura.punto);
+                .puntoPara(
+                  usuario,
+                  lectura.punto,
+                  precision: lectura.precision,
+                );
       if (!mounted) return;
       _espera?.cancel();
       setState(() {

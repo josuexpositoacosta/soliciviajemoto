@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Avisa de que ha vuelto internet. No gasta datos: lo cuenta Android. Solo mientras se escucha, y solo si CAMBIA algo desde
-/// que se empezó: con red desde el principio no dice nada.
+/// Avisa de que ha vuelto internet. No gasta datos: lo cuenta Android, solo mientras se escucha. Si al empezar ya hay
+/// internet lo dice una vez: pudo volver mientras la consulta se quedaba esperando. Para usarlo, `EsperaRed`.
 ///
 /// El conductor no lo usa: su servicio (`ServicioTurno`) ya vigila la red con la pantalla apagada.
 abstract class AvisoRed {
@@ -17,14 +17,19 @@ class SinAvisoRed implements AvisoRed {
   Stream<void> get vuelve => const Stream.empty();
 }
 
-/// `CanalRed.kt`. De una en una: escuchar otra vez sustituye a la anterior.
+/// `CanalRed.kt`. Todos los que escuchan comparten el mismo flujo: en un canal, el último calla a los demás.
 class AvisoRedAndroid implements AvisoRed {
-  const new();
+  new({required this.alVolver});
+
+  /// Antes de avisar a nadie: lo que haya que preparar para la red nueva.
+  final void Function() alVolver;
 
   static const _canal = EventChannel('soliciviajemoto/red');
 
   @override
-  Stream<void> get vuelve => _canal.receiveBroadcastStream();
+  late final Stream<void> vuelve = _canal.receiveBroadcastStream().map<void>(
+    (_) => alVolver(),
+  );
 }
 
 /// main.dart pone el de Android.

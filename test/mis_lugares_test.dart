@@ -162,6 +162,7 @@ void main() {
     expect((await guardado()).toString(), contains('Hospital Viejo'));
     await tocar(tester, 'destino-2');
     await tocar(tester, 'boton-salir');
+    await tocar(tester, 'confirmar-si');
     expect((await guardado()).toString(), isNot(contains('Hospital Viejo')));
   });
 

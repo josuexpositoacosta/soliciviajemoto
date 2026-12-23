@@ -22,15 +22,24 @@ class ClientePocosDatos extends http.BaseClient {
   /// Dos: una llamada lenta no para a las demás.
   static const conexiones = 2;
 
-  IOClient _cliente = _nuevo();
+  ({HttpClient red, IOClient cliente}) _actual = _nuevo();
 
-  static IOClient _nuevo() => IOClient(
-    HttpClient()
+  static ({HttpClient red, IOClient cliente}) _nuevo() {
+    final red = HttpClient()
       ..maxConnectionsPerHost = conexiones
       // Más que lo que pasa entre dos consultas del mapa (una por minuto): con 60 s justos se abriría otra cada vez, unos 5 KB.
       ..idleTimeout = const Duration(seconds: 90)
-      ..connectionTimeout = const Duration(seconds: 15),
-  );
+      ..connectionTimeout = const Duration(seconds: 15);
+    return (red: red, cliente: IOClient(red));
+  }
+
+  /// La red cambió o falló: las conexiones guardadas son de la de antes, y una petición por ellas se quedaría esperando
+  /// hasta el [plazo]. Las que están en marcha terminan.
+  void renovar() {
+    final antes = _actual;
+    _actual = _nuevo();
+    antes.red.close();
+  }
 
   int _enVuelo = 0;
   Completer<void>? _alguna;
@@ -81,9 +90,9 @@ class ClientePocosDatos extends http.BaseClient {
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final soltar = await _turno();
-    final cliente = _cliente;
+    final usado = _actual;
     try {
-      final r = await cliente.send(request).timeout(plazo);
+      final r = await usado.cliente.send(request).timeout(plazo);
       // La conexión no queda libre hasta leer la respuesta entera.
       return http.StreamedResponse(
         _hastaElFinal(r.stream, soltar),
@@ -98,9 +107,14 @@ class ClientePocosDatos extends http.BaseClient {
     } on TimeoutException {
       soltar();
       // Cerrar es la única forma de soltar la conexión colgada, que ocuparía uno de los dos sitios.
-      if (identical(cliente, _cliente)) _cliente = _nuevo();
-      cliente.close();
+      if (identical(usado.red, _actual.red)) _actual = _nuevo();
+      usado.cliente.close();
       throw http.ClientException('Sin respuesta del servidor', request.url);
+    } on http.ClientException {
+      soltar();
+      // La otra guardada estará igual: que el siguiente intento no la pruebe.
+      if (identical(usado.red, _actual.red)) renovar();
+      rethrow;
     } on Object {
       soltar();
       rethrow;
@@ -108,5 +122,5 @@ class ClientePocosDatos extends http.BaseClient {
   }
 
   @override
-  void close() => _cliente.close();
+  void close() => _actual.cliente.close();
 }
