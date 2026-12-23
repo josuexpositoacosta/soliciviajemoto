@@ -163,32 +163,39 @@ void main() {
       expect(telefono.llamadas, ['tel +53 5 123 4567']);
     });
 
-    testWidgets('«Mis conductores» se ven, sin consultar ni quitar', (
-      tester,
-    ) async {
-      movil(tester);
-      final conductores = ConductoresFalso();
-      await arrancar(
-        tester,
-        AuthFalso(conSesion: AuthFalso.yunior),
-        licencia: LicenciaFalsa(caducada),
-        conductores: conductores,
-        memoria: {
-          'copia.conductores': jsonEncode({
-            'usuario': AuthFalso.yunior.id,
-            'datos': {
-              'hora': null,
-              'lista': [yunior.aMapa()],
-            },
-          }),
-        },
-      );
-      await tocar(tester, 'ver-mis-conductores');
-      expect(find.text('Yunior Pérez Muñoz'), findsOneWidget);
-      expect(find.text('Teléfono: +53 5 123 4567'), findsOneWidget);
-      expect(clave('quitar-conductor'), findsNothing);
-      expect(conductores.llamadas, isEmpty);
-    });
+    testWidgets(
+      'a «Mis conductores» se les llama, sin consultar, pedir ni quitar',
+      (tester) async {
+        movil(tester);
+        final conductores = ConductoresFalso();
+        final telefono = TelefonoFalso();
+        await arrancar(
+          tester,
+          AuthFalso(conSesion: AuthFalso.yunior),
+          licencia: LicenciaFalsa(caducada),
+          conductores: conductores,
+          telefono: telefono,
+          memoria: {
+            'copia.conductores': jsonEncode({
+              'usuario': AuthFalso.yunior.id,
+              'datos': {
+                'hora': null,
+                'lista': [yunior.aMapa()],
+              },
+            }),
+          },
+        );
+        await tocar(tester, 'ver-mis-conductores');
+        expect(find.text('Yunior Pérez Muñoz'), findsOneWidget);
+        expect(find.text('Teléfono: +53 5 123 4567'), findsOneWidget);
+        expect(clave('menu-conductor'), findsNothing);
+        expect(clave('quitar-conductor'), findsNothing);
+        expect(clave('pedirle'), findsNothing);
+        await tocar(tester, 'boton-llamar');
+        expect(telefono.llamadas, ['tel +53 5 123 4567']);
+        expect(conductores.llamadas, isEmpty);
+      },
+    );
   });
 
   group('conductor', () {

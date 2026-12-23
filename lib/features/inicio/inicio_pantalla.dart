@@ -8,19 +8,13 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
-import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
-import 'package:soliciviajemoto/features/auth/confirmar_salir.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
-import 'package:soliciviajemoto/features/conductores/visibilidad_vista.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
-import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/inicio/conductor_inicio.dart';
-import 'package:soliciviajemoto/features/lugares/mis_lugares_pantalla.dart';
-import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
-import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/perfil/perfil_pantalla.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 
 /// Inicio tras el alta: P05 (cliente) o P10 (conductor), Mis viajes y Perfil, con la barra inferior.
@@ -102,7 +96,7 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
                 alMostrar: () => setState(() => _pestana = 0),
               ),
             if (conductor) const _MisViajes() else const MisConductores(),
-            const _Perfil(),
+            const PerfilPantalla(),
           ],
         ),
         bottomNavigationBar: BarraInferior(
@@ -162,173 +156,6 @@ class _MisViajes extends StatelessWidget {
                   icono: Icons.today,
                   tipo: TipoBoton.tonal,
                   alPulsar: () => context.push(Rutas.miDia).ignore(),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Perfil: quién eres, tu ciudad, cambiar entre cliente y conductor, y salir.
-class _Perfil extends ConsumerStatefulWidget {
-  const new();
-
-  @override
-  ConsumerState<_Perfil> createState() => _PerfilState();
-}
-
-class _PerfilState extends ConsumerState<_Perfil> {
-  bool _cambiando = false;
-  String? _error;
-
-  void _aConductor() {
-    final enCurso = ref.read(pedidoEnCursoProvider).value;
-    final ocupado = enCurso != null && (enCurso.abierta || enCurso.asignada);
-    setState(
-      () => _error = ocupado
-          ? 'Tienes un pedido en curso. Termínalo o cancélalo antes de pasar a conductor.'
-          : null,
-    );
-    if (!ocupado) context.push(Rutas.conductor).ignore();
-  }
-
-  Future<void> _aCliente() async {
-    final si = await confirmar(
-      context,
-      titulo: '¿Pasar a cliente?',
-      detalle: 'Dejas de recibir solicitudes. Tu transporte queda guardado por si vuelves.',
-      si: 'Pasar a cliente',
-      no: 'Seguir de conductor',
-    );
-    if (!si || !mounted) return;
-    setState(() {
-      _cambiando = true;
-      _error = null;
-    });
-    try {
-      await ref.read(perfilProvider.notifier).completar(rol: Rol.cliente);
-    } on RegistroFallido catch (e) {
-      if (mounted) setState(() => _error = e.mensaje);
-    } finally {
-      if (mounted) setState(() => _cambiando = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    final usuario = ref.watch(usuarioProvider).value;
-    final perfil = ref.watch(perfilProvider).value;
-    if (usuario == null) return const SizedBox.shrink();
-    final conductor = perfil?.rol == Rol.conductor;
-    return SafeArea(
-      bottom: false,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(Medidas.m),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Avatar(iniciales: usuario.iniciales, grande: true),
-                ),
-                const SizedBox(height: Medidas.sm),
-                Text(
-                  'Hola, ${usuario.nombre.split(' ').first}',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: Medidas.xs),
-                // El correo no tiene espacios donde partirse: se encoge si no cabe.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    usuario.email,
-                    style: TextStyle(fontSize: Letra.mini, color: p.tenue),
-                  ),
-                ),
-                const SizedBox(height: Medidas.sm),
-                Center(
-                  child: Etiqueta(
-                    texto: conductor
-                        ? 'Registrado como conductor'
-                        : 'Registrado como cliente',
-                    icono: Icons.check_circle,
-                  ),
-                ),
-                const SizedBox(height: Medidas.l),
-                Boton(
-                  key: const Key('boton-cambiar-ubicacion'),
-                  texto: 'En ${perfil?.ciudad ?? '…'} · cambiar',
-                  tipo: TipoBoton.tonal,
-                  icono: Icons.location_on,
-                  alPulsar: () => context.push(Rutas.ubicacion),
-                ),
-                const SizedBox(height: Medidas.s),
-                if (!conductor) ...[
-                  Boton(
-                    key: const Key('boton-mis-lugares'),
-                    texto: 'Mis lugares',
-                    tipo: TipoBoton.tonal,
-                    icono: Icons.bookmarks,
-                    alPulsar: () => MisLugaresPantalla.abrir(context, ref),
-                  ),
-                  const SizedBox(height: Medidas.s),
-                ],
-                if (conductor) ...[
-                  Boton(
-                    key: const Key('boton-datos-conductor'),
-                    texto: 'Mi transporte y mi teléfono',
-                    tipo: TipoBoton.tonal,
-                    icono: Icons.edit,
-                    alPulsar: () => context.push(Rutas.conductor),
-                  ),
-                  const SizedBox(height: Medidas.l),
-                  const VisibilidadConductor(),
-                  const SizedBox(height: Medidas.l),
-                ],
-                Boton(
-                  key: const Key('boton-cambiar-tipo'),
-                  texto: conductor ? 'Pasar a cliente' : 'Pasar a conductor',
-                  tipo: TipoBoton.tonal,
-                  icono: conductor ? Icons.hail : Icons.commute,
-                  cargando: _cambiando,
-                  alPulsar: conductor ? _aCliente : _aConductor,
-                ),
-                if (_error case final error?) ...[
-                  const SizedBox(height: Medidas.s),
-                  Nota(
-                    key: const Key('error-cambiar-tipo'),
-                    texto: error,
-                    icono: Icons.error,
-                    error: true,
-                  ),
-                ],
-                const SizedBox(height: Medidas.s),
-                Boton(
-                  key: const Key('boton-salir'),
-                  texto: 'Salir',
-                  tipo: TipoBoton.tonal,
-                  icono: Icons.logout,
-                  alPulsar: () async {
-                    if (!await confirmarSalir(context, ref) || !mounted) {
-                      return;
-                    }
-                    // Al salir deja de estar disponible: nadie debe encontrar a quien no tiene la app abierta.
-                    // Sin red, el servidor se entera la próxima vez que entre; mientras, su posición se queda vieja (docs/09).
-                    final auth = ref.read(authRepositorioProvider);
-                    if (perfil?.disponible ?? false) {
-                      await ref
-                          .read(compartirPosicionProvider.notifier)
-                          .dejar();
-                    }
-                    await auth.salir();
-                  },
                 ),
               ],
             ),

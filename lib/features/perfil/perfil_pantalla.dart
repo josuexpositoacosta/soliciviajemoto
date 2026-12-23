@@ -1,0 +1,279 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/router/rutas.dart';
+import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/fila.dart';
+import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/auth/confirmar_salir.dart';
+import 'package:soliciviajemoto/features/conductores/visibilidad_vista.dart';
+import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
+import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/licencia/mi_licencia_pantalla.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares_pantalla.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
+import 'package:soliciviajemoto/features/perfil/perfil.dart';
+
+/// Pestaña «Perfil»: el conductor ve primero lo que enseña de sí; después, para los dos, sus datos, cambiar de tipo y salir.
+class PerfilPantalla extends ConsumerStatefulWidget {
+  const new({super.key});
+
+  @override
+  ConsumerState<PerfilPantalla> createState() => _PerfilPantallaState();
+}
+
+class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
+  bool _cambiando = false;
+  String? _error;
+
+  void _aConductor() {
+    final enCurso = ref.read(pedidoEnCursoProvider).value;
+    final ocupado = enCurso != null && (enCurso.abierta || enCurso.asignada);
+    setState(
+      () => _error = ocupado
+          ? 'Tienes un pedido en curso. Termínalo o cancélalo antes de pasar a conductor.'
+          : null,
+    );
+    if (!ocupado) context.push(Rutas.conductor).ignore();
+  }
+
+  Future<void> _aCliente() async {
+    final si = await confirmar(
+      context,
+      titulo: '¿Pasar a cliente?',
+      detalle: 'Dejas de recibir solicitudes. Tu transporte queda guardado por si vuelves.',
+      si: 'Pasar a cliente',
+      no: 'Seguir de conductor',
+      peligro: false,
+    );
+    if (!si || !mounted) return;
+    setState(() {
+      _cambiando = true;
+      _error = null;
+    });
+    try {
+      await ref.read(perfilProvider.notifier).completar(rol: Rol.cliente);
+    } on RegistroFallido catch (e) {
+      if (mounted) setState(() => _error = e.mensaje);
+    } finally {
+      if (mounted) setState(() => _cambiando = false);
+    }
+  }
+
+  Future<void> _salir() async {
+    final auth = ref.read(authRepositorioProvider);
+    if (!await confirmarSalir(context, ref) || !mounted) return;
+    // Al salir deja de estar disponible: nadie debe encontrar a quien no tiene la app abierta.
+    // Sin red, el servidor se entera la próxima vez que entre; mientras, su posición se queda vieja (docs/09).
+    if (ref.read(perfilProvider).value?.disponible ?? false) {
+      await ref.read(compartirPosicionProvider.notifier).dejar();
+    }
+    await auth.salir();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final usuario = ref.watch(usuarioProvider).value;
+    final perfil = ref.watch(perfilProvider).value;
+    if (usuario == null) return const SizedBox.shrink();
+    final conductor = perfil?.rol == Rol.conductor;
+    return SafeArea(
+      bottom: false,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
+          child: SingleChildScrollView(
+            key: const Key('perfil'),
+            padding: const EdgeInsets.all(Medidas.m),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Quien(
+                  usuario: usuario,
+                  que: [
+                    conductor ? 'Conductor' : 'Cliente',
+                    ?perfil?.ciudad,
+                  ].join(' · '),
+                ),
+                const SizedBox(height: Medidas.m),
+                if (conductor) ...[
+                  const VisibilidadConductor(),
+                  const SizedBox(height: Medidas.sm),
+                ],
+                ListaFilas(
+                  filas: [
+                    if (conductor)
+                      const _FilaTransporte()
+                    else
+                      const _FilaLugares(),
+                    FilaAccion(
+                      key: const Key('boton-cambiar-ubicacion'),
+                      icono: Icons.location_on,
+                      titulo: 'Mi ubicación',
+                      detalle: perfil?.ciudad ?? 'Sin elegir',
+                      alPulsar: () => context.push(Rutas.ubicacion).ignore(),
+                    ),
+                    const _FilaLicencia(),
+                    FilaAccion(
+                      key: const Key('boton-cambiar-tipo'),
+                      icono: conductor ? Icons.hail : Icons.commute,
+                      titulo: conductor
+                          ? 'Pasar a cliente'
+                          : 'Pasar a conductor',
+                      detalle: conductor
+                          ? 'Tu transporte queda guardado'
+                          : 'Ofrece tus viajes',
+                      cargando: _cambiando,
+                      alPulsar: conductor ? _aCliente : _aConductor,
+                    ),
+                  ],
+                ),
+                if (_error case final error?) ...[
+                  const SizedBox(height: Medidas.s),
+                  Nota(
+                    key: const Key('error-cambiar-tipo'),
+                    texto: error,
+                    icono: Icons.error,
+                    tono: TonoNota.error,
+                  ),
+                ],
+                const SizedBox(height: Medidas.m),
+                Boton(
+                  key: const Key('boton-salir'),
+                  texto: 'Salir de mi cuenta',
+                  tipo: TipoBoton.peligro,
+                  icono: Icons.logout,
+                  alto: Medidas.altoToque,
+                  alPulsar: _salir,
+                ),
+                const SizedBox(height: Medidas.sm),
+                Nota(
+                  texto: conductor
+                      ? 'Al salir dejas de recibir solicitudes. Te lo preguntamos antes.'
+                      : 'Al salir se borran tus lugares de este teléfono. Te lo preguntamos antes.',
+                  icono: Icons.info,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Quien extends StatelessWidget {
+  const new({required this.usuario, required this.que});
+
+  final Usuario usuario;
+  final String que;
+
+  @override
+  Widget build(BuildContext context) {
+    final tenue = Paleta.de(context).tenue;
+    return Row(
+      children: [
+        Avatar(iniciales: usuario.iniciales),
+        const SizedBox(width: Medidas.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  usuario.nombre,
+                  style: const TextStyle(
+                    fontSize: Letra.grande,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Text(
+                que,
+                style: TextStyle(fontSize: Letra.pequeno, color: tenue),
+              ),
+              // El correo no tiene espacios donde partirse: se encoge si no cabe.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  usuario.email,
+                  style: TextStyle(fontSize: Letra.mini, color: tenue),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FilaTransporte extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Lo que ya está en el teléfono: abrir el perfil no pide nada más.
+    final v = ref.watch(vehiculoGuardadoProvider).value;
+    return FilaAccion(
+      key: const Key('boton-datos-conductor'),
+      icono: v?.tipo.icono ?? Icons.commute,
+      titulo: 'Mi transporte y mi teléfono',
+      detalle: v == null
+          ? 'Ver o cambiar'
+          : [
+              v.tipo.nombre,
+              v.marca,
+              v.color.toLowerCase(),
+              ?v.chapa,
+            ].join(' · '),
+      alPulsar: () => context.push(Rutas.conductor).ignore(),
+    );
+  }
+}
+
+class _FilaLugares extends ConsumerWidget {
+  const new();
+
+  static String _detalle(MisLugares mios) {
+    final nombres = [for (final g in mios.guardados) g.etiqueta];
+    if (nombres.isEmpty) return 'Guarda tu casa y tu trabajo';
+    final resto = nombres.length - 2;
+    return resto <= 0
+        ? nombres.join(' y ')
+        : '${nombres.take(2).join(', ')} y $resto más';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => FilaAccion(
+    key: const Key('boton-mis-lugares'),
+    icono: Icons.bookmark,
+    titulo: 'Mis lugares',
+    detalle: _detalle(
+      ref.watch(misLugaresProvider).value ?? const MisLugares(),
+    ),
+    alPulsar: () => MisLugaresPantalla.abrir(context, ref),
+  );
+}
+
+class _FilaLicencia extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = ref.watch(licenciaProvider).value;
+    return FilaAccion(
+      key: const Key('boton-mi-licencia'),
+      icono: Icons.schedule,
+      titulo: MiLicenciaPantalla.titulo(l),
+      detalle: l == null ? 'Sin comprobar todavía' : MiLicenciaPantalla.dias(l),
+      alPulsar: () => MiLicenciaPantalla.abrir(context),
+    );
+  }
+}

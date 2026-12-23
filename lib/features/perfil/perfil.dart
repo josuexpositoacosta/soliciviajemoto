@@ -399,8 +399,15 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
     }
   }
 
-  void _guardarVehiculo(String id, Vehiculo v) =>
-      unawaited(_copia.guardar(id, ParteCopia.vehiculo, v.aMapa()));
+  void _guardarVehiculo(String id, Vehiculo v) {
+    final r = ref;
+    unawaited(
+      _copia.guardar(id, ParteCopia.vehiculo, v.aMapa()).then((_) {
+        // Por la caja: `r.invalidate` lo daría por circular, porque ese proveedor depende de este.
+        if (r.mounted) r.container.invalidate(vehiculoGuardadoProvider);
+      }),
+    );
+  }
 
   /// Guarda el alta; si falla, el perfil anterior se queda y se lanza [RegistroFallido].
   Future<void> completar({
@@ -493,3 +500,19 @@ final usuarioConPerfilProvider = Provider<String?>((ref) {
   final perfil = ref.watch(perfilProvider.select((p) => p.value?.id));
   return id != null && id == perfil ? id : null;
 });
+
+/// El transporte propio que ya está en el teléfono, sin pedir nada; null si aún no se sabe.
+final vehiculoGuardadoProvider = FutureProvider<Vehiculo?>((ref) async {
+  final id = ref.watch(usuarioConPerfilProvider);
+  if (id == null) return null;
+  final datos = await ref
+      .read(copiaLocalProvider)
+      .leer(id, ParteCopia.vehiculo);
+  if (datos == null) return null;
+  try {
+    return Vehiculo.desde(datos);
+  } on Object {
+    // Guardado por otra versión de la app.
+    return null;
+  }
+}, retry: (_, _) => null);

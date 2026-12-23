@@ -58,7 +58,6 @@ Future<void> tocar(WidgetTester tester, String clave) async {
 Future<LatLng> corregir(WidgetTester tester, PerfilFalso perfil) async {
   await tocar(tester, 'destino-2');
   await tocar(tester, 'boton-cambiar-ubicacion');
-  await tocar(tester, 'boton-corregir-mapa');
   await tester.drag(find.byType(FlutterMap), const Offset(80, 60));
   await tester.pump(const Duration(seconds: 1));
   await tester.pumpAndSettle();
@@ -85,7 +84,6 @@ void main() {
         expect(tester.takeException(), isNull);
         await tocar(tester, 'boton-cambiar-ubicacion');
         expect(tester.takeException(), isNull);
-        await tocar(tester, 'boton-corregir-mapa');
         expect(find.byType(FlutterMap), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
@@ -116,7 +114,6 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         await tocar(tester, 'opcion-conductor');
-        await tocar(tester, 'boton-continuar');
         await tocar(tester, 'boton-guardar-transporte');
         expect(tester.takeException(), isNull);
       });
@@ -187,7 +184,7 @@ void main() {
       await tocar(tester, 'destino-2');
       await tocar(tester, 'boton-cambiar-ubicacion');
       expect(find.text('Punto elegido en el mapa'), findsOneWidget);
-      await tester.tap(find.text('Usar mi GPS'));
+      await tester.tap(find.byKey(const Key('boton-mi-ubicacion')));
       await tester.pumpAndSettle();
       expect(find.text('GPS activo · precisión 10 m'), findsOneWidget);
 
@@ -215,7 +212,7 @@ void main() {
       expect(await guardado(), contains('ubicacion_corregida'));
       await tocar(tester, 'destino-2');
       await tocar(tester, 'boton-cambiar-ubicacion');
-      await tester.tap(find.text('Usar mi GPS'));
+      await tester.tap(find.byKey(const Key('boton-mi-ubicacion')));
       await tester.pumpAndSettle();
       await tocar(tester, 'boton-confirmar-ubicacion');
       expect(await guardado(), isNot(contains('ubicacion_corregida')));
@@ -315,6 +312,7 @@ void main() {
   });
 
   testWidgets('F9 · el alta enseña el primer campo con error', (tester) async {
+    await tester.runAsync(letraReal);
     movil(tester, alto: 640);
     await arrancar(
       tester,
@@ -323,7 +321,6 @@ void main() {
       escalaTexto: 1.4,
     );
     await tocar(tester, 'opcion-conductor');
-    await tocar(tester, 'boton-continuar');
     // El usuario está abajo del todo, en los colores.
     await tocar(tester, 'color-Rojo');
     await tester.tap(find.byKey(const Key('boton-guardar-transporte')));
@@ -336,8 +333,13 @@ void main() {
     expect(tester.getTopLeft(error).dy, greaterThan(cabecera));
     expect(tester.getBottomLeft(error).dy, lessThan(pie));
 
-    // Con el tipo puesto, el siguiente es el teléfono.
+    // Con lo de arriba puesto, el siguiente es el teléfono.
     await tocar(tester, 'tipo-moto');
+    for (final (campo, texto) in [('marca', 'Suzuki'), ('chapa', 'P123456')]) {
+      final f = find.byKey(Key('campo-$campo'));
+      await tester.ensureVisible(f);
+      await tester.enterText(f, texto);
+    }
     await tocar(tester, 'color-Rojo');
     await tester.tap(find.byKey(const Key('boton-guardar-transporte')));
     await tester.pumpAndSettle();
@@ -428,7 +430,8 @@ void main() {
       await arrancar(tester, sesion(), perfil: perfil);
       await tocar(tester, 'destino-2');
       await tocar(tester, 'boton-cambiar-tipo');
-      expect(find.text('Datos de conductor'), findsOneWidget);
+      expect(find.text('Tu transporte'), findsOneWidget);
+      await tocar(tester, 'mas-tipos');
       await tocar(tester, 'tipo-bicitaxi');
       await tester.enterText(
         find.byKey(const Key('campo-telefono')),
@@ -442,7 +445,7 @@ void main() {
       await tocar(tester, 'casilla-telefono');
       await tocar(tester, 'boton-guardar-transporte');
       expect(perfil.rol, Rol.conductor);
-      expect(find.text('Registrado como conductor'), findsOneWidget);
+      expect(find.text('Conductor · Santa Clara'), findsOneWidget);
       await tocar(tester, 'destino-0');
       expect(find.text('No disponible'), findsOneWidget);
     });
@@ -459,7 +462,7 @@ void main() {
       await tocar(tester, 'confirmar-si');
       expect(perfil.rol, Rol.cliente);
       expect(perfil.disponible, isFalse);
-      expect(find.text('Registrado como cliente'), findsOneWidget);
+      expect(find.text('Cliente · Santa Clara'), findsOneWidget);
 
       // Al volver a conductor, sus datos siguen ahí.
       await tocar(tester, 'boton-cambiar-tipo');
@@ -481,7 +484,7 @@ void main() {
       await tocar(tester, 'destino-2');
       await tocar(tester, 'boton-cambiar-tipo');
       expect(find.byKey(const Key('error-cambiar-tipo')), findsOneWidget);
-      expect(find.text('Datos de conductor'), findsNothing);
+      expect(find.text('Tu transporte'), findsNothing);
     });
   });
 
@@ -528,7 +531,6 @@ void main() {
         geo: geo,
       );
       expect(find.text('Aquí no hay una ciudad'), findsOneWidget);
-      await tocar(tester, 'boton-corregir-mapa');
       await tester.drag(find.byType(FlutterMap), const Offset(80, 60));
       await tester.pump();
       expect(find.text('Aquí no hay una ciudad'), findsNothing);

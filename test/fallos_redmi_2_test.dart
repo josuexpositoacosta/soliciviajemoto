@@ -15,7 +15,7 @@ import 'conductores_falso.dart';
 import 'conductores_mapa_test.dart' show clave, mapa, titulo, tres;
 import 'falsos.dart';
 import 'mapa_vivo_test.dart' show centro;
-import 'mis_conductores_test.dart' show tocarEn;
+import 'mis_conductores_test.dart' show quitar;
 import 'pedir_test.dart' show tocar;
 
 /// Segunda vuelta de fallos vistos en el Redmi (docs/08-tareas.md, F15–F20).
@@ -179,8 +179,9 @@ void main() {
       expect(red.escuchando, isFalse);
 
       conductores.sinConexion = true;
-      await tocarEn(tester, 'g1', 'quitar-conductor');
-      await tocar(tester, 'confirmar-si');
+      await quitar(tester, 'g1');
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
       expect(clave('fallo-quitar'), findsOneWidget);
       expect(red.escuchando, isTrue);
       red.avisar();
