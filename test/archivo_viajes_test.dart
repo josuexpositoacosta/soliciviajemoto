@@ -72,9 +72,10 @@ Future<void> _verViajes(WidgetTester tester) async {
 
 /// Vuelve al principio: lo que queda lejos no está construido.
 Future<void> _arriba(WidgetTester tester) async {
-  await tester.drag(
-    find.byKey(const Key('lista-viajes')),
-    const Offset(0, 5000),
+  await tester.scrollUntilVisible(
+    find.byKey(const Key('actualizar-viajes')),
+    -300,
+    scrollable: find.byType(Scrollable).hitTestable().last,
   );
   await tester.pumpAndSettle();
 }
@@ -135,7 +136,11 @@ void main() {
     await tocar(tester, 'actualizar-viajes');
     expect(archivo.llamadas.last, 'viajes desde $marca');
     expect(find.byKey(const Key('viaje-pasado-v0')), findsOneWidget);
-    expect(find.byKey(const Key('viaje-pasado-v12')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('viaje-pasado-v12')),
+      300,
+      scrollable: find.byType(Scrollable).hitTestable().last,
+    );
   });
 
   testWidgets('sin red se ve la copia y dice de cuándo es', (tester) async {
