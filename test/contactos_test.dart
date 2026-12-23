@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
@@ -153,6 +153,17 @@ void main() {
     tester,
   ) async {
     movil(tester);
+    const canal = MethodChannel('soliciviajemoto/telefono');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      canal,
+      (llamada) async => {'numero': 7, 'ms': 1234},
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        canal,
+        null,
+      ),
+    );
     final telefono = TelefonoFalso();
     await arrancar(
       tester,
@@ -184,5 +195,6 @@ void main() {
     expect(apuntado, contains('"medio":"llamada"'));
     expect(apuntado, contains('"clave":"guardado"'));
     expect(apuntado, contains('"de":"${yunior.id}"'));
+    expect(apuntado, contains('"arranque":7,"ms":1234'));
   });
 }
