@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:soliciviajemoto/features/lugares/donde.dart';
+import 'package:soliciviajemoto/features/lugares/municipios.dart';
 import 'package:soliciviajemoto/features/lugares/texto_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/tipo_lugar.dart';
 
@@ -18,14 +20,24 @@ typedef Hallazgo = ({
   /// Localidad de la zona: la propia [zona] si no es un barrio.
   String ciudad,
   double? metros,
+
+  /// La calle más próxima, si no es una calle y la hay pegada.
+  String? calle,
+  String? municipio,
+  String? provincia,
+
+  /// null si no se sabe dónde está quien busca, o si es lo que escribió tal cual.
+  GrupoLugar? grupo,
+  ClaseAmbito? ambito,
 });
 
 /// Todos los nombres del mapa en memoria. Lo genera `tool/mapa/lugares.mjs`, donde está descrito el formato.
 ///
 /// Se guarda en listas de números y no en objetos: son 94 000 lugares y tienen que caber en un teléfono modesto.
 class IndiceLugares {
-  /// Lee el archivo ya descomprimido.
-  factory(Uint8List datos) => _Lector(datos).leer();
+  /// Lee el archivo ya descomprimido. Sin [municipios] busca igual, pero no dice municipio ni provincia ni agrupa.
+  factory(Uint8List datos, {Municipios? municipios}) =>
+      _Lector(datos, municipios).leer();
 
   new _({
     required this.fecha,
@@ -48,6 +60,9 @@ class IndiceLugares {
     required this._lineaDesde,
     required this._puntoLat,
     required this._puntoLon,
+    required this._municipio,
+    required this._limites,
+    required this._baseAmbitos,
   }) {
     _caja();
     _vocabulario();
@@ -89,6 +104,13 @@ class IndiceLugares {
   final Int32List _lineaDesde;
   final Int32List _puntoLat;
   final Int32List _puntoLon;
+
+  /// Número del municipio de cada lugar en [_limites]; [_ninguno], si no cae en ninguno.
+  final Uint8List _municipio;
+  final Municipios? _limites;
+
+  /// Desde este nombre van los de las provincias y después los de los municipios: así se buscan como los demás.
+  final int _baseAmbitos;
 
   int get total => _nombre.length;
 
@@ -237,6 +259,10 @@ class IndiceLugares {
   // --- Buscar ---
 
   /// Lo que más se parece a [texto], contando también lo cerca que queda de [lat], [lon].
+  ///
+  /// Sabiendo en qué municipio cae ese punto, primero sale lo de ese municipio (y lo que está a menos de [_muyCerca]),
+  /// después lo de su provincia y después lo del resto. Lo que se parece bastante menos que lo mejor va al final, esté
+  /// donde esté. Un pueblo o una ciudad escrito tal cual va el primero.
   List<Hallazgo> buscar(String texto, {double? lat, double? lon, int max = 8}) {
     var palabras = comoSuena(texto);
     if (palabras.isEmpty || max < 1) return const [];
@@ -256,6 +282,8 @@ class IndiceLugares {
       final solo = _soloTipo(palabras, genericas);
       if (solo != null) return _delTipo(solo, cerca, max);
     }
+    final yo = cerca == null ? null : _limites?.de(lat!, lon!);
+    final provincias = _limites?.provincias.length ?? 0;
 
     // parecido[i * nombres + nombre]: cuánto se parece la palabra i a alguna de ese nombre, de 0 a 255.
     final parecido = Uint8List(n * _nombres);
@@ -331,13 +359,24 @@ class IndiceLugares {
         var loDice = false;
         var dichoCiudad = 0.0;
         var enSuSitio = tipoYSitio && _seLlamaPorTipo(suTipo);
+        final municipio = _municipio[l];
+        var (nombreMunicipio, nombreProvincia) = (-1, -1);
+        if (municipio != _ninguno && _limites != null) {
+          nombreMunicipio = _baseAmbitos + provincias + municipio;
+          nombreProvincia = _baseAmbitos + _limites.provinciaDe(municipio);
+        }
         for (var i = 0; i < n; i++) {
           final base = i * _nombres;
           final suyo = parecido[base + nombre];
           propio += pesos[i] * suyo;
           var v = math.max(suyo, porTipo[i][tipo]);
           // «maceo bayamo»: la segunda palabra dice dónde.
-          final deCiudad = parecido[base + ciudad];
+          var deCiudad = parecido[base + ciudad];
+          var deProvincia = 0;
+          if (nombreMunicipio >= 0) {
+            deCiudad = math.max(deCiudad, parecido[base + nombreMunicipio]);
+            deProvincia = parecido[base + nombreProvincia];
+          }
           final sitio = math.max(parecido[base + zona], deCiudad);
           if (enSuSitio) {
             if (genericas[i]?.tipo == suTipo) {
@@ -347,7 +386,8 @@ class IndiceLugares {
               dichoCiudad += pesos[i];
             }
           }
-          final donde = sitio * 4 ~/ 5;
+          // La provincia dice menos que el pueblo.
+          final donde = math.max(sitio * 4 ~/ 5, deProvincia * 7 ~/ 10);
           if (donde > v) {
             v = donde;
             porZona += pesos[i];
@@ -361,6 +401,9 @@ class IndiceLugares {
         // Lo que sobra en el nombre resta poco: «Saturnino Lora» busca «Hospital Provincial Saturnino Lora».
         final sobra = 1 - math.min(1, propio / _pesoNombre[nombre]);
         valor -= (suTipo == TipoLugar.calle ? 0.05 : 0.1) * sobra;
+        // Cuánto se parece, sin contar qué es ni dónde queda: para saber si es flojo al lado de otros.
+        var calidad = valor + (pedido ? 0.1 : 0);
+        final entero = sobra < 0.1 && propio >= 0.9 * total;
         // Un pueblo o una ciudad cuentan más que una tienda con su nombre, y el hospital más que su parada.
         valor += 0.012 * (_tipo[l] >> 4) * (1 - sobra) + _antes(suTipo);
         if (pedido) valor += 0.1;
@@ -368,6 +411,7 @@ class IndiceLugares {
         // una villa de Santa Clara.
         if (enSuSitio && loDice && dichoCiudad > 0.8 * _pesoNombre[ciudad]) {
           valor += 0.2 * porZona / total + 0.02;
+          calidad += 0.2 * porZona / total + 0.02;
         }
         final metros = cerca?.a(_lat[l], _lon[l]);
         if (metros != null) {
@@ -383,10 +427,159 @@ class IndiceLugares {
                   ? 0.5
                   : 1);
         }
-        mejores.add(_Candidato(l, z, valor, metros));
+        mejores.add(_Candidato(l, z, valor, metros, calidad, entero: entero));
       }
     }
-    return _elige(mejores, max);
+    final salida = yo == null
+        ? _elige(mejores, max)
+        : _porGrupos(mejores, yo, max);
+    final enteros = _ambitos(texto, cerca);
+    if (enteros.isEmpty) return salida;
+    // Después del pueblo que se llama igual, si es lo primero.
+    final tras =
+        salida.isNotEmpty &&
+            salida.first.tipo == TipoLugar.localidad &&
+            enteros.any((e) => _clave(e.nombre) == _clave(salida.first.nombre))
+        ? 1
+        : 0;
+    salida.insertAll(tras, enteros);
+    return salida.length > max ? salida.sublist(0, max) : salida;
+  }
+
+  /// Los municipios y provincias que se llaman justo como lo escrito.
+  List<Hallazgo> _ambitos(String texto, _Cerca? cerca) {
+    final limites = _limites;
+    if (limites == null) return const [];
+    final palabras = comoSuena(texto);
+    final dice = {
+      for (final (clase, palabra) in [
+        (ClaseAmbito.municipio, 'municipio'),
+        (ClaseAmbito.provincia, 'provincia'),
+      ])
+        if (palabras.contains(comoSuena(palabra).single)) clase,
+    };
+    String sinVacias(Iterable<String> p) => p
+        .where(
+          (x) =>
+              !_vacias.contains(x) &&
+              !comoSuena('municipio provincia').contains(x),
+        )
+        .join(' ');
+    final busca = sinVacias(palabras);
+    if (busca.length < 4) return const [];
+    bool es(String nombre) {
+      final suyo = sinVacias(comoSuena(nombre));
+      return suyo == busca ||
+          (busca.length > 5 && diferencias(busca, suyo, 1) <= 1);
+    }
+
+    final oficiales = {
+      for (final MapEntry(key: otro, value: nombre) in otrosNombres.entries)
+        if (es(otro)) nombre,
+    };
+    Hallazgo hallazgo(Ambito a, ClaseAmbito clase, String? provincia) => (
+      nombre: a.nombre,
+      tipo: TipoLugar.localidad,
+      lat: a.lat,
+      lon: a.lon,
+      zona: null,
+      ciudad: a.nombre,
+      metros: cerca?.a((a.lat * _unidad).round(), (a.lon * _unidad).round()),
+      calle: null,
+      municipio: clase == ClaseAmbito.municipio ? a.nombre : null,
+      provincia: provincia ?? a.nombre,
+      grupo: null,
+      ambito: clase,
+    );
+    return [
+      if (dice.isEmpty || dice.contains(ClaseAmbito.municipio))
+        for (final (i, m) in limites.municipios.indexed)
+          if (es(m.nombre) || oficiales.contains(m.nombre))
+            hallazgo(
+              m,
+              ClaseAmbito.municipio,
+              limites.provincias[limites.provinciaDe(i)].nombre,
+            ),
+      if (dice.isEmpty || dice.contains(ClaseAmbito.provincia))
+        for (final p in limites.provincias)
+          if (es(p.nombre) || oficiales.contains(p.nombre))
+            hallazgo(p, ClaseAmbito.provincia, null),
+    ];
+  }
+
+  /// Primero lo del municipio [yo], luego lo de su provincia, el resto y lo flojo, cada uno por su valor. Cada grupo con
+  /// resultados buenos tiene al menos un hueco: lo de aquí no echa fuera lo de fuera.
+  List<Hallazgo> _porGrupos(List<_Candidato> candidatos, int yo, int max) {
+    final limites = _limites!;
+    candidatos.sort(_porValor);
+    var mejor = 0.0;
+    for (final c in candidatos) {
+      mejor = math.max(mejor, c.calidad);
+    }
+    final minimo = mejor - _flojo;
+    final suProvincia = limites.provinciaDe(yo);
+
+    _Candidato? escrito;
+    for (final c in candidatos) {
+      final m = _municipio[c.lugar];
+      if (!c.entero ||
+          c.calidad < minimo ||
+          m == yo ||
+          m == _ninguno ||
+          _tipos[_tipo[c.lugar] & 15] != TipoLugar.localidad) {
+        continue;
+      }
+      // Un caserío cualquiera no manda: una ciudad, o la cabecera de su municipio.
+      if (_tipo[c.lugar] >> 4 >= 7 ||
+          _clave(_textoDe(_nombre[c.lugar])) ==
+              _clave(limites.municipios[m].nombre)) {
+        escrito = c;
+        break;
+      }
+    }
+
+    final grupos = List.generate(4, (_) => <_Candidato>[]);
+    for (final c in candidatos) {
+      if (c == escrito) continue;
+      final m = _municipio[c.lugar];
+      final g = c.calidad < minimo
+          ? 3
+          : m == yo || c.metros! <= _muyCerca
+          ? 0
+          : m != _ninguno && limites.provinciaDe(m) == suProvincia
+          ? 1
+          : 2;
+      grupos[g].add(c);
+    }
+    final elegidos = [for (final g in grupos) _sinRepetir(g, max)];
+    var libres = max - (escrito == null ? 0 : 1);
+    final cupo = List.filled(4, 0);
+    for (var g = 0; g < 3; g++) {
+      if (elegidos[g].isNotEmpty && libres > 0) {
+        cupo[g] = 1;
+        libres--;
+      }
+    }
+    for (var g = 0; g < 4; g++) {
+      final mas = math.min(libres, elegidos[g].length - cupo[g]);
+      cupo[g] += mas;
+      libres -= mas;
+    }
+    return [
+      if (escrito != null) _deCandidato(escrito),
+      for (var g = 0; g < 4; g++)
+        for (final c in elegidos[g].take(cupo[g]))
+          _deCandidato(
+            c,
+            grupo: switch (g) {
+              0 when _municipio[c.lugar] == yo => GrupoLugar.tuMunicipio,
+              0 => GrupoLugar.muyCerca,
+              1 => GrupoLugar.tuProvincia,
+              2 => GrupoLugar.resto,
+              _ => GrupoLugar.parecidos,
+            },
+          ),
+    ];
   }
 
   /// Sitios que suelen llevar en el nombre lo que son. Las calles y los barrios, no: «calle Santa Clara» es la que se llama así.
@@ -411,15 +604,21 @@ class IndiceLugares {
   static double _lejania(double metros) =>
       0.14 * math.log(1 + metros / 2000) / math.ln10;
 
-  /// Los mejores sin repetir: el mismo nombre a unos pasos es el mismo sitio (o la otra parada).
+  static int _porValor(_Candidato a, _Candidato b) {
+    final c = b.valor.compareTo(a.valor);
+    return c != 0 ? c : a.lugar - b.lugar;
+  }
+
   List<Hallazgo> _elige(List<_Candidato> candidatos, int max) {
-    candidatos.sort((a, b) {
-      final c = b.valor.compareTo(a.valor);
-      return c != 0 ? c : a.lugar - b.lugar;
-    });
-    final salida = <Hallazgo>[];
+    candidatos.sort(_porValor);
+    return [for (final c in _sinRepetir(candidatos, max)) _deCandidato(c)];
+  }
+
+  /// Los primeros de [ordenados] sin repetir: el mismo nombre a unos pasos es el mismo sitio (o la otra parada).
+  List<_Candidato> _sinRepetir(List<_Candidato> ordenados, int max) {
+    final salida = <_Candidato>[];
     final claves = <String, List<_Candidato>>{};
-    for (final c in candidatos) {
+    for (final c in ordenados) {
       final nombre = _textoDe(_nombre[c.lugar]);
       final iguales = claves.putIfAbsent(_clave(nombre), () => []);
       if (iguales.length >= _maxIguales) continue;
@@ -431,10 +630,60 @@ class IndiceLugares {
         continue;
       }
       iguales.add(c);
-      salida.add(_hallazgo(c.lugar, c.zona, c.metros, nombre: nombre));
+      salida.add(c);
       if (salida.length == max) break;
     }
     return salida;
+  }
+
+  Hallazgo _deCandidato(_Candidato c, {GrupoLugar? grupo}) {
+    final h = _hallazgo(c.lugar, c.zona, c.metros, grupo: grupo);
+    return switch (h.tipo) {
+      TipoLugar.calle || TipoLugar.barrio || TipoLugar.localidad => h,
+      _ => _conCalle(h, _calleEn(h.lat, h.lon)),
+    };
+  }
+
+  static Hallazgo _conCalle(Hallazgo h, String? calle) => (
+    nombre: h.nombre,
+    tipo: h.tipo,
+    lat: h.lat,
+    lon: h.lon,
+    zona: h.zona,
+    ciudad: h.ciudad,
+    metros: h.metros,
+    calle: calle,
+    municipio: h.municipio,
+    provincia: h.provincia,
+    grupo: h.grupo,
+    ambito: h.ambito,
+  );
+
+  /// La calle pegada al punto.
+  String? _calleEn(double lat, double lon) =>
+      masCercano(lat, lon, metros: 80, soloCalles: true)?.nombre;
+
+  /// Barrio, ciudad, municipio, provincia y calle de un punto; null lejos de todo.
+  Donde? donde(double lat, double lon) {
+    final z = zonaDe(lat, lon);
+    final m = _limites?.de(lat, lon);
+    if (z == null && m == null) return null;
+    return Donde(
+      calle: _calleEn(lat, lon),
+      barrio: z == null || z.zona == z.ciudad ? null : z.zona,
+      ciudad: z?.ciudad,
+      municipio: _nombreMunicipio(m),
+      provincia: _nombreProvincia(m),
+    );
+  }
+
+  String? _nombreMunicipio(int? m) =>
+      m == null || m == _ninguno ? null : _limites?.municipios[m].nombre;
+
+  String? _nombreProvincia(int? m) {
+    final limites = _limites;
+    if (limites == null || m == null || m == _ninguno) return null;
+    return limites.provincias[limites.provinciaDe(m)].nombre;
   }
 
   /// «Avenida Victoriano Garzón» y «Victoriano Garzón» son la misma.
@@ -464,7 +713,7 @@ class IndiceLugares {
       for (var l = _zonaLugares[z]; l < _zonaLugares[z + 1]; l++) {
         if (_tipo[l] & 15 != numero) continue;
         final m = cerca.a(_lat[l], _lon[l]);
-        todos.add(_Candidato(l, z, -m, m));
+        todos.add(_Candidato(l, z, -m, m, 0));
       }
     }
     // Hay 39 000 calles: si en 10 km sobran, no hace falta ordenar las de toda Cuba.
@@ -483,14 +732,14 @@ class IndiceLugares {
     int max = 8,
   }) => _delTipo(tipo, _Cerca(lat, lon, _unidad), max);
 
-  Hallazgo _hallazgo(int l, int z, double? metros, {String? nombre}) {
+  Hallazgo _hallazgo(int l, int z, double? metros, {GrupoLugar? grupo}) {
     final ciudad = _textoDe(_zonaNombre[_zonaCiudad[z]]);
     final propia =
         _lat[l] == _zonaLat[z] &&
         _lon[l] == _zonaLon[z] &&
         _nombre[l] == _zonaNombre[z];
     return (
-      nombre: nombre ?? _textoDe(_nombre[l]),
+      nombre: _textoDe(_nombre[l]),
       tipo: _tipos[_tipo[l] & 15],
       lat: _lat[l] / _unidad,
       lon: _lon[l] / _unidad,
@@ -499,6 +748,11 @@ class IndiceLugares {
           : _textoDe(_zonaNombre[z]),
       ciudad: ciudad,
       metros: metros,
+      calle: null,
+      municipio: _nombreMunicipio(_municipio[l]),
+      provincia: _nombreProvincia(_municipio[l]),
+      grupo: grupo,
+      ambito: null,
     );
   }
 
@@ -589,6 +843,11 @@ class IndiceLugares {
       zona: _textoDe(_zonaNombre[zona]),
       ciudad: _textoDe(_zonaNombre[_zonaCiudad[zona]]),
       metros: h.tipo == TipoLugar.calle ? menor - 15 : h.metros,
+      calle: null,
+      municipio: h.municipio,
+      provincia: h.provincia,
+      grupo: null,
+      ambito: null,
     );
   }
 
@@ -635,15 +894,34 @@ class IndiceLugares {
 
   /// Por debajo ya no se parece.
   static const _minimo = 0.55;
+
+  /// Con este parecido menos que el mejor, ya no pasa delante por estar cerca.
+  static const _flojo = 0.12;
+
+  /// Metros: lo del municipio de al lado que está así de cerca va con lo del propio.
+  static const _muyCerca = 3000;
+
+  static const _ninguno = 255;
 }
 
 class _Candidato {
-  const new(this.lugar, this.zona, this.valor, this.metros);
+  const new(
+    this.lugar,
+    this.zona,
+    this.valor,
+    this.metros,
+    this.calidad, {
+    this.entero = false,
+  });
 
   final int lugar;
   final int zona;
   final double valor;
   final double? metros;
+  final double calidad;
+
+  /// Lo escrito es su nombre entero.
+  final bool entero;
 }
 
 /// Distancias desde un punto en las unidades del índice. En plano: en Cuba el error no llega al 1 %.
@@ -775,15 +1053,16 @@ class _Columna {
 }
 
 class _Lector {
-  new(this._datos);
+  new(this._datos, this._limites);
 
   final Uint8List _datos;
+  final Municipios? _limites;
 
   IndiceLugares leer() {
-    const columnasQueHay = 8;
+    const columnasQueHay = 9;
     const cabecera = 4 + 4 * (columnasQueHay + 1);
     if (_datos.length < cabecera ||
-        String.fromCharCodes(_datos, 0, 4) != 'LUG1') {
+        String.fromCharCodes(_datos, 0, 4) != 'LUG2') {
       throw const FormatException('No es un índice de lugares');
     }
     final numeros = ByteData.sublistView(_datos, 4, cabecera);
@@ -798,7 +1077,17 @@ class _Lector {
     if (desde != _datos.length) {
       throw const FormatException('El índice de lugares está incompleto');
     }
-    final [textos, iguales, zonas, nombres, tipos, formas, lat, lon] = columnas;
+    final [
+      textos,
+      iguales,
+      zonas,
+      nombres,
+      tipos,
+      formas,
+      lat,
+      lon,
+      municipios,
+    ] = columnas;
 
     final fecha = textos.texto();
     final tiposLugar = [
@@ -807,7 +1096,13 @@ class _Lector {
     ];
     final cuantosNombres = textos.n();
     final texto = BytesBuilder(copy: false);
-    final textoDesde = Uint32List(cuantosNombres + 1);
+    final limites = _limites;
+    final ambitos = [
+      if (limites != null)
+        for (final a in limites.provincias.followedBy(limites.municipios))
+          a.nombre,
+    ];
+    final textoDesde = Uint32List(cuantosNombres + ambitos.length + 1);
     var anterior = Uint8List(0);
     for (var i = 0; i < cuantosNombres; i++) {
       final comun = iguales.n();
@@ -818,6 +1113,12 @@ class _Lector {
       texto.add(b);
       textoDesde[i + 1] = textoDesde[i] + b.length;
       anterior = b;
+    }
+    for (final (i, a) in ambitos.indexed) {
+      final b = utf8.encode(a);
+      texto.add(b);
+      textoDesde[cuantosNombres + i + 1] =
+          textoDesde[cuantosNombres + i] + b.length;
     }
 
     final cuantasZonas = zonas.n();
@@ -877,6 +1178,11 @@ class _Lector {
         calleDesde[l + 1] = lineaDesde.length - 1;
       }
     }
+    final municipio = Uint8List(total);
+    for (var (l, m) = (0, 0); l < total; l++) {
+      m += municipios.z();
+      municipio[l] = m < 0 ? IndiceLugares._ninguno : m;
+    }
     return IndiceLugares._(
       fecha: fecha,
       unidad: unidad,
@@ -898,6 +1204,9 @@ class _Lector {
       lineaDesde: Int32List.fromList(lineaDesde),
       puntoLat: puntoLat.sublist(0, puntos),
       puntoLon: puntoLon.sublist(0, puntos),
+      municipio: municipio,
+      limites: limites,
+      baseAmbitos: cuantosNombres,
     );
   }
 }

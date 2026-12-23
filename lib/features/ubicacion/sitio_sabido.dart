@@ -78,7 +78,9 @@ Future<LatLng?> centroDeCiudad(BuscadorLugares buscador, String ciudad) async {
   try {
     final iguales = [
       for (final l in await buscador.buscar(enElMapa))
-        if (l.tipo == TipoLugar.localidad &&
+        // El municipio entero no es el pueblo.
+        if (l.ambito == null &&
+            l.tipo == TipoLugar.localidad &&
             comoSuena(l.nombre).join(' ') == suena)
           ?l.puntoConocido,
     ];

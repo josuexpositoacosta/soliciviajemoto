@@ -17,6 +17,7 @@ import 'package:soliciviajemoto/features/cerca/cerca_control.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
+import 'package:soliciviajemoto/features/lugares/sitio.dart';
 import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart'
@@ -725,6 +726,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
                 ? 'Te recogen en tu punto'
                 : 'Te recogen en',
             valor: recogida,
+            punto: _localizando ? null : punto,
             boton: BotonRedondo(
               key: const Key('corregir-recogida'),
               icono: Icons.map,
@@ -834,6 +836,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
             color: p.primarioTexto,
             etiqueta: 'Vas a',
             valor: destino.isEmpty ? '¿A dónde vas?' : destino,
+            punto: destino.isEmpty ? null : _b.destinoPunto,
             falta: destino.isEmpty,
             alPulsar: _buscarDestino,
             boton: BotonRedondo(
@@ -994,7 +997,11 @@ class _Parada extends StatelessWidget {
     required this.boton,
     this.falta = false,
     this.alPulsar,
+    this.punto,
   });
+
+  /// El de [valor], para decir debajo dónde queda.
+  final LatLng? punto;
 
   final IconData icono;
   final Color color;
@@ -1043,6 +1050,7 @@ class _Parada extends StatelessWidget {
                       color: falta ? p.primarioTexto : p.texto,
                     ),
                   ),
+                  LineaSitio(punto, ya: valor),
                 ],
               ),
             ),

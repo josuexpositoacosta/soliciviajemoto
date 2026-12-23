@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/lugares/buscador_indice.dart';
+import 'package:soliciviajemoto/features/lugares/donde.dart';
 import 'package:soliciviajemoto/features/lugares/tipo_lugar.dart';
 
+export 'package:soliciviajemoto/features/lugares/donde.dart';
 export 'package:soliciviajemoto/features/lugares/tipo_lugar.dart';
 
 /// Un sitio con nombre: del mapa, de Mis lugares o escrito por el usuario.
@@ -12,6 +14,9 @@ class LugarMapa {
     required this.punto,
     this.tipo = TipoLugar.otro,
     this.zona,
+    this.donde,
+    this.grupo,
+    this.ambito,
   });
 
   final String nombre;
@@ -20,6 +25,15 @@ class LugarMapa {
 
   /// Barrio o localidad donde está, para distinguir nombres repetidos.
   final String? zona;
+
+  /// Lo que dijo el buscador de dónde está. Solo para enseñarlo: no se guarda ni se envía.
+  final Donde? donde;
+
+  /// Su grupo en los resultados.
+  final GrupoLugar? grupo;
+
+  /// No es un sitio sino un municipio o una provincia: su punto es el de la cabecera, no un destino exacto.
+  final ClaseAmbito? ambito;
 
   /// [punto], o null en un [LugarEscrito]. Es lo que hay que usar con lo que devuelve `BuscarLugarPantalla`.
   LatLng? get puntoConocido => punto;
@@ -41,6 +55,15 @@ class LugarEscrito implements LugarMapa {
   String? get zona => null;
 
   @override
+  Donde? get donde => null;
+
+  @override
+  GrupoLugar? get grupo => null;
+
+  @override
+  ClaseAmbito? get ambito => null;
+
+  @override
   LatLng? get puntoConocido => null;
 
   @override
@@ -55,6 +78,9 @@ abstract class BuscadorLugares {
 
   /// La calle o el sitio con nombre más próximo a [punto], o null si no hay nada a menos de [metros].
   Future<LugarMapa?> masCercano(LatLng punto, {double metros = 150});
+
+  /// Barrio, ciudad, municipio, provincia y calle de [punto]; null si no se sabe.
+  Future<Donde?> donde(LatLng punto);
 }
 
 /// No encuentra nada: para las pruebas y para donde no haya índice.
@@ -71,6 +97,9 @@ class SinLugares implements BuscadorLugares {
   @override
   Future<LugarMapa?> masCercano(LatLng punto, {double metros = 150}) async =>
       null;
+
+  @override
+  Future<Donde?> donde(LatLng punto) async => null;
 }
 
 /// El del mapa. En las pruebas se sustituye por uno falso.

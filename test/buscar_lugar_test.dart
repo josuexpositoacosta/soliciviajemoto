@@ -11,6 +11,7 @@ import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
+import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 import 'falsos.dart';
@@ -48,6 +49,12 @@ final _campo = find.byKey(const Key('campo-buscar-lugar'));
 final _mapa = find.byKey(const Key('boton-buscar-mapa'));
 final _escrito = find.byKey(const Key('boton-usar-escrito'));
 
+/// La segunda línea de una fila, entera: lo que se ve puede ir acortado.
+Finder _linea(String completa) => find.byWidgetPredicate(
+  (w) => w is Text && w.semanticsLabel == completa,
+  description: 'línea «$completa»',
+);
+
 /// Lo que devolvió la pantalla.
 class _Vuelta {
   LugarMapa? lugar;
@@ -64,6 +71,7 @@ Future<_Vuelta> _abrir(
   String? texto,
   LatLng? cerca = _aqui,
   List<LugarMapa> sugeridos = const [],
+  SitioSabido sabido = SitioSabido.cuba,
 }) async {
   tester.view
     ..physicalSize = tumbado ? const Size(640, 360) : const Size(360, 640)
@@ -74,6 +82,7 @@ Future<_Vuelta> _abrir(
     ProviderScope(
       overrides: [
         buscadorLugaresProvider.overrideWithValue(buscador),
+        sitioSabidoProvider.overrideWith((ref) async => sabido),
         geocodificadorProvider.overrideWithValue(GeoFalso()),
         archivoMapaProvider.overrideWithValue(ArchivoMapaFalso()),
         motorMapaProvider.overrideWithValue(MotorFalso.new),
@@ -160,7 +169,7 @@ void main() {
     final buscador = LugaresFalso(_lugares);
     final vuelta = await _abrir(tester, buscador);
     await _escribir(tester, 'saturnino');
-    expect(find.text('Sueño · a 1,8 km'), findsOneWidget);
+    expect(_linea('Hospital · a 1,8 km · Sueño'), findsOneWidget);
     await tester.tap(find.text('Hospital Provincial Saturnino Lora'));
     await tester.pumpAndSettle();
     expect(vuelta.lugar, _lugares.first);
@@ -215,7 +224,7 @@ void main() {
     );
     await _escribir(tester, 'vista');
     expect(
-      find.text('Mis lugares · Calle 4 n.º 52, Vista Alegre · a 1,4 km'),
+      _linea('Mis lugares · a 1,4 km · Calle 4 n.º 52, Vista Alegre'),
       findsOneWidget,
     );
     await tester.tap(find.text('Casa'));
@@ -272,7 +281,130 @@ void main() {
     await _abrir(tester, LugaresFalso(_lugares), cerca: null);
     expect(find.text('Tipos de sitio'), findsOneWidget);
     await _escribir(tester, 'saturnino');
-    expect(find.text('Sueño'), findsOneWidget);
+    expect(_linea('Hospital · Sueño'), findsOneWidget);
+  });
+
+  const santiago = Donde(
+    calle: 'Heredia',
+    barrio: 'Sueño',
+    ciudad: 'Santiago de Cuba',
+    municipio: 'Santiago de Cuba',
+    provincia: 'Santiago de Cuba',
+  );
+  const songo = Donde(
+    ciudad: 'La Maya',
+    municipio: 'Songo - La Maya',
+    provincia: 'Santiago de Cuba',
+  );
+  const bayamo = Donde(
+    ciudad: 'Bayamo',
+    municipio: 'Bayamo',
+    provincia: 'Granma',
+  );
+  LugarMapa parque(Donde donde, GrupoLugar? grupo, double lat) => LugarMapa(
+    nombre: 'Parque Central',
+    punto: LatLng(lat, -75.8295),
+    tipo: TipoLugar.parque,
+    donde: donde,
+    grupo: grupo,
+  );
+
+  testWidgets('los resultados van por grupos con su título', (tester) async {
+    final semantica = tester.ensureSemantics();
+    await _abrir(
+      tester,
+      LugaresFalso([
+        parque(santiago, GrupoLugar.tuMunicipio, 20.022),
+        parque(songo, GrupoLugar.tuProvincia, 20.17),
+        parque(bayamo, GrupoLugar.resto, 20.38),
+      ]),
+    );
+    await _escribir(tester, 'parque');
+    for (final titulo in [
+      'En tu municipio',
+      'En tu provincia',
+      'En el resto de Cuba',
+    ]) {
+      expect(find.text(titulo), findsOneWidget);
+      expect(
+        tester.getSemantics(find.text(titulo)).flagsCollection.isHeader,
+        isTrue,
+      );
+    }
+    // Cada uno dice dónde está, sin repetir, también el de tu municipio.
+    expect(
+      _linea('Parque · a 60 m · Sueño, Santiago de Cuba · por Heredia'),
+      findsOneWidget,
+    );
+    expect(
+      _linea('Parque · a 17 km · La Maya, Songo - La Maya, Santiago de Cuba'),
+      findsOneWidget,
+    );
+    expect(_linea('Parque · a 40 km · Bayamo, Granma'), findsOneWidget);
+    semantica.dispose();
+  });
+
+  testWidgets('con un solo grupo no hay títulos', (tester) async {
+    await _abrir(
+      tester,
+      LugaresFalso([parque(santiago, GrupoLugar.tuMunicipio, 20.022)]),
+    );
+    await _escribir(tester, 'parque');
+    expect(find.text('En tu municipio'), findsNothing);
+  });
+
+  testWidgets('lo del municipio de al lado muy cerca lo dice el título', (
+    tester,
+  ) async {
+    await _abrir(
+      tester,
+      LugaresFalso([
+        parque(songo, GrupoLugar.muyCerca, 20.022),
+        parque(bayamo, GrupoLugar.resto, 20.38),
+      ]),
+    );
+    await _escribir(tester, 'parque');
+    expect(find.text('En tu municipio o muy cerca'), findsOneWidget);
+  });
+
+  testWidgets('un municipio no es un destino: abre el mapa allí', (
+    tester,
+  ) async {
+    const municipio = LugarMapa(
+      nombre: 'Bayamo',
+      punto: LatLng(20.379, -76.643),
+      tipo: TipoLugar.localidad,
+      donde: Donde(municipio: 'Bayamo', provincia: 'Granma'),
+      ambito: ClaseAmbito.municipio,
+    );
+    final vuelta = await _abrir(tester, LugaresFalso([municipio]));
+    await _escribir(tester, 'bayamo');
+    await tester.tap(find.text('Bayamo').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(ElegirPuntoPantalla), findsOneWidget);
+    expect(vuelta.cerrada, isFalse);
+    await tester.tap(find.byKey(const Key('boton-usar-punto')));
+    await tester.pumpAndSettle();
+    expect(vuelta.lugar?.nombre, isNot('bayamo'));
+    expect(vuelta.lugar?.puntoConocido, municipio.punto);
+  });
+
+  testWidgets('antes de escribir, primero lo de tu provincia', (tester) async {
+    const lejos = LatLng(20.38, -76.64);
+    const cerca = LatLng(20.17, -75.69);
+    final buscador = LugaresFalso(_lugares)
+      ..sitios = {_aqui: santiago, lejos: bayamo, cerca: songo};
+    const mios = MisLugares(
+      recientes: [
+        DestinoViaje(texto: 'En Bayamo', punto: lejos),
+        DestinoViaje(texto: 'En Songo', punto: cerca),
+      ],
+    );
+    await _abrir(tester, buscador, sugeridos: mios.sugeridos);
+    expect(
+      tester.getTopLeft(find.text('En Songo')).dy,
+      lessThan(tester.getTopLeft(find.text('En Bayamo')).dy),
+    );
   });
 
   test('distancias', () {

@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/hilo.dart';
 import 'package:soliciviajemoto/features/lugares/indice_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/lugares/municipios.dart';
 
 /// Dónde cae un punto según el índice. [ciudad] es la localidad de OpenStreetMap más próxima, que en el campo no
 /// siempre es el municipio.
@@ -36,15 +37,21 @@ class Situacion {
 /// El buscador de verdad: el índice vive en otro hilo, que se abre la primera vez que alguien pregunta y se queda
 /// abierto. Así ni leerlo ni buscar paran la pantalla. No lanza errores: si el índice falla, no encuentra nada.
 class BuscadorIndice implements BuscadorLugares {
-  new({Future<ByteData> Function()? leer})
-    : _leer = leer ?? (() => rootBundle.load(archivo));
+  new({
+    Future<ByteData> Function()? leer,
+    Future<ByteData> Function()? leerMunicipios,
+  }) : _leer = leer ?? (() => rootBundle.load(archivo)),
+       _leerMunicipios =
+           leerMunicipios ?? (() => rootBundle.load(archivoMunicipios));
 
   static const archivo = 'assets/mapa/lugares.bin';
+  static const archivoMunicipios = 'assets/mapa/municipios.bin';
 
   /// Más lejos que esto, el barrio solo no dice nada: se añade su ciudad.
   static const _lejos = 30000.0;
 
   final Future<ByteData> Function() _leer;
+  final Future<ByteData> Function() _leerMunicipios;
   Future<Hilo<IndiceLugares>>? _hilo;
   bool _cerrado = false;
 
@@ -62,12 +69,29 @@ class BuscadorIndice implements BuscadorLugares {
 
   Future<Hilo<IndiceLugares>> _abrir() async {
     final hilo = await Hilo.abrir(
-      await _leer(),
+      await _juntos(),
       _montar,
       nombre: 'buscador de lugares',
     );
     if (_cerrado) hilo.cerrar();
     return hilo;
+  }
+
+  /// Los dos archivos seguidos, con el largo del primero delante: al otro hilo viaja un solo trozo. Sin los
+  /// municipios se busca igual.
+  Future<ByteData> _juntos() async {
+    final lugares = await _leer();
+    var limites = ByteData(0);
+    try {
+      limites = await _leerMunicipios();
+    } on Object catch (e) {
+      debugPrint('Municipios: $e');
+    }
+    final n = lugares.lengthInBytes;
+    final todo = Uint8List(4 + n + limites.lengthInBytes)
+      ..setAll(4, Uint8List.sublistView(lugares))
+      ..setAll(4 + n, Uint8List.sublistView(limites));
+    return ByteData.sublistView(todo)..setUint32(0, n);
   }
 
   void cerrar() {
@@ -121,6 +145,12 @@ class BuscadorIndice implements BuscadorLugares {
     );
   }
 
+  @override
+  Future<Donde?> donde(LatLng punto) async {
+    final (lat, lon) = (punto.latitude, punto.longitude);
+    return await _pide((i) => i.donde(lat, lon)) as Donde?;
+  }
+
   static LugarMapa _lugar(Hallazgo h) {
     final zona = h.zona;
     final lejos = (h.metros ?? double.infinity) > _lejos;
@@ -131,16 +161,40 @@ class BuscadorIndice implements BuscadorLugares {
       zona: zona != null && lejos && zona != h.ciudad
           ? '$zona, ${h.ciudad}'
           : zona,
+      donde: Donde(
+        calle: h.calle,
+        barrio: zona == h.ciudad ? null : zona,
+        // De una localidad, su propio nombre ya dice la ciudad.
+        ciudad: h.ciudad,
+        municipio: h.municipio,
+        provincia: h.provincia,
+      ),
+      grupo: h.grupo,
+      ambito: h.ambito,
     );
   }
 }
 
 typedef _Orden = Object? Function(IndiceLugares indice);
 
-IndiceLugares _montar(Uint8List comprimido) {
-  final entero = gzip.decode(comprimido);
+IndiceLugares _montar(Uint8List juntos) {
+  final n = ByteData.sublistView(juntos).getUint32(0);
+  Uint8List abre(Uint8List comprimido) {
+    final entero = gzip.decode(comprimido);
+    return entero is Uint8List ? entero : Uint8List.fromList(entero);
+  }
+
+  Municipios? municipios;
+  try {
+    if (juntos.length > 4 + n) {
+      municipios = Municipios(abre(Uint8List.sublistView(juntos, 4 + n)));
+    }
+  } on Object catch (e) {
+    debugPrint('Municipios: $e');
+  }
   return IndiceLugares(
-    entero is Uint8List ? entero : Uint8List.fromList(entero),
+    abre(Uint8List.sublistView(juntos, 4, 4 + n)),
+    municipios: municipios,
   );
 }
 

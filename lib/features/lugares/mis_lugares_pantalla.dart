@@ -7,6 +7,7 @@ import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/lugares/guardar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
+import 'package:soliciviajemoto/features/lugares/sitio.dart';
 import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 
@@ -96,6 +97,7 @@ class MisLugaresPantalla extends ConsumerWidget {
       icono: g.clase.icono,
       titulo: g.etiqueta,
       detalle: g.lugar.completo,
+      punto: g.lugar.punto,
       alPulsar: () => ir(g.destino),
       accion: BotonRedondo(
         key: Key('opciones-${g.etiqueta}'),
@@ -145,6 +147,7 @@ class MisLugaresPantalla extends ConsumerWidget {
               _Fila(
                 icono: Icons.history,
                 titulo: d.texto,
+                punto: d.punto,
                 alPulsar: () => ir(d),
               ),
           ]),
@@ -191,7 +194,11 @@ class _Fila extends StatelessWidget {
     super.key,
     this.detalle,
     this.accion,
+    this.punto,
   });
+
+  /// El del lugar, para decir debajo dónde queda.
+  final LatLng? punto;
 
   final IconData icono;
   final String titulo;
@@ -237,6 +244,7 @@ class _Fila extends StatelessWidget {
                               ),
                             ),
                           ],
+                          LineaSitio(punto, ya: detalle ?? titulo),
                         ],
                       ),
                     ),

@@ -79,9 +79,14 @@ class _EscribirCallePantallaState extends ConsumerState<EscribirCallePantalla> {
     final consulta = ++_consulta;
     var encontrados = const <LugarMapa>[];
     try {
-      encontrados = await ref
+      final todos = await ref
           .read(buscadorLugaresProvider)
           .buscar(_campo.text, cerca: widget.cerca);
+      // Aquí se pide una calle o un sitio, no un municipio entero.
+      encontrados = [
+        for (final l in todos)
+          if (l.ambito == null) l,
+      ];
     } on Exception catch (e) {
       debugPrint('No se pudo buscar: $e');
     }

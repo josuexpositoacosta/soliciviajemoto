@@ -12,6 +12,7 @@ import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
+import 'package:soliciviajemoto/features/lugares/sitio.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart'
     show primerNombre;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
@@ -143,6 +144,7 @@ class TarjetaPunto extends StatelessWidget {
             alCerrar: alCerrar,
           ),
         ),
+        LineaSitio(lugar?.puntoConocido, ya: lugar?.completo),
         const SizedBox(height: Medidas.sm),
         if (conPedido) ...[
           const Nota(

@@ -32,6 +32,7 @@ const _igualA = {
   'gral': 'general',
   'sta': 'santa',
   'sto': 'santo',
+  'stgo': 'santiago',
   'primera': '1',
   'primero': '1',
   'segunda': '2',
@@ -45,6 +46,18 @@ const _igualA = {
   'octava': '8',
   'novena': '9',
   'decima': '10',
+};
+
+/// Cómo llama la gente a algunos municipios y provincias, además de su nombre oficial.
+const otrosNombres = {
+  'Santiago': 'Santiago de Cuba',
+  'Habana': 'La Habana',
+  'Habana Vieja': 'La Habana Vieja',
+  '10 de Octubre': 'Diez de Octubre',
+  'Pinar': 'Pinar del Río',
+  'Isla de Pinos': 'Isla de la Juventud',
+  'Songo': 'Songo - La Maya',
+  'La Maya': 'Songo - La Maya',
 };
 
 final _orden = RegExp(

@@ -218,6 +218,12 @@ class LugaresFalsos implements BuscadorLugares {
     int max = 8,
   }) async => [?this.cerca];
 
+  /// Lo que se sabe de cada punto; lo demás, nada.
+  Map<LatLng, Donde> sitios = {};
+
+  @override
+  Future<Donde?> donde(LatLng punto) async => sitios[punto];
+
   @override
   Future<LugarMapa?> masCercano(LatLng punto, {double metros = 150}) async =>
       cerca;
@@ -699,6 +705,12 @@ class LugaresFalso implements BuscadorLugares {
         if (l.nombre.toLowerCase().contains(t)) l,
     ].take(max).toList();
   }
+
+  /// Lo que se sabe de cada punto; lo demás, nada.
+  Map<LatLng, Donde> sitios = {};
+
+  @override
+  Future<Donde?> donde(LatLng punto) async => sitios[punto];
 
   @override
   Future<LugarMapa?> masCercano(LatLng punto, {double metros = 150}) async =>
