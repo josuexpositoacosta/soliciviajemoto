@@ -9,7 +9,7 @@ import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_viajes.dart';
 import 'package:soliciviajemoto/features/archivo/lista_viajes.dart';
-import 'package:soliciviajemoto/features/conductores/acciones_conductor.dart';
+import 'package:soliciviajemoto/features/conductores/contactar.dart';
 import 'package:soliciviajemoto/features/conductores/guardar_conductor.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
@@ -210,6 +210,8 @@ class _Contacto extends ConsumerWidget {
     final nombre = primerNombre(viaje.nombre!);
     final transporte = [?c.tipo?.nombre, ?c.marca, ?c.color?.toLowerCase()];
     final telefono = c.telefono;
+    // Solo cuenta lo del cliente a su conductor.
+    final origen = viaje.soyConductor ? null : Origen.viaje(viaje.id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -233,7 +235,13 @@ class _Contacto extends ConsumerWidget {
             texto: 'Llamar a $nombre',
             icono: Icons.call,
             tipo: TipoBoton.tonal,
-            alPulsar: () => llamarA(context, ref, telefono),
+            alPulsar: () => contactar(
+              context,
+              ref,
+              Medio.llamada,
+              telefono,
+              origen: origen,
+            ),
           ),
           const SizedBox(height: Medidas.s),
           Boton(
@@ -241,7 +249,8 @@ class _Contacto extends ConsumerWidget {
             texto: 'Enviar SMS',
             icono: Icons.sms,
             tipo: TipoBoton.tonal,
-            alPulsar: () => enviarSmsA(context, ref, telefono),
+            alPulsar: () =>
+                contactar(context, ref, Medio.sms, telefono, origen: origen),
           ),
         ] else
           Nota(

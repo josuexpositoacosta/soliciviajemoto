@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
@@ -118,7 +119,8 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                       detalle: perfil?.ciudad ?? 'Sin elegir',
                       alPulsar: () => context.push(Rutas.ubicacion).ignore(),
                     ),
-                    const _FilaLicencia(),
+                    // Al cliente no se le habla de planes.
+                    if (conductor) const _FilaLicencia(),
                     FilaAccion(
                       key: const Key('boton-cambiar-tipo'),
                       icono: conductor ? Icons.hail : Icons.commute,
@@ -271,8 +273,8 @@ class _FilaLicencia extends ConsumerWidget {
     return FilaAccion(
       key: const Key('boton-mi-licencia'),
       icono: Icons.schedule,
-      titulo: MiLicenciaPantalla.titulo(l),
-      detalle: l == null ? 'Sin comprobar todavía' : MiLicenciaPantalla.dias(l),
+      titulo: MiLicenciaPantalla.titulo,
+      detalle: MiLicenciaPantalla.enUnaLinea(l, ref.read(relojProvider)()),
       alPulsar: () => MiLicenciaPantalla.abrir(context),
     );
   }

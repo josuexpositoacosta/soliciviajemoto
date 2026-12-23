@@ -7,6 +7,7 @@ import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
+import 'package:soliciviajemoto/features/conductores/contactar.dart';
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
@@ -16,7 +17,6 @@ import 'package:soliciviajemoto/features/pedidos/formato.dart'
     show primerNombre;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
-import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
 
@@ -429,7 +429,7 @@ class ContactoFicha extends ConsumerWidget {
     final telefono = valor.value?.telefono;
     final chapa = valor.value?.chapa;
     if (telefono == null && chapa == null) return const SizedBox.shrink();
-    return Row(
+    final fila = Row(
       key: const Key('numeros-ficha'),
       children: [
         if (chapa != null)
@@ -447,8 +447,18 @@ class ContactoFicha extends ConsumerWidget {
             child: AccionesTelefono(
               telefono: telefono,
               nombre: primerNombre(ficha.nombre),
+              origen: Origen.ficha(ficha.id),
             ),
           ),
+      ],
+    );
+    if (telefono == null) return fila;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        fila,
+        const SizedBox(height: Medidas.s),
+        const NotaToques(),
       ],
     );
   }
@@ -456,14 +466,19 @@ class ContactoFicha extends ConsumerWidget {
 
 /// SMS y Llamar, redondos y con su nombre: no necesitan internet.
 class AccionesTelefono extends ConsumerWidget {
-  const new({required this.telefono, required this.nombre, super.key});
+  const new({
+    required this.telefono,
+    required this.nombre,
+    required this.origen,
+    super.key,
+  });
 
   final String telefono;
   final String nombre;
+  final Origen? origen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final marcador = ref.read(telefonoProvider);
     return FilaAcciones(
       acciones: [
         AccionRedonda(
@@ -471,11 +486,8 @@ class AccionesTelefono extends ConsumerWidget {
           icono: Icons.sms,
           texto: 'SMS',
           descripcion: 'Enviar un SMS a $nombre',
-          alPulsar: () => abrirFuera(
-            context,
-            marcador.sms(telefono),
-            siNo: 'No se pudo abrir. Escribe tú al $telefono.',
-          ),
+          alPulsar: () =>
+              contactar(context, ref, Medio.sms, telefono, origen: origen),
         ),
         AccionRedonda(
           clave: const Key('boton-llamar'),
@@ -483,11 +495,8 @@ class AccionesTelefono extends ConsumerWidget {
           texto: 'Llamar',
           descripcion: 'Llamar a $nombre',
           tono: TonoRedondo.exito,
-          alPulsar: () => abrirFuera(
-            context,
-            marcador.llamar(telefono),
-            siNo: 'No se pudo abrir. Marca tú el $telefono.',
-          ),
+          alPulsar: () =>
+              contactar(context, ref, Medio.llamada, telefono, origen: origen),
         ),
       ],
     );

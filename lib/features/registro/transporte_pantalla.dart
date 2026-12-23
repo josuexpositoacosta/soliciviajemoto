@@ -526,7 +526,12 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
               ),
               if (chapa != null || telefono != null) ...[
                 const SizedBox(height: Medidas.sm),
-                NumerosVista(telefono: telefono, chapa: chapa, soloVer: true),
+                NumerosVista(
+                  telefono: telefono,
+                  chapa: chapa,
+                  soloVer: true,
+                  origen: null,
+                ),
               ],
               if (alElegirle != null) ...[
                 const SizedBox(height: Medidas.s),

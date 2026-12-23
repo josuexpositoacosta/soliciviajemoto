@@ -215,7 +215,7 @@ void main() {
         licencia: LicenciaFalsa(desactivada),
       );
       await reabrir(tester);
-      expect(find.text('Tu licencia está desactivada'), findsOneWidget);
+      expect(find.text('Tu cuenta está desactivada'), findsOneWidget);
     });
 
     testWidgets('si el servidor la desactivó, la copia no la salva', (
@@ -228,7 +228,7 @@ void main() {
         licencia: LicenciaFalsa(activa),
       );
       await reabrir(tester, licencia: LicenciaFalsa(desactivada));
-      expect(find.text('Tu licencia está desactivada'), findsOneWidget);
+      expect(find.text('Tu cuenta está desactivada'), findsOneWidget);
     });
 
     testWidgets('con la app abierta también se agota la gracia', (
@@ -266,19 +266,32 @@ void main() {
       expect(copia.a(t0.subtract(const Duration(minutes: 2))).agotada, isFalse);
     });
 
-    test('los días que quedan bajan sin red y la prueba puede terminar', () {
+    test('sin red los días bajan y en el margen se llega a la pausa', () {
       final t0 = DateTime(2026, 12, 22, 10);
-      final copia = CopiaLicencia.nueva(
-        const Licencia(
-          estado: EstadoLicencia.activa,
-          tipo: TipoLicencia.prueba,
-          dias: 2,
-        ),
-        t0,
-      );
-      expect(copia.a(t0.add(const Duration(hours: 30))).licencia?.dias, 1);
+      CopiaLicencia copia(int dias, DateTime? pagarAntes) =>
+          CopiaLicencia.nueva(
+            Licencia(
+              estado: EstadoLicencia.activa,
+              tipo: TipoLicencia.prueba,
+              dias: dias,
+              pagarAntes: pagarAntes,
+            ),
+            t0,
+          );
+      final despues = t0.add(const Duration(hours: 49));
       expect(
-        copia.a(t0.add(const Duration(hours: 49))).licencia?.estado,
+        copia(2, null).a(t0.add(const Duration(hours: 30))).licencia?.dias,
+        1,
+      );
+      // Sin fecha para pagar es gratis: no caduca solo.
+      expect(copia(2, null).a(despues).licencia?.estado, EstadoLicencia.activa);
+      // Antes de vencer queda el margen: decide el servidor.
+      expect(
+        copia(2, t0.add(const Duration(days: 2))).a(despues).licencia?.estado,
+        EstadoLicencia.activa,
+      );
+      expect(
+        copia(0, t0.add(const Duration(days: 2))).a(despues).licencia?.estado,
         EstadoLicencia.caducada,
       );
     });
@@ -299,7 +312,7 @@ void main() {
       await tester.tap(boton);
       await tester.pumpAndSettle();
       expect(find.textContaining('Sin conexión'), findsOneWidget);
-      expect(find.text('Tu licencia está desactivada'), findsOneWidget);
+      expect(find.text('Tu cuenta está desactivada'), findsOneWidget);
 
       licencia.sinRed = false;
       await tester.tap(boton);

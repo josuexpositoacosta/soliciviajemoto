@@ -78,11 +78,7 @@ const guiaInicioConductor = GuiaAyuda(
       'Si te interesa el viaje, manda tu precio desde aquí.',
     ),
     PasoAyuda('destino-1', 'Mi día', 'Aquí ves tus viajes del día.'),
-    PasoAyuda(
-      'destino-2',
-      'Tu perfil',
-      'Tus datos, tu transporte y tu licencia.',
-    ),
+    PasoAyuda('destino-2', 'Tu perfil', 'Tus datos, tu transporte y tu plan.'),
   ],
 );
 

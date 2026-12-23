@@ -38,7 +38,6 @@ import 'package:soliciviajemoto/features/inicio/posicion_enviada.dart';
 import 'package:soliciviajemoto/features/inicio/refresco_mapa.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/tarjetas_mapa.dart';
-import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/guardar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
@@ -643,7 +642,6 @@ class _ClienteInicioState extends _Base
             const AvisoPedidoEnCurso(),
             if (conPedido) const SizedBox(height: Medidas.s),
             if (!apretado) ...[
-              const AvisoLicencia(),
               if (bloque != null) ...[
                 const SizedBox(height: Medidas.s),
                 bloque,
@@ -660,7 +658,7 @@ class _ClienteInicioState extends _Base
             ],
           ],
         ),
-        if (apretado) ...[const AvisoLicencia(), bloque],
+        if (apretado) bloque,
         if (aMedias)
           Boton(
             key: const Key('pedir-otro'),
@@ -772,7 +770,6 @@ class _ClienteInicioState extends _Base
           ),
           const NotaParaTodos(),
         ],
-        const AvisoLicencia(),
         _buscarConductor(),
       ],
     );

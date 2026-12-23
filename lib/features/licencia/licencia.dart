@@ -6,6 +6,7 @@ import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_copia.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/uso/mi_uso.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -28,15 +29,27 @@ class Licencia {
     required this.dias,
     this.esteTelefono = true,
     this.motivo,
+    this.causa,
+    this.pagarAntes,
+    this.cobroDesde,
   });
 
+  /// Lo que no se conozca no rompe: un estado nuevo cuenta como pausa.
   factory desde(Map<String, dynamic> f) => Licencia(
-    estado: EstadoLicencia.values.byName(f['estado'] as String),
-    tipo: TipoLicencia.values.byName(f['tipo'] as String),
+    estado:
+        EstadoLicencia.values.asNameMap()[f['estado']] ??
+        EstadoLicencia.desactivada,
+    tipo: TipoLicencia.values.asNameMap()[f['tipo']] ?? TipoLicencia.prueba,
     dias: (f['dias_restantes'] as num?)?.toInt() ?? 0,
     esteTelefono: (f['este_telefono'] as bool?) ?? false,
     motivo: f['motivo'] as String?,
+    causa: f['causa'] as String?,
+    pagarAntes: _fecha(f['pagar_antes']),
+    cobroDesde: _fecha(f['cobro_desde']),
   );
+
+  static DateTime? _fecha(Object? v) =>
+      v is String ? DateTime.tryParse(v) : null;
 
   final EstadoLicencia estado;
   final TipoLicencia tipo;
@@ -44,24 +57,46 @@ class Licencia {
   final bool esteTelefono;
   final String? motivo;
 
+  /// Por qué está en pausa, según el servidor.
+  final String? causa;
+
+  /// Hasta cuándo hay para pagar. Sin ella no hay cuenta atrás: es gratis, o aún falta.
+  final DateTime? pagarAntes;
+
+  /// Desde cuándo se empieza a cobrar, si se avisa.
+  final DateTime? cobroDesde;
+
   Map<String, dynamic> aMapa() => {
     'estado': estado.name,
     'tipo': tipo.name,
     'dias_restantes': dias,
     'este_telefono': esteTelefono,
     'motivo': motivo,
+    'causa': ?causa,
+    'pagar_antes': ?pagarAntes?.toIso8601String(),
+    'cobro_desde': ?cobroDesde?.toIso8601String(),
+  };
+
+  /// La causa de la pausa; null si no está en pausa. Lo guardado por una versión anterior no la trae y se deduce.
+  String? get enPausaPor => switch (estado) {
+    EstadoLicencia.caducada => causa ?? 'sin_pagar',
+    EstadoLicencia.desactivada => causa ?? 'bloqueado',
+    EstadoLicencia.activa || EstadoLicencia.sinComprobar => null,
   };
 
   /// Se puede usar la app en este teléfono.
   bool get valida => estado == EstadoLicencia.activa && esteTelefono;
 
-  /// Avisar en el inicio de que se acaba (7 días o menos).
-  bool get porAcabar => valida && dias <= 7;
+  /// Hay algo de pago que avisar. Lo decide el servidor: mientras no manda fechas, no se dice nada.
+  bool get porAvisar => valida && (pagarAntes != null || cobroDesde != null);
 }
 
 abstract class LicenciaRepositorio {
   /// null si aún no tiene licencia (p. ej. el primer arranque falló sin red).
   Future<Licencia?> verificar();
+
+  /// `mi_uso()`: lo que se le cuenta al conductor.
+  Future<MiUso> miUso();
 }
 
 class SupabaseLicenciaRepositorio implements LicenciaRepositorio {
@@ -89,6 +124,13 @@ class SupabaseLicenciaRepositorio implements LicenciaRepositorio {
     if (filas.isEmpty) return null;
     return Licencia.desde(Map<String, dynamic>.from(filas.first as Map));
   }
+
+  @override
+  Future<MiUso> miUso() async => MiUso.desde(
+    await _supabase
+        .rpc<Map<String, dynamic>>('mi_uso')
+        .timeout(SupabaseUso.espera),
+  );
 }
 
 final licenciaRepositorioProvider = Provider<LicenciaRepositorio>(
@@ -169,7 +211,8 @@ class LicenciaControl extends AsyncNotifier<Licencia?> {
     Future<Comprobacion> comprobar() async {
       // Si no está atada a este teléfono hay que registrarlo: es lo que la ata cuando el admin la soltó.
       final antes = _copia?.servidor;
-      if (antes == null || !antes.esteTelefono) {
+      // Tras actualizar, el registro es lo que le dice al servidor la versión nueva.
+      if (antes == null || !antes.esteTelefono || antes.causa == 'version') {
         try {
           await r.read(usoProvider).registrarInicio();
         } on Exception catch (e) {

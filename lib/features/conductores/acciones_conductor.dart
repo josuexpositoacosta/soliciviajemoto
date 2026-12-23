@@ -2,30 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/features/conductores/contactar.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
-import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
-import 'package:soliciviajemoto/features/pedidos/telefono.dart';
-
-/// Marcar el [telefono]: no necesita internet.
-void llamarA(BuildContext context, WidgetRef ref, String telefono) =>
-    abrirFuera(
-      context,
-      ref.read(telefonoProvider).llamar(telefono),
-      siNo: 'No se pudo abrir. Marca tú el $telefono.',
-    ).ignore();
-
-void enviarSmsA(BuildContext context, WidgetRef ref, String telefono) =>
-    abrirFuera(
-      context,
-      ref.read(telefonoProvider).sms(telefono),
-      siNo: 'No se pudo abrir. Escribe tú al $telefono.',
-    ).ignore();
 
 /// «Pedirle» y, al lado, botones redondos: SMS y Llamar si se sabe su [telefono], y [otros].
 class PedirleYMas extends ConsumerWidget {
   const new({
     required this.nombre,
     required this.alPedir,
+    required this.origen,
     super.key,
     this.telefono,
     this.otros = const [],
@@ -34,6 +19,9 @@ class PedirleYMas extends ConsumerWidget {
   final String nombre;
   final VoidCallback alPedir;
   final String? telefono;
+
+  /// De dónde salió [telefono]; null si no lo hay.
+  final Origen? origen;
   final List<Widget> otros;
 
   @override
@@ -53,14 +41,16 @@ class PedirleYMas extends ConsumerWidget {
           key: const Key('boton-sms'),
           icono: Icons.sms,
           descripcion: 'Enviar SMS a $quien',
-          alPulsar: () => enviarSmsA(context, ref, telefono),
+          alPulsar: () =>
+              contactar(context, ref, Medio.sms, telefono, origen: origen),
         ),
         BotonRedondo(
           key: const Key('boton-llamar'),
           icono: Icons.call,
           descripcion: 'Llamar a $quien',
           tono: TonoRedondo.exito,
-          alPulsar: () => llamarA(context, ref, telefono),
+          alPulsar: () =>
+              contactar(context, ref, Medio.llamada, telefono, origen: origen),
         ),
       ],
     ];

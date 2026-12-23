@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/uso/mi_uso.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 
 import 'falsos.dart';
+import 'inicio_test.dart' as inicio;
 
 Future<LicenciaFalsa> conLicencia(
   WidgetTester tester,
@@ -50,25 +52,32 @@ void main() {
     expect(find.byKey(const Key('aviso-licencia')), findsNothing);
   });
 
-  testWidgets('a falta de 5 días avisa en el inicio', (tester) async {
-    movil(tester);
-    await conLicencia(
-      tester,
-      const Licencia(
-        estado: EstadoLicencia.activa,
-        tipo: TipoLicencia.prueba,
-        dias: 5,
-      ),
-    );
-    expect(find.text('Te quedan 5 días de prueba'), findsOneWidget);
-  });
+  testWidgets(
+    'sin fecha para pagar no hay cuenta atrás, aunque queden pocos días',
+    (tester) async {
+      movil(tester);
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        perfil: inicio.conductor(),
+        licencia: LicenciaFalsa(
+          const Licencia(
+            estado: EstadoLicencia.activa,
+            tipo: TipoLicencia.prueba,
+            dias: 1,
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('aviso-licencia')), findsNothing);
+    },
+  );
 
   testWidgets('prueba terminada: P12 y al renovarla vuelve al inicio', (
     tester,
   ) async {
     movil(tester);
     final falsa = await conLicencia(tester, caducada);
-    expect(find.text('Tus 30 días de prueba terminaron'), findsOneWidget);
+    expect(find.text('Tu cuenta está en pausa'), findsOneWidget);
 
     falsa.licencia = const Licencia(
       estado: EstadoLicencia.activa,
@@ -105,7 +114,7 @@ void main() {
     falsa.sinRed = true;
     await tester.tap(boton);
     await tester.pumpAndSettle();
-    expect(find.text('Tus 30 días de prueba terminaron'), findsOneWidget);
+    expect(find.text('Tu cuenta está en pausa'), findsOneWidget);
 
     falsa
       ..sinRed = false
@@ -166,7 +175,7 @@ void main() {
     await tester.pump(esperaReintentoInicio);
     await tester.pumpAndSettle();
     expect(uso.inicios, 2);
-    expect(find.text('Te quedan 5 días de prueba'), findsOneWidget);
+    expect(licencia.licencia?.dias, 5);
 
     // Ya registrado: no se repite más.
     await tester.pump(esperaReintentoInicio * 3);
@@ -193,7 +202,7 @@ void main() {
       uso: uso,
       licencia: licencia,
     );
-    expect(find.text('Tu licencia está en otro teléfono'), findsOneWidget);
+    expect(find.text('Tu cuenta está en otro teléfono'), findsOneWidget);
 
     uso.alRegistrar = () => licencia.licencia = activa;
     await tester.tap(find.byKey(const Key('boton-comprobar-licencia')));
@@ -212,7 +221,7 @@ void main() {
           esteTelefono: false,
         ),
       ).$1,
-      'Tu licencia está en otro teléfono',
+      'Tu cuenta está en otro teléfono',
     );
     expect(
       LicenciaPantalla.textos(
@@ -244,43 +253,66 @@ void main() {
         movil(tester, alto: alto);
         await conLicencia(tester, caducada, escala: escala);
         expect(tester.takeException(), isNull);
-        expect(find.text('Tus 30 días de prueba terminaron'), findsOneWidget);
+        expect(find.text('Tu cuenta está en pausa'), findsOneWidget);
       },
     );
   }
 
-  testWidgets('«Mi prueba», desde el perfil, dice los días y comprueba', (
-    tester,
-  ) async {
-    movil(tester);
-    final licencia = LicenciaFalsa();
-    await arrancar(
-      tester,
-      AuthFalso(conSesion: AuthFalso.yunior),
-      licencia: licencia,
-    );
-    Future<void> tocar(String clave) async {
-      final f = find.byKey(Key(clave));
-      await tester.ensureVisible(f);
-      await tester.pumpAndSettle();
-      await tester.tap(f);
-      await tester.pumpAndSettle();
-    }
+  testWidgets(
+    '«Mi plan», desde el perfil: gratis, comprueba y enseña la cuenta',
+    (tester) async {
+      movil(tester);
+      final licencia = LicenciaFalsa()
+        ..uso = MiUso(
+          desde: DateTime(2026, 12),
+          hasta: DateTime(2026, 12, 31),
+          cuenta: 3,
+          dias: [(dia: DateTime(2026, 12, 2), viajes: 1, llamadas: 2)],
+        );
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        perfil: inicio.conductor(),
+        licencia: licencia,
+      );
+      Future<void> tocar(String clave) async {
+        final f = find.byKey(Key(clave));
+        await tester.ensureVisible(f);
+        await tester.pumpAndSettle();
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
 
-    await tocar('destino-2');
-    final antes = licencia.consultas;
-    await tocar('boton-mi-licencia');
-    // Abrirla no pregunta nada.
-    expect(licencia.consultas, antes);
-    expect(find.text('Te quedan 23 días de prueba'), findsOneWidget);
-    licencia.licencia = const Licencia(
-      estado: EstadoLicencia.activa,
-      tipo: TipoLicencia.prueba,
-      dias: 1,
-    );
-    await tocar('boton-comprobar-licencia');
-    expect(licencia.consultas, antes + 1);
-    expect(find.text('Te queda 1 día de prueba'), findsOneWidget);
-    expect(find.text('Comprobado ahora mismo.'), findsOneWidget);
+      await tocar('destino-2');
+      final antes = licencia.consultas;
+      // La cuenta no se pide hasta abrirla.
+      expect(licencia.consultasUso, 0);
+      await tocar('boton-mi-licencia');
+      expect(licencia.consultas, antes);
+      expect(licencia.consultasUso, 1);
+      expect(find.text('Es gratis por ahora'), findsOneWidget);
+      expect(find.textContaining('Te queda'), findsNothing);
+      expect(find.text('Llevas 3'), findsOneWidget);
+      expect(find.textContaining('1 viaje y 2 llamadas o SMS'), findsOneWidget);
+
+      licencia.licencia = Licencia(
+        estado: EstadoLicencia.activa,
+        tipo: TipoLicencia.prueba,
+        dias: 1,
+        pagarAntes: tester.binding.clock.now().add(const Duration(days: 1)),
+      );
+      await tocar('boton-comprobar-licencia');
+      expect(licencia.consultas, antes + 1);
+      expect(find.text('Te queda 1 día'), findsOneWidget);
+      expect(find.text('Comprobado ahora mismo.'), findsOneWidget);
+    },
+  );
+
+  testWidgets('al cliente no se le enseña «Mi plan»', (tester) async {
+    movil(tester);
+    await conLicencia(tester, activa);
+    await tester.tap(find.byKey(const Key('destino-2')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('boton-mi-licencia')), findsNothing);
   });
 }

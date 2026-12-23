@@ -17,6 +17,7 @@ import 'package:soliciviajemoto/features/cerca/conductor_elegido.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/acciones_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
+import 'package:soliciviajemoto/features/conductores/contactar.dart';
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
@@ -414,6 +415,7 @@ class _BuscarConductorPantallaState
 
   Widget _tarjeta(_Hallado h) {
     final suyo = h.mio?.telefono;
+    final guardado = h.mio == null ? null : Origen.guardado(h.mio!.id);
     final ficha = h.ficha;
     final abierta = ficha != null && _abiertas.contains(ficha.id);
     final queVer = suyo == null ? 'Ver su teléfono y su chapa' : 'Ver su chapa';
@@ -473,6 +475,7 @@ class _BuscarConductorPantallaState
                 PedirleYMas(
                   nombre: h.nombre,
                   telefono: suyo,
+                  origen: guardado,
                   alPedir: () => pedirAConductor(context, ref, ficha),
                   otros: [
                     if (h.cerca != null)
@@ -503,7 +506,7 @@ class _BuscarConductorPantallaState
                 ],
                 if (suyo != null) ...[
                   const SizedBox(height: Medidas.sm),
-                  Contacto(telefono: suyo, principal: false),
+                  Contacto(telefono: suyo, principal: false, origen: guardado),
                 ],
               ],
             ],

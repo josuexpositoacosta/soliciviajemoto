@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +20,7 @@ import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_supabase.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/uso/abrir_app.dart';
+import 'package:soliciviajemoto/features/uso/contactos.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -35,6 +38,14 @@ Future<void> main() async {
 
   final supabase = Supabase.instance.client;
   final apertura = aperturaSupabase(supabase);
+  final contactos = Contactos(
+    usuario: () => supabase.auth.currentUser?.id,
+    enviar: (toques) => supabase
+        .rpc<void>('registrar_contactos', params: {'p_contactos': toques})
+        .timeout(SupabaseUso.espera),
+  );
+  // Los toques en «Llamar» y «SMS» van detrás de lo que la app ya estaba hablando: nunca abren conexión.
+  red?.alQuedarLibre = () => unawaited(contactos.enviar());
 
   runApp(
     ProviderScope(
@@ -53,6 +64,7 @@ Future<void> main() async {
           ),
         ],
         usoProvider.overrideWithValue(SupabaseUso(supabase, apertura)),
+        contactosProvider.overrideWithValue(contactos),
         licenciaRepositorioProvider.overrideWithValue(
           SupabaseLicenciaRepositorio(supabase, apertura),
         ),

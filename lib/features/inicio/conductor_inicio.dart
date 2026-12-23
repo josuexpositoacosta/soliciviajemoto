@@ -287,8 +287,8 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       }
     }
     final mirada = ref.watch(miradaProvider);
-    final porAcabar = ref.watch(
-      licenciaProvider.select((l) => l.value?.porAcabar ?? false),
+    final porAvisar = ref.watch(
+      licenciaProvider.select((l) => l.value?.porAvisar ?? false),
     );
     final ahora = ref.read(relojProvider)();
     final viajes = [...?estado.viajes]
@@ -298,7 +298,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         .firstOrNull;
     final enLista = _enLista ?? false;
     final avisos = <Widget>[
-      if (porAcabar) const AvisoLicencia(),
+      if (porAvisar) const AvisoLicencia(),
       for (final v in viajes)
         if (v != enMarcha) FilaViaje(viaje: v),
       if (estado.falloViajes && estado.viajes == null) const SinSaberViajes(),

@@ -71,13 +71,19 @@ class CopiaLicencia {
       );
     }
     if (s == null) return null;
-    final acabada = sinComprobar >= Duration(days: max(1, s.dias));
+    // Sin red solo para quien ya estaba en el margen y llega su último día. Sin fecha para pagar es gratis, y antes de
+    // vencer queda el margen: decide el servidor al volver.
+    final fin = s.pagarAntes;
+    final acabada = fin != null && s.dias <= 0 && !vista.isBefore(fin);
     return Licencia(
       estado: acabada ? EstadoLicencia.caducada : s.estado,
       tipo: s.tipo,
       dias: max(0, s.dias - sinComprobar.inDays),
       esteTelefono: s.esteTelefono,
       motivo: s.motivo,
+      causa: s.causa,
+      pagarAntes: s.pagarAntes,
+      cobroDesde: s.cobroDesde,
     );
   }
 
