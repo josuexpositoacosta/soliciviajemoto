@@ -29,6 +29,7 @@ a [05](05-app-admin.md) o [06](06-fases.md), manda este documento.
 | `dias_aviso_previo`, a quienes ya la usaban | 15 |
 | `version_minima`, `version_ultima`, `version_plazo`, `version_enlaces` (hasta 4, `https`) | vacíos = no se exige ni se avisa |
 | `pago_automatico`, `comprobar_numero_sms` | apagados |
+| `precio_a_acordar`, `tarifa_en_ficha` | encendidos |
 
 Un cambio vale desde ese momento y **nunca acorta** lo que alguien ya tenía. Todo cambio deja quién y cuándo.
 
@@ -77,6 +78,49 @@ borra a los 13 meses.
    concreto. Empiezan encendidos. Al apagar uno, lo ya enviado se queda como está, lo nuevo sigue la regla y la app no enseña la opción.
 
 La versión ya instalada espera siempre un precio: no puede recibir ofertas sin él.
+
+### Contrato (T1: `20261224070000` y `20261224071000`)
+
+**Oferta.** `enviar_oferta` con `p_precio` y `p_moneda` en `null`, los dos y siempre enviados, es «a acordar». Uno solo: `23514`. Donde haya una oferta o un
+viaje así, `precio` y `moneda` llegan `null` (dentro de `abrir_app`, no llegan). `ofertas_recibidas` ya viene ordenada: con precio primero.
+
+- `23514` con `details: "falta_precio"`: hay que poner un precio, porque no tiene permiso o porque la app del cliente no lo entiende. El `message` lo
+  explica y no se ha enviado nada; su oferta anterior sigue.
+- **Lo entiende la app desde la 0.2.0**, según el último teléfono con el que se abrió la cuenta. La app que traiga T2 tiene que salir con esa versión o
+  más, y ninguna 0.2.0 sin T2. Si alguien vuelve a una anterior, como cliente no recibe esas ofertas; un viaje ya acordado, o la oferta propia, le
+  sale con precio `0` y moneda `A ACORDAR`.
+
+**Lo cobrado.** `apuntar_cobrado(p_id, p_importe, p_moneda)`, con el id del viaje; no devuelve nada. Solo su conductor, con el viaje terminado (lo cierre quien lo
+cierre), sin precio en la oferta, una vez y en los 7 días siguientes. Repetirla igual no hace nada; lo demás, `PT409`.
+
+- `mi_dia` y `dia` de `abrir_app`: los que no tienen importe van en una fila sin moneda, la última. Lo apuntado suma en el día en que acabó el viaje:
+  `[{"moneda": "CUP", "viajes_hoy": 2, "ganado_hoy": 550.00, "viajes_semana": 2, "ganado_semana": 550.00}, {"viajes_hoy": 1, "ganado_hoy": 0, "viajes_semana": 1, "ganado_semana": 0}]`
+- `mis_viajes`: `"a_acordar": true` si no se fijó precio. Con `precio` y `moneda` al lado, es lo que apuntó, y solo le sale al conductor. Un viaje del que ya
+  se bajó la fila no se vuelve a bajar al apuntarlo: la app cambia su copia.
+
+**Tarifa.** `poner_tarifa(p_importe, p_moneda, p_por)`, con `viaje` o `km`; los tres `null` la quitan. Se enseña o no con `ensenar_en_ficha(p_tarifa)`. El conductor lee lo
+suyo de `perfiles`: `tarifa, tarifa_moneda, tarifa_por, ficha_tarifa`. El cliente la recibe en `numeros_de_ficha`, al pedir los números de una ficha, y no en la
+lista: allí iría en cada una de las hasta 60 fichas y quedaría 7 días en el teléfono aunque cambiara u ocultara.
+
+```json
+{"contada": true, "chapa": "P926001", "tarifa": {"importe": 250, "moneda": "CUP", "por": "km"}}
+```
+
+**Permisos.** `abrir_app` del conductor lleva `"permisos": {"precio_a_acordar": false}` solo con lo que **no** puede; si puede todo, no sale. `mis_permisos()` da
+lo mismo. Con `tarifa_en_ficha` apagado la tarifa no sale ni se puede poner, pero sí quitar; no se borra, y vuelve al encenderlo.
+
+En control, los generales van en `control_ajustes` y `control_cambiar_ajustes`. Los de uno, en `control_permisos(p_id, p_cambiada_en, p_permisos)`: `true` permitir, `false`
+prohibir, `null` como todos; lo que no se dice no cambia. Funciona como las otras que cambian una licencia: devuelve `licencia`, donde solo sale lo que
+se aparta (`"precio_a_acordar": false`), y quién y cuándo quedan en `cambios` de la ficha. Un cliente, u otra clave: `22023`.
+
+| Bytes sin comprimir | |
+|---|---|
+| Al abrir, con todo permitido | 0 |
+| Al abrir, con uno prohibido / los dos | 41 / 67 |
+| «Mi día», si hay viajes sin importe | 76 |
+| Oferta sin precio, frente a una con precio | 3 menos |
+| Archivo, por viaje a acordar | 19 |
+| Tarifa, al pedir los números de una ficha | 58 |
 
 ## Pago: lo que compara el servidor
 
