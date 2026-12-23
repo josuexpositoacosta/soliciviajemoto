@@ -27,9 +27,10 @@ begin
   assert r.lat = 22.409 and r.lon = -79.961, format('posición no redondeada: %s, %s', r.lat, r.lon);
   assert r.distancia_m between 300 and 500, format('distancia inesperada: %s', r.distancia_m);
   assert r.tipo = 'motocarro' and r.hace_min = 0, format('tipo o antigüedad inesperados: %s', row_to_json(r));
-  -- Nada que identifique al conductor.
+  -- Nada que identifique al conductor: la ficha va vacía, porque no la activó.
+  assert r.ficha is null, 'ficha de quien no la activó';
   assert (select array_agg(k order by k) from json_object_keys(row_to_json(r)) k)
-    = array['distancia_m', 'hace_min', 'lat', 'lon', 'tipo'], format('columnas inesperadas: %s', row_to_json(r));
+    = array['distancia_m', 'ficha', 'hace_min', 'lat', 'lon', 'tipo'], format('columnas inesperadas: %s', row_to_json(r));
   -- Por tipo: el suyo sale; otro, no.
   assert (select count(*) from public.transportes_en_mapa('SRID=4326;POINT(-79.964700 22.406700)'::extensions.geography,
           'Pruebalandia', 'motocarro')) = 1, 'filtrando por motocarro debería salir';

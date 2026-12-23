@@ -38,7 +38,7 @@
 Índices: GiST sobre `perfiles.ubicacion` y `solicitudes.origen`.
 
 **Mapa del cliente (P05):** `transportes_en_mapa()` devuelve la posición redondeada a ~100 m, la distancia, el tipo y
-hace cuántos minutos se vio, sin id ni nombre. Contrato completo al final de este documento.
+hace cuántos minutos se vio, sin id de cuenta ni nombre. Contrato completo al final de este documento.
 
 ## Uso (para la app Admin)
 
@@ -64,8 +64,8 @@ Contrato que siguen las dos apps:
 - `vehiculos`: `conductor_id`, `tipo`, `marca`, `chapa` (opcional en bicitaxi y otro), `color`, `plazas`.
 - `completar_registro(p_rol, p_telefono, p_telefono_visible, p_marca, p_chapa, p_color, p_tipo, p_plazas)`.
 - `enviar_posicion(p_lat, p_lon)`: guarda la última posición y no devuelve nada.
-- `transportes_en_mapa(p_ubicacion, p_ciudad, p_tipo)` → `lat`, `lon`, `distancia_m`, `tipo`, `hace_min`. Es la que
-  llama la app. Distancia, radio y orden salen de la posición **ya redondeada** a ~100 m, y `distancia_m` va a 100 m:
+- `transportes_en_mapa(p_ubicacion, p_ciudad, p_tipo, p_radio)` → `lat`, `lon`, `distancia_m`, `tipo`, `hace_min`, `ficha`. Es la que
+  llama la app (`p_radio` y `ficha`: [ola 2c](#conductores-cerca-ola-2c)). Distancia, radio y orden salen de la posición **ya redondeada** a ~100 m, y `distancia_m` va a 100 m:
   con la exacta se podría deducir dónde está un conductor consultando desde varios puntos.
 - `conductores_cercanos(p_ubicacion, p_ciudad, p_tipo, p_minimo, p_limite)` → `conductor_id`, `distancia_m`, `hace_min`.
   **Interna**: la app no puede llamarla; solo la usan funciones `security definer` del servidor.
@@ -84,7 +84,7 @@ Contrato que siguen la base y la app. Todo se escribe con funciones; las tablas 
 
 | Función | Quién | Qué hace |
 |---|---|---|
-| `pedir_viaje(p_id, p_lat, p_lon, p_ciudad, p_referencia, p_destino, p_destino_lat, p_destino_lon, p_hora, p_tipo, p_nota)` | Cliente | Crea la solicitud. Devuelve `id`, `caduca_en`, `conductores_cerca` |
+| `pedir_viaje(p_id, p_lat, p_lon, p_ciudad, p_referencia, p_destino, p_destino_lat, p_destino_lon, p_hora, p_tipo, p_nota, p_ficha)` | Cliente | Crea la solicitud. Devuelve `id`, `caduca_en`, `conductores_cerca`, `preferente_hasta` ([ola 2c](#conductores-cerca-ola-2c)) |
 | `solicitudes_cercanas()` | Conductor | Abiertas de su ciudad y transporte, cerca de su última posición: referencia, destino, hora, nota, distancia, `caduca_en`, su oferta si la hizo, y la recogida y el destino **redondeados a ~150 m** |
 | `enviar_oferta(p_id, p_solicitud, p_precio, p_moneda, p_llega_min)` | Conductor | Envía su oferta o, con un `id` nuevo, cambia la que tenía (la vieja queda retirada). Devuelve `id`, `estado` |
 | `retirar_oferta(p_id)` | Conductor | La retira si no está aceptada |
@@ -121,7 +121,7 @@ Columnas que devuelven:
 
 | Función | Columnas |
 |---|---|
-| `solicitudes_cercanas` | `id`, `referencia`, `destino`, `hora_recogida`, `nota`, `distancia_m`, `caduca_en`, `oferta_id`, `oferta_estado`, `precio`, `moneda`, `llega_min`, `lat`, `lon`, `destino_lat`, `destino_lon` (estos dos, vacíos si no marcó el destino) |
+| `solicitudes_cercanas` | `id`, `referencia`, `destino`, `hora_recogida`, `nota`, `distancia_m`, `caduca_en`, `oferta_id`, `oferta_estado`, `precio`, `moneda`, `llega_min`, `lat`, `lon`, `destino_lat`, `destino_lon` (estos dos, vacíos si no marcó el destino), `para_ti` (el cliente le eligió a él) |
 | `ofertas_recibidas` | `id`, `precio`, `moneda`, `llega_min`, `distancia_m`, `nombre`, `tipo`, `marca`, `color` |
 | `viaje_actual`, `aceptar_oferta` | `id` (de la solicitud), `estado`, `soy_conductor`, `nombre`, `telefono`, `tipo`, `marca`, `color`, `chapa` (los cuatro últimos, solo al cliente), `precio`, `moneda`, `llega_min`, `recogida_en`, `lat`, `lon`, `referencia`, `destino`, `destino_lat`, `destino_lon`, `nota`, `llegada_en` |
 | `mi_dia` | `moneda`, `viajes_hoy`, `ganado_hoy`, `viajes_semana`, `ganado_semana` |
@@ -135,9 +135,46 @@ cumplir (licencia, disponible) · `42501` falta entrar. El mensaje se puede ense
 |---|---|---|---|
 | `cliente:<id del usuario>` | `ofertas` | Un conductor envía, cambia o retira una oferta | `ofertas_recibidas()` |
 | `cliente:<id del usuario>` | `viaje` | El conductor llega, termina o cancela el viaje | Su fila de `solicitudes` (`estado`, `cancelada_por`, `llegada_en`) |
+| `conductor:<id del usuario>` | `pedido` | Un cliente le eligió: tiene 1 min de ventaja | `solicitudes_cercanas()` |
 | `conductor:<id del usuario>` | `viaje` | Aceptan su oferta, o el cliente cancela o termina el viaje asignado | `viaje_actual()` (si ya no sale, se cerró) |
 
 - A los conductores rechazados no se les avisa, para gastar menos datos: lo ven al refrescar.
 - Al suscribirse o reconectar hay que consultar siempre, porque los avisos perdidos no se repiten. Solo con la pantalla
   que los necesita delante.
 - Si un aviso falla, la operación queda guardada igual.
+
+## Conductores cerca (ola 2c)
+
+Reglas y decisiones: [13](13-conductores-cerca.md). Ninguna de estas funciones devuelve la chapa ni el id de una cuenta.
+
+| Función | Quién | Qué hace |
+|---|---|---|
+| `activar_ficha(p_activa)` | Conductor | Activa su ficha pública (devuelve el identificador) o la apaga (vacío). Para leer si la tiene: `fichas_publicas`, donde solo ve la suya; se puede pedir junto al perfil con `fichas_publicas(id)` |
+| `transportes_en_mapa(…, p_radio)` | Los dos | Con `p_radio` (metros, hasta 10 000), todos los que haya dentro, máximo 60, para filtrar en el teléfono. Sin él, como siempre: 2 → 5 → 10 km y 20. `ficha`, vacía si no la activó |
+| `fichas(p_ids)` | Los dos | `id`, `nombre`, `tipo`, `marca`, `color`, `disponible` de hasta 60 fichas. **La que no sale ya no vale: hay que borrarla del teléfono** |
+| `buscar_conductor(p_texto)` | Los dos | Lista de hasta 10 con las mismas columnas que `fichas`. De 3 a 60 letras; 30 búsquedas por hora |
+| `pedir_viaje(…, p_ficha)` | Cliente | Ese conductor la ve solo él hasta `preferente_hasta` (1 min). Vacío = sale para todos: no la eligió, o ese conductor no puede verla ahora |
+| `guardar_conductor(p_solicitud)` | Cliente | Guarda en «Mis conductores» al del viaje **terminado** y devuelve el `id` de lo guardado. Máximo 100 |
+| `quitar_conductor(p_id)` | Cliente | Lo quita |
+| `mis_conductores()` | Cliente | `id`, `nombre`, `telefono`, `tipo`, `marca`, `color`, `ficha`, `disponible`. El último guardado, primero |
+| `permitir_guardarme(p_permitir)` | Conductor | Con `false` sale de todas las listas y nadie puede volver a guardarlo. Se lee en `perfiles.guardable` |
+
+- **Ficha:** apagada de fábrica. El identificador son 12 letras al azar y **cambia al apagarla y encenderla**: lo que guardaron los
+  teléfonos no sirve para seguir a quien se salió. También se apaga al pasar a cliente. Sin licencia activa no sale en ningún sitio.
+- **`disponible`** es lo mismo que en el mapa: disponible y con posición de los últimos 30 min. En «Mis conductores» va vacío si no tiene
+  ficha activa: solo lo enseña quien la activó.
+- **Buscar:** sin cifras es un nombre, parecido y sin tildes, dentro de la ciudad del que busca. Con alguna cifra es un teléfono o una
+  chapa, enteros y en cualquier ciudad; da igual cómo se escriban (espacios, guiones, minúsculas, `+53`, `0053`, `53` o nada). Por trozos
+  no sale nada. No existe y «no activó la ficha» dan la misma respuesta, y el servidor hace el mismo trabajo en los dos casos.
+- **Tope de búsquedas:** 30 en los últimos 60 min por usuario, con licencia activa. Solo se guarda cuándo buscó. Al pasarse, `PT409`.
+- **Ventaja de 1 min:** se fija al crear el pedido; repetir el envío no la alarga ni cambia al elegido, aunque lleve otra ficha. Mientras
+  dura, los demás no la ven ni pueden ofertar (`PT404`). El elegido recibe el aviso `pedido`, porque su lista se consulta cada 60 s.
+- **Teléfono en «Mis conductores»:** solo mientras `telefono_visible`. Lo guardado se borra con cualquiera de las dos cuentas.
+
+Bytes por conductor (22-12-2026, medidos en local con PostgREST 13 y datos inventados; «comprimido», con gzip):
+
+| Consulta | JSON | Comprimido |
+|---|---|---|
+| `transportes_en_mapa`, 60 filas | 107 (6,4 KB en total) | 24 (1,4 KB); de ellos, 13 son la ficha |
+| `fichas`, 60 | 130 (7,8 KB) | 23 (1,4 KB), una vez por conductor |
+| `buscar_conductor`, 2 | 137 | 92 |
