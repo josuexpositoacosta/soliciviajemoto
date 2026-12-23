@@ -110,6 +110,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('boton-salir')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmar-si')));
+    await tester.pumpAndSettle();
     expect(perfil.disponible, isFalse);
     expect(find.text('Continuar con Google'), findsOneWidget);
   });

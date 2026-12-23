@@ -5,6 +5,7 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/auth/confirmar_salir.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 
 /// P12 · La licencia no deja usar la app en este teléfono: por qué y qué hacer.
@@ -184,7 +185,12 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
         Boton(
           texto: 'Salir',
           tipo: TipoBoton.tonal,
-          alPulsar: () => ref.read(authRepositorioProvider).salir(),
+          alPulsar: () async {
+            final auth = ref.read(authRepositorioProvider);
+            if (await confirmarSalir(context, ref)) {
+              await auth.salir();
+            }
+          },
         ),
       ],
     );

@@ -138,6 +138,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('boton-salir')));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirmar-si')));
+      await tester.pumpAndSettle();
       await tester.pump(const Duration(minutes: 30));
       expect(perfil.intentosPosicion, 1);
     });
@@ -362,6 +364,8 @@ void main() {
       await tester.ensureVisible(find.byKey(const Key('boton-salir')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('boton-salir')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirmar-si')));
       await tester.pumpAndSettle();
       expect(await guardado(), isNot(contains('copia.cerca')));
       expect(await guardado(), isNot(contains('copia.posicion')));

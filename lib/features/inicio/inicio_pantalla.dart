@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/auth/confirmar_salir.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
@@ -315,6 +316,9 @@ class _PerfilState extends ConsumerState<_Perfil> {
                   tipo: TipoBoton.tonal,
                   icono: Icons.logout,
                   alPulsar: () async {
+                    if (!await confirmarSalir(context, ref) || !mounted) {
+                      return;
+                    }
                     // Al salir deja de estar disponible: nadie debe encontrar a quien no tiene la app abierta.
                     // Sin red, el servidor se entera la próxima vez que entre; mientras, su posición se queda vieja (docs/09).
                     final auth = ref.read(authRepositorioProvider);
