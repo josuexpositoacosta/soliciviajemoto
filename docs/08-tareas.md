@@ -123,7 +123,7 @@ D1 y D2 pueden ir ya; las pantallas empiezan cuando V2b dé por bueno el inicio 
 | D6 | «Mis conductores»: guardar, Llamar y SMS también sin red, borrar | P1 | 🏋️ | D1 | 🧪 |
 | D7 | Pedir a un conductor: lo ve 1 min antes que los demás, y el cliente ve la cuenta | P2 | 🏋️ | D1, D4 | 🧪 |
 | D8 | Mapa: bajo cada conductor, cuándo se actualizó su ubicación («hace 2 min»); al tocarlo, su ficha. Pedido del usuario, 22-12-2026 | P1 | 🪶 | D4 | 🧪 |
-| D9 | Viaje aceptado: el cliente ve venir a su conductor en el mapa, con la distancia y «hace 1 min». Solo ese cliente y solo hasta que acabe el viaje | P1 | 🏋️ | 4.2, B1 | 🔄 |
+| D9 | Viaje aceptado: el cliente ve venir a su conductor en el mapa, con la distancia y «hace 1 min». Solo ese cliente y solo hasta que acabe el viaje | P1 | 🏋️ | 4.2, B1 | 🧪 |
 | D10 | Mapa de cercanos que se actualiza solo: cada minuto con el mapa delante, y se para a los 5 min sin tocar. Los iconos se deslizan a su nueva posición | P2 | 🏋️ | D4 | 🔄 |
 | D11 | «Tú» se mueve en el mapa con el GPS mientras se mira, sin gastar datos | P2 | 🏋️ | D4 | 🔄 |
 | V2c | Comprobación en el Redmi: todo con red y en modo sin red, bytes al abrir (≤ 30 KB) y privacidad (nada de quien no activó su ficha) | P1 | 🏋️ | D1–D7 | ⬜ |

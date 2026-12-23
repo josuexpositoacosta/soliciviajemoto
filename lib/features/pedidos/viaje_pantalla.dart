@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -11,6 +12,10 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/cerca/cerca.dart';
+import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart'
+    show haceTexto, mayuscula;
+import 'package:soliciviajemoto/features/inicio/ritmo_envio.dart';
 import 'package:soliciviajemoto/features/pedidos/compartir_viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/en_primer_plano.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
@@ -20,11 +25,12 @@ import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 /// P08 · El viaje acordado, para el cliente: quién viene, cuándo llega, llamarlo, compartirlo, terminarlo y cancelarlo.
 ///
-/// Con la pantalla delante escucha si el conductor llega, termina o cancela; sin avisos en vivo lo mira cada minuto. Sin red
-/// se ve lo último que se supo, y Llamar y SMS funcionan igual.
+/// Con la pantalla delante escucha por dónde viene el conductor y si llega, termina o cancela; sin avisos en vivo lo mira
+/// cada minuto. Sin red se ve lo último que se supo, y Llamar y SMS funcionan igual.
 class ViajePantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -36,7 +42,7 @@ enum _Cierre { terminar, cancelar }
 
 class _ViajePantallaState extends ConsumerState<ViajePantalla>
     with EnPrimerPlano {
-  /// Para que «llega en 4 min» no se quede quieto. No usa la red.
+  /// Para que «llega en 4 min» y «hace 1 min» no se queden quietos. No usa la red.
   static const _tic = Duration(seconds: 30);
 
   final _hoja = ControlHoja();
@@ -84,6 +90,10 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       case TipoAviso.sinRed:
         _enVivo = false;
         if (!_sinDatos) setState(() => _sinDatos = true);
+      case TipoAviso.posicion:
+        if ((a.solicitudId, a.punto) case (final id?, final punto?)) {
+          ref.read(pedidoEnCursoProvider.notifier).moverConductor(id, punto);
+        }
       case TipoAviso.ofertas || TipoAviso.pedido:
         break;
     }
@@ -191,6 +201,21 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
         : '$nombre dijo que llegaba a las ${hora(llega)}';
   }
 
+  /// «A 1,2 km de la recogida · hace 1 min». Sin red, la hora: no se sabe cuándo habrá otra.
+  String _porDondeViene(
+    ConductorVisto c,
+    Viaje v,
+    DateTime ahora, {
+    required bool sinRed,
+  }) {
+    final metros = const Distance()(c.punto, v.recogida);
+    final donde =
+        '${distanciaTexto((metros / 100).round() * 100)} de la recogida';
+    return sinRed
+        ? 'Visto ${aLasTexto(c.hora, de24: MediaQuery.alwaysUse24HourFormatOf(context))}, $donde'
+        : '${mayuscula(donde)} · ${haceTexto(c.edad(ahora))}';
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(pedidoEnCursoProvider.select((p) => p.value?.llegadaEn), (
@@ -243,6 +268,17 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
     final telefono = viaje.telefono;
     final llegada = enCurso.llegadaEn;
     final destino = viaje.destinoPunto;
+    final ahora = ref.read(relojProvider)();
+    final sinRed = _sinDatos || enCurso.fallo != null;
+    // Al llegar ya está con él.
+    final visto = llegada == null ? enCurso.conductor : null;
+    final edad = visto == null
+        ? EdadPosicion.caducada
+        : EdadPosicion.de(visto.edad(ahora));
+    final viene = edad == EdadPosicion.caducada ? null : visto;
+    final porDonde = viene == null
+        ? null
+        : _porDondeViene(viene, viaje, ahora, sinRed: sinRed);
     final mas = BotonRedondo(
       key: const Key('mas-opciones'),
       icono: Icons.more_horiz,
@@ -252,7 +288,11 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
     );
     return Scaffold(
       body: MapaViaje(
-        puntos: [viaje.recogida, ?destino],
+        // Mientras viene, lo que importa es él y la recogida.
+        puntos: viene == null
+            ? [viaje.recogida, ?destino]
+            : [viene.punto, viaje.recogida],
+        seguir: viene?.punto,
         control: _hoja,
         alVolver: alInicio,
         estado: llegada != null
@@ -260,10 +300,19 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
             : EstadoSobreMapa(
                 texto: _cuandoLlega(enCurso, viaje),
                 icono: Icons.schedule,
+                detalle: porDonde,
               ),
         marcadores: [
           if (destino != null) marcadorDestino(destino),
           marcadorRecogida(viaje.recogida),
+          if (viene != null)
+            marcadorConductor(
+              viene.punto,
+              icono: (viaje.tipo ?? TipoTransporte.moto).icono,
+              hace: haceTexto(viene.edad(ahora)),
+              tenue: edad == EdadPosicion.haceRato,
+              descripcion: '${primerNombre(viaje.nombre)}. $porDonde',
+            ),
         ],
         hoja: Hoja(
           recogidos: llegada != null ? 3 : 2,
@@ -287,12 +336,21 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
             ],
             if (_fallo case final fallo?)
               ErrorViaje(fallo)
-            else if (_sinDatos || enCurso.fallo != null)
+            else if (sinRed)
               const Nota(
                 key: Key('viaje-sin-comprobar'),
                 texto: 'Sin conexión: puede haber cambiado. Llamar y SMS funcionan sin internet.',
                 icono: Icons.cloud_off,
                 error: true,
+              ),
+            if (viene == null &&
+                llegada == null &&
+                viaje.recogidaEn.difference(ahora) > Cadencia.margenRecogida)
+              Nota(
+                key: const Key('lo-veras-venir'),
+                texto:
+                    'Lo verás venir en el mapa desde ${Cadencia.margenRecogida.inMinutes} min antes de la recogida.',
+                icono: Icons.map,
               ),
             _Transporte(viaje: viaje),
             Boton(

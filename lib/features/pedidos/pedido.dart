@@ -110,6 +110,42 @@ class Preferente {
   };
 }
 
+/// Una posición y cuánto hacía de ella al preguntar. No es una hora: el reloj del teléfono puede ir mal.
+class PosicionLeida {
+  const new(this.punto, this.hace);
+
+  factory desde(Map<String, dynamic> f) => PosicionLeida(
+    _punto(f['lat'], f['lon'])!,
+    Duration(seconds: _entero(f['hace_s']) ?? 0),
+  );
+
+  final LatLng punto;
+  final Duration hace;
+}
+
+/// La última vez que se supo dónde estaba el conductor, con la hora de este teléfono.
+class ConductorVisto {
+  const new(this.punto, this.hora);
+
+  factory desde(Map<String, dynamic> f) =>
+      ConductorVisto(_punto(f['lat'], f['lon'])!, _horaFija(f['hora']));
+
+  final LatLng punto;
+  final DateTime hora;
+
+  /// Un reloj atrasado después no da edades negativas.
+  Duration edad(DateTime ahora) {
+    final e = ahora.difference(hora);
+    return e.isNegative ? Duration.zero : e;
+  }
+
+  Map<String, dynamic> aMapa() => {
+    'lat': punto.latitude,
+    'lon': punto.longitude,
+    'hora': hora.toUtc().toIso8601String(),
+  };
+}
+
 /// Una solicitud propia del cliente (fila de `solicitudes`).
 class Solicitud {
   const new({
@@ -123,6 +159,7 @@ class Solicitud {
     this.nota,
     this.canceladaPor,
     this.llegadaEn,
+    this.conductor,
   });
 
   factory desde(Map<String, dynamic> f) => Solicitud(
@@ -136,11 +173,18 @@ class Solicitud {
     nota: f['nota'] as String?,
     canceladaPor: ParteViaje.values.asNameMap()[f['cancelada_por']],
     llegadaEn: _hora(f['llegada_en']),
+    conductor: switch (f['conductor_en']) {
+      final Map<String, dynamic> c => PosicionLeida.desde(c),
+      _ => null,
+    },
   );
 
   /// Columnas que necesita [Solicitud.desde].
   static const columnas =
       'id, estado, caduca_en, punto_referencia, destino_texto, hora_recogida, tipo, nota, cancelada_por, llegada_en';
+
+  /// Con dónde está el conductor, si va a recogerle.
+  static const columnasConConductor = '$columnas, conductor_en';
 
   final String id;
   final EstadoSolicitud estado;
@@ -160,6 +204,9 @@ class Solicitud {
 
   /// Cuándo dijo el conductor que llegó a la recogida.
   final DateTime? llegadaEn;
+
+  /// Dónde está el conductor. Solo sale si se pidió y toca verlo; no se guarda con la solicitud.
+  final PosicionLeida? conductor;
 
   /// Con los nombres de la base: sirve para [Solicitud.desde].
   Map<String, dynamic> aMapa() => {

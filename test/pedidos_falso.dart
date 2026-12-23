@@ -30,6 +30,9 @@ class PedidosFalso implements PedidosRepositorio {
   final ofertas = <String, List<Oferta>>{};
   final viajes = <String, Viaje>{};
   final aceptadas = <String, String>{};
+
+  /// Dónde está el conductor de cada solicitud, si el cliente puede verlo.
+  final posiciones = <String, PosicionLeida>{};
   int conductoresCerca = 4;
 
   /// Las fichas de quienes pueden recibir un pedido ahora, y hasta cuándo tiene ventaja cada pedido.
@@ -107,8 +110,19 @@ class PedidosFalso implements PedidosRepositorio {
   });
 
   @override
-  Future<Solicitud?> solicitud(String id) =>
-      _hacer('solicitud', id, () => solicitudes[id]);
+  Future<Solicitud?> solicitud(String id) => _hacer('solicitud', id, () {
+    final s = solicitudes[id];
+    final p = posiciones[id];
+    if (s == null || p == null || s.llegadaEn != null) return s;
+    return Solicitud.desde({
+      ...s.aMapa(),
+      'conductor_en': {
+        'lat': p.punto.latitude,
+        'lon': p.punto.longitude,
+        'hace_s': p.hace.inSeconds,
+      },
+    });
+  });
 
   @override
   Future<List<Oferta>> ofertasRecibidas(String id) => _hacer(

@@ -1,10 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/mapa/deslizar.dart';
 import 'package:soliciviajemoto/core/mapa/encuadre.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/letrero_mapa.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
@@ -52,6 +56,43 @@ MarcadorMapa marcadorTu(LatLng punto) => MarcadorMapa(
   ),
 );
 
+/// El conductor que viene, con cuándo se supo de él debajo. Se desliza de un sitio a otro. [tenue]: de hace rato.
+MarcadorMapa marcadorConductor(
+  LatLng punto, {
+  required IconData icono,
+  required String hace,
+  required String descripcion,
+  bool tenue = false,
+}) => MarcadorMapa(
+  punto: punto,
+  // El icono queda en el centro, que es el punto; el letrero, debajo.
+  tamano: const Size(96, 40 + 2 * LetreroMapa.alto),
+  hijo: IgnorePointer(
+    child: Deslizar(
+      punto: punto,
+      child: Semantics(
+        key: const Key('conductor-viene'),
+        container: true,
+        label: descripcion,
+        excludeSemantics: true,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Opacity(
+              opacity: tenue ? 0.55 : 1,
+              child: MarcadorTransporte(icono: icono),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: LetreroMapa(hace, tenue: tenue),
+            ),
+          ],
+        ),
+      ),
+    ),
+  ),
+);
+
 /// El destino: el pin de la línea de tiempo.
 MarcadorMapa marcadorDestino(LatLng punto) => MarcadorMapa(
   punto: punto,
@@ -74,6 +115,7 @@ class MapaViaje extends StatefulWidget {
     required this.alVolver,
     super.key,
     this.encuadre,
+    this.seguir,
     this.tocables = false,
     this.estado,
     this.control,
@@ -82,6 +124,10 @@ class MapaViaje extends StatefulWidget {
   /// Lo que tiene que verse al abrir, al tocar «Centrar» y cuando cambia [encuadre].
   final List<LatLng> puntos;
   final Object? encuadre;
+
+  /// Cuando cambia, vuelve a encuadrar [puntos] solo si se salen o quedaron pequeños, y nunca si el usuario movió el mapa
+  /// (hasta que toque «Centrar»).
+  final Object? seguir;
   final List<MarcadorMapa> marcadores;
   final Hoja hoja;
   final bool tocables;
@@ -98,26 +144,49 @@ class MapaViaje extends StatefulWidget {
 class _MapaViajeState extends State<MapaViaje> {
   final _mapa = ControlMapa();
 
+  /// Lo movió el usuario: manda él.
+  bool _aMano = false;
+
   @override
   void didUpdateWidget(MapaViaje anterior) {
     super.didUpdateWidget(anterior);
-    if (widget.encuadre == anterior.encuadre) return;
+    final obligado = widget.encuadre != anterior.encuadre;
+    if (!obligado && widget.seguir == anterior.seguir) return;
     // Mover el mapa avisa a otros widgets: no se puede mientras se construyen.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _centrar();
+      if (!mounted || (!obligado && (_aMano || _cabe()))) return;
+      _centrar();
     });
   }
 
   /// Lo que queda libre entre los botones y la hoja recogida, que tapa como mucho media pantalla.
-  ({LatLng centro, double zoom}) _vista() {
+  Size _hueco() {
     final pantalla = MediaQuery.sizeOf(context);
-    final hueco = pantalla.width > pantalla.height
+    return pantalla.width > pantalla.height
         ? Size(pantalla.width * 0.45 - 96, pantalla.height - 160)
         : Size(pantalla.width - 96, pantalla.height * 0.5 - 140);
-    return encuadrar(widget.puntos, hueco);
+  }
+
+  ({LatLng centro, double zoom}) _vista() => encuadrar(widget.puntos, _hueco());
+
+  /// Los [MapaViaje.puntos] se ven, y no tan juntos que convenga acercarse.
+  bool _cabe() {
+    final centro = _mapa.centro;
+    final zoom = _mapa.zoom;
+    if (centro == null || zoom == null || _vista().zoom > zoom + 1) {
+      return false;
+    }
+    final escala = 256 * math.pow(2, zoom).toDouble();
+    // Un poco más que al encuadrar: que no se mueva por unos píxeles.
+    final hueco = _hueco() + const Offset(48, 48);
+    return widget.puntos.every((p) {
+      final d = (enMundo(p) - enMundo(centro)) * escala;
+      return d.dx.abs() <= hueco.width / 2 && d.dy.abs() <= hueco.height / 2;
+    });
   }
 
   void _centrar() {
+    _aMano = false;
     final v = _vista();
     _mapa.mover(v.centro, zoom: v.zoom);
   }
@@ -133,6 +202,9 @@ class _MapaViajeState extends State<MapaViaje> {
         control: _mapa,
         marcadores: widget.marcadores,
         marcadoresTocables: widget.tocables,
+        alMover: (_, {required conGesto}) {
+          if (conGesto) _aMano = true;
+        },
         atribucion: false,
       ),
       arriba: Padding(
@@ -185,46 +257,68 @@ class _MapaViajeState extends State<MapaViaje> {
 
 /// «Yunior llega en 4 min», en vidrio sobre el mapa. El lector lo dice cuando cambia.
 class EstadoSobreMapa extends StatelessWidget {
-  const new({required this.texto, required this.icono, super.key});
+  const new({
+    required this.texto,
+    required this.icono,
+    super.key,
+    this.detalle,
+  });
 
   final String texto;
   final IconData icono;
 
+  /// Debajo y más pequeño. Cambia a menudo: el lector no lo repite solo.
+  final String? detalle;
+
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Medidas.m,
-          vertical: Medidas.sm,
-        ),
-        decoration: BoxDecoration(
-          color: p.vidrio,
-          borderRadius: BorderRadius.circular(Medidas.radioTarjeta),
-          border: Border.all(color: p.borde),
-          boxShadow: p.sombraElevada,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icono, size: 20, color: p.exito),
-            const SizedBox(width: Medidas.s),
-            Flexible(
-              child: Text(
-                texto,
-                key: const Key('estado-viaje'),
-                style: Letra.titular(
-                  Letra.grande,
-                  color: p.texto,
-                  espaciado: 0,
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Medidas.m,
+        vertical: Medidas.sm,
+      ),
+      decoration: BoxDecoration(
+        color: p.vidrio,
+        borderRadius: BorderRadius.circular(Medidas.radioTarjeta),
+        border: Border.all(color: p.borde),
+        boxShadow: p.sombraElevada,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            liveRegion: true,
+            container: true,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icono, size: 20, color: p.exito),
+                const SizedBox(width: Medidas.s),
+                Flexible(
+                  child: Text(
+                    texto,
+                    key: const Key('estado-viaje'),
+                    style: Letra.titular(
+                      Letra.grande,
+                      color: p.texto,
+                      espaciado: 0,
+                    ),
+                  ),
                 ),
-              ),
+              ],
+            ),
+          ),
+          if (detalle case final detalle?) ...[
+            const SizedBox(height: Medidas.xxs),
+            Text(
+              detalle,
+              key: const Key('estado-detalle'),
+              style: TextStyle(fontSize: Letra.pequeno, color: p.texto),
             ),
           ],
-        ),
+        ],
       ),
     );
   }

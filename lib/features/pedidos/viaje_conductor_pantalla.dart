@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
+import 'package:soliciviajemoto/features/inicio/ritmo_envio.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
@@ -208,6 +209,14 @@ class _ViajeConductorPantallaState
               recogida: v.referencia ?? 'El cliente no dio referencia',
               destino: v.destino,
             ),
+            if (!llego)
+              Nota(
+                key: const Key('te-ve-venir'),
+                texto:
+                    '${primerNombre(v.nombre)} te ve venir en su mapa desde ${Cadencia.margenRecogida.inMinutes} min antes de la '
+                    'recogida y hasta que toques «Ya llegué».',
+                icono: Icons.visibility,
+              ),
             if (v.nota case final nota?)
               Nota(texto: nota, icono: Icons.sticky_note_2),
             if (!llego)

@@ -90,6 +90,10 @@ class MapaCuba extends ConsumerStatefulWidget {
   /// false solo si la pantalla coloca ella misma [AtribucionOsm] donde se vea: es obligatoria.
   final bool atribucion;
 
+  /// El zoom del mapa en el que está [context] (un marcador), o null si no está en ninguno.
+  static double? zoomDe(BuildContext context) =>
+      context.findAncestorStateOfType<_MapaCubaState>()?._control._zoom;
+
   /// Si el mapa trae datos de ese sitio (la zona de `tool/mapa/generar.sh`).
   static bool cubre(LatLng p) =>
       p.latitude > 19.7 &&

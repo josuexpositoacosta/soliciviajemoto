@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
@@ -24,6 +25,7 @@ class EnCurso {
     this.viaje,
     this.conductoresCerca,
     this.preferente,
+    this.conductor,
     this.pendiente = false,
     this.fallo,
   });
@@ -38,6 +40,10 @@ class EnCurso {
     },
     preferente: switch (f['preferente']) {
       final Map<String, dynamic> p => Preferente.desde(p),
+      _ => null,
+    },
+    conductor: switch (f['conductor']) {
+      final Map<String, dynamic> c => ConductorVisto.desde(c),
       _ => null,
     },
     pendiente: true,
@@ -56,6 +62,9 @@ class EnCurso {
 
   /// Si se le pidió primero a uno.
   final Preferente? preferente;
+
+  /// Por dónde venía el conductor la última vez que se supo; null si aún no toca verlo.
+  final ConductorVisto? conductor;
 
   /// Sale de la copia del teléfono y el servidor aún no lo ha confirmado.
   final bool pendiente;
@@ -77,6 +86,7 @@ class EnCurso {
     'caduca': caduca.toUtc().toIso8601String(),
     if (asignada) 'viaje': ?viaje?.aMapa(),
     if (abierta) 'preferente': ?preferente?.aMapa(),
+    if (asignada && llegadaEn == null) 'conductor': ?conductor?.aMapa(),
   };
 
   EnCurso sinComprobar(MotivoFallo motivo) => EnCurso(
@@ -85,17 +95,35 @@ class EnCurso {
     viaje: viaje,
     conductoresCerca: conductoresCerca,
     preferente: preferente,
+    conductor: conductor,
     pendiente: true,
     fallo: motivo,
   );
 
+  /// Se movió el conductor. De lo demás no se sabe nada nuevo.
+  EnCurso conConductor(ConductorVisto conductor) => EnCurso(
+    solicitud: solicitud,
+    caduca: caduca,
+    viaje: viaje,
+    conductoresCerca: conductoresCerca,
+    preferente: preferente,
+    conductor: conductor,
+    pendiente: pendiente,
+    fallo: fallo,
+  );
+
   /// Con lo que acaba de decir el servidor.
-  EnCurso con({Solicitud? solicitud, Viaje? viaje}) => EnCurso(
+  EnCurso con({
+    Solicitud? solicitud,
+    Viaje? viaje,
+    ConductorVisto? conductor,
+  }) => EnCurso(
     solicitud: solicitud ?? this.solicitud,
     caduca: caduca,
     viaje: viaje ?? this.viaje,
     conductoresCerca: conductoresCerca,
     preferente: preferente,
+    conductor: conductor ?? this.conductor,
   );
 }
 
@@ -209,6 +237,7 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     final actual = state.value;
     if (actual == null) return null;
     final repo = ref.read(pedidosRepositorioProvider);
+    final pedida = ref.read(relojProvider)();
     final s = await repo.solicitud(actual.solicitud.id);
     var nuevo = s == null ? null : actual.con(solicitud: s);
     if (nuevo != null && nuevo.asignada && nuevo.viaje == null) {
@@ -220,8 +249,28 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     if (!ref.mounted || state.value?.solicitud.id != actual.solicitud.id) {
       return null;
     }
+    // Si llegó una posición en vivo mientras se preguntaba, es más nueva que la respuesta.
+    final ultima = state.value?.conductor;
+    final leida = s?.conductor;
+    nuevo = nuevo?.con(
+      conductor: leida == null || !identical(ultima, actual.conductor)
+          ? ultima
+          : ConductorVisto(leida.punto, pedida.subtract(leida.hace)),
+    );
     poner(nuevo);
     return nuevo;
+  }
+
+  /// Aviso en vivo: el conductor de [solicitudId] acaba de decir que está en [punto].
+  void moverConductor(String solicitudId, LatLng punto) {
+    final e = state.value;
+    if (e == null || !e.asignada || e.solicitud.id != solicitudId) return;
+    if (e.llegadaEn != null) return;
+    final nuevo = e.conConductor(
+      ConductorVisto(punto, ref.read(relojProvider)()),
+    );
+    state = AsyncData(nuevo);
+    _guardarCopia(nuevo);
   }
 
   /// El cliente da el viaje por hecho. Lanza [PedidoFallido]; repetirlo no hace daño.

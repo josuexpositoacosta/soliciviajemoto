@@ -227,7 +227,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
         }
       case TipoAviso.caido || TipoAviso.sinRed:
         _enVivo = false;
-      case TipoAviso.ofertas:
+      case TipoAviso.ofertas || TipoAviso.posicion:
         break;
     }
   }
