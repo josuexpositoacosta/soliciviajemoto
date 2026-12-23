@@ -90,6 +90,8 @@ void main() {
       expect(tester.widget<Text>(clave('valor-barra')).data, '2 km');
       expect(titulo(tester), '2 conductores libres cerca');
       await tocar(tester, 'filtro-todos');
+      // De 2 a 5 km: el carro está a 4.
+      await tocar(tester, 'barra-mas');
       await tocar(tester, 'barra-mas');
       expect(titulo(tester), '3 conductores libres cerca');
     });

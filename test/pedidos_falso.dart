@@ -212,7 +212,11 @@ class PedidosFalso implements PedidosRepositorio {
       ];
 
   /// El cliente eligió a este conductor para [solicitudId]. Quitar el viaje de [viajes] es que canceló.
-  Viaje asignarme(String solicitudId, {String? telefono}) {
+  Viaje asignarme(
+    String solicitudId, {
+    String? telefono,
+    LatLng recogida = const LatLng(22.4067, -79.9647),
+  }) {
     final s = cercanas.firstWhere((s) => s.id == solicitudId);
     cercanas = [...cercanas]..remove(s);
     solicitudes[s.id] = Solicitud(
@@ -230,7 +234,7 @@ class PedidosFalso implements PedidosRepositorio {
       moneda: s.oferta?.moneda ?? 'CUP',
       llegaMin: 5,
       recogidaEn: s.hora ?? reloj(),
-      recogida: const LatLng(22.4067, -79.9647),
+      recogida: recogida,
       referencia: s.referencia,
       destino: s.destino,
       nota: s.nota,

@@ -17,8 +17,7 @@ import 'ofertas_test.dart' show plano;
 import 'pedidos_falso.dart';
 import 'pedir_test.dart' show tocar;
 
-// A unos 460 m del GPS de las pruebas: tan cerca que «Ya llegué» no pregunta.
-const _recogida = LatLng(22.4100, -79.9620);
+const _recogida = LatLng(22.4100, -79.9605);
 
 SolicitudCercana conPuntos(
   String id, {
@@ -31,7 +30,7 @@ SolicitudCercana conPuntos(
   referencia: 'Portal de $id',
   destino: 'Destino de $id',
   recogida: recogida,
-  destinoPunto: const LatLng(22.4325, -79.9620),
+  destinoPunto: const LatLng(22.4325, -79.9605),
   oferta: oferta,
 );
 
@@ -196,10 +195,8 @@ void main() {
     ) async {
       movil(tester);
       final pedidos = PedidosFalso()
-        ..cercanas = [
-          conPuntos('s1', recogida: const LatLng(22.4157, -79.9647)),
-        ]
-        ..asignarme('s1');
+        ..cercanas = [conPuntos('s1')]
+        ..asignarme('s1', recogida: const LatLng(22.4157, -79.9647));
       await conductor(tester, pedidos);
       await tocar(tester, 'viaje-s1');
       expect(find.bySemanticsLabel('Tú'), findsOneWidget);

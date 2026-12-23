@@ -9,7 +9,6 @@ import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
-import 'package:soliciviajemoto/features/cerca/conductor_elegido.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
@@ -81,10 +80,6 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
       perfilProvider.select((p) => p.value?.rol),
       (_, _) => _ponerAlDia(),
     );
-    // Se abrió un conductor desde otro sitio: su tarjeta está en el inicio, que es quien lo recoge.
-    ref.listen(conductorElegidoProvider, (_, ficha) {
-      if (ficha != null && _pestana != 0) setState(() => _pestana = 0);
-    });
     void abrirPerfil() => _ir(2);
     // «Atrás» vuelve a la primera pestaña; desde ella, sale de la app.
     return PopScope(
@@ -101,7 +96,10 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
             if (conductor)
               ConductorInicio(alAbrirPerfil: abrirPerfil)
             else
-              ClienteInicio(alAbrirPerfil: abrirPerfil),
+              ClienteInicio(
+                alAbrirPerfil: abrirPerfil,
+                alMostrar: () => setState(() => _pestana = 0),
+              ),
             if (conductor) const _MisViajes() else const MisConductores(),
             const _Perfil(),
           ],

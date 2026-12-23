@@ -52,9 +52,12 @@ import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 /// Consulta al abrir, al volver a la app, al tocar «Actualizar» y, si falló por la red, una vez cuando vuelve: nunca sola
 /// cada cierto tiempo. La distancia y los tipos filtran lo ya consultado.
 class ClienteInicio extends ConsumerStatefulWidget {
-  const new({required this.alAbrirPerfil, super.key});
+  const new({required this.alAbrirPerfil, this.alMostrar, super.key});
 
   final VoidCallback alAbrirPerfil;
+
+  /// Se abrió un conductor desde otro sitio: esta pestaña tiene que quedar delante.
+  final VoidCallback? alMostrar;
 
   @override
   ConsumerState<ClienteInicio> createState() => _ClienteInicioState();
@@ -226,6 +229,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     if (!mounted) return;
     final ficha = ref.read(conductorElegidoProvider.notifier).tomar();
     if (ficha == null) return;
+    widget.alMostrar?.call();
     ref.read(cercaProvider.notifier).recordarFicha(ficha);
     _llevarA(ElegidoCerca.deFicha(ficha));
   }
