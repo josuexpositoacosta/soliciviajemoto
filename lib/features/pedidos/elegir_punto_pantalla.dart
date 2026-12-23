@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
+import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// Un punto elegido en el mapa; [lugar] es null si no se pudo saber la dirección.
@@ -32,7 +33,7 @@ class ElegirPuntoPantalla extends ConsumerStatefulWidget {
   final String titulo;
   final String boton;
 
-  /// Dónde empieza el mapa; sin él, se ve de lejos.
+  /// Dónde empieza el mapa; sin él, en su punto confirmado o en su ciudad.
   final LatLng? inicial;
 
   /// Abre el mapa y devuelve el punto, o null si se vuelve atrás.
@@ -65,6 +66,9 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
   bool _confirmando = false;
   bool _centrando = false;
 
+  /// Falta saber dónde empieza: el mapa se crea una vez, ya en su sitio.
+  late bool _porSaber = widget.inicial == null;
+
   /// Lo que hay bajo el pin, según el índice del teléfono.
   LugarMapa? _aqui;
 
@@ -77,7 +81,19 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
   @override
   void initState() {
     super.initState();
-    if (widget.inicial != null) unawaited(_mirarAqui());
+    unawaited(widget.inicial == null ? _empezar() : _mirarAqui());
+  }
+
+  Future<void> _empezar() async {
+    final sitio = await ref.read(sitioSabidoProvider.future);
+    // El GPS llegó antes.
+    if (!mounted || !_porSaber) return;
+    setState(() {
+      _porSaber = false;
+      _centro = sitio.centro;
+      _zoom = sitio.zoom;
+    });
+    await _mirarAqui();
   }
 
   @override
@@ -109,7 +125,10 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
       if (!mounted || _confirmando) return;
       _centro = l.punto;
       _mapa.mover(l.punto, zoom: MapaCuba.zoomInicial);
-      setState(() => _zoom = MapaCuba.zoomInicial);
+      setState(() {
+        _zoom = MapaCuba.zoomInicial;
+        _porSaber = false;
+      });
       unawaited(_mirarAqui());
     } on GpsNoDisponible catch (e) {
       if (!mounted) return;
@@ -154,18 +173,20 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
         mapa: IgnorePointer(
           // Mientras se busca la dirección, el punto no cambia.
           ignoring: _confirmando,
-          child: MapaCuba(
-            centro: _centro,
-            zoom: _zoom,
-            control: _mapa,
-            atribucion: false,
-            alMover: _alMover,
-            // La punta del pin marca el centro del mapa.
-            enCentro: Transform.translate(
-              offset: const Offset(0, -29),
-              child: const PinRecogida(),
-            ),
-          ),
+          child: _porSaber
+              ? ColoredBox(color: p.mapa, child: const SizedBox.expand())
+              : MapaCuba(
+                  centro: _centro,
+                  zoom: _zoom,
+                  control: _mapa,
+                  atribucion: false,
+                  alMover: _alMover,
+                  // La punta del pin marca el centro del mapa.
+                  enCentro: Transform.translate(
+                    offset: const Offset(0, -29),
+                    child: const PinRecogida(),
+                  ),
+                ),
         ),
         arriba: Padding(
           padding: const EdgeInsets.all(Medidas.m),

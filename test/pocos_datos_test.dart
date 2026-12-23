@@ -196,7 +196,7 @@ void main() {
           ),
         ),
       );
-      expect(mapa.busquedas, 0);
+      expect(find.text('Tú'), findsNothing);
       expect(find.text('La ubicación está apagada.'), findsOneWidget);
     });
 

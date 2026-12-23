@@ -15,10 +15,19 @@ abstract class _Base extends ConsumerState<ClienteInicio> {
   DateTime? _leida;
   bool _corregido = false;
 
+  /// Sin GPS, el punto que confirmó y que hace de [_yo]. Con una lectura vuelve a ser null.
+  PuntoConfirmado? _confirmado;
+
+  /// Dónde poner el mapa mientras no hay [_yo]: su punto, su ciudad o Cuba. null mientras no hace falta.
+  SitioSabido? _sabido;
+
   /// Se está buscando una posición mejor, tras tocar «Centrar».
   bool _afinando = false;
   GpsNoDisponible? _errorGps;
   bool _cargando = false;
+
+  /// No hay GPS ni un punto que lo supla.
+  bool get _sinSitio => _errorGps != null && _confirmado == null;
   bool _posicionGuardada = false;
 
   /// null hasta leer lo que eligió la última vez: así no aparece un mapa que se cierra solo.
@@ -154,6 +163,12 @@ mixin _Consultas on _Base {
   );
   DateTime? _ultimoIntento;
 
+  /// La última vez que se preguntó de verdad al servidor.
+  DateTime? _consultado;
+
+  /// Lo que se espera al GPS antes de enseñar el mapa donde se sepa.
+  static const _tardaGps = Duration(seconds: 2);
+
   /// Se volvió a la app con esta pantalla tapada: se consulta al enseñarla.
   bool _pendiente = false;
 
@@ -269,7 +284,14 @@ mixin _Consultas on _Base {
         ref.read(relojProvider)().difference(ultimo).abs() < _descanso) {
       return;
     }
-    unawaited(_actualizar());
+    unawaited(_actualizar(alVolver: deAjustes));
+  }
+
+  /// El GPS tarda: mientras tanto, el mapa de donde se sabe que anda en vez de un hueco.
+  Future<void> _ensenarSabido() async {
+    if (_yo != null) return;
+    final sabido = await ref.read(sitioSabidoProvider.future);
+    if (mounted && _yo == null) setState(() => _sabido = sabido);
   }
 
   /// Lo guardado en el teléfono: la elección del mapa y el último resultado, para enseñar algo sin red.
@@ -314,14 +336,17 @@ mixin _Consultas on _Base {
   }
 
   /// Con [pedir], si falta el permiso de ubicación lo pide: solo cuando el usuario toca «Dar permiso».
-  Future<void> _actualizar({bool pedir = false}) async {
+  ///
+  /// [alVolver]: solo a mirar si ya hay GPS. Si no, no se consulta otra vez lo que se acaba de consultar.
+  Future<void> _actualizar({bool pedir = false, bool alVolver = false}) async {
     final ciudad = _ciudad;
     // Sin ciudad no hay perfil (p. ej. al cerrar la sesión): ni GPS ni red.
     final usuario = ref.read(perfilProvider).value?.id;
     if (_cargando || ciudad == null || usuario == null) return;
     setState(() {
       _cargando = true;
-      _errorGps = null;
+      // Con su punto puesto, nada cambia hasta que conteste.
+      if (_confirmado == null) _errorGps = null;
     });
     try {
       final l = await ref.read(gpsProvider).leer(pedir: pedir);
@@ -338,7 +363,26 @@ mixin _Consultas on _Base {
       }
       await _consultar(punto, ciudad);
     } on GpsNoDisponible catch (e) {
-      if (mounted) setState(() => _errorGps = e);
+      final sabido = await ref.read(sitioSabidoProvider.future);
+      if (!mounted) return;
+      final antes = _yo;
+      final leida = _leida;
+      setState(() {
+        _errorGps = e;
+        _sabido = sabido;
+      });
+      final punto = sabido.confirmado;
+      // Con una lectura posterior al punto, vale más donde estaba.
+      if (punto == null || !(leida == null || punto.en.isAfter(leida))) return;
+      _ponerConfirmado(punto);
+      final ultima = _consultado;
+      if (alVolver &&
+          _yo == antes &&
+          ultima != null &&
+          _ahora.difference(ultima).abs() < _descanso) {
+        return;
+      }
+      await _consultar(punto.punto, ciudad);
     } finally {
       _acabar(ciudad);
     }
@@ -367,7 +411,7 @@ mixin _Consultas on _Base {
     if (_cargando) return _espera.falto();
     final yo = _yo;
     final ciudad = _ciudad;
-    if (yo == null || ciudad == null || _errorGps != null) {
+    if (yo == null || ciudad == null || _sinSitio) {
       return _actualizar();
     }
     setState(() => _cargando = true);
@@ -394,18 +438,41 @@ mixin _Consultas on _Base {
     _lectura = sitio.lectura;
     _leida = sitio.leida;
     _corregido = sitio.corregido != null;
-    _yo = punto;
+    final sinGps = _errorGps != null;
+    _errorGps = null;
+    _confirmado = null;
     // Una lectura que no cambia nada de lo que se ve no rehace la pantalla.
-    if (movido || seVe() != antes) setState(() {});
-    // Con algo elegido, moverlo lo sacaría de la vista.
-    if (movido && _siguiendo && _punto == null && _elegido == null) {
-      _mapa.mover(punto);
-    }
-    unawaited(_encuadrarAlAbrir(contestado: false));
+    if (movido || sinGps || seVe() != antes) setState(() {});
+    _llevarYo(punto);
     return punto;
   }
 
+  /// Sin GPS: el punto que confirmó, sin precisión ni distancias que no son.
+  void _ponerConfirmado(PuntoConfirmado punto) {
+    setState(() {
+      _lectura = null;
+      _leida = null;
+      _corregido = true;
+      _confirmado = punto;
+    });
+    _llevarYo(punto.punto);
+  }
+
+  void _llevarYo(LatLng punto) {
+    final antes = _yo;
+    if (punto != antes) {
+      setState(() => _yo = punto);
+      // Con algo elegido, moverlo lo sacaría de la vista.
+      if (_siguiendo && _punto == null && _elegido == null) {
+        // Podía estar viéndose la ciudad, o toda Cuba.
+        _mapa.mover(punto, zoom: antes == null ? MapaCuba.zoomInicial : null);
+      }
+    }
+    unawaited(_encuadrarAlAbrir(contestado: false));
+  }
+
   Future<void> _consultar(LatLng yo, String ciudad) async {
+    _consultado = _ahora;
     await ref.read(cercaProvider.notifier).consultar(yo);
     if (!mounted) return;
     _refresco.consultado(sinRed: _fallo == Fallo.red);

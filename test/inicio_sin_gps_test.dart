@@ -1,0 +1,391 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
+import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/lugares/tipo_lugar.dart';
+import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
+
+import 'falsos.dart';
+
+const _parque = LatLng(22.4063, -79.9649);
+const _santaClara = LatLng(22.40, -79.95);
+
+const _apagada = GpsNoDisponible(
+  'La ubicación del teléfono está apagada.',
+  ajustes: AjustesGps.ubicacion,
+);
+const _sinLectura = GpsNoDisponible(
+  'El GPS no encuentra tu posición.',
+  ajustes: AjustesGps.ninguno,
+);
+
+class _Lugares extends LugaresFalsos {
+  @override
+  Future<List<LugarMapa>> buscar(
+    String texto, {
+    LatLng? cerca,
+    int max = 8,
+  }) async => [
+    if (texto.toLowerCase().startsWith('parque'))
+      const LugarMapa(
+        nombre: 'Parque Vidal',
+        punto: _parque,
+        tipo: TipoLugar.parque,
+        zona: 'Santa Clara',
+      ),
+    if (texto == 'Santa Clara')
+      const LugarMapa(
+        nombre: 'Santa Clara',
+        punto: _santaClara,
+        tipo: TipoLugar.localidad,
+      ),
+  ];
+}
+
+/// Tarda en contestar, como bajo techo.
+class _GpsLento extends GpsFalso {
+  final espera = Completer<void>();
+
+  @override
+  Future<LecturaGps> leer({bool pedir = false}) async {
+    await espera.future;
+    return await super.leer(pedir: pedir);
+  }
+}
+
+String _punto(String usuario, {String ciudad = 'Santa Clara', int en = 1000}) =>
+    '{"usuario":"$usuario","datos":{"punto":[${_parque.latitude},${_parque.longitude}],"en":$en,"nombre":"Parque Vidal","ciudad":"$ciudad"}}';
+
+final _conPunto = {'copia.punto': _punto('u1')};
+final _pildora = find.byKey(const Key('pildora-punto'));
+
+AuthFalso _sesion() => AuthFalso(conSesion: AuthFalso.yunior);
+
+Future<void> _tocar(WidgetTester tester, String clave) async {
+  final f = find.byKey(Key(clave));
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _irYVolver(WidgetTester tester) async {
+  for (final e in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(e);
+  }
+  await tester.pumpAndSettle();
+}
+
+(LatLng, double) _camara(WidgetTester tester) {
+  final c = tester
+      .widget<FlutterMap>(find.byType(FlutterMap))
+      .mapController!
+      .camera;
+  return (c.center, c.zoom);
+}
+
+void main() {
+  testWidgets('del registro con la calle escrita al inicio, sin GPS', (
+    tester,
+  ) async {
+    movil(tester);
+    final gps = GpsFalso(fallo: _apagada)..permiso = false;
+    final cercania = CercaniaFalsa();
+    final perfil = PerfilFalso()..ciudad = null;
+    await arrancar(
+      tester,
+      _sesion(),
+      perfil: perfil,
+      gps: gps,
+      cercania: cercania,
+      lugares: _Lugares(),
+    );
+    await _tocar(tester, 'boton-escribir-calle');
+    await tester.enterText(find.byKey(const Key('campo-calle')), 'parque');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Parque Vidal'));
+    await tester.pumpAndSettle();
+    await _tocar(tester, 'boton-confirmar-ubicacion');
+    expect(perfil.punto, _parque);
+
+    expect(gps.peticiones, 0);
+    expect(cercania.consultas, 1);
+    expect(cercania.ultimoPunto, _parque);
+    expect(find.text('Tu punto: Parque Vidal · cambiar'), findsOneWidget);
+    expect(find.text('Tu punto'), findsOneWidget);
+    expect(find.text('Tú'), findsNothing);
+    expect(find.text('Sin GPS'), findsNothing);
+    expect(_camara(tester).$1.latitude, closeTo(_parque.latitude, 0.001));
+    expect(perfil.posiciones, isEmpty);
+    expect(await guardado(), contains('copia.punto'));
+  });
+
+  for (final (como, fallo, permiso) in [
+    ('apagado', _apagada, true),
+    ('con permiso y sin lectura', _sinLectura, true),
+    ('sin permiso', null, false),
+  ]) {
+    testWidgets('al reabrir, GPS $como: su punto y sus conductores', (
+      tester,
+    ) async {
+      movil(tester);
+      final gps = GpsFalso(fallo: fallo)..permiso = permiso;
+      final cercania = CercaniaFalsa();
+      await arrancar(
+        tester,
+        _sesion(),
+        gps: gps,
+        cercania: cercania,
+        memoria: _conPunto,
+      );
+      expect(_pildora, findsOneWidget);
+      expect(cercania.consultas, 1);
+      expect(cercania.ultimoPunto, _parque);
+      expect(gps.peticiones, 0);
+      // El foco va y viene: ni una consulta de más.
+      for (var i = 0; i < 3; i++) {
+        await _irYVolver(tester);
+      }
+      expect(cercania.consultas, 1);
+      await irAPedir(tester);
+      expect(find.text('Te recogen en tu punto'), findsOneWidget);
+      expect(find.text('Parque Vidal'), findsOneWidget);
+      expect(gps.peticiones, 0);
+    });
+  }
+
+  testWidgets('«Encender la ubicación» sigue a mano; al volver, manda el GPS', (
+    tester,
+  ) async {
+    movil(tester);
+    final gps = GpsFalso(fallo: _apagada)
+      ..lectura = const LecturaGps(LatLng(22.43, -79.93), 12);
+    final cercania = CercaniaFalsa();
+    await arrancar(
+      tester,
+      _sesion(),
+      gps: gps,
+      cercania: cercania,
+      memoria: _conPunto,
+    );
+    expect(find.text('Encender la ubicación'), findsOneWidget);
+    await _tocar(tester, 'activar-gps');
+    expect(gps.ajustesAbiertos, [AjustesGps.ubicacion]);
+    gps.fallo = null;
+    await _irYVolver(tester);
+    expect(_pildora, findsNothing);
+    expect(find.text('Tú'), findsOneWidget);
+    expect(cercania.ultimoPunto, gps.lectura.punto);
+  });
+
+  testWidgets('la píldora lleva a cambiar el punto', (tester) async {
+    movil(tester);
+    await arrancar(
+      tester,
+      _sesion(),
+      gps: GpsFalso(fallo: _apagada),
+      memoria: _conPunto,
+    );
+    await tester.tap(_pildora);
+    await tester.pumpAndSettle();
+    expect(find.text('Escribir mi calle'), findsOneWidget);
+    expect(find.text('Encender la ubicación'), findsOneWidget);
+    // El título ya lo dice.
+    expect(find.text('La ubicación está apagada'), findsOneWidget);
+    expect(find.text(_apagada.mensaje), findsNothing);
+  });
+
+  testWidgets('sin red también se ve', (tester) async {
+    movil(tester);
+    await arrancar(
+      tester,
+      _sesion(),
+      gps: GpsFalso(fallo: _apagada),
+      cercania: CercaniaFalsa()..sinRed = true,
+      memoria: _conPunto,
+    );
+    expect(find.byKey(const Key('marcador-punto')), findsOneWidget);
+    expect(_pildora, findsOneWidget);
+  });
+
+  testWidgets('el de otra cuenta o el de otra ciudad no valen', (tester) async {
+    movil(tester);
+    for (final memoria in [
+      {'copia.punto': _punto('otro')},
+      {'copia.punto': _punto('u1', ciudad: 'Bayamo')},
+    ]) {
+      final cercania = CercaniaFalsa();
+      await arrancar(
+        tester,
+        _sesion(),
+        gps: GpsFalso(fallo: _apagada),
+        cercania: cercania,
+        lugares: _Lugares(),
+        memoria: memoria,
+      );
+      expect(_pildora, findsNothing);
+      expect(cercania.consultas, 0);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('al salir de la cuenta se borra', (tester) async {
+    movil(tester);
+    final auth = _sesion();
+    await arrancar(
+      tester,
+      auth,
+      memoria: {
+        ..._conPunto,
+        'ubicacion_corregida':
+            '{"usuario":"u1","punto":[22.4,-79.9],"gps":[22.4,-79.9]}',
+      },
+    );
+    await auth.salir();
+    await tester.pumpAndSettle();
+    final queda = await guardado();
+    expect(queda, isNot(contains('copia.punto')));
+    expect(queda, isNot(contains('ubicacion_corregida')));
+  });
+
+  testWidgets('sin punto: su ciudad con calles; sin saber cuál es, Cuba', (
+    tester,
+  ) async {
+    movil(tester);
+    for (final (lugares, centro) in [
+      (_Lugares(), _santaClara),
+      (LugaresFalsos(), MapaCuba.cuba),
+    ]) {
+      final cercania = CercaniaFalsa();
+      await arrancar(
+        tester,
+        _sesion(),
+        gps: GpsFalso(fallo: _apagada),
+        cercania: cercania,
+        lugares: lugares,
+      );
+      final (c, zoom) = _camara(tester);
+      expect(c.latitude, closeTo(centro.latitude, 0.001));
+      expect(zoom, centro == MapaCuba.cuba ? lessThan(7) : greaterThan(13));
+      expect(find.text('Sin GPS'), findsWidgets);
+      expect(cercania.consultas, 0);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('si el GPS tarda, el mapa ya está donde se sabe', (tester) async {
+    movil(tester);
+    final gps = _GpsLento();
+    final cercania = CercaniaFalsa();
+    await arrancar(
+      tester,
+      _sesion(),
+      gps: gps,
+      cercania: cercania,
+      lugares: _Lugares(),
+    );
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(_camara(tester).$1.latitude, closeTo(_santaClara.latitude, 0.001));
+    expect(cercania.consultas, 0);
+    gps.espera.complete();
+    await tester.pumpAndSettle();
+    final (c, zoom) = _camara(tester);
+    expect(c.latitude, closeTo(gps.lectura.punto.latitude, 0.001));
+    expect(zoom, greaterThan(14));
+  });
+
+  for (final (alto, escala) in [(640.0, 1.4), (640.0, 2.0), (780.0, 1.0)]) {
+    testWidgets('cabe a 360 × ${alto.round()}, letra ${escala * 100} %', (
+      tester,
+    ) async {
+      movil(tester, alto: alto);
+      for (final gps in [
+        GpsFalso(fallo: _apagada),
+        GpsFalso()..permiso = false,
+      ]) {
+        await arrancar(
+          tester,
+          _sesion(),
+          gps: gps,
+          memoria: _conPunto,
+          escalaTexto: escala,
+        );
+        expect(tester.takeException(), isNull);
+        expect(_pildora.hitTestable(), findsOneWidget);
+        expect(
+          find.byKey(const Key('boton-pedir')).hitTestable(),
+          findsOneWidget,
+        );
+        await irAPedir(tester);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  }
+
+  group('la recogida', () {
+    testWidgets('mientras busca se puede elegir a mano, y el GPS no lo pisa', (
+      tester,
+    ) async {
+      movil(tester);
+      final gps = _GpsLento();
+      await arrancar(
+        tester,
+        _sesion(),
+        gps: gps,
+        lugares: _Lugares(),
+        memoria: _conPunto,
+      );
+      await irAPedir(tester);
+      expect(find.text('Buscando tu posición…'), findsOneWidget);
+      await _tocar(tester, 'corregir-recogida');
+      // Abre en su punto, no en toda Cuba.
+      expect(find.text('Mueve el mapa'), findsOneWidget);
+      expect(_camara(tester).$1.latitude, closeTo(_parque.latitude, 0.001));
+      await _tocar(tester, 'boton-usar-punto');
+      expect(find.text('Calle Independencia 52'), findsOneWidget);
+      expect(find.text('Recogerme donde estoy'), findsOneWidget);
+      gps.espera.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Recogerme donde estoy'), findsOneWidget);
+    });
+
+    testWidgets('sin punto, el mapa abre en su ciudad', (tester) async {
+      movil(tester);
+      await arrancar(
+        tester,
+        _sesion(),
+        gps: GpsFalso(fallo: _apagada),
+        lugares: _Lugares(),
+      );
+      await irAPedir(tester);
+      await _tocar(tester, 'corregir-recogida');
+      expect(find.text('Mueve el mapa'), findsOneWidget);
+      expect(_camara(tester).$1.latitude, closeTo(_santaClara.latitude, 0.001));
+    });
+
+    testWidgets('«Recogerme donde estoy» sí pide el permiso', (tester) async {
+      movil(tester);
+      final gps = GpsFalso()..permiso = false;
+      await arrancar(tester, _sesion(), gps: gps, memoria: _conPunto);
+      await irAPedir(tester);
+      expect(gps.peticiones, 0);
+      await _tocar(tester, 'recogida-gps');
+      expect(gps.peticiones, 1);
+      expect(find.text('Te recogen en tu punto'), findsNothing);
+    });
+  });
+}

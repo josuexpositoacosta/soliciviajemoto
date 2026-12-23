@@ -518,7 +518,7 @@ void main() {
         perfil: PerfilFalso()..ciudad = null,
         gps: gps,
       );
-      expect(find.text(apagada.mensaje), findsOneWidget);
+      expect(find.text('La ubicación está apagada'), findsOneWidget);
       gps.fallo = null;
       salirYVolver(tester);
       await tester.pumpAndSettle();

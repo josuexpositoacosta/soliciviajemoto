@@ -3,17 +3,105 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soliciviajemoto/core/copia_local.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
+
+/// El último punto que el usuario confirmó en «Mi ubicación». Sin GPS, el inicio y el pedido parten de él; no es una lectura:
+/// donde se enseña se dice «Tu punto», no «Tú».
+class PuntoConfirmado {
+  const new({required this.punto, required this.en, this.nombre, this.ciudad});
+
+  factory desde(Map<String, dynamic> datos) => PuntoConfirmado(
+    punto: CorreccionUbicacion._punto(datos['punto']),
+    en: DateTime.fromMillisecondsSinceEpoch(datos['en'] as int),
+    nombre: datos['nombre'] as String?,
+    ciudad: datos['ciudad'] as String?,
+  );
+
+  final LatLng punto;
+
+  /// Cuándo lo confirmó.
+  final DateTime en;
+
+  /// Como lo escribió, o su dirección; null si lo guardó una versión anterior.
+  final String? nombre;
+  final String? ciudad;
+
+  /// Cabe en una línea sobre el mapa.
+  String get corto {
+    final nombre = this.nombre?.split(',').first.trim();
+    if (nombre == null || nombre.isEmpty) return 'Tu punto';
+    return 'Tu punto: ${nombre.length > 24 ? '${nombre.substring(0, 23).trim()}…' : nombre}';
+  }
+
+  Map<String, dynamic> aMapa() => {
+    'punto': [punto.latitude, punto.longitude],
+    'en': en.millisecondsSinceEpoch,
+    'nombre': ?nombre,
+    'ciudad': ?ciudad,
+  };
+}
 
 /// El punto que el usuario corrigió a mano (P04) manda sobre el GPS hasta que el teléfono se aleje [alcance] metros
 /// de donde estaba al corregir. Se guarda en el teléfono. El estado cambia con cada corrección, para volver a consultar.
 class CorreccionUbicacion extends Notifier<int> {
   static const alcance = 300.0;
-  static const _clave = 'ubicacion_corregida';
+  static const _clave = CopiaLocal.claveCorreccion;
 
   @override
   int build() => 0;
 
   void avisar() => state++;
+
+  /// Guarda el punto confirmado, también si es el del GPS. Con [nombre] como lo enseñará el inicio.
+  Future<void> confirmar({
+    required String usuario,
+    required LatLng punto,
+    required String nombre,
+    required String ciudad,
+  }) => _guardar(
+    usuario,
+    PuntoConfirmado(
+      punto: punto,
+      en: ref.read(relojProvider)(),
+      nombre: nombre,
+      ciudad: ciudad,
+    ),
+  );
+
+  Future<void> _guardar(String usuario, PuntoConfirmado punto) => ref
+      .read(copiaLocalProvider)
+      .guardar(usuario, ParteCopia.punto, punto.aMapa());
+
+  /// Deja [antes]: el que se acaba de confirmar no llegó al servidor.
+  Future<void> deshacer(String usuario, PuntoConfirmado? antes) => antes == null
+      ? ref.read(copiaLocalProvider).quitar(ParteCopia.punto)
+      : _guardar(usuario, antes);
+
+  /// El punto confirmado en [ciudad], la del perfil: si la cambió en otro teléfono, el de este ya no vale.
+  Future<PuntoConfirmado?> confirmado(String usuario, String? ciudad) async {
+    try {
+      final datos = await ref
+          .read(copiaLocalProvider)
+          .leer(usuario, ParteCopia.punto);
+      if (datos != null) {
+        final punto = PuntoConfirmado.desde(datos);
+        return punto.ciudad == null || punto.ciudad == ciudad ? punto : null;
+      }
+      // Las versiones anteriores solo guardaban la corrección, sin su nombre.
+      final prefs = await SharedPreferences.getInstance();
+      final texto = prefs.getString(_clave);
+      if (texto == null) return null;
+      final corregido = jsonDecode(texto) as Map<String, dynamic>;
+      if (corregido['usuario'] != usuario) return null;
+      return PuntoConfirmado(
+        punto: _punto(corregido['punto']),
+        en: DateTime.fromMillisecondsSinceEpoch(0),
+      );
+    } on Object {
+      return null;
+    }
+  }
 
   /// [gps]: dónde decía el GPS que estaba. Sin GPS se toma el propio punto.
   Future<void> guardar({
