@@ -111,6 +111,7 @@ class _ClienteInicioState extends _Base
     });
     _esperaGps = Timer(_Consultas._tardaGps, _ensenarSabido);
     unawaited(_recordar());
+    unawaited(_ensenarPunto());
     unawaited(_actualizar());
   }
 
@@ -413,12 +414,13 @@ class _ClienteInicioState extends _Base
     );
   }
 
-  /// El «?». Solo sale solo con el mapa sin nada encima y sabiendo que no tiene ningún pedido.
+  /// El «?». Solo sale solo con el mapa sin nada encima, sabiendo que no tiene ningún pedido y con un punto: antes faltan
+  /// partes que explicar.
   Widget _botonAyuda() => BotonAyuda(
     guia: guiaInicioCliente,
     puedeSola: () {
       final pedido = ref.read(pedidoEnCursoProvider);
-      return pedido.hasValue && _punto == null && _delante;
+      return pedido.hasValue && _yo != null && _punto == null && _delante;
     },
     enViaje: () =>
         mounted &&
@@ -444,9 +446,14 @@ class _ClienteInicioState extends _Base
 
   /// Tocó «Sí» aquí o en el pedido.
   Future<void> _releerPunto() async {
-    final sabido = await ref.read(sitioSabidoProvider.future);
+    final usuario = ref.read(perfilProvider).value?.id;
+    if (usuario == null) return;
+    // Solo el punto: el sitio entero se quedaría cargando sin nadie que lo escuche.
+    final punto = await ref
+        .read(correccionProvider.notifier)
+        .confirmado(usuario, _ciudad);
     if (mounted && _confirmado != null) {
-      setState(() => _confirmado = sabido.confirmado ?? _confirmado);
+      setState(() => _confirmado = punto ?? _confirmado);
     }
   }
 

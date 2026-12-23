@@ -199,23 +199,38 @@ class CorreccionUbicacion extends Notifier<int> {
     }
   }
 
-  /// El punto corregido, si sigue valiendo con el teléfono en [gps]. Al alejarse se olvida, pero solo si es seguro: con una
-  /// [precision] mala, el GPS puede decir que está lejos sin haberse movido.
+  /// El punto corregido, si sigue valiendo con el teléfono en [gps]. Al alejarse se olvida, también como punto que enseñar
+  /// al abrir, pero solo si es seguro: con una [precision] mala, el GPS puede decir que está lejos sin haberse movido.
   Future<LatLng?> puntoPara(
     String usuario,
     LatLng gps, {
     double precision = 0,
   }) async {
+    final copia = ref.read(copiaLocalProvider);
+    bool lejos(LatLng desde) =>
+        const Distance()(desde, gps) - precision >= alcance;
     try {
       final prefs = await SharedPreferences.getInstance();
       final texto = prefs.getString(_clave);
-      if (texto == null) return null;
-      final datos = jsonDecode(texto) as Map<String, dynamic>;
-      if (datos['usuario'] != usuario) return null;
-      if (const Distance()(_punto(datos['gps']), gps) - precision < alcance) {
-        return _punto(datos['punto']);
+      final datos = texto == null
+          ? null
+          : jsonDecode(texto) as Map<String, dynamic>;
+      if (datos != null && datos['usuario'] != usuario) return null;
+      final guardado = await copia.leer(usuario, ParteCopia.punto);
+      final suyo = guardado == null
+          ? null
+          : PuntoConfirmado.desde(guardado).punto;
+      if (datos != null) {
+        if (!lejos(_punto(datos['gps']))) return _punto(datos['punto']);
+        await prefs.remove(_clave);
+        // Si es otro, se acaba de confirmar y su corrección aún no está escrita.
+        if (suyo != _punto(datos['punto'])) return null;
+      } else if (suyo == null || !lejos(suyo)) {
+        // Sin corrección: salió del GPS, o una versión anterior ya la olvidó.
+        return null;
       }
-      await prefs.remove(_clave);
+      await copia.quitar(ParteCopia.punto);
+      if (ref.mounted) ref.read(puntoRenovadoProvider.notifier).avisar();
     } on Object {
       // Guardado por otra versión o estropeado: manda el GPS.
     }

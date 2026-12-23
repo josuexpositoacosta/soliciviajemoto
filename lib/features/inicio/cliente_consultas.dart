@@ -18,6 +18,9 @@ abstract class _Base extends ConsumerState<ClienteInicio> {
   /// Sin GPS, el punto que confirmó y que hace de [_yo]. Con una lectura vuelve a ser null.
   PuntoConfirmado? _confirmado;
 
+  /// Cuándo se puso solo [_confirmado] al abrir; null si después lo puso otra cosa.
+  DateTime? _puestoAlAbrir;
+
   /// Dónde poner el mapa mientras no hay [_yo]: su punto, su ciudad o Cuba. null mientras no hace falta.
   SitioSabido? _sabido;
 
@@ -304,6 +307,23 @@ mixin _Consultas on _Base {
     unawaited(_actualizar(alVolver: deAjustes));
   }
 
+  /// Si el GPS corrige el punto de al abrir antes de esto, aún no hizo nada con él: no hace falta decirlo.
+  static const _sinAviso = Duration(seconds: 5);
+
+  /// Su punto sale en cuanto se lee del teléfono, sin esperar al GPS ni a la red. No consulta: lo hace quien conteste, la
+  /// lectura o su fallo.
+  Future<void> _ensenarPunto() async {
+    final usuario = ref.read(perfilProvider).value?.id;
+    final ciudad = _ciudad;
+    if (usuario == null || ciudad == null) return;
+    final punto = await ref
+        .read(correccionProvider.notifier)
+        .confirmado(usuario, ciudad);
+    if (!mounted || punto == null || _yo != null) return;
+    _ponerConfirmado(punto);
+    _puestoAlAbrir = _ahora;
+  }
+
   /// El GPS tarda: mientras tanto, el mapa de donde se sabe que anda en vez de un hueco.
   Future<void> _ensenarSabido() async {
     if (_yo != null) return;
@@ -539,7 +559,10 @@ mixin _Consultas on _Base {
     _corregido = sitio.corregido != null;
     final sinGps = _errorGps != null || _confirmado != null;
     // Contaba desde su punto y ahora manda otro sitio: que no cambie sin decirlo.
-    if (_confirmado != null && sitio.corregido == null) {
+    final alAbrir = _puestoAlAbrir;
+    final reciente =
+        alAbrir != null && _ahora.difference(alAbrir).abs() < _sinAviso;
+    if (_confirmado != null && sitio.corregido == null && !reciente) {
       // En otra ciudad ya se dice cuál.
       final ciudad = ref.read(ciudadGpsProvider);
       unawaited(
@@ -570,6 +593,7 @@ mixin _Consultas on _Base {
       _leida = null;
       _corregido = true;
       _confirmado = punto;
+      _puestoAlAbrir = null;
     });
     _llevarYo(punto.punto);
   }
