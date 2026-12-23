@@ -190,7 +190,7 @@ Reglas, ajustes y contratos de las olas 4 a 6: [15-control-cobro-y-ayuda.md](15-
 | T2 | App: elegir precio o «a acordar», aviso al cliente antes de aceptar, apuntar lo cobrado, y tarifa en la ficha con su interruptor | P2 | 🏋️ | T1 | 🔄 |
 | G8 | Clave de firma definitiva y APK ligeras (antes 7.4). En cada versión, subir el número tras el «+» de `pubspec.yaml` y guardar siempre sus dos APK, con y sin mapa: sin ellas no hay parches. El usuario guarda la copia de la clave y añade la SHA-1 en Google Cloud. **Antes de repartir**: cambiarla después obliga a desinstalar | P1 | 🏋️ | usuario | ⬜ |
 | H1 | Pieza común de la ayuda «?» y sus pasos como datos | P2 | 🏋️ | — | 🧪 |
-| H2 | Ayuda en todas las pantallas del cliente y del conductor; recorrido la primera vez | P2 | 🏋️ | H1, G6 | 🔄 |
+| H2 | Ayuda en todas las pantallas del cliente y del conductor; recorrido la primera vez | P2 | 🏋️ | H1, G6 | 🧪 |
 | V4 | Comprobación en Actions y en el teléfono | P1 | 🏋️ | todo lo anterior | ⬜ |
 
 ## Ola 5 · App de control → **primera entrega gratuita**
