@@ -108,7 +108,7 @@ Los números de cada ficha se piden con un toque, no con la lista. La chapa no e
 - **Viaje aceptado (D9):** la posición de su conductor la ve solo ese cliente, desde que acepta (si es para más tarde,
   desde 45 min antes de la recogida) hasta que toca «Ya llegué», o el viaje termina o se cancela. Al llegar ya está con él. Siempre con cuándo se actualizó. Sin red, lo último visto y su hora.
 - **Cercanos (D10):** una consulta por minuto, solo con el mapa delante y la app a la vista. A los 5 min sin tocar la pantalla se para y lo
-  dice; un toque lo reanuda. Previsión sin medir: 3–4 KB por consulta, si aprovecha la conexión abierta. Antes de aceptar, la posición
+  dice; un toque o volver a la app lo reanuda; bajar los avisos, no. Previsión sin medir: 3–4 KB por consulta, si aprovecha la conexión abierta. Antes de aceptar, la posición
   sigue redondeada a unos 100 m. Sin red no se insiste.
   - Se desliza solo quien tiene ficha: a los demás no se les puede seguir de una consulta a otra, y cambian de sitio sin animación.
   - El refresco no mueve el mapa ni cierra la tarjeta. Si su conductor ya no sale, la tarjeta lo dice y quita su nombre: pudo apagar su ficha.
@@ -117,6 +117,8 @@ Los números de cada ficha se piden con un toque, no con la lista. La chapa no e
   - Una lectura mala no sustituye a una buena y reciente: a la guardada se le suma 1,5 m por segundo (quien anda) y vale la que menos
     pueda fallar. A más de 50 m se avisa, como al pedir, y a más de 100 m la posición no se manda al servidor.
   - El mapa va detrás de «Tú» hasta que el usuario lo mueve o elige algo; «Centrar» lo vuelve a poner detrás.
+  - Al abrir, una sola vez, se aleja lo justo para que el más próximo se vea entero, con «Tú» en el centro. No lo hace si ya tocó la
+    pantalla o llegó desde el buscador, ni si está tan lejos que no se distinguirían las calles.
   - El punto corregido a mano manda hasta alejarse 300 m, igual que al pedir: si no, «Tú» y la recogida serían sitios distintos. Se ignoran
     las lecturas con más de 100 m de error, para que una mala no borre la corrección.
   - No enseña ningún cuadro: no pide permiso ni pasa por los ajustes de Google. Su canal es distinto del que usa el conductor.
