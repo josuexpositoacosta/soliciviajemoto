@@ -641,6 +641,10 @@ class _MapaConHojaState extends State<MapaConHoja> {
     final alto = _libre(hueco.height);
     final centro = _centro(hueco.height);
     _huecoRecogida = Size(libre, alto.abajo - alto.arriba);
+    // El botón de esconder va entre lo de arriba y lo de abajo; si no cabe, al lado de lo de arriba, que se estrecha.
+    const boton = Medidas.altoToque;
+    final bajoArriba = arriba == null ? 0.0 : _medidaArriba;
+    final cabe = alto.abajo - bajoArriba >= boton;
     return [
       _colocarMapa(
         (_) => _conControles
@@ -657,7 +661,7 @@ class _MapaConHojaState extends State<MapaConHoja> {
         Positioned(
           top: 0,
           left: 0,
-          width: libre,
+          width: cabe ? libre : math.max(0, libre - boton - Medidas.s),
           child: _Medir(
             alMedir: (alto) => _medido(() => _medidaArriba = alto),
             child: SafeArea(bottom: false, right: _escondida, child: arriba),
@@ -701,8 +705,9 @@ class _MapaConHojaState extends State<MapaConHoja> {
       ),
       Positioned(
         right: tapado + Medidas.s + (_escondida ? margen.right : 0),
-        // Entre los controles de arriba y los de abajo.
-        top: hueco.height / 2,
+        top: cabe
+            ? (bajoArriba + alto.abajo - boton) / 2
+            : math.max(0, math.min(bajoArriba, alto.abajo) - boton),
         child: BotonRedondo(
           key: const Key('esconder-hoja'),
           icono: _escondida ? Icons.chevron_left : Icons.chevron_right,

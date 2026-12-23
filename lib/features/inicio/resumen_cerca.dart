@@ -26,6 +26,10 @@ String haceTexto(Duration d) => d.inMinutes < 1
     ? 'hace 1 día'
     : 'hace ${d.inDays} días';
 
+/// Lo mismo cuando la última consulta falló: «ahora mismo» diría que se sabe cómo está ahora.
+String haceSinSaber(Duration d) =>
+    d.inMinutes < 1 ? 'hace un momento' : haceTexto(d);
+
 /// «visto hace 20 min», si su última posición ya no es reciente. [edad]: cuánto hace que se consultó.
 String? vistoTexto(TransporteEnMapa t, Duration edad) {
   final min = t.haceMin + edad.inMinutes;
@@ -87,7 +91,7 @@ String nadieTexto(FiltroCerca filtro) {
     };
   }
   final edad = ahora.difference(vista.hora);
-  final hace = haceTexto(edad);
+  final hace = fallo == null ? haceTexto(edad) : haceSinSaber(edad);
   final n = vista.transportes.length;
   final cuantos = n == 1 ? '1 conductor libre' : '$n conductores libres';
   final motivo = switch (fallo) {
@@ -114,7 +118,7 @@ String nadieTexto(FiltroCerca filtro) {
         : 'había $cuantos cerca, el más próximo a ${distanciaTexto(vista.transportes.first.distancia)}.';
     return (
       motivo ?? 'Toca «Actualizar»',
-      '${edad.inMinutes < 1 ? 'Hace un momento' : hace.replaceFirst('h', 'H')} $antes',
+      '${hace.replaceFirst('h', 'H')} $antes',
     );
   }
   if (n == 0) {
@@ -150,7 +154,7 @@ String lineaCerca(
   final cuantos = n == 1 ? '1 conductor' : '$n conductores';
   final edad = ahora.difference(vista.hora);
   if (motivo != null || edad > cercaAhora) {
-    return '${motivo == null ? '' : '$motivo · '}$cuantos ${haceTexto(edad)}';
+    return '${motivo == null ? '' : '$motivo · '}$cuantos ${haceSinSaber(edad)}';
   }
   return n == 0
       ? 'Nadie libre cerca'
@@ -181,6 +185,8 @@ class ResumenCerca extends StatelessWidget {
     required this.alActualizar,
     required this.alCambiarMapa,
     super.key,
+    this.aviso,
+    this.claveCambio,
     this.filtros,
     this.ampliar,
     this.lista,
@@ -195,6 +201,12 @@ class ResumenCerca extends StatelessWidget {
   final bool mapaAbierto;
   final VoidCallback alActualizar;
   final ValueChanged<bool> alCambiarMapa;
+
+  /// Lo que hay que saber antes de fiarse de las distancias.
+  final String? aviso;
+
+  /// Para llevar a la vista el cambio entre mapa y lista, con la lista debajo.
+  final GlobalKey? claveCambio;
 
   /// La distancia y los tipos, si hay algo que filtrar.
   final Widget? filtros;
@@ -246,6 +258,14 @@ class ResumenCerca extends StatelessWidget {
               ),
             ],
           ),
+          if (aviso case final aviso?) ...[
+            const SizedBox(height: Medidas.sm),
+            Nota(
+              key: const Key('aviso-gps'),
+              texto: aviso,
+              icono: Icons.gps_not_fixed,
+            ),
+          ],
           if (ampliar case final ampliar?) ...[
             const SizedBox(height: Medidas.sm),
             Boton(
@@ -283,14 +303,17 @@ class ResumenCerca extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Medidas.s),
-          Segmentado<bool>(
-            key: const Key('mapa-o-lista'),
-            valor: mapaAbierto,
-            opciones: const [
-              (valor: true, texto: 'Mapa', icono: Icons.map),
-              (valor: false, texto: 'Lista', icono: Icons.list),
-            ],
-            alCambiar: alCambiarMapa,
+          KeyedSubtree(
+            key: claveCambio,
+            child: Segmentado<bool>(
+              key: const Key('mapa-o-lista'),
+              valor: mapaAbierto,
+              opciones: const [
+                (valor: true, texto: 'Mapa', icono: Icons.map),
+                (valor: false, texto: 'Lista', icono: Icons.list),
+              ],
+              alCambiar: alCambiarMapa,
+            ),
           ),
           if (lista case final lista?) ...[
             const SizedBox(height: Medidas.sm),

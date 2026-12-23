@@ -10,11 +10,32 @@ import 'package:soliciviajemoto/features/ubicacion/geocodificador_cuba.dart';
 
 /// Una lectura del GPS: dónde y con qué precisión (en metros).
 class LecturaGps {
-  const new(this.punto, this.precision);
+  const new(this.punto, this.precision, {this.hace = Duration.zero});
 
   final LatLng punto;
   final double precision;
+
+  /// Cuánto hacía de ella cuando se leyó: bajo techo se usa la última que conocía el teléfono.
+  final Duration hace;
+
+  /// Lo que puede fallar pasados [despues]: metro y medio más por segundo, lo que se aleja quien anda.
+  double error([Duration despues = Duration.zero]) =>
+      precision + 1.5 * (hace + despues).inSeconds;
+
+  /// Si vale más que [otra], leída hace [edad]. Una mala no sustituye a una buena y reciente.
+  bool mejorQue(LecturaGps otra, Duration edad) =>
+      !gpsFlojo(error()) || error() <= otra.error(edad);
 }
+
+/// Desde aquí hay que avisar de que el GPS puede fallar.
+bool gpsFlojo(double precision) => precision > 50;
+
+String textoGpsFlojo(double precision) =>
+    'El GPS puede fallar unos ${precision.round()} m';
+
+/// El aviso entero, igual en el inicio que al pedir.
+String avisoGpsFlojo(double precision) =>
+    '${textoGpsFlojo(precision)}: explica bien cómo te encuentra.';
 
 /// Por qué no hay GPS. [mensaje] se enseña tal cual; [ajustes] dice qué ajustes abrir para arreglarlo.
 class GpsNoDisponible implements Exception {
@@ -157,11 +178,14 @@ class GeolocatorGps implements Gps {
         // Queda la otra.
       }
     }
-    if (mejor == null ||
-        DateTime.now().difference(mejor.timestamp) > _reciente) {
-      return null;
-    }
-    return _lectura(mejor);
+    if (mejor == null) return null;
+    final hace = DateTime.now().difference(mejor.timestamp);
+    if (hace > _reciente) return null;
+    return LecturaGps(
+      LatLng(mejor.latitude, mejor.longitude),
+      mejor.accuracy,
+      hace: hace.isNegative ? Duration.zero : hace,
+    );
   }
 
   @override

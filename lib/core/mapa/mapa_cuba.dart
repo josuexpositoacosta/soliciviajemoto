@@ -26,8 +26,8 @@ class MarcadorMapa {
   final Alignment alineacion;
 }
 
-/// Mueve el mapa desde fuera y dice dónde está. Se puede usar antes de que el mapa esté listo.
-class ControlMapa {
+/// Mueve el mapa desde fuera y dice dónde está, avisando de cada movimiento. Se puede usar antes de que el mapa esté listo.
+class ControlMapa extends ChangeNotifier {
   LatLng? _centro;
   double? _zoom;
   void Function(LatLng, double)? _mover;
@@ -39,6 +39,13 @@ class ControlMapa {
     _centro = punto;
     _zoom = zoom ?? _zoom ?? MapaCuba.zoomInicial;
     _mover?.call(punto, _zoom!);
+    notifyListeners();
+  }
+
+  void _movido(LatLng centro, double zoom) {
+    _centro = centro;
+    _zoom = zoom;
+    notifyListeners();
   }
 }
 
@@ -174,9 +181,7 @@ class _MapaCubaState extends ConsumerState<MapaCuba> {
   }
 
   void _alMover(LatLng centro, double zoom, {required bool conGesto}) {
-    _control
-      .._centro = centro
-      .._zoom = zoom;
+    _control._movido(centro, zoom);
     final fuera = !MapaCuba.cubre(centro);
     if (fuera != _fuera) setState(() => _fuera = fuera);
     widget.alMover?.call(centro, conGesto: conGesto);

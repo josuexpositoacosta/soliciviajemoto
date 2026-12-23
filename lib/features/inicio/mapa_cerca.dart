@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
+import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// Mapa del inicio del cliente: él, los transportes libres y el punto que toque. Solo se construye si se ve.
 class MapaCerca extends StatefulWidget {
@@ -19,6 +20,7 @@ class MapaCerca extends StatefulWidget {
     required this.alTocar,
     required this.alElegir,
     super.key,
+    this.precision,
     this.punto,
     this.elegido,
     this.sinGps = false,
@@ -27,6 +29,9 @@ class MapaCerca extends StatefulWidget {
 
   /// null mientras no hay GPS: no se enseña un sitio que no es el suyo.
   final LatLng? yo;
+
+  /// Lo que puede fallar el GPS, en metros; null si el punto lo puso él a mano.
+  final double? precision;
   final List<ConductorCerca> conductores;
   final ControlMapa control;
 
@@ -194,6 +199,19 @@ class _MapaCercaState extends State<MapaCerca>
       alTocar: widget.alTocar,
       alMover: widget.alMover,
       marcadores: [
+        // Debajo de todo.
+        if (widget.precision case final precision? when yo != null)
+          MarcadorMapa(
+            punto: yo,
+            tamano: const Size.square(64),
+            hijo: IgnorePointer(
+              child: _CirculoPrecision(
+                yo: yo,
+                metros: precision,
+                control: widget.control,
+              ),
+            ),
+          ),
         // Al revés: el más próximo queda encima.
         for (final (i, c) in widget.conductores.indexed.toList().reversed)
           if (c.indice != widget.elegido?.indice)
@@ -205,7 +223,7 @@ class _MapaCercaState extends State<MapaCerca>
           MarcadorMapa(
             punto: yo,
             tamano: const Size(72, 112),
-            hijo: const IgnorePointer(child: _Tu()),
+            hijo: IgnorePointer(child: _Tu(precision: widget.precision)),
           ),
         if (widget.punto case final punto?)
           MarcadorMapa(
@@ -280,16 +298,59 @@ class _Reloj extends StatelessWidget {
   }
 }
 
+/// Hasta dónde puede estar de verdad «Tú». Crece y mengua con el zoom; si no sale del halo de «Tú», no se dibuja.
+class _CirculoPrecision extends StatelessWidget {
+  const new({required this.yo, required this.metros, required this.control});
+
+  final LatLng yo;
+  final double metros;
+  final ControlMapa control;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return ListenableBuilder(
+      listenable: control,
+      builder: (_, circulo) {
+        final diametro =
+            2 * pixeles(metros, yo, control.zoom ?? MapaCuba.zoomInicial);
+        if (diametro <= 64) return const SizedBox.shrink();
+        // Sale de su sitio a propósito: el del marcador no cambia de tamaño.
+        return OverflowBox(
+          minWidth: 0,
+          minHeight: 0,
+          maxWidth: double.infinity,
+          maxHeight: double.infinity,
+          child: SizedBox.square(dimension: diametro, child: circulo),
+        );
+      },
+      child: DecoratedBox(
+        key: const Key('circulo-precision'),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: p.acento.withValues(alpha: 0.12),
+          border: Border.all(color: p.acento.withValues(alpha: 0.6), width: 2),
+        ),
+      ),
+    );
+  }
+}
+
 /// «Tú» con su nombre: no se confunde con un conductor. El punto queda en el centro.
 class _Tu extends StatelessWidget {
-  const new();
+  const new({required this.precision});
+
+  final double? precision;
 
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
     return Semantics(
       container: true,
-      label: 'Tú estás aquí',
+      label: switch (precision) {
+        final m? when gpsFlojo(m) => 'Tú estás aquí. ${textoGpsFlojo(m)}',
+        _ => 'Tú estás aquí',
+      },
       excludeSemantics: true,
       child: Stack(
         alignment: Alignment.center,
@@ -354,8 +415,15 @@ class _Anillo extends StatelessWidget {
 
 /// Junto al borde de la hoja: la atribución y volver a «tú».
 class PieMapa extends StatelessWidget {
-  const new({required this.alCentrar, super.key});
+  const new({
+    required this.control,
+    required this.yo,
+    required this.alCentrar,
+    super.key,
+  });
 
+  final ControlMapa control;
+  final LatLng? yo;
   final VoidCallback? alCentrar;
 
   @override
@@ -364,8 +432,11 @@ class PieMapa extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        const Expanded(
-          child: Align(alignment: Alignment.bottomLeft, child: AtribucionOsm()),
+        Expanded(
+          child: CustomSingleChildLayout(
+            delegate: _SinTaparTu(control, yo),
+            child: const AtribucionOsm(),
+          ),
         ),
         const SizedBox(width: Medidas.s),
         BotonRedondo(
@@ -378,6 +449,45 @@ class PieMapa extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// La atribución, abajo a la izquierda. Si ahí taparía a «Tú» se va al otro lado: tiene que verse siempre, y «Tú» también.
+class _SinTaparTu extends SingleChildLayoutDelegate {
+  new(this.control, this.yo) : super(relayout: control);
+
+  final ControlMapa control;
+  final LatLng? yo;
+
+  /// Lo que ocupa «Tú» a cada lado de su punto y, con el nombre, por debajo.
+  static const _alLado = 36.0;
+  static const _debajo = 56.0;
+
+  @override
+  Size getSize(BoxConstraints c) => Size(c.maxWidth, Medidas.altoToque);
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints c) =>
+      BoxConstraints.loose(getSize(c));
+
+  @override
+  Offset getPositionForChild(Size size, Size hijo) {
+    final abajo = size.height - hijo.height;
+    final (yo, centro, zoom) = (this.yo, control.centro, control.zoom);
+    if (yo == null || centro == null || zoom == null) return Offset(0, abajo);
+    final d = enPantalla(centro, yo, zoom);
+    // El centro del mapa es el de toda la fila, con el botón de centrar.
+    final x = (size.width + Medidas.s + Medidas.altoToque) / 2 + d.dx;
+    final tapa =
+        d.dy > -_debajo &&
+        x + _alLado > 0 &&
+        x - _alLado < hijo.width &&
+        x < size.width / 2;
+    return Offset(tapa ? size.width - hijo.width : 0, abajo);
+  }
+
+  @override
+  bool shouldRelayout(_SinTaparTu antes) =>
+      antes.control != control || antes.yo != yo;
 }
 
 /// Una línea sobre el mapa que se toca: quién hay cerca, o la pista de la primera vez.

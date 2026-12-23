@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/mapa/encuadre.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/red/aviso_red.dart';
+import 'package:soliciviajemoto/core/red/espera_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -50,8 +51,9 @@ import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 /// P05 · Inicio del cliente: el mapa con quién hay cerca y, en la hoja, a dónde va y pedir viaje. El mapa va en la app y
 /// no gasta datos; quien prefiera la lista se queda con ella. Tocar el mapa es elegir un punto.
 ///
-/// Consulta al abrir, al volver a la app, al tocar «Actualizar» y, si falló por la red, una vez cuando vuelve. Además, solo con
-/// el mapa a la vista, una vez por minuto ([RefrescoMapa]). La distancia y los tipos filtran lo ya consultado.
+/// Consulta al abrir, al volver a la app, al tocar «Actualizar» y, si falló por la red, cuando vuelve ([EsperaRed]).
+/// Además, solo con el mapa a la vista, una vez por minuto ([RefrescoMapa]). La distancia y los tipos filtran lo ya
+/// consultado.
 class ClienteInicio extends ConsumerStatefulWidget {
   const new({required this.alAbrirPerfil, this.alMostrar, super.key});
 
@@ -68,17 +70,27 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   /// Al volver a la app antes de esto, no se consulta otra vez.
   static const _descanso = Duration(seconds: 60);
 
-  /// Con una red que va y viene, lo que se deja entre un intento solo y otro.
-  static const _entreIntentos = Duration(seconds: 20);
-
   /// Para mover «Tú»: menos no se nota en el mapa, y así el GPS descansa.
   static const _cadaPaso = Duration(seconds: 10);
   static const _metrosPaso = 15;
+
+  /// Con una precisión peor, la posición no se manda al servidor.
   static const _precisionMinima = 100.0;
+
+  /// Pasado esto, puede haberse ido lejos de donde se leyó.
+  static const _posicionVieja = Duration(minutes: 5);
 
   late final AppLifecycleListener _ciclo;
   late final Timer _minutero;
   LatLng? _yo;
+
+  /// La lectura que vale para [_yo], cuándo se hizo y si en su lugar manda el punto corregido a mano.
+  LecturaGps? _lectura;
+  DateTime? _leida;
+  bool _corregido = false;
+
+  /// Se está buscando una posición mejor, tras tocar «Centrar».
+  bool _afinando = false;
   GpsNoDisponible? _errorGps;
   bool _cargando = false;
   bool _posicionGuardada = false;
@@ -125,10 +137,14 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   /// El mapa se abrió al tocar una fila: al cerrar la tarjeta se vuelve a la lista.
   bool _deLista = false;
   final _claveFila = GlobalKey();
+  final _claveCambio = GlobalKey();
 
-  /// Android dirá cuándo vuelve internet. Solo se escucha si la última consulta falló por eso.
-  StreamSubscription<void>? _vueltaRed;
-  Timer? _reintento;
+  /// Solo mientras la última consulta falló por la red y esto se ve.
+  late final _espera = EsperaRed(
+    vuelve: () => ref.read(avisoRedProvider).vuelve,
+    ahora: () => _ahora,
+    intentar: () => unawaited(_reconectar()),
+  );
   DateTime? _ultimoIntento;
 
   /// Se volvió a la app con esta pantalla tapada: se consulta al enseñarla.
@@ -161,7 +177,12 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       _pendiente = false;
       unawaited(Future.microtask(_alVolver));
     }
-    if (_visible) unawaited(Future.microtask(_abrirDeFuera));
+    if (_visible) {
+      unawaited(Future.microtask(_abrirDeFuera));
+    } else if (_fallo == Fallo.red) {
+      _espera.dejar();
+      _pendiente = true;
+    }
     _ajustarVivo();
   }
 
@@ -171,7 +192,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     _minutero.cancel();
     _refresco.cerrar();
     unawaited(_pasos?.cancel());
-    _dejarDeVigilar();
+    _espera.dejar();
     super.dispose();
   }
 
@@ -217,7 +238,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
 
   void _alEsconder() {
     _delante = false;
-    _dejarDeVigilar();
+    _espera.dejar();
     _ajustarVivo();
   }
 
@@ -259,12 +280,66 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   /// que el teléfono se aleja, y entonces la corrección se olvida.
   Future<void> _moverme(LecturaGps l) async {
     final usuario = ref.read(perfilProvider).value?.id;
-    // Una lectura mala daría un salto, y podría borrar la corrección sin haberse movido.
-    if (usuario == null || l.precision > _precisionMinima) return;
+    if (usuario == null) return;
+    final sitio = await _situar(l, usuario);
+    if (mounted && _pasos != null) _ponerYo(sitio);
+  }
+
+  /// Dónde está con la lectura [l]. Si es mala y se tiene una buena y reciente, vale esa: si no, «Tú» daría un salto y las
+  /// distancias serían otras sin haberse movido.
+  Future<_Sitio> _situar(LecturaGps l, String usuario) async {
+    final antes = _lectura;
+    final leida = _leida;
+    final guardada =
+        antes != null &&
+        leida != null &&
+        !l.mejorQue(antes, _ahora.difference(leida).abs());
+    final lectura = guardada ? antes : l;
     final corregido = await ref
         .read(correccionProvider.notifier)
-        .puntoPara(usuario, l.punto);
-    if (mounted && _pasos != null) _ponerYo(corregido ?? l.punto);
+        .puntoPara(usuario, lectura.punto, precision: lectura.precision);
+    return (
+      lectura: lectura,
+      leida: guardada ? leida : _ahora,
+      corregido: corregido,
+    );
+  }
+
+  /// Lo que puede fallar «Tú», si hay que avisar: la misma regla que al pedir.
+  double? get _gpsFlojo {
+    final precision = _lectura?.precision;
+    return _corregido || precision == null || !gpsFlojo(precision)
+        ? null
+        : precision;
+  }
+
+  /// Otra lectura, sin consultar: las distancias se recalculan con lo que ya se tiene.
+  Future<void> _afinar() async {
+    final usuario = ref.read(perfilProvider).value?.id;
+    if (_afinando || _cargando || usuario == null) return;
+    setState(() => _afinando = true);
+    try {
+      final l = await ref.read(gpsProvider).leer();
+      if (!mounted) return;
+      final sitio = await _situar(l, usuario);
+      if (mounted) _ponerYo(sitio);
+    } on GpsNoDisponible {
+      // Sigue la que había, con su aviso.
+    } finally {
+      if (mounted) setState(() => _afinando = false);
+    }
+  }
+
+  void _centrar(LatLng yo) {
+    _siguiendo = true;
+    _mapa.mover(yo, zoom: _zoomYo(yo));
+    if (_gpsFlojo != null) unawaited(_afinar());
+  }
+
+  /// El de siempre, o más lejos si el círculo de la precisión no cabe.
+  double _zoomYo(LatLng yo) {
+    final flojo = _gpsFlojo;
+    return flojo == null ? MapaCuba.zoomInicial : zoomPara(2 * flojo, yo, 280);
   }
 
   /// La consulta de cada minuto: desde donde se sabe que está, sin leer el GPS ni enseñar que se está actualizando.
@@ -288,8 +363,8 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
         _errorGps != null && _errorGps!.ajustes != AjustesGps.ninguno;
     final ultimo = _ultimoIntento;
     // Falló por la red: pudo salir justo a encenderla.
+    if (!deAjustes && _fallo == Fallo.red) return unawaited(_reconectar());
     if (!deAjustes &&
-        _fallo != Fallo.red &&
         ultimo != null &&
         ref.read(relojProvider)().difference(ultimo).abs() < _descanso) {
       return;
@@ -349,37 +424,79 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     try {
       final l = await ref.read(gpsProvider).leer();
       if (!mounted) return;
-      final corregido = await ref
-          .read(correccionProvider.notifier)
-          .puntoPara(usuario, l.punto);
+      final sitio = await _situar(l, usuario);
       if (!mounted) return;
-      final punto = corregido ?? l.punto;
       _pasosFallo = false;
-      _ponerYo(punto);
+      final punto = _ponerYo(sitio);
       // El corregido ya se guardó al confirmarlo: el GPS no lo pisa.
-      if (corregido == null && !_posicionGuardada) {
+      if (sitio.corregido == null &&
+          !_posicionGuardada &&
+          sitio.lectura.precision <= _precisionMinima) {
         unawaited(_guardarPosicion(punto, usuario));
       }
       await _consultar(punto, ciudad);
     } on GpsNoDisponible catch (e) {
       if (mounted) setState(() => _errorGps = e);
     } finally {
-      if (mounted) {
-        _ultimoIntento = ref.read(relojProvider)();
-        setState(() => _cargando = false);
-        _refresco.programar();
-        _seguirme();
-        // Cambió de ciudad mientras tanto: ese resultado ya no vale.
-        if (_ciudad != ciudad) unawaited(_actualizar());
-      }
+      _acabar(ciudad);
     }
   }
 
-  void _ponerYo(LatLng punto) {
-    if (punto == _yo) return;
-    setState(() => _yo = punto);
+  /// Terminó una consulta que se anunció con [_cargando].
+  void _acabar(String ciudad) {
+    if (!mounted) return;
+    _ultimoIntento = _ahora;
+    setState(() => _cargando = false);
+    _refresco.programar();
+    _seguirme();
+    // Cambió de ciudad mientras tanto: ese resultado ya no vale.
+    if (_ciudad != ciudad) unawaited(_actualizar());
+  }
+
+  /// Pudo volver la red. Se consulta desde donde se sabe que está: leer antes el GPS puede tardar 20 s, y la distancia se
+  /// recalcula sola si después resulta que se movió.
+  Future<void> _reconectar() async {
+    if (!mounted || _fallo != Fallo.red) return;
+    if (!_visible) {
+      _pendiente = true;
+      return;
+    }
+    // Si la que está en marcha falla, ella lo dice; si está leyendo el GPS, consulta al acabar.
+    if (_cargando) return _espera.falto();
+    final yo = _yo;
+    final ciudad = _ciudad;
+    if (yo == null || ciudad == null || _errorGps != null) {
+      return _actualizar();
+    }
+    setState(() => _cargando = true);
+    try {
+      await _consultar(yo, ciudad);
+    } finally {
+      _acabar(ciudad);
+    }
+    final leida = _leida;
+    if (mounted &&
+        _pasos == null &&
+        leida != null &&
+        _ahora.difference(leida).abs() > _posicionVieja) {
+      await _afinar();
+    }
+  }
+
+  LatLng _ponerYo(_Sitio sitio) {
+    final punto = sitio.corregido ?? sitio.lectura.punto;
+    final movido = punto != _yo;
+    setState(() {
+      _lectura = sitio.lectura;
+      _leida = sitio.leida;
+      _corregido = sitio.corregido != null;
+      _yo = punto;
+    });
     // Con algo elegido, moverlo lo sacaría de la vista.
-    if (_siguiendo && _punto == null && _elegido == null) _mapa.mover(punto);
+    if (movido && _siguiendo && _punto == null && _elegido == null) {
+      _mapa.mover(punto);
+    }
+    return punto;
   }
 
   Future<void> _consultar(LatLng yo, String ciudad) async {
@@ -391,7 +508,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     if (_fallo == Fallo.red) {
       _vigilarRed();
     } else {
-      _dejarDeVigilar();
+      _espera.dejar();
       unawaited(_pedirFichas());
     }
   }
@@ -403,25 +520,11 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
         ciclo == AppLifecycleState.paused) {
       return;
     }
-    _vueltaRed ??= ref.read(avisoRedProvider).vuelve.listen((_) {
-      // Una sola vez: si vuelve a fallar, se empieza a escuchar otra vez.
-      _dejarDeVigilar();
-      final ultimo = _ultimoIntento;
-      final hace = ultimo == null
-          ? _entreIntentos
-          : _ahora.difference(ultimo).abs();
-      _reintento = Timer(
-        hace >= _entreIntentos ? Duration.zero : _entreIntentos - hace,
-        _alVolver,
-      );
-    });
-  }
-
-  void _dejarDeVigilar() {
-    unawaited(_vueltaRed?.cancel());
-    _vueltaRed = null;
-    _reintento?.cancel();
-    _reintento = null;
+    if (_visible) {
+      _espera.falto();
+    } else {
+      _pendiente = true;
+    }
   }
 
   /// Una vez al abrir, y solo si el servidor tiene otra. No es imprescindible: al pedir se manda la de ese momento.
@@ -480,7 +583,10 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     final centro = _elegidoDe(_todos())?.transporte.punto ?? _yo;
     if (centro == null) return;
     _siguiendo = elegido == null;
-    _mapa.mover(centro, zoom: MapaCuba.zoomInicial);
+    _mapa.mover(
+      centro,
+      zoom: elegido == null ? _zoomYo(centro) : MapaCuba.zoomInicial,
+    );
     if (elegido != null) unawaited(_verElegido(elegido));
   }
 
@@ -516,10 +622,14 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     unawaited(_pedirFichas());
   }
 
+  /// La fila marcada, en el centro. Sin ninguna, el principio de la lista: está al final de la pantalla y no se vería.
   void _mostrarFila() => WidgetsBinding.instance.addPostFrameCallback((_) {
     final fila = _claveFila.currentContext;
-    if (fila == null || !fila.mounted) return;
-    unawaited(Scrollable.ensureVisible(fila, alignment: 0.5));
+    final sitio = fila ?? _claveCambio.currentContext;
+    if (sitio == null || !sitio.mounted) return;
+    unawaited(
+      Scrollable.ensureVisible(sitio, alignment: fila == null ? 0 : 0.5),
+    );
   });
 
   void _filtrar(FiltroCerca filtro) {
@@ -756,6 +866,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
         altoPin: punto == null ? 0 : PinRecogida.alto,
         mapa: MapaCerca(
           yo: yo,
+          precision: _corregido ? null : _lectura?.precision,
           conductores: conductores,
           control: _mapa,
           sinGps: _errorGps != null,
@@ -783,6 +894,17 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
                   ayuda: 'Volver a actualizar los conductores',
                   // Con el dedo ya se reanudó al apoyarlo; esto es para el lector de pantalla.
                   alPulsar: _refresco.tocar,
+                )
+              else if (_gpsFlojo case final flojo?
+                  when yo != null && _errorGps == null && _fallo != Fallo.red)
+                PildoraMapa(
+                  key: const Key('pildora-gps'),
+                  texto: _afinando
+                      ? 'Buscando una posición mejor…'
+                      : textoGpsFlojo(flojo),
+                  icono: Icons.gps_not_fixed,
+                  ayuda: 'Ver los detalles',
+                  alPulsar: _verDetalles,
                 )
               else if (_verPista && yo != null)
                 PildoraMapa(
@@ -814,12 +936,9 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
           ),
         ),
         abajo: PieMapa(
-          alCentrar: yo == null
-              ? null
-              : () {
-                  _siguiendo = true;
-                  _mapa.mover(yo, zoom: MapaCuba.zoomInicial);
-                },
+          control: _mapa,
+          yo: yo,
+          alCentrar: yo == null ? null : () => _centrar(yo),
         ),
         // Una sola tarjeta a la vez: la de lo que se tocó sustituye a lo demás.
         hoja: punto != null
@@ -1047,6 +1166,10 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       tono: tono,
       cargando: _cargando,
       mapaAbierto: mapaAbierto,
+      aviso: _gpsFlojo == null || errorGps != null
+          ? null
+          : avisoGpsFlojo(_gpsFlojo!),
+      claveCambio: mapaAbierto ? null : _claveCambio,
       alActualizar: _actualizar,
       alCambiarMapa: _cambiarMapa,
       alActivarGps: errorGps == null || errorGps.ajustes == AjustesGps.ninguno
@@ -1079,6 +1202,9 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     );
   }
 }
+
+/// Dónde está: la lectura que vale, de cuándo es y el punto corregido a mano si manda él.
+typedef _Sitio = ({LecturaGps lectura, DateTime leida, LatLng? corregido});
 
 class _ChipCiudad extends StatelessWidget {
   const new({required this.ciudad});

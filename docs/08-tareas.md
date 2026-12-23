@@ -180,6 +180,17 @@ Funciona: alta de cliente, permiso y GPS, registro del teléfono, prueba de 30 d
 | F13 | Alta promete cambiar de tipo en el perfil, y no existe | Añadir la opción o quitar el texto |
 | F14 | Sigue diciendo «ubicación apagada» al volver de ajustes; «Aquí no hay una ciudad» mientras busca | Comprobar al volver; mensaje «Buscando…» |
 
+Segunda vuelta (`abba089`). Arreglados en el código y **pendientes de repetir en el Redmi**; pruebas en `test/fallos_redmi_2_test.dart`:
+
+| # | Fallo | Arreglo |
+|---|---|---|
+| F15 | Con el GPS a ±500 m, «Tú» salta 700 m, las distancias cambian y nada avisa | Una lectura mala no quita una buena y reciente ni olvida el punto corregido; círculo del tamaño de la precisión; aviso desde 50 m, como al pedir; «Centrar» busca otra lectura |
+| F16 | «Sin conexión» sigue más de 1 min después de volver la red, y «No se pudo quitar» en «Mis conductores» | `EsperaRed`: al volver la red consulta ya, sin leer antes el GPS, hasta 3 veces. Se sueltan las conexiones de la red de antes |
+| F17 | «Salir» borra casa, trabajo y destinos sin preguntar | Pregunta y lo dice, en los tres sitios donde se puede salir |
+| F18 | «Sin conexión · 2 conductores ahora mismo» | Si la consulta falló, «hace un momento» |
+| F19 | Al pasar a «Lista», la lista queda fuera de la vista | Se desplaza hasta ella |
+| F20 | En horizontal, el botón del panel pisa «400 m» y «© OpenStreetMap» tapa «Tú» | El botón va entre lo de arriba y lo de abajo; la atribución cambia de lado |
+
 ## Pendiente de probar en el Redmi
 
 El 22-12-2026 el usuario pidió seguir sin el teléfono y dejar aquí sus pruebas. Mientras tanto se comprueba con pruebas

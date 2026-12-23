@@ -46,15 +46,20 @@ class CorreccionUbicacion extends Notifier<int> {
     }
   }
 
-  /// El punto corregido, si sigue valiendo con el teléfono en [gps]. Al alejarse se olvida.
-  Future<LatLng?> puntoPara(String usuario, LatLng gps) async {
+  /// El punto corregido, si sigue valiendo con el teléfono en [gps]. Al alejarse se olvida, pero solo si es seguro: con una
+  /// [precision] mala, el GPS puede decir que está lejos sin haberse movido.
+  Future<LatLng?> puntoPara(
+    String usuario,
+    LatLng gps, {
+    double precision = 0,
+  }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final texto = prefs.getString(_clave);
       if (texto == null) return null;
       final datos = jsonDecode(texto) as Map<String, dynamic>;
       if (datos['usuario'] != usuario) return null;
-      if (const Distance()(_punto(datos['gps']), gps) < alcance) {
+      if (const Distance()(_punto(datos['gps']), gps) - precision < alcance) {
         return _punto(datos['punto']);
       }
       await prefs.remove(_clave);

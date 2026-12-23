@@ -17,6 +17,24 @@ Offset enMundo(LatLng p) {
 Offset enPantalla(LatLng desde, LatLng hasta, double zoom) =>
     (enMundo(hasta) - enMundo(desde)) * (256 * math.pow(2, zoom).toDouble());
 
+/// Lo que miden [metros] en pantalla a la altura de [punto], con el mapa a [zoom].
+double pixeles(double metros, LatLng punto, double zoom) =>
+    metros *
+    256 *
+    math.pow(2, zoom) /
+    (_vuelta * math.cos(punto.latitudeInRad));
+
+/// El zoom con el que [metros] ocupan [ancho], sin pasar de [maximo].
+double zoomPara(
+  double metros,
+  LatLng punto,
+  double ancho, {
+  double maximo = MapaCuba.zoomInicial,
+}) => math.min(maximo, math.log(ancho / pixeles(metros, punto, 0)) / math.ln2);
+
+/// La vuelta a la Tierra por el ecuador, en metros.
+const _vuelta = 40075016.7;
+
 /// Dónde poner el mapa para que se vean todos los [puntos] en un [hueco] de pantalla. Uno solo se ve a [maximo].
 ({LatLng centro, double zoom}) encuadrar(
   Iterable<LatLng> puntos,
