@@ -16,13 +16,12 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/cerca_control.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
+import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
 import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
-import 'package:soliciviajemoto/features/pedidos/llamar_guardado.dart';
-import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -66,6 +65,12 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       _sinInternet = true;
       _vuelveRed = red.vuelve.listen((_) => _hayInternet());
     }
+    if (_b.envio case final envio?) {
+      // Se salió a mitad de un envío y se ha vuelto: se espera a ese mismo.
+      _intentado = true;
+      unawaited(_seguir(envio));
+      return;
+    }
     // Con un envío sin respuesta se conserva el mismo punto: el reintento tiene que ser el mismo pedido.
     if (_b.recogida == null ||
         !(_b.recogidaEnMapa || _b.hayEnvioSinRespuesta)) {
@@ -79,7 +84,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   @override
   void dispose() {
     unawaited(_vuelveRed?.cancel());
-    // Cambiar un pedido y arrepentirse no deja nada a medias: el de antes sigue abierto.
+    // Cambiar un pedido y arrepentirse no deja nada a medias: el de antes sigue abierto. Un envío en marcha sigue solo.
     if (_b.cambiando) {
       _b.descartar();
     } else {
@@ -133,6 +138,8 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   }
 
   void _ponerRecogida(LatLng punto, {required bool enMapa, Lugar? lugar}) {
+    // El GPS contestó tarde: ya va con el punto de antes.
+    if (_b.enviando) return;
     _b
       ..recogida = punto
       ..recogidaEnMapa = enMapa
@@ -290,23 +297,16 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       unawaited(HapticFeedback.mediumImpact());
       return;
     }
+    await _seguir(_b.enviar(ref.read(perfilProvider).value?.ciudad ?? ''));
+  }
+
+  /// Espera a que acabe el envío. Si se sale antes sigue solo: lo que pase lo enseña el inicio.
+  Future<void> _seguir(Future<Enviado> envio) async {
     setState(() => _enviando = true);
     var pedido = false;
-    final enCurso = ref.read(pedidoEnCursoProvider.notifier);
-    final abierto = ref.read(pedidoEnCursoProvider).value?.solicitud.id;
     try {
-      final ciudad = ref.read(perfilProvider).value?.ciudad ?? '';
-      final lugares = ref.read(misLugaresProvider.notifier);
-      final destino = DestinoViaje(
-        texto: _b.destino.trim(),
-        punto: _b.destinoPunto,
-        tipo: _b.tipo,
-      );
-      final r = await _b.enviar(ciudad);
-      // Aunque se haya salido de la pantalla, el pedido existe.
+      final r = await envio;
       pedido = true;
-      enCurso.poner(r.enCurso);
-      if (!r.yaHabia) unawaited(lugares.usado(destino));
       if (!mounted) return;
       if (r.yaHabia) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -319,10 +319,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       }
       context.pushReplacement(Rutas.ofertas);
     } on PedidoFallido catch (e) {
-      // Se canceló el de antes para mandar este: el inicio ya no puede llevar a él.
-      if (abierto != null && abierto == _b.cerrado) enCurso.poner(null);
+      if (!mounted) return;
       unawaited(HapticFeedback.mediumImpact());
-      if (mounted) setState(() => _fallo = e);
+      setState(() => _fallo = e);
     } finally {
       // Ya pedido, el botón sigue bloqueado hasta cambiar de pantalla: otro toque haría otro pedido.
       if (mounted && !pedido) setState(() => _enviando = false);
@@ -340,6 +339,8 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     final esperando = _sinInternet && _fallo == null && !_enviando;
     final reintentar = _fallo?.dudoso ?? false;
     final para = _paraEl;
+    final guardados =
+        ref.watch(misConductoresProvider.select((e) => e.visibles)) ?? const [];
     return PantallaConPie(
       enBarra: true,
       cabecera: const Cabecera(
@@ -422,19 +423,14 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           cargando: _enviando,
           alPulsar: esperando ? null : _enviar,
         ),
-        if (esperando &&
-            ref.watch(
-              misConductoresProvider.select(
-                (e) => e.lista?.isNotEmpty ?? false,
-              ),
-            )) ...[
+        if (esperando && guardados.isNotEmpty) ...[
           const SizedBox(height: Medidas.sm),
           Boton(
             key: const Key('llamar-conductor'),
             texto: 'Llamar a un conductor',
             icono: Icons.call,
             tipo: TipoBoton.tonal,
-            alPulsar: () => abrirGuardados(context),
+            alPulsar: () => ConductoresSoloVer.abrir(context, guardados),
           ),
         ],
       ],
@@ -618,6 +614,15 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
               gpsFlojo(precision)) ...[
             const SizedBox(height: Medidas.s),
             Nota(texto: avisoGpsFlojo(precision), icono: Icons.gps_not_fixed),
+          ],
+          if (_b.revisarRecogida) ...[
+            const SizedBox(height: Medidas.s),
+            const Nota(
+              key: Key('revisar-recogida'),
+              texto: 'Revisa la recogida: no sabemos cuál tenía tu pedido.',
+              icono: Icons.info,
+              tono: TonoNota.error,
+            ),
           ],
           if (_b.recogidaEnMapa && !_localizando)
             EnlaceAccion(

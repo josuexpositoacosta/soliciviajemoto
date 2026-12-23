@@ -60,7 +60,15 @@ class PedidoCerrado extends ConsumerWidget {
       icono: terminado ? Icons.replay : Icons.refresh,
       tipo: terminado ? TipoBoton.tonal : TipoBoton.primario,
       alPulsar: () {
-        ref.read(borradorProvider).volverAPedir(solicitud);
+        final cerrado = ref.read(pedidoEnCursoProvider).value;
+        ref
+            .read(borradorProvider)
+            .volverAPedir(
+              solicitud,
+              puntos: cerrado?.solicitud.id == solicitud.id
+                  ? cerrado?.puntos
+                  : null,
+            );
         context.pushReplacement(Rutas.pedir);
         ref.read(pedidoEnCursoProvider.notifier).poner(null);
       },

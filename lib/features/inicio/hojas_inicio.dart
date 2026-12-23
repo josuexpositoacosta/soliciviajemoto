@@ -10,6 +10,7 @@ import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/tarjetas_mapa.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
+import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart'
     show primerNombre;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
@@ -66,35 +67,38 @@ class OtraVez extends ConsumerWidget {
   }
 }
 
-/// «Pedido sin enviar»: a dónde iba y cómo dejarlo.
-class TarjetaSinEnviar extends StatelessWidget {
+/// «Pedido sin enviar»: a dónde iba y cómo dejarlo. Mientras se envía lo dice, y ya no se puede dejar.
+class TarjetaSinEnviar extends ConsumerWidget {
   const new({required this.detalle, required this.alBorrar, super.key});
 
   final String detalle;
   final VoidCallback alBorrar;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = Paleta.de(context);
+    final enviando = ref.watch(
+      pedidoSinEnviarProvider.select((e) => e?.enviando ?? false),
+    );
     return Row(
       key: const Key('pedido-sin-enviar'),
       children: [
-        const IconoCirculo(icono: Icons.edit_note),
+        IconoCirculo(icono: enviando ? Icons.sync : Icons.edit_note),
         const SizedBox(width: Medidas.sm),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Pedido sin enviar',
-                style: TextStyle(
+              Text(
+                enviando ? 'Enviando tu pedido…' : 'Pedido sin enviar',
+                style: const TextStyle(
                   fontSize: Letra.cuerpo,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: Medidas.xxs),
               Text(
-                detalle,
+                enviando ? 'Tarda unos segundos.' : detalle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
@@ -102,13 +106,15 @@ class TarjetaSinEnviar extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: Medidas.s),
-        BotonRedondo(
-          key: const Key('borrar-borrador'),
-          icono: Icons.close,
-          descripcion: 'Borrar el pedido sin enviar',
-          alPulsar: alBorrar,
-        ),
+        if (!enviando) ...[
+          const SizedBox(width: Medidas.s),
+          BotonRedondo(
+            key: const Key('borrar-borrador'),
+            icono: Icons.close,
+            descripcion: 'Borrar el pedido sin enviar',
+            alPulsar: alBorrar,
+          ),
+        ],
       ],
     );
   }
@@ -122,7 +128,7 @@ class LlamarSinRed extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final lista = ref.watch(misConductoresProvider.select((e) => e.lista));
+    final lista = ref.watch(misConductoresProvider.select((e) => e.visibles));
     final guardados = [
       ...?lista?.where((c) => c.telefono != null).take(maximo),
     ];
