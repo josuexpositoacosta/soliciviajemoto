@@ -1,6 +1,9 @@
 -- Pruebas de las correcciones de la revisión (G9).
 \set ON_ERROR_STOP on
 begin;
+-- Con qué pagar: sin tarifa, tarjeta y teléfono no se puede cobrar.
+insert into public.tarifas (id, nombre, importe, cada_dias, general) values (gen_random_uuid(), 'Normal', 500, 30, true) on conflict do nothing;
+update privado.datos_cobro set tarjeta = '0000111122223333', telefono = '50000000';
 
 create function pg_temp.id(quien text) returns uuid language sql as $$
   select ('00000000-0000-0000-0000-0000000220' || quien)::uuid;

@@ -310,7 +310,8 @@ sql -c "update perfiles set ubicacion_en = now(), disponible = rol = 'conductor'
 sql >/dev/null <<'SQL'
 update perfiles set telefono = '+53 5 800 000' || right(id::text, 1) where rol = 'conductor' and id::text like '%a_';
 update ajustes set cobro_desde = now() - interval '60 days', minimo_nuevo = 0, minimo_mes = 0;
-update privado.datos_cobro set tarjeta = '0000111122223333';
+update privado.telefonos_desde set desde = now() - interval '60 days';
+update privado.datos_cobro set tarjeta = '0000111122223333', telefono = '50000000';
 insert into tarifas (id, nombre, importe, cada_dias, general) values ('80000000-0000-0000-0000-0000000000e1', 'Normal', 500, 30, true),
   ('80000000-0000-0000-0000-0000000000e2', 'Otra', 300, 30, false);
 SQL
@@ -332,13 +333,16 @@ dias() { sql -c "select string_agg(right(usuario_id::text, 2) || '=' || round(ex
 pagos() { sql -c "select coalesce(string_agg(concat_ws(' ', right(numero, 1), estado, right(usuario_id::text, 2)), ', ' order by numero), 'ninguno') from pagos"; }
 
 sin_pagos false; llega "$(sms 1 58000001)" >/dev/null
-confirma="control \"select public.control_confirmar_pago($(pago 1), $a1)\""
+# marca N: lo que devuelve la app al decidir ese pago, tal como lo ve ahora
+marca() { echo "'$(sql -c "select cambiada_en from pagos where id = $(pago "$1")")'"; }
+confirma="control \"select public.control_confirmar_pago($(pago 1), $a1, $(marca 1))\""
 a_la_vez "$confirma 1" "$confirma"
-igual "confirmar dos veces a la vez" "bien bien 1 · a1=30 a2=-10 · 1" "$r1 $r2 $esperando · $(dias) · $(sql -c "select count(*) from pagos_cambios")"
-deshace="control \"select public.control_deshacer_pago($(pago 1), 'Sin querer')\""
+igual "confirmar dos veces a la vez" "bien error PT409 1 · a1=30 a2=-10 · 1" "$r1 $r2 $codigo$esperando · $(dias) · $(sql -c "select count(*) from pagos_cambios")"
+deshace="control \"select public.control_deshacer_pago($(pago 1), $(marca 1), 'Sin querer')\""
 a_la_vez "$deshace 1" "$deshace"
-igual "deshacer dos veces a la vez" "bien bien 1 · a1=-10 a2=-10 · 2" "$r1 $r2 $esperando · $(dias) · $(sql -c "select count(*) from pagos_cambios")"
-a_la_vez "$confirma 1" "control \"select public.control_rechazar_pago($(pago 1), 'No es')\""
+igual "deshacer dos veces a la vez" "bien error PT409 1 · a1=-10 a2=-10 · 2" "$r1 $r2 $codigo$esperando · $(dias) · $(sql -c "select count(*) from pagos_cambios")"
+confirma="control \"select public.control_confirmar_pago($(pago 1), $a1, $(marca 1))\""
+a_la_vez "$confirma 1" "control \"select public.control_rechazar_pago($(pago 1), $(marca 1), 'No es')\""
 igual "confirmar y, a la vez, rechazar" "bien error PT409 1 · a1=30 a2=-10" "$r1 $r2 $codigo$esperando · $(dias)"
 
 sin_pagos true
@@ -375,6 +379,14 @@ sin_pagos false
 a_la_vez "$efectivo 1" "$efectivo"
 igual "efectivo dos veces a la vez" "bien bien 1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(dias)"
 
+# El mismo pago, a mano y por mensaje a la vez: cuenta uno, llegue antes el que llegue.
+sin_pagos true
+a_la_vez "$efectivo 1" "llega '$(sms 1 58000001)'"
+igual "a mano y, a la vez, su SMS" "bien bien 1 · 1 por_revisar a1, confirmado a1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(pagos) · $(dias)"
+sin_pagos true
+a_la_vez "llega '$(sms 1 58000001)' 1" "$efectivo"
+igual "el SMS y, a la vez, a mano" "bien error PT409 1 · 1 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $codigo$esperando · $(pagos) · $(dias)"
+
 # El tope de números no se pasa avisando a la vez.
 sin_pagos false
 : >"$DIR/avisos"
@@ -390,6 +402,19 @@ igual "poner una tarifa dos veces a la vez" "bien bien 1 · 1 2" "$r1 $r2 $esper
 sin_pagos true; sql -c "update licencias set tarifa_id = null; delete from asignaciones_tarifa"
 a_la_vez "$asigna 1" "llega '$(sms 1 58000001)'"
 igual "poner una tarifa y, a la vez, cobrar" "bien bien 1 · 1 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(pagos) · $(dias)"
+
+# Cruzadas y sin esperas: poner una tarifa, cobrar a mano, avisar, recibir y apuntar lo que se debe. Nunca hay bloqueo mutuo.
+: >"$DIR/cruces"
+for v in 1 2 3 4 5 6 7 8; do
+  sin_pagos true; sql -c "update licencias set tarifa_id = null; delete from asignaciones_tarifa"
+  eval "$asigna" >>"$DIR/cruces" 2>&1 &
+  eval "$efectivo" >>"$DIR/cruces" 2>&1 &
+  como a2 "select public.avisar_pago('FALSO00000002')" >>"$DIR/cruces" 2>&1 &
+  llega "$(sms 2), $(sms 3 58000001)" >>"$DIR/cruces" 2>&1 &
+  sql -c "select public.preparar_pagos()" >>"$DIR/cruces" 2>&1 &
+  wait
+done
+igual "8 vueltas de tarifas y pagos cruzados" "0 8" "$(grep -c 40P01 "$DIR/cruces" || true) $(grep -c '"personas"' "$DIR/cruces" || true)"
 sin_pagos false
 sql -c "update ajustes set cobro_desde = null; update licencias set tarifa_id = null; delete from asignaciones_tarifa; delete from pagos_esperados; delete from pagos"
 

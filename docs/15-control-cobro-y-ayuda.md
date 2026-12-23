@@ -28,7 +28,8 @@ a [05](05-app-admin.md) o [06](06-fases.md), manda este documento.
 | `dias_aviso` | 7, 3 y 1 |
 | `dias_aviso_previo`, a quienes ya la usaban | 15 |
 | `version_minima`, `version_ultima`, `version_plazo`, `version_enlaces` (hasta 4, `https`) | vacíos = no se exige ni se avisa |
-| `pago_automatico`, `comprobar_numero_sms` | apagados |
+| `pago_automatico`, `comprobar_numero_sms` | apagados. El primero no se puede encender todavía |
+| `pago_automatico_max`, importe hasta el que se confirma solo | vacío = sin tope |
 | `precio_a_acordar`, `tarifa_en_ficha` | encendidos |
 
 Un cambio vale desde ese momento y **nunca acorta** lo que alguien ya tenía. Todo cambio deja quién y cuándo.
@@ -228,8 +229,8 @@ y una llamada por cliente en todo el periodo, puesta en su primer día. La del d
 
 En todas, lo vacío no sale y `p_id` es el id de la persona. Los días, semanas (de lunes a domingo) y meses son los de Cuba.
 
-**Resumen.** Solo si hay algo: `pagos` (`por_confirmar`, `por_revisar`, `avisado`) y, con fecha de cobro, `falta`: lo que hay que poner antes de
-cobrar (`tarifa`, `tarjeta`, `telefono`). `activos`: `hoy`, `semana` (7 días) y `total`. `viajes` son los acordados. `versiones`: las 10 más usadas, según el teléfono de
+**Resumen.** Solo si hay algo: `pagos` (`por_confirmar`, `por_revisar`, `discrepancia`, `avisado`) y `falta`, haya fecha o no: lo que hay que
+poner antes de cobrar (`tarifa`, `tarjeta`, `telefono`). `activos`: `hoy`, `semana` (7 días) y `total`. `viajes` son los acordados. `versiones`: las 10 más usadas, según el teléfono de
 la licencia; sin `version`, no se sabe. Con cobro puesto sale `cobro_desde`; `gratis` dice si hoy se cobra o no:
 
 ```json
@@ -317,10 +318,11 @@ números en un día, o aún no hay tarifa. Repetir el mismo no cuenta. Da igual 
 ### Reglas del pago
 
 - **Lo que se debe se copia de la tarifa** cuando le toca pagar (los días de `dias_aviso`, si llegó al mínimo) o dice que pagó. Cambiar la
-  tarifa vale para el siguiente.
+  tarifa vale para el siguiente. El precio se le guarda 30 días: después, sin una transferencia suya por decidir, debe el de ahora.
 - **Por adelantado:** los días se suman a los que quedaban. En el margen, cuentan desde que venció; ya en pausa, desde que se confirma.
 - **Doble:** el segundo queda por revisar. El administrador lo confirma, y suma otro periodo, o lo rechaza y lo devuelve.
-- **De menos o de más:** por revisar. Se puede confirmar con otros días.
+- **De menos o de más:** por revisar. Para confirmarlo hay que decir cuántos días se le dan.
+- **Si se aplaza o se quita la fecha de cobro**, los días pagados sin gastar se guardan y se suman a la prueba cuando vuelva a empezar.
 - Pagar quita la pausa por no usar la app; un bloqueo, no.
 - **Cuánto se guarda:** los pagos, 5 años; después queda solo el dinero, la fecha y el número, para que no se use otra vez. Los números que
   dice el conductor, 90 días. De una transferencia que no es de nadie, el teléfono se borra a los 90 días.
@@ -332,19 +334,20 @@ Los `p_id` nuevos los crea la app y se repiten en cada reintento: la misma orden
 
 | Función | Qué hace |
 |---|---|
-| `control_datos_cobro(p_cambios)` | `tarjeta` (16 cifras), `titular`, `telefono`, `whatsapp`. Sin `p_cambios`, solo los devuelve. En `control_ajustes().cambios` salen como `cobro_tarjeta`…, con las 4 últimas cifras |
+| `control_datos_cobro(p_cambios)` | `tarjeta` (16 cifras), `titular`, `telefono`, `whatsapp`. Con fecha de cobro, tarjeta y teléfono se cambian pero no se quitan (`PT409`). Sin `p_cambios`, solo los devuelve. En `control_ajustes().cambios` salen como `cobro_tarjeta`…, con las 4 últimas cifras |
 | `control_tarifas()` | `id, nombre, importe, moneda, cada_dias, para, general, archivada, personas, mensaje` |
 | `control_guardar_tarifa(p_id, p_datos)` | Crea o cambia; devuelve la lista. Al poner una `general` se quita la anterior. `PT409`: quitar la general sin poner otra, o archivar una que alguien tiene. En `cambios`, clave `tarifa` |
 | `control_vista_previa_tarifa(p_tarifa, p_usuarios, p_filtros)` | Una lista o un filtro de `control_conductores`, hasta 1000. `p_tarifa` vacía: volver a la general |
 | `control_asignar_tarifa(p_id, p_tarifa, p_cuantos, p_usuarios, p_filtros)` | `p_cuantos`: las `personas` de la vista previa; si ya no son las mismas, `PT409` |
 | `control_asignaciones()`, `control_deshacer_asignacion(p_id)` | Las 10 últimas, `{id, creada_en, correo, tarifa, personas, devueltas}`, y deshacer: solo a quien sigue con ella |
 | `control_recibir_sms(p_lote)` | Hasta 50 transferencias recibidas |
-| `control_pagos(p_estado, p_pagina, p_usuario)` | `por_confirmar`, `por_revisar`, `confirmado`, `rechazado` o `avisado` (dice que pagó y no ha llegado nada), de 20 en 20. Con `p_usuario`, el estado puede ir vacío |
-| `control_confirmar_pago(p_id, p_usuario, p_dias)` | `p_usuario`: el conductor que se ve en pantalla; si ya es otro, `PT409`. `p_dias`, solo si no son los de su tarifa |
-| `control_rechazar_pago(p_id, p_motivo)` | De 3 a 200 letras, que el conductor ve |
-| `control_unir_pago(p_id, p_usuario)` | Dice de quién es, también en uno rechazado. Falta confirmarlo, aunque esté el modo automático |
-| `control_registrar_pago(p_id, p_usuario, p_medio, p_importe, p_nota, p_dias, p_numero)` | `efectivo` o `manual`, ya confirmado. `p_numero`, si la captura lo trae: su SMS no contará otra vez |
-| `control_deshacer_pago(p_id, p_motivo)` | Quita los días que dio. La transferencia vuelve a `por_revisar`; lo apuntado a mano queda rechazado |
+| `control_pagos(p_estado, p_pagina, p_usuario)` | `por_confirmar`, `por_revisar`, `confirmado`, `rechazado`, `discrepancia` o `avisado` (dice que pagó y no ha llegado nada), de 20 en 20. Con `p_usuario`, el estado puede ir vacío |
+| `control_confirmar_pago(p_id, p_usuario, p_cambiada_en, p_dias)` | `p_usuario`: el conductor que se ve en pantalla; si ya es otro, `PT409`. `p_dias`, obligatorio si no pagó justo lo que debía |
+| `control_rechazar_pago(p_id, p_cambiada_en, p_motivo)` | De 3 a 200 letras, que el conductor ve |
+| `control_unir_pago(p_id, p_cambiada_en, p_usuario)` | Dice de quién es, también en uno rechazado. Falta confirmarlo, aunque esté el modo automático |
+| `control_registrar_pago(p_id, p_usuario, p_medio, p_importe, p_nota, p_dias, p_numero, p_otro_mas)` | `efectivo` o `manual`, ya confirmado. `p_numero`, si la captura lo trae: su SMS no contará otra vez |
+| `control_deshacer_pago(p_id, p_cambiada_en, p_motivo)` | Quita los días que dio. La transferencia vuelve a `por_revisar`; lo apuntado a mano queda rechazado, salvo que su SMS haya llegado |
+| `control_aceptar_pago(p_id, p_cambiada_en)` | Una `discrepancia` que está bien: deja de salir |
 
 Vista previa: `desde` y `hasta` son el primer y el último día en que alguien la pagará por primera vez. `mensaje` es lo que verán en su
 pantalla de pago:
@@ -362,16 +365,16 @@ vienen; `moneda`, CUP si no se dice. Lo que no se entiende vuelve como `no_vale`
 [{"id": "uuid", "estado": "por_revisar", "razones": ["importe"], "conductor": "Ana"}]
 ```
 
-Cada pago ocupa unos 500 bytes. `tambien`: otros que dicen que ese número es suyo:
+Cada pago ocupa unos 550 bytes. `tambien`: otros que dicen que ese número es suyo:
 
 ```json
-{"mas": false, "filas": [{"id": "…", "estado": "por_revisar", "razones": ["importe"], "medio": "transferencia", "importe": 400, "moneda": "CUP",
+{"mas": false, "filas": [{"id": "…", "estado": "por_revisar", "cambiada_en": "2027-07-20T15:04:05.123456+00:00", "razones": ["importe"], "medio": "transferencia", "importe": 400, "moneda": "CUP",
   "numero": "FALSO00000002", "telefono": "50000000", "cuenta": "3333", "fecha": "2027-07-20", "recibido_en": "…",
   "conductor": {"id": "…", "nombre": "Ana", "telefono": "+53 …"}, "esperado": {"nombre": "Normal", "importe": 500, "moneda": "CUP", "dias": 30},
   "tambien": [{"id": "…", "nombre": "Abel"}], "cambios": [{"en": "…", "por": "admin@…", "hecho": "unido", "detalle": "Ana"}]}]}
 ```
 
-`hecho`: `unido`, `confirmado`, `rechazado` o `deshecho`; `por: "servidor"` si fue el modo automático. Confirmado lleva `dias` y `hasta`; a mano,
+`hecho`: `unido`, `confirmado`, `rechazado`, `deshecho` o `aceptado`; `por: "servidor"` si fue el modo automático. Confirmado lleva `dias` y `hasta`; a mano,
 `nota`. `avisado` trae `avisado_en`, `conductor`, lo que debe y los `numeros` que ha dicho. Al encender el modo automático, lo que ya
 estaba `por_confirmar` se confirma en unos 10 minutos.
 
@@ -384,7 +387,38 @@ estaba `por_confirmar` se confirma en unos 10 minutos.
 | `importe`, `cuenta`, `fecha` | No es lo que debe, no llegó a la cuenta de cobro o es de otra fecha |
 | `doble` | Ya tiene otro pago reciente o sin decidir |
 | `bloqueado`, `gratis`, `sin_tarifa` | Está bloqueado, aún no se cobra o no hay tarifa |
-| `deshecho` | Se confirmó y se deshizo |
+| `deshecho` | Se confirmó y se deshizo: no se decide solo hasta que se una a mano. Con `varios_conductores`, otro dice que es suyo |
+| `telefono_nuevo` | Solo se le reconoce por el teléfono, y lo lleva puesto menos de 30 días. Sigue `por_confirmar`, pero no se confirma solo |
+| `fallo` | No se pudo comparar: míralo a mano |
+
+#### Cambios tras la revisión
+
+Lo que cambia para las pantallas ya empezadas:
+
+1. **`p_cambiada_en`, obligatorio** en confirmar, rechazar, unir, deshacer y aceptar: es `cambiada_en` del pago tal como vino, sin tocarle las
+   milésimas, como en las licencias. Si no coincide, `PT409` con `details: "cambio"`: se vuelve a pedir la lista. Un reintento tras un
+   corte también da `PT409`, aunque la orden llegara. `control_registrar_pago` sigue como antes: repetir el mismo `p_id` no hace nada.
+2. **`22023` con `details: "faltan_dias"`**, al confirmar o apuntar: no pagó justo lo que debía. Se piden los días y se repite con `p_dias`.
+3. **`PT409` al apuntar a mano**, con `details`: `doble` (ya tiene otro pago reciente o sin decidir: se pregunta y, si es otro de verdad, se
+   repite con `p_otro_mas: true`) o `numero_usado` (está en la lista: se confirma allí).
+4. **`PT409` con `details: "falta_dato_cobro"`** al poner o cambiar `cobro_desde`: el `message` dice lo que falta. Los demás ajustes no se frenan.
+   Quitar la fecha se puede siempre. Si con el cobro en marcha faltara un dato, nadie para por no pagar y, al ponerlo, vuelven a tener el margen.
+5. **`PT409` con `details: "aun_no"`** al encender `pago_automatico`: «Disponible más adelante». No se abre hasta probarlo con una transferencia
+   real. `pago_automatico_max` ya se puede poner: por encima de ese importe, un pago se queda `por_confirmar`.
+6. **`razones` también sale en `por_confirmar`**, de momento solo con `telefono_nuevo`: hay que enseñarla antes de confirmar.
+7. **`discrepancia`**: el SMS de un pago ya apuntado a mano dice otro importe, moneda o teléfono. El pago sigue confirmado. Se acepta con
+   `control_aceptar_pago` o se deshace, y entonces queda como la transferencia que dice el SMS. En la respuesta de `control_recibir_sms`, `"discrepancia": true`.
+8. Al confirmar uno, los demás del mismo conductor sin decidir quedan `por_revisar` con `doble`.
+9. `falta` sale en el resumen aunque no haya fecha de cobro.
+
+Confirmar con otros días, un error y un pago con discrepancia:
+
+```json
+{"p_id": "…", "p_usuario": "…", "p_cambiada_en": "2027-07-20T15:04:05.123456+00:00", "p_dias": 10}
+{"code": "PT409", "details": "doble", "message": "Ya tiene otro pago reciente o sin decidir: puede ser el mismo"}
+{"id": "…", "estado": "confirmado", "medio": "manual", "importe": 500, "cambiada_en": "…",
+ "discrepancia": {"importe": 50, "moneda": "CUP", "fecha": "2027-07-20", "cuenta": "3333", "telefono": "50000000"}}
+```
 
 ## Ayuda y guías
 

@@ -32,6 +32,8 @@ insert into public.perfiles (id, nombre, rol, ciudad, telefono, telefono_visible
 insert into public.licencias (usuario_id, desde, hasta) select id, now(), now() + interval '30 days' from public.perfiles where ciudad like 'Tarifalandia%';
 -- Aquí todos llegan al mínimo; contar el uso se prueba en 20.
 update public.ajustes set cobro_desde = now() - interval '60 days', minimo_nuevo = 0, minimo_mes = 0 where unica;
+update public.tarifas set general = false where general;
+update privado.datos_cobro set tarjeta = null, titular = null, telefono = null, whatsapp = null;
 update public.licencias l set desde = now() - interval '50 days', conductor_desde = now() - interval '50 days', hasta = now() + v.queda
 from (values ('a1', interval '3 days'), ('a2', interval '20 days'), ('a3', interval '-10 days')) v(s, queda) where l.usuario_id = pg_temp.id(v.s);
 
@@ -63,7 +65,7 @@ begin
   perform pg_temp.soy('ad');
   foreach orden in array array['* from public.tarifas', '* from public.pagos_esperados', '* from public.asignaciones_tarifa',
     '* from public.asignaciones_tarifa_usuarios', '* from privado.datos_cobro', 'public.esperar_pago(auth.uid())', 'public.le_toca_pagar(auth.uid())',
-    'public.preparar_pagos()', '* from public.tarifa_de(auth.uid())', 'public.falta_para_cobrar()',
+    'public.preparar_pagos()', '* from public.tarifa_de(auth.uid())', 'public.falta_dato_cobro()', 'public.turno_de_cobro()', 'public.reponer_margen()',
     '* from public.personas_a_asignar(null, array[auth.uid()], null)', 'public.resumen_asignacion(auth.uid())'] loop
     perform pg_temp.falla('select ' || orden, '42501');
   end loop;

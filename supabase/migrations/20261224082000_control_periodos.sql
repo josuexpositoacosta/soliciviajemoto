@@ -1,5 +1,6 @@
 -- Lo que encontró la app de control (S4): periodos en días de Cuba, pedidos de los clientes y si hoy es gratis.
 -- Contrato: docs/15-control-cobro-y-ayuda.md. Nada de lo que ya había cambia de nombre ni de sitio.
+set local lock_timeout = '5s';
 
 create or replace function pg_temp.cambiar(f regprocedure, viejo text, nuevo text) returns void language plpgsql as $$
 declare

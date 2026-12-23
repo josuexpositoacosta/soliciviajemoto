@@ -1,6 +1,9 @@
 -- Pruebas de los ajustes y del inicio del cobro (G1). «Hoy» no se mueve: para simular que pasa el tiempo se mueven las fechas.
 \set ON_ERROR_STOP on
 begin;
+-- Con qué pagar: sin tarifa, tarjeta y teléfono no se puede cobrar.
+insert into public.tarifas (id, nombre, importe, cada_dias, general) values (gen_random_uuid(), 'Normal', 500, 30, true) on conflict do nothing;
+update privado.datos_cobro set tarjeta = '0000111122223333', telefono = '50000000';
 
 -- c1 cliente · a1 conductor de antes · a2 entra con el cobro en marcha · ad administrador
 insert into auth.users (id, email)

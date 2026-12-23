@@ -1,7 +1,8 @@
 -- Tarifas, a quién se le aplican, lo que debe cada conductor y los datos para pagar (P1). Reglas: docs/15-control-cobro-y-ayuda.md.
 --
 -- Cuándo toca pagar lo siguen diciendo plazo_licencia(), situacion_licencia() y llega_al_minimo(): aquí solo se usa. Lo que se debe
--- se copia de la tarifa al nacer la deuda: cambiar la tarifa después no lo cambia.
+-- se copia de la tarifa al nacer la deuda: cambiar la tarifa después no lo cambia, salvo que pasen 30 días.
+set local lock_timeout = '5s';
 
 -- Cambia un trozo de una función sobre la que hay, no copiada de su archivo: otras migraciones también la tocan.
 create or replace function pg_temp.cambiar(f regprocedure, viejo text, nuevo text) returns void language plpgsql as $$
@@ -107,6 +108,69 @@ revoke all on public.tarifas, public.asignaciones_tarifa, public.asignaciones_ta
 -- Piezas internas
 -- ---------------------------------------------------------------------------------------------
 
+-- Todo lo que mueve dinero, tarifas o deudas empieza por aquí, antes de tocar otra cosa: va de uno en uno y nadie se bloquea con nadie.
+-- Quien solo lee los ajustes no espera.
+create function public.turno_de_cobro()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform 1 from public.ajustes a where a.unica for update;
+end;
+$$;
+
+-- Lo que falta para poder cobrar, haya fecha o no. Vacío: no falta nada.
+create function public.falta_dato_cobro()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_agg(x.que order by x.que)
+  from privado.datos_cobro d
+  cross join lateral (values
+    ('tarifa', exists (select 1 from public.tarifas t where t.general and t.para = 'conductor')),
+    ('tarjeta', d.tarjeta is not null),
+    ('telefono', d.telefono is not null)) x(que, esta)
+  where not x.esta;
+$$;
+
+-- No se pone una fecha de cobro sin tener con qué pagar.
+select pg_temp.cambiar('public.control_cambiar_ajustes(jsonb)', 'select array_agg(k) into claves from jsonb_object_keys(cambios) k',
+  $n$if nuevos.cobro_desde is distinct from viejos.cobro_desde and nuevos.cobro_desde is not null and public.falta_dato_cobro() is not null then
+    raise exception 'Antes de cobrar falta poner: %', (
+      select string_agg(case x when 'tarifa' then 'la tarifa general' when 'tarjeta' then 'la tarjeta' else 'el teléfono' end, ', ')
+      from jsonb_array_elements_text(public.falta_dato_cobro()) x) using errcode = 'PT409', detail = 'falta_dato_cobro';
+  end if;
+
+  select array_agg(k) into claves from jsonb_object_keys(cambios) k$n$);
+-- Y si aun así falta algo, nadie para por no pagar.
+select pg_temp.cambiar('public.situacion_licencia(uuid)', $v$then 'numero_repetido' else 'sin_pagar' end$v$,
+  $n$then 'numero_repetido' when (select public.falta_dato_cobro()) is not null then null else 'sin_pagar' end$n$);
+
+-- Faltó un dato con el cobro en marcha y ya está: quien no pudo pagar mientras tanto vuelve a tener los días de margen enteros.
+create function public.reponer_margen()
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.licencias l
+     set hasta = x.vence, mes_decidido = case when l.mes_decidido = x.antes then x.vence else l.mes_decidido end
+  from (
+    select o.id, z.vence as antes, z.vence + (now() + make_interval(days => a.dias_margen) - z.pausa) as vence
+    from public.licencias o
+    cross join public.ajustes a
+    cross join lateral public.plazo_licencia(o, a) z
+    where a.cobro_desde <= now() and o.conductor_desde is not null and z.pausa < now() + make_interval(days => a.dias_margen)
+      and (select s.causa from public.situacion_licencia(o.usuario_id) s) is distinct from 'numero_repetido'
+  ) x
+  where l.id = x.id;
+$$;
+
 -- La que se le aplicará en su próximo pago. Sin ninguna, no devuelve nada.
 create function public.tarifa_de(p_usuario uuid)
 returns setof public.tarifas
@@ -144,6 +208,7 @@ as $$
            and (s.causa is null or s.causa in ('sin_pagar', 'pago_en_revision'))
            and s.vence - make_interval(days => (select max(x) from unnest(a.dias_aviso) x)) <= now()
            and public.llega_al_minimo(p_usuario, s.vence)
+           and public.falta_dato_cobro() is null
     from public.ajustes a cross join lateral public.situacion_licencia(p_usuario) s), false);
 $$;
 
@@ -153,7 +218,8 @@ select pg_temp.cambiar('public.verificar_licencia(text)',
            and public.llega_al_minimo(l.usuario_id, s.vence)$v$,
   'when public.le_toca_pagar(l.usuario_id)');
 
--- Lo que debe; si aún no estaba apuntado, lo apunta con la tarifa de ahora. Vacío si no hay tarifa.
+-- Lo que debe; si aún no estaba apuntado, lo apunta con la tarifa de ahora. Vacío si no hay tarifa. El precio se le guarda 30 días:
+-- después, si la tarifa cambió, debe la de ahora.
 create function public.esperar_pago(p_usuario uuid)
 returns public.pagos_esperados
 language plpgsql
@@ -165,6 +231,16 @@ declare
 begin
   select * into e from public.pagos_esperados x where x.usuario_id = p_usuario and x.estado = 'abierto';
   if found then
+    if e.creado_en < now() - interval '30 days' then
+      update public.pagos_esperados x
+         set tarifa_id = t.id, nombre = t.nombre, importe = t.importe, moneda = t.moneda, dias = t.cada_dias, creado_en = now()
+      from public.tarifa_de(p_usuario) t
+      where x.id = e.id and (x.nombre, x.importe, x.moneda, x.dias) is distinct from (t.nombre, t.importe, t.moneda, t.cada_dias)
+      returning x.* into e;
+      if not found then
+        select * into e from public.pagos_esperados x where x.usuario_id = p_usuario and x.estado = 'abierto';
+      end if;
+    end if;
     return e;
   end if;
   insert into public.pagos_esperados (usuario_id, tarifa_id, nombre, importe, moneda, dias)
@@ -186,6 +262,7 @@ security definer
 set search_path = ''
 as $$
 begin
+  perform public.turno_de_cobro();
   delete from public.pagos_esperados e
   where e.estado = 'abierto' and coalesce(e.avisado_en, e.creado_en) < now() - interval '7 days'
     and not public.le_toca_pagar(e.usuario_id);
@@ -201,7 +278,7 @@ end;
 $$;
 select cron.schedule('preparar-pagos', '5-55/10 * * * *', 'select public.preparar_pagos()');
 
-revoke execute on function public.tarifa_de, public.mensaje_tarifa, public.le_toca_pagar, public.esperar_pago, public.preparar_pagos
+revoke execute on function public.turno_de_cobro, public.falta_dato_cobro, public.reponer_margen, public.tarifa_de, public.mensaje_tarifa, public.le_toca_pagar, public.esperar_pago, public.preparar_pagos
   from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------------------------
@@ -245,6 +322,7 @@ declare
   vieja public.tarifas;
   nueva public.tarifas;
   existia boolean;
+  faltaba boolean;
 begin
   perform public.solo_admin();
   if p_id is null or jsonb_typeof(p_datos) is distinct from 'object' or exists (
@@ -255,8 +333,8 @@ begin
   if p_datos ->> 'para' <> 'conductor' then
     raise exception 'Por ahora solo pagan los conductores' using errcode = 'invalid_parameter_value';
   end if;
-  -- De uno en uno, como los ajustes.
-  perform 1 from public.ajustes a where a.unica for update;
+  perform public.turno_de_cobro();
+  faltaba := public.falta_dato_cobro() is not null;
   select * into vieja from public.tarifas t where t.id = p_id for update;
   existia := found;
   if not existia then
@@ -286,6 +364,9 @@ begin
   insert into public.ajustes_cambios (clave, antes, despues, quien, correo)
   values ('tarifa', case when existia then to_jsonb(vieja) - 'id' - 'creada_en' end,
           (select to_jsonb(t) - 'id' - 'creada_en' from public.tarifas t where t.id = p_id), auth.uid(), auth.jwt() ->> 'email');
+  if faltaba and public.falta_dato_cobro() is null then
+    perform public.reponer_margen();
+  end if;
   return public.control_tarifas();
 end;
 $$;
@@ -423,7 +504,7 @@ begin
     raise exception 'Falta el identificador' using errcode = 'invalid_parameter_value';
   end if;
   -- Ni la archivan ni cambia la general mientras tanto.
-  perform 1 from public.ajustes a where a.unica for update;
+  perform public.turno_de_cobro();
   -- Ya estaba: es la misma orden repetida tras un corte.
   if exists (select 1 from public.asignaciones_tarifa x where x.id = p_id) then
     return public.resumen_asignacion(p_id);
@@ -456,7 +537,7 @@ declare
   la public.asignaciones_tarifa;
 begin
   perform public.solo_admin();
-  perform 1 from public.ajustes a where a.unica for update;
+  perform public.turno_de_cobro();
   select * into la from public.asignaciones_tarifa x where x.id = p_id;
   if not found then
     raise exception 'Ese cambio de tarifa no existe' using errcode = 'PT404';
@@ -514,6 +595,7 @@ as $$
 declare
   viejos privado.datos_cobro;
   nuevos privado.datos_cobro;
+  faltaba boolean;
 begin
   perform public.solo_admin();
   if p_cambios is not null then
@@ -521,12 +603,18 @@ begin
       select 1 from jsonb_object_keys(p_cambios) k where k <> all (array['tarjeta', 'titular', 'telefono', 'whatsapp'])) then
       raise exception 'Hay un dato desconocido' using errcode = 'invalid_parameter_value';
     end if;
+    perform public.turno_de_cobro();
+    faltaba := public.falta_dato_cobro() is not null;
     select * into viejos from privado.datos_cobro d where d.unica for update;
     nuevos := jsonb_populate_record(viejos, p_cambios);
     nuevos.tarjeta := nullif(regexp_replace(nuevos.tarjeta, '[ -]', '', 'g'), '');
     nuevos.titular := nullif(btrim(nuevos.titular), '');
     nuevos.telefono := nullif(public.telefono_normal(nuevos.telefono), '');
     nuevos.whatsapp := nullif(regexp_replace(public.telefono_normal(nuevos.whatsapp), '^(\d{8})$', '53\1'), '');
+    if (viejos.tarjeta is not null and nuevos.tarjeta is null or viejos.telefono is not null and nuevos.telefono is null)
+       and (select a.cobro_desde is not null from public.ajustes a) then
+      raise exception 'Con fecha de cobro puesta, la tarjeta y el teléfono se pueden cambiar pero no quitar' using errcode = 'PT409';
+    end if;
     update privado.datos_cobro d
        set tarjeta = nuevos.tarjeta, titular = nuevos.titular, telefono = nuevos.telefono, whatsapp = nuevos.whatsapp
      where d.unica;
@@ -534,6 +622,9 @@ begin
     select 'cobro_' || n.key, privado.tapar(n.key, v.value), privado.tapar(n.key, n.value), auth.uid(), auth.jwt() ->> 'email'
     from jsonb_each_text(to_jsonb(nuevos)) n join jsonb_each_text(to_jsonb(viejos)) v using (key)
     where n.value is distinct from v.value;
+    if faltaba and public.falta_dato_cobro() is null then
+      perform public.reponer_margen();
+    end if;
   end if;
   return (select jsonb_strip_nulls(to_jsonb(d) - 'unica') from privado.datos_cobro d);
 end;
@@ -549,27 +640,12 @@ as $$
   select to_jsonb(case when p_clave = 'titular' then p_valor else '•••• ' || right(p_valor, 4) end);
 $$;
 
--- En el resumen, lo que falta por poner para poder cobrar. Solo con fecha de cobro.
-create function public.falta_para_cobrar()
-returns jsonb
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select jsonb_agg(x.que order by x.que)
-  from public.ajustes a cross join privado.datos_cobro d
-  cross join lateral (values
-    ('tarifa', exists (select 1 from public.tarifas t where t.general and t.para = 'conductor')),
-    ('tarjeta', d.tarjeta is not null),
-    ('telefono', d.telefono is not null)) x(que, esta)
-  where a.cobro_desde is not null and not x.esta;
-$$;
+-- En el resumen, lo que falta por poner para poder cobrar: también antes de elegir la fecha, que sin eso no se deja poner.
 select pg_temp.cambiar('public.control_resumen()', $v$'cobro_desde', a.cobro_desde,$v$,
   $n$'cobro_desde', a.cobro_desde,
-      'falta', public.falta_para_cobrar(),$n$);
+      'falta', public.falta_dato_cobro(),$n$);
 
-revoke execute on function privado.tapar, public.falta_para_cobrar, public.personas_a_asignar, public.resumen_asignacion
+revoke execute on function privado.tapar, public.personas_a_asignar, public.resumen_asignacion
   from public, anon, authenticated;
 revoke execute on function public.control_tarifas, public.control_guardar_tarifa, public.control_vista_previa_tarifa,
   public.control_asignar_tarifa, public.control_deshacer_asignacion, public.control_asignaciones, public.control_datos_cobro

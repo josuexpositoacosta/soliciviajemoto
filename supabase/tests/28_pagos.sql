@@ -36,6 +36,9 @@ from (values ('a1', interval '3 days'), ('a2', interval '20 days'), ('a3', inter
              ('a5', interval '3 days'), ('a6', interval '3 days')) v(s, queda) where l.usuario_id = pg_temp.id(v.s);
 select public.apuntar_telefono(p.id, p.telefono) from (select * from public.perfiles where ciudad = 'Pagolandia' and rol = 'conductor' order by id) p;
 update public.revisiones r set resuelta_en = now(), decision = 'dar_prueba' where r.usuario_id in (select id from public.perfiles where ciudad = 'Pagolandia');
+-- Llevan su teléfono desde hace tiempo.
+update privado.telefonos_desde set desde = now() - interval '50 days' where usuario_id in (select id from public.perfiles where ciudad = 'Pagolandia');
+update public.tarifas set general = false where general;
 update privado.datos_cobro set tarjeta = '0000111122223333', titular = 'Titular Inventado', telefono = '50000000', whatsapp = '5350000001';
 insert into public.tarifas (id, nombre, importe, cada_dias, general) values ('28000000-0000-0000-0000-000000000001', 'Normal', 500, 30, true);
 
@@ -63,6 +66,13 @@ create function pg_temp.estado(n text) returns text language sql security define
   select concat_ws(' ', g.estado, right(g.usuario_id::text, 2), nullif(array_to_string(g.razones, '+'), '')) from public.pagos g where g.numero = 'FALSO' || lpad(n, 8, '0');
 $$;
 create function pg_temp.pago(n text) returns uuid language sql as $$ select md5('sms' || n)::uuid $$;
+-- Las órdenes de un administrador, con el pago como está ahora: así las manda la app.
+create function pg_temp.marca(p uuid) returns timestamptz language sql security definer as $$ select cambiada_en from public.pagos where id = p $$;
+create function pg_temp.confirma(p uuid, quien uuid, dias integer default null) returns jsonb language sql as $$
+  select public.control_confirmar_pago(p, quien, pg_temp.marca(p), dias) $$;
+create function pg_temp.rechaza(p uuid, motivo text) returns jsonb language sql as $$ select public.control_rechazar_pago(p, pg_temp.marca(p), motivo) $$;
+create function pg_temp.une(p uuid, quien uuid) returns jsonb language sql as $$ select public.control_unir_pago(p, pg_temp.marca(p), quien) $$;
+create function pg_temp.deshace(p uuid, motivo text) returns jsonb language sql as $$ select public.control_deshacer_pago(p, pg_temp.marca(p), motivo) $$;
 create function pg_temp.automatico(si boolean) returns void language sql security definer as $$ update public.ajustes set pago_automatico = si where unica $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
@@ -72,8 +82,8 @@ set local role authenticated;
 do $$
 declare orden text;
 begin
-  foreach orden in array array['public.control_recibir_sms(''[]'')', 'public.control_pagos(''por_confirmar'')', 'public.control_confirmar_pago(auth.uid(), auth.uid())',
-    'public.control_rechazar_pago(auth.uid(), ''Porque sí'')', 'public.control_unir_pago(auth.uid(), auth.uid())', 'public.control_deshacer_pago(auth.uid(), ''Porque sí'')',
+  foreach orden in array array['public.control_recibir_sms(''[]'')', 'public.control_pagos(''por_confirmar'')', 'public.control_confirmar_pago(auth.uid(), auth.uid(), now())',
+    'public.control_rechazar_pago(auth.uid(), now(), ''Porque sí'')', 'public.control_unir_pago(auth.uid(), now(), auth.uid())', 'public.control_deshacer_pago(auth.uid(), now(), ''Porque sí'')', 'public.control_aceptar_pago(auth.uid(), now())',
     'public.control_registrar_pago(gen_random_uuid(), auth.uid(), ''efectivo'', 500, ''Porque sí'')'] loop
     perform pg_temp.soy('a1');
     perform pg_temp.falla('select ' || orden, '42501');
@@ -82,7 +92,7 @@ begin
     set local role authenticated;
   end loop;
   foreach orden in array array['public.confirmar_pago(auth.uid(), 30, true)', 'public.contrastar_pago(auth.uid())', 'public.pago_en_revision(auth.uid())',
-    'public.pago_a_cambiar(auth.uid())', 'public.olvidar_pagos()', 'public.confirmar_pendientes()', 'public.resumen_pagos()', '* from public.pagos_sin_llegar()',
+    'public.pago_a_cambiar(auth.uid(), now())', 'public.olvidar_pagos()', 'public.confirmar_pendientes()', 'public.resumen_pagos()', '* from public.pagos_sin_llegar()',
     '* from public.pagos', '* from public.pagos_cambios', '* from public.avisos_pago'] loop
     perform pg_temp.soy('ad');
     perform pg_temp.falla('select ' || orden, '42501');
@@ -153,23 +163,25 @@ end $$;
 
 -- 5. Confirmar: suma a los días que quedaban, una vez aunque se repita. Queda quién.
 do $$
-declare r jsonb;
+declare r jsonb; antes timestamptz := pg_temp.marca(pg_temp.pago('1'));
 begin
   perform pg_temp.soy('ad');
-  perform pg_temp.falla(format('select public.control_confirmar_pago(%L, %L)', pg_temp.pago('1'), pg_temp.id('a2')), 'PT409');
-  r := public.control_confirmar_pago(pg_temp.pago('1'), pg_temp.id('a1'));
+  perform pg_temp.falla(format('select pg_temp.confirma(%L, %L)', pg_temp.pago('1'), pg_temp.id('a2')), 'PT409');
+  r := pg_temp.confirma(pg_temp.pago('1'), pg_temp.id('a1'));
   assert r ->> 'estado' = 'confirmado' and pg_temp.queda('a1') = '33 days' and pg_temp.tipo('a1') = 'suscripcion', r::text;
   assert r #>> '{cambios,0,por}' = 'prueba-0280-ad@prueba.test' and r #>> '{cambios,0,hecho}' = 'confirmado', r::text;
   perform pg_temp.soy('ae');
-  assert public.control_confirmar_pago(pg_temp.pago('1'), pg_temp.id('a1')) = r and pg_temp.queda('a1') = '33 days', 'dos toques';
-  perform pg_temp.falla(format('select public.control_rechazar_pago(%L, %L)', pg_temp.pago('1'), 'Sin querer'), 'PT409');
-  perform pg_temp.falla(format('select public.control_unir_pago(%L, %L)', pg_temp.pago('1'), pg_temp.id('a2')), 'PT409');
-  perform pg_temp.falla(format('select public.control_confirmar_pago(%L, null)', pg_temp.pago('6')), '22023');
-  perform pg_temp.falla('select public.control_confirmar_pago(gen_random_uuid(), null)', 'PT404');
+  perform pg_temp.falla(format('select public.control_confirmar_pago(%L, %L, %L)', pg_temp.pago('1'), pg_temp.id('a1'), antes), 'PT409');
+  perform pg_temp.falla(format('select pg_temp.confirma(%L, %L)', pg_temp.pago('1'), pg_temp.id('a1')), 'PT409');
+  assert pg_temp.queda('a1') = '33 days', 'dos toques';
+  perform pg_temp.falla(format('select pg_temp.rechaza(%L, %L)', pg_temp.pago('1'), 'Sin querer'), 'PT409');
+  perform pg_temp.falla(format('select pg_temp.une(%L, %L)', pg_temp.pago('1'), pg_temp.id('a2')), 'PT409');
+  perform pg_temp.falla(format('select pg_temp.confirma(%L, null)', pg_temp.pago('6')), '22023');
+  perform pg_temp.falla('select pg_temp.confirma(gen_random_uuid(), null)', 'PT404');
   -- En pausa: desde hoy. De menos: los días que diga el administrador.
-  perform public.control_confirmar_pago(pg_temp.pago('4'), pg_temp.id('a3'));
+  perform pg_temp.confirma(pg_temp.pago('4'), pg_temp.id('a3'));
   assert pg_temp.queda('a3') = '30 days' and pg_temp.causa('a3') is null;
-  perform public.control_confirmar_pago(pg_temp.pago('3'), pg_temp.id('a2'), 10);
+  perform pg_temp.confirma(pg_temp.pago('3'), pg_temp.id('a2'), 10);
   assert pg_temp.queda('a2') = '30 days', pg_temp.queda('a2')::text;
   perform pg_temp.soy('a1');
   r := public.mi_pago();
@@ -182,12 +194,13 @@ do $$
 declare r jsonb;
 begin
   perform pg_temp.soy('ad');
-  perform pg_temp.falla(format('select public.control_rechazar_pago(%L, %L)', pg_temp.pago('5'), 'x'), '22023');
-  perform public.control_rechazar_pago(pg_temp.pago('8'), 'Esa moneda no');
-  r := public.control_rechazar_pago(pg_temp.pago('5'), 'Es de otro año');
-  assert public.control_rechazar_pago(pg_temp.pago('5'), 'Otra vez') = r and r ->> 'motivo' = 'Es de otro año', r::text;
+  perform pg_temp.falla(format('select pg_temp.rechaza(%L, %L)', pg_temp.pago('5'), 'x'), '22023');
+  perform pg_temp.rechaza(pg_temp.pago('8'), 'Esa moneda no');
+  r := pg_temp.rechaza(pg_temp.pago('5'), 'Es de otro año');
+  perform pg_temp.falla(format('select pg_temp.rechaza(%L, %L)', pg_temp.pago('5'), 'Otra vez'), 'PT409');
+  assert r ->> 'motivo' = 'Es de otro año', r::text;
   assert pg_temp.causa('a4') = 'sin_pagar';
-  perform pg_temp.falla(format('select public.control_confirmar_pago(%L, %L)', pg_temp.pago('5'), pg_temp.id('a4')), 'PT409');
+  perform pg_temp.falla(format('select pg_temp.confirma(%L, %L)', pg_temp.pago('5'), pg_temp.id('a4')), 'PT409');
   perform pg_temp.soy('a4');
   r := public.mi_pago();
   assert r ->> 'estado' = 'rechazado' and r ->> 'motivo' in ('Es de otro año', 'Esa moneda no') and r ? 'cobro', r::text;
@@ -202,21 +215,21 @@ do $$
 declare r jsonb;
 begin
   perform pg_temp.soy('ad');
-  perform pg_temp.falla(format('select public.control_unir_pago(%L, %L)', pg_temp.pago('6'), pg_temp.id('c1')), '22023');
-  r := public.control_unir_pago(pg_temp.pago('6'), pg_temp.id('a4'));
+  perform pg_temp.falla(format('select pg_temp.une(%L, %L)', pg_temp.pago('6'), pg_temp.id('c1')), '22023');
+  r := pg_temp.une(pg_temp.pago('6'), pg_temp.id('a4'));
   assert r ->> 'estado' = 'por_confirmar' and r #>> '{conductor,nombre}' = 'Pago a4' and pg_temp.causa('a4') = 'pago_en_revision', r::text;
-  perform public.control_confirmar_pago(pg_temp.pago('6'), pg_temp.id('a4'));
+  perform pg_temp.confirma(pg_temp.pago('6'), pg_temp.id('a4'));
   assert pg_temp.queda('a4') = '30 days', pg_temp.queda('a4')::text;
   -- Era de a2: a4 vuelve a como estaba y la transferencia se puede unir a otro.
-  r := public.control_deshacer_pago(pg_temp.pago('6'), 'Me equivoqué');
+  r := pg_temp.deshace(pg_temp.pago('6'), 'Me equivoqué');
   assert r ->> 'estado' = 'por_revisar' and r -> 'razones' = '["deshecho"]' and pg_temp.queda('a4') = '-10 days' and pg_temp.tipo('a4') = 'prueba', r::text;
-  assert public.control_deshacer_pago(pg_temp.pago('6'), 'Me equivoqué') = r, 'repetir';
-  r := public.control_unir_pago(pg_temp.pago('6'), pg_temp.id('a2'));
+  perform pg_temp.falla(format('select pg_temp.deshace(%L, %L)', pg_temp.pago('6'), 'Me equivoqué'), 'PT409');
+  r := pg_temp.une(pg_temp.pago('6'), pg_temp.id('a2'));
   assert r -> 'razones' = '["doble"]' and pg_temp.causa('a4') = 'sin_pagar', r::text;
-  perform public.control_confirmar_pago(pg_temp.pago('6'), pg_temp.id('a2'));
+  perform pg_temp.confirma(pg_temp.pago('6'), pg_temp.id('a2'));
   assert pg_temp.queda('a2') = '60 days', pg_temp.queda('a2')::text;
   -- Con otro pago después, se quitan solo sus días.
-  perform public.control_deshacer_pago(pg_temp.pago('3'), 'No era');
+  perform pg_temp.deshace(pg_temp.pago('3'), 'No era');
   assert pg_temp.queda('a2') = '50 days' and pg_temp.tipo('a2') = 'suscripcion', pg_temp.queda('a2')::text;
   assert jsonb_array_length(public.control_pagos(null, 0, pg_temp.id('a2')) -> 'filas') = 2;
 end $$;
@@ -235,7 +248,11 @@ begin
   assert public.control_registrar_pago(orden, pg_temp.id('a4'), 'manual', 500, 'Captura por WhatsApp', null, 'FALSO00000020') = r and pg_temp.queda('a4') = '30 days';
   assert pg_temp.llega(pg_temp.sms('20', '59280004')) = 'confirmado Pago a4', 'su SMS llega después: ya contaba';
   perform pg_temp.falla(format('select public.control_registrar_pago(gen_random_uuid(), %L, %L, 500, %L, null, %L)', pg_temp.id('a2'), 'manual', 'Nota', 'FALSO00000020'), 'PT409');
-  r := public.control_deshacer_pago(orden, 'No llegó');
+  r := pg_temp.deshace(orden, 'No llegó');
+  assert r ->> 'estado' = 'por_revisar' and r ->> 'medio' = 'transferencia' and pg_temp.queda('a4') = '-10 days', 'su dinero sí llegó: ' || r;
+  perform pg_temp.rechaza(orden, 'No era suyo');
+  r := public.control_registrar_pago(gen_random_uuid(), pg_temp.id('a4'), 'efectivo', 500, 'En mano');
+  r := pg_temp.deshace((r ->> 'id')::uuid, 'No llegó');
   assert r ->> 'estado' = 'rechazado' and r ->> 'motivo' = 'No llegó' and pg_temp.queda('a4') = '-10 days', r::text;
 end $$;
 
@@ -330,7 +347,7 @@ begin
   perform pg_temp.falla('select public.avisar_pago()', 'PT412');
   assert pg_temp.llega(pg_temp.sms('71', '59280002')) like 'por_revisar Pago a2 gratis%';
   perform pg_temp.soy('ad');
-  perform pg_temp.falla(format('select public.control_confirmar_pago(%L, %L)', pg_temp.pago('71'), pg_temp.id('a2')), 'PT412');
+  perform pg_temp.falla(format('select pg_temp.confirma(%L, %L)', pg_temp.pago('71'), pg_temp.id('a2')), 'PT412');
 end $$;
 
 -- 14. Borrar la cuenta: queda el dinero, sin nada de la persona. Lo mismo a los 5 años; el número sigue usado.
