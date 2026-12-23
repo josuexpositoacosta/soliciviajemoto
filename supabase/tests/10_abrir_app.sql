@@ -56,13 +56,19 @@ begin
   assert (select count(*) from public.dispositivos where instalacion_id = 'abrir-telefono-1' and modelo = 'Redmi') = 1;
 end $$;
 
--- 3. Otra cuenta en el mismo teléfono: igual que con registrar_inicio(), sin otra prueba y con el motivo.
+-- 3. Bloqueada por un administrador: lo dice, con la causa y el motivo.
+select pg_temp.soy('c2');
+select public.abrir_app('abrir-telefono-1') \g /dev/null
+reset role;
+update public.licencias set estado = 'desactivada', motivo_desactivacion = 'Motivo de prueba'
+where usuario_id = '00000000-0000-0000-0000-000000000bc2';
+set local role authenticated;
 select pg_temp.soy('c2');
 do $$
 declare r jsonb := public.abrir_app('abrir-telefono-1');
 begin
-  assert r #>> '{licencia,estado}' = 'desactivada', r::text;
-  assert r #>> '{licencia,motivo}' is not null, r::text;
+  assert r #>> '{licencia,estado}' = 'desactivada' and r #>> '{licencia,causa}' = 'bloqueado', r::text;
+  assert r #>> '{licencia,motivo}' = 'Motivo de prueba', r::text;
 end $$;
 
 -- 4. El pedido en curso: solo el propio; el abierto antes que el asignado; el olvidado y los cerrados, no.

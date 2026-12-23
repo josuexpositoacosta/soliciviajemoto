@@ -47,6 +47,18 @@ jobs:
           path: resultado.json
           retention-days: 3
 
+  # Dos conexiones a la vez contra un PostgreSQL temporal: no toca la base de verdad ni necesita contraseña.
+  sql:
+    name: SQL a la vez
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          PATH="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1):$PATH"
+          postgres --version
+          supabase/tests/simultaneas.sh
+
   apk:
     name: APK
     runs-on: ubuntu-latest

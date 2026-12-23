@@ -70,15 +70,14 @@ begin
           'Licencialandia')) = 1, 'el conductor con licencia debería aparecer';
 end $$;
 
--- 6. Otra cuenta en el MISMO teléfono no recibe otra prueba: queda desactivada con el motivo.
+-- 6. Otra cuenta de cliente en el MISMO teléfono: a los clientes solo los bloquea un administrador.
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000005c2", "role": "authenticated"}', true) \g /dev/null
 do $$
 declare v record;
 begin
   perform public.registrar_inicio('tel-cliente-0001');
   select * into v from public.verificar_licencia('tel-cliente-0001');
-  assert v.estado = 'desactivada', format('la segunda cuenta debería quedar desactivada: %s', row_to_json(v));
-  assert v.motivo like '%otra cuenta%', format('motivo inesperado: %s', v.motivo);
+  assert v.estado = 'activa' and v.este_telefono, format('la segunda cuenta debería poder usarse: %s', row_to_json(v));
 end $$;
 
 -- 7. El admin desactiva la licencia del conductor: deja de aparecer a los clientes.
@@ -100,22 +99,29 @@ begin
           'Licencialandia')), 'un conductor con la licencia desactivada no debería aparecer';
 end $$;
 
--- 8. Una prueba que ya pasó su fecha se ve como caducada.
+-- 8. Cobrando, el conductor que pasó su fecha se ve caducado; el cliente nunca caduca.
 reset role;
-update public.licencias set desde = now() - interval '40 days', hasta = now() - interval '10 days'
-where usuario_id = '00000000-0000-0000-0000-0000000005c1';
+update public.ajustes set cobro_desde = now() - interval '60 days' where unica;
+update public.licencias set estado = 'activa', desde = now() - interval '40 days', conductor_desde = now() - interval '40 days',
+  hasta = now() - interval '10 days'
+where usuario_id in ('00000000-0000-0000-0000-0000000005a1', '00000000-0000-0000-0000-0000000005c1');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000005c1", "role": "authenticated"}', true) \g /dev/null
 do $$
 declare v record;
 begin
   select * into v from public.verificar_licencia('tel-cliente-0001');
-  assert v.estado = 'caducada' and v.dias_restantes = 0, format('debería estar caducada: %s', row_to_json(v));
-  assert not public.licencia_activa('00000000-0000-0000-0000-0000000005c1'), 'una licencia caducada no está activa';
+  assert v.estado = 'activa' and v.dias_restantes = 30, format('el cliente no caduca: %s', row_to_json(v));
+  assert public.licencia_activa('00000000-0000-0000-0000-0000000005c1'), 'ni deja de poder pedir';
+  perform set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000005a1", "role": "authenticated"}', true);
+  select * into v from public.verificar_licencia('tel-moto-0001');
+  assert v.estado = 'caducada' and v.dias_restantes = 0 and v.causa = 'sin_pagar', format('debería estar caducada: %s', row_to_json(v));
+  assert not public.licencia_activa('00000000-0000-0000-0000-0000000005a1'), 'una licencia caducada no está activa';
 end $$;
 
 -- 9. Cambio de teléfono: el admin la suelta (dispositivo null) y se ata al siguiente teléfono que entre.
 reset role;
+update public.ajustes set cobro_desde = null where unica;
 update public.licencias set dispositivo_id = null, estado = 'activa'
 where usuario_id = '00000000-0000-0000-0000-0000000005a1';
 set local role authenticated;

@@ -275,6 +275,14 @@ igual "canal de conductor: propio, ajeno y de cliente" "t f f" \
 igual "nadie envía por el canal" "1" "$(como c1 "insert into realtime.messages (topic, extension) values ('x', 'broadcast')" | grep -c 42501)"
 igual "aviso de ofertas pequeño" '{"solicitud": "'"$(id c1)"'"}' "$(sql -c "select distinct payload from realtime.messages where event = 'ofertas'")"
 
+# 11b. Dos que se registran a la vez con el mismo número: solo uno queda por revisar.
+registrarse() { como "$1" "select id from public.completar_registro('conductor', '+53 5 777 0001', true, 'MZ', 'P7$2', 'Gris', 'moto', 1)" "${3:-0}"; }
+a_la_vez "registrarse c3 001 1" "registrarse c4 002"
+igual "mismo número a la vez" "1 1" "$(sql -c "select (select count(*) from telefonos_usados t join perfiles p on p.id = t.usuario_id
+  where p.id in ('00000000-0000-0000-0000-0000000008c3', '00000000-0000-0000-0000-0000000008c4')) || ' ' ||
+  (select count(*) from revisiones where tipo = 'telefono_repetido'
+   and usuario_id in ('00000000-0000-0000-0000-0000000008c3', '00000000-0000-0000-0000-0000000008c4'))")"
+
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
 sql -c "delete from solicitudes; delete from realtime.messages"
 sql <<'SQL'

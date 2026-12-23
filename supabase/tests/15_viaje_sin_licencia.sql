@@ -1,4 +1,4 @@
--- Pruebas de F24: si la licencia deja de valer con un viaje acordado, los dos pueden verlo y acabarlo; empezar algo nuevo, no.
+-- Pruebas de F24: si la licencia deja de valer (al conductor le caduca, al cliente lo bloquean) con un viaje acordado, los dos pueden verlo y acabarlo; empezar algo nuevo, no.
 -- La app se apoya en esto para dejar abierto ese viaje y nada más.
 \set ON_ERROR_STOP on
 begin;
@@ -37,14 +37,17 @@ declare
   viaje uuid := ('15000000-0000-0000-0000-0000000000c' || n)::uuid;
   oferta uuid := ('15000000-0000-0000-0000-0000000000f' || n)::uuid;
 begin
-  update public.licencias set hasta = now() + interval '30 days' where usuario_id::text like '00000000-0000-0000-0000-0000000015%';
+  update public.ajustes set cobro_desde = now() - interval '90 days' where unica;
+  update public.licencias set estado = 'activa', hasta = now() + interval '30 days' where usuario_id::text like '00000000-0000-0000-0000-0000000015%';
   perform pg_temp.soy('c1');
   perform public.pedir_viaje(viaje, 22.40012, -79.96037, 'Quincelandia', 'Frente al parque', 'Hospital', 22.41234, -79.97123);
   perform pg_temp.soy('a1');
   perform public.enviar_oferta(oferta, viaje, 200, 'CUP', 5);
   perform pg_temp.soy('c1');
   perform public.aceptar_oferta(oferta);
-  update public.licencias set desde = now() - interval '31 days', hasta = now() - interval '1 minute' where usuario_id::text like '00000000-0000-0000-0000-0000000015%';
+  update public.licencias set desde = now() - interval '41 days', conductor_desde = now() - interval '41 days',
+    hasta = now() - interval '6 days' where usuario_id::text like '00000000-0000-0000-0000-0000000015%';
+  update public.licencias set estado = 'desactivada' where usuario_id = '00000000-0000-0000-0000-0000000015c1';
   return viaje;
 end $$;
 grant execute on function pg_temp.soy, pg_temp.falla to authenticated, anon;
@@ -56,13 +59,14 @@ do $$
 declare v record; hora timestamptz;
 begin
   perform pg_temp.soy('c1');
-  assert not public.licencia_activa('00000000-0000-0000-0000-0000000015c1'), 'la licencia debería estar caducada';
+  assert not public.licencia_activa('00000000-0000-0000-0000-0000000015c1'), 'el cliente debería estar bloqueado';
   select * into strict v from public.viaje_actual();
   assert v.chapa = 'P150001' and v.telefono = '+53 5 150 0011', format('el cliente ve: %s', v);
   assert (public.abrir_app('quince-telefono-c') #>> '{solicitud,id}') = v.id::text, 'abrir_app debería traer su viaje';
-  assert (public.abrir_app('quince-telefono-c') #>> '{licencia,estado}') = 'caducada', 'y decir que la licencia caducó';
+  assert (public.abrir_app('quince-telefono-c') #>> '{licencia,estado}') = 'desactivada', 'y decir que está bloqueado';
 
   perform pg_temp.soy('a1');
+  assert public.abrir_app('quince-telefono-a') #>> '{licencia,causa}' = 'sin_pagar', 'al conductor le caducó';
   select * into strict v from public.viaje_actual();
   assert v.telefono = '+53 5 150 0001', format('el conductor ve: %s', v);
   perform public.enviar_posicion(22.4001, -79.9601);
