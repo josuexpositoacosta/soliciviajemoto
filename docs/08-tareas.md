@@ -143,7 +143,7 @@ servidor, lo que se pinta en el mapa y el cálculo, **sin quitar funciones ya de
 | R4 | Conductor: camino hasta el cliente y después hasta el destino | P1 | 🏋️ | R3, U2 | ⬜ |
 | R5 | Cliente: camino hasta un lugar o un conductor, y el de quien viene a recogerle | P1 | 🏋️ | R3, D9, U2 | ⬜ |
 | O1 | Medir y aligerar lo que baja, lo que se pinta y lo que se calcula, sin quitar funciones | P1 | 🏋️ | D1–D13 | 🔄 |
-| U1 | Rediseño en el lienzo: mapa casi entero, iconos pequeños y lengüetas. Lo aprueba el usuario antes de construir | P1 | 🏋️ | D1–D12 | 🔄 |
+| U1 | Experiencia de usuario en todas las pantallas, tarea por tarea, en el lienzo. El mapa actual se queda como base; lengüetas solo donde ayuden. Lo aprueba el usuario antes de construir | P1 | 🏋️ | D1–D12 | 🔄 |
 | U2 | Construir el rediseño aprobado | P1 | 🏋️ | U1 | ⬜ |
 | V2d | Comprobación en el Redmi: ruta en modo avión, bytes, fluidez del mapa, memoria y batería | P1 | 🏋️ | R1–R5, O1, U2 | ⬜ |
 
