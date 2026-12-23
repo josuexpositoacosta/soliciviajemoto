@@ -566,7 +566,7 @@ packages:
     source: hosted
     version: "0.5.0"
   maplibre_native_ffi:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: maplibre_native_ffi
       sha256: "1da6ab73577685de17f969e442ad4b9b6293d24d1470db105a968db0fd2a3728"

@@ -87,9 +87,9 @@ ya están en la base.
 
 Contrato en `lib/features/lugares/lugar.dart`: lo usan el buscador, el toque en el mapa y Mis lugares.
 
-## Mapa más limpio y con iconos (M4) — a medias, 22-12-2026
+## Mapa más limpio y con iconos (M4) — hecho, falta verlo en el teléfono, 23-12-2026
 
-Rama `feat/mapa-limpio`. **No unir todavía:** falta lo de abajo y el visto bueno del usuario. Imágenes y guiones en
+Rama `feat/mapa-limpio`. Falta verlo en el Redmi y el visto bueno del usuario. Imágenes y guiones en
 `soliciviajemoto-archivos/mapa-limpio/` (su `LEEME.txt` dice cómo repetirlas). Zoom de la app; MapLibre cuenta uno menos.
 
 **Medido** (pintado en la PC con maplibre-gl-js, letra 1,4; La Habana Vieja, Santa Clara y Camajuaní, de 13 a 16):
@@ -116,19 +116,32 @@ Rama `feat/mapa-limpio`. **No unir todavía:** falta lo de abajo y el visto buen
 - `tool/mapa/iconos.mjs` dibuja los iconos (Maki, CC0): cuadrado los de referencia, círculo el resto. Tipos, colores y zoom,
   en `sitios.mjs`. El orden de capas de `estilo.mjs` decide quién gana cuando no caben.
 
-**Falta, en este orden:**
+**Los cuadros en blanco.** Nombres con dibujos o letras raras («Hostal La Marina ⚓») piden una serie de letras que no llevábamos.
+Medido el 23-12 con los mismos cuadros:
 
-1. **Cuadros en blanco.** En las capturas algún cuadro no se pinta, siempre el mismo con el mismo estilo, y pasa también con el
-   estilo de antes. Hipótesis sin comprobar: un nombre con letras fuera de las cuatro series que van en `letras/`. Si es
-   eso, puede pasar en el teléfono. Hay que saberlo antes de seguir.
-2. `prepararEstilo` sigue escalando con toda la letra. Las capturas de «ahora» suponen la mitad del aumento (1,4 → 1,2;
-   2 → 1,5): **sin programar**.
-3. `test/mapa_cuba_test.dart` espera los iconos y la capa `pois` de antes: fallará hasta adaptarlo.
-4. Comprobación automática: dibujo para cada tipo, nada con permiso para pisarse, mínimo de referencias y máximo de rótulos.
-5. Tocar un sitio: `queryRenderedFeatures` existe en `maplibre` 0.5.0; falta usarlo en `motor_mapa.dart` y llevar el nombre a la tarjeta.
-6. Letras de MapLibre debajo de «Tú» y los conductores: sin medir. Pueblos a zoom 14: una sola referencia, pocas.
-7. Capturas que faltan: oscuro, letra 1, zoom 17. Peso final en el APK. Y en el Redmi: que cargue `asset://…/referencias.json`,
-   memoria y fluidez. El motor web y el nativo pueden repartir los rótulos de otra forma.
+- Motor web (la demo y las capturas de antes): un solo archivo que falte deja el cuadro **entero** vacío. Con el archivo, aunque
+  no tenga ninguna letra dentro, el mismo cuadro pinta sus 29 grupos de cosas.
+- Motor nativo, el de la app, ejecutado en la PC: el cuadro se ve bien y solo apunta un error. **En el teléfono no debía verse en
+  blanco**; las imágenes «al abrir» del día 22 engañaban.
+- Arreglado para los dos: `tool/mapa/letras.mjs` recorre todos los nombres del mapa y pone las 29 series que faltaban, vacías
+  (2,8 KB). Hay que repetirlo al cambiar de mapa; `generar.sh --nueva` lo recuerda.
+
+**En la app:**
+
+- La letra del mapa crece la mitad que la del teléfono: 1,4 → 1,2; 2 → 1,5 (`prepararEstilo`).
+- Tocar un icono o su nombre abre la tarjeta de siempre (`TarjetaPunto`), con el nombre entero del sitio y el punto justo donde está.
+  Vale lo que haya a 20 px del dedo; si no hay nada, el punto tocado, como antes.
+- Donde hay pocas referencias salen antes; el parque de un pueblo no lleva nombre hasta zoom 15, para no tapar las de al lado.
+
+**Se comprueba solo:** `test/mapa_cuba_test.dart` (dibujo para cada tipo, nada puede pisarse, letras de las referencias) y
+`test/mapa_rotulos_test.dart`, que pinta con el motor nativo Santa Clara, La Habana Vieja y Camajuaní de zoom 13 a 16, con letra
+1 y 1,4: al menos 3 referencias (a 13, una o el nombre de la ciudad) y 40 rótulos como mucho. También falla si falta un archivo de letras
+o iconos. Necesita el archivo del mapa y tarjeta gráfica: en el Codespace se salta y lo dice. `VER_ROTULOS=1` enseña los números.
+
+RESULTADOS
+
+**Sin comprobar:** en el Redmi, que cargue `asset://…/referencias.json`, el toque sobre un sitio, memoria y fluidez. Y lo que
+queda debajo de «Tú» y los conductores: MapLibre no sabe que están ahí.
 
 ## Qué se reutiliza
 

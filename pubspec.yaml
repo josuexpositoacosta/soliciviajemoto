@@ -30,6 +30,8 @@ dev_dependencies:
   flutter_map: ^8.4.0
   flutter_test:
     sdk: flutter
+  # El motor de MapLibre sin la app: cuenta los rótulos del mapa (test/mapa_rotulos_test.dart). La versión, la de maplibre.
+  maplibre_native_ffi: 0.202612.5
   very_good_analysis: ^11.0.0
 
 flutter:

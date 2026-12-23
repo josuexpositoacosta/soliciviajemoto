@@ -140,7 +140,8 @@ function referencias(p, oscuro) {
       'icon-size': segunZoom([13, 0.75], [16, 1]),
       'icon-padding': segunZoom([13, 10], [15, 6], [16, 4]),
       'text-font': ['NotoSans-Medium'],
-      'text-field': ['get', 'corto'],
+      // El parque de un pueblo, de lejos sin nombre: taparía el policlínico y la gasolinera, que están a su lado.
+      'text-field': ['step', ['zoom'], ['case', ['has', 'pueblo'], '', ['get', 'corto']], z2, ['get', 'corto']],
       'text-size': porZoom([12, 11], [15, 12], [18, 13]),
       'text-radial-offset': 1.15,
       'text-padding': segunZoom([13, 8], [16, 4]),

@@ -62,7 +62,7 @@ case ${1:-} in
     [[ ${2:-} =~ ^[0-9]{8}$ ]] || falla 'falta la fecha AAAAMMDD'
     bajar "$2" "$CACHE/cuba-$2.pmtiles"
     echo "Cambia en este guion: FECHA=$2  SUMA=$(suma "$CACHE/cuba-$2.pmtiles")"
-    echo "Después, rehaz el índice de lugares: cd tool/mapa && npm ci --ignore-scripts && node lugares.mjs"
+    echo "Después, rehaz el índice de lugares: cd tool/mapa && npm ci --ignore-scripts && node lugares.mjs && node referencias.mjs && node letras.mjs"
     ;;
   '') [ -f "$guardado" ] || bajar "$FECHA" "$guardado"; poner "$guardado" ;;
   *) falla "no conozco «$1»" ;;

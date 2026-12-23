@@ -5,7 +5,7 @@
 // Hay que repetirlo al cambiar de mapa. Con el mismo mapa sale el mismo archivo. Tarda un minuto y usa unos 700 MB.
 //
 // GeoJSON de puntos con: icono (de sitios.mjs) · nivel (0 a 2: desde qué zoom, ZOOM_REFERENCIAS) · corto (lo que se escribe en
-// el mapa) · name (el nombre entero, si es otro).
+// el mapa) · name (el nombre entero, si es otro) · pueblo (el parque central de uno que no es ciudad).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { leer } from './lugares_leer.mjs';
@@ -84,7 +84,7 @@ function acorta(nombre) {
   const comillas = palabras.findLastIndex((p) => /^["«]/.test(p));
   if (comillas > 1 && !palabras.slice(comillas).some((p) => /["»][.,]?$/.test(p))) palabras.length = comillas;
   while (palabras.length > 1 && /^(de|del|la|las|los|el|y|e|en|a|-|san|santa|\p{L}\.)$/iu.test(palabras.at(-1))) palabras.pop();
-  return palabras.join(' ') || nombre;
+  return palabras.join(' ').replace(/(\p{Ll}{4})\.$/u, '$1') || nombre;
 }
 
 const { sitios } = await leer(archivo, 2);
@@ -108,7 +108,7 @@ for (const p of pueblos) {
   const radio = p.detalle === 'city' ? 500 : 300;
   const [cerca] = parques.filter((q) => metros(p, q) <= radio)
     .sort((a, b) => metros(p, a) - metros(p, b) || compara(a.nombre, b.nombre));
-  if (cerca) todos.push({ icono: 'parque_central', nivel: p.detalle === 'village' ? 1 : 0, ...cerca });
+  if (cerca) todos.push({ icono: 'parque_central', nivel: p.detalle === 'village' ? 1 : 0, pueblo: p.detalle !== 'city', ...cerca });
 }
 
 // El mismo sitio dibujado varias veces: cada andén de una estación, cada edificio de un hospital.
@@ -121,13 +121,22 @@ for (const s of todos.sort(orden)) {
   if (!repetido) quedan.push(s);
 }
 
+// Donde hay pocas, las que hay salen antes: en un pueblo, la gasolinera o la estación es lo que orienta.
+// [nivel al que suben, cuántas bastan, metros del centro al borde de la pantalla a ese zoom]
+for (const [nivel, bastan, borde] of [[0, 2, 3500], [1, 4, 1750]]) {
+  for (const s of quedan) {
+    if (s.nivel > nivel && quedan.filter((q) => q.nivel <= nivel && metros(q, s) <= borde).length < bastan) s.nivel = nivel;
+  }
+}
+quedan.sort(orden);
+
 const texto = JSON.stringify({
   type: 'FeatureCollection',
-  features: quedan.map(({ icono, nivel, nombre, lon, lat }) => {
+  features: quedan.map(({ icono, nivel, pueblo, nombre, lon, lat }) => {
     const corto = acorta(nombre);
     return {
       type: 'Feature',
-      properties: { icono, nivel, corto, ...(corto === nombre ? {} : { name: nombre }) },
+      properties: { icono, nivel, corto, ...(pueblo ? { pueblo: 1 } : {}), ...(corto === nombre ? {} : { name: nombre }) },
       geometry: { type: 'Point', coordinates: [lon, lat].map((v) => Math.round(v * 1e5) / 1e5) },
     };
   }),
