@@ -133,7 +133,9 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
   @override
   Future<Perfil> leer(Usuario usuario) async {
     final junto = await _apertura?.tomar(ParteApertura.perfil, usuario.id);
-    if (junto?.datos case final datos?) return Perfil.desde(datos);
+    if (junto?.datos case final Map<String, dynamic> datos) {
+      return Perfil.desde(datos);
+    }
     final fila = await _supabase
         .from('perfiles')
         .select(_columnas)
@@ -206,7 +208,9 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
 
   @override
   Future<Perfil> guardarUbicacion(LatLng punto, String ciudad) async {
-    _apertura?.olvidar(ParteApertura.perfil);
+    _apertura
+      ?..olvidar(ParteApertura.perfil)
+      ..olvidar(ParteApertura.solicitudes);
     final id = _supabase.auth.currentUser?.id;
     if (id == null) throw const RegistroFallido('Vuelve a entrar.');
     try {
@@ -239,7 +243,9 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
 
   @override
   Future<Perfil> cambiarDisponible({required bool disponible}) async {
-    _apertura?.olvidar(ParteApertura.perfil);
+    _apertura
+      ?..olvidar(ParteApertura.perfil)
+      ..olvidar(ParteApertura.solicitudes);
     final id = _supabase.auth.currentUser?.id;
     if (id == null) throw const RegistroFallido('Vuelve a entrar.');
     try {

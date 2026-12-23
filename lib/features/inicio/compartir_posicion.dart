@@ -35,23 +35,32 @@ final recogidasProvider = NotifierProvider<Recogidas, List<DateTime>>(
 class EstadoTurno {
   const new({
     this.lectura,
+    this.enviada,
     this.aviso = AvisoTurno.disponible,
     this.cortado = false,
   });
 
   /// La última del GPS.
   final LecturaGps? lectura;
+
+  /// La última que llegó al servidor.
+  final LatLng? enviada;
   final AvisoTurno aviso;
 
   /// El teléfono cerró la app mientras estaba disponible, sin que nadie lo pidiera.
   final bool cortado;
 
-  EstadoTurno con({LecturaGps? lectura, AvisoTurno? aviso, bool? cortado}) =>
-      EstadoTurno(
-        lectura: lectura ?? this.lectura,
-        aviso: aviso ?? this.aviso,
-        cortado: cortado ?? this.cortado,
-      );
+  EstadoTurno con({
+    LecturaGps? lectura,
+    LatLng? enviada,
+    AvisoTurno? aviso,
+    bool? cortado,
+  }) => EstadoTurno(
+    lectura: lectura ?? this.lectura,
+    enviada: enviada ?? this.enviada,
+    aviso: aviso ?? this.aviso,
+    cortado: cortado ?? this.cortado,
+  );
 }
 
 /// Mientras el conductor está disponible, manda su posición cuando lo dice [Turno], también con la pantalla apagada
@@ -308,6 +317,7 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
           .actualizarPosicion(punto)
           .timeout(_plazo);
       turno.enviado();
+      if (ref.mounted) state = state.con(enviada: punto);
     } on Object {
       turno.fallo();
       rethrow;

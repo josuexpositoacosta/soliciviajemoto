@@ -75,18 +75,47 @@ class SupabasePedidos implements PedidosRepositorio {
         return _supabase.rpc<void>(funcion, params: datos);
       });
 
-  /// Lo que cambia el pedido en curso deja viejo el que llegó al abrir la app.
+  /// Lo que se cambia deja viejo lo que llegó al abrir la app.
   void _alLlamar(String funcion) {
-    if (const {
-      'pedir_viaje',
-      'aceptar_oferta',
-      'cancelar_solicitud',
-      'cancelar_viaje',
-      'terminar_viaje',
-    }.contains(funcion)) {
-      _apertura?.olvidar(ParteApertura.solicitud);
+    final viejas = switch (funcion) {
+      'pedir_viaje' ||
+      'aceptar_oferta' ||
+      'cancelar_solicitud' => const [ParteApertura.solicitud],
+      'cancelar_viaje' || 'terminar_viaje' => const [
+        ParteApertura.solicitud,
+        ParteApertura.viajes,
+        ParteApertura.dia,
+      ],
+      'enviar_oferta' => const [
+        ParteApertura.viajes,
+        ParteApertura.solicitudes,
+      ],
+      'retirar_oferta' => const [ParteApertura.solicitudes],
+      _ => const <ParteApertura>[],
+    };
+    for (final p in viejas) {
+      _apertura?.olvidar(p);
     }
   }
+
+  /// Lo del conductor que llegó al abrir la app. null = hay que pedirlo aparte: ya se dio, no venía o la apertura falló.
+  Future<({Object datos, DateTime hora})?> _alAbrir(ParteApertura parte) async {
+    final apertura = _apertura;
+    if (apertura == null) return null;
+    try {
+      final r = await apertura.tomar(parte, _yo).timeout(esperaServidor);
+      if (r?.datos case final datos?) return (datos: datos, hora: r!.hora);
+    } on TimeoutException catch (e) {
+      // Colgada: no se le suma otra espera igual.
+      throw falloDe(e);
+    } on Exception {
+      apertura.olvidar(parte);
+    }
+    return null;
+  }
+
+  static Iterable<Map<String, dynamic>> _lista(Object? filas) =>
+      (filas! as List).cast<Map<String, dynamic>>();
 
   @override
   Future<PedidoCreado> pedirViaje(NuevoPedido p) async => PedidoCreado.desde(
@@ -121,7 +150,7 @@ class SupabasePedidos implements PedidosRepositorio {
   Future<Solicitud?> solicitudEnCurso() => conFallo(() async {
     final junta = await _apertura?.tomar(ParteApertura.solicitud, _yo);
     if (junta != null) {
-      final datos = junta.datos;
+      final datos = junta.datos as Map<String, dynamic>?;
       return datos == null ? null : Solicitud.desde(datos);
     }
     // Un viaje asignado hace más de 12 h quedó olvidado: ya no se enseña.
@@ -184,6 +213,26 @@ class SupabasePedidos implements PedidosRepositorio {
       _sinRespuesta('cancelar_solicitud', {'p_id': solicitudId});
 
   @override
+  Future<SolicitudesAlAbrir?> solicitudesAlAbrir() async {
+    final junta = await _alAbrir(ParteApertura.solicitudes);
+    if (junta == null) return null;
+    return switch (junta.datos) {
+      {
+        'desde': [final num lat, final num lon],
+        'filas': final List<dynamic> f,
+      } =>
+        (
+          lista: [
+            for (final s in _lista(f))
+              SolicitudCercana.desde(s, pedida: junta.hora),
+          ],
+          desde: LatLng(lat.toDouble(), lon.toDouble()),
+        ),
+      _ => (lista: null, desde: null),
+    };
+  }
+
+  @override
   Future<List<SolicitudCercana>> solicitudesCercanas() async {
     final pedida = DateTime.now();
     return [
@@ -222,14 +271,24 @@ class SupabasePedidos implements PedidosRepositorio {
   });
 
   @override
-  Future<List<Ganado>> miDia() async => [
-    for (final f in await _filas('mi_dia')) Ganado.desde(f),
-  ];
+  Future<List<Ganado>> miDia() async {
+    final junto = await _alAbrir(ParteApertura.dia);
+    return [
+      for (final f
+          in junto == null ? await _filas('mi_dia') : _lista(junto.datos))
+        Ganado.desde(f),
+    ];
+  }
 
   @override
-  Future<List<Viaje>> viajesActuales() async => [
-    for (final f in await _filas('viaje_actual')) Viaje.desde(f),
-  ];
+  Future<List<Viaje>> viajesActuales() async {
+    final junto = await _alAbrir(ParteApertura.viajes);
+    return [
+      for (final f
+          in junto == null ? await _filas('viaje_actual') : _lista(junto.datos))
+        Viaje.desde(f),
+    ];
+  }
 
   @override
   Future<void> terminarViaje(String solicitudId) =>

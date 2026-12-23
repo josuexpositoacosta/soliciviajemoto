@@ -41,6 +41,9 @@ class PedidosFalso implements PedidosRepositorio {
 
   // Conductor.
   List<SolicitudCercana> cercanas = const [];
+
+  /// Lo que trajo la apertura; se da una vez, como la de verdad.
+  SolicitudesAlAbrir? alAbrir;
   final ofertasEnviadas = <String, NuevaOferta>{};
   final ofertasRetiradas = <String>[];
   final viajesCancelados = <String>[];
@@ -195,6 +198,13 @@ class PedidosFalso implements PedidosRepositorio {
     }
     solicitudes[id] = s.conEstado(EstadoSolicitud.cancelada);
   });
+
+  @override
+  Future<SolicitudesAlAbrir?> solicitudesAlAbrir() async {
+    final junta = alAbrir;
+    alAbrir = null;
+    return junta;
+  }
 
   @override
   Future<List<SolicitudCercana>> solicitudesCercanas() =>

@@ -176,6 +176,8 @@ class _SolicitudesMapaPantallaState
           key: const Key('mapa-vacio'),
           texto: !disponible
               ? 'Activa «Disponible» en el inicio para ver las solicitudes.'
+              : estado.sinPosicion
+              ? 'Buscando tu ubicación para ver las solicitudes de cerca…'
               : estado.solicitudes == null
               ? 'Buscando solicitudes…'
               : 'Ahora no hay solicitudes cerca. Se mira cada minuto mientras tengas esto abierto.',

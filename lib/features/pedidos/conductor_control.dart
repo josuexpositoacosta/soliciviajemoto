@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
@@ -14,6 +15,7 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 class ConductorEstado {
   const new({
     this.solicitudes,
+    this.sinPosicion = false,
     this.consultando = false,
     this.fallo,
     this.viajes,
@@ -23,6 +25,9 @@ class ConductorEstado {
 
   /// null = aún no se ha consultado (o no está disponible).
   final List<SolicitudCercana>? solicitudes;
+
+  /// El servidor aún no sabe dónde está: que no encuentre solicitudes no quiere decir que no las haya.
+  final bool sinPosicion;
   final bool consultando;
 
   /// La última consulta de solicitudes falló: la lista puede estar vieja.
@@ -51,6 +56,14 @@ class ConductorControl extends Notifier<ConductorEstado> {
   /// Si el canal no conecta en este rato, los viajes se consultan sin esperarlo.
   static const _esperaCanal = Duration(seconds: 3);
 
+  /// Las solicitudes de la apertura se buscaron con la última posición guardada. Si está a más de estos metros de donde
+  /// resulta estar, se piden otra vez.
+  ///
+  /// Con la lista delante ya se trabaja con ese margen: la posición se manda cada 300 m y la lista cada 60 s, que en moto
+  /// son otros 700 m. Menos no la haría más exacta de lo normal, y sobre los 10 km que se buscan cambia poco.
+  static const lejos = 1000.0;
+  static const _distancia = Distance(calculator: Haversine());
+
   StreamSubscription<Aviso>? _canal;
   Timer? _espera;
   Timer? _ritmo;
@@ -65,6 +78,12 @@ class ConductorControl extends Notifier<ConductorEstado> {
 
   /// Hace menos de un minuto que se pidieron las solicitudes.
   bool _reciente = false;
+
+  /// Aún no se ha mirado lo que trajo la apertura.
+  bool _alAbrir = true;
+
+  /// Desde dónde se buscaron las de la apertura, hasta que se sepa dónde está de verdad.
+  LatLng? _desde;
 
   /// Ofertas sin respuesta, por solicitud: reintentar la misma usa el mismo id.
   final _sinRespuesta = <String, NuevaOferta>{};
@@ -81,7 +100,13 @@ class ConductorControl extends Notifier<ConductorEstado> {
   @override
   ConductorEstado build() {
     final id = ref.watch(usuarioConPerfilProvider);
-    ref.onDispose(_parar);
+    _alAbrir = true;
+    _desde = null;
+    ref
+      ..onDispose(_parar)
+      ..listen(compartirPosicionProvider.select((e) => e.enviada), (_, punto) {
+        if (punto != null) _alEnviarPosicion(punto);
+      });
     if (id != null) unawaited(_abrirCopia(ref, id));
     return const ConductorEstado();
   }
@@ -123,6 +148,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
   void _poner({
     List<SolicitudCercana>? solicitudes,
     bool sinSolicitudes = false,
+    bool? sinPosicion,
     bool? consultando,
     PedidoFallido? Function()? fallo,
     List<Viaje>? viajes,
@@ -138,6 +164,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
     }
     state = ConductorEstado(
       solicitudes: sinSolicitudes ? null : solicitudes ?? state.solicitudes,
+      sinPosicion: sinPosicion ?? state.sinPosicion,
       consultando: consultando ?? state.consultando,
       fallo: fallo == null ? state.fallo : fallo(),
       viajes: viajes ?? state.viajes,
@@ -218,18 +245,35 @@ class ConductorControl extends Notifier<ConductorEstado> {
       case TipoAviso.viaje:
         unawaited(consultarViajes());
       case TipoAviso.pedido:
-        // Con la lista tapada se pide al volver a ella, aunque haga menos de un minuto de la anterior.
-        _reciente = false;
-        if (_pidiendoSolicitudes) {
-          _otraVezSolicitudes = true;
-        } else if (_mirando) {
-          unawaited(consultarSolicitudes());
-        }
+        // Lo de la apertura es de antes de que le eligieran.
+        _alAbrir = false;
+        _otraVez();
       case TipoAviso.caido || TipoAviso.sinRed:
         _enVivo = false;
       case TipoAviso.ofertas || TipoAviso.posicion:
         break;
     }
+  }
+
+  /// Lo último que se pidió, o se está pidiendo, ya no vale. Con la lista tapada se pide al volver a ella, aunque haga
+  /// menos de un minuto de la anterior.
+  void _otraVez() {
+    _reciente = false;
+    if (_pidiendoSolicitudes) {
+      _otraVezSolicitudes = true;
+    } else if (_mirando) {
+      unawaited(consultarSolicitudes());
+    }
+  }
+
+  /// El servidor ya sabe dónde está. Solo importa si las solicitudes de la apertura se buscaron desde otro sitio.
+  void _alEnviarPosicion(LatLng punto) {
+    final desde = _desde;
+    _desde = null;
+    final seMovio = desde != null && _distancia(desde, punto) > lejos;
+    if (!state.sinPosicion && !seMovio) return;
+    _poner(sinPosicion: false);
+    _otraVez();
   }
 
   /// «Actualizar»: las solicitudes y, si no hay avisos en vivo, los viajes.
@@ -247,7 +291,19 @@ class ConductorControl extends Notifier<ConductorEstado> {
     _otraVezSolicitudes = false;
     _poner(consultando: true);
     try {
-      final lista = await _repo.solicitudesCercanas();
+      final junta = _alAbrir ? await _repo.solicitudesAlAbrir() : null;
+      if (!ref.mounted) return;
+      _alAbrir = false;
+      if (junta != null) {
+        _desde = junta.desde;
+        _poner(sinPosicion: junta.lista == null);
+        // Pudo mandarse mientras llegaba.
+        final enviada = ref.read(compartirPosicionProvider).enviada;
+        if (enviada != null) _alEnviarPosicion(enviada);
+      }
+      final lista = junta == null
+          ? await _repo.solicitudesCercanas()
+          : junta.lista ?? const <SolicitudCercana>[];
       if (!ref.mounted) return;
       // Si mientras tanto dejó de estar disponible, ya no se enseñan.
       if (_disponible) {
@@ -258,7 +314,10 @@ class ConductorControl extends Notifier<ConductorEstado> {
             _sinRespuesta.remove(s.id);
           }
         }
-        _poner(solicitudes: lista, fallo: () => null);
+        // Ninguna, pero sin saber dónde está o con otra consulta detrás: no se da por bueno.
+        final seSabe =
+            lista.isNotEmpty || !(state.sinPosicion || _otraVezSolicitudes);
+        _poner(solicitudes: seSabe ? lista : null, fallo: () => null);
       }
     } on PedidoFallido catch (e) {
       _poner(fallo: () => e);
