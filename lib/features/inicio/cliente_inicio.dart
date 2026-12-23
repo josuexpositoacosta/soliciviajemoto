@@ -840,7 +840,10 @@ class _ClienteInicioState extends _Base
     List<ConductorCerca> conductores,
     FiltroCerca filtro,
   ) => switch (_errorGps) {
-    final error? => ('Sin GPS', error.mensaje),
+    final error? => (
+      error.sinPermiso ? 'Sin permiso de ubicación' : 'Sin GPS',
+      error.mensaje,
+    ),
     null => textosCerca(
       _contados(conductores),
       ahora: _ahora,
@@ -868,9 +871,16 @@ class _ClienteInicioState extends _Base
       aviso: _gpsFlojo == null || errorGps != null
           ? null
           : avisoGpsFlojo(_gpsFlojo!),
-      alActivarGps: errorGps == null || errorGps.ajustes == AjustesGps.ninguno
+      arreglarGps: errorGps == null || !errorGps.seArreglaFuera
           ? null
-          : () => ref.read(gpsProvider).abrirAjustes(errorGps.ajustes),
+          : (
+              texto: errorGps.textoArreglo,
+              alPulsar: () => unawaited(
+                errorGps.ajustes == AjustesGps.ninguno
+                    ? _actualizar(pedir: true)
+                    : ref.read(gpsProvider).abrirAjustes(errorGps.ajustes),
+              ),
+            ),
       ampliar: ampliado == null
           ? null
           : (

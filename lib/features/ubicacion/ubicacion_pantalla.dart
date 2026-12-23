@@ -101,17 +101,20 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   /// Al volver de los ajustes se comprueba el GPS, salvo que ya haya elegido un punto a mano.
   Future<void> _alVolver() async {
     final error = _errorGps;
-    if (error == null || error.ajustes == AjustesGps.ninguno) return;
+    if (error == null || !error.seArreglaFuera) return;
     if (_buscandoGps || _lugar != null || _buscandoLugar) return;
-    if (error.ajustes == AjustesGps.app &&
-        !await ref.read(gpsProvider).conPermiso()) {
+    if (error.sinPermiso && !await ref.read(gpsProvider).conPermiso()) {
       return;
     }
     if (mounted && !_buscandoGps) await _irAMiPosicion();
   }
 
   /// Con [soloGps] se olvida el punto que se hubiera corregido a mano.
-  Future<void> _irAMiPosicion({bool soloGps = false}) async {
+  /// Con [pedir], por un toque: si falta el permiso, lo pide.
+  Future<void> _irAMiPosicion({
+    bool soloGps = false,
+    bool pedir = false,
+  }) async {
     final lectura = ++_lectura;
     final gps = ref.read(gpsProvider);
     setState(() {
@@ -121,7 +124,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
       _gpsFalloAqui = false;
     });
     try {
-      final leida = await gps.leer();
+      final leida = await gps.leer(pedir: pedir);
       if (!mounted || lectura != _lectura) return;
       final usuario = ref.read(perfilProvider).value?.id;
       final corregido = soloGps || usuario == null
@@ -141,7 +144,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
       _mapa.mover(_centro, zoom: 17);
       unawaited(_buscarLugar(_centro));
     } on GpsNoDisponible catch (e) {
-      final sinPermiso = e.ajustes == AjustesGps.app || !await gps.conPermiso();
+      final sinPermiso = e.sinPermiso || !await gps.conPermiso();
       if (!mounted || lectura != _lectura) return;
       setState(() {
         _errorGps = e;
@@ -386,7 +389,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
           'boton-usar-ubicacion',
           'Usar mi ubicación',
           Icons.my_location,
-          _irAMiPosicion,
+          () => _irAMiPosicion(pedir: true),
         ),
         const SizedBox(height: Medidas.sm),
         _botonEscribir(),
@@ -447,9 +450,11 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
         if (ajustes != AjustesGps.ninguno) _enlaceAjustes(ajustes),
         EnlaceAccion(
           key: const Key('boton-reintentar-gps'),
-          texto: 'Reintentar',
+          texto: _sinPermiso && ajustes == AjustesGps.ninguno
+              ? 'Dar permiso'
+              : 'Reintentar',
           icono: Icons.refresh,
-          alPulsar: _irAMiPosicion,
+          alPulsar: () => _irAMiPosicion(pedir: true),
         ),
       ],
       pie: [
@@ -468,9 +473,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
 
   Widget _enlaceAjustes(AjustesGps ajustes) => EnlaceAccion(
     key: const Key('boton-ajustes-gps'),
-    texto: ajustes == AjustesGps.ubicacion
-        ? 'Encender la ubicación'
-        : 'Dar permiso en los ajustes',
+    texto: _errorGps!.textoArreglo,
     icono: Icons.settings,
     alPulsar: () => ref.read(gpsProvider).abrirAjustes(ajustes),
   );
@@ -523,7 +526,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
               tono: TonoRedondo.vidrio,
               alPulsar: _buscandoGps
                   ? null
-                  : () => _irAMiPosicion(soloGps: true),
+                  : () => _irAMiPosicion(soloGps: true, pedir: true),
             ),
           ],
         ),

@@ -259,9 +259,8 @@ mixin _Consultas on _Base {
       _pendiente = true;
       return;
     }
-    // Pudo activar la ubicación en los ajustes: se comprueba ya.
-    final deAjustes =
-        _errorGps != null && _errorGps!.ajustes != AjustesGps.ninguno;
+    // Pudo activar la ubicación o dar el permiso en los ajustes: se comprueba ya, sin pedir nada.
+    final deAjustes = _errorGps?.seArreglaFuera ?? false;
     final ultimo = _ultimoIntento;
     // Falló por la red: pudo salir justo a encenderla.
     if (!deAjustes && _fallo == Fallo.red) return unawaited(_reconectar());
@@ -314,7 +313,8 @@ mixin _Consultas on _Base {
     _llevarA(ElegidoCerca.deFicha(ficha));
   }
 
-  Future<void> _actualizar() async {
+  /// Con [pedir], si falta el permiso de ubicación lo pide: solo cuando el usuario toca «Dar permiso».
+  Future<void> _actualizar({bool pedir = false}) async {
     final ciudad = _ciudad;
     // Sin ciudad no hay perfil (p. ej. al cerrar la sesión): ni GPS ni red.
     final usuario = ref.read(perfilProvider).value?.id;
@@ -324,7 +324,7 @@ mixin _Consultas on _Base {
       _errorGps = null;
     });
     try {
-      final l = await ref.read(gpsProvider).leer();
+      final l = await ref.read(gpsProvider).leer(pedir: pedir);
       if (!mounted) return;
       final sitio = await _situar(l, usuario);
       if (!mounted) return;

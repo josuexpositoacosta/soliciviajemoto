@@ -38,7 +38,19 @@ class _Geolocator extends GeolocatorPlatform {
   @override
   Future<LocationPermission> requestPermission() async {
     permisosPedidos++;
-    return permiso;
+    await espera;
+    return contesta ?? permiso;
+  }
+
+  /// Lo que contesta Android al pedirlo: como en el de verdad, «para siempre» solo se sabe así.
+  LocationPermission? contesta;
+  Future<void>? espera;
+  int ajustes = 0;
+
+  @override
+  Future<bool> openAppSettings() async {
+    ajustes++;
+    return true;
   }
 
   @override
@@ -217,6 +229,53 @@ void main() {
       throwsA(isA<GpsNoDisponible>()),
     );
     expect(geolocator.permisosPedidos, 0);
+  });
+
+  test('sin permiso, solo lo pide quien lo dice', () async {
+    geolocator.permiso = LocationPermission.denied;
+    final falta = throwsA(
+      isA<GpsNoDisponible>().having((e) => e.sinPermiso, 'sinPermiso', isTrue),
+    );
+    await expectLater(gps.leer(), falta);
+    await expectLater(
+      gps.seguir(cada: const Duration(minutes: 1)).first,
+      falta,
+    );
+    expect(geolocator.permisosPedidos, 0);
+    await expectLater(gps.leer(pedir: true), falta);
+    expect(geolocator.permisosPedidos, 1);
+  });
+
+  test('nunca hay dos peticiones a la vez', () async {
+    final ventana = Completer<void>();
+    geolocator
+      ..permiso = LocationPermission.denied
+      ..contesta = LocationPermission.whileInUse
+      ..espera = ventana.future;
+    final dos = [gps.leer(pedir: true), gps.leer(pedir: true)];
+    await pumpEventQueue();
+    ventana.complete();
+    expect(await Future.wait(dos), hasLength(2));
+    expect(geolocator.permisosPedidos, 1);
+  });
+
+  test('si Android ya no enseña la ventana, abre los ajustes', () async {
+    geolocator
+      ..permiso = LocationPermission.denied
+      ..contesta = LocationPermission.deniedForever;
+    final negado = throwsA(
+      isA<GpsNoDisponible>().having(
+        (e) => e.ajustes,
+        'ajustes',
+        AjustesGps.app,
+      ),
+    );
+    await expectLater(gps.leer(pedir: true), negado);
+    expect(geolocator.ajustes, 1);
+    // La vio y dijo que no: no se le lleva a ningún sitio.
+    geolocator.espera = Future.delayed(const Duration(milliseconds: 500));
+    await expectLater(gps.leer(pedir: true), negado);
+    expect(geolocator.ajustes, 1);
   });
 
   test('seguir: si apagan la ubicación, avisa del fallo', () async {

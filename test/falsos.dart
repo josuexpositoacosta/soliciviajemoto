@@ -377,17 +377,42 @@ class GpsFalso implements Gps {
   int aperturas = 0;
   final ajustesAbiertos = <AjustesGps>[];
 
-  /// Si ya se dio el permiso; [leer] es quien lo pide.
+  /// Si ya se dio el permiso; [leer] es quien lo pide, y solo si se le dice.
   bool permiso = true;
+
+  /// Las veces que se ha pedido el permiso, lo que contesta el usuario y si Android ya lo da por negado para siempre.
+  int peticiones = 0;
+  bool loDa = true;
+  bool fijado = false;
+
+  /// Lo que pasa mientras la ventana de Android está delante.
+  Future<void> Function()? conVentana;
+
+  static const sinPermiso = GpsNoDisponible(
+    'Falta el permiso de ubicación.',
+    ajustes: AjustesGps.ninguno,
+    sinPermiso: true,
+  );
+  static const negado = GpsNoDisponible(
+    'Diste «No permitir» a la ubicación. Actívala en los ajustes de la app.',
+    ajustes: AjustesGps.app,
+  );
   int lecturas = 0;
 
   @override
   Future<bool> conPermiso() async => permiso;
 
   @override
-  Future<LecturaGps> leer() async {
+  Future<LecturaGps> leer({bool pedir = false}) async {
     lecturas++;
     if (fallo != null) throw fallo!;
+    if (!permiso) {
+      if (!pedir) throw sinPermiso;
+      peticiones++;
+      await conVentana?.call();
+      permiso = loDa && !fijado;
+      if (!permiso) throw fijado ? negado : sinPermiso;
+    }
     return lectura;
   }
 
@@ -395,6 +420,7 @@ class GpsFalso implements Gps {
   Stream<LecturaGps> seguir({required Duration cada}) {
     this.cada = cada;
     aperturas++;
+    if (!permiso) return Stream.error(sinPermiso);
     return flujo?.stream ?? Stream.value(lectura);
   }
 

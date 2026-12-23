@@ -105,7 +105,7 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
     if (_centrando || _confirmando) return;
     setState(() => _centrando = true);
     try {
-      final l = await ref.read(gpsProvider).leer();
+      final l = await ref.read(gpsProvider).leer(pedir: true);
       if (!mounted || _confirmando) return;
       _centro = l.punto;
       _mapa.mover(l.punto, zoom: MapaCuba.zoomInicial);

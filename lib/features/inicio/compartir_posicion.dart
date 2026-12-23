@@ -38,6 +38,7 @@ class EstadoTurno {
     this.enviada,
     this.aviso = AvisoTurno.disponible,
     this.cortado = false,
+    this.sinGps,
   });
 
   /// La última del GPS.
@@ -50,6 +51,17 @@ class EstadoTurno {
   /// El teléfono cerró la app mientras estaba disponible, sin que nadie lo pidiera.
   final bool cortado;
 
+  /// Por qué el GPS no da posiciones; null si las da.
+  final GpsNoDisponible? sinGps;
+
+  EstadoTurno conSinGps(GpsNoDisponible? sinGps) => EstadoTurno(
+    lectura: lectura,
+    enviada: enviada,
+    aviso: aviso,
+    cortado: cortado,
+    sinGps: sinGps,
+  );
+
   EstadoTurno con({
     LecturaGps? lectura,
     LatLng? enviada,
@@ -60,6 +72,7 @@ class EstadoTurno {
     enviada: enviada ?? this.enviada,
     aviso: aviso ?? this.aviso,
     cortado: cortado ?? this.cortado,
+    sinGps: sinGps,
   );
 }
 
@@ -183,6 +196,9 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
     _turno?.seguir();
     _revisar();
   }
+
+  /// Pudo dar el permiso: el GPS se vuelve a probar ya.
+  void probarGps() => _revisar();
 
   void olvidarCorte() => state = state.con(cortado: false);
 
@@ -322,14 +338,15 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
         .listen(
           (l) {
             if (vez != _vez) return;
-            state = state.con(lectura: l);
+            state = state.con(lectura: l).conSinGps(null);
             _turno?.posicion(l.punto);
             _revisar();
           },
           // Si el GPS se corta, se sigue diciendo «sigo aquí» con la última posición y se vuelve a probar.
-          onError: (Object _) {
+          onError: (Object e) {
             if (vez != _vez) return;
             _gpsFallo = true;
+            if (e is GpsNoDisponible) state = state.conSinGps(e);
             final revisarEn = _turno?.paso().revisarEn ?? _sinGps;
             _programar(revisarEn < _sinGps ? revisarEn : _sinGps);
           },

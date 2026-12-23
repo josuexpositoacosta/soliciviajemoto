@@ -48,6 +48,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   bool _buscandoDireccion = false;
   double? _precision;
   GpsNoDisponible? _errorGps;
+  late final AppLifecycleListener _ciclo;
   bool _intentado = false;
   bool _enviando = false;
   PedidoFallido? _fallo;
@@ -59,6 +60,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   @override
   void initState() {
     super.initState();
+    _ciclo = AppLifecycleListener(onResume: () => unawaited(_alVolver()));
     final red = ref.read(avisoRedProvider);
     // Sin quien avise de que vuelve, el botón se quedaría esperando para siempre.
     if (red is! SinAvisoRed &&
@@ -84,6 +86,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
 
   @override
   void dispose() {
+    _ciclo.dispose();
     unawaited(_vuelveRed?.cancel());
     // Cambiar un pedido y arrepentirse no deja nada a medias: el de antes sigue abierto. Un envío en marcha sigue solo.
     if (_b.cambiando) {
@@ -96,6 +99,14 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     super.dispose();
   }
 
+  /// Pudo encender la ubicación o dar el permiso en los ajustes: se mira otra vez, sin pedir nada.
+  Future<void> _alVolver() async {
+    final error = _errorGps;
+    if (error == null || !error.seArreglaFuera || _localizando) return;
+    if (error.sinPermiso && !await ref.read(gpsProvider).conPermiso()) return;
+    if (mounted && !_localizando && _errorGps != null) await _localizar();
+  }
+
   void _hayInternet() {
     if (mounted && _sinInternet) setState(() => _sinInternet = false);
   }
@@ -106,13 +117,14 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     _b.anotar();
   });
 
-  Future<void> _localizar() async {
+  /// Con [pedir], por un toque: si falta el permiso, lo pide.
+  Future<void> _localizar({bool pedir = false}) async {
     setState(() {
       _localizando = true;
       _errorGps = null;
     });
     try {
-      final l = await ref.read(gpsProvider).leer();
+      final l = await ref.read(gpsProvider).leer(pedir: pedir);
       if (!mounted) return;
       // El punto que corrigió a mano en Inicio también manda aquí.
       final usuario = ref.read(perfilProvider).value?.id;
@@ -602,10 +614,12 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
                   ),
                 ChipOpcion(
                   key: const Key('reintentar-gps'),
-                  texto: 'Reintentar',
+                  texto: error.ajustes == AjustesGps.ninguno
+                      ? error.textoArreglo
+                      : 'Reintentar',
                   icono: Icons.refresh,
                   seleccionado: false,
-                  alPulsar: _localizar,
+                  alPulsar: () => _localizar(pedir: true),
                 ),
               ],
             ),
@@ -630,7 +644,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
               key: const Key('recogida-gps'),
               texto: 'Recogerme donde estoy',
               icono: Icons.my_location,
-              alPulsar: _localizar,
+              alPulsar: () => _localizar(pedir: true),
             ),
           const Divider(height: Medidas.m),
           _Parada(

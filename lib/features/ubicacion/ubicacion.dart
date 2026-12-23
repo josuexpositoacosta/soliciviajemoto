@@ -39,10 +39,24 @@ String avisoGpsFlojo(double precision) =>
 
 /// Por qué no hay GPS. [mensaje] se enseña tal cual; [ajustes] dice qué ajustes abrir para arreglarlo.
 class GpsNoDisponible implements Exception {
-  const new(this.mensaje, {required this.ajustes});
+  const new(this.mensaje, {required this.ajustes, bool sinPermiso = false})
+    : sinPermiso = sinPermiso || ajustes == AjustesGps.app;
 
   final String mensaje;
   final AjustesGps ajustes;
+
+  /// Lo que falta es el permiso: con [AjustesGps.ninguno] se puede pedir desde la app, si el usuario lo toca.
+  final bool sinPermiso;
+
+  /// Se arregla fuera de la app: al volver hay que mirar otra vez, sin pedir nada.
+  bool get seArreglaFuera => sinPermiso || ajustes != AjustesGps.ninguno;
+
+  /// Lo que dice el botón que lo arregla.
+  String get textoArreglo => switch (ajustes) {
+    AjustesGps.ubicacion => 'Encender la ubicación',
+    AjustesGps.app => 'Dar permiso en los ajustes',
+    AjustesGps.ninguno => sinPermiso ? 'Dar permiso' : 'Reintentar',
+  };
 
   @override
   String toString() => mensaje;
@@ -64,11 +78,14 @@ abstract class Gps {
   /// Si ya hay permiso. No enseña ningún cuadro.
   Future<bool> conPermiso();
 
-  /// Pide permiso si hace falta y lee la posición. Lanza [GpsNoDisponible].
-  Future<LecturaGps> leer();
+  /// Lee la posición. Lanza [GpsNoDisponible].
+  ///
+  /// Con [pedir], si falta el permiso lo pide: **solo por un toque del usuario**. La ventana de Android quita y devuelve el
+  /// foco a la app aunque se cierre sola, y pedirlo al volver a primer plano no acabaría nunca.
+  Future<LecturaGps> leer({bool pedir = false});
 
   /// Una posición cada [cada], también parado: con la pantalla apagada, cada lectura despierta a la app y así puede
-  /// decir «sigo aquí». Leer el GPS no gasta datos: cuándo se envía lo decide `Turno`.
+  /// decir «sigo aquí». Leer el GPS no gasta datos: cuándo se envía lo decide `Turno`. No pide permiso nunca.
   Stream<LecturaGps> seguir({required Duration cada});
 
   /// Una posición al alejarse [metros], como mucho cada [cada]: para ver moverse a quien mira el mapa. No pide permiso nunca
@@ -108,8 +125,38 @@ class GeolocatorGps implements Gps {
     }
   }
 
+  /// La petición en marcha: nunca hay dos. Android cancela la segunda y geolocator deja sin contestar a quien la hizo.
+  static Future<LocationPermission>? _peticion;
+
+  /// Por si Android no contesta: con la petición cancelada, geolocator no avisa.
+  static const _plazoPermiso = Duration(minutes: 1);
+
+  /// Nadie contesta tan rápido: Android ya no enseña la ventana y se niega solo.
+  static const _sinVentana = Duration(milliseconds: 400);
+
+  static Future<LocationPermission> _pedirPermiso() =>
+      _peticion ??= _preguntar().whenComplete(() => _peticion = null);
+
+  static Future<LocationPermission> _preguntar() async {
+    final reloj = Stopwatch()..start();
+    try {
+      final permiso = await Geolocator.requestPermission().timeout(
+        _plazoPermiso,
+      );
+      // [Geolocator.checkPermission] no distingue «negado» de «negado para siempre»: solo se sabe al pedirlo. Quien tocó
+      // «Dar permiso» y no vio nada, a los ajustes.
+      if (permiso == LocationPermission.deniedForever &&
+          reloj.elapsed < _sinVentana) {
+        await Geolocator.openAppSettings();
+      }
+      return permiso;
+    } on Exception {
+      return await Geolocator.checkPermission();
+    }
+  }
+
   /// Con [pedir] en false no enseña ningún cuadro: sin permiso, falla.
-  Future<void> _permiso({bool pedir = true}) async {
+  Future<void> _permiso({required bool pedir}) async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw const GpsNoDisponible(
         'La ubicación del teléfono está apagada.',
@@ -118,7 +165,7 @@ class GeolocatorGps implements Gps {
     }
     var permiso = await Geolocator.checkPermission();
     if (pedir && permiso == LocationPermission.denied) {
-      permiso = await Geolocator.requestPermission();
+      permiso = await _pedirPermiso();
     }
     if (permiso == LocationPermission.deniedForever) {
       throw const GpsNoDisponible(
@@ -128,8 +175,9 @@ class GeolocatorGps implements Gps {
     }
     if (permiso == LocationPermission.denied) {
       throw const GpsNoDisponible(
-        'Sin permiso de ubicación no podemos encontrar conductores cerca.',
+        'Falta el permiso de ubicación.',
         ajustes: AjustesGps.ninguno,
+        sinPermiso: true,
       );
     }
   }
@@ -204,8 +252,8 @@ class GeolocatorGps implements Gps {
   }
 
   @override
-  Future<LecturaGps> leer() async {
-    await _permiso();
+  Future<LecturaGps> leer({bool pedir = false}) async {
+    await _permiso(pedir: pedir);
     // Bajo techo el GPS puede no llegar: sirve la última posición conocida.
     final lectura = await _leerAhora() ?? await _ultimaConocida();
     if (lectura != null) return lectura;
@@ -217,7 +265,7 @@ class GeolocatorGps implements Gps {
 
   @override
   Stream<LecturaGps> seguir({required Duration cada}) async* {
-    await _permiso();
+    await _permiso(pedir: false);
     // El GPS descansa entre lecturas.
     if (await _conGoogle()) {
       yield* _lecturas
