@@ -285,7 +285,7 @@ void main() {
         cercania: CercaniaFalsa()..sinRed = true,
         memoria: {'copia.cerca': guardado},
       );
-      expect(find.text('Sin conexión'), findsOneWidget);
+      expect(find.textContaining('Sin conexión desde'), findsOneWidget);
       expect(
         find.text(
           'Hace 5 min había 2 conductores libres cerca, el más próximo a 400 m.',

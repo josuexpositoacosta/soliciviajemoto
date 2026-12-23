@@ -121,7 +121,8 @@ internet; notificaciones negadas; quitar la app de recientes; y gasto de baterí
    quien ya había cerrado el mapa lo sigue viendo cerrado. Mapa y lista salen de la misma consulta.
 2. El mapa va dentro del APK ([11](11-mapa-de-cuba.md)): abrirlo y moverlo no gasta datos.
 3. Confirmar la ubicación funciona con GPS y texto; el mapa solo para corregir el punto.
-4. Sin consultas repetidas: los transportes cercanos se piden al abrir, al volver a la app y al tocar «Actualizar».
+4. Sin consultas repetidas: los transportes cercanos se piden al abrir, al volver a la app, al tocar «Actualizar» y, si falló por la red, una
+   vez cuando vuelve. Filtrar por distancia o tipo no pide nada.
 5. Conexión en vivo (Realtime) solo con la pantalla de ofertas o de solicitudes delante. Con la app cerrada, aviso push.
    Si no conecta, se reintenta con espera creciente (5 s a 1 min). Mientras, las ofertas se consultan cada 20 s y, tras
    seis consultas sin novedad, cada 40 s.

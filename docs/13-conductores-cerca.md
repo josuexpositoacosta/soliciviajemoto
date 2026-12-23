@@ -58,7 +58,7 @@ Una ficha se guarda 7 días y solo mientras su conductor salga en la última con
 
 | Pieza | Para |
 |---|---|
-| `CercaniaVista` | Lo que enseña el inicio hasta D4; sale de `Cerca` |
+| `CercaniaVista` | Los que se enseñan, para contarlos en el resumen |
 | `TarjetaTransporte`, `ListaCerca`, `MapaCerca` | Se amplían; no hay otra lista ni otra tarjeta |
 | `MapaConHoja`, `ControlMapa` | Ir al conductor elegido |
 | `texto_lugares.dart` (letras que suenan igual) | Buscar nombres con faltas |
@@ -66,7 +66,15 @@ Una ficha se guarda 7 días y solo mientras su conductor salga en la última con
 | `DatosConductor` | Cómo ven los clientes a un conductor: vista previa, «Mis conductores» y la tarjeta de D4 |
 | `pedir_viaje`, `solicitudes_cercanas` | Conductor preferido |
 
-**Nuevo:** la barra de distancia, como pieza común de `lib/core/ui/`, y las fichas.
+**Nuevo:** la barra de distancia, como pieza común de `lib/core/ui/` (`BarraPasos`), y las fichas.
+
+## Pantalla del cliente (D4)
+
+- Los filtros van en la hoja, nunca sobre el mapa. Filtran lo guardado, sin red, y se recuerdan en el teléfono.
+- Tocar una fila lleva al mapa con su tarjeta; cerrarla vuelve a la lista con la fila marcada. Tocar en el mapa marca su fila.
+- Fichas: en la lista se piden las que falten; en el mapa, solo la del elegido. Al abrir con el mapa, ninguna.
+- `avisoRedProvider` (`CanalRed.kt`) avisa de que volvió internet: una sola consulta, y solo si la última falló por la red.
+- Desde otra pantalla: `ref.read(conductorElegidoProvider.notifier).abrir(ficha)`. El inicio enseña su tarjeta.
 
 ## Añadir más después
 

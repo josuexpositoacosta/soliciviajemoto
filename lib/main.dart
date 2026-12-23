@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:soliciviajemoto/app.dart';
 import 'package:soliciviajemoto/core/config/supabase_config.dart';
+import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/red/cliente_http.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
@@ -42,8 +43,10 @@ Future<void> main() async {
           SupabasePerfilRepositorio(supabase, apertura),
         ),
         cercaniaProvider.overrideWithValue(SupabaseCercania(supabase)),
-        if (!kIsWeb)
+        if (!kIsWeb) ...[
           servicioTurnoProvider.overrideWithValue(ServicioTurnoAndroid()),
+          avisoRedProvider.overrideWithValue(const AvisoRedAndroid()),
+        ],
         usoProvider.overrideWithValue(SupabaseUso(supabase, apertura)),
         licenciaRepositorioProvider.overrideWithValue(
           SupabaseLicenciaRepositorio(supabase, apertura),
