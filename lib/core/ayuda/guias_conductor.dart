@@ -290,3 +290,37 @@ const guiaPlan = GuiaAyuda(
     ),
   ],
 );
+
+const guiaPagar = GuiaAyuda(
+  id: 'pagar_plan',
+  rol: RolGuia.conductor,
+  orden: 390,
+  pantalla: 'Pagar mi plan',
+  pasos: [
+    PasoAyuda(
+      'resumen-pago',
+      'Cuánto y cuándo',
+      'Lo que te toca pagar, hasta cuándo, o cómo va tu pago.',
+    ),
+    PasoAyuda(
+      'paso-tarjeta',
+      'La tarjeta',
+      'Cópiala. En Transfermóvil, deja el dedo en la casilla y toca «Pegar».',
+    ),
+    PasoAyuda(
+      'paso-importe',
+      'Cuánto poner',
+      'El importe exacto y el teléfono. Cópialos o escríbelos.',
+    ),
+    PasoAyuda(
+      'paso-abrir',
+      'Pagar',
+      'Haz una transferencia normal y vuelve aquí: te esperamos.',
+    ),
+    PasoAyuda(
+      'ya-pague',
+      'Ya pagué',
+      'Pega el SMS o escribe el número de transacción. Solo se envía el número.',
+    ),
+  ],
+);

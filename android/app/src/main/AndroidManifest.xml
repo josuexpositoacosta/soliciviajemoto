@@ -46,6 +46,8 @@
             android:name=".ServicioTurno"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <!-- El aviso de pagar el plan antes de que venza, aunque la app esté cerrada. -->
+        <receiver android:name=".RecordatorioPago" android:exported="false" />
         <!-- La APK nueva para el instalador y la app para pasarla a otro teléfono. Solo lee quien recibe el permiso del momento. -->
         <provider
             android:name=".ArchivosActualizar"
@@ -64,6 +66,8 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Saber si está Transfermóvil para abrirla desde «Pagar mi plan». -->
+        <package android:name="cu.etecsa.cubacel.tr.tm" />
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

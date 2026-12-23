@@ -9,8 +9,8 @@ import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/volver_a_comprobar.dart';
+import 'package:soliciviajemoto/features/pago/boton_pagar.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
-import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart' show Nota;
 import 'package:soliciviajemoto/features/uso/mi_uso.dart';
 
 /// «Mi plan» del conductor, desde el perfil: si es gratis o hasta cuándo hay para pagar, y lo que se le cuenta. Cuando
@@ -95,12 +95,12 @@ class MiLicenciaPantalla extends ConsumerWidget {
           claveTitulo: const Key('titulo-plan'),
           detalle: detalle,
         ),
-        // El sitio de «Pagar mi plan» (P5).
-        if (l?.pagarAntes != null) ...[
-          const Nota(
-            texto: 'Muy pronto podrás pagar tu plan desde aquí, por transferencia.',
-            icono: Icons.info,
-          ),
+        // Mientras es gratis no hay nada que pagar.
+        if (l != null &&
+            (l.pagarAntes != null ||
+                l.cobroDesde != null ||
+                l.tipo == TipoLicencia.suscripcion)) ...[
+          const BotonPagar(),
           const SizedBox(height: 16),
         ],
         const MiUsoVista(),
