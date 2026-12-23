@@ -10,12 +10,18 @@ import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/pedidos/borrador.dart';
+import 'package:soliciviajemoto/features/pedidos/cuenta_atras.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// Lo que tarda en caducar una solicitud (lo fija el servidor).
 const duracionPedido = Duration(minutes: 30);
+
+/// Las ofertas que había la última vez que se miraron. `desde`: la más barata, si todas van en la misma `moneda`.
+typedef ResumenOfertas = ({int cuantas, double? desde, String? moneda});
 
 /// El pedido abierto o el viaje asignado del cliente.
 class EnCurso {
@@ -28,6 +34,7 @@ class EnCurso {
     this.conductor,
     this.pendiente = false,
     this.fallo,
+    this.ofertas,
   });
 
   /// Lo guardado en el teléfono, aún sin comprobar.
@@ -46,6 +53,7 @@ class EnCurso {
       final Map<String, dynamic> c => ConductorVisto.desde(c),
       _ => null,
     },
+    conductoresCerca: f['cerca'] as int?,
     pendiente: true,
   );
 
@@ -57,7 +65,7 @@ class EnCurso {
   /// Los datos del conductor, si ya se aceptó una oferta y se han pedido.
   final Viaje? viaje;
 
-  /// Solo se sabe al pedir.
+  /// Los que había cerca al pedirlo. Solo se sabe entonces.
   final int? conductoresCerca;
 
   /// Si se le pidió primero a uno.
@@ -71,6 +79,12 @@ class EnCurso {
 
   /// Por qué no se pudo comprobar, si ya se intentó.
   final MotivoFallo? fallo;
+
+  /// null si aún no se han mirado. Fuera de sus ofertas no se consulta: puede haber más.
+  final ResumenOfertas? ofertas;
+
+  /// Cuándo se pidió, con el mismo reloj que [caduca].
+  DateTime get pedidoEn => caduca.subtract(duracionPedido);
 
   bool get abierta => solicitud.estado == EstadoSolicitud.abierta;
 
@@ -91,6 +105,7 @@ class EnCurso {
     'caduca': caduca.toUtc().toIso8601String(),
     if (asignada) 'viaje': ?viaje?.aMapa(),
     if (abierta) 'preferente': ?preferente?.aMapa(),
+    if (abierta) 'cerca': ?conductoresCerca,
     if (asignada && llegadaEn == null) 'conductor': ?conductor?.aMapa(),
   };
 
@@ -103,6 +118,19 @@ class EnCurso {
     conductor: conductor,
     pendiente: true,
     fallo: motivo,
+    ofertas: ofertas,
+  );
+
+  EnCurso conOfertas(ResumenOfertas ofertas) => EnCurso(
+    solicitud: solicitud,
+    caduca: caduca,
+    viaje: viaje,
+    conductoresCerca: conductoresCerca,
+    preferente: preferente,
+    conductor: conductor,
+    pendiente: pendiente,
+    fallo: fallo,
+    ofertas: ofertas,
   );
 
   /// Se movió el conductor. De lo demás no se sabe nada nuevo.
@@ -115,6 +143,7 @@ class EnCurso {
     conductor: conductor,
     pendiente: pendiente,
     fallo: fallo,
+    ofertas: ofertas,
   );
 
   /// Con lo que acaba de decir el servidor.
@@ -129,6 +158,7 @@ class EnCurso {
     conductoresCerca: conductoresCerca,
     preferente: preferente,
     conductor: conductor ?? this.conductor,
+    ofertas: ofertas,
   );
 }
 
@@ -235,6 +265,14 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     _porAbrir = false;
     state = AsyncData(nuevo);
     _guardarCopia(nuevo);
+  }
+
+  /// Lo que se acaba de ver en las ofertas de [solicitudId], para enseñarlo en el inicio sin otra consulta.
+  void apuntarOfertas(String solicitudId, ResumenOfertas ofertas) {
+    final e = state.value;
+    if (e == null || !e.abierta || e.solicitud.id != solicitudId) return;
+    if (e.ofertas == ofertas) return;
+    state = AsyncData(e.conOfertas(ofertas));
   }
 
   /// Vuelve a leer la solicitud (y el viaje, si ya tiene conductor). Lanza [PedidoFallido].
@@ -381,6 +419,8 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
       pedidoEnCursoProvider,
       (_, _) => WidgetsBinding.instance.addPostFrameCallback((_) => _volver()),
     );
+    // Lo que quedó a medio pedir se lee del teléfono al abrir la app: cuando se vaya a pedir ya estará.
+    if (!widget.soloViaje) ref.listen(pedidoSinEnviarProvider, (_, _) {});
     final enCurso = ref.watch(pedidoEnCursoProvider).value;
     if (enCurso == null || !(enCurso.abierta || enCurso.asignada)) {
       return const SizedBox.shrink();
@@ -388,10 +428,24 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
     if (widget.soloViaje && !enCurso.viajeEnMarcha(ref.read(relojProvider)())) {
       return const SizedBox.shrink();
     }
+    // Lo que queda cambia solo, de minuto en minuto.
+    return enCurso.abierta
+        ? CuentaAtras(
+            caduca: enCurso.caduca,
+            construir: (context, falta) => _tarjeta(enCurso, falta),
+          )
+        : _tarjeta(enCurso, Duration.zero);
+  }
+
+  static String _titulo(ResumenOfertas? o) => o == null || o.cuantas == 0
+      ? 'Tienes un pedido abierto'
+      : '${ofertasTexto(o.cuantas)}'
+            '${o.desde == null ? '' : ', ${o.cuantas == 1 ? 'por' : 'desde'} ${precioTexto(o.desde!)} ${o.moneda}'}';
+
+  Widget _tarjeta(EnCurso enCurso, Duration falta) {
     final p = Paleta.de(context);
     final fallo = enCurso.fallo;
-    final caducado =
-        enCurso.abierta && !enCurso.caduca.isAfter(ref.read(relojProvider)());
+    final destino = enCurso.solicitud.destino;
     final (icono, titulo, detalle) = enCurso.asignada
         ? enCurso.llegadaEn != null
               ? (
@@ -404,9 +458,16 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
                   'Tienes un viaje acordado',
                   'Ver el conductor',
                 )
-        : caducado
+        : falta == Duration.zero
         ? (Icons.timer_off, 'Tu pedido caducó', 'Volver a pedir')
-        : (Icons.sell, 'Tienes un pedido abierto', 'Ver las ofertas');
+        : (
+            Icons.sell,
+            _titulo(enCurso.ofertas),
+            [
+              if (destino != null) 'A $destino',
+              quedaTexto(falta).toLowerCase(),
+            ].join(' · '),
+          );
     final radio = BorderRadius.circular(Medidas.radioTarjeta);
     return Padding(
       padding: const EdgeInsets.only(top: Medidas.s),

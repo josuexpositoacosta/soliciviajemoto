@@ -20,9 +20,17 @@ String distanciaTexto(int metros) => metros < 100
     : 'a ${(metros / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
 
 /// «Viaje de unos 3,2 km en línea recta». Entre puntos aproximados: más detalle engañaría.
-String largoTexto(double metros) => metros < 200
-    ? 'Viaje de menos de 200 m en línea recta'
-    : 'Viaje de unos ${metros < 950 ? '${(metros / 100).round() * 100} m' : '${(metros / 1000).toStringAsFixed(1).replaceAll('.', ',')} km'} en línea recta';
+String largoTexto(double metros) => 'Viaje de ${rectaTexto(metros)}';
+
+/// Lo mismo sin «Viaje de»: «unos 3,2 km en línea recta».
+String rectaTexto(double metros) =>
+    '${metros < 200 ? '' : 'unos '}${_recta(metros)} en línea recta';
+
+String _recta(double metros) => metros < 200
+    ? 'menos de 200 m'
+    : metros < 950
+    ? '${(metros / 100).round() * 100} m'
+    : '${(metros / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
 
 /// «3 viajes», «1 viaje».
 String viajesTexto(int n) => n == 1 ? '1 viaje' : '$n viajes';
@@ -67,6 +75,24 @@ String restanteTexto(Duration falta) {
   if (falta <= Duration.zero) return '0 s';
   final segundos = (falta.inMilliseconds / 1000).ceil();
   return segundos >= 60 ? '${(segundos / 60).ceil()} min' : '$segundos s';
+}
+
+/// «Quedan 28 min», «Queda 1 min».
+String quedaTexto(Duration falta) {
+  final texto = restanteTexto(falta);
+  return '${texto.startsWith('1 ') ? 'Queda' : 'Quedan'} $texto';
+}
+
+/// «2 ofertas», «1 oferta».
+String ofertasTexto(int n) => n == 1 ? '1 oferta' : '$n ofertas';
+
+/// «Hoy», «Mañana», «Vie 25»: para los botones pequeños.
+String diaCorto(DateTime dia, DateTime ahora) {
+  final texto = diaTexto(dia, ahora);
+  final numero = texto.indexOf(' ');
+  return numero < 0
+      ? texto
+      : '${texto.substring(0, 3)}${texto.substring(numero)}';
 }
 
 /// «Yunior» de «Yunior Pérez».

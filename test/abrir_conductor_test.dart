@@ -186,7 +186,7 @@ void main() {
           lista: [cercana('s1')],
           desde: const LatLng(22.411, -79.9647),
         );
-      await conductor(tester, pedidos);
+      await conductor(tester, pedidos, lista: true);
       expect(find.byKey(const Key('solicitud-s1')), findsOneWidget);
       expect(pedidos.veces('cercanas'), 0);
 
@@ -206,7 +206,7 @@ void main() {
           desde: const LatLng(22.42, -79.9647),
         )
         ..cercanas = [cercana('s2')];
-      await conductor(tester, pedidos);
+      await conductor(tester, pedidos, lista: true);
       expect(find.byKey(const Key('solicitud-s1')), findsNothing);
       expect(find.byKey(const Key('solicitud-s2')), findsOneWidget);
       expect(pedidos.veces('cercanas'), 1);

@@ -1,31 +1,37 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/fallos.dart';
+import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
-import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/cerca/cerca_control.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
-import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
+import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
+import 'package:soliciviajemoto/features/pedidos/llamar_guardado.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/rutas/rutas.dart'
+    show MarchaDeTransporte;
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
-/// P06 · Pedir un viaje. Todo en texto; el mapa solo se abre si se pide.
+/// P06 · «Tu pedido»: de dónde a dónde, y lo demás con su valor a la vista. El mapa solo se abre si se pide.
 class PedirPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -35,10 +41,8 @@ class PedirPantalla extends ConsumerStatefulWidget {
 
 class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   late final Borrador _b = ref.read(borradorProvider)..empezar();
-  late final _destino = TextEditingController(text: _b.destino);
   late final _referencia = TextEditingController(text: _b.referencia);
   late final _nota = TextEditingController(text: _b.nota);
-  late bool _verNota = _b.nota.isNotEmpty;
 
   bool _localizando = false;
   bool _buscandoDireccion = false;
@@ -48,9 +52,20 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   bool _enviando = false;
   PedidoFallido? _fallo;
 
+  /// Lo último que supo la app es que no hay internet. No se comprueba: lo dicen la consulta del inicio y Android.
+  bool _sinInternet = false;
+  StreamSubscription<void>? _vuelveRed;
+
   @override
   void initState() {
     super.initState();
+    final red = ref.read(avisoRedProvider);
+    // Sin quien avise de que vuelve, el botón se quedaría esperando para siempre.
+    if (red is! SinAvisoRed &&
+        ref.read(cercaProvider).value?.fallo == Fallo.red) {
+      _sinInternet = true;
+      _vuelveRed = red.vuelve.listen((_) => _hayInternet());
+    }
     // Con un envío sin respuesta se conserva el mismo punto: el reintento tiene que ser el mismo pedido.
     if (_b.recogida == null ||
         !(_b.recogidaEnMapa || _b.hayEnvioSinRespuesta)) {
@@ -63,11 +78,27 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
 
   @override
   void dispose() {
-    _destino.dispose();
+    unawaited(_vuelveRed?.cancel());
+    // Cambiar un pedido y arrepentirse no deja nada a medias: el de antes sigue abierto.
+    if (_b.cambiando) {
+      _b.descartar();
+    } else {
+      _b.guardarYa();
+    }
     _referencia.dispose();
     _nota.dispose();
     super.dispose();
   }
+
+  void _hayInternet() {
+    if (mounted && _sinInternet) setState(() => _sinInternet = false);
+  }
+
+  /// Cambia lo escrito y lo deja guardado.
+  void _anotar(VoidCallback cambio) => setState(() {
+    cambio();
+    _b.anotar();
+  });
 
   Future<void> _localizar() async {
     setState(() {
@@ -132,11 +163,11 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     final elegido = await ElegirPuntoPantalla.abrir(
       context,
       titulo: '¿Dónde te recogen?',
-      boton: 'Recogerme aquí',
+      boton: 'Usar este punto',
       inicial: _b.recogida,
     );
     if (elegido == null || !mounted) return;
-    setState(() {
+    _anotar(() {
       _errorGps = null;
       _ponerRecogida(elegido.punto, enMapa: true, lugar: elegido.lugar);
     });
@@ -149,39 +180,12 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       context,
       titulo: '¿A dónde vas?',
       cerca: _b.recogida,
-      texto: _destino.text.trim().isEmpty ? null : _destino.text.trim(),
+      texto: _b.destino.trim().isEmpty ? null : _b.destino.trim(),
       sugeridos: mios.sugeridos,
     );
     if (elegido == null || !mounted) return;
     final destino = mios.destinoDe(elegido);
-    setState(() {
-      _b.irA(destino.texto, punto: destino.punto);
-      _destino.text = _b.destino;
-    });
-  }
-
-  void _escribirDestino(String texto) => setState(() {
-    _b.destino = texto;
-    // Borrarlo entero es ir a otro sitio: el punto del anterior ya no vale.
-    if (texto.trim().isEmpty) _b.destinoPunto = null;
-  });
-
-  Future<void> _marcarDestino() async {
-    FocusScope.of(context).unfocus();
-    final elegido = await ElegirPuntoPantalla.abrir(
-      context,
-      titulo: '¿A dónde vas?',
-      boton: 'Ir a este punto',
-      inicial: _b.destinoPunto ?? _b.recogida,
-    );
-    if (elegido == null || !mounted) return;
-    setState(() {
-      _b.destinoPunto = elegido.punto;
-      if (_destino.text.trim().isEmpty) {
-        _b.destino = _destino.text =
-            elegido.lugar?.direccion ?? 'Punto marcado en el mapa';
-      }
-    });
+    _anotar(() => _b.irA(destino.texto, punto: destino.punto));
   }
 
   /// La próxima hora en punto o cuarto que deje al menos 30 min.
@@ -208,17 +212,72 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       minuteLabelText: 'Minutos',
       errorInvalidText: 'Escribe una hora correcta',
     );
-    if (elegida == null || !mounted) return;
-    setState(
-      () => _b.hora = DateTime(
-        actual.year,
-        actual.month,
-        actual.day,
-        elegida.hour,
-        elegida.minute,
-      ),
+    if (elegida == null) return;
+    _b.hora = DateTime(
+      actual.year,
+      actual.month,
+      actual.day,
+      elegida.hour,
+      elegida.minute,
     );
   }
+
+  /// Abre una hoja que cambia el borrador; al cerrarla, como sea, vale lo que se ve en ella.
+  Future<void> _hoja({
+    required String titulo,
+    required Widget Function(BuildContext context, StateSetter poner) cuerpo,
+    String Function()? boton,
+  }) async {
+    FocusScope.of(context).unfocus();
+    await abrirHoja<void>(
+      context,
+      titulo: titulo,
+      cuerpo: cuerpo,
+      pie: (context) => [
+        Boton(
+          key: const Key('listo'),
+          texto: boton?.call() ?? 'Listo',
+          icono: Icons.check,
+          alPulsar: () => Navigator.of(context).pop(),
+        ),
+      ],
+    );
+    if (mounted) _anotar(() {});
+  }
+
+  Future<void> _cambiarCuando() => _hoja(
+    titulo: '¿Cuándo te recogen?',
+    boton: () => switch (_b.hora) {
+      null => 'Ahora',
+      final h => '${diaCorto(h, ref.read(relojProvider)())} ${_aLas(h)}',
+    },
+    cuerpo: _cuando,
+  );
+
+  Future<void> _cambiarTipo() =>
+      _hoja(titulo: '¿En qué quieres ir?', cuerpo: _transporte);
+
+  Future<void> _cambiarNota() => _hoja(
+    titulo: 'Nota para el conductor',
+    cuerpo: (context, poner) => Campo(
+      claveCampo: const Key('campo-nota'),
+      etiqueta: 'Opcional, hasta ${Borrador.maxNota} letras',
+      controlador: _nota,
+      icono: Icons.edit_note,
+      pista: 'Llevo una maleta',
+      mayusculas: TextCapitalization.sentences,
+      conFoco: true,
+      error: _b.errorNota,
+      alCambiar: (t) => poner(() {
+        _b
+          ..nota = t
+          ..anotar();
+      }),
+    ),
+  );
+
+  String _aLas(DateTime hora) =>
+      aLasTexto(hora, de24: MediaQuery.alwaysUse24HourFormatOf(context));
 
   Future<void> _enviar() async {
     if (_enviando) return;
@@ -227,12 +286,16 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       _intentado = true;
       _fallo = null;
     });
-    if (_b.falta != null) return;
+    if (_b.falta != null) {
+      unawaited(HapticFeedback.mediumImpact());
+      return;
+    }
     setState(() => _enviando = true);
     var pedido = false;
+    final enCurso = ref.read(pedidoEnCursoProvider.notifier);
+    final abierto = ref.read(pedidoEnCursoProvider).value?.solicitud.id;
     try {
       final ciudad = ref.read(perfilProvider).value?.ciudad ?? '';
-      final enCurso = ref.read(pedidoEnCursoProvider.notifier);
       final lugares = ref.read(misLugaresProvider.notifier);
       final destino = DestinoViaje(
         texto: _b.destino.trim(),
@@ -256,6 +319,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       }
       context.pushReplacement(Rutas.ofertas);
     } on PedidoFallido catch (e) {
+      // Se canceló el de antes para mandar este: el inicio ya no puede llevar a él.
+      if (abierto != null && abierto == _b.cerrado) enCurso.poner(null);
+      unawaited(HapticFeedback.mediumImpact());
       if (mounted) setState(() => _fallo = e);
     } finally {
       // Ya pedido, el botón sigue bloqueado hasta cambiar de pantalla: otro toque haría otro pedido.
@@ -265,15 +331,38 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
 
   @override
   Widget build(BuildContext context) {
-    const hueco = SizedBox(height: Medidas.l);
+    // La consulta del inicio, si se repite sola, también dice que ya hay.
+    ref.listen(cercaProvider.select((e) => e.value?.fallo), (_, fallo) {
+      if (fallo != Fallo.red) _hayInternet();
+    });
+    const hueco = SizedBox(height: Medidas.sm);
     final teclado = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final esperando = _sinInternet && _fallo == null && !_enviando;
+    final reintentar = _fallo?.dudoso ?? false;
+    final para = _paraEl;
     return PantallaConPie(
+      enBarra: true,
       cabecera: const Cabecera(
-        titulo: 'Pedir viaje',
+        titulo: 'Tu pedido',
         icono: Icons.close,
         descripcion: 'Cerrar',
       ),
       cuerpo: [
+        if (esperando) ...[
+          const Nota(
+            key: Key('sin-internet'),
+            texto: 'Sin conexión. Queda guardado.',
+            icono: Icons.cloud_off,
+            tono: TonoNota.error,
+          ),
+          // Por si el teléfono se equivoca.
+          EnlaceAccion(
+            key: const Key('probar-igualmente'),
+            texto: 'Probar igualmente',
+            icono: Icons.refresh,
+            alPulsar: _hayInternet,
+          ),
+        ],
         // Mientras se envía no se cambia lo que se está enviando.
         IgnorePointer(
           ignoring: _enviando,
@@ -281,90 +370,101 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (_b.preferido case final f?) ...[_preferido(f), hueco],
-              _recogida(),
-              hueco,
-              Campo(
-                claveCampo: const Key('campo-destino'),
-                etiqueta: '¿A dónde vas?',
-                controlador: _destino,
-                icono: Icons.location_on,
-                pista: 'Hospital Arnaldo Milián',
-                mayusculas: TextCapitalization.sentences,
-                error: _intentado ? _b.errorDestino : null,
-                alCambiar: _escribirDestino,
-              ),
-              const SizedBox(height: Medidas.s),
-              EnlaceAccion(
-                key: const Key('buscar-destino'),
-                texto: 'Buscar un lugar por su nombre',
-                icono: Icons.search,
-                alPulsar: _buscarDestino,
-              ),
-              _destinoEnMapa(),
+              _trayecto(),
               hueco,
               Campo(
                 claveCampo: const Key('campo-referencia'),
-                etiqueta: '¿Cómo te encuentra?',
+                etiqueta: '¿Cómo te encuentra? (opcional)',
                 controlador: _referencia,
                 icono: Icons.place,
-                pista: 'Frente a la farmacia, portal verde',
+                pista: 'Frente a la farmacia',
                 mayusculas: TextCapitalization.sentences,
                 error: _intentado ? _b.errorReferencia : null,
-                alCambiar: (t) => setState(() => _b.referencia = t),
+                alCambiar: (t) => _anotar(() => _b.referencia = t),
               ),
               hueco,
-              _cuando(),
-              hueco,
-              _transporte(),
-              const SizedBox(height: Medidas.m),
-              if (_verNota)
-                Campo(
-                  claveCampo: const Key('campo-nota'),
-                  etiqueta: 'Nota para el conductor (opcional)',
-                  controlador: _nota,
-                  icono: Icons.sticky_note_2,
-                  pista: 'Llevo una maleta',
-                  mayusculas: TextCapitalization.sentences,
-                  error: _intentado ? _b.errorNota : null,
-                  alCambiar: (t) => setState(() => _b.nota = t),
-                )
-              else
-                EnlaceAccion(
-                  key: const Key('anadir-nota'),
-                  texto: 'Añadir nota para el conductor',
-                  icono: Icons.add,
-                  alPulsar: () => setState(() => _verNota = true),
-                ),
+              const EtiquetaGrupo('Toca para cambiarlo'),
+              const SizedBox(height: Medidas.s),
+              _opciones(),
+              if (_b.errorHora ?? (_intentado ? _b.errorNota : null)
+                  case final error?) ...[
+                const SizedBox(height: Medidas.s),
+                Nota(texto: error, icono: Icons.error, error: true),
+              ],
             ],
           ),
         ),
       ],
       pie: [
         // Con el teclado abierto manda el campo: el aviso vuelve al cerrarlo.
-        if (!teclado) ...[_avisoPie(), const SizedBox(height: Medidas.sm)],
+        if (!teclado && !esperando) ...[
+          _avisoPie(),
+          const SizedBox(height: Medidas.sm),
+        ],
         Boton(
           key: const Key('boton-pedir-ofertas'),
-          texto: _fallo?.dudoso ?? false ? 'Reintentar' : 'Pedir ofertas',
-          icono: _fallo?.dudoso ?? false ? Icons.refresh : Icons.arrow_forward,
+          texto: _enviando
+              ? 'Enviando…'
+              : esperando
+              ? 'Esperando internet…'
+              : reintentar
+              ? 'Reintentar'
+              : para != null
+              ? 'Pedir a ${primerNombre(para.nombre)}'
+              : 'Pedir ofertas',
+          icono: esperando
+              ? null
+              : reintentar
+              ? Icons.refresh
+              : para != null
+              ? Icons.hail
+              : Icons.arrow_forward,
           cargando: _enviando,
-          alPulsar: _enviar,
+          alPulsar: esperando ? null : _enviar,
         ),
+        if (esperando &&
+            ref.watch(
+              misConductoresProvider.select(
+                (e) => e.lista?.isNotEmpty ?? false,
+              ),
+            )) ...[
+          const SizedBox(height: Medidas.sm),
+          Boton(
+            key: const Key('llamar-conductor'),
+            texto: 'Llamar a un conductor',
+            icono: Icons.call,
+            tipo: TipoBoton.tonal,
+            alPulsar: () => abrirGuardados(context),
+          ),
+        ],
       ],
     );
   }
 
+  /// A quien se le pide primero, si lleva lo que se pide: si no, sale para todos.
+  Ficha? get _paraEl {
+    final f = _b.preferido;
+    return f == null || (_b.tipo ?? f.tipo) != f.tipo ? null : f;
+  }
+
   Widget _avisoPie() {
+    if (_enviando) {
+      return const Nota(
+        texto: 'No cierres la app: tarda unos segundos.',
+        icono: Icons.sync,
+      );
+    }
     final fallo = _fallo;
     if (fallo != null) {
       return Nota(
         key: const Key('error-pedir'),
         texto: fallo.dudoso
-            ? '${fallo.mensaje} Lo que escribiste sigue aquí y no se pedirá dos veces.'
+            ? 'No se pudo enviar. Está guardado: no se pedirá dos veces.'
             : fallo.mensaje,
         icono: fallo.motivo == MotivoFallo.sinRed
             ? Icons.cloud_off
             : Icons.error,
-        error: true,
+        tono: TonoNota.error,
       );
     }
     final falta = _intentado ? _b.falta : null;
@@ -373,55 +473,90 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
         key: const Key('falta-pedir'),
         texto: falta,
         icono: Icons.error,
-        error: true,
+        tono: TonoNota.error,
+      );
+    }
+    if (_b.cambiando) {
+      return const Nota(
+        key: Key('se-cierra-el-de-antes'),
+        texto: 'Al pedirlo se cierra el de antes, con sus ofertas.',
+        icono: Icons.info,
       );
     }
     if (_b.preferido case final f?) {
-      final tipo = _b.tipo;
-      return tipo != null && tipo != f.tipo
+      return _paraEl == null
           ? Nota(
               key: const Key('otro-transporte'),
               texto:
-                  '${primerNombre(f.nombre)} no lleva ${tipo.nombre.toLowerCase()}: así tu pedido sale para todos a la vez.',
+                  '${primerNombre(f.nombre)} no lleva ${_b.tipo!.nombre.toLowerCase()}: así tu pedido sale para todos a la vez.',
               icono: Icons.info,
             )
-          : NotaPrimero(nombre: f.nombre);
+          : const Nota(
+              key: Key('lo-ve-primero'),
+              texto: 'Los demás, 1 min después. Te mandan precios y tú eliges.',
+              icono: Icons.timer,
+            );
     }
     return const Nota(
-      texto: 'Los conductores cercanos te mandan su precio. Si no eliges a nadie en 30 min, caduca.',
+      texto: 'Te mandan precios y tú eliges.',
       icono: Icons.timer,
     );
   }
 
   /// A quién se le pide primero, y cómo dejar de hacerlo.
-  Widget _preferido(Ficha f) => Tarjeta(
-    key: const Key('pides-a'),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const EtiquetaGrupo('Le pides primero a'),
-        const SizedBox(height: Medidas.s),
-        DatosConductor(
-          nombre: f.nombre,
-          tipo: f.tipo,
-          marca: f.marca,
-          color: f.color,
-        ),
-        const SizedBox(height: Medidas.xs),
-        EnlaceAccion(
-          key: const Key('pedir-a-todos'),
-          texto: 'Mejor a todos a la vez',
-          icono: Icons.campaign,
-          alPulsar: () => setState(() => _b.preferido = null),
-        ),
-      ],
-    ),
-  );
+  Widget _preferido(Ficha f) {
+    final tenue = TextStyle(
+      fontSize: Letra.pequeno,
+      color: Paleta.de(context).tenue,
+    );
+    return Tarjeta(
+      key: const Key('pides-a'),
+      relleno: const EdgeInsets.all(Medidas.sm),
+      child: Row(
+        children: [
+          Avatar(iniciales: inicialesDe(f.nombre)),
+          const SizedBox(width: Medidas.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  primerNombre(f.nombre),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                Text(
+                  _paraEl == null ? 'No lo verá primero' : 'Lo ve primero',
+                  style: tenue,
+                ),
+                Text(
+                  [
+                    f.tipo.nombre,
+                    ?f.marca,
+                    ?f.color?.toLowerCase(),
+                  ].join(' · '),
+                  style: tenue,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: Medidas.s),
+          ChipOpcion(
+            key: const Key('pedir-a-todos'),
+            texto: 'A todos',
+            descripcion: 'Mejor a todos a la vez',
+            seleccionado: false,
+            alPulsar: () => _anotar(() => _b.preferido = null),
+          ),
+        ],
+      ),
+    );
+  }
 
-  Widget _recogida() {
+  Widget _trayecto() {
+    final p = Paleta.de(context);
     final error = _errorGps;
     final punto = _b.recogida;
-    final valor = _localizando
+    final recogida = _localizando
         ? 'Buscando tu posición…'
         : punto == null
         ? 'Sin ubicación'
@@ -432,13 +567,26 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
                   ? 'Punto elegido en el mapa'
                   : 'Tu posición por GPS');
     final precision = _precision;
+    final destino = _b.destino.trim();
     return Tarjeta(
+      relleno: const EdgeInsets.all(Medidas.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Ruta(recogida: valor),
+          _Parada(
+            icono: Icons.radio_button_checked,
+            color: p.acento,
+            etiqueta: 'Te recogen en',
+            valor: recogida,
+            boton: BotonRedondo(
+              key: const Key('corregir-recogida'),
+              icono: Icons.map,
+              descripcion: 'Corregir la recogida en el mapa',
+              alPulsar: _localizando ? null : _corregirRecogida,
+            ),
+          ),
           if (error != null) ...[
-            const SizedBox(height: Medidas.sm),
+            const SizedBox(height: Medidas.s),
             Nota(texto: error.mensaje, icono: Icons.gps_off, error: true),
             const SizedBox(height: Medidas.s),
             Wrap(
@@ -471,13 +619,6 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
             const SizedBox(height: Medidas.s),
             Nota(texto: avisoGpsFlojo(precision), icono: Icons.gps_not_fixed),
           ],
-          const SizedBox(height: Medidas.xs),
-          EnlaceAccion(
-            key: const Key('corregir-recogida'),
-            texto: punto == null ? 'Elegir en el mapa' : 'Corregir en el mapa',
-            icono: Icons.map,
-            alPulsar: _localizando ? null : _corregirRecogida,
-          ),
           if (_b.recogidaEnMapa && !_localizando)
             EnlaceAccion(
               key: const Key('recogida-gps'),
@@ -485,37 +626,105 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
               icono: Icons.my_location,
               alPulsar: _localizar,
             ),
+          const Divider(height: Medidas.m),
+          _Parada(
+            icono: Icons.location_on,
+            color: p.primarioTexto,
+            etiqueta: 'Vas a',
+            valor: destino.isEmpty ? '¿A dónde vas?' : destino,
+            falta: destino.isEmpty,
+            alPulsar: _buscarDestino,
+            boton: BotonRedondo(
+              key: const Key('buscar-destino'),
+              icono: destino.isEmpty ? Icons.search : Icons.edit,
+              descripcion: destino.isEmpty
+                  ? 'Buscar a dónde vas'
+                  : 'Cambiar el destino',
+              alPulsar: _buscarDestino,
+            ),
+          ),
+          if ((punto, _b.destinoPunto) case (final desde?, final hasta?)
+              when destino.isNotEmpty)
+            _largo(const Distance().distance(desde, hasta)),
         ],
       ),
     );
   }
 
-  Widget _destinoEnMapa() => _b.destinoPunto == null
-      ? EnlaceAccion(
-          key: const Key('destino-en-mapa'),
-          texto: 'Marcarlo en el mapa (opcional)',
-          icono: Icons.map,
-          alPulsar: _marcarDestino,
-        )
-      : Row(
-          children: [
-            Expanded(
-              child: EnlaceAccion(
-                key: const Key('destino-en-mapa'),
-                texto: 'Marcado en el mapa · cambiar',
-                icono: Icons.check_circle,
-                alPulsar: _marcarDestino,
-              ),
+  /// Sin camino por las calles todavía: se dice que es en línea recta.
+  Widget _largo(double metros) {
+    final p = Paleta.de(context);
+    final tipo = _b.tipo ?? _b.preferido?.tipo ?? TipoTransporte.moto;
+    final minutos = tipo.minutosEnRecta(metros);
+    return Padding(
+      key: const Key('largo-viaje'),
+      padding: const EdgeInsets.only(top: Medidas.s),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Medidas.sm,
+        runSpacing: Medidas.xxs,
+        children: [
+          Text(
+            '$minutos min',
+            semanticsLabel: 'Unos $minutos minutos',
+            style: Letra.titular(Letra.subtitulo, color: p.primarioTexto),
+          ),
+          Text(
+            '${tipo == TipoTransporte.otro ? '' : 'en ${tipo.nombre.toLowerCase()} · '}${rectaTexto(metros)}',
+            style: TextStyle(
+              fontSize: Letra.pequeno,
+              fontWeight: FontWeight.w600,
+              color: p.tenue,
             ),
-            BotonRedondo(
-              icono: Icons.close,
-              descripcion: 'Quitar el punto del mapa',
-              alPulsar: () => setState(() => _b.destinoPunto = null),
-            ),
-          ],
-        );
+          ),
+        ],
+      ),
+    );
+  }
 
-  Widget _cuando() {
+  /// Cuándo, en qué y la nota: cada una con su valor.
+  Widget _opciones() {
+    final hora = _b.hora;
+    final cuando = hora == null
+        ? 'Ahora'
+        : '${diaCorto(hora, ref.read(relojProvider)())} ${horaTexto(hora, de24: MediaQuery.alwaysUse24HourFormatOf(context))}';
+    final tipo = _b.tipo?.nombre ?? 'Cualquiera';
+    final nota = _b.nota.trim();
+    final letras = nota.runes;
+    return Wrap(
+      spacing: Medidas.s,
+      runSpacing: Medidas.s,
+      children: [
+        ChipOpcion(
+          key: const Key('opcion-cuando'),
+          texto: cuando,
+          descripcion: 'Cuándo: $cuando. Cambiar',
+          seleccionado: false,
+          alPulsar: _cambiarCuando,
+        ),
+        ChipOpcion(
+          key: const Key('opcion-tipo'),
+          texto: tipo,
+          descripcion: 'En qué: $tipo. Cambiar',
+          seleccionado: false,
+          alPulsar: _cambiarTipo,
+        ),
+        ChipOpcion(
+          key: const Key('opcion-nota'),
+          texto: nota.isEmpty
+              ? 'Nota'
+              : 'Nota: ${letras.length > 24 ? '${String.fromCharCodes(letras.take(23)).trim()}…' : nota}',
+          descripcion: nota.isEmpty
+              ? 'Añadir una nota para el conductor'
+              : 'Nota: $nota. Cambiar',
+          seleccionado: false,
+          alPulsar: _cambiarNota,
+        ),
+      ],
+    );
+  }
+
+  Widget _cuando(BuildContext context, StateSetter poner) {
     final hora = _b.hora;
     final ahora = ref.read(relojProvider)();
     final dias = [
@@ -525,17 +734,14 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const EtiquetaGrupo('¿Cuándo?'),
-        const SizedBox(height: Medidas.s),
         Segmentado<bool>(
           valor: hora != null,
           opciones: const [
             (valor: false, texto: 'Ahora', icono: Icons.bolt),
             (valor: true, texto: 'Más tarde', icono: Icons.schedule),
           ],
-          alCambiar: (luego) => setState(
-            () => _b.hora = luego ? _b.hora ?? _horaPropuesta() : null,
-          ),
+          alCambiar: (luego) =>
+              poner(() => _b.hora = luego ? _b.hora ?? _horaPropuesta() : null),
         ),
         if (hora != null) ...[
           const SizedBox(height: Medidas.sm),
@@ -546,9 +752,10 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
               for (final (i, dia) in dias.indexed)
                 ChipOpcion(
                   key: Key('dia-$i'),
-                  texto: diaTexto(dia, ahora),
+                  texto: diaCorto(dia, ahora),
+                  descripcion: diaTexto(dia, ahora),
                   seleccionado: DateUtils.isSameDay(dia, hora),
-                  alPulsar: () => setState(
+                  alPulsar: () => poner(
                     () => _b.hora = DateTime(
                       dia.year,
                       dia.month,
@@ -563,12 +770,14 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           const SizedBox(height: Medidas.sm),
           Boton(
             key: const Key('boton-hora'),
-            texto:
-                'A las ${horaTexto(hora, de24: MediaQuery.alwaysUse24HourFormatOf(context))} · cambiar',
+            texto: 'Cambiar la hora',
             tipo: TipoBoton.tonal,
             icono: Icons.schedule,
             alto: Medidas.altoToque,
-            alPulsar: _elegirHora,
+            alPulsar: () async {
+              await _elegirHora();
+              if (context.mounted) poner(() {});
+            },
           ),
           if (_b.errorHora case final error?) ...[
             const SizedBox(height: Medidas.s),
@@ -579,34 +788,94 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     );
   }
 
-  Widget _transporte() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _transporte(BuildContext context, StateSetter poner) => Wrap(
+    spacing: Medidas.s,
+    runSpacing: Medidas.s,
     children: [
-      const EtiquetaGrupo('¿En qué?'),
-      const SizedBox(height: Medidas.s),
-      Wrap(
-        spacing: Medidas.s,
-        runSpacing: Medidas.s,
-        children: [
-          ChipOpcion(
-            key: const Key('tipo-cualquiera'),
-            texto: 'Cualquiera',
-            icono: Icons.commute,
-            seleccionado: _b.tipo == null,
-            alPulsar: () => setState(() => _b.tipo = null),
-          ),
-          for (final t in TipoTransporte.values)
-            // «Otro» no dice nada a quien pide: entra en «Cualquiera».
-            if (t != TipoTransporte.otro)
-              ChipOpcion(
-                key: Key('tipo-${t.name}'),
-                texto: t.nombre,
-                icono: t.icono,
-                seleccionado: _b.tipo == t,
-                alPulsar: () => setState(() => _b.tipo = t),
-              ),
-        ],
+      ChipOpcion(
+        key: const Key('tipo-cualquiera'),
+        texto: 'Cualquiera',
+        seleccionado: _b.tipo == null,
+        alPulsar: () => poner(() => _b.tipo = null),
       ),
+      for (final t in TipoTransporte.values)
+        ChipOpcion(
+          key: Key('tipo-${t.name}'),
+          texto: t.nombre,
+          seleccionado: _b.tipo == t,
+          alPulsar: () => poner(() => _b.tipo = t),
+        ),
     ],
   );
+}
+
+/// La recogida o el destino, con su botón para cambiarlo.
+class _Parada extends StatelessWidget {
+  const new({
+    required this.icono,
+    required this.color,
+    required this.etiqueta,
+    required this.valor,
+    required this.boton,
+    this.falta = false,
+    this.alPulsar,
+  });
+
+  final IconData icono;
+  final Color color;
+  final String etiqueta;
+  final String valor;
+  final Widget boton;
+
+  /// Aún no se ha elegido: [valor] es la pregunta.
+  final bool falta;
+
+  /// Tocar el texto hace lo mismo que el botón; el lector solo tiene el botón.
+  final VoidCallback? alPulsar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Row(
+      children: [
+        Icon(icono, size: 22, color: color),
+        const SizedBox(width: Medidas.sm),
+        Expanded(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: alPulsar,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Medidas.altoToque),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    etiqueta,
+                    style: TextStyle(
+                      fontSize: Letra.mini,
+                      fontWeight: FontWeight.w600,
+                      color: p.tenue,
+                    ),
+                  ),
+                  const SizedBox(height: Medidas.xxs),
+                  Text(
+                    valor,
+                    style: TextStyle(
+                      fontSize: Letra.grande,
+                      fontWeight: FontWeight.w700,
+                      color: falta ? p.primarioTexto : p.texto,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: Medidas.s),
+        boton,
+      ],
+    );
+  }
 }

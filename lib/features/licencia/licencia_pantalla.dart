@@ -89,7 +89,7 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
         ),
         // Un viaje acordado antes se puede acabar.
         if (rol == Rol.conductor)
-          const ViajesConductor(soloAcabar: true)
+          const ViajesConductor()
         else if (rol == Rol.cliente)
           const AvisoPedidoEnCurso(soloViaje: true),
         const SizedBox(height: Medidas.m),

@@ -356,11 +356,13 @@ void main() {
     await arrancar(tester, sesion(), pedidos: pedidos, escalaTexto: 1.4);
     await tester.tap(pedir);
     await tester.pumpAndSettle();
-    final enMapa = find.byKey(const Key('destino-en-mapa'));
-    await tester.ensureVisible(enMapa);
-    await tester.pumpAndSettle();
-    await tester.tap(enMapa);
-    await tester.pumpAndSettle();
+    for (final clave in ['buscar-destino', 'boton-buscar-mapa']) {
+      final boton = find.byKey(Key(clave));
+      await tester.ensureVisible(boton);
+      await tester.pumpAndSettle();
+      await tester.tap(boton);
+      await tester.pumpAndSettle();
+    }
     await tester.drag(mapa, const Offset(70, -45));
     await tester.pumpAndSettle();
 
@@ -377,8 +379,6 @@ void main() {
     expect(punta.dy, lessThan(tester.getTopLeft(usar).dy));
 
     await tester.tap(usar);
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('campo-destino')), 'Allí');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('boton-pedir-ofertas')));
     await tester.pumpAndSettle();

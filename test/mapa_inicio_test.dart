@@ -12,6 +12,7 @@ import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 import 'falsos.dart';
 import 'pedidos_falso.dart';
+import 'pedir_test.dart' show escribirDestino;
 
 final mapa = find.byType(FlutterMap);
 Finder clave(String c) => find.byKey(Key(c));
@@ -112,8 +113,7 @@ void main() {
       await abrir(tester, pedidos: pedidos);
       final punto = await tocarMapa(tester);
       await tocar(tester, 'recogerme-aqui');
-      await tester.enterText(clave('campo-destino'), 'Hospital');
-      await tester.pumpAndSettle();
+      await escribirDestino(tester, 'Hospital');
       await tocar(tester, 'boton-pedir-ofertas');
       final p = pedidos.pedidos.values.single;
       mismoPunto(p.recogida, punto);
@@ -220,7 +220,7 @@ void main() {
         expect(clave('tarjeta-punto'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await tocar(tester, 'ir-aqui');
-        expect(clave('campo-destino'), findsOneWidget);
+        expect(clave('buscar-destino'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

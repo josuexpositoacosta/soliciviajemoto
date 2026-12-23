@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/cabecera.dart';
+import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 
@@ -119,22 +121,25 @@ class EtiquetaGrupo extends StatelessWidget {
   );
 }
 
-/// Acción de texto con icono, en amarillo («Añadir nota…»): fila entera de 48 dp.
+/// Acción de texto con icono, en amarillo («Añadir nota…») o, con [peligro], en rojo: fila entera de 48 dp.
 class EnlaceAccion extends StatelessWidget {
   const new({
     required this.texto,
     required this.icono,
     required this.alPulsar,
     super.key,
+    this.peligro = false,
   });
 
   final String texto;
   final IconData icono;
   final VoidCallback? alPulsar;
+  final bool peligro;
 
   @override
   Widget build(BuildContext context) {
-    final color = Paleta.de(context).primarioTexto;
+    final p = Paleta.de(context);
+    final color = peligro ? p.peligro : p.primarioTexto;
     return Semantics(
       button: true,
       child: InkWell(
@@ -164,6 +169,106 @@ class EnlaceAccion extends StatelessWidget {
   }
 }
 
+/// Una opción con su explicación, que lleva a otra parte: «Cambiar el pedido · Se cierra este y se abre otro igual».
+class FilaOpcion extends StatelessWidget {
+  const new({
+    required this.icono,
+    required this.titulo,
+    required this.detalle,
+    required this.alPulsar,
+    super.key,
+    this.tono = Tono.neutro,
+  });
+
+  final IconData icono;
+  final String titulo;
+  final String detalle;
+  final VoidCallback alPulsar;
+  final Tono tono;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Medidas.radioS),
+        onTap: alPulsar,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Medidas.s),
+          child: Row(
+            children: [
+              IconoCirculo(icono: icono, tono: tono),
+              const SizedBox(width: Medidas.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      titulo,
+                      style: const TextStyle(
+                        fontSize: Letra.cuerpo,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: Medidas.xxs),
+                    Text(
+                      detalle,
+                      style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: p.tenue),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Hoja desde abajo con título y [pie] siempre a la vista: si no cabe, se desplaza lo de en medio. En horizontal, todo.
+Future<T?> abrirHoja<T>(
+  BuildContext context, {
+  required String titulo,
+  required Widget Function(BuildContext context, StateSetter poner) cuerpo,
+  required List<Widget> Function(BuildContext context) pie,
+}) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: Colors.transparent,
+  builder: (_) => StatefulBuilder(
+    builder: (context, poner) {
+      final baja = PantallaConPie.esBaja(context);
+      final medio = cuerpo(context, poner);
+      final hoja = Hoja(
+        separacion: Medidas.sm,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(titulo, style: Theme.of(context).textTheme.titleLarge),
+          ),
+          if (baja)
+            medio
+          else
+            Flexible(child: SingleChildScrollView(child: medio)),
+          ...pie(context),
+          SizedBox(height: MediaQuery.paddingOf(context).bottom),
+        ],
+      );
+      return Padding(
+        // Por encima del teclado.
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: baja ? SingleChildScrollView(child: hoja) : hoja,
+      );
+    },
+  ),
+);
+
 /// Pregunta antes de algo que no se deshace. true si se confirma.
 Future<bool> confirmar(
   BuildContext context, {
@@ -172,6 +277,7 @@ Future<bool> confirmar(
   required String si,
   required String no,
   bool peligro = true,
+  IconData? icono,
 }) async {
   final respuesta = await showModalBottomSheet<bool>(
     context: context,
@@ -191,6 +297,7 @@ Future<bool> confirmar(
           Boton(
             key: const Key('confirmar-si'),
             texto: si,
+            icono: icono,
             tipo: peligro ? TipoBoton.peligro : TipoBoton.primario,
             alPulsar: () => Navigator.of(context).pop(true),
           ),

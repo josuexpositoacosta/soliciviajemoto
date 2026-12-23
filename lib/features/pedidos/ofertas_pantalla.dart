@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
@@ -8,9 +9,14 @@ import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
+import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
+import 'package:soliciviajemoto/features/pedidos/borrador.dart';
+import 'package:soliciviajemoto/features/pedidos/cuenta_atras.dart';
 import 'package:soliciviajemoto/features/pedidos/en_primer_plano.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
+import 'package:soliciviajemoto/features/pedidos/llamar_guardado.dart';
 import 'package:soliciviajemoto/features/pedidos/ofertas_control.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_cerrado.dart';
@@ -49,65 +55,122 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
     return true;
   }
 
-  Set<String> _ids() => {
-    for (final o in ref.read(ofertasProvider).ofertas ?? const <Oferta>[]) o.id,
-  };
+  /// Lo de arriba del todo, para volver ahí al cambiar el orden.
+  final GlobalKey _claveLista = GlobalKey();
 
-  Future<void> _rechazar() async {
-    var vistas = _ids();
-    var nuevas = const <Oferta>[];
-    while (true) {
-      final si = await confirmar(
-        context,
-        titulo: nuevas.isEmpty
-            ? '¿Rechazar todas las ofertas?'
-            : nuevas.length == 1
-            ? 'Acaba de llegar otra oferta'
-            : 'Acaban de llegar ${nuevas.length} ofertas',
-        detalle: nuevas.isEmpty
-            ? 'Tu pedido sigue abierto y pueden llegarte otras.'
-            : '${nuevas.map((o) => '${primerNombre(o.nombre)}: ${precioTexto(o.precio)} ${o.moneda}').join('\n')}\n'
-                  'No se ha rechazado ninguna. ¿Rechazar también lo nuevo?',
-        si: 'Rechazar todas',
-        no: 'Seguir mirando',
-      );
-      if (!si || !mounted) return;
-      // Lo que llegó con la pregunta abierta quedó tapado: no se rechaza sin enseñarlo.
-      final llegaron = !vistas.containsAll(_ids());
-      if (!llegaron && await _control.rechazarTodas(vistas)) return;
-      if (!mounted) return;
-      final ahora = ref.read(ofertasProvider).ofertas ?? const [];
-      nuevas = [
-        for (final o in ahora)
-          if (!vistas.contains(o.id)) o,
-      ];
-      if (nuevas.isEmpty) return;
-      vistas = _ids();
+  void _arriba() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final c = _claveLista.currentContext;
+    if (c != null) Scrollable.maybeOf(c)?.position.jumpTo(0);
+  });
+
+  void _cambiar(Solicitud s) {
+    ref.read(borradorProvider).cambiar(s);
+    context.pushReplacement(Rutas.pedir);
+  }
+
+  Future<void> _menu(Solicitud s, OfertasEstado estado) async {
+    // Las que tiene delante ahora: si llega otra con el menú abierto, no entra.
+    final ids = {
+      for (final o in estado.vistas)
+        if (estado.sigue(o)) o.id,
+    };
+    final que = await abrirHoja<_Opcion>(
+      context,
+      titulo: 'Tu pedido',
+      cuerpo: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilaOpcion(
+            key: const Key('cambiar-pedido'),
+            icono: Icons.edit,
+            titulo: 'Cambiar el pedido',
+            detalle: 'Se cierra este y se abre otro igual',
+            alPulsar: () => Navigator.of(context).pop(_Opcion.cambiar),
+          ),
+          if (ids.isNotEmpty)
+            FilaOpcion(
+              key: const Key('boton-rechazar'),
+              icono: Icons.thumb_down,
+              titulo: ids.length == 1
+                  ? 'Rechazar esta oferta'
+                  : 'Rechazar estas ${ids.length} ofertas',
+              detalle: 'El pedido sigue abierto',
+              alPulsar: () => Navigator.of(context).pop(_Opcion.rechazar),
+            ),
+          const Divider(height: Medidas.l),
+          EnlaceAccion(
+            key: const Key('boton-cancelar-pedido'),
+            texto: 'Cancelar el pedido',
+            icono: Icons.cancel,
+            peligro: true,
+            alPulsar: () => Navigator.of(context).pop(_Opcion.cancelar),
+          ),
+        ],
+      ),
+      pie: (context) => [
+        Boton(
+          key: const Key('cerrar-menu'),
+          texto: 'Cerrar',
+          tipo: TipoBoton.tonal,
+          alPulsar: () => Navigator.of(context).pop(),
+        ),
+      ],
+    );
+    if (!mounted) return;
+    switch (que) {
+      case _Opcion.cambiar:
+        _cambiar(s);
+      case _Opcion.rechazar:
+        await _control.rechazar(ids);
+      case _Opcion.cancelar:
+        await _cancelar();
+      case null:
+        break;
     }
   }
 
   Future<void> _cancelar() async {
+    final hay = ref.read(ofertasProvider).ofertas?.isNotEmpty ?? false;
     final si = await confirmar(
       context,
       titulo: '¿Cancelar el pedido?',
-      detalle: 'Se pierden las ofertas que tengas y dejan de llegarte nuevas.',
+      detalle:
+          'Los conductores dejarán de verlo${hay ? ' y se pierden sus ofertas' : ''}. Podrás pedir otro cuando quieras.',
       si: 'Sí, cancelar',
-      no: 'Seguir esperando',
+      no: 'Dejarlo abierto',
+      icono: Icons.cancel,
     );
     if (si && mounted) await _control.cancelar();
   }
 
+  /// Vibra al llegar una oferta con la pantalla delante (no con las que ya había al abrirla) y cuando algo no sale.
+  void _vibrar(OfertasEstado? antes, OfertasEstado ahora) {
+    final habia = antes?.ofertas;
+    final llego =
+        habia != null &&
+        !identical(habia, ahora.ofertas) &&
+        ahora.ofertas!.any((o) => !habia.any((h) => h.id == o.id));
+    final fallo = ahora.aviso != null && antes?.aviso != ahora.aviso;
+    if (llego || fallo) unawaited(HapticFeedback.mediumImpact());
+  }
+
+  bool _soloEl(EnCurso e) =>
+      (e.preferente?.falta(ref.read(relojProvider)()) ?? Duration.zero) >
+      Duration.zero;
+
   @override
   Widget build(BuildContext context) {
-    ref.listen(pedidoEnCursoProvider, (antes, ahora) {
-      final estado = ref.read(ofertasProvider);
-      final cerrado =
-          (estado.caducada && estado.accion == null) ||
-          !(antes?.value?.abierta ?? true);
-      // En la pantalla de «cerrado», a dónde ir lo deciden sus botones.
-      if (ahora.value == null && cerrado) return;
-      _salir(ahora.value);
-    });
+    ref
+      ..listen(pedidoEnCursoProvider, (antes, ahora) {
+        final estado = ref.read(ofertasProvider);
+        final cerrado =
+            (estado.caducada && estado.accion == null) ||
+            !(antes?.value?.abierta ?? true);
+        // En la pantalla de «cerrado», a dónde ir lo deciden sus botones.
+        if (ahora.value == null && cerrado) return;
+        _salir(ahora.value);
+      })
+      ..listen(ofertasProvider, _vibrar);
     final enCurso = ref.watch(pedidoEnCursoProvider).value;
     final estado = ref.watch(ofertasProvider);
     if (enCurso == null || enCurso.asignada) {
@@ -119,167 +182,97 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
     if (estado.caducada && estado.accion == null) {
       return PedidoCerrado(solicitud: s.conEstado(EstadoSolicitud.caducada));
     }
-    final p = Paleta.de(context);
-    final ofertas = estado.ofertas ?? const <Oferta>[];
-    final ruta = [?s.referencia, ?s.destino].join(' → ');
-    final ocupado = estado.accion != null;
-    final mejor = ofertas.firstOrNull;
-    final comparable =
-        ofertas.where((o) => o.moneda == mejor?.moneda).length > 1;
-    final cabeza = Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Medidas.m,
-        Medidas.l,
-        Medidas.m,
-        Medidas.sm,
+    final esperando = estado.vistas.isEmpty;
+    final titulo = !esperando
+        ? switch (estado.vivas) {
+            0 => 'Ofertas',
+            final n => ofertasTexto(n),
+          }
+        : estado.sinRed
+        ? 'Tus ofertas'
+        : _soloEl(enCurso)
+        ? 'Esperando a ${primerNombre(enCurso.preferente!.nombre)}'
+        : 'Buscando ofertas';
+    return PantallaConPie(
+      enBarra: true,
+      cabecera: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Cabecera(
+            titulo: titulo,
+            accion: esperando
+                ? null
+                : BotonRedondo(
+                    key: const Key('mas-opciones'),
+                    icono: Icons.more_vert,
+                    descripcion: 'Más opciones',
+                    alPulsar: estado.accion != null
+                        ? null
+                        : () => _menu(s, estado),
+                  ),
+          ),
+          _resumen(titulo, enCurso, estado),
+        ],
       ),
+      cuerpo: esperando ? _espera(enCurso, estado) : _lista(enCurso, estado),
+      pie: esperando ? _pieEspera(estado) : _pieLista(estado),
+    );
+  }
+
+  /// A dónde va, si se está al día y cuánto queda. Siempre a la vista.
+  Widget _resumen(String titulo, EnCurso enCurso, OfertasEstado estado) {
+    final s = enCurso.solicitud;
+    final trayecto = switch ((s.referencia, s.destino)) {
+      (final r?, final d?) => 'De $r a $d',
+      (null, final d?) => 'A $d',
+      (final r?, null) => 'De $r',
+      _ => null,
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Medidas.m, 0, Medidas.m, Medidas.s),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (trayecto != null) ...[
+            Semantics(
+              // El título cambia solo al llegar ofertas: hay que decirlo.
+              liveRegion: true,
+              label: '$titulo. $trayecto',
+              excludeSemantics: true,
+              child: Text(
+                trayecto,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: Letra.pequeno,
+                  fontWeight: FontWeight.w500,
+                  color: Paleta.de(context).tenue,
+                ),
+              ),
+            ),
+            const SizedBox(height: Medidas.s),
+          ],
           Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
             spacing: Medidas.s,
             runSpacing: Medidas.xs,
             children: [
-              Semantics(
-                header: true,
-                liveRegion: true,
-                child: Text(
-                  switch (ofertas.length) {
-                    0 => 'Buscando ofertas',
-                    1 => '1 oferta',
-                    final n => '$n ofertas',
-                  },
-                  key: const Key('titulo-ofertas'),
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-              ),
               _conexion(estado),
-            ],
-          ),
-          const SizedBox(height: Medidas.s),
-          CuentaAtras(caduca: enCurso.caduca),
-          if (enCurso.preferente case final preferente?) ...[
-            const SizedBox(height: Medidas.s),
-            AvisoPreferente(
-              // Otro pedido, otra cuenta.
-              key: ValueKey(s.id),
-              preferente: preferente,
-              alAcabar: () => setState(() {}),
-            ),
-          ],
-        ],
-      ),
-    );
-    final lista = Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Medidas.m,
-        Medidas.xs,
-        Medidas.m,
-        Medidas.m,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (ruta.isNotEmpty) ...[
-            Text(
-              ruta,
-              style: TextStyle(
-                fontSize: Letra.pequeno,
-                fontWeight: FontWeight.w500,
-                color: p.tenue,
-              ),
-            ),
-            const SizedBox(height: Medidas.sm),
-          ],
-          if (ofertas.isEmpty)
-            _vacio(estado, enCurso)
-          else ...[
-            for (final o in ofertas) ...[
-              TarjetaOferta(
-                key: Key('oferta-${o.id}'),
-                oferta: o,
-                mejor: identical(o, mejor),
-                conEtiqueta: comparable,
-                cargando: estado.ofertaElegida == o.id,
-                alElegir: ocupado ? null : () => unawaited(_control.aceptar(o)),
-              ),
-              const SizedBox(height: Medidas.sm),
-            ],
-            Boton(
-              key: const Key('boton-rechazar'),
-              texto: 'Rechazar todas',
-              tipo: TipoBoton.tonal,
-              alto: Medidas.altoToque,
-              cargando: estado.accion == Accion.rechazar,
-              alPulsar: ocupado ? null : _rechazar,
-            ),
-          ],
-        ],
-      ),
-    );
-    final pie = Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Medidas.m,
-        Medidas.sm,
-        Medidas.m,
-        Medidas.m,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (estado.aviso case final aviso?) ...[
-            // Con la letra muy grande se desplaza en vez de comerse la lista.
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height / 5,
-              ),
-              child: SingleChildScrollView(
-                child: Nota(
-                  key: const Key('aviso-ofertas'),
-                  texto: aviso,
-                  icono: Icons.error,
-                  error: true,
+              CuentaAtras(
+                caduca: enCurso.caduca,
+                construir: (_, falta) => Semantics(
+                  label: 'El pedido caduca en ${restanteTexto(falta)}',
+                  excludeSemantics: true,
+                  child: Etiqueta(
+                    key: const Key('cuenta-atras'),
+                    texto: quedaTexto(falta),
+                    icono: Icons.timer,
+                    tono: Tono.neutro,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: Medidas.sm),
-          ],
-          Boton(
-            key: const Key('boton-cancelar-pedido'),
-            texto: 'Cancelar pedido',
-            tipo: TipoBoton.peligro,
-            alto: Medidas.altoToque,
-            cargando: estado.accion == Accion.cancelar,
-            alPulsar: ocupado ? null : _cancelar,
+            ],
           ),
         ],
-      ),
-    );
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-            // En horizontal no queda alto para fijar cabeza y pie.
-            child: PantallaConPie.esBaja(context)
-                ? SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [cabeza, lista, pie],
-                    ),
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      cabeza,
-                      Expanded(child: SingleChildScrollView(child: lista)),
-                      pie,
-                    ],
-                  ),
-          ),
-        ),
       ),
     );
   }
@@ -304,61 +297,326 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
           tono: Tono.neutro,
         );
 
-  Widget _vacio(OfertasEstado e, EnCurso enCurso) {
-    final p = Paleta.de(context);
-    final cerca = enCurso.conductoresCerca;
-    final preferente = enCurso.preferente;
-    final soloEl =
-        preferente != null &&
-        preferente.falta(ref.read(relojProvider)()) > Duration.zero;
-    final (titulo, detalle) = e.sinRed
-        ? (
-            'No podemos ver tus ofertas',
-            'Tu pedido sigue abierto. Se vuelve a intentar cada 20 s; no hace falta que hagas nada.',
-          )
-        : soloEl
-        ? (
-            'Esperando a ${primerNombre(preferente.nombre)}',
-            'Nadie más lo ve todavía. En un momento lo verán también los demás conductores cercanos.',
-          )
-        : cerca == 0
-        ? (
-            'Ahora no hay conductores cerca',
-            'Tu pedido sigue abierto: si alguno se pone disponible, lo verá.',
-          )
-        : (
-            'Aún no hay ofertas',
-            switch (cerca) {
-              null => 'Los conductores cercanos ya pueden ver tu pedido.',
-              1 => 'Hay 1 conductor cerca que puede ver tu pedido.',
-              final n => 'Hay $n conductores cerca que pueden ver tu pedido.',
-            },
-          );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Medidas.l),
-      child: Column(
-        children: [
-          IconoCirculo(
-            icono: e.sinRed ? Icons.cloud_off : Icons.wifi_tethering,
-            tono: e.sinRed ? Tono.peligro : Tono.primario,
-            grande: true,
+  // ── Con ofertas ──
+
+  List<Widget> _lista(EnCurso enCurso, OfertasEstado estado) {
+    final vistas = estado.vistas;
+    final orden = estado.ordenReal;
+    final ocupado = estado.accion != null;
+    return [
+      SizedBox(key: _claveLista),
+      if (vistas.length > 1 && !estado.variasMonedas) ...[
+        Segmentado<Orden>(
+          valor: orden,
+          opciones: const [
+            (valor: Orden.barata, texto: 'Más barata', icono: null),
+            (valor: Orden.antes, texto: 'Llega antes', icono: null),
+          ],
+          alCambiar: (o) {
+            _control.ordenar(o);
+            _arriba();
+          },
+        ),
+        const SizedBox(height: Medidas.sm),
+      ],
+      for (final (i, o) in vistas.indexed) ...[
+        if (i > 0) const SizedBox(height: Medidas.sm),
+        TarjetaOferta(
+          key: Key('oferta-${o.id}'),
+          oferta: o,
+          mejor: i == 0,
+          sigue: estado.sigue(o),
+          etiqueta: vistas.length < 2
+              ? null
+              : orden == Orden.barata
+              ? 'Más barata'
+              : 'Llega antes',
+          cargando: estado.ofertaElegida == o.id,
+          reintentar: estado.reintentar == o.id,
+          alElegir: ocupado ? null : () => unawaited(_control.aceptar(o)),
+        ),
+      ],
+      // Debajo: al acabar su minuto se quita, y encima movería las ofertas.
+      if (_soloEl(enCurso)) ...[
+        const SizedBox(height: Medidas.m),
+        _preferente(enCurso),
+      ],
+    ];
+  }
+
+  /// Lo nuevo sale aquí abajo y no encima de la lista: ahí la empujaría, y elegir es de un toque.
+  List<Widget> _pieLista(OfertasEstado estado) {
+    final nuevas = estado.nuevas.length;
+    return [
+      if (estado.aviso case final aviso?) _aviso(aviso),
+      if (estado.accion == Accion.rechazar)
+        const Boton(
+          texto: 'Rechazando…',
+          tipo: TipoBoton.tonal,
+          alto: Medidas.altoToque,
+          cargando: true,
+          alPulsar: _nada,
+        )
+      else if (estado.accion == Accion.cancelar)
+        const Boton(
+          texto: 'Cancelando…',
+          tipo: TipoBoton.peligro,
+          alto: Medidas.altoToque,
+          cargando: true,
+          alPulsar: _nada,
+        )
+      else if (nuevas > 0)
+        _Aparecer(
+          child: Semantics(
+            liveRegion: true,
+            child: Boton(
+              key: const Key('ver-nuevas'),
+              texto: nuevas == 1
+                  ? '1 oferta nueva · verla'
+                  : '$nuevas ofertas nuevas · verlas',
+              tipo: TipoBoton.tonal,
+              icono: Icons.arrow_upward,
+              alto: Medidas.altoToque,
+              alPulsar: estado.accion != null
+                  ? null
+                  : () {
+                      _control.verNuevas();
+                      _arriba();
+                    },
+            ),
           ),
-          const SizedBox(height: Medidas.m),
-          Text(
-            titulo,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge,
+        ),
+    ];
+  }
+
+  static void _nada() {}
+
+  Widget _aviso(String texto) => Padding(
+    padding: const EdgeInsets.only(bottom: Medidas.s),
+    // Con la letra muy grande se desplaza en vez de comerse la lista.
+    child: ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height / 5,
+      ),
+      child: SingleChildScrollView(
+        child: Nota(
+          key: const Key('aviso-ofertas'),
+          texto: texto,
+          icono: Icons.error,
+          tono: TonoNota.error,
+        ),
+      ),
+    ),
+  );
+
+  // ── Esperando ──
+
+  /// Sin ofertas tanto rato, conviene ofrecer otra salida.
+  static const _esperaLarga = Duration(minutes: 5);
+
+  List<Widget> _espera(EnCurso enCurso, OfertasEstado estado) {
+    // Lo del teléfono: no consulta.
+    final guardados = ref.watch(
+      misConductoresProvider.select((e) => e.lista?.isNotEmpty ?? false),
+    );
+    return [
+      // Cambia de minuto en minuto.
+      CuentaAtras(
+        caduca: enCurso.caduca,
+        construir: (context, falta) =>
+            _esperaCon(enCurso, estado, falta, guardados: guardados),
+      ),
+    ];
+  }
+
+  Widget _esperaCon(
+    EnCurso enCurso,
+    OfertasEstado estado,
+    Duration falta, {
+    required bool guardados,
+  }) {
+    final minutos = (duracionPedido - falta).inMinutes;
+    final larga =
+        !estado.sinRed &&
+        !_soloEl(enCurso) &&
+        minutos >= _esperaLarga.inMinutes;
+    final llamar = FilaOpcion(
+      key: const Key('llamar-guardado'),
+      icono: Icons.call,
+      tono: Tono.exito,
+      titulo: 'Llamar a un guardado',
+      detalle: 'Funciona sin internet',
+      alPulsar: () => abrirGuardados(context),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (estado.sinRed) ...[
+          const Nota(
+            texto: 'Sin conexión: no podemos ver tus ofertas.',
+            icono: Icons.cloud_off,
+            tono: TonoNota.error,
+          ),
+          const SizedBox(height: Medidas.sm),
+        ],
+        _hechos(enCurso, estado, falta, larga ? minutos : null),
+        const SizedBox(height: Medidas.sm),
+        if (larga) ...[
+          Semantics(
+            header: true,
+            child: Text(
+              'Mientras tanto puedes',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ),
           const SizedBox(height: Medidas.s),
-          Text(
-            detalle,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
+          Tarjeta(
+            relleno: const EdgeInsets.symmetric(
+              horizontal: Medidas.m,
+              vertical: Medidas.s,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (guardados) ...[llamar, const Divider(height: 1)],
+                FilaOpcion(
+                  key: const Key('cambiar-pedido'),
+                  icono: Icons.edit,
+                  titulo: 'Cambiar el pedido',
+                  detalle: 'Otro transporte u otra hora',
+                  alPulsar: () => _cambiar(enCurso.solicitud),
+                ),
+              ],
+            ),
           ),
+        ] else if (estado.sinRed) ...[
+          if (guardados) Tarjeta(child: llamar),
+        ] else
+          const Nota(
+            texto: 'Vuelve cuando quieras: el pedido sigue abierto.',
+            icono: Icons.home,
+            tono: TonoNota.exito,
+          ),
+      ],
+    );
+  }
+
+  /// Qué ha pasado ya con el pedido y qué se espera.
+  Widget _hechos(
+    EnCurso enCurso,
+    OfertasEstado estado,
+    Duration falta,
+    int? minutosSinOfertas,
+  ) {
+    final enviado = aLasTexto(
+      enCurso.pedidoEn,
+      de24: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    final cerca = enCurso.conductoresCerca;
+    final solo = _soloEl(enCurso);
+    final lineas = [
+      LineaEstado(texto: 'Pedido enviado $enviado', avance: Avance.hecho),
+      if (estado.sinRed) ...const [
+        LineaEstado(texto: 'Sigue abierto', avance: Avance.hecho),
+        LineaEstado(texto: 'Lo volvemos a mirar solos', avance: Avance.ahora),
+      ] else ...[
+        if (enCurso.preferente != null) _preferente(enCurso),
+        if (!solo && cerca != null && minutosSinOfertas == null)
+          LineaEstado(
+            texto: switch (cerca) {
+              0 => 'No había conductores cerca al pedirlo',
+              1 => '1 conductor cerca al pedirlo',
+              final n => '$n conductores cerca al pedirlo',
+            },
+            avance: Avance.hecho,
+          ),
+        if (!solo)
+          LineaEstado(
+            texto: estado.rechazo
+                ? 'Esperando otras ofertas'
+                : minutosSinOfertas != null
+                ? '$minutosSinOfertas min sin ofertas todavía'
+                : cerca == 0
+                ? 'Si alguno se pone disponible, lo verá'
+                : 'Esperando sus precios',
+            avance: Avance.ahora,
+          ),
+      ],
+    ];
+    return Tarjeta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, linea) in lineas.indexed) ...[
+            if (i > 0) const SizedBox(height: Medidas.sm),
+            linea,
+          ],
+          if (!estado.sinRed && !solo) ...[
+            const SizedBox(height: Medidas.sm),
+            // El tiempo ya se lee arriba.
+            ExcludeSemantics(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: LinearProgressIndicator(
+                  value: falta.inSeconds / duracionPedido.inSeconds,
+                  minHeight: 4,
+                  color: Colores.primario,
+                  backgroundColor: Paleta.de(context).superficieAlta,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
+
+  Widget _preferente(EnCurso enCurso) => AvisoPreferente(
+    // Otro pedido, otra cuenta.
+    key: ValueKey(enCurso.solicitud.id),
+    preferente: enCurso.preferente!,
+    alAcabar: () => setState(() {}),
+  );
+
+  List<Widget> _pieEspera(OfertasEstado estado) => [
+    if (estado.aviso case final aviso?) _aviso(aviso),
+    Boton(
+      key: const Key('volver-al-inicio'),
+      texto: 'Volver al inicio',
+      tipo: TipoBoton.tonal,
+      icono: Icons.home,
+      alPulsar: () => context.go(Rutas.inicio),
+    ),
+    const SizedBox(height: Medidas.xs),
+    EnlaceAccion(
+      key: const Key('boton-cancelar-pedido'),
+      texto: estado.accion == Accion.cancelar
+          ? 'Cancelando…'
+          : 'Cancelar pedido',
+      icono: Icons.cancel,
+      peligro: true,
+      alPulsar: estado.accion != null ? null : _cancelar,
+    ),
+  ];
+}
+
+enum _Opcion { cambiar, rechazar, cancelar }
+
+/// Aparece en 200 ms sin mover nada; con las animaciones apagadas, de golpe.
+class _Aparecer extends StatelessWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 200),
+    builder: (_, valor, hijo) => Opacity(opacity: valor, child: hijo),
+    child: child,
+  );
 }
 
 /// «Yunior lo ve primero · 45 s» y, al acabar, que ya lo ven todos.
@@ -399,134 +657,33 @@ class _AvisoPreferenteState extends ConsumerState<AvisoPreferente> {
 
   @override
   Widget build(BuildContext context) {
-    final p = Paleta.de(context);
     final nombre = primerNombre(widget.preferente.nombre);
     final falta = _falta;
     final segundos = (falta.inMilliseconds / 1000).ceil();
     final corre = falta > Duration.zero;
-    final (texto, icono) = widget.preferente.hasta == null
-        ? (
-            '$nombre no podía recibirlo ahora: tu pedido salió para todos los conductores cercanos.',
-            Icons.campaign,
-          )
-        : corre
-        ? ('$nombre lo ve primero', Icons.timer)
-        : (
-            '$nombre lo vio primero. Ya lo ven todos los conductores cercanos.',
-            Icons.campaign,
-          );
+    final (primero, despues) = corre
+        ? ('$nombre lo ve primero', 'Después, todos los de cerca')
+        : widget.preferente.hasta == null
+        ? ('$nombre no podía recibirlo ahora', 'Salió para todos los de cerca')
+        : ('$nombre lo vio primero', 'Ya lo ven todos los de cerca');
     return Semantics(
       key: const Key('aviso-preferente'),
       // Se dice al cambiar de fase, no a cada segundo.
       liveRegion: true,
-      label: corre ? '$texto, durante un minuto' : texto,
+      label: '$primero${corre ? ', durante un minuto' : ''}. $despues',
       excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Medidas.sm,
-          vertical: Medidas.s,
-        ),
-        decoration: BoxDecoration(
-          color: corre ? p.primarioSuave : p.superficieAlta,
-          borderRadius: BorderRadius.circular(Medidas.radioControl),
-        ),
-        child: Row(
-          children: [
-            Icon(icono, size: 20, color: corre ? p.primarioTexto : p.tenue),
-            const SizedBox(width: Medidas.s),
-            Expanded(
-              child: Text(
-                texto,
-                style: TextStyle(
-                  fontSize: Letra.pequeno,
-                  fontWeight: FontWeight.w600,
-                  color: p.texto,
-                ),
-              ),
-            ),
-            if (corre) ...[
-              const SizedBox(width: Medidas.s),
-              Text(
-                '$segundos s',
-                key: const Key('cuenta-preferente'),
-                style: Letra.titular(Letra.grande, color: p.primarioTexto),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Barra de tiempo y «28 min». Solo se repinta cuando cambia lo que se lee; que caduque lo decide [OfertasControl].
-class CuentaAtras extends ConsumerStatefulWidget {
-  const new({required this.caduca, super.key});
-
-  final DateTime caduca;
-
-  @override
-  ConsumerState<CuentaAtras> createState() => _CuentaAtrasState();
-}
-
-class _CuentaAtrasState extends ConsumerState<CuentaAtras> {
-  late final Timer _reloj;
-  String _visto = '';
-
-  Duration get _falta {
-    final falta = widget.caduca.difference(ref.read(relojProvider)());
-    // Con la hora del teléfono mal puesta saldrían cifras absurdas.
-    return falta < Duration.zero
-        ? Duration.zero
-        : falta > duracionPedido
-        ? duracionPedido
-        : falta;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _reloj = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (restanteTexto(_falta) != _visto) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _reloj.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    final falta = _falta;
-    _visto = restanteTexto(falta);
-    return Semantics(
-      label: 'El pedido caduca en $_visto',
-      excludeSemantics: true,
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: LinearProgressIndicator(
-                value: falta.inSeconds / duracionPedido.inSeconds,
-                minHeight: 4,
-                color: Colores.primario,
-                backgroundColor: p.superficieAlta,
-              ),
-            ),
+          LineaEstado(
+            key: corre ? const Key('cuenta-preferente') : null,
+            texto: corre ? '$primero · $segundos\u00a0s' : primero,
+            avance: corre ? Avance.ahora : Avance.hecho,
           ),
-          const SizedBox(width: Medidas.s),
-          Text(
-            _visto,
-            key: const Key('cuenta-atras'),
-            style: TextStyle(
-              fontSize: Letra.mini,
-              fontWeight: FontWeight.w700,
-              color: p.tenue,
-            ),
+          const SizedBox(height: Medidas.sm),
+          LineaEstado(
+            texto: despues,
+            avance: corre ? Avance.falta : Avance.hecho,
           ),
         ],
       ),
@@ -539,18 +696,26 @@ class TarjetaOferta extends StatelessWidget {
   const new({
     required this.oferta,
     required this.mejor,
-    required this.conEtiqueta,
     required this.alElegir,
     super.key,
+    this.etiqueta,
+    this.sigue = true,
     this.cargando = false,
+    this.reintentar = false,
   });
 
   final Oferta oferta;
   final bool mejor;
 
-  /// «Mejor precio» solo tiene sentido si hay con qué comparar.
-  final bool conEtiqueta;
+  /// En qué es la mejor: «Más barata». null si no hay con qué comparar.
+  final String? etiqueta;
+
+  /// false: el conductor la retiró o ya no vale. Se queda en su sitio, apagada, para no mover las demás.
+  final bool sigue;
   final bool cargando;
+
+  /// Se intentó elegir y no se sabe si llegó.
+  final bool reintentar;
   final VoidCallback? alElegir;
 
   @override
@@ -569,10 +734,16 @@ class TarjetaOferta extends StatelessWidget {
       fontWeight: FontWeight.w500,
       color: p.tenue,
     );
-    return Container(
+    final mejor = this.mejor && sigue;
+    final nombre = primerNombre(o.nombre);
+    final tarjeta = Container(
+      // El borde no cambia lo que mide: se dibuja por encima.
       padding: const EdgeInsets.all(Medidas.m),
       decoration: BoxDecoration(
         color: p.superficie,
+        borderRadius: BorderRadius.circular(Medidas.radioTarjeta),
+      ),
+      foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(Medidas.radioTarjeta),
         border: Border.all(
           color: mejor ? Colores.primario : p.borde,
@@ -582,13 +753,13 @@ class TarjetaOferta extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (mejor && conEtiqueta) ...[
-            const Align(
+          if (etiqueta case final etiqueta? when this.mejor) ...[
+            Align(
               alignment: Alignment.centerLeft,
               child: Etiqueta(
-                texto: 'Mejor precio',
-                icono: Icons.sell,
-                tono: Tono.solido,
+                texto: sigue ? etiqueta : 'Ya no está',
+                icono: sigue ? Icons.sell : Icons.block,
+                tono: sigue ? Tono.solido : Tono.neutro,
               ),
             ),
             const SizedBox(height: Medidas.sm),
@@ -673,14 +844,23 @@ class TarjetaOferta extends StatelessWidget {
           const SizedBox(height: Medidas.sm),
           Boton(
             key: Key('elegir-${o.id}'),
-            texto: 'Elegir a ${primerNombre(o.nombre)}',
-            tipo: mejor ? TipoBoton.primario : TipoBoton.tonal,
+            texto: !sigue
+                ? 'Ya no está disponible'
+                : cargando
+                ? 'Avisando a $nombre…'
+                : reintentar
+                ? 'Reintentar con $nombre'
+                : 'Elegir a $nombre',
+            tipo: mejor || (reintentar && sigue)
+                ? TipoBoton.primario
+                : TipoBoton.tonal,
             alto: Medidas.altoToque,
             cargando: cargando,
-            alPulsar: alElegir,
+            alPulsar: sigue ? alElegir : null,
           ),
         ],
       ),
     );
+    return sigue ? tarjeta : Opacity(opacity: 0.6, child: tarjeta);
   }
 }
