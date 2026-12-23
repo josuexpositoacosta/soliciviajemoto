@@ -1,3 +1,4 @@
+import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_supabase.dart';
@@ -29,6 +30,15 @@ class SupabaseConductores implements ConductoresRepositorio {
   Future<void> quitar(String id) => conFallo(
     () => _supabase.rpc<void>('quitar_conductor', params: {'p_id': id}),
   );
+
+  @override
+  Future<List<Ficha>> buscar(String texto) => conFallo(() async {
+    final filas = await _supabase.rpc<List<dynamic>>(
+      'buscar_conductor',
+      params: {'p_texto': texto},
+    );
+    return [for (final f in filas.cast<Map<String, dynamic>>()) Ficha.desde(f)];
+  });
 
   @override
   Future<Permisos> permisos() => conFallo(() async {

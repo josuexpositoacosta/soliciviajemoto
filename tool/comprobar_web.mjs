@@ -94,6 +94,13 @@ const RECORRIDOS = {
     await p.tocar(/^Mis viajes$/);
     await p.ver(/Yunior Pérez Muñoz/);
     await p.foto('mis-viajes');
+    await p.tocar(/^Buscar conductor$/);
+    await p.ver(/activaron su ficha pública/);
+    await p.foto('buscar-conductor');
+    await p.escribir(0, 'yunior');
+    await p.ver(/En tu teléfono/);
+    await p.foto('buscar-conductor-guardado');
+    await p.tocar(/^Volver/);
     await p.tocar(/^Perfil$/);
     await p.ver(/Registrado como cliente/);
     await p.foto('perfil');

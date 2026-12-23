@@ -1,0 +1,358 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/features/cerca/ficha.dart';
+import 'package:soliciviajemoto/features/cerca/ver_en_mapa.dart';
+import 'package:soliciviajemoto/features/conductores/buscar_conductor_pantalla.dart';
+import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
+import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
+
+import 'conductores_falso.dart';
+import 'falsos.dart';
+import 'pedidos_falso.dart';
+import 'pedir_test.dart' show tocar;
+
+/// La ficha de Yunior, que también está en «Mis conductores».
+final fichaYunior = Ficha(
+  id: yunior.ficha!,
+  nombre: yunior.nombre,
+  tipo: TipoTransporte.moto,
+  marca: yunior.marca,
+  color: yunior.color,
+  disponible: true,
+);
+
+const rosa = Ficha(
+  id: 'f-rosa',
+  nombre: 'Rosa María Peña',
+  tipo: TipoTransporte.bicitaxi,
+  color: 'Verde',
+  disponible: true,
+);
+
+const lejana = Ficha(
+  id: 'f-lejana',
+  nombre: 'Yunieski Mora',
+  tipo: TipoTransporte.moto,
+);
+
+CercaniaFalsa cercania() => CercaniaFalsa()
+  ..transportes = [
+    TransporteEnMapa(
+      const LatLng(22.409, -79.961),
+      400,
+      haceMin: 3,
+      ficha: fichaYunior.id,
+    ),
+    TransporteEnMapa(
+      const LatLng(22.403, -79.968),
+      900,
+      tipo: TipoTransporte.bicitaxi,
+      ficha: rosa.id,
+    ),
+  ]
+  ..activas = [fichaYunior, rosa];
+
+/// Desde «Mis conductores», con el campo delante.
+Future<ConductoresFalso> abrir(
+  WidgetTester tester, {
+  TelefonoFalso? telefono,
+  double escala = 1,
+}) async {
+  final conductores = ConductoresFalso()..lista = [yunior, dayana];
+  await arrancar(
+    tester,
+    AuthFalso(conSesion: AuthFalso.yunior),
+    cercania: cercania(),
+    conductores: conductores,
+    telefono: telefono,
+    escalaTexto: escala,
+  );
+  await tocar(tester, 'destino-1');
+  await tocar(tester, 'buscar-conductor');
+  return conductores;
+}
+
+Future<void> escribir(WidgetTester tester, String texto) async {
+  await tester.enterText(
+    find.byKey(const Key('campo-buscar-conductor')),
+    texto,
+  );
+  await tester.pumpAndSettle();
+}
+
+Finder en(String clave, String que) => find.descendant(
+  of: find.byKey(Key('hallado-$clave')),
+  matching: find.byKey(Key(que)),
+);
+
+void main() {
+  testWidgets('al escribir salen los del teléfono, con faltas y sin repetir, y '
+      'no se pregunta al servidor', (tester) async {
+    movil(tester);
+    final telefono = TelefonoFalso();
+    final conductores = await abrir(tester, telefono: telefono);
+    await escribir(tester, 'yunyor');
+    // Está en «Mis conductores» y entre los cercanos: una sola tarjeta con las dos cosas.
+    expect(find.text('Yunior Pérez Muñoz'), findsOneWidget);
+    expect(find.text('Rosa María Peña'), findsNothing);
+    expect(find.text('En tu teléfono'), findsOneWidget);
+    expect(find.textContaining('visto hace 3 min'), findsOneWidget);
+    expect(en('g1', 'ver-en-mapa'), findsOneWidget);
+    await tester.ensureVisible(en('g1', 'boton-llamar'));
+    await tester.tap(en('g1', 'boton-llamar'));
+    await tester.tap(en('g1', 'boton-sms'));
+    await tester.pumpAndSettle();
+    expect(telefono.llamadas, ['tel +53 5 123 4567', 'sms +53 5 123 4567']);
+    expect(conductores.veces('buscar'), 0);
+  });
+
+  testWidgets('de un cercano no se sabe el teléfono, y «Ver en el mapa» lo '
+      'deja pedido al inicio', (tester) async {
+    movil(tester);
+    await abrir(tester);
+    await escribir(tester, 'rosa');
+    expect(find.text('Rosa María Peña'), findsOneWidget);
+    expect(find.byKey(const Key('boton-llamar')), findsNothing);
+    // Lo guardado no sabe si está disponible ahora.
+    expect(find.text('Disponible ahora'), findsNothing);
+    await tester.ensureVisible(en('f-rosa', 'ver-en-mapa'));
+    await tester.pumpAndSettle();
+    await tester.tap(en('f-rosa', 'ver-en-mapa'));
+    // Antes de que el inicio lo recoja.
+    final contenedor = ProviderScope.containerOf(
+      tester.element(find.byType(BuscarConductorPantalla)),
+    );
+    expect(contenedor.read(verEnMapaProvider), 'f-rosa');
+    await tester.pumpAndSettle();
+    expect(find.byType(BuscarConductorPantalla), findsNothing);
+    expect(find.byType(InicioPantalla), findsOneWidget);
+  });
+
+  test('lo pedido para el mapa se recoge una sola vez', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final control = c.read(verEnMapaProvider.notifier)..pedir('f-rosa');
+    expect(control.tomar(), 'f-rosa');
+    expect(control.tomar(), isNull);
+  });
+
+  testWidgets(
+    'el servidor solo con «Buscar» o la tecla; lo suyo va aparte y se '
+    'quita al cambiar el texto',
+    (tester) async {
+      movil(tester);
+      final conductores = await abrir(tester)
+        ..encontrados = [fichaYunior, lejana];
+      await escribir(tester, 'yuni');
+      expect(conductores.veces('buscar'), 0);
+      await tocar(tester, 'boton-buscar');
+      expect(conductores.llamadas.last, 'buscar yuni');
+      expect(find.text('Encontrados'), findsOneWidget);
+      expect(find.text('Yunior Pérez Muñoz'), findsOneWidget);
+      expect(find.byKey(const Key('hallado-f-lejana')), findsOneWidget);
+      expect(find.text('No disponible ahora'), findsOneWidget);
+      expect(en('f-lejana', 'ver-en-mapa'), findsNothing);
+      expect(en('f-lejana', 'boton-llamar'), findsNothing);
+
+      await escribir(tester, 'yunie');
+      expect(find.text('Encontrados'), findsNothing);
+      expect(conductores.veces('buscar'), 1);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(conductores.veces('buscar'), 2);
+    },
+  );
+
+  testWidgets('la respuesta de lo que ya no está escrito no se enseña', (
+    tester,
+  ) async {
+    movil(tester);
+    final conductores = await abrir(tester)
+      ..encontrados = [lejana]
+      ..freno = Completer();
+    await escribir(tester, 'yunieski');
+    await tester.tap(find.byKey(const Key('boton-buscar')));
+    await tester.pump();
+    // Dos toques no gastan dos búsquedas.
+    await tester.tap(
+      find.byKey(const Key('boton-buscar')),
+      warnIfMissed: false,
+    );
+    await tester.pump();
+    expect(conductores.veces('buscar'), 1);
+    await tester.enterText(
+      find.byKey(const Key('campo-buscar-conductor')),
+      'marta',
+    );
+    conductores.freno!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Yunieski Mora'), findsNothing);
+    expect(find.byKey(const Key('no-aparece')), findsNothing);
+    expect(find.byKey(const Key('toca-buscar')), findsOneWidget);
+  });
+
+  testWidgets('un teléfono guardado se encuentra sin red, pero solo entero', (
+    tester,
+  ) async {
+    movil(tester);
+    final conductores = await abrir(tester)
+      ..sinConexion = true;
+    await escribir(tester, '5123');
+    expect(find.byKey(const Key('aviso-entero')), findsOneWidget);
+    expect(find.byKey(const Key('hallado-g1')), findsNothing);
+    for (final t in ['51234567', '+53 5 123-4567']) {
+      await escribir(tester, t);
+      expect(find.byKey(const Key('hallado-g1')), findsOneWidget, reason: t);
+    }
+    // Una chapa que acaba igual que su teléfono no es su teléfono.
+    await escribir(tester, 'P51234567');
+    expect(find.byKey(const Key('hallado-g1')), findsNothing);
+    await tocar(tester, 'boton-buscar');
+    expect(find.textContaining('solo se pueden buscar con internet'), findsOne);
+    expect(find.byKey(const Key('no-aparece')), findsNothing);
+    await escribir(tester, 'marta');
+    expect(find.byKey(const Key('fallo-buscar')), findsNothing);
+    await tocar(tester, 'boton-buscar');
+    expect(
+      find.textContaining('entre los que ya están en tu teléfono'),
+      findsOneWidget,
+    );
+    expect(conductores.veces('buscar'), 2);
+  });
+
+  testWidgets('por la chapa de uno guardado sale con su teléfono', (
+    tester,
+  ) async {
+    movil(tester);
+    final conductores = await abrir(tester)
+      ..encontrados = [fichaYunior];
+    await escribir(tester, 'P123456');
+    expect(find.byKey(const Key('hallado-g1')), findsNothing);
+    await tocar(tester, 'boton-buscar');
+    expect(en('g1', 'boton-llamar'), findsOneWidget);
+    expect(conductores.veces('buscar'), 1);
+  });
+
+  testWidgets('«No aparece» no distingue el motivo, y nada de lo buscado se '
+      'guarda', (tester) async {
+    movil(tester);
+    await abrir(tester);
+    final antes = await guardado();
+    await escribir(tester, '59876543');
+    await tocar(tester, 'boton-buscar');
+    expect(find.text('No aparece'), findsOneWidget);
+    expect(
+      find.textContaining('no use la app o que no haya activado su ficha'),
+      findsOneWidget,
+    );
+    expect('${await guardado()}', isNot(contains('59876543')));
+    expect((await guardado()).keys, antes.keys);
+
+    // Con alguno del teléfono delante, lo que no hay es nadie más.
+    await escribir(tester, 'dayana');
+    await tocar(tester, 'boton-buscar');
+    expect(find.text('Dayana Díaz'), findsOneWidget);
+    expect(find.byKey(const Key('no-aparece')), findsNothing);
+    expect(find.byKey(const Key('nadie-mas')), findsOneWidget);
+  });
+
+  testWidgets('dice que no quedan búsquedas, y lo que contesta el servidor', (
+    tester,
+  ) async {
+    movil(tester);
+    final conductores = await abrir(tester)
+      ..fallo = const PedidoFallido(
+        MotivoFallo.yaNoSePuede,
+        'Has buscado muchas veces: espera un rato',
+      );
+    await escribir(tester, 'yunior');
+    await tocar(tester, 'boton-buscar');
+    expect(find.textContaining('Espera un rato'), findsOneWidget);
+    // Los del teléfono siguen ahí.
+    expect(find.byKey(const Key('hallado-g1')), findsOneWidget);
+
+    conductores.fallo = const PedidoFallido(
+      MotivoFallo.noValido,
+      'Tu licencia no está activa: no puedes buscar',
+    );
+    await tocar(tester, 'boton-buscar');
+    expect(find.textContaining('Tu licencia no está activa'), findsOneWidget);
+  });
+
+  testWidgets('con pocas o demasiadas letras no se puede buscar', (
+    tester,
+  ) async {
+    movil(tester);
+    final conductores = await abrir(tester);
+    bool activo() =>
+        tester.widget<Boton>(find.byKey(const Key('boton-buscar'))).alPulsar !=
+        null;
+    expect(activo(), isFalse);
+    for (final t in ['yu', '  y ', 'a' * 61]) {
+      await escribir(tester, t);
+      expect(activo(), isFalse, reason: t);
+      expect(find.byKey(const Key('aviso-letras')), findsOneWidget, reason: t);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+    }
+    expect(conductores.veces('buscar'), 0);
+    await escribir(tester, 'yun');
+    expect(activo(), isTrue);
+    await tocar(tester, 'boton-borrar-busqueda');
+    expect(find.textContaining('activaron su ficha pública'), findsOneWidget);
+  });
+
+  for (final tema in Brightness.values) {
+    for (final (escala, alto) in [
+      (1.4, 640.0),
+      (2.0, 780.0),
+      (1.4, 360.0),
+      (2.0, 360.0),
+    ]) {
+      testWidgets(
+        'cabe con letra al ${(escala * 100).round()} % en '
+        '${alto < 480 ? 'horizontal' : '360 × ${alto.round()}'}, tema ${tema.name}',
+        (tester) async {
+          final ancho = alto < 480 ? 780.0 : 360.0;
+          movil(tester, alto: alto, ancho: ancho);
+          tester.platformDispatcher.platformBrightnessTestValue = tema;
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final conductores = await abrir(tester, escala: escala);
+          expect(tester.takeException(), isNull);
+          conductores.encontrados = [fichaYunior, lejana];
+          // Lo que deja libre el teclado abierto.
+          tester.view.physicalSize = Size(ancho, alto - 200);
+          await escribir(tester, 'yuni');
+          expect(tester.takeException(), isNull);
+          tester.view.physicalSize = Size(ancho, alto);
+          await tocar(tester, 'boton-buscar');
+          expect(tester.takeException(), isNull);
+          for (final c in ['ver-en-mapa', 'boton-llamar', 'boton-sms']) {
+            expect(
+              tester.getSize(en('g1', c)).height,
+              greaterThanOrEqualTo(48),
+              reason: c,
+            );
+          }
+          conductores.encontrados = const [];
+          await escribir(tester, 'P999999');
+          await tocar(tester, 'boton-buscar');
+          expect(find.byKey(const Key('no-aparece')), findsOneWidget);
+          conductores.sinConexion = true;
+          await tocar(tester, 'boton-buscar');
+          expect(find.byKey(const Key('fallo-buscar')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+}
