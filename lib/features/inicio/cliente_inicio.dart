@@ -50,7 +50,9 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
 import 'package:soliciviajemoto/features/rutas/rutas.dart' show rutasProvider;
+import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
+import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 part 'cliente_acciones.dart';
@@ -78,6 +80,7 @@ class _ClienteInicioState extends _Base
     with SingleTickerProviderStateMixin, _Consultas, _Camara, _Acciones {
   late final AppLifecycleListener _ciclo;
   late final Timer _minutero;
+  late final Timer _esperaGps;
 
   /// Hasta el lugar tocado, o el del conductor elegido hasta aquí. Al avanzar solo se repintan la línea y su texto.
   late final Camino _camino;
@@ -99,6 +102,7 @@ class _ClienteInicioState extends _Base
     _minutero = Timer.periodic(const Duration(minutes: 1), (_) {
       if (_visible && _delante) setState(() {});
     });
+    _esperaGps = Timer(_Consultas._tardaGps, _ensenarSabido);
     unawaited(_recordar());
     unawaited(_actualizar());
   }
@@ -127,6 +131,7 @@ class _ClienteInicioState extends _Base
     _alejar.dispose();
     _camino.cerrar();
     _minutero.cancel();
+    _esperaGps.cancel();
     _refresco.cerrar();
     unawaited(_pasos?.cancel());
     _espera.dejar();
@@ -207,6 +212,11 @@ class _ClienteInicioState extends _Base
         _siguiendo = true;
         setState(() => _elegido = null);
         unawaited(_actualizar());
+      })
+      ..listen(busquedaGpsProvider, (_, b) {
+        if (b.encontrada case final l?) unawaited(_alEncontrar(l));
+        // El texto de «Buscando satélites…» cambia.
+        if (_errorGps != null) setState(() {});
       })
       // Corrigió el punto sin cambiar de ciudad.
       ..listen(correccionProvider, (_, _) {
@@ -295,7 +305,8 @@ class _ClienteInicioState extends _Base
                 precision: _corregido ? null : _lectura?.precision,
                 conductores: conductores,
                 control: _mapa,
-                sinGps: _errorGps != null,
+                confirmado: _confirmado,
+                sabido: _sabido,
                 punto: punto,
                 elegido: elegido,
                 trazo: _camino.trazo,
@@ -309,6 +320,7 @@ class _ClienteInicioState extends _Base
               abajo: PieMapa(
                 control: _mapa,
                 yo: yo,
+                enSuPunto: _confirmado != null,
                 alCentrar: yo == null ? null : () => _centrar(yo),
                 pildora: conPedido ? null : _pildora(conductores),
               ),
@@ -350,6 +362,9 @@ class _ClienteInicioState extends _Base
               _pildoraProblema() ??
               (conPedido
                   ? _pildora(conductores)
+                  // Con la letra muy grande solo cabe una línea, y esta dice desde dónde se cuenta.
+                  : _apretado && _confirmado != null
+                  ? null
                   : AccesosRapidos(
                       cerca: _yo,
                       filtrando: !filtro.todo,
@@ -369,9 +384,21 @@ class _ClienteInicioState extends _Base
             if (linea != null) const SizedBox(height: Medidas.s),
           ],
           ?linea,
+          if (enMapa && !conPedido && _punto == null && pausa == null)
+            if (_confirmado case final punto?) ...[
+              if (linea != null) const SizedBox(height: Medidas.s),
+              _pildoraPunto(punto),
+            ],
         ],
       ),
     );
+  }
+
+  /// El GPS no ha dicho nada, pero se le sigue escuchando.
+  EstadoBusqueda? get _busqueda {
+    if (!(_errorGps?.sinLectura ?? false)) return null;
+    final busqueda = ref.read(busquedaGpsProvider);
+    return busqueda.buscando ? busqueda : null;
   }
 
   Widget _pildoraPausa() => PildoraMapa(
@@ -384,20 +411,38 @@ class _ClienteInicioState extends _Base
     alPulsar: _refresco.tocar,
   );
 
+  /// Desde dónde se cuenta sin GPS. Lleva a cambiarlo, y allí está también encender la ubicación.
+  Widget _pildoraPunto(PuntoConfirmado punto) => PildoraMapa(
+    key: const Key('pildora-punto'),
+    texto: '${punto.corto} · cambiar',
+    icono: Icons.push_pin,
+    color: Paleta.de(context).acento,
+    ayuda: 'Cambiar tu punto o encender la ubicación',
+    alPulsar: () => context.push(Rutas.ubicacion).ignore(),
+  );
+
   /// Lo que impide ver bien quién hay cerca, o null.
   Widget? _pildoraProblema() {
     final p = Paleta.de(context);
-    if (_errorGps != null || _fallo != null) {
-      final sinGps = _errorGps != null;
+    if (_sinSitio || _fallo != null) {
+      final sinGps = _sinSitio;
       return PildoraMapa(
         key: const Key('pildora-problema'),
         texto: sinGps
-            ? 'Sin GPS'
+            ? _busqueda != null
+                  ? EstadoBusqueda.titulo
+                  : _errorGps!.sinPermiso
+                  ? 'Sin permiso de ubicación'
+                  : 'Sin GPS'
             : _fallo == Fallo.red
             ? _sinConexion().replaceFirst('Sin conexión', 'Sin red')
             : 'El servidor no responde',
-        icono: sinGps ? Icons.gps_off : Icons.cloud_off,
-        color: p.peligro,
+        icono: !sinGps
+            ? Icons.cloud_off
+            : _busqueda != null
+            ? Icons.satellite_alt
+            : Icons.gps_off,
+        color: sinGps && _busqueda != null ? p.primarioTexto : p.peligro,
         ayuda: 'Ver los detalles',
         alPulsar: _verDetalles,
       );
@@ -420,7 +465,7 @@ class _ClienteInicioState extends _Base
     if (_vista != _Vista.mapa || _elegido != null || _punto != null) {
       return null;
     }
-    if (_errorGps != null || _fallo != null) return null;
+    if (_sinSitio || _fallo != null) return null;
     final p = Paleta.de(context);
     if (_verPista && _yo != null) {
       return PildoraMapa(
@@ -462,8 +507,7 @@ class _ClienteInicioState extends _Base
     final resumen = _resumen(todos, conductores, filtro);
     // Sin nadie o sin GPS, lo que pasa y cómo arreglarlo van delante.
     final delante =
-        _errorGps != null ||
-        (_fallo == null && _cerca != null && conductores.isEmpty);
+        _sinSitio || (_fallo == null && _cerca != null && conductores.isEmpty);
     final bloque = conPedido
         ? null
         : aMedias
@@ -839,7 +883,12 @@ class _ClienteInicioState extends _Base
     List<ConductorCerca> todos,
     List<ConductorCerca> conductores,
     FiltroCerca filtro,
-  ) => switch (_errorGps) {
+  ) => switch (_sinSitio ? _errorGps : null) {
+    _? when _busqueda != null => (EstadoBusqueda.titulo, _busqueda!.consejo),
+    final error? when error.sinPermiso => (
+      'Sin permiso de ubicación',
+      'Dalo para ver quién tienes cerca. También puedes pedir sin él.',
+    ),
     final error? => ('Sin GPS', error.mensaje),
     null => textosCerca(
       _contados(conductores),
@@ -860,17 +909,34 @@ class _ClienteInicioState extends _Base
     bool conTitulo = true,
   }) {
     final errorGps = _errorGps;
+    final busqueda = _busqueda;
     final (titulo, detalle) = _textos(todos, conductores, filtro);
     final ampliado = conductores.isEmpty ? filtro.ampliado(todos) : null;
     return ResumenCerca(
       titulo: conTitulo ? titulo : null,
       detalle: detalle,
-      aviso: _gpsFlojo == null || errorGps != null
+      aviso: switch (_confirmado) {
+        final punto? =>
+          'Contamos desde tu punto${punto.nombre == null ? '' : ', ${punto.nombre}'}. ${busqueda == null ? errorGps?.mensaje ?? '' : '${EstadoBusqueda.titulo} ${busqueda.consejo}'}'
+              .trim(),
+        null when _gpsFlojo != null && errorGps == null => avisoGpsFlojo(
+          _gpsFlojo!,
+        ),
+        null => null,
+      },
+      arreglarGps:
+          errorGps == null ||
+              busqueda != null ||
+              !(errorGps.seArreglaFuera || errorGps.sinLectura)
           ? null
-          : avisoGpsFlojo(_gpsFlojo!),
-      alActivarGps: errorGps == null || errorGps.ajustes == AjustesGps.ninguno
-          ? null
-          : () => ref.read(gpsProvider).abrirAjustes(errorGps.ajustes),
+          : (
+              texto: errorGps.textoArreglo,
+              alPulsar: () => unawaited(
+                errorGps.ajustes == AjustesGps.ninguno
+                    ? _actualizar(pedir: errorGps.sinPermiso)
+                    : ref.read(gpsProvider).abrirAjustes(errorGps.ajustes),
+              ),
+            ),
       ampliar: ampliado == null
           ? null
           : (

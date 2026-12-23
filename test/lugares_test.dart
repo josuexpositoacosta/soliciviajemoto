@@ -138,6 +138,22 @@ void main() {
       expect((r.tipo, r.ciudad), (TipoLugar.hospital, 'Bayamo'));
     });
 
+    test('la terminal de una ciudad, antes que lo que se llama como ella', () {
+      const terminal = 'Terminal de Ómnibus Intermunicipal. Villa Clara';
+      for (final q in ['terminal santa clara', 'terminal de santa clara']) {
+        for (final r in [indice.buscar(q), busca(q)]) {
+          expect(r.first.nombre, startsWith('Terminal'));
+          expect(r.first.ciudad, 'Santa Clara');
+          expect(r.take(2).map((l) => l.nombre), contains(terminal));
+        }
+      }
+      expect(
+        indice.buscar('iglesia santa clara').take(2).map((l) => l.nombre),
+        contains('Iglesia de Santa Clara'),
+      );
+      expect(indice.buscar('calle santa clara').first.nombre, 'Santa Clara');
+    });
+
     test('el mismo sitio no sale dos veces', () {
       final r = busca('ferreiro');
       final paradas = r.where((l) => l.nombre == 'Ferreiro');

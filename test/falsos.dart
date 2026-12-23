@@ -377,17 +377,42 @@ class GpsFalso implements Gps {
   int aperturas = 0;
   final ajustesAbiertos = <AjustesGps>[];
 
-  /// Si ya se dio el permiso; [leer] es quien lo pide.
+  /// Si ya se dio el permiso; [leer] es quien lo pide, y solo si se le dice.
   bool permiso = true;
+
+  /// Las veces que se ha pedido el permiso, lo que contesta el usuario y si Android ya lo da por negado para siempre.
+  int peticiones = 0;
+  bool loDa = true;
+  bool fijado = false;
+
+  /// Lo que pasa mientras la ventana de Android está delante.
+  Future<void> Function()? conVentana;
+
+  static const sinPermiso = GpsNoDisponible(
+    'Falta el permiso de ubicación.',
+    ajustes: AjustesGps.ninguno,
+    sinPermiso: true,
+  );
+  static const negado = GpsNoDisponible(
+    'Diste «No permitir» a la ubicación. Actívala en los ajustes de la app.',
+    ajustes: AjustesGps.app,
+  );
   int lecturas = 0;
 
   @override
   Future<bool> conPermiso() async => permiso;
 
   @override
-  Future<LecturaGps> leer() async {
+  Future<LecturaGps> leer({bool pedir = false}) async {
     lecturas++;
     if (fallo != null) throw fallo!;
+    if (!permiso) {
+      if (!pedir) throw sinPermiso;
+      peticiones++;
+      await conVentana?.call();
+      permiso = loDa && !fijado;
+      if (!permiso) throw fijado ? negado : sinPermiso;
+    }
     return lectura;
   }
 
@@ -395,7 +420,18 @@ class GpsFalso implements Gps {
   Stream<LecturaGps> seguir({required Duration cada}) {
     this.cada = cada;
     aperturas++;
+    if (!permiso) return Stream.error(sinPermiso);
     return flujo?.stream ?? Stream.value(lectura);
+  }
+
+  /// La primera posición, cuando [leer] no la dio: las que se ponen aquí.
+  final satelites = StreamController<LecturaGps>.broadcast();
+  int busquedas = 0;
+
+  @override
+  Stream<LecturaGps> buscar() {
+    busquedas++;
+    return satelites.stream;
   }
 
   /// Lo que se mueve quien mira el mapa, y cuántas veces se ha encendido.
@@ -762,6 +798,19 @@ void movil(WidgetTester tester, {double alto = 780, double ancho = 360}) {
 }
 
 /// Lo que hay guardado en el teléfono, para volver a arrancar con ello.
+/// Se sale de la app sin cerrarla. Hay que [volver]: el estado pasa a la prueba siguiente.
+void esconder(WidgetTester tester) => [
+  AppLifecycleState.inactive,
+  AppLifecycleState.hidden,
+  AppLifecycleState.paused,
+].forEach(tester.binding.handleAppLifecycleStateChanged);
+
+void volver(WidgetTester tester) => [
+  AppLifecycleState.hidden,
+  AppLifecycleState.inactive,
+  AppLifecycleState.resumed,
+].forEach(tester.binding.handleAppLifecycleStateChanged);
+
 Future<Map<String, Object>> guardado() async {
   final prefs = await SharedPreferences.getInstance();
   return {for (final k in prefs.getKeys()) k: prefs.get(k)!};

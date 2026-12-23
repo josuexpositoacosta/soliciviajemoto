@@ -92,11 +92,69 @@ void main() {
     caja.dispose();
   });
 
-  testWidgets('sin red no lee ni envía; al volver, una lectura y un envío', (
+  testWidgets('sin red y a la vista: se ve dónde está, sin enviar', (
     tester,
   ) async {
     await abrir(tester);
     await leer(tester, 0);
+    servicio.suceder(SucesoTurno.sinRed);
+    await asentar(tester);
+    await tester.pump(const Duration(minutes: 5));
+    await leer(tester, 2000);
+    expect(estado().lectura!.punto, lectura(2000).punto);
+    expect(estado().aviso, AvisoTurno.sinConexion);
+    expect(perfil.intentosPosicion, 1);
+    esconder(tester);
+    await asentar(tester);
+    expect(flujo.hasListener, isFalse);
+    volver(tester);
+    await asentar(tester);
+    expect(flujo.hasListener, isTrue);
+    caja.dispose();
+  });
+
+  for (final (como, poner) in [
+    (
+      'yendo a recoger',
+      (DateTime t) => caja.read(recogidasProvider.notifier).poner([t]),
+    ),
+    (
+      'con el cliente a bordo',
+      (DateTime t) => caja.read(clienteABordoProvider.notifier).poner(t),
+    ),
+  ]) {
+    testWidgets('en segundo plano sin red, $como: el GPS sigue', (
+      tester,
+    ) async {
+      await abrir(tester);
+      poner(tester.binding.clock.now());
+      await asentar(tester);
+      await leer(tester, 0);
+      esconder(tester);
+      await asentar(tester);
+      servicio.suceder(SucesoTurno.sinRed);
+      await asentar(tester);
+      await tester.pump(const Duration(minutes: 5));
+      await leer(tester, 2000);
+      expect(estado().lectura!.punto, lectura(2000).punto);
+      expect(perfil.intentosPosicion, 1);
+
+      servicio.suceder(SucesoTurno.hayRed);
+      await asentar(tester);
+      expect(perfil.posiciones, [lectura(0).punto, lectura(2000).punto]);
+      volver(tester);
+      await asentar(tester);
+      caja.dispose();
+    });
+  }
+
+  testWidgets('escondida y sin red no lee ni envía; al volver, uno', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await leer(tester, 0);
+    esconder(tester);
+    await asentar(tester);
     servicio.suceder(SucesoTurno.sinRed);
     await asentar(tester);
     expect(flujo.hasListener, isFalse);
@@ -114,6 +172,8 @@ void main() {
     await leer(tester, 710);
     expect(perfil.posiciones, [lectura(0).punto, lectura(700).punto]);
     expect(servicio.aviso, AvisoTurno.disponible);
+    volver(tester);
+    await asentar(tester);
     caja.dispose();
   });
 
@@ -121,6 +181,8 @@ void main() {
     'datos sin internet: espera apagado hasta que Android lo valida',
     (tester) async {
       await abrir(tester);
+      esconder(tester);
+      await asentar(tester);
       perfil.sinRedPosicion = true;
       await leer(tester, 0);
       expect(flujo.hasListener, isFalse);
@@ -132,6 +194,8 @@ void main() {
       await asentar(tester);
       await leer(tester, 50);
       expect(perfil.posiciones, [lectura(50).punto]);
+      volver(tester);
+      await asentar(tester);
       caja.dispose();
     },
   );

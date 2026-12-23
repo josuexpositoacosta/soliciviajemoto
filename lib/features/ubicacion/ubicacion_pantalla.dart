@@ -16,8 +16,10 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
     show EnlaceAccion, Nota, TonoNota;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/registro/paso.dart';
+import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/escribir_calle_pantalla.dart';
+import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// Lo que se ve de P04.
@@ -67,6 +69,9 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   /// Falló con un punto ya puesto en el mapa: se dice ahí.
   bool _gpsFalloAqui = false;
   Lugar? _lugar;
+
+  /// El nombre del sitio que escribió, mientras el punto sea ese.
+  String? _nombre;
   bool _buscandoLugar = false;
   bool _lejos = false;
   Fallo? _fallo;
@@ -101,17 +106,20 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   /// Al volver de los ajustes se comprueba el GPS, salvo que ya haya elegido un punto a mano.
   Future<void> _alVolver() async {
     final error = _errorGps;
-    if (error == null || error.ajustes == AjustesGps.ninguno) return;
+    if (error == null || !error.seArreglaFuera) return;
     if (_buscandoGps || _lugar != null || _buscandoLugar) return;
-    if (error.ajustes == AjustesGps.app &&
-        !await ref.read(gpsProvider).conPermiso()) {
+    if (error.sinPermiso && !await ref.read(gpsProvider).conPermiso()) {
       return;
     }
     if (mounted && !_buscandoGps) await _irAMiPosicion();
   }
 
   /// Con [soloGps] se olvida el punto que se hubiera corregido a mano.
-  Future<void> _irAMiPosicion({bool soloGps = false}) async {
+  /// Con [pedir], por un toque: si falta el permiso, lo pide.
+  Future<void> _irAMiPosicion({
+    bool soloGps = false,
+    bool pedir = false,
+  }) async {
     final lectura = ++_lectura;
     final gps = ref.read(gpsProvider);
     setState(() {
@@ -121,27 +129,12 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
       _gpsFalloAqui = false;
     });
     try {
-      final leida = await gps.leer();
-      if (!mounted || lectura != _lectura) return;
-      final usuario = ref.read(perfilProvider).value?.id;
-      final corregido = soloGps || usuario == null
-          ? null
-          : await ref
-                .read(correccionProvider.notifier)
-                .puntoPara(usuario, leida.punto, precision: leida.precision);
-      if (!mounted || lectura != _lectura) return;
-      _espera?.cancel();
-      setState(() {
-        _gps = leida;
-        _enGps = corregido == null;
-        _buscandoGps = false;
-        _lejos = false;
-        _centro = corregido ?? leida.punto;
-      });
-      _mapa.mover(_centro, zoom: 17);
-      unawaited(_buscarLugar(_centro));
+      final leida = await ref
+          .read(busquedaGpsProvider.notifier)
+          .leer(pedir: pedir);
+      await _conLectura(leida, lectura, soloGps: soloGps);
     } on GpsNoDisponible catch (e) {
-      final sinPermiso = e.ajustes == AjustesGps.app || !await gps.conPermiso();
+      final sinPermiso = e.sinPermiso || !await gps.conPermiso();
       if (!mounted || lectura != _lectura) return;
       setState(() {
         _errorGps = e;
@@ -154,18 +147,65 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     }
   }
 
+  Future<void> _conLectura(
+    LecturaGps leida,
+    int lectura, {
+    bool soloGps = false,
+  }) async {
+    if (!mounted || lectura != _lectura) return;
+    final usuario = ref.read(perfilProvider).value?.id;
+    final corregido = soloGps || usuario == null
+        ? null
+        : await ref
+              .read(correccionProvider.notifier)
+              .puntoPara(usuario, leida.punto, precision: leida.precision);
+    if (!mounted || lectura != _lectura) return;
+    _espera?.cancel();
+    setState(() {
+      _vista = _Vista.mapa;
+      _errorGps = null;
+      _gpsFalloAqui = false;
+      _gps = leida;
+      _enGps = corregido == null;
+      _nombre = null;
+      _buscandoGps = false;
+      _lejos = false;
+      _centro = corregido ?? leida.punto;
+    });
+    _mapa.mover(_centro, zoom: 17);
+    unawaited(_buscarLugar(_centro));
+  }
+
+  /// La posición que se siguió buscando ([BusquedaGps]) ya está. Si puso el punto a mano mientras tanto, manda ese.
+  void _alEncontrar(LecturaGps l) {
+    if (_buscandoGps || !(_errorGps?.sinLectura ?? false)) return;
+    unawaited(_conLectura(l, _lectura));
+  }
+
   /// El punto lo pone el usuario, sin esperar al GPS.
   void _aMano() {
     _lectura++;
     _buscandoGps = false;
     _enGps = false;
     _gpsFalloAqui = false;
+    _nombre = null;
+    if (_errorGps?.sinLectura ?? false) _errorGps = null;
   }
 
-  void _enElMapa() => setState(() {
-    _aMano();
-    _vista = _Vista.mapa;
-  });
+  Future<void> _enElMapa() async {
+    setState(() {
+      _aMano();
+      _vista = _Vista.mapa;
+    });
+    if (_centro != MapaCuba.cuba) return;
+    // De lo que ya se sepa: solo quien se registra empieza por toda Cuba.
+    final sitio = await ref.read(sitioSabidoProvider.future);
+    if (!mounted || _centro != MapaCuba.cuba || _gps != null) return;
+    if (sitio.centro == MapaCuba.cuba) return;
+    setState(() => _centro = sitio.centro);
+    _mapa.mover(sitio.centro, zoom: sitio.zoom);
+    await _buscarLugar(sitio.centro);
+  }
 
   Future<void> _escribirCalle() async {
     final elegida = await EscribirCallePantalla.abrir(
@@ -174,10 +214,11 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     );
     if (elegida == null || !mounted) return;
     final punto = elegida.lugar?.puntoConocido;
-    if (punto == null) return _enElMapa();
+    if (punto == null) return await _enElMapa();
     _espera?.cancel();
     setState(() {
       _aMano();
+      _nombre = elegida.lugar?.nombre;
       _lejos = false;
       _centro = punto;
       _vista = _Vista.mapa;
@@ -238,13 +279,24 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     final lugar = _lugar;
     if (lugar == null) return;
     final usuario = ref.read(perfilProvider).value?.id;
+    final ciudad = ref.read(perfilProvider).value?.ciudad;
     final correccion = ref.read(correccionProvider.notifier);
+    PuntoConfirmado? antes;
     setState(() {
       _guardando = true;
       _errorGuardar = null;
     });
     try {
-      // Antes que el perfil: al guardarlo puede abrirse el inicio, que ya la necesita.
+      // Antes que el perfil: al guardarlo puede abrirse el inicio, que ya lo necesita.
+      if (usuario != null) {
+        antes = await correccion.confirmado(usuario, ciudad);
+        await correccion.confirmar(
+          usuario: usuario,
+          punto: _centro,
+          nombre: _nombre ?? lugar.direccion,
+          ciudad: lugar.ciudad,
+        );
+      }
       if (_enGps || usuario == null) {
         await correccion.borrar();
       } else {
@@ -268,6 +320,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
       }
     } on RegistroFallido catch (e) {
       await correccion.borrar();
+      if (usuario != null) await correccion.deshacer(usuario, antes);
       if (mounted) setState(() => _errorGuardar = e.mensaje);
     } finally {
       if (mounted) setState(() => _guardando = false);
@@ -275,12 +328,17 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   }
 
   @override
-  Widget build(BuildContext context) => switch (_vista) {
-    _Vista.comprobando => const Scaffold(body: SizedBox.expand()),
-    _Vista.explicar => _explicar(context),
-    _Vista.sinGps => _sinGps(context),
-    _Vista.mapa => _enMapa(context),
-  };
+  Widget build(BuildContext context) {
+    ref.listen(busquedaGpsProvider, (_, b) {
+      if (b.encontrada case final l?) _alEncontrar(l);
+    });
+    return switch (_vista) {
+      _Vista.comprobando => const Scaffold(body: SizedBox.expand()),
+      _Vista.explicar => _explicar(context),
+      _Vista.sinGps => _sinGps(context),
+      _Vista.mapa => _enMapa(context),
+    };
+  }
 
   bool get _conductor =>
       ref.watch(perfilProvider.select((v) => v.value?.rol)) == Rol.conductor;
@@ -386,7 +444,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
           'boton-usar-ubicacion',
           'Usar mi ubicación',
           Icons.my_location,
-          _irAMiPosicion,
+          () => _irAMiPosicion(pedir: true),
         ),
         const SizedBox(height: Medidas.sm),
         _botonEscribir(),
@@ -398,11 +456,19 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   Widget _sinGps(BuildContext context) {
     final error = _errorGps;
     final ajustes = error?.ajustes ?? AjustesGps.ninguno;
-    final titulo = ajustes == AjustesGps.ubicacion
+    final busqueda = ref.watch(busquedaGpsProvider);
+    final buscando = busqueda.buscando && (error?.sinLectura ?? false);
+    final titulo = buscando
+        ? EstadoBusqueda.titulo
+        : ajustes == AjustesGps.ubicacion
         ? 'La ubicación está apagada'
         : _sinPermiso
         ? 'Sin permiso de ubicación'
         : 'No encontramos tu posición';
+    // El motivo solo si añade algo al título.
+    final yaDicho =
+        ajustes == AjustesGps.ubicacion ||
+        _sinPermiso && ajustes == AjustesGps.ninguno;
     TextStyle estilo(Color c) => TextStyle(
       fontSize: Letra.cuerpo,
       fontWeight: FontWeight.w500,
@@ -431,9 +497,9 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
           child: Text(titulo, style: Theme.of(context).textTheme.headlineSmall),
         ),
         const SizedBox(height: Medidas.s),
-        if (error != null) ...[
+        if (error != null && !yaDicho) ...[
           Text(
-            error.mensaje,
+            buscando ? busqueda.consejo : error.mensaje,
             key: const Key('error-gps'),
             style: estilo(p.texto),
           ),
@@ -445,12 +511,15 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
         ),
         const SizedBox(height: Medidas.sm),
         if (ajustes != AjustesGps.ninguno) _enlaceAjustes(ajustes),
-        EnlaceAccion(
-          key: const Key('boton-reintentar-gps'),
-          texto: 'Reintentar',
-          icono: Icons.refresh,
-          alPulsar: _irAMiPosicion,
-        ),
+        if (!buscando)
+          EnlaceAccion(
+            key: const Key('boton-reintentar-gps'),
+            texto: _sinPermiso && ajustes == AjustesGps.ninguno
+                ? 'Dar permiso'
+                : 'Reintentar',
+            icono: Icons.refresh,
+            alPulsar: () => _irAMiPosicion(pedir: true),
+          ),
       ],
       pie: [
         _botonEscribir(tipo: TipoBoton.primario),
@@ -468,9 +537,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
 
   Widget _enlaceAjustes(AjustesGps ajustes) => EnlaceAccion(
     key: const Key('boton-ajustes-gps'),
-    texto: ajustes == AjustesGps.ubicacion
-        ? 'Encender la ubicación'
-        : 'Dar permiso en los ajustes',
+    texto: _errorGps!.textoArreglo,
     icono: Icons.settings,
     alPulsar: () => ref.read(gpsProvider).abrirAjustes(ajustes),
   );
@@ -523,7 +590,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
               tono: TonoRedondo.vidrio,
               alPulsar: _buscandoGps
                   ? null
-                  : () => _irAMiPosicion(soloGps: true),
+                  : () => _irAMiPosicion(soloGps: true, pedir: true),
             ),
           ],
         ),

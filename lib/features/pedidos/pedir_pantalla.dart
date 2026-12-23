@@ -28,7 +28,9 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
 import 'package:soliciviajemoto/features/rutas/rutas.dart'
     show MarchaDeTransporte;
+import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
+import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// P06 · «Tu pedido»: de dónde a dónde, y lo demás con su valor a la vista. El mapa solo se abre si se pide.
@@ -48,6 +50,16 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   bool _buscandoDireccion = false;
   double? _precision;
   GpsNoDisponible? _errorGps;
+
+  /// Nadie pidió el GPS y hay de dónde partir: el aviso sobra.
+  bool _errorCallado = false;
+
+  /// Sin GPS, la recogida es el punto que confirmó. Cada vez que se abre se mira si ya lo hay.
+  bool _enSuPunto = false;
+
+  /// Las lecturas de antes de elegir un punto a mano ya no cambian nada.
+  int _lectura = 0;
+  late final AppLifecycleListener _ciclo;
   bool _intentado = false;
   bool _enviando = false;
   PedidoFallido? _fallo;
@@ -59,6 +71,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   @override
   void initState() {
     super.initState();
+    _ciclo = AppLifecycleListener(onResume: () => unawaited(_alVolver()));
     final red = ref.read(avisoRedProvider);
     // Sin quien avise de que vuelve, el botón se quedaría esperando para siempre.
     if (red is! SinAvisoRed &&
@@ -84,6 +97,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
 
   @override
   void dispose() {
+    _ciclo.dispose();
     unawaited(_vuelveRed?.cancel());
     // Cambiar un pedido y arrepentirse no deja nada a medias: el de antes sigue abierto. Un envío en marcha sigue solo.
     if (_b.cambiando) {
@@ -96,6 +110,14 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     super.dispose();
   }
 
+  /// Pudo encender la ubicación o dar el permiso en los ajustes: se mira otra vez, sin pedir nada.
+  Future<void> _alVolver() async {
+    final error = _errorGps;
+    if (error == null || !error.seArreglaFuera || _localizando) return;
+    if (error.sinPermiso && !await ref.read(gpsProvider).conPermiso()) return;
+    if (mounted && !_localizando && _errorGps != null) await _localizar();
+  }
+
   void _hayInternet() {
     if (mounted && _sinInternet) setState(() => _sinInternet = false);
   }
@@ -106,36 +128,68 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     _b.anotar();
   });
 
-  Future<void> _localizar() async {
+  /// Con [pedir], por un toque: si falta el permiso, lo pide.
+  Future<void> _localizar({bool pedir = false}) async {
+    final lectura = ++_lectura;
     setState(() {
       _localizando = true;
       _errorGps = null;
     });
     try {
-      final l = await ref.read(gpsProvider).leer();
-      if (!mounted) return;
-      // El punto que corrigió a mano en Inicio también manda aquí.
-      final usuario = ref.read(perfilProvider).value?.id;
-      final corregido = usuario == null
-          ? null
-          : await ref
-                .read(correccionProvider.notifier)
-                .puntoPara(usuario, l.punto, precision: l.precision);
-      if (!mounted) return;
-      final punto = corregido ?? l.punto;
-      setState(() {
-        _localizando = false;
-        _precision = l.precision;
-        _ponerRecogida(punto, enMapa: corregido != null);
-      });
-      unawaited(_buscarDireccion(punto));
+      final l = await ref.read(busquedaGpsProvider.notifier).leer(pedir: pedir);
+      if (!mounted || lectura != _lectura) return;
+      await _conLectura(l, lectura);
     } on GpsNoDisponible catch (e) {
-      if (!mounted) return;
+      final sitio = await ref.read(sitioSabidoProvider.future);
+      if (!mounted || lectura != _lectura) return;
+      final suyo = sitio.confirmado;
+      final tenia = _b.recogida;
+      // Una lectura anterior dice mejor dónde está.
+      final usar = suyo != null && (tenia == null || tenia == suyo.punto);
       setState(() {
         _localizando = false;
         _errorGps = e;
+        _enSuPunto = usar;
+        _errorCallado = usar && !pedir;
+        if (!usar) return;
+        _precision = null;
+        final PuntoConfirmado(:nombre, :ciudad) = suyo;
+        _ponerRecogida(
+          suyo.punto,
+          enMapa: false,
+          lugar: nombre == null || ciudad == null
+              ? null
+              : Lugar(ciudad: ciudad, direccion: nombre),
+        );
       });
+      if (usar && _b.ciudad == null) unawaited(_buscarDireccion(suyo.punto));
     }
+  }
+
+  Future<void> _conLectura(LecturaGps l, int lectura) async {
+    // El punto que corrigió a mano en Inicio también manda aquí.
+    final usuario = ref.read(perfilProvider).value?.id;
+    final corregido = usuario == null
+        ? null
+        : await ref
+              .read(correccionProvider.notifier)
+              .puntoPara(usuario, l.punto, precision: l.precision);
+    if (!mounted || lectura != _lectura) return;
+    final punto = corregido ?? l.punto;
+    setState(() {
+      _localizando = false;
+      _errorGps = null;
+      _precision = l.precision;
+      _enSuPunto = false;
+      _ponerRecogida(punto, enMapa: corregido != null);
+    });
+    unawaited(_buscarDireccion(punto));
+  }
+
+  /// La posición que se siguió buscando ([BusquedaGps]) ya está. Lo elegido a mano mientras tanto no se toca.
+  void _alEncontrar(LecturaGps l) {
+    if (_localizando || !(_errorGps?.sinLectura ?? false)) return;
+    unawaited(_conLectura(l, ++_lectura));
   }
 
   void _ponerRecogida(LatLng punto, {required bool enMapa, Lugar? lugar}) {
@@ -175,7 +229,10 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       inicial: _b.recogida,
     );
     if (elegido == null || !mounted) return;
+    _lectura++;
     _anotar(() {
+      _localizando = false;
+      _enSuPunto = false;
       _errorGps = null;
       _ponerRecogida(elegido.punto, enMapa: true, lugar: elegido.lugar);
     });
@@ -332,6 +389,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   @override
   Widget build(BuildContext context) {
     // La consulta del inicio, si se repite sola, también dice que ya hay.
+    ref.listen(busquedaGpsProvider, (_, b) {
+      if (b.encontrada case final l?) _alEncontrar(l);
+    });
     ref.listen(cercaProvider.select((e) => e.value?.fallo), (_, fallo) {
       if (fallo != Fallo.red) _hayInternet();
     });
@@ -551,7 +611,10 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
 
   Widget _trayecto() {
     final p = Paleta.de(context);
-    final error = _errorGps;
+    final busqueda = ref.watch(busquedaGpsProvider);
+    // El GPS no contesta todavía, pero se le sigue escuchando.
+    final buscando = busqueda.buscando && (_errorGps?.sinLectura ?? false);
+    final error = _errorCallado || buscando ? null : _errorGps;
     final punto = _b.recogida;
     final recogida = _localizando
         ? 'Buscando tu posición…'
@@ -560,7 +623,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
         : _b.direccion ??
               (_buscandoDireccion
                   ? 'Buscando la dirección…'
-                  : _b.recogidaEnMapa
+                  : _b.recogidaEnMapa || _enSuPunto
                   ? 'Punto elegido en el mapa'
                   : 'Tu posición por GPS');
     final precision = _precision;
@@ -573,16 +636,25 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           _Parada(
             icono: Icons.radio_button_checked,
             color: p.acento,
-            etiqueta: 'Te recogen en',
+            etiqueta: _enSuPunto && !_localizando
+                ? 'Te recogen en tu punto'
+                : 'Te recogen en',
             valor: recogida,
             boton: BotonRedondo(
               key: const Key('corregir-recogida'),
               icono: Icons.map,
               descripcion: 'Corregir la recogida en el mapa',
-              alPulsar: _localizando ? null : _corregirRecogida,
+              alPulsar: _corregirRecogida,
             ),
           ),
-          if (error != null) ...[
+          if (buscando) ...[
+            const SizedBox(height: Medidas.s),
+            Nota(
+              key: const Key('buscando-satelites'),
+              texto: '${EstadoBusqueda.titulo} ${busqueda.consejo}',
+              icono: Icons.satellite_alt,
+            ),
+          ] else if (error != null) ...[
             const SizedBox(height: Medidas.s),
             Nota(texto: error.mensaje, icono: Icons.gps_off, error: true),
             const SizedBox(height: Medidas.s),
@@ -602,10 +674,12 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
                   ),
                 ChipOpcion(
                   key: const Key('reintentar-gps'),
-                  texto: 'Reintentar',
+                  texto: error.ajustes == AjustesGps.ninguno
+                      ? error.textoArreglo
+                      : 'Reintentar',
                   icono: Icons.refresh,
                   seleccionado: false,
-                  alPulsar: _localizar,
+                  alPulsar: () => _localizar(pedir: true),
                 ),
               ],
             ),
@@ -625,12 +699,12 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
               tono: TonoNota.error,
             ),
           ],
-          if (_b.recogidaEnMapa && !_localizando)
+          if ((_b.recogidaEnMapa || _enSuPunto) && !_localizando)
             EnlaceAccion(
               key: const Key('recogida-gps'),
               texto: 'Recogerme donde estoy',
               icono: Icons.my_location,
-              alPulsar: _localizar,
+              alPulsar: () => _localizar(pedir: true),
             ),
           const Divider(height: Medidas.m),
           _Parada(

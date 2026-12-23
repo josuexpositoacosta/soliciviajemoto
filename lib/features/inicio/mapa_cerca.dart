@@ -12,6 +12,8 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
+import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
+import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// Mapa del inicio del cliente: él, los transportes libres y el punto que toque. Solo se construye si se ve.
@@ -26,12 +28,13 @@ class MapaCerca extends StatefulWidget {
     this.precision,
     this.punto,
     this.elegido,
-    this.sinGps = false,
+    this.confirmado,
+    this.sabido,
     this.alMover,
     this.trazo,
   });
 
-  /// null mientras no hay GPS: no se enseña un sitio que no es el suyo.
+  /// null mientras no hay GPS ni un punto confirmado: no se enseña un sitio que no es el suyo.
   final LatLng? yo;
 
   /// Lo que puede fallar el GPS, en metros; null si el punto lo puso él a mano.
@@ -53,8 +56,11 @@ class MapaCerca extends StatefulWidget {
   /// El camino al punto, o el del conductor elegido. Al cambiar solo se repinta él.
   final ValueListenable<TrazoMapa?>? trazo;
 
-  /// No se pudo saber dónde está (si no, se está buscando).
-  final bool sinGps;
+  /// [yo] no es del GPS: es el punto que confirmó.
+  final PuntoConfirmado? confirmado;
+
+  /// Dónde ponerse si no hay [yo]; null si aún se está buscando.
+  final SitioSabido? sabido;
 
   @override
   State<MapaCerca> createState() => _MapaCercaState();
@@ -279,10 +285,12 @@ class _MapaCercaState extends State<MapaCerca>
     }
     final yo = widget.yo;
     // Sin GPS se puede ver a quien se eligió, pero no a uno mismo.
-    final centro = yo ?? widget.elegido?.transporte.punto;
-    if (centro == null) return _SinSitio(sinGps: widget.sinGps);
+    final suyo = yo ?? widget.elegido?.transporte.punto;
+    final centro = suyo ?? widget.sabido?.centro;
+    if (centro == null) return const _Buscando();
     return MapaCuba(
       centro: centro,
+      zoom: suyo == null ? widget.sabido!.zoom : MapaCuba.zoomInicial,
       control: widget.control,
       atribucion: false,
       marcadoresTocables: true,
@@ -309,7 +317,12 @@ class _MapaCercaState extends State<MapaCerca>
           MarcadorMapa(
             punto: yo,
             tamano: const Size(72, 112),
-            hijo: IgnorePointer(child: _Tu(precision: widget.precision)),
+            hijo: IgnorePointer(
+              child: _Tu(
+                precision: widget.precision,
+                confirmado: widget.confirmado,
+              ),
+            ),
           ),
         if (widget.punto case final punto?)
           MarcadorMapa(
@@ -422,11 +435,13 @@ class _CirculoPrecision extends StatelessWidget {
   }
 }
 
-/// «Tú» con su nombre: no se confunde con un conductor. El punto queda en el centro.
+/// «Tú» con su nombre: no se confunde con un conductor. El punto queda en el centro. Con [confirmado] no dice que esté ahí:
+/// es «Tu punto», con su chincheta.
 class _Tu extends StatelessWidget {
-  const new({required this.precision});
+  const new({required this.precision, this.confirmado});
 
   final double? precision;
+  final PuntoConfirmado? confirmado;
 
   @override
   Widget build(BuildContext context) {
@@ -434,6 +449,8 @@ class _Tu extends StatelessWidget {
     return Semantics(
       container: true,
       label: switch (precision) {
+        _ when confirmado != null =>
+          '${confirmado!.corto}. Lo elegiste tú, no es el GPS',
         final m? when gpsFlojo(m) => 'Tú estás aquí. ${textoGpsFlojo(m)}',
         _ => 'Tú estás aquí',
       },
@@ -441,7 +458,7 @@ class _Tu extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          const MarcadorYo(),
+          if (confirmado == null) const MarcadorYo() else const _Chincheta(),
           Align(
             alignment: Alignment.bottomCenter,
             child: SizedBox(
@@ -460,7 +477,7 @@ class _Tu extends StatelessWidget {
                     boxShadow: p.sombraElevada,
                   ),
                   child: Text(
-                    'Tú',
+                    confirmado == null ? 'Tú' : 'Tu punto',
                     style: TextStyle(
                       fontSize: Letra.pequeno,
                       fontWeight: FontWeight.w700,
@@ -473,6 +490,28 @@ class _Tu extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// El punto que confirmó, distinto del azul del GPS.
+class _Chincheta extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Container(
+      key: const Key('marcador-punto'),
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: p.superficie,
+        border: Border.all(color: p.acento, width: 3),
+        boxShadow: p.sombraElevada,
+      ),
+      child: Icon(Icons.push_pin, size: 20, color: p.acento),
     );
   }
 }
@@ -507,11 +546,15 @@ class PieMapa extends StatelessWidget {
     required this.alCentrar,
     super.key,
     this.pildora,
+    this.enSuPunto = false,
   });
 
   final ControlMapa control;
   final LatLng? yo;
   final VoidCallback? alCentrar;
+
+  /// [yo] es el punto que confirmó, no el GPS.
+  final bool enSuPunto;
 
   /// Encima de la atribución. Con una tarjeta abierta no va: taparía el letrero de los de al lado.
   final Widget? pildora;
@@ -538,8 +581,10 @@ class PieMapa extends StatelessWidget {
         const SizedBox(width: Medidas.s),
         BotonRedondo(
           key: const Key('centrar-mapa'),
-          icono: Icons.my_location,
-          descripcion: 'Centrar en mi ubicación',
+          icono: enSuPunto ? Icons.push_pin : Icons.my_location,
+          descripcion: enSuPunto
+              ? 'Centrar en tu punto'
+              : 'Centrar en mi ubicación',
           tono: TonoRedondo.vidrio,
           alPulsar: alCentrar,
         ),
@@ -675,11 +720,9 @@ class PildoraMapa extends StatelessWidget {
   }
 }
 
-/// En lugar del mapa, mientras no se sabe dónde está el usuario. El motivo lo cuenta la hoja.
-class _SinSitio extends StatelessWidget {
-  const new({required this.sinGps});
-
-  final bool sinGps;
+/// En lugar del mapa, lo que tarda el GPS en contestar.
+class _Buscando extends StatelessWidget {
+  const new();
 
   @override
   Widget build(BuildContext context) {
@@ -691,18 +734,12 @@ class _SinSitio extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: Medidas.l),
           child: Column(
             children: [
-              Icon(
-                sinGps ? Icons.gps_off : Icons.my_location,
-                size: 40,
-                color: p.tenue,
-              ),
+              Icon(Icons.my_location, size: 40, color: p.tenue),
               const SizedBox(height: Medidas.s),
-              Text(
-                sinGps
-                    ? 'Sin tu ubicación no podemos centrar el mapa'
-                    : 'Buscando dónde estás…',
+              const Text(
+                'Buscando dónde estás…',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: Letra.cuerpo,
                   fontWeight: FontWeight.w600,
                 ),

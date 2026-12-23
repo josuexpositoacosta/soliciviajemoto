@@ -293,6 +293,7 @@ class Campo extends StatelessWidget {
     this.accion,
     this.alEnviar,
     this.alFinal,
+    this.autorrelleno,
   });
 
   final String etiqueta;
@@ -308,6 +309,9 @@ class Campo extends StatelessWidget {
   /// Se abre con el teclado puesto.
   final bool conFoco;
   final TextInputAction? accion;
+
+  /// Lo que el teléfono puede proponer ([AutofillHints]).
+  final List<String>? autorrelleno;
 
   /// Al pulsar la tecla de [accion].
   final VoidCallback? alEnviar;
@@ -342,6 +346,7 @@ class Campo extends StatelessWidget {
           onChanged: alCambiar,
           autofocus: conFoco,
           textInputAction: accion,
+          autofillHints: autorrelleno,
           onSubmitted: alEnviar == null ? null : (_) => alEnviar!(),
           style: TextStyle(
             fontSize: Letra.grande,

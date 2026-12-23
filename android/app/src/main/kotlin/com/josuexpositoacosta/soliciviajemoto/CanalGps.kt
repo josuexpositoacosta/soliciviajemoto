@@ -2,7 +2,10 @@ package com.josuexpositoacosta.soliciviajemoto
 
 import android.content.Context
 import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Bundle
+import android.os.Handler
 import android.os.Looper
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
@@ -13,6 +16,7 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -24,18 +28,27 @@ import io.flutter.plugin.common.MethodChannel
  * geolocator sí pregunta a LocationSettings antes de cada lectura: con el Wi-Fi apagado, Google tapa la app pidiendo
  * activar «Precisión de la ubicación» y, sin pantalla, da la ubicación por apagada. Aquí se lee con lo que haya.
  *
+ * El GPS directo de Android ([Directo]) va al lado: funciona sin internet, sin antenas y sin Google, o con un Google que no
+ * contesta.
+ *
  * El permiso lo pide Dart antes. Las coordenadas nunca van al registro.
  */
 class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChannel.MethodCallHandler {
     private val cliente = LocationServices.getFusedLocationProviderClient(contexto)
     private val turno = Lecturas()
     private val movimiento = Lecturas()
+    private val busca = Lecturas()
+    private val satelites = Satelites()
+    private val reloj = Handler(Looper.getMainLooper())
+    private var leyendo: CancellationTokenSource? = null
 
     init {
         val mensajero = motor.dartExecutor.binaryMessenger
         MethodChannel(mensajero, "soliciviajemoto/gps").setMethodCallHandler(this)
         EventChannel(mensajero, "soliciviajemoto/gps/lecturas").setStreamHandler(turno)
         EventChannel(mensajero, "soliciviajemoto/gps/movimiento").setStreamHandler(movimiento)
+        EventChannel(mensajero, "soliciviajemoto/gps/busca").setStreamHandler(busca)
+        EventChannel(mensajero, "soliciviajemoto/gps/satelites").setStreamHandler(satelites)
         motor.addEngineLifecycleListener(
             object : FlutterEngine.EngineLifecycleListener {
                 override fun onPreEngineRestart() = callarTodo()
@@ -52,6 +65,11 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
                     ConnectionResult.SUCCESS,
             )
             "leer" -> leer(llamada.argument<Number>("ms")!!.toLong(), resultado)
+            "dejarDeLeer" -> {
+                leyendo?.cancel()
+                leyendo = null
+                resultado.success(null)
+            }
             else -> resultado.notImplemented()
         }
     }
@@ -63,9 +81,13 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
             .setDurationMillis(ms)
             .setMaxUpdateAgeMillis(RECIENTE_MS)
             .build()
+        leyendo?.cancel()
+        val corte = CancellationTokenSource()
+        leyendo = corte
         try {
-            cliente.getCurrentLocation(pedido, null)
+            cliente.getCurrentLocation(pedido, corte.token)
                 .addOnSuccessListener { resultado.success(it?.let(::datos)) }
+                .addOnCanceledListener { resultado.success(null) }
                 .addOnFailureListener { resultado.error(FALLO, null, null) }
         } catch (_: SecurityException) {
             resultado.error(SIN_PERMISO, null, null)
@@ -74,12 +96,16 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
 
     /**
      * Un canal de lecturas: solo hay una a la vez, y la última que escucha calla a la anterior. El servicio del conductor y el
-     * mapa del cliente tienen cada uno el suyo.
+     * mapa del cliente tienen cada uno el suyo, y la búsqueda de la primera posición otro.
+     *
+     * Si Google calla más de lo que toca ([ESPERA_GOOGLE_MS]), se enciende también el GPS directo hasta que conteste.
      *
      * Dart manda cada cuántos ms, o [ms, metros]: con metros, solo avisa al alejarse eso.
      */
     private inner class Lecturas : EventChannel.StreamHandler {
         private var oyente: LocationCallback? = null
+        private var directo: Directo? = null
+        private var vigia: Runnable? = null
 
         override fun onListen(argumentos: Any?, sucesos: EventChannel.EventSink) {
             callar()
@@ -90,9 +116,20 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
                 .setMinUpdateIntervalMillis(ms / 2)
                 .setMinUpdateDistanceMeters(metros)
                 .build()
+            val suplente = Directo { sucesos.success(datos(it)) }
+            directo = suplente
+            val espera = Runnable { suplente.encender(ms, metros) }
+            vigia = espera
+            reloj.postDelayed(espera, ESPERA_GOOGLE_MS)
             val nuevo = object : LocationCallback() {
                 override fun onLocationResult(lectura: LocationResult) {
-                    if (oyente === this) lectura.lastLocation?.let { sucesos.success(datos(it)) }
+                    if (oyente !== this) return
+                    val ultima = lectura.lastLocation ?: return
+                    reloj.removeCallbacks(espera)
+                    suplente.apagar()
+                    // Que Google se calle a mitad también cuenta; con metros, callar es que no se ha movido.
+                    if (metros == 0f) reloj.postDelayed(espera, 2 * ms + ESPERA_GOOGLE_MS)
+                    sucesos.success(datos(ultima))
                 }
 
                 override fun onLocationAvailability(estado: LocationAvailability) {
@@ -105,7 +142,9 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
             oyente = nuevo
             try {
                 cliente.requestLocationUpdates(pedido, nuevo, Looper.getMainLooper())
-                    .addOnFailureListener { if (oyente === nuevo) sucesos.error(FALLO, null, null) }
+                    .addOnFailureListener {
+                        if (oyente === nuevo && !suplente.encender(ms, metros)) sucesos.error(FALLO, null, null)
+                    }
             } catch (_: SecurityException) {
                 sucesos.error(SIN_PERMISO, null, null)
             }
@@ -116,12 +155,80 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
         fun callar() {
             oyente?.let { cliente.removeLocationUpdates(it) }
             oyente = null
+            vigia?.let { reloj.removeCallbacks(it) }
+            vigia = null
+            directo?.apagar()
+            directo = null
+        }
+    }
+
+    /** El GPS del teléfono, sin Google por medio: solo satélites. */
+    private inner class Directo(
+        private val alApagarse: () -> Unit = {},
+        private val alLeer: (Location) -> Unit,
+    ) : LocationListener {
+        private val gestor = contexto.getSystemService(LocationManager::class.java)
+        private var encendido = false
+
+        /** false si no hay GPS o falta el permiso. */
+        fun encender(ms: Long, metros: Float): Boolean {
+            if (encendido) return true
+            encendido = try {
+                gestor.requestLocationUpdates(LocationManager.GPS_PROVIDER, ms, metros, this, Looper.getMainLooper())
+                true
+            } catch (_: SecurityException) {
+                false
+            } catch (_: IllegalArgumentException) {
+                false
+            }
+            return encendido
+        }
+
+        fun apagar() {
+            if (encendido) gestor.removeUpdates(this)
+            encendido = false
+        }
+
+        override fun onLocationChanged(l: Location) {
+            if (encendido) alLeer(l)
+        }
+
+        // Hasta Android 10 no traen cuerpo: sin ellos la app se cierra.
+        override fun onProviderEnabled(proveedor: String) = Unit
+
+        override fun onProviderDisabled(proveedor: String) {
+            if (encendido && !encendida()) alApagarse()
+        }
+
+        @Deprecated("Android ya no lo llama")
+        override fun onStatusChanged(proveedor: String?, estado: Int, extras: Bundle?) = Unit
+    }
+
+    /** Solo el GPS directo, para buscar la primera posición a la vez que Google. Dart manda cada cuántos ms. */
+    private inner class Satelites : EventChannel.StreamHandler {
+        private var directo: Directo? = null
+
+        override fun onListen(argumentos: Any?, sucesos: EventChannel.EventSink) {
+            callar()
+            val nuevo = Directo(alApagarse = { sucesos.error(APAGADA, null, null) }) { sucesos.success(datos(it)) }
+            directo = nuevo
+            if (!nuevo.encender((argumentos as Number).toLong(), 0f)) sucesos.error(FALLO, null, null)
+        }
+
+        override fun onCancel(argumentos: Any?) = callar()
+
+        fun callar() {
+            directo?.apagar()
+            directo = null
         }
     }
 
     private fun callarTodo() {
         turno.callar()
         movimiento.callar()
+        busca.callar()
+        satelites.callar()
+        leyendo?.cancel()
     }
 
     private fun encendida(): Boolean {
@@ -139,6 +246,9 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
     private companion object {
         /** Una lectura de hace tan poco sirve como si fuera de ahora. */
         const val RECIENTE_MS = 10_000L
+
+        /** Lo que se espera a Google antes de encender el GPS directo. */
+        const val ESPERA_GOOGLE_MS = 30_000L
 
         const val APAGADA = "apagada"
         const val SIN_PERMISO = "sin-permiso"

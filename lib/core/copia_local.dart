@@ -12,6 +12,9 @@ enum ParteCopia {
 
   /// El pedido a medio escribir, sin enviar.
   borrador,
+
+  /// «Tu transporte» a medio escribir, sin guardar.
+  transporte,
   viajes,
   dia,
 
@@ -26,6 +29,12 @@ enum ParteCopia {
 
   /// Lo último de los conductores cerca, con sus fichas.
   cerca,
+
+  /// El punto que confirmó en «Mi ubicación», con su nombre: vale cuando no hay GPS.
+  punto,
+
+  /// Dónde estaba el cliente la última vez que hubo GPS, para abrir ahí el mapa.
+  ultimaLectura,
 
   /// La última posición del cliente que se mandó.
   posicion,
@@ -62,6 +71,9 @@ enum Marca {
 /// Cada parte lleva de quién es: la de otra cuenta no se devuelve. Si falla, se sigue como si no hubiera copia.
 class CopiaLocal {
   const new();
+
+  /// El GPS corregido a mano (`CorreccionUbicacion`).
+  static const claveCorreccion = 'ubicacion_corregida';
 
   static String _clave(ParteCopia parte) => 'copia.${parte.name}';
 
@@ -126,6 +138,7 @@ class CopiaLocal {
       for (final parte in ParteCopia.values) {
         await prefs.remove(_clave(parte));
       }
+      await prefs.remove(claveCorreccion);
     } on Exception {
       // La copia lleva su usuario: otra cuenta no la verá.
     }

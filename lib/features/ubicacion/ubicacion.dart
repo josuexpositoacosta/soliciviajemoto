@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -39,14 +41,42 @@ String avisoGpsFlojo(double precision) =>
 
 /// Por qué no hay GPS. [mensaje] se enseña tal cual; [ajustes] dice qué ajustes abrir para arreglarlo.
 class GpsNoDisponible implements Exception {
-  const new(this.mensaje, {required this.ajustes});
+  const new(
+    this.mensaje, {
+    required this.ajustes,
+    bool sinPermiso = false,
+    this.sinLectura = false,
+  }) : sinPermiso = sinPermiso || ajustes == AjustesGps.app;
 
   final String mensaje;
   final AjustesGps ajustes;
 
+  /// Lo que falta es el permiso: con [AjustesGps.ninguno] se puede pedir desde la app, si el usuario lo toca.
+  final bool sinPermiso;
+
+  /// Hay permiso y está encendida, pero no llega ninguna posición: `BusquedaGps` sigue escuchando.
+  final bool sinLectura;
+
+  /// Se arregla fuera de la app: al volver hay que mirar otra vez, sin pedir nada.
+  bool get seArreglaFuera => sinPermiso || ajustes != AjustesGps.ninguno;
+
+  /// Lo que dice el botón que lo arregla.
+  String get textoArreglo => switch (ajustes) {
+    AjustesGps.ubicacion => 'Encender la ubicación',
+    AjustesGps.app => 'Dar permiso en los ajustes',
+    AjustesGps.ninguno => sinPermiso ? 'Dar permiso' : 'Reintentar',
+  };
+
   @override
   String toString() => mensaje;
 }
+
+/// Hay GPS, pero en el tiempo de una lectura no llegó ninguna posición.
+const sinPosicion = GpsNoDisponible(
+  'El GPS no encuentra tu posición. Sal a un sitio abierto y reintenta.',
+  ajustes: AjustesGps.ninguno,
+  sinLectura: true,
+);
 
 enum AjustesGps {
   /// El permiso se puede volver a pedir desde la app.
@@ -64,34 +94,44 @@ abstract class Gps {
   /// Si ya hay permiso. No enseña ningún cuadro.
   Future<bool> conPermiso();
 
-  /// Pide permiso si hace falta y lee la posición. Lanza [GpsNoDisponible].
-  Future<LecturaGps> leer();
+  /// Lee la posición. Lanza [GpsNoDisponible].
+  ///
+  /// Con [pedir], si falta el permiso lo pide: **solo por un toque del usuario**. La ventana de Android quita y devuelve el
+  /// foco a la app aunque se cierre sola, y pedirlo al volver a primer plano no acabaría nunca.
+  Future<LecturaGps> leer({bool pedir = false});
 
   /// Una posición cada [cada], también parado: con la pantalla apagada, cada lectura despierta a la app y así puede
-  /// decir «sigo aquí». Leer el GPS no gasta datos: cuándo se envía lo decide `Turno`.
+  /// decir «sigo aquí». Leer el GPS no gasta datos: cuándo se envía lo decide `Turno`. No pide permiso nunca.
   Stream<LecturaGps> seguir({required Duration cada});
 
   /// Una posición al alejarse [metros], como mucho cada [cada]: para ver moverse a quien mira el mapa. No pide permiso nunca
   /// (solo se usa cuando ya se leyó una vez) ni choca con [seguir], que es del servicio del conductor.
   Stream<LecturaGps> moverse({required Duration cada, required int metros});
 
+  /// Escucha sin parar hasta que se cancele: para un arranque en frío, que no cabe en [leer]. No pide permiso.
+  Stream<LecturaGps> buscar();
+
   Future<void> abrirAjustes(AjustesGps cuales);
 }
 
 /// Los permisos los lleva geolocator, pero la posición se lee con `CanalGps.kt` de los servicios de Google: geolocator
 /// comprueba antes los ajustes del teléfono y, con el Wi-Fi apagado, Google tapa la app con un cuadro para activarlo.
-/// En un teléfono sin esos servicios se usa el GPS de Android, que no enseña nada.
+/// La primera posición la da quien antes llegue, Google o el GPS solo ([_Fuentes]): tiene que funcionar sin internet, sin Wi-Fi
+/// y sin Google.
 class GeolocatorGps implements Gps {
-  const new();
+  const new({this.plazo = const Duration(seconds: 20)});
+
+  /// Lo que se espera una lectura nueva.
+  final Duration plazo;
+
+  @visibleForTesting
+  static void olvidarFuentes() => _Fuentes.cerrarAbiertas();
 
   static const _canal = MethodChannel('soliciviajemoto/gps');
   static const _lecturas = EventChannel('soliciviajemoto/gps/lecturas');
 
   /// Aparte del anterior: en un canal, quien escucha el último calla al otro.
   static const _movimiento = EventChannel('soliciviajemoto/gps/movimiento');
-
-  /// Lo que se espera una lectura nueva.
-  static const _plazo = Duration(seconds: 20);
 
   /// Una posición guardada más vieja ya no dice dónde está (el mismo límite que en docs/09).
   static const _reciente = Duration(minutes: 30);
@@ -108,8 +148,38 @@ class GeolocatorGps implements Gps {
     }
   }
 
+  /// La petición en marcha: nunca hay dos. Android cancela la segunda y geolocator deja sin contestar a quien la hizo.
+  static Future<LocationPermission>? _peticion;
+
+  /// Por si Android no contesta: con la petición cancelada, geolocator no avisa.
+  static const _plazoPermiso = Duration(minutes: 1);
+
+  /// Nadie contesta tan rápido: Android ya no enseña la ventana y se niega solo.
+  static const _sinVentana = Duration(milliseconds: 400);
+
+  static Future<LocationPermission> _pedirPermiso() =>
+      _peticion ??= _preguntar().whenComplete(() => _peticion = null);
+
+  static Future<LocationPermission> _preguntar() async {
+    final reloj = Stopwatch()..start();
+    try {
+      final permiso = await Geolocator.requestPermission().timeout(
+        _plazoPermiso,
+      );
+      // [Geolocator.checkPermission] no distingue «negado» de «negado para siempre»: solo se sabe al pedirlo. Quien tocó
+      // «Dar permiso» y no vio nada, a los ajustes.
+      if (permiso == LocationPermission.deniedForever &&
+          reloj.elapsed < _sinVentana) {
+        await Geolocator.openAppSettings();
+      }
+      return permiso;
+    } on Exception {
+      return await Geolocator.checkPermission();
+    }
+  }
+
   /// Con [pedir] en false no enseña ningún cuadro: sin permiso, falla.
-  Future<void> _permiso({bool pedir = true}) async {
+  Future<void> _permiso({required bool pedir}) async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw const GpsNoDisponible(
         'La ubicación del teléfono está apagada.',
@@ -118,7 +188,7 @@ class GeolocatorGps implements Gps {
     }
     var permiso = await Geolocator.checkPermission();
     if (pedir && permiso == LocationPermission.denied) {
-      permiso = await Geolocator.requestPermission();
+      permiso = await _pedirPermiso();
     }
     if (permiso == LocationPermission.deniedForever) {
       throw const GpsNoDisponible(
@@ -128,8 +198,9 @@ class GeolocatorGps implements Gps {
     }
     if (permiso == LocationPermission.denied) {
       throw const GpsNoDisponible(
-        'Sin permiso de ubicación no podemos encontrar conductores cerca.',
+        'Falta el permiso de ubicación.',
         ajustes: AjustesGps.ninguno,
+        sinPermiso: true,
       );
     }
   }
@@ -147,33 +218,12 @@ class GeolocatorGps implements Gps {
 
   static Future<bool> _conGoogle() async {
     try {
-      return await _canal.invokeMethod<bool>('conGoogle') ?? false;
-    } on PlatformException {
-      return false;
-    } on MissingPluginException {
-      return false;
-    }
-  }
-
-  static Future<LecturaGps?> _leerAhora() async {
-    try {
-      if (!await _conGoogle()) {
-        return _lectura(
-          await Geolocator.getCurrentPosition(
-            locationSettings: AndroidSettings(
-              forceLocationManager: true,
-              timeLimit: _plazo,
-            ),
-          ),
-        );
-      }
-      final datos = await _canal
-          .invokeMethod<Object>('leer', {'ms': _plazo.inMilliseconds})
-          // Android ya corta en el plazo; esto es por si no contesta.
-          .timeout(_plazo + const Duration(seconds: 5));
-      return datos == null ? null : _deCanal(datos);
+      return await _canal
+              .invokeMethod<bool>('conGoogle')
+              .timeout(const Duration(seconds: 2)) ??
+          false;
     } on Exception {
-      return null;
+      return false;
     }
   }
 
@@ -184,7 +234,7 @@ class GeolocatorGps implements Gps {
       try {
         final p = await Geolocator.getLastKnownPosition(
           forceAndroidLocationManager: gpsDeAndroid,
-        );
+        ).timeout(const Duration(seconds: 2));
         if (p != null &&
             (mejor == null || p.timestamp.isAfter(mejor.timestamp))) {
           mejor = p;
@@ -204,20 +254,21 @@ class GeolocatorGps implements Gps {
   }
 
   @override
-  Future<LecturaGps> leer() async {
-    await _permiso();
+  Future<LecturaGps> leer({bool pedir = false}) async {
+    await _permiso(pedir: pedir);
+    final fuentes = _Fuentes.abrir();
+    final ahora = await fuentes.primera(plazo);
+    if (ahora != null) return ahora;
     // Bajo techo el GPS puede no llegar: sirve la última posición conocida.
-    final lectura = await _leerAhora() ?? await _ultimaConocida();
-    if (lectura != null) return lectura;
-    throw const GpsNoDisponible(
-      'El GPS no encuentra tu posición. Sal a un sitio abierto y reintenta.',
-      ajustes: AjustesGps.ninguno,
-    );
+    final ultima = await _ultimaConocida();
+    if (ultima == null) throw sinPosicion;
+    fuentes.cerrar();
+    return ultima;
   }
 
   @override
   Stream<LecturaGps> seguir({required Duration cada}) async* {
-    await _permiso();
+    await _permiso(pedir: false);
     // El GPS descansa entre lecturas.
     if (await _conGoogle()) {
       yield* _lecturas
@@ -256,6 +307,17 @@ class GeolocatorGps implements Gps {
   }
 
   @override
+  Stream<LecturaGps> buscar() async* {
+    await _permiso(pedir: false);
+    final fuentes = _Fuentes.abrir();
+    try {
+      yield* fuentes.insistir();
+    } finally {
+      fuentes.cerrar();
+    }
+  }
+
+  @override
   Future<void> abrirAjustes(AjustesGps cuales) async {
     switch (cuales) {
       case AjustesGps.ubicacion:
@@ -265,6 +327,130 @@ class GeolocatorGps implements Gps {
       case AjustesGps.ninguno:
         break;
     }
+  }
+}
+
+/// De dónde sale la primera posición: Google y, a la vez, el GPS directo de Android, que no necesita internet, antenas ni los
+/// servicios de Google. Vale la primera que llegue y se apagan las dos.
+///
+/// Son las mismas para la lectura normal y para seguir buscando después: apagar el GPS a mitad pierde lo que ya bajó de los
+/// satélites.
+class _Fuentes {
+  new _() {
+    _oir(_satelites);
+    unawaited(_preguntarAGoogle());
+  }
+
+  /// Las que hay, o las abre.
+  factory abrir() => _abiertas ??= _Fuentes._();
+
+  static _Fuentes? _abiertas;
+
+  /// Las que quedaron abiertas en otra prueba.
+  static void cerrarAbiertas() => _abiertas?.cerrar();
+
+  static const _satelites = EventChannel('soliciviajemoto/gps/satelites');
+  static const _google = EventChannel('soliciviajemoto/gps/busca');
+
+  /// Cada cuánto, en ms: es para la primera, cuanto antes.
+  static const _cada = 1000;
+
+  /// Lo que siguen encendidas tras una lectura sin suerte, por si [insistir] viene detrás.
+  static const _margen = Duration(seconds: 5);
+
+  final _salida = StreamController<LecturaGps>.broadcast();
+  final _escuchas = <StreamSubscription<Object?>>[];
+  Timer? _cierre;
+  bool _cerrada = false;
+  bool _insistiendo = false;
+
+  void _oir(EventChannel canal) => _escuchas.add(
+    canal
+        .receiveBroadcastStream(_cada)
+        .listen(
+          (d) => _llega(GeolocatorGps._deCanal(d)),
+          onError: (Object e) {
+            // Sin GPS o sin Google queda la otra; con la ubicación apagada, ninguna.
+            if (!_cerrada && e is PlatformException && e.code == 'apagada') {
+              _salida.addError(e);
+            }
+          },
+        ),
+  );
+
+  /// Una lectura de Google espera un poco a que afine; las seguidas dan la primera que haya.
+  Future<void> _preguntarAGoogle() async {
+    if (!await GeolocatorGps._conGoogle() || _cerrada) return;
+    try {
+      final d = await GeolocatorGps._canal.invokeMethod<Object>('leer', {
+        'ms': 25000,
+      });
+      if (d != null) _llega(GeolocatorGps._deCanal(d));
+    } on Exception {
+      // Queda el GPS directo.
+    }
+  }
+
+  void _llega(LecturaGps l) {
+    if (!_cerrada) _salida.add(l);
+  }
+
+  /// La primera que llegue en [plazo], o null. Si llega, se apaga todo.
+  Future<LecturaGps?> primera(Duration plazo) async {
+    _cierre?.cancel();
+    final llega = Completer<LecturaGps?>();
+    void acaba(LecturaGps? l) {
+      if (!llega.isCompleted) llega.complete(l);
+    }
+
+    final oye = _salida.stream.listen(
+      acaba,
+      onError: (Object _) => acaba(null),
+      onDone: () => acaba(null),
+    );
+    final reloj = Timer(plazo, () => acaba(null));
+    final l = await llega.future;
+    reloj.cancel();
+    await oye.cancel();
+    if (l != null) {
+      cerrar();
+    } else {
+      _cierre = Timer(_margen, () {
+        if (!_salida.hasListener) cerrar();
+      });
+    }
+    return l;
+  }
+
+  /// Todas las que lleguen, hasta [cerrar].
+  Stream<LecturaGps> insistir() {
+    _cierre?.cancel();
+    if (!_insistiendo) {
+      _insistiendo = true;
+      unawaited(
+        GeolocatorGps._conGoogle().then((si) {
+          if (si && !_cerrada) _oir(_google);
+        }),
+      );
+    }
+    return _salida.stream;
+  }
+
+  void cerrar() {
+    if (_cerrada) return;
+    _cerrada = true;
+    _cierre?.cancel();
+    if (_abiertas == this) _abiertas = null;
+    for (final e in _escuchas) {
+      unawaited(e.cancel());
+    }
+    // La de Google pudo quedar a medias.
+    unawaited(
+      GeolocatorGps._canal
+          .invokeMethod<void>('dejarDeLeer')
+          .catchError((Object _) {}),
+    );
+    unawaited(_salida.close());
   }
 }
 

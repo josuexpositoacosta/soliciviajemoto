@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
@@ -105,6 +107,15 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
   bool _guardando = false;
   String? _error;
 
+  /// Lo escrito y sin guardar se conserva al salir. Se toman al abrir: al cerrar ya no se puede preguntar.
+  late final CopiaLocal _copia = ref.read(copiaLocalProvider);
+  late final String? _usuario = ref.read(perfilProvider).value?.id;
+
+  /// Lo que había al abrir. null mientras se lee, y al guardar: no hay nada que conservar.
+  String? _alAbrir;
+  bool _recuperado = false;
+  late final AppLifecycleListener _ciclo;
+
   final GlobalKey<State<StatefulWidget>> _enTipo = GlobalKey();
   final GlobalKey<State<StatefulWidget>> _enTelefono = GlobalKey();
   final GlobalKey<State<StatefulWidget>> _enMarca = GlobalKey();
@@ -116,6 +127,7 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
   @override
   void initState() {
     super.initState();
+    _ciclo = AppLifecycleListener(onHide: _conservar);
     unawaited(_rellenar());
   }
 
@@ -125,27 +137,77 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
     if (perfil?.telefono != null) _telefono.text = perfil!.telefono!;
     try {
       final v = await ref.read(perfilProvider.notifier).vehiculo();
-      if (v == null || !mounted) return;
-      setState(() {
-        _tipo = v.tipo;
-        _plazas.text = '${v.plazas}';
-        _marca.text = v.marca;
-        _chapa.text = v.chapa ?? '';
-        if (_colores.any((c) => c.$1 == v.color)) {
-          _color = v.color;
-        } else {
-          _color = _otro;
-          _otroColor.text = v.color;
-        }
-        _acepto = perfil?.telefonoVisible ?? false;
-      });
+      if (!mounted) return;
+      if (v != null) {
+        setState(() {
+          _tipo = v.tipo;
+          _plazas.text = '${v.plazas}';
+          _marca.text = v.marca;
+          _chapa.text = v.chapa ?? '';
+          if (_colores.any((c) => c.$1 == v.color)) {
+            _color = v.color;
+          } else {
+            _color = _otro;
+            _otroColor.text = v.color;
+          }
+          _acepto = perfil?.telefonoVisible ?? false;
+        });
+      }
     } on Exception {
       // Sin red: el formulario empieza vacío.
     }
+    final usuario = _usuario;
+    if (usuario == null) return;
+    final escrito = await _copia.leer(usuario, ParteCopia.transporte);
+    if (!mounted) return;
+    _alAbrir = jsonEncode(_escrito());
+    if (escrito == null) return;
+    try {
+      setState(() => _recuperar(escrito));
+    } on Object {
+      // De otra versión.
+    }
+  }
+
+  Map<String, dynamic> _escrito() => {
+    'telefono': _telefono.text,
+    'marca': _marca.text,
+    'chapa': _chapa.text,
+    'plazas': _plazas.text,
+    'color': _color,
+    'otro_color': _otroColor.text,
+    'tipo': _tipo?.name,
+    'acepto': _acepto,
+  };
+
+  void _recuperar(Map<String, dynamic> e) {
+    _telefono.text = e['telefono'] as String;
+    _marca.text = e['marca'] as String;
+    _chapa.text = e['chapa'] as String;
+    _plazas.text = e['plazas'] as String;
+    _otroColor.text = e['otro_color'] as String;
+    _color = e['color'] as String?;
+    _tipo = TipoTransporte.values.where((t) => t.name == e['tipo']).firstOrNull;
+    _acepto = e['acepto'] as bool;
+    _recuperado = true;
+  }
+
+  /// Al salir con «atrás» o si la app se esconde (el teléfono puede cerrarla).
+  void _conservar() {
+    final (usuario, alAbrir) = (_usuario, _alAbrir);
+    if (usuario == null || alAbrir == null) return;
+    final escrito = _escrito();
+    unawaited(
+      jsonEncode(escrito) == alAbrir
+          ? _copia.quitar(ParteCopia.transporte)
+          : _copia.guardar(usuario, ParteCopia.transporte, escrito),
+    );
   }
 
   @override
   void dispose() {
+    _ciclo.dispose();
+    _conservar();
     _telefono.dispose();
     _marca.dispose();
     _chapa.dispose();
@@ -246,6 +308,8 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
               plazas: int.parse(_plazas.text.trim()),
             ),
           );
+      _alAbrir = null;
+      await _copia.quitar(ParteCopia.transporte);
       // En el alta el router sigue solo al quedar el registro completo.
       if (!widget.enAlta && mounted) context.pop();
     } on RegistroFallido catch (e) {
@@ -321,6 +385,14 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
           const PasoRegistro(paso: 2, total: 3),
           const SizedBox(height: Medidas.sm),
         ],
+        if (_recuperado && !widget.enAlta) ...[
+          const Nota(
+            key: Key('transporte-sin-guardar'),
+            texto: 'Esto lo dejaste sin guardar.',
+            icono: Icons.edit_note,
+          ),
+          const SizedBox(height: Medidas.sm),
+        ],
         EtiquetaGrupo('¿Qué llevas?', key: _enTipo),
         // El aviso va antes de las opciones: debajo de tantas podría quedar tapado por el pie.
         if (_intentado && tipo == null) ...[
@@ -359,6 +431,7 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
           icono: tipo?.icono ?? Icons.commute,
           pista: conChapa ? 'Suzuki GN 125' : 'Techo azul de rayas',
           mayusculas: TextCapitalization.words,
+          accion: TextInputAction.next,
           error: error((v) => Validar.marca(v, tipo), _marca),
           alCambiar: (_) => setState(() {}),
         ),
@@ -371,6 +444,7 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
           icono: Icons.badge,
           pista: 'P123456',
           mayusculas: TextCapitalization.characters,
+          accion: TextInputAction.next,
           error: error((v) => Validar.chapa(v, tipo), _chapa),
           alCambiar: (_) => setState(() {}),
         ),
@@ -383,6 +457,8 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
           icono: Icons.call,
           pista: '+53 5 123 4567',
           teclado: TextInputType.phone,
+          accion: TextInputAction.done,
+          autorrelleno: const [AutofillHints.telephoneNumber],
           error: error(Validar.telefono, _telefono),
           alCambiar: (_) => setState(() {}),
         ),

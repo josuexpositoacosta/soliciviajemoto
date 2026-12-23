@@ -180,7 +180,7 @@ class ResumenCerca extends StatelessWidget {
     super.key,
     this.aviso,
     this.ampliar,
-    this.alActivarGps,
+    this.arreglarGps,
   });
 
   /// null si el título y el detalle ya van encima.
@@ -193,8 +193,8 @@ class ResumenCerca extends StatelessWidget {
   /// Cuando los filtros no dejan a nadie: qué se puede abrir, y abrirlo.
   final ({String texto, VoidCallback alPulsar})? ampliar;
 
-  /// Abre los ajustes de ubicación, si es lo que falta.
-  final VoidCallback? alActivarGps;
+  /// Encender la ubicación o dar el permiso, si es lo que falta.
+  final ({String texto, VoidCallback alPulsar})? arreglarGps;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -224,14 +224,14 @@ class ResumenCerca extends StatelessWidget {
           alPulsar: ampliar.alPulsar,
         ),
       ],
-      if (alActivarGps != null) ...[
+      if (arreglarGps case final arreglar?) ...[
         const SizedBox(height: Medidas.sm),
         Boton(
           key: const Key('activar-gps'),
-          texto: 'Abrir ajustes',
-          icono: Icons.settings,
+          texto: arreglar.texto,
+          icono: Icons.my_location,
           tipo: TipoBoton.tonal,
-          alPulsar: alActivarGps,
+          alPulsar: arreglar.alPulsar,
         ),
       ],
     ],

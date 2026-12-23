@@ -261,6 +261,7 @@ class IndiceLugares {
     final parecido = Uint8List(n * _nombres);
     final tocado = Uint8List(_nombres);
     final pesos = List.filled(n, 1.0);
+    final vacias = [for (final p in palabras) _vacias.contains(p)];
     final hayPropia = [
       for (final (i, p) in palabras.indexed)
         genericas[i] == null && !_vacias.contains(p),
@@ -312,6 +313,8 @@ class IndiceLugares {
     }
 
     final pedidos = {for (final g in genericas) ?g?.tipo};
+    // «terminal santa clara»: qué es y, el resto, dónde.
+    final tipoYSitio = pedidos.isNotEmpty && hayPropia;
     final mejores = <_Candidato>[];
     for (var z = 0; z < _zonaNombre.length; z++) {
       final zona = _zonaNombre[z];
@@ -325,14 +328,26 @@ class IndiceLugares {
         var propio = 0.0;
         var porZona = 0.0;
         var suma = 0.0;
+        var loDice = false;
+        var dichoCiudad = 0.0;
+        var enSuSitio = tipoYSitio && _seLlamaPorTipo(suTipo);
         for (var i = 0; i < n; i++) {
           final base = i * _nombres;
           final suyo = parecido[base + nombre];
           propio += pesos[i] * suyo;
           var v = math.max(suyo, porTipo[i][tipo]);
           // «maceo bayamo»: la segunda palabra dice dónde.
-          final donde =
-              math.max(parecido[base + zona], parecido[base + ciudad]) * 4 ~/ 5;
+          final deCiudad = parecido[base + ciudad];
+          final sitio = math.max(parecido[base + zona], deCiudad);
+          if (enSuSitio) {
+            if (genericas[i]?.tipo == suTipo) {
+              loDice = loDice || suyo >= _casiIgual;
+            } else if (!vacias[i]) {
+              enSuSitio = deCiudad >= _casiIgual;
+              dichoCiudad += pesos[i];
+            }
+          }
+          final donde = sitio * 4 ~/ 5;
           if (donde > v) {
             v = donde;
             porZona += pesos[i];
@@ -349,6 +364,11 @@ class IndiceLugares {
         // Un pueblo o una ciudad cuentan más que una tienda con su nombre, y el hospital más que su parada.
         valor += 0.012 * (_tipo[l] >> 4) * (1 - sobra) + _antes(suTipo);
         if (pedido) valor += 0.1;
+        // La terminal de Santa Clara antes que una parada que se llama «Santa Clara». La ciudad, entera: «villa clara» no es
+        // una villa de Santa Clara.
+        if (enSuSitio && loDice && dichoCiudad > 0.8 * _pesoNombre[ciudad]) {
+          valor += 0.2 * porZona / total + 0.02;
+        }
         final metros = cerca?.a(_lat[l], _lon[l]);
         if (metros != null) {
           // «La Habana» desde Santiago es la ciudad, no una calle Habana: lejos se nombra lo grande.
@@ -368,6 +388,12 @@ class IndiceLugares {
     }
     return _elige(mejores, max);
   }
+
+  /// Sitios que suelen llevar en el nombre lo que son. Las calles y los barrios, no: «calle Santa Clara» es la que se llama así.
+  static bool _seLlamaPorTipo(TipoLugar tipo) => switch (tipo) {
+    TipoLugar.calle || TipoLugar.barrio || TipoLugar.localidad => false,
+    _ => true,
+  };
 
   /// A igual parecido, lo que más se usa para decir a dónde se va.
   static double _antes(TipoLugar tipo) => switch (tipo) {
@@ -603,6 +629,9 @@ class IndiceLugares {
 
   static const _maxPalabras = 8;
   static const _maxIguales = 3;
+
+  /// De 255: la palabra es esa, con una falta como mucho.
+  static const _casiIgual = 215;
 
   /// Por debajo ya no se parece.
   static const _minimo = 0.55;

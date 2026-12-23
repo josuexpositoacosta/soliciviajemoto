@@ -74,6 +74,27 @@ void main() {
       }
     });
 
+    test('a la vista o en un viaje el GPS sigue, sin enviar nada', () {
+      enviar(0);
+      turno
+        ..gpsSinRed = true
+        ..red(hay: false)
+        ..posicion(a(2000));
+      final p = turno.paso();
+      expect(p.gps, isTrue);
+      expect(p.enviar, isFalse);
+      expect(p.ocupado, isFalse, reason: 'el teléfono puede dormirse');
+      expect(p.aviso, AvisoTurno.sinConexion);
+      // Se esconde: se apaga, y la que tenía ya no vale.
+      turno.gpsSinRed = false;
+      expect(turno.paso().gps, isFalse);
+      turno.red(hay: true);
+      pasan(const Duration(minutes: 2));
+      expect(turno.paso().enviar, isFalse);
+      turno.posicion(a(2100));
+      expect(turno.paso().enviar, isTrue);
+    });
+
     test('al volver: una lectura nueva y un solo envío, no la vieja', () {
       enviar(0);
       turno.posicion(a(100));

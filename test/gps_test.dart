@@ -38,7 +38,19 @@ class _Geolocator extends GeolocatorPlatform {
   @override
   Future<LocationPermission> requestPermission() async {
     permisosPedidos++;
-    return permiso;
+    await espera;
+    return contesta ?? permiso;
+  }
+
+  /// Lo que contesta Android al pedirlo: como en el de verdad, «para siempre» solo se sabe así.
+  LocationPermission? contesta;
+  Future<void>? espera;
+  int ajustes = 0;
+
+  @override
+  Future<bool> openAppSettings() async {
+    ajustes++;
+    return true;
   }
 
   @override
@@ -65,7 +77,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const canal = MethodChannel('soliciviajemoto/gps');
   const lecturas = EventChannel('soliciviajemoto/gps/lecturas');
-  const gps = GeolocatorGps();
+  const satelites = EventChannel('soliciviajemoto/gps/satelites');
+  const busca = EventChannel('soliciviajemoto/gps/busca');
+  const gps = GeolocatorGps(plazo: Duration(milliseconds: 100));
   final mensajero =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   late GeolocatorPlatform original;
@@ -74,22 +88,49 @@ void main() {
   late Map<String, double>? lectura;
   late List<String> llamadas;
 
+  /// Google ni contesta ni falla.
+  late bool googleMudo;
+  late Map<EventChannel, MockStreamHandlerEventSink> encendidos;
+  late Map<EventChannel, int> veces;
+
   setUp(() {
     original = GeolocatorPlatform.instance;
     GeolocatorPlatform.instance = geolocator = _Geolocator();
     conGoogle = true;
     lectura = {'lat': 22.4, 'lon': -79.96, 'precision': 8};
     llamadas = [];
+    googleMudo = false;
+    encendidos = {};
+    veces = {};
+    for (final c in [satelites, busca]) {
+      mensajero.setMockStreamHandler(
+        c,
+        MockStreamHandler.inline(
+          onListen: (_, sucesos) {
+            encendidos[c] = sucesos;
+            veces[c] = (veces[c] ?? 0) + 1;
+          },
+          onCancel: (_) => encendidos.remove(c),
+        ),
+      );
+    }
     mensajero.setMockMethodCallHandler(canal, (llamada) async {
       llamadas.add(llamada.method);
+      if (googleMudo && llamada.method != 'dejarDeLeer') {
+        return await Completer<Object>().future;
+      }
       return llamada.method == 'conGoogle' ? conGoogle : lectura;
     });
   });
 
-  tearDown(() {
+  tearDown(() async {
+    GeolocatorGps.olvidarFuentes();
+    await pumpEventQueue();
     GeolocatorPlatform.instance = original;
     mensajero
       ..setMockMethodCallHandler(canal, null)
+      ..setMockStreamHandler(satelites, null)
+      ..setMockStreamHandler(busca, null)
       ..setMockStreamHandler(lecturas, null);
   });
 
@@ -146,18 +187,74 @@ void main() {
 
   test('sin servicios de Google: el GPS de Android, nunca el otro', () async {
     conGoogle = false;
+    final leida = gps.leer();
+    await pumpEventQueue();
+    encendidos[satelites]!.success({
+      'lat': 22.3,
+      'lon': -79.96,
+      'precision': 9.0,
+    });
+    expect((await leida).punto.latitude, 22.3);
+    expect(llamadas, isNot(contains('leer')));
     geolocator.ahora = _posicion(22.3);
-    expect((await gps.leer()).punto.latitude, 22.3);
     const cada = Duration(minutes: 1);
     expect((await gps.seguir(cada: cada).first).punto.latitude, 22.3);
-    expect(geolocator.pedidos, hasLength(2));
-    for (final p in geolocator.pedidos) {
-      expect((p! as AndroidSettings).forceLocationManager, isTrue);
-    }
-    expect(
-      (geolocator.pedidos.last! as AndroidSettings).intervalDuration,
-      cada,
+    final pedido = geolocator.pedidos.single! as AndroidSettings;
+    expect(pedido.forceLocationManager, isTrue);
+    expect(pedido.intervalDuration, cada);
+  });
+
+  const posicion = {'lat': 22.6, 'lon': -79.96, 'precision': 9.0};
+
+  test(
+    'Google no contesta: vale la del GPS directo, y se apaga todo',
+    () async {
+      googleMudo = true;
+      final leida = gps.leer();
+      await pumpEventQueue();
+      encendidos[satelites]!.success(posicion);
+      expect((await leida).punto.latitude, 22.6);
+      await pumpEventQueue();
+      expect(encendidos, isEmpty);
+      expect(llamadas.last, 'dejarDeLeer');
+    },
+  );
+
+  test('las dos fuentes: una sola posición y todo apagado', () async {
+    // Google contesta primero.
+    expect((await gps.leer()).punto.latitude, 22.4);
+    await pumpEventQueue();
+    expect(encendidos, isEmpty);
+
+    // Buscando, las dos a la vez.
+    lectura = null;
+    final dadas = <double>[];
+    final oye = gps.buscar().listen((l) => dadas.add(l.punto.latitude));
+    await pumpEventQueue();
+    expect(encendidos.keys, unorderedEquals([satelites, busca]));
+    encendidos[busca]!.success(posicion);
+    await pumpEventQueue();
+    await oye.cancel();
+    await pumpEventQueue();
+    expect(dadas, [22.6]);
+    expect(encendidos, isEmpty);
+  });
+
+  test('sin lectura, seguir buscando no apaga los satélites', () async {
+    lectura = null;
+    await expectLater(
+      gps.leer(),
+      throwsA(
+        isA<GpsNoDisponible>().having((e) => e.sinLectura, 'sinLectura', true),
+      ),
     );
+    final primera = gps.buscar().first;
+    await pumpEventQueue();
+    expect(veces[satelites], 1);
+    encendidos[satelites]!.success(posicion);
+    expect((await primera).punto.latitude, 22.6);
+    await pumpEventQueue();
+    expect(encendidos, isEmpty);
   });
 
   test('seguir: pide el intervalo y da cada lectura', () async {
@@ -217,6 +314,53 @@ void main() {
       throwsA(isA<GpsNoDisponible>()),
     );
     expect(geolocator.permisosPedidos, 0);
+  });
+
+  test('sin permiso, solo lo pide quien lo dice', () async {
+    geolocator.permiso = LocationPermission.denied;
+    final falta = throwsA(
+      isA<GpsNoDisponible>().having((e) => e.sinPermiso, 'sinPermiso', isTrue),
+    );
+    await expectLater(gps.leer(), falta);
+    await expectLater(
+      gps.seguir(cada: const Duration(minutes: 1)).first,
+      falta,
+    );
+    expect(geolocator.permisosPedidos, 0);
+    await expectLater(gps.leer(pedir: true), falta);
+    expect(geolocator.permisosPedidos, 1);
+  });
+
+  test('nunca hay dos peticiones a la vez', () async {
+    final ventana = Completer<void>();
+    geolocator
+      ..permiso = LocationPermission.denied
+      ..contesta = LocationPermission.whileInUse
+      ..espera = ventana.future;
+    final dos = [gps.leer(pedir: true), gps.leer(pedir: true)];
+    await pumpEventQueue();
+    ventana.complete();
+    expect(await Future.wait(dos), hasLength(2));
+    expect(geolocator.permisosPedidos, 1);
+  });
+
+  test('si Android ya no enseña la ventana, abre los ajustes', () async {
+    geolocator
+      ..permiso = LocationPermission.denied
+      ..contesta = LocationPermission.deniedForever;
+    final negado = throwsA(
+      isA<GpsNoDisponible>().having(
+        (e) => e.ajustes,
+        'ajustes',
+        AjustesGps.app,
+      ),
+    );
+    await expectLater(gps.leer(pedir: true), negado);
+    expect(geolocator.ajustes, 1);
+    // La vio y dijo que no: no se le lleva a ningún sitio.
+    geolocator.espera = Future.delayed(const Duration(milliseconds: 500));
+    await expectLater(gps.leer(pedir: true), negado);
+    expect(geolocator.ajustes, 1);
   });
 
   test('seguir: si apagan la ubicación, avisa del fallo', () async {

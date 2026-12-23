@@ -15,7 +15,7 @@ enum AvisoTurno {
   ),
   sinConexion(
     'Sin conexión',
-    'Los clientes pueden dejar de verte. El GPS está apagado hasta que vuelva internet.',
+    'Los clientes pueden dejar de verte. Tu ubicación se enviará cuando vuelva internet.',
   ),
   preguntando(
     'Estás disponible',
@@ -85,6 +85,10 @@ class Turno {
   DateTime? _preguntadoEn;
   bool _hayRed = true;
 
+  /// Sin internet no se envía, y esperando solicitudes con la app escondida el GPS se apaga. Con la app a la vista o en un viaje
+  /// sigue: el conductor ve dónde está y avanza por su ruta.
+  bool gpsSinRed = false;
+
   Cadencia get cadencia => _ritmo.cadencia;
   set cadencia(Cadencia valor) => _ritmo.cadencia = valor;
 
@@ -140,13 +144,21 @@ class Turno {
         _preguntadoEn == null ? normal : AvisoTurno.preguntando;
 
     if (!_hayRed) {
-      return Paso(aviso: aviso(AvisoTurno.sinConexion), revisarEn: limite);
+      // Apagado, la última quedará vieja y al volver la red no se debe enviar.
+      if (!gpsSinRed) _ritmo.olvidar();
+      return Paso(
+        aviso: aviso(AvisoTurno.sinConexion),
+        revisarEn: limite,
+        gps: gpsSinRed,
+      );
     }
     final reintento = _ritmo.reintentarEn();
     if (reintento != null && reintento > Duration.zero) {
+      if (!gpsSinRed) _ritmo.olvidar();
       return Paso(
         aviso: aviso(AvisoTurno.sinConexion),
         revisarEn: antes(reintento),
+        gps: gpsSinRed,
       );
     }
     final faltan = _ritmo.faltan();

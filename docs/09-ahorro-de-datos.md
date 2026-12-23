@@ -13,7 +13,7 @@ El servidor guarda **solo la última posición** de cada conductor, nunca el rec
 | Disponible y parado | Una vez cada 10 min («sigo aquí») |
 | Disponible y en marcha | Al alejarse 300 m del último envío, y como mucho una vez por minuto |
 | Con un viaje aceptado, yendo a recoger | Cada 150 m, como mucho cada 30 s |
-| Sin red | Nada. Con B2, además, el GPS se apaga; al volver la red se lee la posición actual y se envía una vez |
+| Sin red | Nada. Al volver la red se envía una vez la posición de ese momento. El GPS solo se apaga si espera solicitudes con la app en segundo plano |
 
 Lo que ve el cliente, según la edad de la posición:
 
@@ -41,8 +41,10 @@ datos; si no los hay, no hacer nada para no gastar batería.
 |---|---|---|---|
 | No disponible | Apagado | No | No hay |
 | Disponible, con internet | Una lectura por minuto (cada 30 s yendo a recoger) | Según la tabla de arriba | «Estás disponible» |
-| El envío falla (datos sin internet) | **Apagado** hasta el siguiente intento | 1, 2, 5, 10 y cada 10 min | «Sin conexión» |
-| Disponible, sin internet | **Apagado** | No | «Sin conexión: los clientes pueden dejar de verte» |
+| El envío falla (datos sin internet), app en segundo plano | **Apagado** hasta el siguiente intento | 1, 2, 5, 10 y cada 10 min | «Sin conexión» |
+| Disponible, sin internet, app en segundo plano | **Apagado** | No | «Sin conexión: los clientes pueden dejar de verte» |
+| Sin internet, con la app a la vista | Igual que con internet: ve dónde está | No | «Sin conexión» |
+| Sin internet, yendo a recoger o con el cliente a bordo (4 h como mucho), también en segundo plano | Igual que con internet: avanza por la ruta | No, esperan | «Sin conexión» |
 | Vuelve internet | Una lectura nueva | Uno | «Estás disponible» |
 
 - Android **avisa** a la app de los cambios de red: no se pregunta cada rato.
@@ -99,8 +101,8 @@ Consecuencia: tras reiniciar el teléfono, el conductor tiene que abrir la app p
   apagada. Ahora se lee con lo que haya (GPS y, si el usuario ya activó esa opción, antenas).
   - Se descartó `forceLocationManager`: en Android 11 solo usa el GPS, sin combinarlo con antenas. Queda para teléfonos
     sin servicios de Google.
-  - Si en 20 s no hay lectura, vale la última conocida de hace 30 min como mucho; si no, se dice que el GPS no encuentra
-    la posición.
+  - Si en 20 s no hay lectura, vale la última conocida de hace 30 min como mucho; si no, se sigue buscando (abajo).
+  - El permiso solo se pide por un toque del usuario, nunca al abrir ni al volver a la app.
   - geolocator sigue llevando los permisos y saber si la ubicación está apagada: eso no abre ningún cuadro.
 
 **También cambian:** el inicio del conductor (P10: estado «sin conexión» y permiso que falta), la política de privacidad
@@ -113,6 +115,27 @@ explica y abre los ajustes de la app, donde está el de batería. No hay garant�
 
 **Cómo se prueba (V3, en el Redmi):** 1 h con la pantalla apagada; modo avión 10 min y vuelta; datos activos sin
 internet; notificaciones negadas; quitar la app de recientes; y gasto de batería y datos con y sin conexión.
+
+## GPS sin internet, sin Wi-Fi y sin Google
+
+Requisito del usuario (23-12-2026): el GPS debe funcionar «sin datos ni wifi, ni nada».
+
+- **Dos fuentes a la vez** (`_Fuentes`): Google y el GPS directo de Android (`LocationManager.GPS_PROVIDER`), que solo necesita
+  los satélites. Vale la primera que llegue y se apagan las dos. Si Google falta, es viejo o no contesta en 2 s, queda el directo.
+  Al seguir al conductor o a «Tú» manda Google; si se calla 30 s más de lo que toca, se enciende también el directo.
+- **Primera vez sin ayuda de internet:** el teléfono baja del propio satélite dónde está cada uno. Son unos 30 s seguidos con
+  buena señal, y minutos si se corta o hay techo. Por eso `BusquedaGps` no apaga a los 20 s:
+  - la pantalla sigue con lo que tenga (punto confirmado, elegir en el mapa) y dice «Buscando satélites…»;
+  - hay **una sola escucha** para toda la app, y la posición se aplica sola al llegar, sin pisar lo elegido a mano;
+  - a los 3 min solo cambia el consejo (aire libre o elegir en el mapa): se sigue buscando;
+  - se apaga al llegar la posición, al salir de la app, al cerrar la sesión o con «Cancelar» (conductor). Al volver a la app, sigue.
+- **Gasto (razonado, sin medir):** solo se busca con la app a la vista, cuando la pantalla ya gasta más que el GPS. Un receptor
+  buscando suele gastar entre 30 y 100 mA: 10 min serían 5-17 mAh, menos del 0,5 % de una batería de 4000 mAh. Parar y volver a empezar cada
+  20 s gastaría lo mismo y no acabaría nunca, porque se pierde lo bajado del satélite.
+- **Al llegar sin red** el mapa se centra, y la calle, la distancia y el camino salen del teléfono. La posición se guarda en él: la
+  próxima vez el mapa abre ahí. Nada espera a internet.
+- **Sin posición:** el mapa abre en el punto que confirmó el usuario («Tu punto», no «Tú»), si no donde estuvo la última vez, si no en
+  su ciudad y, si no, en Cuba. Se guarda por usuario y se borra al salir de la cuenta.
 
 ## Mapa y pantallas
 

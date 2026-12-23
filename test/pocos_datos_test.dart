@@ -78,6 +78,7 @@ void main() {
       tester,
     ) async {
       await conducir(tester);
+      esconder(tester);
       perfil.sinRedPosicion = true;
       gps.add(lectura(0));
       await tester.pump();
@@ -100,6 +101,7 @@ void main() {
       gps.add(lectura(2000));
       await tester.pump();
       expect(perfil.posiciones, [lectura(2000).punto]);
+      volver(tester);
       caja.dispose();
     });
 
@@ -196,7 +198,7 @@ void main() {
           ),
         ),
       );
-      expect(mapa.busquedas, 0);
+      expect(find.text('Tú'), findsNothing);
       expect(find.text('La ubicación está apagada.'), findsOneWidget);
     });
 

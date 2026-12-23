@@ -338,7 +338,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('sin GPS no hay mapa que centrar y se dice', (tester) async {
+    testWidgets('sin GPS ni punto, el mapa de lejos y se dice', (tester) async {
       movil(tester);
       await arrancar(
         tester,
@@ -351,9 +351,9 @@ void main() {
           ),
         ),
       );
-      expect(mapa, findsNothing);
+      expect(mapa, findsOneWidget);
       expect(find.text('Sin GPS'), findsWidgets);
-      expect(find.textContaining('Sin tu ubicación'), findsOneWidget);
+      expect(find.text('Tú'), findsNothing);
     });
   });
 
