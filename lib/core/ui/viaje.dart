@@ -166,6 +166,8 @@ class MarcadorYo extends StatelessWidget {
 class PinRecogida extends StatelessWidget {
   const new({super.key});
 
+  static const alto = 64.0;
+
   @override
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,

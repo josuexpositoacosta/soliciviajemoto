@@ -4,6 +4,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
+import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 import 'falsos.dart';
@@ -155,16 +157,99 @@ void main() {
       expect(borde(tester), closeTo(alturas[0], 1));
     });
 
-    testWidgets('«tú» queda en el centro del hueco libre', (tester) async {
+    // La fila de arriba lleva 16 dp de margen por debajo.
+    void enElHueco(WidgetTester tester) {
+      final desde =
+          tester.getBottomLeft(find.byKey(const Key('cerrar-pista'))).dy + 16;
+      final hasta = tester.getTopLeft(find.byType(PieMapa)).dy;
+      expect(
+        tester.getCenter(find.byType(MarcadorYo)).dy,
+        closeTo((desde + hasta) / 2, 2),
+      );
+    }
+
+    testWidgets(
+      '«tú» queda en el centro, entre los controles de arriba y abajo',
+      (tester) async {
+        movil(tester, alto: 760);
+        await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
+        for (var i = 0; i < 2; i++) {
+          enElHueco(tester);
+          await tocarAsa(tester);
+        }
+      },
+    );
+
+    testWidgets('en horizontal también, y el mapa llega a los bordes', (
+      tester,
+    ) async {
+      horizontal(tester, ancho: 780);
+      await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
+      enElHueco(tester);
+      final sitio = tester.getRect(mapa);
+      expect(sitio.top, lessThanOrEqualTo(0));
+      expect(
+        sitio.bottom,
+        greaterThanOrEqualTo(tester.getBottomLeft(find.byType(PieMapa)).dy),
+      );
+    });
+
+    testWidgets('los accesos van en una fila y sin partir su texto', (
+      tester,
+    ) async {
       movil(tester, alto: 760);
-      await arrancar(tester, sesion(), mapaInicio: null);
-      for (var i = 0; i < 2; i++) {
-        expect(
-          tester.getCenter(find.byType(MarcadorYo)).dy,
-          closeTo(borde(tester) / 2, 2),
-        );
-        await tocarAsa(tester);
+      await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
+      await tocarAsa(tester);
+      final cajas = [
+        for (final (clave, texto) in [
+          ('acceso-anadir-casa', 'Casa'),
+          ('acceso-anadir-trabajo', 'Trabajo'),
+          ('mis-lugares', 'Lugares'),
+        ])
+          () {
+            final acceso = find.byKey(Key(clave));
+            expect(
+              find.descendant(of: acceso, matching: find.text(texto)),
+              findsOneWidget,
+            );
+            return tester.getRect(acceso);
+          }(),
+      ];
+      for (final c in cajas) {
+        expect(c.top, cajas.first.top);
+        expect(c.height, inInclusiveRange(48, 56), reason: 'una sola línea');
       }
+      // El último asoma: se nota que la fila sigue.
+      expect(cajas.last.left, lessThan(360));
+      await tester.drag(
+        find.byKey(const Key('fila-accesos')),
+        const Offset(-200, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(estado(tester), 'a media altura');
+      expect(
+        tester.getRect(find.byKey(const Key('mis-lugares'))).right,
+        lessThanOrEqualTo(360),
+      );
+    });
+
+    testWidgets('la línea de cercanos lleva a los detalles enteros', (
+      tester,
+    ) async {
+      movil(tester, alto: 760);
+      await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
+      await tester.tap(find.byKey(const Key('cerrar-pista')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('pildora-cerca')));
+      await tester.pumpAndSettle();
+      final detalles = tester.getRect(find.byType(ResumenCerca));
+      expect(detalles.top, greaterThanOrEqualTo(borde(tester)));
+      expect(
+        detalles.bottom,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.byKey(const Key('destino-0'))).dy + 1,
+        ),
+      );
     });
 
     testWidgets('tocar o mover el mapa recoge la hoja', (tester) async {
@@ -377,6 +462,38 @@ void main() {
       expect(tamano.height, closeTo(borde(tester), 1));
       await tocarAsa(tester);
       expect(tester.getSize(falso), tamano);
+    });
+
+    testWidgets('con poco hueco, el pin del centro se ve entero', (
+      tester,
+    ) async {
+      movil(tester, alto: 700);
+      const centro = Key('centro');
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: Tema.claro,
+          home: Scaffold(
+            body: MapaConHoja(
+              altoPin: PinRecogida.alto,
+              mapa: const Center(child: SizedBox(key: centro)),
+              arriba: const SizedBox(height: 140),
+              abajo: const SizedBox(height: 64),
+              hoja: Hoja(
+                recogidos: 1,
+                children: [
+                  for (var i = 0; i < 20; i++) const SizedBox(height: 60),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tocarAsa(tester);
+      expect(estado(tester), 'a media altura');
+      final punta = tester.getCenter(find.byKey(centro)).dy;
+      expect(punta - PinRecogida.alto, greaterThanOrEqualTo(140));
+      expect(punta, lessThanOrEqualTo(borde(tester) - 20 - 64));
     });
 
     testWidgets('el teclado no cambia el tamaño del mapa', (tester) async {

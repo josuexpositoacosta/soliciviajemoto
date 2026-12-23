@@ -86,6 +86,7 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
     final cerca = _zoom >= _zoomMinimo;
     return Scaffold(
       body: MapaConHoja(
+        altoPin: PinRecogida.alto,
         mapa: IgnorePointer(
           // Mientras se busca la dirección, el punto no cambia.
           ignoring: _confirmando,

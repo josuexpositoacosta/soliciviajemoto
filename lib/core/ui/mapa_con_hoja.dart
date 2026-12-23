@@ -23,9 +23,21 @@ enum AlturaHoja {
 /// Cambia la altura de la hoja desde fuera. En horizontal, cualquiera la enseña si estaba escondida. Antes de dibujarse no
 /// hace nada.
 class ControlHoja {
-  void Function(AlturaHoja)? _ir;
+  _MapaConHojaState? _de;
 
-  void ir(AlturaHoja altura) => _ir?.call(altura);
+  void ir(AlturaHoja altura) => _de?._ir(altura);
+
+  /// Sube la hoja y la desplaza hasta que se vea entero lo que lleva [clave].
+  Future<void> ensenar(GlobalKey clave) async => _de?._ensenar(clave);
+
+  /// Lo que queda libre del mapa con la hoja recogida, cuando acaba de medir lo que enseña ahora. Su centro es el centro
+  /// del mapa. null si no hay mapa a la vista.
+  Future<Size?> hueco() async {
+    // Un dibujado para medir el contenido nuevo y otro para usar lo medido.
+    await WidgetsBinding.instance.endOfFrame;
+    await WidgetsBinding.instance.endOfFrame;
+    return _de?._huecoRecogida;
+  }
 }
 
 /// Contenido de la hoja inferior: esquinas de 28 dp arriba, asa y sombra hacia arriba. Dentro de [MapaConHoja] el fondo y
@@ -117,8 +129,9 @@ class Hoja extends StatelessWidget {
 /// El mapa a pantalla completa con su [hoja] encima, a tres alturas ([AlturaHoja]) según lo que se arrastre. Mover o tocar
 /// el mapa la recoge, y «Atrás» también. En horizontal la hoja va al lado y se puede esconder.
 ///
-/// El mapa mide siempre lo mismo y solo se desliza para que su centro caiga en el centro del hueco libre: lo que se dibuja
-/// en su centro (el pin de elegir un punto) marca de verdad ese punto, esté la hoja como esté.
+/// El mapa mide siempre lo mismo y solo se desliza para que su centro caiga en el centro del hueco libre, el que queda entre
+/// los controles de arriba y los de abajo: lo que se dibuja en su centro (el pin de elegir un punto) marca de verdad ese
+/// punto, esté la hoja como esté.
 ///
 /// Los controles van en [arriba] y [abajo]. Sin ninguno de los dos, [mapa] trae los suyos dentro: entonces ocupa solo lo
 /// que deja libre la hoja recogida, y puede seguir [Medidas.radioHoja] por debajo.
@@ -131,6 +144,7 @@ class MapaConHoja extends StatefulWidget {
     this.abajo,
     this.inicial = AlturaHoja.recogida,
     this.control,
+    this.altoPin = 0,
   });
 
   final Widget mapa;
@@ -145,6 +159,9 @@ class MapaConHoja extends StatefulWidget {
   final Widget? abajo;
   final AlturaHoja inicial;
   final ControlHoja? control;
+
+  /// Lo que sobresale hacia arriba el pin que hay en el centro del mapa. Con poco hueco se baja, para que se vea entero.
+  final double altoPin;
 
   @override
   State<MapaConHoja> createState() => _MapaConHojaState();
@@ -180,24 +197,33 @@ class _MapaConHojaState extends State<MapaConHoja> {
   Size _mapa = Size.zero;
   bool _escondida = false;
 
+  /// Lo que el mapa mide de más para llegar a los bordes cuando su centro no es el de la pantalla.
+  double _sobra = 0;
+
+  /// El hueco entre controles con la hoja recogida.
+  Size? _huecoRecogida;
+
+  /// Con menos hueco que esto, lo de arriba deja de contar poco a poco: al subir la hoja el mapa no da un salto.
+  static const _minimoLibre = 64.0;
+
   @override
   void initState() {
     super.initState();
     _hoja.addListener(_alMoverse);
-    widget.control?._ir = _ir;
+    widget.control?._de = this;
   }
 
   @override
   void didUpdateWidget(MapaConHoja anterior) {
     super.didUpdateWidget(anterior);
     if (widget.control == anterior.control) return;
-    anterior.control?._ir = null;
-    widget.control?._ir = _ir;
+    if (anterior.control?._de == this) anterior.control?._de = null;
+    widget.control?._de = this;
   }
 
   @override
   void dispose() {
-    widget.control?._ir = null;
+    if (widget.control?._de == this) widget.control?._de = null;
     _hoja.dispose();
     _tapa.dispose();
     super.dispose();
@@ -269,7 +295,9 @@ class _MapaConHojaState extends State<MapaConHoja> {
     if (_alturas.completa > _alturas.recogida + 1) AlturaHoja.completa,
   ];
 
-  void _ir(AlturaHoja pedida) {
+  void _ir(AlturaHoja pedida) => unawaited(_irA(pedida));
+
+  Future<void> _irA(AlturaHoja pedida) async {
     if (!mounted) return;
     if (!_hoja.isAttached) {
       if (_escondida) setState(() => _escondida = false);
@@ -291,10 +319,58 @@ class _MapaConHojaState extends State<MapaConHoja> {
     if (MediaQuery.disableAnimationsOf(context)) {
       _hoja.jumpTo(sitio);
     } else {
-      unawaited(
-        _hoja.animateTo(sitio, duration: _duracion, curve: Curves.easeOutCubic),
+      await _hoja.animateTo(
+        sitio,
+        duration: _duracion,
+        curve: Curves.easeOutCubic,
       );
     }
+  }
+
+  Future<void> _ensenar(GlobalKey clave) async {
+    final alto = clave.currentContext?.size?.height;
+    if (alto == null) return;
+    bool cabe(double altura) => alto + Medidas.m <= altura - _asa;
+    await _irA(cabe(_alturas.media) ? AlturaHoja.media : AlturaHoja.completa);
+    // La lista mide lo nuevo al dibujarse.
+    await WidgetsBinding.instance.endOfFrame;
+    final sitio = clave.currentContext;
+    if (!mounted || sitio == null || !sitio.mounted) return;
+    final vista = Scrollable.maybeOf(sitio)?.position.viewportDimension;
+    final entero = vista == null || alto <= vista;
+    await Scrollable.ensureVisible(
+      sitio,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : _duracion,
+      curve: Curves.easeOutCubic,
+      // Si no cabe, se ve el principio.
+      alignmentPolicy: entero
+          ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
+          : ScrollPositionAlignmentPolicy.explicit,
+    );
+  }
+
+  /// Entre qué alturas queda libre el mapa si lo de abajo empieza en [fondo].
+  ({double arriba, double abajo}) _libre(double fondo) {
+    final abajo = math.max<double>(
+      0,
+      fondo - (widget.abajo == null ? 0 : _medidaAbajo),
+    );
+    final arriba = widget.arriba == null ? 0.0 : _medidaArriba;
+    return (
+      arriba: math.min(arriba, math.max(0, abajo - _minimoLibre)),
+      abajo: abajo,
+    );
+  }
+
+  /// A qué altura va el centro del mapa.
+  double _centro(double fondo) {
+    final h = _libre(fondo);
+    return math.min(
+      math.max((h.arriba + h.abajo) / 2, h.arriba + widget.altoPin),
+      h.abajo,
+    );
   }
 
   void _recoger() => _ir(AlturaHoja.recogida);
@@ -411,6 +487,19 @@ class _MapaConHojaState extends State<MapaConHoja> {
     final mapa = _mapa;
     final arriba = widget.arriba;
     final abajo = widget.abajo;
+    // Donde acaba lo que se toca del asa.
+    double fondo(double tapa) => hueco.height - tapa - _sobresale;
+    final recogido = _libre(fondo(_alturas.recogida));
+    _huecoRecogida = Size(hueco.width, recogido.abajo - recogido.arriba);
+    if (hueco.height == mapa.height) {
+      // Recogida es cuando el centro está más bajo; si llega ahí a los bordes, llega siempre.
+      final c = _centro(fondo(_alturas.recogida));
+      _sobra = [
+        0.0,
+        2 * c - mapa.height,
+        mapa.height - 2 * (_alturas.recogida + c),
+      ].reduce(math.max);
+    }
     return [
       _colocarMapa((tapa) {
         if (!_conControles) {
@@ -418,11 +507,11 @@ class _MapaConHojaState extends State<MapaConHoja> {
               Size(hueco.width, hueco.height - _alturas.recogida);
         }
         // Más arriba de media ya no queda mapa que centrar.
-        final libre = hueco.height - math.min(tapa, _alturas.media);
+        final centro = _centro(fondo(math.min(tapa, _alturas.media)));
         return Rect.fromCenter(
-          center: Offset(hueco.width / 2, libre / 2),
+          center: Offset(hueco.width / 2, centro),
           width: mapa.width,
-          height: mapa.height,
+          height: mapa.height + _sobra,
         );
       }, toca: true),
       if (arriba != null)
@@ -549,14 +638,17 @@ class _MapaConHojaState extends State<MapaConHoja> {
     final libre = hueco.width - tapado;
     final arriba = widget.arriba;
     final abajo = widget.abajo;
+    final alto = _libre(hueco.height);
+    final centro = _centro(hueco.height);
+    _huecoRecogida = Size(libre, alto.abajo - alto.arriba);
     return [
       _colocarMapa(
         (_) => _conControles
             // Igual que en vertical: del mismo tamaño siempre, con su centro en el hueco libre.
             ? Rect.fromCenter(
-                center: Offset(libre / 2, hueco.height / 2),
+                center: Offset(libre / 2, centro),
                 width: hueco.width,
-                height: hueco.height,
+                height: hueco.height + (2 * centro - hueco.height).abs(),
               )
             : Offset.zero & Size(libre, hueco.height),
         toca: false,
@@ -566,18 +658,24 @@ class _MapaConHojaState extends State<MapaConHoja> {
           top: 0,
           left: 0,
           width: libre,
-          child: SafeArea(bottom: false, right: _escondida, child: arriba),
+          child: _Medir(
+            alMedir: (alto) => _medido(() => _medidaArriba = alto),
+            child: SafeArea(bottom: false, right: _escondida, child: arriba),
+          ),
         ),
       if (abajo != null)
         Positioned(
           bottom: 0,
           left: 0,
           width: libre,
-          child: SafeArea(
-            top: false,
-            right: _escondida,
-            minimum: const EdgeInsets.only(bottom: Medidas.m),
-            child: abajo,
+          child: _Medir(
+            alMedir: (alto) => _medido(() => _medidaAbajo = alto),
+            child: SafeArea(
+              top: false,
+              right: _escondida,
+              minimum: const EdgeInsets.only(bottom: Medidas.m),
+              child: abajo,
+            ),
           ),
         ),
       Positioned(

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
+import 'package:soliciviajemoto/core/mapa/encuadre.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -68,6 +69,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   bool? _mapaAbierto;
   final _mapa = ControlMapa();
   final _hoja = ControlHoja();
+  final _claveCerca = GlobalKey();
   bool _verPista = false;
 
   /// El punto que tocó en el mapa y cómo se llama (null mientras se busca).
@@ -238,9 +240,11 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       _punto = null;
       _lugar = null;
     });
-    final centro = _elegido?.punto ?? _yo;
+    final elegido = _elegido;
+    final centro = elegido?.punto ?? _yo;
     if (abierto && centro != null) {
       _mapa.mover(centro, zoom: MapaCuba.zoomInicial);
+      if (elegido != null) unawaited(_verElegido(elegido));
     }
     unawaited(
       ref.read(memoriaInicioProvider).guardarMapaAbierto(abierto: abierto),
@@ -271,13 +275,41 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       _lugar = null;
     });
     if (t == null || !(_mapaAbierto ?? false)) return;
-    _mapa.mover(t.punto);
     _hoja.ir(AlturaHoja.recogida);
+    unawaited(_verElegido(t));
+  }
+
+  /// Con menos ya no se distinguen las calles.
+  static const _zoomMinimoAmbos = 13.0;
+
+  /// Lo que ocupan los marcadores alrededor de su punto: «Tú» lleva el nombre debajo.
+  static const _margenMarcadores = Size(80, 112);
+
+  /// El transporte y «Tú» a la vez, alejando el mapa si hace falta. Si está demasiado lejos, solo él.
+  Future<void> _verElegido(TransporteEnMapa t) async {
+    // La tarjeta puede ser más alta que lo que había: hay que esperar a que se mida.
+    final hueco = await _hoja.hueco();
+    if (!mounted || _elegido != t || !(_mapaAbierto ?? false)) return;
+    final yo = _yo;
+    if (yo != null && hueco != null) {
+      final v = encuadrar(
+        [yo, t.punto],
+        Size(
+          hueco.width - _margenMarcadores.width,
+          hueco.height - _margenMarcadores.height,
+        ),
+      );
+      if (v.zoom >= _zoomMinimoAmbos) {
+        _mapa.mover(v.centro, zoom: v.zoom);
+        return;
+      }
+    }
+    _mapa.mover(t.punto);
   }
 
   void _cerrarTarjeta() => _elegir(null);
 
-  /// Sube la hoja a los detalles de quién hay cerca.
+  /// Sube la hoja hasta que se ven enteros los detalles de quién hay cerca.
   Future<void> _verDetalles() async {
     if (_punto != null || _elegido != null) {
       _cerrarTarjeta();
@@ -286,7 +318,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
     }
-    _hoja.ir(AlturaHoja.media);
+    await _hoja.ensenar(_claveCerca);
   }
 
   void _quitarPista() {
@@ -404,6 +436,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       final letraGrande = MediaQuery.textScalerOf(context).scale(10) > 15;
       return MapaConHoja(
         control: _hoja,
+        altoPin: punto == null ? 0 : PinRecogida.alto,
         mapa: MapaCerca(
           yo: yo,
           transportes: _transportesEnMapa(),
@@ -493,8 +526,11 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
                   const AvisoPedidoEnCurso(),
                   if (letraGrande) buscar,
                   const AvisoLicencia(),
-                  if (!conPedido) AccesosRapidos(cerca: yo),
-                  _cerca(mapaAbierto: true),
+                  if (!conPedido) AccesosRapidos(cerca: yo, enFila: true),
+                  KeyedSubtree(
+                    key: _claveCerca,
+                    child: _cerca(mapaAbierto: true),
+                  ),
                 ],
               ),
       );

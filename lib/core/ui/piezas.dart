@@ -158,9 +158,13 @@ class ChipOpcion extends StatelessWidget {
     super.key,
     this.icono,
     this.muestra,
+    this.descripcion,
   });
 
   final String texto;
+
+  /// Para el lector de pantalla, si [texto] se queda corto.
+  final String? descripcion;
   final bool seleccionado;
   final VoidCallback? alPulsar;
   final IconData? icono;
@@ -213,6 +217,7 @@ class ChipOpcion extends StatelessWidget {
                   Flexible(
                     child: Text(
                       texto,
+                      semanticsLabel: descripcion,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: frente,

@@ -187,6 +187,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     if (!_verMapa) return _sinMapa(context);
     return Scaffold(
       body: MapaConHoja(
+        altoPin: PinRecogida.alto,
         mapa: MapaCuba(
           centro: _centro,
           zoom: _gps == null ? MapaCuba.zoomCuba : 17,
