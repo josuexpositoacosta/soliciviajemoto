@@ -68,9 +68,27 @@ libre una franja pequeña. El asa parecía que se arrastraba y no hacía nada.
   palabras parecidas → faltas de cada una. Las palabras corrientes («calle», «parque») pesan poco.
 - Orden: parecido menos lejanía (0,1 a 10 km, 0,24 a 100 km; la mitad para una ciudad escrita entera). A igual parecido, antes la
   calle o el hospital que su parada. El mismo nombre a menos de 400 m sale una vez.
-- **Primero lo tuyo** (pedido del usuario, 23-12-2026, tarea L3): los resultados salen por grupos, «En tu municipio», «En tu provincia» y
-  «En el resto de Cuba», y dentro de cada uno por parecido y cercanía. Manda dónde estás (GPS o tu punto); sin punto, la ciudad del perfil.
-  Si se escribe otro sitio («hospital bayamo», «Trinidad»), manda lo escrito. Un parecido flojo de aquí no tapa uno exacto de fuera.
+- **Primero lo tuyo** (L3, 23-12-2026). Grupos: «En tu municipio» (con lo de al lado a menos de 3 km; entonces el título dice
+  «o muy cerca»), «En tu provincia», «En el resto de Cuba» y «Otros parecidos»; dentro, parecido y cercanía como antes. Los títulos
+  salen si hay más de un grupo. Reglas:
+  - Lo que se parece bastante menos que lo mejor (0,12) va a «Otros parecidos», aunque esté al lado.
+  - Cada grupo con resultados buenos tiene al menos un hueco de los 8.
+  - Una ciudad o cabecera escrita tal cual va la primera («trinidad»). Lo de otro sitio escrito («hospital bayamo») gana solo,
+    porque lo de aquí se parece menos.
+  - Manda dónde estás (GPS o tu punto); sin él, la última lectura o la ciudad del perfil, y no se dicen distancias. Sin nada, como antes.
+  - Por tipo («farmacia»), solo la distancia.
+- **Dónde está cada resultado**: «Hospital · a 1,2 km · Sueño, Santiago de Cuba · por Heredia», sin nombres repetidos. Con letra
+  normal se acorta a una línea (primero la calle, luego el tipo y después el sitio por el final); con letra grande, o si dos se llaman
+  igual, sale entero. El lector de pantalla lo oye siempre entero. La misma función lo dice en la tarjeta del mapa, «Tu pedido»,
+  los recientes y Mis lugares; no cambia lo que se guarda ni lo que se envía.
+- **Municipios y provincias**: se busca por ellos («parque Songo», «hospital Holguín»). Escritos solos salen como resultado propio,
+  que abre el mapa en la cabecera para señalar el punto: no es un destino. Cómo se les llama además, en `otrosNombres`
+  (`texto_lugares.dart`).
+- **Límites**: `assets/mapa/municipios.bin` (78 KB, 168 municipios y 16 provincias contando la Isla de la Juventud), de
+  OpenStreetMap con `tool/mapa/municipios.mjs`; el municipio de cada lugar va en el índice (6 KB más). Fuera de todos, el del límite
+  más próximo a menos de 5 km. Al cambiar de límites: `municipios.mjs` y `municipios_lugares.mjs`.
+- **Medido** (GitHub Actions, misma máquina, antes y después): búsqueda 1,9 → 2,9 ms la mitad y de 3-5 → 4,5 ms la peor; montar
+  igual (≈150 ms); memoria del proceso 59 → 60 MB. **Sin medir en el Redmi.**
 - Escribir un tipo («hospital», «gasolinera», «parada») da los más cercanos de ese tipo; «hospital bayamo», los de Bayamo.
 - No depende de SQLite del sistema (Android 11 no trae trigramas): Dart puro, en otro hilo que se abre con la primera pregunta.
   Si el índice falla no lanza errores: no encuentra nada.
@@ -84,9 +102,8 @@ misma en 38 de los 40 urbanos y en 5 de los 26 repartidos por el campo: allí No
 caserío. Y hay nombres distintos: Pinar del Río es «Ciudad de Pinar del Río» y Varadero, «Cárdenas».
 
 Por eso `GeocodificadorCuba` pregunta primero a Nominatim y, **solo si no contesta**, usa el índice dentro de 146 ciudades y
-pueblos grandes comprobados uno a uno. Fuera de ellos sigue diciendo que no hay conexión. Para quitar Nominatim faltan los
-límites de los municipios (el mapa trae las líneas, pero no a quién pertenece cada lado) y decidir qué hacer con los nombres que
-ya están en la base.
+pueblos grandes comprobados uno a uno. Fuera de ellos sigue diciendo que no hay conexión. Los límites de los municipios ya están
+(L3); para quitar Nominatim falta decidir qué hacer con los nombres que ya están en la base y que el geocodificador use el municipio.
 
 Contrato en `lib/features/lugares/lugar.dart`: lo usan el buscador, el toque en el mapa y Mis lugares.
 

@@ -435,14 +435,17 @@ class IndiceLugares {
         : _porGrupos(mejores, yo, max);
     final enteros = _ambitos(texto, cerca);
     if (enteros.isEmpty) return salida;
-    // Después del pueblo que se llama igual, si es lo primero.
+    // Después del pueblo que se llama igual, si es lo primero, y en su grupo: así no parte el título en dos.
     final tras =
         salida.isNotEmpty &&
             salida.first.tipo == TipoLugar.localidad &&
             enteros.any((e) => _clave(e.nombre) == _clave(salida.first.nombre))
         ? 1
         : 0;
-    salida.insertAll(tras, enteros);
+    salida.insertAll(tras, [
+      for (final e in enteros)
+        tras == 0 ? e : _con(e, grupo: salida.first.grupo),
+    ]);
     return salida.length > max ? salida.sublist(0, max) : salida;
   }
 
@@ -640,11 +643,11 @@ class IndiceLugares {
     final h = _hallazgo(c.lugar, c.zona, c.metros, grupo: grupo);
     return switch (h.tipo) {
       TipoLugar.calle || TipoLugar.barrio || TipoLugar.localidad => h,
-      _ => _conCalle(h, _calleEn(h.lat, h.lon)),
+      _ => _con(h, calle: _calleEn(h.lat, h.lon)),
     };
   }
 
-  static Hallazgo _conCalle(Hallazgo h, String? calle) => (
+  static Hallazgo _con(Hallazgo h, {String? calle, GrupoLugar? grupo}) => (
     nombre: h.nombre,
     tipo: h.tipo,
     lat: h.lat,
@@ -652,10 +655,10 @@ class IndiceLugares {
     zona: h.zona,
     ciudad: h.ciudad,
     metros: h.metros,
-    calle: calle,
+    calle: calle ?? h.calle,
     municipio: h.municipio,
     provincia: h.provincia,
-    grupo: h.grupo,
+    grupo: grupo ?? h.grupo,
     ambito: h.ambito,
   );
 

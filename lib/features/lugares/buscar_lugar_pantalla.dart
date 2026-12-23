@@ -663,7 +663,8 @@ class _FilaLugar extends ConsumerWidget {
     final sitio = [
       // La dirección de uno guardado va delante.
       if (mio && zona != null) zona,
-      ...donde?.partes(ya: mio ? zona : null) ?? [?zona],
+      // Sin saber más del punto, al menos el barrio que traía.
+      ...donde?.partes(ya: mio ? zona : null) ?? [if (!mio) ?zona],
     ];
     final calle = donde?.calle;
     final tipo = mio || lugar.tipo == TipoLugar.otro ? null : lugar.tipo.nombre;

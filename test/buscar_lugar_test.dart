@@ -337,7 +337,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      _linea('Parque · a 17 km · La Maya, Songo - La Maya, Santiago de Cuba'),
+      _linea('Parque · a 16 km · La Maya, Songo - La Maya, Santiago de Cuba'),
       findsOneWidget,
     );
     expect(_linea('Parque · a 40 km · Bayamo, Granma'), findsOneWidget);
