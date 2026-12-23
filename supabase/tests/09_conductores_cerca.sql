@@ -73,7 +73,7 @@ begin
   assert public.activar_ficha(true) = una, 'repetir no debería cambiarla';
   assert (select id from public.fichas_publicas) = una, 'el conductor lee la suya';
   assert public.activar_ficha(false) is null and public.activar_ficha(false) is null, 'apagarla, y repetirlo';
-  otra := public.activar_ficha(true);
+  otra := public.activar_ficha(true, true, true);
   assert otra <> una, 'al volver a activarla debería ser otra';
   perform pg_temp.soy('a2');
   assert (select count(*) from public.fichas_publicas) = 0, 'no lee la de otro';
@@ -87,7 +87,7 @@ declare q text;
 begin
   foreach q in array array['a2', 'a3', 'a4'] loop
     perform pg_temp.soy(q);
-    perform public.activar_ficha(true);
+    perform public.activar_ficha(true, true, true);
   end loop;
 end $$;
 

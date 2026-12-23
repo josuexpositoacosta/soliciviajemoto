@@ -24,6 +24,7 @@ import 'package:soliciviajemoto/features/cerca/conductor_elegido.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/cerca/filtro_control.dart';
 import 'package:soliciviajemoto/features/cerca/filtros_cerca.dart';
+import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
 import 'package:soliciviajemoto/features/inicio/accesos_rapidos.dart';
 import 'package:soliciviajemoto/features/inicio/barra_buscar.dart';
 import 'package:soliciviajemoto/features/inicio/lista_cerca.dart';
@@ -952,11 +953,21 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
           )
         else
           pedir,
-        // Debajo del botón: encima lo sacaba de la vista con la hoja recogida.
-        if (primero)
-          NotaPrimero(nombre: ficha.nombre)
-        else
-          const NotaParaTodos(),
+        // Debajo del botón: encima lo sacaban de la vista con la hoja recogida.
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (ficha != null)
+              NumerosDeFicha(
+                ficha: ficha.id,
+                margen: const EdgeInsets.only(bottom: Medidas.sm),
+              ),
+            if (primero)
+              NotaPrimero(nombre: ficha.nombre)
+            else
+              const NotaParaTodos(),
+          ],
+        ),
         if (c != null)
           EnlaceAccion(
             key: const Key('ver-en-lista'),

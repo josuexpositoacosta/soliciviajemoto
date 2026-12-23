@@ -55,7 +55,7 @@ class VisibilidadEstado {
   );
 }
 
-/// La ficha pública y «Que me guarden mis clientes» del conductor. Se consulta al abrir su perfil.
+/// La ficha pública, lo que enseña y «Que me guarden mis clientes» del conductor. Se consulta al abrir su perfil.
 ///
 /// La pantalla nunca enseña apagado algo que siga encendido sin arreglarlo: apagar vale al momento y, sin red, se repite
 /// hasta que llegue, aunque se cierre la app. Si al encender se pierde la respuesta, también se manda apagar.
@@ -231,7 +231,7 @@ class VisibilidadControl extends Notifier<VisibilidadEstado> {
       await _enFila(() async {
         // Antes de pedirlo: si la app se cierra o se pierde la respuesta, acaba apagado, que es lo que se vio.
         await copia.marcar(usuario, p.porApagar, puesta: true);
-        await repo.permitir(p, si: true);
+        await repo.permitir(p, si: true, viendo: state.permisos);
         await copia.desmarcar(p.porApagar);
         if (!r.mounted) return;
         // Aquí y no después: el siguiente de la fila ya tiene que verlo encendido.
