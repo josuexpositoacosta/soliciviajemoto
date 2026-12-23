@@ -224,6 +224,7 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 |---|---|---|---|---|---|
 | H3 | Ayuda «?» en la app de control | P2 | 🏋️ | H1, S6, P4 | ⬜ |
 | H4 | Tres guías en PDF (cliente, conductor y control), por un subagente, con capturas reales y datos inventados | P2 | 🏋️ | H2, H3, V6 | ⬜ |
+| Z2 | **Recordar al usuario** ver lo de Firebase y los avisos (7.1, ola 3) cuando todo lo demás esté terminado. Lo pidió el 23-12-2026 | P2 | 🪶 | H4 | ⬜ |
 | Z1 | Publicar en Apklis | P3 | 🪶 | G8, registro del usuario | ⏸️ |
 
 ## Fallos vistos en el Redmi (22-12-2026, como cliente) y en web
