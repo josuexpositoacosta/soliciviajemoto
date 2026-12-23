@@ -22,6 +22,8 @@ Position _posicion(double lat, {Duration hace = Duration.zero}) => Position(
 /// geolocator falso: apunta con qué ajustes se le pide leer.
 class _Geolocator extends GeolocatorPlatform {
   bool encendida = true;
+  LocationPermission permiso = LocationPermission.whileInUse;
+  int permisosPedidos = 0;
   Position? deGoogle;
   Position? deAndroid;
   Position? ahora;
@@ -31,8 +33,13 @@ class _Geolocator extends GeolocatorPlatform {
   Future<bool> isLocationServiceEnabled() async => encendida;
 
   @override
-  Future<LocationPermission> checkPermission() async =>
-      LocationPermission.whileInUse;
+  Future<LocationPermission> checkPermission() async => permiso;
+
+  @override
+  Future<LocationPermission> requestPermission() async {
+    permisosPedidos++;
+    return permiso;
+  }
 
   @override
   Future<Position?> getLastKnownPosition({
@@ -173,6 +180,43 @@ void main() {
     expect(pedido, 30000);
     expect([for (final l in dos) l.punto.latitude], [22.4, 22.5]);
     expect(geolocator.pedidos, isEmpty);
+  });
+
+  test('moverse: su propio canal, con intervalo y metros', () async {
+    Object? pedido;
+    mensajero.setMockStreamHandler(
+      const EventChannel('soliciviajemoto/gps/movimiento'),
+      MockStreamHandler.inline(
+        onListen: (argumentos, sucesos) {
+          pedido = argumentos;
+          sucesos.success({'lat': 22.4, 'lon': -79.96, 'precision': 8.0});
+        },
+      ),
+    );
+    final l = await gps
+        .moverse(cada: const Duration(seconds: 10), metros: 15)
+        .first;
+    expect(pedido, [10000, 15]);
+    expect(l.punto.latitude, 22.4);
+    expect(geolocator.pedidos, isEmpty);
+  });
+
+  test('moverse: sin servicios de Google, el GPS de Android', () async {
+    conGoogle = false;
+    geolocator.ahora = _posicion(22.3);
+    await gps.moverse(cada: const Duration(seconds: 10), metros: 15).first;
+    final p = geolocator.pedidos.single! as AndroidSettings;
+    expect(p.forceLocationManager, isTrue);
+    expect(p.distanceFilter, 15);
+  });
+
+  test('moverse: sin permiso falla y no lo pide', () async {
+    geolocator.permiso = LocationPermission.denied;
+    await expectLater(
+      gps.moverse(cada: const Duration(seconds: 10), metros: 15).first,
+      throwsA(isA<GpsNoDisponible>()),
+    );
+    expect(geolocator.permisosPedidos, 0);
   });
 
   test('seguir: si apagan la ubicación, avisa del fallo', () async {

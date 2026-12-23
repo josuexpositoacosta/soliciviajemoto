@@ -324,6 +324,16 @@ class GpsFalso implements Gps {
     return flujo?.stream ?? Stream.value(lectura);
   }
 
+  /// Lo que se mueve quien mira el mapa, y cuántas veces se ha encendido.
+  final pasos = StreamController<LecturaGps>.broadcast();
+  int seguimientos = 0;
+
+  @override
+  Stream<LecturaGps> moverse({required Duration cada, required int metros}) {
+    seguimientos++;
+    return pasos.stream;
+  }
+
   @override
   Future<void> abrirAjustes(AjustesGps cuales) async =>
       ajustesAbiertos.add(cuales);

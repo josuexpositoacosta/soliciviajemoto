@@ -68,6 +68,11 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   /// Con una red que va y viene, lo que se deja entre un intento solo y otro.
   static const _entreIntentos = Duration(seconds: 20);
 
+  /// Para mover «Tú»: menos no se nota en el mapa, y así el GPS descansa.
+  static const _cadaPaso = Duration(seconds: 10);
+  static const _metrosPaso = 15;
+  static const _precisionMinima = 100.0;
+
   late final AppLifecycleListener _ciclo;
   late final Timer _minutero;
   LatLng? _yo;
@@ -85,11 +90,19 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
 
   /// La app se ve; la notificación desplegada o la pantalla partida también cuentan.
   bool _delante = true;
+
+  /// El GPS, mientras «Tú» se mueve en el mapa.
+  StreamSubscription<LecturaGps>? _pasos;
+
+  /// Se cortó (apagaron la ubicación): no se vuelve a probar hasta la próxima lectura buena.
+  bool _pasosFallo = false;
   late final _refresco = RefrescoMapa(
     ahora: ref.read(relojProvider),
     consultar: _refrescar,
     alCambiar: () {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() {});
+      _seguirme();
     },
   );
   final _claveCerca = GlobalKey();
@@ -154,6 +167,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     _ciclo.dispose();
     _minutero.cancel();
     _refresco.cerrar();
+    unawaited(_pasos?.cancel());
     _dejarDeVigilar();
     super.dispose();
   }
@@ -205,8 +219,50 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   }
 
   /// Lo que solo trabaja con el mapa a la vista. Hay que llamarlo siempre que cambie algo de esto.
-  void _ajustarVivo() =>
-      _refresco.mirar(si: _visible && _delante && (_mapaAbierto ?? false));
+  void _ajustarVivo() {
+    _refresco.mirar(si: _mapaALaVista);
+    _seguirme();
+  }
+
+  bool get _mapaALaVista => _visible && _delante && (_mapaAbierto ?? false);
+
+  /// Enciende o apaga el GPS de «Tú». Solo después de una lectura buena: así nunca es quien pide el permiso.
+  void _seguirme() {
+    final si =
+        _mapaALaVista &&
+        !_refresco.pausado &&
+        !_pasosFallo &&
+        _yo != null &&
+        _errorGps == null;
+    if (si == (_pasos != null)) return;
+    if (!si) {
+      unawaited(_pasos?.cancel());
+      _pasos = null;
+      return;
+    }
+    _pasos = ref
+        .read(gpsProvider)
+        .moverse(cada: _cadaPaso, metros: _metrosPaso)
+        .listen(
+          _moverme,
+          onError: (Object _) {
+            _pasosFallo = true;
+            _seguirme();
+          },
+        );
+  }
+
+  /// «Tú» se mueve; al servidor no va nada. El punto corregido a mano manda igual que al pedir: «Tú» se queda en él hasta
+  /// que el teléfono se aleja, y entonces la corrección se olvida.
+  Future<void> _moverme(LecturaGps l) async {
+    final usuario = ref.read(perfilProvider).value?.id;
+    // Una lectura mala daría un salto, y podría borrar la corrección sin haberse movido.
+    if (usuario == null || l.precision > _precisionMinima) return;
+    final corregido = await ref
+        .read(correccionProvider.notifier)
+        .puntoPara(usuario, l.punto);
+    if (mounted && _pasos != null) _ponerYo(corregido ?? l.punto);
+  }
 
   /// La consulta de cada minuto: desde donde se sabe que está, sin leer el GPS ni enseñar que se está actualizando.
   Future<bool> _refrescar() async {
@@ -294,6 +350,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
           .puntoPara(usuario, l.punto);
       if (!mounted) return;
       final punto = corregido ?? l.punto;
+      _pasosFallo = false;
       _ponerYo(punto);
       // El corregido ya se guardó al confirmarlo: el GPS no lo pisa.
       if (corregido == null && !_posicionGuardada) {
@@ -307,6 +364,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
         _ultimoIntento = ref.read(relojProvider)();
         setState(() => _cargando = false);
         _refresco.programar();
+        _seguirme();
         // Cambió de ciudad mientras tanto: ese resultado ya no vale.
         if (_ciudad != ciudad) unawaited(_actualizar());
       }
