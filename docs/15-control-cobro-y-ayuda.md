@@ -56,11 +56,26 @@ Un cambio vale desde ese momento y **nunca acorta** lo que alguien ya tenía. To
    cuánto pesa. El mapa solo se vuelve a bajar si cambia, y aparte.
 4. La descarga se reanuda donde se cortó, y la APK armada se puede pasar a otro teléfono.
 
+Medido el 23-12-2026 entre dos versiones seguidas (8d012b8 → 6c8321a, icono y botón nuevos), archivo por archivo con zstd: **2,5 MB** de parche.
+La APK sin mapa ocupa 45 MB, y unos 24 MB si se baja comprimida. Entre versiones más lejanas pesará más: falta medirlo.
+
 ## Contar el uso
 
 Cuentan los viajes acordados y las **llamadas**: cada toque en «Llamar» o «SMS» de un cliente a un conductor. No se sabe si contestó. Se
 guarda en el teléfono y viaja con la siguiente petición, en grupo. Un mismo cliente cuenta como mucho una vez al día por conductor, para
 que nadie infle los números. El conductor puede ver lo que se le cuenta.
+
+## Precio del conductor: enseñarlo o no (decidido por el usuario, 23-12-2026: las dos cosas)
+
+1. **En la oferta:** el conductor pone un precio o elige **«Precio a acordar»**. El cliente ve esas palabras y puede llamarle; las ofertas con
+   precio salen primero. Antes de aceptar se le avisa de que el precio no está fijado. Al terminar, el conductor puede apuntar lo que cobró
+   (opcional), para que «Mi día» sume bien; sin ese dato, el viaje cuenta pero no suma dinero.
+2. **En su ficha pública:** tarifa orientativa, por viaje o por kilómetro, con su moneda, y un interruptor para enseñarla, como los del teléfono y
+   la chapa. Lo oculto no sale del servidor. No obliga: el precio de cada viaje se sigue acordando en la oferta.
+3. **Desde la app de control:** un interruptor para cada cosa (`precio_a_acordar`, `tarifa_en_ficha`), para todos o para un conductor
+   concreto. Empiezan encendidos. Al apagar uno, lo ya enviado se queda como está, lo nuevo sigue la regla y la app no enseña la opción.
+
+La versión ya instalada espera siempre un precio: no puede recibir ofertas sin él.
 
 ## Pago: lo que compara el servidor
 

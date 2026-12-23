@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/mapa/encuadre.dart';
@@ -384,10 +386,18 @@ class _ClienteInicioState extends _Base
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (enMapa && !conPedido) ...[
-            BarraBuscar(
-              iniciales: usuario?.iniciales ?? '?',
-              alAbrirPerfil: widget.alAbrirPerfil,
-              alPulsar: () => buscarYPedir(context, ref, cerca: _yo),
+            Row(
+              children: [
+                Expanded(
+                  child: BarraBuscar(
+                    iniciales: usuario?.iniciales ?? '?',
+                    alAbrirPerfil: widget.alAbrirPerfil,
+                    alPulsar: () => buscarYPedir(context, ref, cerca: _yo),
+                  ),
+                ),
+                const SizedBox(width: Medidas.s),
+                _botonAyuda(),
+              ],
             ),
             if (linea != null) const SizedBox(height: Medidas.s),
           ],
@@ -403,6 +413,19 @@ class _ClienteInicioState extends _Base
       ),
     );
   }
+
+  /// El «?». Solo sale solo con el mapa sin nada encima y sabiendo que no tiene ningún pedido.
+  Widget _botonAyuda() => BotonAyuda(
+    guia: guiaInicioCliente,
+    puedeSola: () {
+      final pedido = ref.read(pedidoEnCursoProvider);
+      return pedido.hasValue && _punto == null && _delante;
+    },
+    enViaje: () =>
+        mounted &&
+        (ref.read(pedidoEnCursoProvider).value != null ||
+            ref.read(pedidoSinEnviarProvider) != null),
+  );
 
   /// La búsqueda en marcha, si aún no se sabe dónde está.
   EstadoBusqueda? get _busqueda {
