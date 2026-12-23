@@ -323,6 +323,38 @@ void main() {
   });
 
   group('«Tu punto» no parece el GPS', () {
+    testWidgets('sale en cuanto se lee del teléfono, sin esperar al GPS', (
+      tester,
+    ) async {
+      // Bajo techo la primera lectura tarda 20 s o más en rendirse.
+      final gps = GpsFalso()..espera = Completer<void>();
+      await cliente(tester, gps, memoria: _conPunto());
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pumpAndSettle();
+      expect(_k('marcador-punto'), findsOneWidget);
+      expect(_k('di-donde-estas'), findsNothing);
+      expect(_latitud(tester), closeTo(_parque.latitude, 0.001));
+      gps
+        ..fallo = sinPosicion
+        ..espera!.complete();
+      await tester.pumpAndSettle();
+      expect(_k('marcador-punto'), findsOneWidget);
+      expect(_k('di-donde-estas'), findsNothing);
+    });
+
+    testWidgets('sin ningún punto, mientras busca pide tocar el mapa', (
+      tester,
+    ) async {
+      final gps = GpsFalso()..espera = Completer<void>();
+      await cliente(tester, gps);
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pumpAndSettle();
+      expect(_k('marcador-punto'), findsNothing);
+      expect(_k('di-donde-estas'), findsOneWidget);
+      gps.espera!.complete();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('arriba manda la búsqueda, y el marcador va apagado', (
       tester,
     ) async {
