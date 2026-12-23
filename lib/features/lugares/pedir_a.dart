@@ -36,18 +36,6 @@ void pedirCon(
   abrirPedido(context, ref);
 }
 
-/// A todos, aunque antes se empezara un pedido para uno. Con un envío sin respuesta no se toca nada: el
-/// reintento tiene que ser el mismo pedido.
-void pedirATodos(BuildContext context, WidgetRef ref) {
-  final b = ref.read(borradorProvider);
-  if (!b.hayEnvioSinRespuesta) {
-    b
-      ..preferido = null
-      ..anotar();
-  }
-  abrirPedido(context, ref);
-}
-
 /// «Pedir a Yunior»: él lo ve primero y, un minuto después, todos.
 void pedirAConductor(BuildContext context, WidgetRef ref, Ficha ficha) =>
     pedirCon(context, ref, (b) {

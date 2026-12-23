@@ -243,8 +243,7 @@ void main() {
     expect(find.text('Calle Maceo 9'), findsOneWidget);
     // Con los dos puntos se sabe cuánto hay.
     expect(find.byKey(const Key('largo-viaje')), findsOneWidget);
-    expect(find.textContaining('en línea recta'), findsOneWidget);
-    // Y por las calles, en cuanto se calcula.
+    // Por las calles, en cuanto se calcula.
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.textContaining('en línea recta'), findsNothing);

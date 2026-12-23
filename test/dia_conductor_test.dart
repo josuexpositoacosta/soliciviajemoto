@@ -68,7 +68,6 @@ void main() {
       expect(find.byType(FlutterMap), findsOneWidget);
       expect(pedidos.veces('cercanas'), 1);
       expect(find.byKey(const Key('ficha-s1')), findsOneWidget);
-      expect(find.text('Viaje de unos 2,5 km en línea recta'), findsOneWidget);
       // Solo se calcula en la que se queda mirando.
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();

@@ -47,6 +47,7 @@ Future<void> abrir(
   CercaniaFalsa? cercania,
   bool enMapa = false,
   AvisoRedFalso? red,
+  GpsFalso? gps,
   Map<String, Object> memoria = const {},
   double escala = 1,
   ConductoresFalso? conductores,
@@ -56,6 +57,7 @@ Future<void> abrir(
   cercania: cercania ?? tres(),
   mapaInicio: enMapa,
   red: red,
+  gps: gps,
   memoria: memoria,
   escalaTexto: escala,
   conductores: conductores,
@@ -253,7 +255,7 @@ void main() {
       );
       expect(find.textContaining('Disponible ahora'), findsOneWidget);
       expect(find.text('1 min'), findsOneWidget);
-      expect(find.text('a unos 100 m'), findsOneWidget);
+      expect(find.text('a unos 200 m'), findsOneWidget);
 
       await tocar(tester, 'cerrar-tarjeta');
       expect(

@@ -249,7 +249,7 @@ void main() {
       expect(clave('tarjeta-transporte'), findsOneWidget);
       expect(clave('transporte-elegido'), findsOneWidget);
       expect(find.textContaining('Visto hace 20 min'), findsOneWidget);
-      expect(find.text('a unos 300 m'), findsOneWidget);
+      expect(find.text('a unos 200 m'), findsOneWidget);
       expect(find.text('1 min'), findsOneWidget);
       expect(
         find.textContaining('Lo verán todos los conductores cercanos'),

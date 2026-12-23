@@ -70,7 +70,8 @@ void main() {
       (_dos().transportes.last.punto, yo, TipoTransporte.bicitaxi),
     ]);
     expect(lineas(tester), greaterThan(0));
-    expect(find.text('a unos 300 m'), findsOneWidget);
+    // Por las calles, y de 100 en 100: su posición es aproximada.
+    expect(find.text('a unos 200 m'), findsOneWidget);
     expect(find.textContaining('en línea recta'), findsNothing);
 
     await tocar(tester, 'cerrar-tarjeta');
@@ -138,7 +139,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(clave('minutos-tarjeta').hitTestable(), findsOneWidget);
-        expect(clave('boton-pedir').hitTestable(), findsOneWidget);
+        expect(
+          clave('boton-pedir').hitTestable(),
+          findsOneWidget,
+          reason: '$escala $sin',
+        );
         await tester.pumpWidget(const SizedBox());
       }
     }

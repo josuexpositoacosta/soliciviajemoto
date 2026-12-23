@@ -46,6 +46,9 @@ abstract class _Base extends ConsumerState<ClienteInicio> {
   /// El mapa se abrió al tocar una fila: al cerrar la tarjeta se vuelve a la lista.
   bool _deLista = false;
 
+  /// Los filtros se abrieron desde la lista: al cerrarlos se vuelve a ella.
+  bool _filtrosDeLista = false;
+
   bool _visible = true;
 
   /// La primera vez, que el mapa se puede tocar.
@@ -84,8 +87,15 @@ abstract class _Base extends ConsumerState<ClienteInicio> {
       ? _elegido?.datos
       : null;
 
+  /// Los filtros que se abren desde la lista son parte de ella: tampoco consultan ni encienden el GPS.
   bool get _mapaALaVista =>
-      _visible && _delante && _vista != null && _vista != _Vista.lista;
+      _visible &&
+      _delante &&
+      switch (_vista) {
+        null || _Vista.lista => false,
+        _Vista.filtros => !_filtrosDeLista,
+        _Vista.mapa => true,
+      };
 
   /// Lo que puede fallar «Tú», si hay que avisar: la misma regla que al pedir.
   double? get _gpsFlojo {

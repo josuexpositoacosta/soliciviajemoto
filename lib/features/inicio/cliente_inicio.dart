@@ -80,10 +80,7 @@ class _ClienteInicioState extends _Base
   late final Timer _minutero;
 
   /// Hasta el lugar tocado, o el del conductor elegido hasta aquí. Al avanzar solo se repintan la línea y su texto.
-  late final _camino = Camino(
-    ref.read(rutasProvider),
-    reloj: ref.read(relojProvider),
-  );
+  late final Camino _camino;
 
   /// Lo que dice el botón con un pedido abierto. El número sale de la última vez que se miraron sus ofertas.
   String _verPedido = '';
@@ -91,6 +88,7 @@ class _ClienteInicioState extends _Base
   @override
   void initState() {
     super.initState();
+    _camino = Camino(ref.read(rutasProvider), reloj: ref.read(relojProvider));
     _prepararCamara();
     _ciclo = AppLifecycleListener(
       onResume: _alTenerFoco,

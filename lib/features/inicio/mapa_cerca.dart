@@ -272,6 +272,11 @@ class _MapaCercaState extends State<MapaCerca>
 
   @override
   Widget build(BuildContext context) {
+    // Con otra pantalla encima (el viaje, elegir un punto o mi ubicación, que llevan su mapa) este se suelta: nunca hay dos
+    // en memoria. Al volver, [MapaCerca.control] sabe dónde estaba. En otra pestaña se queda, para volver al momento.
+    if (Visibility.of(context) && !TickerMode.valuesOf(context).enabled) {
+      return ColoredBox(color: Paleta.de(context).manzana);
+    }
     final yo = widget.yo;
     // Sin GPS se puede ver a quien se eligió, pero no a uno mismo.
     final centro = yo ?? widget.elegido?.transporte.punto;
