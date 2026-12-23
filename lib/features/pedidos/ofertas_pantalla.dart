@@ -12,12 +12,13 @@ import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
 import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
+import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/cuenta_atras.dart';
 import 'package:soliciviajemoto/features/pedidos/en_primer_plano.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
-import 'package:soliciviajemoto/features/pedidos/llamar_guardado.dart';
 import 'package:soliciviajemoto/features/pedidos/ofertas_control.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_cerrado.dart';
@@ -65,7 +66,9 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
   });
 
   void _cambiar(Solicitud s) {
-    ref.read(borradorProvider).cambiar(s);
+    ref
+        .read(borradorProvider)
+        .cambiar(s, puntos: ref.read(pedidoEnCursoProvider).value?.puntos);
     context.pushReplacement(Rutas.pedir);
   }
 
@@ -419,9 +422,9 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
 
   List<Widget> _espera(EnCurso enCurso, OfertasEstado estado) {
     // Lo del teléfono: no consulta.
-    final guardados = ref.watch(
-      misConductoresProvider.select((e) => e.lista?.isNotEmpty ?? false),
-    );
+    final guardados =
+        ref.watch(misConductoresProvider.select((e) => e.visibles)) ??
+        const <ConductorGuardado>[];
     return [
       // Cambia de minuto en minuto.
       CuentaAtras(
@@ -436,7 +439,7 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
     EnCurso enCurso,
     OfertasEstado estado,
     Duration falta, {
-    required bool guardados,
+    required List<ConductorGuardado> guardados,
   }) {
     final minutos = (duracionPedido - falta).inMinutes;
     final larga =
@@ -450,7 +453,7 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
       tono: Tono.exito,
       titulo: 'Llamar a un guardado',
       detalle: 'Funciona sin internet',
-      alPulsar: () => abrirGuardados(context),
+      alPulsar: () => ConductoresSoloVer.abrir(context, guardados),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -482,7 +485,7 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (guardados) ...[llamar, const Divider(height: 1)],
+                if (guardados.isNotEmpty) ...[llamar, const Divider(height: 1)],
                 FilaAccion(
                   key: const Key('cambiar-pedido'),
                   suelta: true,
@@ -495,7 +498,7 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
             ),
           ),
         ] else if (estado.sinRed) ...[
-          if (guardados) Tarjeta(child: llamar),
+          if (guardados.isNotEmpty) Tarjeta(child: llamar),
         ] else
           const Nota(
             texto: 'Vuelve cuando quieras: el pedido sigue abierto.',

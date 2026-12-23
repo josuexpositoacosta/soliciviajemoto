@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
+import 'package:soliciviajemoto/core/red/aviso_red.dart';
+import 'package:soliciviajemoto/core/red/espera_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -23,6 +25,27 @@ const duracionPedido = Duration(minutes: 30);
 /// Las ofertas que había la última vez que se miraron. `desde`: la más barata, si todas van en la misma `moneda`.
 typedef ResumenOfertas = ({int cuantas, double? desde, String? moneda});
 
+/// Dónde se pidió: el servidor no lo devuelve, y hace falta para cambiar el pedido o repetirlo. `enMapa`: la recogida se
+/// eligió en el mapa, no es la del GPS.
+typedef PuntosPedido = ({
+  LatLng recogida,
+  bool enMapa,
+  String? direccion,
+  String? ciudad,
+  LatLng? destino,
+});
+
+Map<String, dynamic>? puntoAMapa(LatLng? p) =>
+    p == null ? null : {'lat': p.latitude, 'lon': p.longitude};
+
+LatLng? puntoDeMapa(Object? f) => switch (f) {
+  final Map<String, dynamic> p => LatLng(
+    (p['lat'] as num).toDouble(),
+    (p['lon'] as num).toDouble(),
+  ),
+  _ => null,
+};
+
 /// El pedido abierto o el viaje asignado del cliente.
 class EnCurso {
   const new({
@@ -35,6 +58,7 @@ class EnCurso {
     this.pendiente = false,
     this.fallo,
     this.ofertas,
+    this.puntos,
   });
 
   /// Lo guardado en el teléfono, aún sin comprobar.
@@ -54,6 +78,16 @@ class EnCurso {
       _ => null,
     },
     conductoresCerca: f['cerca'] as int?,
+    puntos: switch (f['puntos']) {
+      final Map<String, dynamic> p => (
+        recogida: puntoDeMapa(p['recogida'])!,
+        enMapa: p['en_mapa'] as bool,
+        direccion: p['direccion'] as String?,
+        ciudad: p['ciudad'] as String?,
+        destino: puntoDeMapa(p['destino']),
+      ),
+      _ => null,
+    },
     pendiente: true,
   );
 
@@ -83,6 +117,9 @@ class EnCurso {
   /// null si aún no se han mirado. Fuera de sus ofertas no se consulta: puede haber más.
   final ResumenOfertas? ofertas;
 
+  /// null si no se pidió desde este teléfono, o es de una versión anterior.
+  final PuntosPedido? puntos;
+
   /// Cuándo se pidió, con el mismo reloj que [caduca].
   DateTime get pedidoEn => caduca.subtract(duracionPedido);
 
@@ -106,6 +143,14 @@ class EnCurso {
     if (asignada) 'viaje': ?viaje?.aMapa(),
     if (abierta) 'preferente': ?preferente?.aMapa(),
     if (abierta) 'cerca': ?conductoresCerca,
+    if (puntos case final p?)
+      'puntos': {
+        'recogida': puntoAMapa(p.recogida),
+        'en_mapa': p.enMapa,
+        'direccion': ?p.direccion,
+        'ciudad': ?p.ciudad,
+        'destino': ?puntoAMapa(p.destino),
+      },
     if (asignada && llegadaEn == null) 'conductor': ?conductor?.aMapa(),
   };
 
@@ -119,6 +164,7 @@ class EnCurso {
     pendiente: true,
     fallo: motivo,
     ofertas: ofertas,
+    puntos: puntos,
   );
 
   EnCurso conOfertas(ResumenOfertas ofertas) => EnCurso(
@@ -131,6 +177,7 @@ class EnCurso {
     pendiente: pendiente,
     fallo: fallo,
     ofertas: ofertas,
+    puntos: puntos,
   );
 
   /// Se movió el conductor. De lo demás no se sabe nada nuevo.
@@ -144,6 +191,7 @@ class EnCurso {
     pendiente: pendiente,
     fallo: fallo,
     ofertas: ofertas,
+    puntos: puntos,
   );
 
   /// Con lo que acaba de decir el servidor.
@@ -159,6 +207,7 @@ class EnCurso {
     preferente: preferente,
     conductor: conductor ?? this.conductor,
     ofertas: ofertas,
+    puntos: puntos,
   );
 }
 
@@ -176,6 +225,11 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
   bool _cambiado = false;
   bool _porAbrir = false;
 
+  /// Hay que mirar una vez qué tiene abierto el servidor.
+  bool _porComprobar = false;
+  bool _comprobando = false;
+  late EsperaRed _espera;
+
   CopiaLocal get _copia => ref.read(copiaLocalProvider);
 
   @override
@@ -183,6 +237,14 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     final r = ref;
     _cambiado = false;
     _porAbrir = false;
+    _porComprobar = false;
+    _comprobando = false;
+    final espera = _espera = EsperaRed(
+      vuelve: () => r.read(avisoRedProvider).vuelve,
+      ahora: r.read(relojProvider),
+      intentar: () => unawaited(comprobarPendiente()),
+    );
+    r.onDispose(espera.dejar);
     final id = r.watch(usuarioConPerfilProvider);
     final cliente = r.watch(
       perfilProvider.select((p) => p.value?.rol == Rol.cliente),
@@ -253,6 +315,43 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     }
   }
 
+  /// Una cancelación se quedó sin respuesta: el servidor puede tener un pedido abierto que aquí no se ve, o haber cerrado el
+  /// que se ve. En cuanto vuelva la red, o la app, se mira una vez.
+  void comprobarAlVolverLaRed() {
+    _porComprobar = true;
+    _espera.falto();
+  }
+
+  /// Mira lo que quedó pendiente de comprobar; si no hay nada, no consulta.
+  Future<void> comprobarPendiente() async {
+    if (!_porComprobar || _comprobando) return;
+    final r = ref;
+    final espera = _espera;
+    final antes = state.value;
+    _comprobando = true;
+    try {
+      final s = await r.read(pedidosRepositorioProvider).solicitudEnCurso();
+      if (!r.mounted) return;
+      _porComprobar = false;
+      espera.dejar();
+      // Mientras tanto se pidió, cambió o cerró algo: eso es más nuevo.
+      if (!identical(state.value, antes)) return;
+      if (s != null || antes != null) {
+        poner(
+          s == null
+              ? null
+              : antes?.solicitud.id == s.id
+              ? antes!.con(solicitud: s)
+              : EnCurso(solicitud: s, caduca: s.caducaEn),
+        );
+      }
+    } on PedidoFallido catch (e) {
+      if (r.mounted && e.motivo == MotivoFallo.sinRed) espera.falto();
+    } finally {
+      _comprobando = false;
+    }
+  }
+
   /// true una sola vez, si al abrir la app había un pedido abierto: hay que volver a sus ofertas.
   bool tomarPorAbrir() {
     final abrir = _porAbrir;
@@ -263,6 +362,9 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
   void poner(EnCurso? nuevo) {
     _cambiado = true;
     _porAbrir = false;
+    // Lo acaba de decir el servidor: no queda nada por comprobar.
+    _porComprobar = false;
+    _espera.dejar();
     state = AsyncData(nuevo);
     _guardarCopia(nuevo);
   }
@@ -361,9 +463,11 @@ final pedidoEnCursoProvider =
       retry: (_, _) => null,
     );
 
-/// «Pedir»: a las ofertas si ya hay un pedido abierto; si no, al formulario.
+/// «Pedir»: a las ofertas si ya hay un pedido abierto; si no, o si se está enviando uno, al formulario.
 void abrirPedido(BuildContext context, WidgetRef ref) {
-  final abierto = ref.read(pedidoEnCursoProvider).value?.abierta ?? false;
+  final abierto =
+      !ref.read(borradorProvider).enviando &&
+      (ref.read(pedidoEnCursoProvider).value?.abierta ?? false);
   context.push(abierto ? Rutas.ofertas : Rutas.pedir).ignore();
 }
 
@@ -392,6 +496,10 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
         final p = ref.read(pedidoEnCursoProvider);
         if (p.hasError || p.value?.fallo != null) {
           ref.invalidate(pedidoEnCursoProvider);
+        } else {
+          unawaited(
+            ref.read(pedidoEnCursoProvider.notifier).comprobarPendiente(),
+          );
         }
       },
     );
@@ -479,9 +587,9 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
           child: InkWell(
             key: const Key('pedido-en-curso'),
             borderRadius: radio,
-            onTap: () => context
-                .push(enCurso.asignada ? Rutas.viaje : Rutas.ofertas)
-                .ignore(),
+            onTap: () => enCurso.asignada
+                ? context.push(Rutas.viaje).ignore()
+                : abrirPedido(context, ref),
             child: Padding(
               padding: const EdgeInsets.all(Medidas.m),
               child: Row(

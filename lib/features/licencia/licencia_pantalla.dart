@@ -73,7 +73,8 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
     final rol = ref.watch(perfilProvider.select((v) => v.value?.rol));
     // Lo guardado en el teléfono: aquí no se consulta.
     final guardados = rol == Rol.cliente
-        ? ref.watch(misConductoresProvider.select((e) => e.lista)) ?? const []
+        ? ref.watch(misConductoresProvider.select((e) => e.visibles)) ??
+              const []
         : const <ConductorGuardado>[];
     final (titulo, texto) = LicenciaPantalla.textos(l);
     return PantallaConPie(

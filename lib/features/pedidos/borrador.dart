@@ -7,6 +7,7 @@ import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
@@ -18,12 +19,17 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 ///
 /// Lo escrito y sin enviar se guarda en el teléfono: tras cambiar algo desde fuera de P06 hay que llamar a [anotar]. La copia
 /// se borra al enviarlo, al descartarlo y al salir de la cuenta. Para enseñarlo, [pedidoSinEnviarProvider].
+///
+/// Mientras se envía ([enviando]) no se puede cambiar ni descartar, aunque se cierre la pantalla: el envío sigue solo.
 class Borrador extends ChangeNotifier {
   new({
     required this._repositorio,
     required this._nuevoId,
     required this._ahora,
     this._guardar,
+    this._alCrear,
+    this._alCerrarAnterior,
+    this._alDudar,
   });
 
   final PedidosRepositorio _repositorio;
@@ -32,6 +38,15 @@ class Borrador extends ChangeNotifier {
 
   /// Escribe la copia del teléfono; con null, la borra.
   final void Function(Map<String, dynamic>? copia)? _guardar;
+
+  /// El envío acabó bien, esté o no la pantalla delante.
+  final void Function(Enviado enviado, DestinoViaje destino)? _alCrear;
+
+  /// Se canceló ese pedido para mandar este.
+  final void Function(String id)? _alCerrarAnterior;
+
+  /// Una cancelación se quedó sin respuesta: puede haber un pedido abierto que el teléfono no sabe.
+  final void Function()? _alDudar;
 
   /// Mientras se escribe no se guarda a cada letra.
   static const _pausa = Duration(milliseconds: 400);
@@ -78,12 +93,15 @@ class Borrador extends ChangeNotifier {
 
   /// «Cambiar el pedido»: el de antes sigue abierto hasta que se envíe este.
   bool _cambiando = false;
-  String? _cerrado;
+
+  /// No se sabe dónde se recogía el pedido que se repite: el punto será el del GPS.
+  bool _revisarRecogida = false;
 
   /// El que se está enviando ahora mismo.
   NuevoPedido? _enCamino;
+  bool _enviando = false;
+  Future<Enviado>? _envio;
   bool _enviado = false;
-  String? _enviadoId;
 
   /// Ya se ha usado: la copia del teléfono, si llega después, no lo pisa.
   bool _tocado = false;
@@ -97,16 +115,21 @@ class Borrador extends ChangeNotifier {
 
   bool get cambiando => _cambiando;
 
-  /// El pedido abierto que se canceló para enviar este, aunque este después no saliera.
-  String? get cerrado => _cerrado;
+  bool get enviando => _enviando;
 
-  /// Hay algo que merece la pena recordar. Cambiar un pedido abierto no cuenta: ese pedido sigue ahí.
+  /// El envío en marcha. Quien vuelva a P06 a mitad espera a este mismo.
+  Future<Enviado>? get envio => _envio;
+
+  bool get revisarRecogida => _revisarRecogida && !recogidaEnMapa;
+
+  /// Hay algo que merece la pena recordar. Un cambio que no se ha llegado a enviar no cuenta: el pedido abierto sigue ahí.
   bool get sinEnviar =>
       !_enviado &&
-      !_cambiando &&
-      (hayEnvioSinRespuesta ||
-          hora != null ||
-          [destino, referencia, nota].any((t) => t.trim().isNotEmpty));
+      (_enviando ||
+          !_cambiando &&
+              (hayEnvioSinRespuesta ||
+                  hora != null ||
+                  [destino, referencia, nota].any((t) => t.trim().isNotEmpty)));
 
   /// Al abrir P06: si lo anterior ya se envió, se empieza en blanco.
   void empezar() {
@@ -144,11 +167,13 @@ class Borrador extends ChangeNotifier {
 
   /// El usuario no lo quiere. Si se quedó un envío sin respuesta, se intenta cancelar: el servidor pudo guardarlo.
   void descartar() {
+    if (_enviando) return;
     final dudoso = _sinRespuesta?.id;
     if (dudoso != null) {
       unawaited(
-        _cancelarSiExiste(dudoso).onError<PedidoFallido>((_, _) {
-          // Sin red: si existe, saldrá como pedido abierto.
+        _cancelarSiExiste(dudoso).onError<PedidoFallido>((e, _) {
+          // Si existe sigue abierto: que el cliente lo vea.
+          if (!_soltado && e.dudoso) _alDudar?.call();
         }),
       );
     }
@@ -159,25 +184,34 @@ class Borrador extends ChangeNotifier {
 
   /// El servidor tiene abierto [solicitud]: si es el envío que se quedó sin respuesta, ya no está pendiente.
   void siYaExiste(String? solicitud) {
-    if (solicitud == null || _enCamino != null) return;
+    if (solicitud == null || _enviando) return;
     if (_sinRespuesta?.id != solicitud) return;
+    _vaciar();
+    guardarYa();
+  }
+
+  /// El pedido que se iba a cambiar ya tiene conductor: el cambio que no llegó a salir sobra.
+  void yaTieneViaje(String solicitud) {
+    if (_enviando || _reemplaza != solicitud) return;
     _vaciar();
     guardarYa();
   }
 
   Map<String, dynamic> aCopia() => {
     'guardado': _ahora().millisecondsSinceEpoch,
-    'recogida': ?_aMapa(recogida),
+    'recogida': ?puntoAMapa(recogida),
     'en_mapa': recogidaEnMapa,
     'direccion': ?direccion,
     'ciudad': ?ciudad,
     'referencia': referencia,
     'destino': destino,
-    'destino_punto': ?_aMapa(destinoPunto),
+    'destino_punto': ?puntoAMapa(destinoPunto),
     'hora': ?hora?.toUtc().toIso8601String(),
     'tipo': ?tipo?.name,
     'nota': nota,
     'preferido': ?preferido?.aMapa(),
+    'reemplaza': ?_reemplaza,
+    'revisar': _revisarRecogida,
     // Si la app se cierra a mitad del envío, al volver se reintenta con el mismo id: nunca salen dos.
     'envio': ?_envioAMapa(_enCamino ?? _sinRespuesta),
   };
@@ -189,13 +223,13 @@ class Borrador extends ChangeNotifier {
     final guardado = DateTime.fromMillisecondsSinceEpoch(f['guardado'] as int);
     if (_ahora().difference(guardado).abs() > _copiaVale) return guardarYa();
     try {
-      recogida = _dePunto(f['recogida']);
+      recogida = puntoDeMapa(f['recogida']);
       recogidaEnMapa = f['en_mapa'] as bool;
       direccion = f['direccion'] as String?;
       ciudad = f['ciudad'] as String?;
       referencia = f['referencia'] as String;
       destino = f['destino'] as String;
-      destinoPunto = _dePunto(f['destino_punto']);
+      destinoPunto = puntoDeMapa(f['destino_punto']);
       hora = _deHora(f['hora']);
       tipo = _deTipo(f['tipo']);
       nota = f['nota'] as String;
@@ -203,6 +237,8 @@ class Borrador extends ChangeNotifier {
         final Map<String, dynamic> p => Ficha.desde(p),
         _ => null,
       };
+      _reemplaza = f['reemplaza'] as String?;
+      _revisarRecogida = f['revisar'] as bool? ?? false;
       if (f['envio'] case final Map<String, dynamic> e) {
         _sinRespuesta = _envioDe(e);
         _id = _sinRespuesta!.id;
@@ -218,17 +254,6 @@ class Borrador extends ChangeNotifier {
     _avisar();
   }
 
-  static Map<String, dynamic>? _aMapa(LatLng? p) =>
-      p == null ? null : {'lat': p.latitude, 'lon': p.longitude};
-
-  static LatLng? _dePunto(Object? f) => switch (f) {
-    final Map<String, dynamic> p => LatLng(
-      (p['lat'] as num).toDouble(),
-      (p['lon'] as num).toDouble(),
-    ),
-    _ => null,
-  };
-
   static DateTime? _deHora(Object? f) =>
       f == null ? null : DateTime.parse(f as String).toLocal();
 
@@ -240,11 +265,11 @@ class Borrador extends ChangeNotifier {
       : {
           'id': p.id,
           'primer_intento': _primerIntento!.millisecondsSinceEpoch,
-          'recogida': _aMapa(p.recogida),
+          'recogida': puntoAMapa(p.recogida),
           'ciudad': p.ciudad,
           'referencia': ?p.referencia,
           'destino': ?p.destino,
-          'destino_punto': ?_aMapa(p.destinoPunto),
+          'destino_punto': ?puntoAMapa(p.destinoPunto),
           'hora': ?p.hora?.toUtc().toIso8601String(),
           'tipo': ?p.tipo?.name,
           'nota': ?p.nota,
@@ -253,11 +278,11 @@ class Borrador extends ChangeNotifier {
 
   static NuevoPedido _envioDe(Map<String, dynamic> f) => NuevoPedido(
     id: f['id'] as String,
-    recogida: _dePunto(f['recogida'])!,
+    recogida: puntoDeMapa(f['recogida'])!,
     ciudad: f['ciudad'] as String,
     referencia: f['referencia'] as String?,
     destino: f['destino'] as String?,
-    destinoPunto: _dePunto(f['destino_punto']),
+    destinoPunto: puntoDeMapa(f['destino_punto']),
     hora: _deHora(f['hora']),
     tipo: _deTipo(f['tipo']),
     nota: f['nota'] as String?,
@@ -286,7 +311,7 @@ class Borrador extends ChangeNotifier {
     preferido = null;
     _reemplaza = null;
     _cambiando = false;
-    _cerrado = null;
+    _revisarRecogida = false;
     _enviado = false;
   }
 
@@ -298,6 +323,7 @@ class Borrador extends ChangeNotifier {
 
   /// Un destino elegido fuera de P06: en el mapa, en el buscador o en Mis lugares. Lo demás escrito se conserva.
   void irA(String texto, {LatLng? punto}) {
+    if (_enviando) return;
     empezar();
     destino = String.fromCharCodes(texto.runes.take(maxTexto));
     destinoPunto = punto;
@@ -305,6 +331,7 @@ class Borrador extends ChangeNotifier {
 
   /// La recogida, tocada en el mapa del inicio: el GPS no la cambia.
   void recogerEn(LatLng punto, {String? direccion}) {
+    if (_enviando) return;
     empezar();
     recogida = punto;
     recogidaEnMapa = true;
@@ -312,24 +339,24 @@ class Borrador extends ChangeNotifier {
     ciudad = null;
   }
 
-  /// «Volver a pedir» lo mismo que [s], con un id nuevo.
-  void volverAPedir(Solicitud s) {
-    // Los puntos no vienen en la solicitud: solo se saben si fue lo último que se envió desde aquí.
-    final mismo = _enviado && _enviadoId == s.id;
-    final punto = mismo ? destinoPunto : null;
-    final (r, d, c) = (recogida, direccion, ciudad);
-    final enMapa = mismo && recogidaEnMapa;
+  /// «Volver a pedir» lo mismo que [s], con un id nuevo. La solicitud no trae los puntos: van en [puntos], si se saben.
+  void volverAPedir(Solicitud s, {PuntosPedido? puntos}) {
+    if (_enviando) return;
     _tocado = true;
     _vaciar();
-    if (enMapa) {
-      recogida = r;
-      recogidaEnMapa = true;
-      direccion = d;
-      ciudad = c;
+    if (puntos == null) {
+      _revisarRecogida = true;
+    } else {
+      destinoPunto = puntos.destino;
+      if (puntos.enMapa) {
+        recogida = puntos.recogida;
+        recogidaEnMapa = true;
+        direccion = puntos.direccion;
+        ciudad = puntos.ciudad;
+      }
     }
     referencia = s.referencia ?? '';
     destino = s.destino ?? '';
-    destinoPunto = punto;
     final h = s.hora;
     hora = h != null && h.isAfter(_ahora()) ? h : null;
     tipo = s.tipo;
@@ -337,9 +364,11 @@ class Borrador extends ChangeNotifier {
     _reemplaza = s.id;
   }
 
-  /// «Cambiar el pedido»: otro igual que [s], que sigue abierto hasta que se envíe este.
-  void cambiar(Solicitud s) {
-    volverAPedir(s);
+  /// «Cambiar el pedido»: otro igual que [s], que sigue abierto hasta que se envíe este. Si ya se intentó enviar un cambio y
+  /// no salió, se sigue con él.
+  void cambiar(Solicitud s, {PuntosPedido? puntos}) {
+    if (_enviando || (_reemplaza == s.id && sinEnviar)) return;
+    volverAPedir(s, puntos: puntos);
     _cambiando = true;
   }
 
@@ -399,31 +428,72 @@ class Borrador extends ChangeNotifier {
       a.nota == b.nota &&
       a.ficha == b.ficha;
 
-  /// Manda el pedido. `yaHabia` = el cliente ya tenía otro abierto y se devuelve ese. Lanza [PedidoFallido]; tras un
-  /// fallo de red, volver a llamar reintenta con el mismo id.
-  Future<({EnCurso enCurso, bool yaHabia})> enviar(String ciudadPerfil) async {
+  /// Manda el pedido tal como está ahora: lo que cambie después no va. Lanza [PedidoFallido]; tras un fallo de red, volver a
+  /// llamar reintenta con el mismo id. Si ya se está enviando, es ese mismo envío.
+  Future<Enviado> enviar(String ciudadPerfil) {
+    if (_envio case final envio?) return envio;
+    _enviando = true;
+    _tocado = true;
+    // Desde aquí ya no es un cambio del que arrepentirse saliendo: si no sale, queda guardado.
+    _cambiando = false;
+    return _envio = _enviar(ciudadPerfil).whenComplete(() {
+      _enviando = false;
+      _envio = null;
+      guardarYa();
+    });
+  }
+
+  Future<Enviado> _enviar(String ciudadPerfil) async {
+    final elegido = preferido;
+    final puntos = (
+      recogida: recogida!,
+      enMapa: recogidaEnMapa,
+      direccion: direccion,
+      ciudad: ciudad,
+      destino: destinoPunto,
+    );
+    final viaje = DestinoViaje(
+      texto: destino.trim(),
+      punto: destinoPunto,
+      tipo: tipo,
+    );
+    var pedido = _pedido(_id ??= _nuevoId(), ciudadPerfil);
+    guardarYa();
     final anterior = _sinRespuesta;
     if (anterior != null) {
       final viejo = _ahora().difference(_primerIntento!) > _envioViejo;
-      if (viejo || !_igual(anterior, _pedido(anterior.id, ciudadPerfil))) {
+      if (viejo || !_igual(anterior, pedido)) {
         // Cambió lo escrito y quizá el servidor guardó lo de antes: con el mismo id devolvería lo viejo.
         await _cancelarSiExiste(anterior.id);
         _olvidarEnvio();
+        pedido = pedido.conId(_nuevoId());
       }
     }
-    final pedido = _pedido(_id ??= _nuevoId(), ciudadPerfil);
-    final elegido = preferido;
+    final enviado = await _crear(pedido, elegido, puntos);
+    if (!_soltado) _alCrear?.call(enviado, viaje);
+    return enviado;
+  }
+
+  Future<Enviado> _crear(
+    NuevoPedido pedido,
+    Ficha? elegido,
+    PuntosPedido puntos,
+  ) async {
+    // Se salió de la cuenta a mitad: no se pide nada con la siguiente.
+    if (_soltado) {
+      throw const PedidoFallido(MotivoFallo.sinSesion, 'Vuelve a entrar.');
+    }
     final reintento = _sinRespuesta != null;
+    _id = pedido.id;
     _primerIntento ??= _ahora();
     _enCamino = pedido;
     guardarYa();
+    final PedidoFallido rechazo;
     try {
       final creado = await _repositorio.pedirViaje(pedido);
       _enCamino = null;
       _olvidarEnvio();
       _enviado = true;
-      _enviadoId = pedido.id;
-      _cambiando = false;
       guardarYa();
       return (
         enCurso: EnCurso(
@@ -439,6 +509,7 @@ class Borrador extends ChangeNotifier {
           ),
           caduca: reintento ? creado.caducaEn : _ahora().add(duracionPedido),
           conductoresCerca: creado.conductoresCerca,
+          puntos: puntos,
           preferente: elegido == null
               ? null
               : Preferente(
@@ -462,21 +533,26 @@ class Borrador extends ChangeNotifier {
       _olvidarEnvio();
       guardarYa();
       if (e.motivo != MotivoFallo.yaNoSePuede) rethrow;
-      final otra = await _repositorio.solicitudEnCurso();
-      if (otra == null || otra.estado != EstadoSolicitud.abierta) rethrow;
-      if (otra.id != _reemplaza) {
-        return (
-          enCurso: EnCurso(solicitud: otra, caduca: otra.caducaEn),
-          yaHabia: true,
-        );
-      }
-      // Para el teléfono ya había caducado, pero el servidor aún la tenía abierta.
-      await _cancelarSiExiste(otra.id);
-      _reemplaza = null;
-      _cambiando = false;
-      _cerrado = otra.id;
-      return await enviar(ciudadPerfil);
+      rechazo = e;
     }
+    final otra = await _repositorio.solicitudEnCurso();
+    if (otra == null || otra.estado != EstadoSolicitud.abierta) throw rechazo;
+    if (otra.id != _reemplaza) {
+      return (
+        enCurso: EnCurso(solicitud: otra, caduca: otra.caducaEn),
+        yaHabia: true,
+      );
+    }
+    // El que se cambia, o uno que para el teléfono ya había caducado.
+    try {
+      await _cancelarSiExiste(otra.id);
+    } on PedidoFallido catch (e) {
+      if (!_soltado && e.dudoso) _alDudar?.call();
+      rethrow;
+    }
+    _reemplaza = null;
+    if (!_soltado) _alCerrarAnterior?.call(otra.id);
+    return await _crear(pedido, elegido, puntos);
   }
 
   Future<void> _cancelarSiExiste(String id) async {
@@ -487,6 +563,9 @@ class Borrador extends ChangeNotifier {
     }
   }
 }
+
+/// Cómo acabó un envío. `yaHabia`: el cliente ya tenía otro abierto y es ese.
+typedef Enviado = ({EnCurso enCurso, bool yaHabia});
 
 /// El borrador del usuario con sesión: al cambiar de cuenta empieza otro. Al leerlo por primera vez recupera lo que quedó
 /// guardado en el teléfono.
@@ -510,12 +589,34 @@ final borradorProvider = Provider<Borrador>((ref) {
             : copia.guardar(usuario, ParteCopia.borrador, datos),
       );
     },
+    alCrear: (enviado, destino) {
+      if (!ref.mounted) return;
+      ref.read(pedidoEnCursoProvider.notifier).poner(enviado.enCurso);
+      if (enviado.yaHabia) return;
+      unawaited(ref.read(misLugaresProvider.notifier).usado(destino));
+    },
+    alCerrarAnterior: (id) {
+      if (!ref.mounted) return;
+      if (ref.read(pedidoEnCursoProvider).value?.solicitud.id == id) {
+        ref.read(pedidoEnCursoProvider.notifier).poner(null);
+      }
+    },
+    alDudar: () {
+      if (!ref.mounted) return;
+      ref.read(pedidoEnCursoProvider.notifier).comprobarAlVolverLaRed();
+    },
   );
   ref
     ..onDispose(b.dispose)
     ..listen(
-      pedidoEnCursoProvider.select((e) => e.value?.solicitud.id),
-      (_, id) => b.siYaExiste(id),
+      pedidoEnCursoProvider.select(
+        (e) => (e.value?.solicitud.id, e.value?.asignada ?? false),
+      ),
+      (_, ahora) {
+        final (id, asignada) = ahora;
+        b.siYaExiste(id);
+        if (id != null && asignada) b.yaTieneViaje(id);
+      },
     );
   if (usuario != null) {
     unawaited(
@@ -531,11 +632,13 @@ final borradorProvider = Provider<Borrador>((ref) {
 });
 
 /// Lo que el inicio enseña de un pedido a medias. `dudoso`: se intentó enviar y no se sabe si llegó.
+/// `enviando`: se está enviando ahora mismo, aunque se cerrara la pantalla.
 typedef PedidoSinEnviar = ({
   String? destino,
   DateTime? hora,
   String? para,
   bool dudoso,
+  bool enviando,
 });
 
 /// «Pedido sin enviar»: null si no hay nada a medias, o si ya hay un pedido abierto. «Seguir» es [abrirPedido] y la X,
@@ -562,6 +665,7 @@ class PedidoSinEnviarControl extends Notifier<PedidoSinEnviar?> {
       hora: b.hora,
       para: preferido == null ? null : primerNombre(preferido.nombre),
       dudoso: b.hayEnvioSinRespuesta,
+      enviando: b.enviando,
     );
   }
 }

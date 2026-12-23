@@ -15,7 +15,7 @@ abstract final class Rutas {
   /// Cliente: buscar conductores por nombre, teléfono o chapa.
   static const String buscarConductor = '/buscar-conductor';
 
-  /// Conductor: las solicitudes cerca en el mapa, y lo ganado.
+  /// Conductor: lo ganado hoy y esta semana.
   static const String miDia = '/mi-dia';
 
   /// Conductor: ofrecer precio a una solicitud y ver un viaje conseguido.

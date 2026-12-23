@@ -496,7 +496,9 @@ class _ClienteInicioState extends _Base
           )
         : Boton(
             key: const Key('boton-pedir'),
-            texto: aMedias
+            texto: sinEnviar?.enviando ?? false
+                ? 'Ver el envío'
+                : aMedias
                 ? 'Seguir con el pedido'
                 : sinRed
                 ? 'Preparar un viaje'

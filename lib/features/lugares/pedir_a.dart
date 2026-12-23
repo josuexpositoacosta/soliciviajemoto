@@ -7,8 +7,15 @@ import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 
-/// Con un pedido abierto lleva a él, avisando, y devuelve true: desde ningún acceso se empieza otro.
+/// Con un pedido abierto, o enviándose, lleva a él, avisando, y devuelve true: desde ningún acceso se empieza otro.
 bool irAlAbierto(BuildContext context, WidgetRef ref) {
+  if (ref.read(borradorProvider).enviando) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Todavía se está enviando tu pedido.')),
+    );
+    abrirPedido(context, ref);
+    return true;
+  }
   if (!(ref.read(pedidoEnCursoProvider).value?.abierta ?? false)) return false;
   ScaffoldMessenger.of(context).showSnackBar(
     const SnackBar(

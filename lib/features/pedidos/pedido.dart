@@ -53,6 +53,19 @@ class NuevoPedido {
 
   /// La ficha del conductor que debe verlo primero; null = todos a la vez.
   final String? ficha;
+
+  NuevoPedido conId(String id) => NuevoPedido(
+    id: id,
+    recogida: recogida,
+    ciudad: ciudad,
+    referencia: referencia,
+    destino: destino,
+    destinoPunto: destinoPunto,
+    hora: hora,
+    tipo: tipo,
+    nota: nota,
+    ficha: ficha,
+  );
 }
 
 /// Lo que devuelve `pedir_viaje`.

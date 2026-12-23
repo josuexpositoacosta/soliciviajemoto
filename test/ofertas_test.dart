@@ -505,10 +505,10 @@ void main() {
     await tester.pumpAndSettle();
     final antes = conductores.llamadas.length;
     await tocar(tester, 'llamar-guardado');
-    expect(find.text('Llamar a un conductor'), findsOneWidget);
     expect(find.textContaining('Yunior'), findsWidgets);
     expect(conductores.llamadas.length, antes);
-    await tocar(tester, 'boton-volver');
+    await tester.tap(find.text('Cerrar'));
+    await tester.pumpAndSettle();
     expect(find.text('Tus ofertas'), findsOneWidget);
   });
 

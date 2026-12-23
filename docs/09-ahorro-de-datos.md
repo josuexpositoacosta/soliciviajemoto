@@ -205,12 +205,13 @@ Documentación oficial, consultada el 22-12-2026:
 ## Sin conexión
 
 - Perfil, licencia, viajes y teléfonos de «Mis conductores» se guardan en el teléfono y se abren sin red.
-- «Mis conductores» se consulta al abrir la pestaña «Mis viajes» (como mucho una vez por minuto) y al volver la red
+- «Mis conductores» se consulta al abrir la pestaña «Conductores» (como mucho una vez por minuto) y al volver la red
   si falló por eso, nunca en bucle. Lo que el
   servidor ya no devuelve se borra del teléfono, con su número. Sin red no se dice si están disponibles.
 - La ficha pública del conductor se consulta al abrir su perfil. Apagarla vale al momento y sin red: queda apuntado en el teléfono y se
   manda solo, aunque se cierre la app. Si se pierde la respuesta al encenderla, también se manda apagar.
-- El pedido en curso también se guarda hasta que se cierra o se sale de la cuenta. Con el viaje acordado lleva los datos del
+- Si se cancela o se descarta un pedido y no llega la respuesta, al volver la red se mira una vez qué hay abierto.
+- El pedido en curso también se guarda (con sus dos puntos, para poder cambiarlo) hasta que se cierra o se sale de la cuenta. Con el viaje acordado lleva los datos del
   conductor (nombre, teléfono, chapa): sin red hay que poder reconocerlo y llamarlo. Lo mismo, al revés, con los viajes del
   conductor. Sin red se enseña avisando de que puede haber cambiado.
 - «Mi día» se consulta al abrir, al terminar un viaje, al volver a la app en otro día y con «Actualizar»; nunca en bucle. Lo
