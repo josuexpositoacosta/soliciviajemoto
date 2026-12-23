@@ -220,6 +220,13 @@ void main() {
         scrollable: find.byType(Scrollable).hitTestable().last,
       );
       await tocar(tester, 'viaje-pasado-v1');
+      // Con la letra grande queda debajo y aún no está construido.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('campo-cobrado')),
+        200,
+        scrollable: find.byType(Scrollable).hitTestable().last,
+      );
+      await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('campo-cobrado')), '250');
       await tester.pumpAndSettle();
       await tocar(tester, 'guardar-cobrado');
