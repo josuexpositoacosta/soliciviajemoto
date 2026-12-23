@@ -8,6 +8,9 @@ enum ParteCopia {
   perfil,
   vehiculo,
   licencia,
+
+  /// La versión nueva de la app, si la hay.
+  version,
   pedido,
 
   /// El pedido a medio escribir, sin enviar.

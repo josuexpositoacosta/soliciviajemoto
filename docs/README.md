@@ -18,6 +18,7 @@ Todo lo que hay que saber del proyecto. Antes de tocar código, leer esto.
 | [12-mapa-y-dia-a-dia.md](12-mapa-y-dia-a-dia.md) | Buscar lugares sin internet, tocar el mapa, cercanos, Mis lugares y el día del conductor |
 | [13-conductores-cerca.md](13-conductores-cerca.md) | Conductores cerca con y sin internet: ficha pública, distancia, búsqueda y «Mis conductores» |
 | [15-control-cobro-y-ayuda.md](15-control-cobro-y-ayuda.md) | App de control en Flutter, cobro por transferencia, versión mínima y ayuda «?» |
+| [16-actualizar.md](16-actualizar.md) | Actualizar la app bajando solo lo que cambió, pasarla a otro teléfono y publicar una versión |
 | [diseno/](diseno/README.md) | Diseño de las 12 pantallas (`app.lienzo.json`) y sus reglas |
 | [diagrama-casos-de-uso.png](diagrama-casos-de-uso.png) | Diagrama UML original (de `APK Moto-Taxi.pdf`) |
 

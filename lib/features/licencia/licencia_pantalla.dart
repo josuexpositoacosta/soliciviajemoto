@@ -6,6 +6,8 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/actualizar/aviso_version.dart';
+import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/confirmar_salir.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
@@ -134,7 +136,13 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
         ],
       ],
       pie: [
-        const VolverAComprobar(),
+        const BotonActualizar(),
+        VolverAComprobar(
+          // Si hay que actualizar, eso es lo primero.
+          tipo: ref.watch(nivelVersionProvider) == NivelVersion.obligatoria
+              ? TipoBoton.tonal
+              : TipoBoton.primario,
+        ),
         if (guardados.isNotEmpty) ...[
           const SizedBox(height: Medidas.sm),
           Boton(

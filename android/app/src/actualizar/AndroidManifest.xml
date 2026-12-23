@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- La app se actualiza ella misma (docs/16-actualizar.md). Google Play no admite este permiso para esto: su versión se
+         compila con -P play=true, que deja fuera este archivo, y entonces la app manda a Google Play. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+</manifest>

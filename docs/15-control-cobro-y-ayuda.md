@@ -57,7 +57,7 @@ Un cambio vale desde ese momento y **nunca acorta** lo que alguien ya tenía. To
 4. La descarga se reanuda donde se cortó, y la APK armada se puede pasar a otro teléfono.
 
 Medido el 23-12-2026 entre dos versiones seguidas (8d012b8 → 6c8321a, icono y botón nuevos), archivo por archivo con zstd: **2,5 MB** de parche.
-La APK sin mapa ocupa 45 MB, y unos 24 MB si se baja comprimida. Entre versiones más lejanas pesará más: falta medirlo.
+Hecho en G7 con un formato propio: **1,5 MB** entre esas dos, y 25 MB la app entera sin mapa. Cómo va y cómo se publica: [16](16-actualizar.md).
 
 ## Contar el uso
 

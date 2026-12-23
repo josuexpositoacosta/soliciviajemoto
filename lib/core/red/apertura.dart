@@ -4,6 +4,9 @@ enum ParteApertura {
   registro,
   licencia,
 
+  /// Si hay una versión más nueva (docs/15).
+  version,
+
   /// Del cliente: su pedido en curso.
   solicitud,
 

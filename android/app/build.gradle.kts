@@ -32,6 +32,13 @@ android {
         versionName = flutter.versionName
     }
 
+    // La app se actualiza ella misma, con un permiso que Google Play no admite para esto. Su versión se compila sin él:
+    //   flutter build appbundle --android-project-arg play=true
+    // Todo lo que cambia es ese permiso: la app mira si lo lleva y, si no, manda a Google Play (docs/16-actualizar.md).
+    if (providers.gradleProperty("play").orNull != "true") {
+        sourceSets.getByName("release").manifest.srcFile("src/actualizar/AndroidManifest.xml")
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

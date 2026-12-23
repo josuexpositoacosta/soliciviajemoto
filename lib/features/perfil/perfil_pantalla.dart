@@ -7,6 +7,9 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/actualizar/aviso_version.dart';
+import 'package:soliciviajemoto/features/actualizar/pasar_app.dart';
+import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/confirmar_salir.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad_vista.dart';
@@ -108,6 +111,8 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                 ],
                 ListaFilas(
                   filas: [
+                    if (ref.watch(nivelVersionProvider) != null)
+                      const FilaActualizar(),
                     if (conductor)
                       const _FilaTransporte()
                     else
@@ -133,6 +138,7 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                       cargando: _cambiando,
                       alPulsar: conductor ? _aCliente : _aConductor,
                     ),
+                    const FilaPasarApp(),
                   ],
                 ),
                 if (_error case final error?) ...[
