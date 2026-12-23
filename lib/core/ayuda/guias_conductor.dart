@@ -237,7 +237,7 @@ const guiaPerfilConductor = GuiaAyuda(
     PasoAyuda(
       'boton-cambiar-tipo',
       'Cliente o salir',
-      'Pasas a cliente y dejas de recibir solicitudes. Con «Salir» cierras tu cuenta. Antes te lo preguntamos.',
+      'Pasas a cliente y dejas de recibir solicitudes. Con «Salir» sales de tu cuenta en este teléfono. Antes te lo preguntamos.',
     ),
   ],
 );
