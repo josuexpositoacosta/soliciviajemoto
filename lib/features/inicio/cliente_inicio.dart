@@ -43,7 +43,7 @@ import 'package:soliciviajemoto/features/pedidos/formato.dart'
     show primerNombre;
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
-    show EnlaceAccion;
+    show EnlaceAccion, NotaPrimero;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
@@ -935,7 +935,6 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
           conductor: c,
           ficha: ficha,
           disponible: disponible,
-          primero: primero,
           sinFicha: ficha != null || c?.transporte.ficha == null
               ? null
               : _fallo == Fallo.red
@@ -954,8 +953,21 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
           )
         else
           pedir,
-        // Debajo del botón: al llegar no mueve lo que se iba a tocar.
-        if (ficha != null) NumerosDeFicha(ficha: ficha.id),
+        // Debajo del botón: encima lo sacaban de la vista con la hoja recogida.
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (ficha != null)
+              NumerosDeFicha(
+                ficha: ficha.id,
+                margen: const EdgeInsets.only(bottom: Medidas.sm),
+              ),
+            if (primero)
+              NotaPrimero(nombre: ficha.nombre)
+            else
+              const NotaParaTodos(),
+          ],
+        ),
         if (c != null)
           EnlaceAccion(
             key: const Key('ver-en-lista'),

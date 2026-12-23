@@ -268,14 +268,20 @@ void main() {
           await viniendo(tester, escala: escala);
           expect(tester.takeException(), isNull);
           expect(marcador, findsOneWidget);
+          // Cuándo llega, siempre a la vista. A cuánto está, también, salvo con la letra muy grande: baja a la hoja.
+          final detalle = find.byKey(const Key('estado-detalle'));
           expect(
-            find.byKey(const Key('estado-detalle')).hitTestable(),
+            find.byKey(const Key('estado-viaje')).hitTestable(),
             findsOneWidget,
           );
+          if (escala < 2) expect(detalle.hitTestable(), findsOneWidget);
           expect(
             find.byKey(const Key('boton-centrar')).hitTestable(),
             findsOneWidget,
           );
+          await tester.ensureVisible(detalle);
+          await tester.pumpAndSettle();
+          expect(detalle.hitTestable(), findsOneWidget);
         },
       );
     }

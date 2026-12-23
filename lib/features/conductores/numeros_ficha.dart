@@ -66,6 +66,7 @@ class NumerosDeFicha extends ConsumerWidget {
     super.key,
     this.conTelefono = true,
     this.pedidos = false,
+    this.margen = EdgeInsets.zero,
   });
 
   final String ficha;
@@ -74,13 +75,23 @@ class NumerosDeFicha extends ConsumerWidget {
   final bool conTelefono;
   final bool pedidos;
 
+  /// Solo si hay algo que enseñar.
+  final EdgeInsets margen;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final hijo = _contenido(ref);
+    return hijo == null
+        ? const SizedBox.shrink()
+        : Padding(padding: margen, child: hijo);
+  }
+
+  Widget? _contenido(WidgetRef ref) {
     final valor = ref.watch(numerosFichaProvider(ficha));
     if (valor.isLoading) {
       return pedidos
           ? const Nota(texto: 'Un momento…', icono: Icons.hourglass_empty)
-          : const SizedBox.shrink();
+          : null;
     }
     if (valor.error case final error?) {
       final fallo = error is PedidoFallido ? error : null;
@@ -117,7 +128,7 @@ class NumerosDeFicha extends ConsumerWidget {
                   : 'No enseña su chapa.',
               icono: Icons.visibility_off,
             )
-          : const SizedBox.shrink();
+          : null;
     }
     return NumerosVista(
       key: const Key('numeros-ficha'),

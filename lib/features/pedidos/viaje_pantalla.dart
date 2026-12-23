@@ -279,6 +279,8 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
     final porDonde = viene == null
         ? null
         : _porDondeViene(viene, viaje, ahora, sinRed: sinRed);
+    // Con la letra muy grande no cabe sobre el mapa, y se llevaría también cuándo llega: va en la hoja.
+    final letraGrande = MediaQuery.textScalerOf(context).scale(10) > 15;
     final mas = BotonRedondo(
       key: const Key('mas-opciones'),
       icono: Icons.more_horiz,
@@ -300,7 +302,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
             : EstadoSobreMapa(
                 texto: _cuandoLlega(enCurso, viaje),
                 icono: Icons.schedule,
-                detalle: porDonde,
+                detalle: letraGrande ? null : porDonde,
               ),
         marcadores: [
           if (destino != null) marcadorDestino(destino),
@@ -334,6 +336,12 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
                 ],
               ),
             ],
+            if (porDonde != null && letraGrande)
+              Nota(
+                key: const Key('estado-detalle'),
+                texto: porDonde,
+                icono: Icons.near_me,
+              ),
             if (_fallo case final fallo?)
               ErrorViaje(fallo)
             else if (sinRed)
