@@ -162,9 +162,12 @@ class SolicitudCercana {
     this.oferta,
     this.recogida,
     this.destinoPunto,
+    this.paraTi = false,
+    this.soloTuyaHasta,
   });
 
-  factory desde(Map<String, dynamic> f) => SolicitudCercana(
+  /// [pedida]: cuándo se mandó la consulta. La ventaja se cuenta desde ahí, para no enseñar nunca más de la que queda.
+  factory desde(Map<String, dynamic> f, {DateTime? pedida}) => SolicitudCercana(
     id: f['id'] as String,
     referencia: f['referencia'] as String?,
     destino: f['destino'] as String?,
@@ -183,6 +186,11 @@ class SolicitudCercana {
           ),
     recogida: _punto(f['lat'], f['lon']),
     destinoPunto: _punto(f['destino_lat'], f['destino_lon']),
+    paraTi: (f['para_ti'] as bool?) ?? false,
+    soloTuyaHasta: switch (_entero(f['ventaja_s'])) {
+      final s? => pedida?.add(Duration(seconds: s)),
+      null => null,
+    },
   );
 
   final String id;
@@ -204,6 +212,12 @@ class SolicitudCercana {
   /// null si el cliente no marcó el destino en el mapa.
   final LatLng? destinoPunto;
 
+  /// El cliente le eligió a él.
+  final bool paraTi;
+
+  /// Hasta cuándo la ve solo él, con la hora de este teléfono; null si el servidor no lo dijo.
+  final DateTime? soloTuyaHasta;
+
   /// Metros de la recogida al destino en línea recta, no por las calles; null si falta un punto.
   double? get largo => switch ((recogida, destinoPunto)) {
     (final LatLng a, final LatLng b) => const Distance()(a, b),
@@ -221,6 +235,8 @@ class SolicitudCercana {
     oferta: oferta,
     recogida: recogida,
     destinoPunto: destinoPunto,
+    paraTi: paraTi,
+    soloTuyaHasta: soloTuyaHasta,
   );
 }
 

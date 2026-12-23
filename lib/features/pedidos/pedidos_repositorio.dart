@@ -108,6 +108,9 @@ enum TipoAviso {
 
   /// Cliente: el conductor llegó, terminó o canceló. Conductor: aceptaron su oferta, o el cliente terminó o canceló.
   viaje,
+
+  /// Conductor: un cliente le eligió a él; la solicitud la ve antes que nadie.
+  pedido,
 }
 
 class Aviso {
@@ -115,7 +118,7 @@ class Aviso {
 
   final TipoAviso tipo;
 
-  /// Solo en [TipoAviso.ofertas] y [TipoAviso.viaje].
+  /// Solo en [TipoAviso.ofertas], [TipoAviso.viaje] y [TipoAviso.pedido].
   final String? solicitudId;
 }
 

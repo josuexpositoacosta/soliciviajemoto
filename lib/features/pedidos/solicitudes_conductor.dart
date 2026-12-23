@@ -333,6 +333,10 @@ class TarjetaSolicitud extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (s.paraTi) ...[
+            TeEligio(solicitud: s),
+            const SizedBox(height: Medidas.sm),
+          ],
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -380,6 +384,83 @@ class TarjetaSolicitud extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// «Te eligió a ti» y, mientras no haya ofrecido, cuánto le queda para verla él solo.
+class TeEligio extends ConsumerStatefulWidget {
+  const new({required this.solicitud, super.key});
+
+  final SolicitudCercana solicitud;
+
+  @override
+  ConsumerState<TeEligio> createState() => _TeEligioState();
+}
+
+class _TeEligioState extends ConsumerState<TeEligio> {
+  Timer? _reloj;
+
+  /// null = el servidor no lo dijo: no se inventa.
+  Duration? get _queda =>
+      widget.solicitud.soloTuyaHasta?.difference(ref.read(relojProvider)());
+
+  @override
+  void initState() {
+    super.initState();
+    _contar();
+  }
+
+  @override
+  void didUpdateWidget(TeEligio antes) {
+    super.didUpdateWidget(antes);
+    _contar();
+  }
+
+  void _contar() {
+    _reloj?.cancel();
+    if ((_queda ?? Duration.zero) <= Duration.zero) return;
+    _reloj = Timer.periodic(const Duration(seconds: 1), (reloj) {
+      if ((_queda ?? Duration.zero) <= Duration.zero) reloj.cancel();
+      setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _reloj?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final queda = _queda;
+    final segundos = queda == null
+        ? null
+        : (queda.inMilliseconds / 1000).ceil();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: const Etiqueta(
+            key: Key('te-eligio'),
+            texto: 'Te eligió a ti',
+            icono: Icons.star,
+            tono: Tono.primario,
+          ),
+        ),
+        if (segundos != null && widget.solicitud.oferta == null) ...[
+          const SizedBox(height: Medidas.xs),
+          Nota(
+            key: const Key('ventaja'),
+            texto: segundos > 0
+                ? 'Solo tú la ves durante $segundos s más.'
+                : 'Los demás conductores ya pueden verla.',
+            icono: segundos > 0 ? Icons.timer : Icons.group,
+          ),
+        ],
+      ],
     );
   }
 }

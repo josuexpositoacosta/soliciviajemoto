@@ -195,6 +195,8 @@ class OfertasControl extends Notifier<OfertasEstado> {
       case TipoAviso.viaje:
         _comprobar = true;
         unawaited(consultar());
+      case TipoAviso.pedido:
+        break;
     }
   }
 

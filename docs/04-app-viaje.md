@@ -25,7 +25,7 @@ Una sola APK; el modo (Cliente o Conductor) se elige al registrarse.
 | Pantalla | Qué hace |
 |---|---|
 | Inicio | Interruptor **Disponible / No disponible** (solo disponible comparte posición) |
-| Solicitudes cercanas | Lista ordenada por distancia: referencia, hora, destino |
+| Solicitudes cercanas | Lista ordenada por distancia: referencia, hora, destino. Si un cliente le eligió, esa va primero, con «Te eligió a ti» y los segundos que le quedan de ventaja |
 | Proponer precio | Escribe el precio y lo envía |
 | Perfil | **Ficha pública** (antes de activarla enseña cómo se verá) y «Que me guarden mis clientes» |
 | Respuesta | Aceptada → datos de recogida del cliente; rechazada → vuelve a la lista |

@@ -121,7 +121,7 @@ Columnas que devuelven:
 
 | Función | Columnas |
 |---|---|
-| `solicitudes_cercanas` | `id`, `referencia`, `destino`, `hora_recogida`, `nota`, `distancia_m`, `caduca_en`, `oferta_id`, `oferta_estado`, `precio`, `moneda`, `llega_min`, `lat`, `lon`, `destino_lat`, `destino_lon` (estos dos, vacíos si no marcó el destino), `para_ti` (el cliente le eligió a él) |
+| `solicitudes_cercanas` | `id`, `referencia`, `destino`, `hora_recogida`, `nota`, `distancia_m`, `caduca_en`, `oferta_id`, `oferta_estado`, `precio`, `moneda`, `llega_min`, `lat`, `lon`, `destino_lat`, `destino_lon` (estos dos, vacíos si no marcó el destino), `para_ti` (el cliente le eligió a él), `ventaja_s` (segundos que le quedan para verla él solo; vacío si no le eligieron) |
 | `ofertas_recibidas` | `id`, `precio`, `moneda`, `llega_min`, `distancia_m`, `nombre`, `tipo`, `marca`, `color` |
 | `viaje_actual`, `aceptar_oferta` | `id` (de la solicitud), `estado`, `soy_conductor`, `nombre`, `telefono`, `tipo`, `marca`, `color`, `chapa` (los cuatro últimos, solo al cliente), `precio`, `moneda`, `llega_min`, `recogida_en`, `lat`, `lon`, `referencia`, `destino`, `destino_lat`, `destino_lon`, `nota`, `llegada_en` |
 | `mi_dia` | `moneda`, `viajes_hoy`, `ganado_hoy`, `viajes_semana`, `ganado_semana` |
@@ -176,6 +176,7 @@ Reglas y decisiones: [13](13-conductores-cerca.md). Ninguna de estas funciones d
 - **Tope de búsquedas:** 30 en los últimos 60 min por usuario, con licencia activa. Solo se guarda cuándo buscó. Al pasarse, `PT409`.
 - **Ventaja de 1 min:** se fija al crear el pedido; repetir el envío no la alarga ni cambia al elegido, aunque lleve otra ficha. Mientras
   dura, los demás no la ven ni pueden ofertar (`PT404`). El elegido recibe el aviso `pedido`, porque su lista se consulta cada 60 s.
+  Lo que le queda se manda en segundos (`ventaja_s`), no como hora: el reloj del teléfono puede ir mal.
 - **Teléfono en «Mis conductores»:** solo mientras `telefono_visible`. Lo guardado se borra con cualquiera de las dos cuentas.
 
 Bytes por conductor (22-12-2026, medidos en local con PostgREST 13 y datos inventados; «comprimido», con gzip):

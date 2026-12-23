@@ -187,6 +187,7 @@ class _SolicitudesMapaPantallaState
         cuantas: aqui.length,
         elegida: actual != null,
         descripcion:
+            '${s.paraTi ? 'Te eligió a ti. ' : ''}'
             'Recogida ${distanciaTexto(s.distancia)}'
             '${s.destino == null ? '' : ', a ${s.destino}'}'
             '${aqui.length > 1 ? '. Hay ${aqui.length} solicitudes aquí' : ''}',
@@ -244,6 +245,10 @@ class _Ficha extends ConsumerWidget {
       key: Key('ficha-${s.id}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (s.paraTi) ...[
+          TeEligio(solicitud: s),
+          const SizedBox(height: Medidas.sm),
+        ],
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,

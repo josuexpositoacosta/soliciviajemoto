@@ -84,7 +84,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       case TipoAviso.sinRed:
         _enVivo = false;
         if (!_sinDatos) setState(() => _sinDatos = true);
-      case TipoAviso.ofertas:
+      case TipoAviso.ofertas || TipoAviso.pedido:
         break;
     }
   }

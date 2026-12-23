@@ -55,6 +55,11 @@ y al revés; y buscar conductores por nombre y por números. Tareas: [08](08-tar
 
 Una ficha se guarda 7 días y solo mientras su conductor salga en la última consulta: así desaparece quien la apagó.
 
+## Te eligió a ti (D7, conductor)
+
+El aviso `pedido` renueva la lista al momento si está a la vista; si no, al volver a ella. `TeEligio` sale en la lista, el mapa y
+«Tu oferta», con la cuenta de `ventaja_s`. Sin ese dato no enseña ninguna. En segundo plano no avisa: hace falta el push (7.1).
+
 ## Buscar (D5)
 
 `BuscarConductorPantalla` (`Rutas.buscarConductor`). Junta lo de «Mis conductores», los cercanos y el servidor: nadie sale dos veces.
