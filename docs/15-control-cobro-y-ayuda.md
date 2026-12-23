@@ -140,8 +140,9 @@ La app de control lee SMS, así que se instala directamente y no va a Google Pla
 
 ## Contrato con el servidor
 
-Es lo que hay en `supabase/migrations/20261224*` (G1–G4, G9, S2 y S3). Fechas en ISO 8601. Códigos de error: `42501` sin permiso · `22023` petición
-que no vale · `23514`/`23502` valor fuera de rango · `PT404` no existe · `PT409` ya se decidió otra cosa.
+Es lo que hay en `supabase/migrations/20261224*` (G1–G4, G9, S2, S3, P1 y P2). Fechas en ISO 8601. Códigos de error: `42501` sin permiso · `22023` petición
+que no vale · `23514`/`23502` valor fuera de rango · `PT404` no existe · `PT409` ya se decidió otra cosa: hay que volver a mirar · `PT412`
+hoy es gratis para todos: no hay plazo ni pago que tocar.
 
 ### Al abrir: `abrir_app(…)`
 
@@ -155,14 +156,14 @@ Mismos parámetros. **Si no hay nada que decir, responde igual que antes, byte p
 
 | Campo de `licencia` | Cuándo sale |
 |---|---|
-| `causa` | Solo en pausa: `sin_pagar`, `numero_repetido`, `sin_uso`, `bloqueado` o `version`. `pago_en_revision` llega con P2 |
+| `causa` | Solo en pausa: `sin_pagar`, `numero_repetido`, `sin_uso`, `bloqueado`, `version` o `pago_en_revision` (dijo que pagó hace menos de 3 días, o su pago está sin decidir) |
 | `motivo` | Con `bloqueado` y `sin_uso`, lo que escribió el administrador; con `numero_repetido` y `version`, un texto fijo |
 | `cobro_desde` | Al conductor, desde `dias_aviso_previo` antes de empezar el cobro hasta que empieza |
 | `pagar_antes` | Al conductor: junto a `cobro_desde`; después, cuando le queda el mayor de `dias_aviso` o menos **y** llega al mínimo. En el margen (`dias_restantes` 0) es el día en que para |
 
 - **La cuenta atrás solo se enseña si viene `pagar_antes`.** `dias_restantes` vale 30 fijo mientras no hay plazo: es para la primera
   versión de la app, que siempre lo enseña.
-- `estado` en pausa: `caducada` con `sin_pagar`; `desactivada` con las demás. La app nueva mira `causa`.
+- `estado` en pausa: `caducada` con `sin_pagar` y `pago_en_revision`; `desactivada` con las demás. La app nueva mira `causa`.
 - `version` sin `minima`: aviso. Con `minima` y `plazo`: obligatoria ese día. Con `minima` y sin `plazo`: obligatoria ya, y además
   `causa: "version"`. Se comparan como números (0.10 > 0.9). `enlaces`, por orden: si falla uno, el siguiente.
 - Para `causa: "version"` cuenta la versión del teléfono de la licencia, no la de otro en que se abra la cuenta. Si no se conoce, no frena.
@@ -222,12 +223,13 @@ y una llamada por cliente en todo el periodo, puesta en su primer día. La del d
 | `control_ficha(p_id)` | Todo lo de una persona, conductor o cliente |
 | `control_activar(p_id, p_cambiada_en)` | Quita la pausa que puso un administrador; no cambia su plazo |
 | `control_pausar(p_id, p_cambiada_en, p_motivo)` | Motivo de 3 a 200 letras, que la persona ve. No corta un viaje acordado |
-| `control_alargar(p_id, p_cambiada_en, p_dias)` | De 1 a 365 días desde que vence o, si ya venció, desde hoy. Sin fecha de cobro no hay plazo: `PT409` |
+| `control_alargar(p_id, p_cambiada_en, p_dias)` | De 1 a 365 días desde que vence o, si ya venció, desde hoy. Sin fecha de cobro no hay plazo: `PT412` |
 | `control_telefono(p_id, p_cambiada_en, p_telefono)` | Pasa la licencia a otro de sus teléfonos (`telefonos[].id`). Sin `p_telefono`, la suelta para el próximo con el que entre |
 
 En todas, lo vacío no sale y `p_id` es el id de la persona. Los días, semanas (de lunes a domingo) y meses son los de Cuba.
 
-**Resumen.** `activos`: `hoy`, `semana` (7 días) y `total`. `viajes` son los acordados. `versiones`: las 10 más usadas, según el teléfono de
+**Resumen.** Solo si hay algo: `pagos` (`por_confirmar`, `por_revisar`, `avisado`) y, con fecha de cobro, `falta`: lo que hay que poner antes de
+cobrar (`tarifa`, `tarjeta`, `telefono`). `activos`: `hoy`, `semana` (7 días) y `total`. `viajes` son los acordados. `versiones`: las 10 más usadas, según el teléfono de
 la licencia; sin `version`, no se sabe. Con cobro puesto sale `cobro_desde`; `gratis` dice si hoy se cobra o no:
 
 ```json
@@ -243,13 +245,16 @@ la licencia; sin `version`, no se sabe. Con cobro puesto sale `cobro_desde`; `gr
 | `rol` | `conductor` (si no se dice), `cliente` o `todos` |
 | `texto` | Parte del nombre, del teléfono o de la chapa; da igual cómo se escriban. Teléfono y chapa, desde 3 letras |
 | `estado` | `prueba`, `pagando`, `pausa`, `gratis` (cliente) o `sin_licencia` |
-| `causa` | `sin_pagar`, `numero_repetido`, `sin_uso`, `bloqueado` o `version` |
+| `causa` | `sin_pagar`, `pago_en_revision`, `numero_repetido`, `sin_uso`, `bloqueado` o `version` |
 | `ciudad`, `tipo`, `version` | Por dónde empieza la ciudad; transporte; versión exacta (`""` = no se sabe) |
 | `uso` | `hoy`, `usan7`, `usan30`, `sin7`, `sin30` o `nunca`. Los tres últimos, solo con 7 días o más de alta |
-| `dias`, `min_viajes`, `min_llamadas` | Periodo en que se cuentan (30 si no se dice, hasta 365) y mínimos |
+| `periodo` | `hoy` o `mes`, en días de Cuba y con la misma cuenta que el resumen. No se junta con `dias` |
+| `dias` | Bloques de 24 h hasta ahora: 30 si no se dice, hasta 365 |
+| `min_viajes`, `min_llamadas`, `min_pedidos` | Mínimos en ese periodo. `min_pedidos`, solo para clientes |
+| `tarifa` | El id de una tarifa, o `general` para quien no tiene otra puesta |
 
 `p_orden`: `ultimo_uso`, `ultimo_uso_asc`, `uso` (viajes y llamadas), `uso_asc` o `nombre`. `p_pagina` empieza en 0. En la fila, `cliente: true`
-si lo es, y `creado_en` si nunca la ha usado. `impedimento` sale solo con `sin7`, `sin30` y `nunca`:
+si lo es, y `creado_en` si nunca la ha usado. `impedimento` sale solo con `sin7`, `sin30` y `nunca`; `pedidos`, solo en los clientes:
 
 ```json
 {"mas": false, "filas": [{"id": "…", "nombre": "Ana Núñez", "telefono": "+53 5 923 0001", "chapa": "P923-001", "tipo": "moto",
@@ -258,7 +263,8 @@ si lo es, y `creado_en` si nunca la ha usado. `impedimento` sale solo con `sin7`
 
 **Ficha.** 8 semanas y 6 meses, solo los que tienen algo. Aquí `llamadas` son todas, una al día por cliente: puede ser más que lo que cuenta para el
 mínimo. Al cliente le salen `pedidos` en vez de `ofertas`. `vence` y `para`, solo si hay fecha de cobro. Los 20 últimos `cambios` de su licencia van
-como `[antes, después]`; `por` es un correo, `servidor` o `usuario`. `yo: true` si es quien mira:
+como `[antes, después]`; `por` es un correo, `servidor` o `usuario`. `yo: true` si es quien mira. En un conductor, `gratis: true` si hoy no se
+cobra y `cobro_desde` si hay fecha; en su licencia, `tarifa` si no es la general:
 
 ```json
 {"id": "…", "rol": "conductor", "nombre": "Aldo", "telefono": "+53 5 923 0003", "ciudad": "Sagua", "creado_en": "…", "ultimo_uso": "…",
@@ -289,7 +295,96 @@ La lista es `control_conductores` con `{"rol": "todos", "uso": "sin7"}` y orden 
   `ya_desactivada`, `con_viaje`, `suscripcion`, `reciente` (menos de 7 días), `usada`; en la vista previa, también `no_existe`.
 - El uso se vuelve a mirar al confirmar: quien la haya abierto mientras tanto no cae. La persona ve `causa: "sin_uso"` y el motivo.
 
-Por hacer: tarifas y pagos (P1, P2).
+### Pagar, el conductor
+
+`mi_pago(p_pagar)`, solo al abrir su pantalla de pago (290 bytes; 330 con un pago hecho):
+
+```json
+{"debe": true, "vence": "2026-12-26T23:19:20+00:00", "para": "2026-12-31T23:19:20+00:00",
+ "plan": {"nombre": "Normal", "importe": 500, "moneda": "CUP", "dias": 30}, "whatsapp": "5350000001",
+ "cobro": {"tarjeta": "0000111122223333", "titular": "Titular Inventado", "telefono": "50000000"},
+ "historial": [{"en": "…", "importe": 500, "moneda": "CUP", "medio": "transferencia", "hasta": "…"}]}
+```
+
+- `cobro` solo sale si le toca pagar, o con `p_pagar: true`: cuando toca «Pagar» antes de tiempo. No se guarda en el teléfono.
+- `estado`: `en_revision` (no tiene que pagar otra vez) o `rechazado`, con `motivo`. Si no sale, nada pendiente.
+- `gratis: true`: no hay nada que pagar. `despues`: el texto de su plan siguiente, si lo que debe ahora es de otro. `historial`: 6 pagos.
+
+`avisar_pago(p_numero)`: «Ya pagué», con el número de su SMS o sin él (25 bytes). No activa nada. Devuelve `{"estado": "en_revision"}`,
+`{"estado": "confirmado", "hasta": "…"}` o `{"estado": "rechazado", "motivo": "…"}`. `22023`: el número no está completo. `PT409`: más de 5
+números en un día, o aún no hay tarifa. Repetir el mismo no cuenta. Da igual que llegue antes que el SMS de quien cobra o después.
+
+### Reglas del pago
+
+- **Lo que se debe se copia de la tarifa** cuando le toca pagar (los días de `dias_aviso`, si llegó al mínimo) o dice que pagó. Cambiar la
+  tarifa vale para el siguiente.
+- **Por adelantado:** los días se suman a los que quedaban. En el margen, cuentan desde que venció; ya en pausa, desde que se confirma.
+- **Doble:** el segundo queda por revisar. El administrador lo confirma, y suma otro periodo, o lo rechaza y lo devuelve.
+- **De menos o de más:** por revisar. Se puede confirmar con otros días.
+- Pagar quita la pausa por no usar la app; un bloqueo, no.
+- **Cuánto se guarda:** los pagos, 5 años; después queda solo el dinero, la fecha y el número, para que no se use otra vez. Los números que
+  dice el conductor, 90 días. De una transferencia que no es de nadie, el teléfono se borra a los 90 días.
+- **Al borrar una cuenta** se borra lo que debía, los números que dijo y, de sus pagos, el teléfono, las notas y de quién eran. Queda el dinero.
+
+### Tarifas y pagos, solo `admin`
+
+Los `p_id` nuevos los crea la app y se repiten en cada reintento: la misma orden dos veces cuenta una.
+
+| Función | Qué hace |
+|---|---|
+| `control_datos_cobro(p_cambios)` | `tarjeta` (16 cifras), `titular`, `telefono`, `whatsapp`. Sin `p_cambios`, solo los devuelve. En `control_ajustes().cambios` salen como `cobro_tarjeta`…, con las 4 últimas cifras |
+| `control_tarifas()` | `id, nombre, importe, moneda, cada_dias, para, general, archivada, personas, mensaje` |
+| `control_guardar_tarifa(p_id, p_datos)` | Crea o cambia; devuelve la lista. Al poner una `general` se quita la anterior. `PT409`: quitar la general sin poner otra, o archivar una que alguien tiene. En `cambios`, clave `tarifa` |
+| `control_vista_previa_tarifa(p_tarifa, p_usuarios, p_filtros)` | Una lista o un filtro de `control_conductores`, hasta 1000. `p_tarifa` vacía: volver a la general |
+| `control_asignar_tarifa(p_id, p_tarifa, p_cuantos, p_usuarios, p_filtros)` | `p_cuantos`: las `personas` de la vista previa; si ya no son las mismas, `PT409` |
+| `control_asignaciones()`, `control_deshacer_asignacion(p_id)` | Las 10 últimas, `{id, creada_en, correo, tarifa, personas, devueltas}`, y deshacer: solo a quien sigue con ella |
+| `control_recibir_sms(p_lote)` | Hasta 50 transferencias recibidas |
+| `control_pagos(p_estado, p_pagina, p_usuario)` | `por_confirmar`, `por_revisar`, `confirmado`, `rechazado` o `avisado` (dice que pagó y no ha llegado nada), de 20 en 20. Con `p_usuario`, el estado puede ir vacío |
+| `control_confirmar_pago(p_id, p_usuario, p_dias)` | `p_usuario`: el conductor que se ve en pantalla; si ya es otro, `PT409`. `p_dias`, solo si no son los de su tarifa |
+| `control_rechazar_pago(p_id, p_motivo)` | De 3 a 200 letras, que el conductor ve |
+| `control_unir_pago(p_id, p_usuario)` | Dice de quién es, también en uno rechazado. Falta confirmarlo, aunque esté el modo automático |
+| `control_registrar_pago(p_id, p_usuario, p_medio, p_importe, p_nota, p_dias, p_numero)` | `efectivo` o `manual`, ya confirmado. `p_numero`, si la captura lo trae: su SMS no contará otra vez |
+| `control_deshacer_pago(p_id, p_motivo)` | Quita los días que dio. La transferencia vuelve a `por_revisar`; lo apuntado a mano queda rechazado |
+
+Vista previa: `desde` y `hasta` son el primer y el último día en que alguien la pagará por primera vez. `mensaje` es lo que verán en su
+pantalla de pago:
+
+```json
+{"personas": 2, "deben_la_anterior": 1, "ya_la_tienen": 3, "no_conductores": 1, "desde": "…", "hasta": "…",
+ "mensaje": "Tu plan es «Normal»: 500 CUP cada 30 días."}
+```
+
+Los SMS: cualquier otro dato en el lote lo rechaza entero (`22023`), para que nunca salgan el texto ni el saldo. `telefono` y `cuenta`, si
+vienen; `moneda`, CUP si no se dice. Lo que no se entiende vuelve como `no_vale`:
+
+```json
+[{"id": "uuid", "numero": "FALSO00000001", "importe": 500, "moneda": "CUP", "fecha": "2027-07-20", "cuenta": "3333", "telefono": "50000000"}]
+[{"id": "uuid", "estado": "por_revisar", "razones": ["importe"], "conductor": "Ana"}]
+```
+
+Cada pago ocupa unos 500 bytes. `tambien`: otros que dicen que ese número es suyo:
+
+```json
+{"mas": false, "filas": [{"id": "…", "estado": "por_revisar", "razones": ["importe"], "medio": "transferencia", "importe": 400, "moneda": "CUP",
+  "numero": "FALSO00000002", "telefono": "50000000", "cuenta": "3333", "fecha": "2027-07-20", "recibido_en": "…",
+  "conductor": {"id": "…", "nombre": "Ana", "telefono": "+53 …"}, "esperado": {"nombre": "Normal", "importe": 500, "moneda": "CUP", "dias": 30},
+  "tambien": [{"id": "…", "nombre": "Abel"}], "cambios": [{"en": "…", "por": "admin@…", "hecho": "unido", "detalle": "Ana"}]}]}
+```
+
+`hecho`: `unido`, `confirmado`, `rechazado` o `deshecho`; `por: "servidor"` si fue el modo automático. Confirmado lleva `dias` y `hasta`; a mano,
+`nota`. `avisado` trae `avisado_en`, `conductor`, lo que debe y los `numeros` que ha dicho. Al encender el modo automático, lo que ya
+estaba `por_confirmar` se confirma en unos 10 minutos.
+
+| Razón | Qué enseñar |
+|---|---|
+| `sin_conductor` | No se sabe de quién es: únelo a mano |
+| `varios_conductores` | Puede ser de más de uno |
+| `telefono_de_otro` | Ese teléfono lo usó antes otro conductor |
+| `muchos_numeros` | Ha dicho demasiados números |
+| `importe`, `cuenta`, `fecha` | No es lo que debe, no llegó a la cuenta de cobro o es de otra fecha |
+| `doble` | Ya tiene otro pago reciente o sin decidir |
+| `bloqueado`, `gratis`, `sin_tarifa` | Está bloqueado, aún no se cobra o no hay tarifa |
+| `deshecho` | Se confirmó y se deshizo |
 
 ## Ayuda y guías
 
