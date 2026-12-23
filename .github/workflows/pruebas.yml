@@ -1,0 +1,67 @@
+# Todas las pruebas y la APK en cada subida. El repositorio es público: aquí no entra ningún secreto y lo que sale se ve.
+# La APK sale sin el mapa de Cuba y con una firma cualquiera; el mapa y la firma se ponen en el PC.
+name: Pruebas
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Una subida nueva cancela la pasada anterior de su rama.
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analisis:
+    name: Análisis
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/flutter
+      - run: flutter analyze --no-pub --no-fatal-infos
+
+  pruebas:
+    name: Pruebas ${{ matrix.parte }} de 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/flutter
+      - run: flutter test --no-pub --total-shards 4 --shard-index $((PARTE - 1)) --file-reporter json:resultado.json
+        env:
+          PARTE: ${{ matrix.parte }}
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resultado-${{ matrix.parte }}
+          path: resultado.json
+          retention-days: 3
+
+  apk:
+    name: APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/flutter
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: flutter build apk --release --no-pub --target-platform android-arm64
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-sin-mapa
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 3
