@@ -40,6 +40,8 @@ class ConductoresFalso implements ConductoresRepositorio {
   bool guardable = true;
   bool telefono = true;
   bool chapa = true;
+  bool verTarifa = true;
+  Tarifa? tarifa;
 
   /// Lo que enseña cada ficha, por su identificador.
   final numerosDe = <String, NumerosFicha>{};
@@ -102,8 +104,14 @@ class ConductoresFalso implements ConductoresRepositorio {
       telefono: telefono,
       chapa: chapa,
       guardarme: guardable,
+      verTarifa: verTarifa,
+      tarifa: tarifa,
     ),
   );
+
+  @override
+  Future<void> ponerTarifa(Tarifa? tarifa) =>
+      _hacer('tarifa ${tarifa?.texto}', () => this.tarifa = tarifa);
 
   @override
   Future<NumerosFicha> numeros(String ficha) =>
@@ -128,6 +136,8 @@ class ConductoresFalso implements ConductoresRepositorio {
         chapa = si;
       case Permiso.guardarme:
         guardable = si;
+      case Permiso.tarifa:
+        verTarifa = si;
     }
   });
 }

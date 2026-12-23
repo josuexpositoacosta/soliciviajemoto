@@ -128,7 +128,12 @@ const guiaViajePasado = GuiaAyuda(
     PasoAyuda(
       'viaje-pasado-trayecto',
       'Ese viaje',
-      'De dónde a dónde fue y el precio que se acordó.',
+      'De dónde a dónde fue y su precio.',
+    ),
+    PasoAyuda(
+      'apuntar-cobrado',
+      'Lo cobrado',
+      'Apunta lo que cobraste, hasta 7 días después.',
     ),
     PasoAyuda(
       'boton-llamar',

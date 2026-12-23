@@ -67,7 +67,9 @@ class SupabaseConductores implements ConductoresRepositorio {
     }
     final fila = await _supabase
         .from('perfiles')
-        .select('guardable, ficha_telefono, ficha_chapa, fichas_publicas(id)')
+        .select(
+          'guardable, ficha_telefono, ficha_chapa, ficha_tarifa, tarifa, tarifa_moneda, tarifa_por, fichas_publicas(id)',
+        )
         .eq('id', id)
         .single();
     return Permisos(
@@ -76,8 +78,26 @@ class SupabaseConductores implements ConductoresRepositorio {
       telefono: fila['ficha_telefono'] as bool,
       chapa: fila['ficha_chapa'] as bool,
       guardarme: fila['guardable'] as bool,
+      verTarifa: fila['ficha_tarifa'] as bool,
+      tarifa: Tarifa.desde({
+        'importe': fila['tarifa'],
+        'moneda': fila['tarifa_moneda'],
+        'por': fila['tarifa_por'],
+      }),
     );
   });
+
+  @override
+  Future<void> ponerTarifa(Tarifa? tarifa) => conFallo(
+    () => _supabase.rpc<dynamic>(
+      'poner_tarifa',
+      params: {
+        'p_importe': tarifa?.importe,
+        'p_moneda': tarifa?.moneda,
+        'p_por': tarifa?.por,
+      },
+    ),
+  );
 
   @override
   Future<void> permitir(
@@ -104,6 +124,10 @@ class SupabaseConductores implements ConductoresRepositorio {
       Permiso.chapa => _supabase.rpc<dynamic>(
         'ensenar_en_ficha',
         params: {'p_chapa': si},
+      ),
+      Permiso.tarifa => _supabase.rpc<dynamic>(
+        'ensenar_en_ficha',
+        params: {'p_tarifa': si},
       ),
       Permiso.guardarme => _supabase.rpc<dynamic>(
         'permitir_guardarme',

@@ -2,7 +2,7 @@
 # Prepara las dos APK de una versión a partir de la que compila GitHub Actions: sin mapa (la que se actualiza) y con mapa (la
 # que se pasa de teléfono a teléfono).
 #
-#   tool/publicar/apk.sh ENTRADA.apk CARPETA [MAPA.pmtiles]
+#   tool/publicar/apk.sh [--pruebas] ENTRADA.apk CARPETA [MAPA.pmtiles]
 #
 # Deja en CARPETA `svm-VERSION.apk` y `svm-VERSION-con-mapa.apk`. Sin MAPA usa la copia de tool/mapa/generar.sh. No publica nada.
 #
@@ -10,11 +10,20 @@
 # pesa más por eso, porque se comprime aparte.
 #
 # Firma: SVM_ALMACEN (archivo .jks), SVM_ALIAS y SVM_CLAVE (archivo con la contraseña, fuera del repositorio).
+# Con el certificado de depuración se niega: cambia de un ordenador a otro y quien instalara esa APK no podría actualizar. Solo para
+# hacer pruebas, sin publicarlas, se admite con --pruebas.
 set -euo pipefail
 
 falla() { echo "publicar: $*" >&2; exit 1; }
-[ $# -ge 2 ] || falla 'uso: apk.sh ENTRADA.apk CARPETA [MAPA.pmtiles]'
+PRUEBAS=
+[ "${1:-}" != --pruebas ] || { PRUEBAS=1; shift; }
+[ $# -ge 2 ] || falla 'uso: apk.sh [--pruebas] ENTRADA.apk CARPETA [MAPA.pmtiles]'
 : "${SVM_ALMACEN:?falta el almacén de claves}" "${SVM_ALIAS:?falta el alias}" "${SVM_CLAVE:?falta el archivo de la contraseña}"
+CLAVE=$(keytool -list -v -keystore "$SVM_ALMACEN" -alias "$SVM_ALIAS" -storepass:file "$SVM_CLAVE") ||
+  falla 'no se pudo leer la clave: revisa el almacén, el alias y la contraseña'
+if [ -z "$PRUEBAS" ] && [[ "$CLAVE" == *'CN=Android Debug'* ]]; then
+  falla 'es el certificado de depuración: usa la clave definitiva (o --pruebas, sin publicar lo que salga)'
+fi
 RAIZ=$(cd "$(dirname "$0")/../.." && pwd)
 SDK=${ANDROID_HOME:-$HOME/Android/Sdk}
 B=$(ls -d "$SDK"/build-tools/*/ | sort -V | tail -1)

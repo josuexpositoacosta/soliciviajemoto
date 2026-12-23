@@ -20,6 +20,7 @@ class ViajePasado {
     this.tipo,
     this.precio,
     this.moneda,
+    this.aAcordar = false,
     this.canceladaPor,
   });
 
@@ -36,8 +37,9 @@ class ViajePasado {
         ? null
         : LatLng((f['lat'] as num).toDouble(), (f['lon'] as num).toDouble()),
     tipo: f['tipo'] == null ? null : TipoTransporte.desde(f['tipo'] as String),
-    precio: (f['precio'] as num?)?.toDouble(),
-    moneda: f['moneda'] as String?,
+    precio: precioLeido(f['precio']),
+    moneda: monedaLeida(f['moneda']),
+    aAcordar: f['a_acordar'] == true || f['moneda'] == 'A ACORDAR',
     canceladaPor: ParteViaje.values.asNameMap()[f['cancelada_por']],
   );
 
@@ -61,7 +63,28 @@ class ViajePasado {
   final TipoTransporte? tipo;
   final double? precio;
   final String? moneda;
+
+  /// No se fijó precio. Entonces [precio], si está, es lo que apuntó el conductor, y solo le llega a él.
+  final bool aAcordar;
   final ParteViaje? canceladaPor;
+
+  /// Plazo para apuntar lo cobrado, desde que se cerró.
+  static const plazoApuntar = Duration(days: 7);
+
+  /// El conductor aún puede apuntar lo que cobró.
+  bool sePuedeApuntar(DateTime ahora) =>
+      soyConductor &&
+      aAcordar &&
+      precio == null &&
+      estado == EstadoSolicitud.completada &&
+      ahora.difference(archivadoEn) < plazoApuntar;
+
+  ViajePasado cobrado(double importe, String moneda) => ViajePasado.deFila({
+    ...aMapa(),
+    'precio': importe,
+    'moneda': moneda,
+    'a_acordar': true,
+  });
 
   DateTime get archivadoEn => DateTime.parse(archivado);
 
@@ -80,6 +103,7 @@ class ViajePasado {
     'tipo': ?tipo?.name,
     'precio': ?precio,
     'moneda': ?moneda,
+    if (aAcordar) 'a_acordar': true,
     'cancelada_por': ?canceladaPor?.name,
   };
 }

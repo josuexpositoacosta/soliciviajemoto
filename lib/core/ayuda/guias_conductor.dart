@@ -103,6 +103,11 @@ const guiaOfertar = GuiaAyuda(
       'Toca un precio ya hecho, o la moneda para cambiarla.',
     ),
     PasoAyuda(
+      'a-acordar',
+      'A acordar',
+      'Si prefieres hablarlo, el cliente verá «Precio a acordar».',
+    ),
+    PasoAyuda(
       'llego-en',
       'En cuánto llegas',
       'El cliente lo ve junto a tu precio.',
@@ -161,6 +166,11 @@ const guiaViajeConductor = GuiaAyuda(
       'Guarda el viaje como hecho. Antes te lo preguntamos.',
     ),
     PasoAyuda(
+      'acordar-precio',
+      'El precio',
+      'Sin precio fijado: acuérdenlo antes de subir.',
+    ),
+    PasoAyuda(
       'boton-llamar',
       'Llamar',
       'Abre tu teléfono con su número. Al lado puedes mandar un SMS.',
@@ -169,11 +179,6 @@ const guiaViajeConductor = GuiaAyuda(
       'mas-opciones',
       'Más',
       'Abrir en tu app de mapas o cancelar el viaje.',
-    ),
-    PasoAyuda(
-      'boton-centrar',
-      'Centrar',
-      'Vuelve a encuadrar el mapa si lo moviste.',
     ),
   ],
 );
@@ -187,7 +192,7 @@ const guiaMiDia = GuiaAyuda(
     PasoAyuda(
       'resumen-hoy',
       'Hoy',
-      'La suma de los precios acordados de tus viajes terminados.',
+      'La suma de los precios acordados o apuntados. Los viajes a acordar cuentan, pero no suman hasta que apuntes lo cobrado.',
     ),
     PasoAyuda('resumen-semana', 'La semana', 'Lo mismo desde el lunes.'),
     PasoAyuda(
@@ -215,6 +220,11 @@ const guiaPerfilConductor = GuiaAyuda(
       'Deja que te busquen. Al encenderla, primero ves cómo quedará.',
     ),
     PasoAyuda(
+      'poner-tarifa',
+      'Tu tarifa',
+      'Una referencia en tu ficha; no obliga.',
+    ),
+    PasoAyuda(
       'boton-datos-conductor',
       'Tu transporte',
       'Cambia tus datos y tu teléfono.',
@@ -226,13 +236,8 @@ const guiaPerfilConductor = GuiaAyuda(
     ),
     PasoAyuda(
       'boton-cambiar-tipo',
-      'Pasar a cliente',
-      'Dejas de recibir solicitudes. Antes te lo preguntamos.',
-    ),
-    PasoAyuda(
-      'boton-salir',
-      'Salir',
-      'Cierra tu cuenta en este teléfono. Antes te lo preguntamos.',
+      'Cliente o salir',
+      'Pasas a cliente y dejas de recibir solicitudes. Con «Salir» sales de tu cuenta en este teléfono. Antes te lo preguntamos.',
     ),
   ],
 );
@@ -246,7 +251,7 @@ const guiaFicha = GuiaAyuda(
     PasoAyuda(
       'previa-ficha',
       'Así te ven',
-      'Lo que sale cuando un cliente te encuentra.',
+      'Lo que sale cuando un cliente te encuentra. Solo te encuentran por lo que se ve aquí.',
     ),
     PasoAyuda(
       'interruptor-previa-telefono',
@@ -254,9 +259,9 @@ const guiaFicha = GuiaAyuda(
       'Decide si cualquiera puede verlo. Apagado, solo quien te elige.',
     ),
     PasoAyuda(
-      'por-donde',
-      'Cómo te encuentran',
-      'Solo por lo que se ve en la ficha.',
+      'interruptor-previa-tarifa',
+      'Tu tarifa',
+      'Decide si se ve tu tarifa.',
     ),
     PasoAyuda(
       'activar-ficha',
@@ -264,6 +269,35 @@ const guiaFicha = GuiaAyuda(
       'Desde ese momento te pueden encontrar. Se apaga cuando quieras en tu perfil.',
     ),
     PasoAyuda('cerrar-ficha', 'Salir de aquí', 'Cierra sin cambiar nada más.'),
+  ],
+);
+
+const guiaTarifa = GuiaAyuda(
+  id: 'tarifa',
+  rol: RolGuia.conductor,
+  orden: 375,
+  pantalla: 'Tarifa orientativa',
+  pasos: [
+    PasoAyuda(
+      'campo-tarifa',
+      'El importe',
+      'Lo que sueles cobrar. Debajo eliges la moneda.',
+    ),
+    PasoAyuda(
+      'forma-tarifa',
+      'Por viaje o por km',
+      'Di a qué corresponde ese importe.',
+    ),
+    PasoAyuda(
+      'interruptor-pantalla-tarifa',
+      'Quién la ve',
+      'Decide si se ve tu tarifa. Con la ficha apagada no la ve nadie.',
+    ),
+    PasoAyuda(
+      'guardar-tarifa',
+      'Guardar',
+      'Es una referencia en tu ficha; no obliga.',
+    ),
   ],
 );
 

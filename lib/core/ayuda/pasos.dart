@@ -50,6 +50,7 @@ const guiasAyuda = [
   guiaMiDia,
   guiaPerfilConductor,
   guiaFicha,
+  guiaTarifa,
   guiaPlan,
   guiaPagar,
   guiaViajePasado,

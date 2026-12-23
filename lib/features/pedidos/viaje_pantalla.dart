@@ -346,6 +346,15 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
                 : 'Estaba ${distanciaTexto(metros)} de la recogida',
           );
     final apretada = hojaApretada(context);
+    // Sin precio fijado: se habla antes de subir, con «Llamar» al lado.
+    final acordar = viaje.precio != null
+        ? null
+        : const Nota(
+            key: Key('acordar-precio'),
+            texto: 'Acuerda el precio con el conductor antes de subir.',
+            icono: Icons.handshake,
+            tono: TonoNota.aviso,
+          );
     final aLaVista = [
       if (!apretada) pasos,
       if (_cerrando case final cierre?) CerrandoViaje(cierre),
@@ -365,12 +374,15 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       if (apretada) ...[
         chapa,
         acciones,
+        ?acordar,
         persona,
       ] else if (llegada != null) ...[
         chapa,
         persona,
+        ?acordar,
       ] else ...[
         persona,
+        ?acordar,
         chapa,
       ],
       if (luego)

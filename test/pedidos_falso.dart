@@ -50,6 +50,10 @@ class PedidosFalso implements PedidosRepositorio {
   final viajesTerminados = <String>[];
   List<Ganado> ganado = const [];
 
+  /// Lo que trajo la apertura sobre lo que puede hacer el conductor.
+  OpcionesConductor? opciones;
+  final cobrados = <String, (double, String)>{};
+
   int veces(String funcion) =>
       llamadas.where((l) => l.split(' ').first == funcion).length;
 
@@ -254,8 +258,9 @@ class PedidosFalso implements PedidosRepositorio {
       soyConductor: true,
       nombre: 'Ana Torres',
       telefono: telefono,
-      precio: s.oferta?.precio ?? 150,
-      moneda: s.oferta?.moneda ?? 'CUP',
+      // Sin oferta es un viaje de ejemplo; con una «a acordar», sin precio.
+      precio: s.oferta == null ? 150 : s.oferta!.precio,
+      moneda: s.oferta == null ? 'CUP' : s.oferta!.moneda,
       llegaMin: 5,
       recogidaEn: s.hora ?? reloj(),
       recogida: recogida,
@@ -319,6 +324,15 @@ class PedidosFalso implements PedidosRepositorio {
 
   @override
   Future<List<Ganado>> miDia() => _hacer('miDia', '', () => ganado);
+
+  @override
+  Future<void> apuntarCobrado(String id, double importe, String moneda) =>
+      _hacer('cobrado', id, () {
+        cobrados[id] = (importe, moneda);
+      });
+
+  @override
+  Future<OpcionesConductor?> opcionesAlAbrir() async => opciones;
 }
 
 /// Avisos en vivo que se mandan a mano. Por defecto conecta al escuchar.

@@ -2,4 +2,11 @@
     <!-- La app se actualiza ella misma (docs/16-actualizar.md). Google Play no admite este permiso para esto: su versión se
          compila con -P play=true, que deja fuera este archivo, y entonces la app manda a Google Play. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Para encontrar el instalador del sistema y abrir ese, no cualquier app que diga que abre APK (CanalActualizar.kt). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="application/vnd.android.package-archive" />
+        </intent>
+    </queries>
 </manifest>

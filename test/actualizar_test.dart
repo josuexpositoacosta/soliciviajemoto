@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
 import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/features/actualizar/actualizar_control.dart';
@@ -10,12 +12,17 @@ import 'package:soliciviajemoto/features/actualizar/actualizar_pantalla.dart';
 import 'package:soliciviajemoto/features/actualizar/indice.dart';
 import 'package:soliciviajemoto/features/actualizar/parche.dart';
 import 'package:soliciviajemoto/features/actualizar/pasar_app.dart';
+import 'package:soliciviajemoto/features/actualizar/telefono_actualizar.dart';
 import 'package:soliciviajemoto/features/actualizar/textos.dart';
 import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 
 import 'falsos.dart';
-import 'licencia_con_viaje_test.dart' show delCliente;
+import 'inicio_test.dart' show conductor;
+import 'licencia_con_viaje_test.dart' show caja, delCliente;
+import 'pedidos_falso.dart';
 
 Finder clave(String c) => find.byKey(Key(c));
 
@@ -54,6 +61,28 @@ class _Quieto extends ActualizarControl {
   @override
   void parar() => tocado.add('parar');
 }
+
+/// Sin sitio para guardar el mapa.
+class _MapaLleno extends ArchivoMapa {
+  @override
+  Future<ResultadoCopia> guardar() async => ResultadoCopia.sinEspacio;
+}
+
+/// Android dice que la armada con el mapa no es la nuestra.
+class _TelefonoRechaza implements TelefonoActualizar {
+  final pedidas = <ApkParaPasar>[];
+
+  @override
+  Future<Pase> pasar(ApkParaPasar cual) async {
+    pedidas.add(cual);
+    return Pase.rechazada;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+const _sinRed = PedidoFallido(MotivoFallo.sinRed, 'Sin conexión');
 
 const _huella = Huella(
   45000000,
@@ -252,6 +281,80 @@ void main() {
     }
   });
 
+  group('si hay viaje', () {
+    Future<bool?> otraVez(WidgetTester tester) async {
+      final c = caja(tester);
+      await c.read(mirarViajeProvider)();
+      await tester.pumpAndSettle();
+      return c.read(enViajeProvider);
+    }
+
+    testWidgets('el cliente: con un fallo no se sabe, no es que no', (
+      tester,
+    ) async {
+      movil(tester);
+      final pedidos = delCliente(tester)..fallos['enCurso'] = [_sinRed];
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        pedidos: pedidos,
+      );
+      expect(caja(tester).read(enViajeProvider), isNull);
+      expect(await otraVez(tester), isTrue);
+    });
+
+    testWidgets('el cliente sin nada pedido: se sabe que no', (tester) async {
+      movil(tester);
+      await arrancar(tester, AuthFalso(conSesion: AuthFalso.yunior));
+      expect(caja(tester).read(enViajeProvider), isFalse);
+    });
+
+    testWidgets('un pedido abierto sin comprobar pudo aceptarse', (
+      tester,
+    ) async {
+      movil(tester);
+      final pedidos = delCliente(tester);
+      final acordada = pedidos.solicitudes['s1']!;
+      pedidos.solicitudes['s1'] = acordada.conEstado(EstadoSolicitud.abierta);
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        pedidos: pedidos,
+      );
+      final memoria = await guardado();
+      await tester.pumpWidget(const SizedBox());
+
+      pedidos
+        ..solicitudes['s1'] = acordada
+        ..fallos['enCurso'] = [_sinRed];
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        pedidos: pedidos,
+        memoria: memoria,
+      );
+      expect(caja(tester).read(enViajeProvider), isNull);
+      expect(await otraVez(tester), isTrue);
+    });
+
+    testWidgets('el conductor: hasta que contesta el servidor no se sabe', (
+      tester,
+    ) async {
+      movil(tester);
+      final pedidos = PedidosFalso()
+        ..fallos['viajes'] = [_sinRed, _sinRed, _sinRed];
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        perfil: conductor(),
+        pedidos: pedidos,
+      );
+      expect(caja(tester).read(enViajeProvider), isNull);
+      pedidos.fallos.clear();
+      expect(await otraVez(tester), isFalse);
+    });
+  });
+
   group('la pantalla', () {
     Future<_Quieto> abrir(
       WidgetTester tester,
@@ -260,6 +363,8 @@ void main() {
       AvisoVersion? aviso,
       Widget pantalla = const ActualizarPantalla(),
       AppParaPasar? pasar,
+      ArchivoMapa? mapa,
+      TelefonoActualizar? telefono,
     }) async {
       movil(tester, alto: 640);
       sinAnimaciones(tester);
@@ -272,6 +377,9 @@ void main() {
             versionInstaladaProvider.overrideWith((ref) => '0.1.0'),
             if (pasar != null)
               appParaPasarProvider.overrideWith((ref) async => pasar),
+            if (mapa != null) archivoMapaProvider.overrideWithValue(mapa),
+            if (telefono != null)
+              telefonoActualizarProvider.overrideWithValue(telefono),
           ],
           child: MaterialApp(
             theme: Tema.claro,
@@ -345,6 +453,67 @@ void main() {
       expect(clave('mirar-otra-vez'), findsOneWidget);
     });
 
+    testWidgets('la página no se abre si el mapa no queda a salvo', (
+      tester,
+    ) async {
+      await abrir(
+        tester,
+        const EstadoActualizar(
+          PasoActualizar.sinSaber,
+          fallo: FalloActualizar.enlaces,
+        ),
+        mapa: _MapaLleno(),
+      );
+      await tester.tap(clave('abrir-pagina'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Falta espacio para guardar'), findsOneWidget);
+      // Ni siquiera se intentó: eso daría otro aviso.
+      expect(find.text('No se pudo abrir la página.'), findsNothing);
+    });
+
+    testWidgets('con un Android viejo lo dice y no manda a la página', (
+      tester,
+    ) async {
+      await abrir(
+        tester,
+        const EstadoActualizar(
+          PasoActualizar.sinSaber,
+          fallo: FalloActualizar.android,
+        ),
+      );
+      expect(find.textContaining('un Android más nuevo'), findsOneWidget);
+      expect(clave('abrir-pagina'), findsNothing);
+    });
+
+    testWidgets('la armada que no es la nuestra no se pasa, y se dice', (
+      tester,
+    ) async {
+      final carpeta = Directory.systemTemp.createTempSync('pasar');
+      addTearDown(() => carpeta.deleteSync(recursive: true));
+      File('${carpeta.path}/${TelefonoActualizar.apkConMapa}')
+          .writeAsBytesSync([1, 2, 3]);
+      final telefono = _TelefonoRechaza();
+      await abrir(
+        tester,
+        const EstadoActualizar(PasoActualizar.mirando),
+        pantalla: const PasarAppPantalla(),
+        telefono: telefono,
+        pasar: AppParaPasar(
+          instalada: 50000000,
+          // Mide lo justo: aun así Android la comprueba.
+          conMapa: const Huella(3, 'a'),
+          parche: '${carpeta.path}/con-mapa-0.1.0.svmp',
+          mapa: '${carpeta.path}/mapa',
+          carpeta: carpeta.path,
+          apk: '${carpeta.path}/apk',
+        ),
+      );
+      await tester.tap(clave('pasar-con-mapa'));
+      await tester.pumpAndSettle();
+      expect(telefono.pedidas, [ApkParaPasar.conMapa]);
+      expect(find.textContaining('no es la app original'), findsOneWidget);
+    });
+
     testWidgets('el lector oye el avance y los botones miden 48', (
       tester,
     ) async {
@@ -373,10 +542,17 @@ void main() {
           switch (f) {
             FalloActualizar.permiso ||
             FalloActualizar.instalador => PasoActualizar.lista,
-            FalloActualizar.firma => PasoActualizar.sinSaber,
+            FalloActualizar.firma ||
+            FalloActualizar.android ||
+            FalloActualizar.vieja => PasoActualizar.sinSaber,
             _ => PasoActualizar.elegir,
           },
-          plan: f == FalloActualizar.firma ? null : plan(parche: false),
+          plan: switch (f) {
+            FalloActualizar.firma ||
+            FalloActualizar.android ||
+            FalloActualizar.vieja => null,
+            _ => plan(parche: false),
+          },
           fallo: f,
           falta: 120000000,
         ),

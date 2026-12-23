@@ -14,6 +14,9 @@ enum ParteApertura {
   viajes,
   dia,
   solicitudes,
+
+  /// Lo que el conductor NO puede hacer (docs/15). Solo viene si hay algo.
+  permisos,
 }
 
 /// Junta en una sola llamada (`abrir_app`) lo que al abrir la app pedían cuatro (y siete, un conductor disponible): cada una gasta unos 3 KB solo en

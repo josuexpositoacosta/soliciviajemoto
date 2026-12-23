@@ -291,12 +291,12 @@ const guiaOfertas = GuiaAyuda(
     PasoAyuda(
       'precio-primera-oferta',
       'Precio y tiempo',
-      'Lo que pide cada uno, lo que tarda en llegar y a qué distancia está.',
+      'Lo que pide cada uno, o «Precio a acordar» si lo hablan antes de subir; lo que tarda y a qué distancia está.',
     ),
     PasoAyuda(
       'elegir-primera',
       'Elegir',
-      'Con un toque te quedas con ese conductor y se le avisa. Verás sus datos.',
+      'Con un toque te quedas con ese conductor y se le avisa. Verás sus datos. Si no hay precio, antes te lo recordamos.',
     ),
     PasoAyuda(
       'mas-opciones',
@@ -319,6 +319,11 @@ const guiaViajeCliente = GuiaAyuda(
       'Mira la chapa y el transporte antes de subir.',
     ),
     PasoAyuda(
+      'acordar-precio',
+      'El precio',
+      'Sin precio fijado: acuérdenlo antes de subir.',
+    ),
+    PasoAyuda(
       'boton-llamar',
       'Llamar',
       'Abre tu teléfono con su número. Al lado puedes mandar un SMS. No hace falta internet.',
@@ -332,11 +337,6 @@ const guiaViajeCliente = GuiaAyuda(
       'mas-opciones',
       'Más',
       'Terminar o cancelar el viaje. Antes te lo preguntamos.',
-    ),
-    PasoAyuda(
-      'boton-centrar',
-      'Centrar',
-      'Vuelve a encuadrar el mapa si lo moviste.',
     ),
   ],
 );

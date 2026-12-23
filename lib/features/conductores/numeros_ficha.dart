@@ -27,6 +27,21 @@ final numerosFichaProvider = FutureProvider.autoDispose
       return numeros;
     }, retry: (_, _) => null);
 
+/// La tarifa tal como la lee el cliente.
+class TarifaVista extends StatelessWidget {
+  const new(this.tarifa, {super.key});
+
+  final Tarifa tarifa;
+
+  @override
+  Widget build(BuildContext context) => Nota(
+    key: const Key('tarifa-ficha'),
+    texto:
+        'Tarifa orientativa: ${tarifa.texto}. El precio final lo acuerdan ustedes.',
+    icono: Icons.sell,
+  );
+}
+
 /// Chapa y teléfono, con Llamar y SMS. La vista previa del conductor usa esta misma pieza, sin poder tocarla ([soloVer]).
 class NumerosVista extends StatelessWidget {
   const new({
@@ -34,11 +49,13 @@ class NumerosVista extends StatelessWidget {
     super.key,
     this.telefono,
     this.chapa,
+    this.tarifa,
     this.soloVer = false,
   });
 
   final String? telefono;
   final String? chapa;
+  final Tarifa? tarifa;
   final Origen? origen;
   final bool soloVer;
 
@@ -46,6 +63,11 @@ class NumerosVista extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      if (tarifa case final tarifa?) ...[
+        TarifaVista(tarifa),
+        if (chapa != null || telefono != null)
+          const SizedBox(height: Medidas.sm),
+      ],
       if (chapa case final chapa?)
         Align(alignment: Alignment.centerLeft, child: Chapa(chapa)),
       if (chapa != null && telefono != null) const SizedBox(height: Medidas.sm),
@@ -133,7 +155,8 @@ class NumerosDeFicha extends ConsumerWidget {
     final numeros = valor.value;
     final telefono = conTelefono ? numeros?.telefono : null;
     final chapa = numeros?.chapa;
-    if (telefono == null && chapa == null) {
+    final tarifa = numeros?.tarifa;
+    if (telefono == null && chapa == null && tarifa == null) {
       return pedidos
           ? Nota(
               key: const Key('sin-numeros'),
@@ -148,6 +171,7 @@ class NumerosDeFicha extends ConsumerWidget {
       key: const Key('numeros-ficha'),
       telefono: telefono,
       chapa: chapa,
+      tarifa: tarifa,
       origen: Origen.ficha(ficha),
     );
   }
