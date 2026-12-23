@@ -246,32 +246,28 @@ class _GuardarLugarPantallaState extends ConsumerState<GuardarLugarPantalla> {
         ],
         const EtiquetaGrupo('¿Dónde está?'),
         const SizedBox(height: Medidas.s),
-        Tarjeta(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Nota(
-                texto: _lugar == null
-                    ? 'Sin elegir todavía.'
-                    : 'Punto elegido.',
-                icono: _lugar == null ? Icons.location_off : Icons.check_circle,
-              ),
-              const SizedBox(height: Medidas.xs),
-              EnlaceAccion(
-                key: const Key('buscar-lugar'),
-                texto: 'Buscarlo por su nombre',
-                icono: Icons.search,
-                alPulsar: _buscar,
-              ),
-              EnlaceAccion(
-                key: const Key('marcar-lugar'),
-                texto: 'Marcarlo en el mapa',
-                icono: Icons.map,
-                alPulsar: _marcar,
-              ),
-            ],
-          ),
+        EnlaceAccion(
+          key: const Key('buscar-lugar'),
+          texto: 'Buscarlo por su nombre',
+          icono: Icons.search,
+          alPulsar: _buscar,
         ),
+        EnlaceAccion(
+          key: const Key('marcar-lugar'),
+          texto: 'Marcarlo en el mapa',
+          icono: Icons.map,
+          alPulsar: _marcar,
+        ),
+        if (_lugar case final lugar?) ...[
+          const SizedBox(height: Medidas.s),
+          Nota(
+            texto: lugar.conNombre
+                ? 'Punto elegido: ${lugar.completo}.'
+                : 'Punto elegido en el mapa.',
+            icono: Icons.check_circle,
+            tono: TonoNota.exito,
+          ),
+        ],
         if (_lugar != null) ...[
           hueco,
           Campo(
@@ -285,11 +281,6 @@ class _GuardarLugarPantallaState extends ConsumerState<GuardarLugarPantalla> {
             alCambiar: (_) => setState(() {}),
           ),
         ],
-        const SizedBox(height: Medidas.m),
-        const Nota(
-          texto: 'Se guarda solo en este teléfono y se borra al salir de tu cuenta.',
-          icono: Icons.lock,
-        ),
       ],
       pie: [
         if (_intentado && (_lugar == null || _lleno)) ...[
@@ -303,9 +294,13 @@ class _GuardarLugarPantallaState extends ConsumerState<GuardarLugarPantalla> {
           ),
           const SizedBox(height: Medidas.sm),
         ],
+        const Nota(texto: 'Solo en este teléfono.', icono: Icons.lock),
+        const SizedBox(height: Medidas.sm),
         Boton(
           key: const Key('boton-guardar-lugar'),
-          texto: 'Guardar',
+          texto: _clase == ClaseLugar.otro
+              ? 'Guardar'
+              : 'Guardar ${_clase.nombre.toLowerCase()}',
           icono: Icons.check,
           cargando: _guardando,
           alPulsar: _guardar,

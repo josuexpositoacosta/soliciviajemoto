@@ -8,6 +8,8 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/texto_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
@@ -20,9 +22,13 @@ class BuscarLugarPantalla extends ConsumerStatefulWidget {
     this.cerca,
     this.texto,
     this.sugeridos = const [],
+    this.paraViaje = false,
   });
 
   final String titulo;
+
+  /// Se busca a dónde ir: salen también Casa, Trabajo, Mis lugares y los últimos destinos.
+  final bool paraViaje;
 
   /// Desde dónde se miden las distancias; lo próximo sale primero.
   final LatLng? cerca;
@@ -30,7 +36,7 @@ class BuscarLugarPantalla extends ConsumerStatefulWidget {
   /// Lo que ya había escrito.
   final String? texto;
 
-  /// Los de «Mis lugares»: se ven al abrir y, al escribir, delante de los del mapa si se parecen.
+  /// Los de «Mis lugares»: al escribir salen delante de los del mapa, si se parecen.
   final List<LugarMapa> sugeridos;
 
   /// Devuelve el lugar elegido, o null si se vuelve atrás.
@@ -43,6 +49,7 @@ class BuscarLugarPantalla extends ConsumerStatefulWidget {
     LatLng? cerca,
     String? texto,
     List<LugarMapa> sugeridos = const [],
+    bool paraViaje = false,
   }) => Navigator.of(context).push<LugarMapa>(
     MaterialPageRoute(
       builder: (_) => BuscarLugarPantalla(
@@ -50,6 +57,8 @@ class BuscarLugarPantalla extends ConsumerStatefulWidget {
         cerca: cerca,
         texto: texto,
         sugeridos: sugeridos,
+        // Quien pasa los suyos también los quiere.
+        paraViaje: paraViaje || sugeridos.isNotEmpty,
       ),
     ),
   );
@@ -87,6 +96,12 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
   bool _buscando = false;
   List<LugarMapa> _encontrados = const [];
 
+  late List<LugarMapa> _sugeridos = widget.sugeridos;
+
+  /// En «Sitios cerca», y qué tipo se eligió.
+  bool _enSitios = false;
+  (TipoLugar, String)? _tipo;
+
   String get _texto => _campo.text.trim();
 
   @override
@@ -108,6 +123,30 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
     super.dispose();
   }
 
+  void _abrirSitios() {
+    FocusScope.of(context).unfocus();
+    setState(() => _enSitios = true);
+  }
+
+  void _cerrarSitios() {
+    _consulta++;
+    setState(() {
+      _enSitios = false;
+      _tipo = null;
+      _buscando = false;
+      _encontrados = const [];
+    });
+  }
+
+  void _elegirTipo((TipoLugar, String) tipo) {
+    setState(() {
+      _tipo = tipo;
+      _buscando = true;
+      _encontrados = const [];
+    });
+    unawaited(_buscar());
+  }
+
   void _alEscribir([String? _]) {
     _espera?.cancel();
     _consulta++;
@@ -124,7 +163,7 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
     try {
       encontrados = await ref
           .read(buscadorLugaresProvider)
-          .buscar(_campo.text, cerca: widget.cerca);
+          .buscar(_tipo?.$2 ?? _campo.text, cerca: widget.cerca);
     } on Exception catch (e) {
       debugPrint('No se pudo buscar: $e');
     }
@@ -166,12 +205,28 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
     );
   }
 
+  /// «Mis lugares» para elegir uno, o para añadirlos y cambiarlos.
+  Future<void> _enMisLugares() async {
+    FocusScope.of(context).unfocus();
+    final d = await MisLugaresPantalla.elegir(context, cerca: widget.cerca);
+    if (!mounted) return;
+    if (d != null) return _elige(_deDestino(d));
+    // Pudo añadir o cambiar alguno.
+    final mios = ref.read(misLugaresProvider).value;
+    if (mios != null) setState(() => _sugeridos = mios.sugeridos);
+  }
+
+  static LugarMapa _deDestino(DestinoViaje d) => switch (d.punto) {
+    final punto? => LugarMapa(nombre: d.texto, punto: punto),
+    null => LugarEscrito(d.texto),
+  };
+
   /// Los de «Mis lugares» cuyo nombre o dirección empieza como lo escrito.
   List<LugarMapa> get _mios {
     final busca = comoSuena(_texto).join(' ');
-    if (busca.isEmpty) return widget.sugeridos;
+    if (busca.isEmpty) return _sugeridos;
     return [
-      for (final l in widget.sugeridos)
+      for (final l in _sugeridos)
         if (' ${comoSuena('${l.nombre} ${l.zona ?? ''}').join(' ')}'.contains(
           ' $busca',
         ))
@@ -181,6 +236,7 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
 
   @override
   Widget build(BuildContext context) {
+    if (_enSitios) return _sitios(context);
     final cabecera = Cabecera(titulo: widget.titulo);
     final campo = Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -195,7 +251,7 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
         etiqueta: 'Nombre, calle o tipo de sitio',
         controlador: _campo,
         icono: Icons.search,
-        pista: 'Hospital, Trocha, farmacia…',
+        pista: 'Hospital, Trocha…',
         mayusculas: TextCapitalization.sentences,
         conFoco: true,
         accion: TextInputAction.search,
@@ -211,7 +267,7 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
               ),
       ),
     );
-    final cuerpo = _texto.isEmpty ? _alAbrir() : _resultados(context);
+    final cuerpo = _texto.isEmpty ? _alAbrir(context) : _resultados(context);
     // Con la letra muy grande o el teléfono tumbado, el campo fijo no dejaría ver nada: se desplaza todo junto.
     final juntos =
         PantallaConPie.esBaja(context) ||
@@ -247,35 +303,96 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
     );
   }
 
-  List<Widget> _alAbrir() => [
-    if (widget.sugeridos.isNotEmpty) ...[
-      const EtiquetaGrupo('Mis lugares'),
-      const SizedBox(height: Medidas.xs),
-      for (final l in widget.sugeridos) _fila(l, mio: true),
-      const SizedBox(height: Medidas.m),
-    ],
-    EtiquetaGrupo(widget.cerca == null ? 'Tipos de sitio' : 'Sitios cerca'),
-    const SizedBox(height: Medidas.s),
-    Wrap(
-      spacing: Medidas.s,
-      runSpacing: Medidas.s,
-      children: [
-        for (final (tipo, nombre) in _tipos)
-          ChipOpcion(
-            key: Key('tipo-${tipo.name}'),
-            texto: nombre,
-            icono: iconoDeLugar(tipo),
-            seleccionado: false,
-            alPulsar: () {
-              FocusScope.of(context).unfocus();
-              _escribe(nombre);
-            },
+  /// Antes de escribir: un toque para lo de siempre.
+  List<Widget> _alAbrir(BuildContext context) {
+    // Los guardados llevan su dirección; los últimos destinos, solo el texto.
+    final guardados = _sugeridos.where((l) => l.zona != null);
+    final recientes = [..._sugeridos.where((l) => l.zona == null)];
+    final de = {for (final l in guardados) l.nombre: l};
+    final fijos = [ClaseLugar.casa.nombre, ClaseLugar.trabajo.nombre];
+    ChipOpcion chip(
+      String clave,
+      String texto,
+      IconData icono,
+      VoidCallback ir,
+    ) => ChipOpcion(
+      key: Key(clave),
+      texto: texto,
+      icono: icono,
+      seleccionado: false,
+      alPulsar: ir,
+    );
+    return [
+      Wrap(
+        spacing: Medidas.s,
+        runSpacing: Medidas.s,
+        children: [
+          for (final clase in [ClaseLugar.casa, ClaseLugar.trabajo])
+            if (de[clase.nombre] case final l?)
+              chip('ir-${clase.name}', l.nombre, clase.icono, () => _elige(l)),
+          for (final l
+              in guardados.where((l) => !fijos.contains(l.nombre)).take(3))
+            chip('ir-${l.nombre}', l.nombre, Icons.bookmark, () => _elige(l)),
+          chip('boton-buscar-mapa', 'En el mapa', Icons.map, _enElMapa),
+          if (widget.paraViaje)
+            chip('mis-lugares', 'Lugares', Icons.bookmarks, _enMisLugares),
+          chip(
+            'sitios-cerca',
+            widget.cerca == null ? 'Tipos de sitio' : 'Sitios cerca',
+            Icons.storefront,
+            _abrirSitios,
+          ),
+        ],
+      ),
+      if (recientes.isNotEmpty) ...[
+        const SizedBox(height: Medidas.l),
+        const EtiquetaGrupo('Últimos destinos'),
+        const SizedBox(height: Medidas.s),
+        _tarjeta([for (final l in recientes) _fila(l, icono: Icons.history)]),
+      ],
+    ];
+  }
+
+  /// «Sitios cerca»: los tipos y, del elegido, los más próximos.
+  Widget _sitios(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (salio, _) {
+      if (!salio) _cerrarSitios();
+    },
+    child: PantallaConPie(
+      cabecera: Cabecera(
+        titulo: widget.cerca == null ? 'Tipos de sitio' : 'Sitios cerca',
+        alVolver: _cerrarSitios,
+      ),
+      cuerpo: [
+        Wrap(
+          spacing: Medidas.s,
+          runSpacing: Medidas.s,
+          children: [
+            for (final (tipo, nombre) in _tipos)
+              ChipOpcion(
+                key: Key('tipo-${tipo.name}'),
+                texto: nombre,
+                icono: iconoDeLugar(tipo),
+                seleccionado: _tipo?.$1 == tipo,
+                alPulsar: () => _elegirTipo((tipo, nombre)),
+              ),
+          ],
+        ),
+        const SizedBox(height: Medidas.l),
+        if (_tipo == null)
+          const Nota(texto: 'Elige qué buscas.', icono: Icons.touch_app)
+        else if (_encontrados.isNotEmpty)
+          _tarjeta([for (final l in _encontrados) _fila(l)])
+        else
+          _aviso(
+            context,
+            _buscando ? 'Buscando…' : 'No encontramos «${_tipo!.$2}»',
           ),
       ],
+      pie: const [],
     ),
-    const SizedBox(height: Medidas.sm),
-    _enlaceMapa(),
-  ];
+  );
 
   List<Widget> _resultados(BuildContext context) {
     final mios = _mios;
@@ -283,16 +400,23 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
       return _buscando ? [_aviso(context, 'Buscando…')] : _sinNada(context);
     }
     return [
-      for (final l in mios) _fila(l, mio: true),
-      for (final l in _encontrados) _fila(l),
-      const SizedBox(height: Medidas.sm),
+      _tarjeta([
+        for (final l in mios) _fila(l, mio: true),
+        for (final l in _encontrados) _fila(l),
+      ]),
+      const SizedBox(height: Medidas.m),
       const EtiquetaGrupo('¿No es ninguno?'),
-      _enlaceMapa(),
       EnlaceAccion(
         key: const Key('boton-usar-escrito'),
         texto: 'Usar lo que escribí',
         icono: Icons.edit_note,
         alPulsar: () => _elige(LugarEscrito(_texto)),
+      ),
+      EnlaceAccion(
+        key: const Key('boton-buscar-mapa'),
+        texto: 'Buscarlo en el mapa',
+        icono: Icons.map,
+        alPulsar: _enElMapa,
       ),
     ];
   }
@@ -301,44 +425,53 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
     _aviso(context, 'No encontramos «$_texto»'),
     const SizedBox(height: Medidas.xs),
     Text(
-      'Prueba con menos palabras o con una calle cercana. También puedes señalarlo tú.',
+      'Prueba con menos palabras o una calle cercana.',
       style: TextStyle(fontSize: Letra.cuerpo, color: Paleta.de(context).tenue),
     ),
     const SizedBox(height: Medidas.l),
     Boton(
-      key: const Key('boton-buscar-mapa'),
-      texto: 'Buscarlo en el mapa',
-      icono: Icons.map,
-      alPulsar: _enElMapa,
-    ),
-    const SizedBox(height: Medidas.sm),
-    Boton(
       key: const Key('boton-usar-escrito'),
       texto: 'Usar lo que escribí',
       icono: Icons.edit_note,
-      tipo: TipoBoton.tonal,
       alPulsar: () => _elige(LugarEscrito(_texto)),
     ),
+    const SizedBox(height: Medidas.sm),
+    Boton(
+      key: const Key('boton-buscar-mapa'),
+      texto: 'Buscarlo en el mapa',
+      icono: Icons.map,
+      tipo: TipoBoton.tonal,
+      alPulsar: _enElMapa,
+    ),
   ];
+
+  Widget _tarjeta(List<Widget> filas) => Tarjeta(
+    relleno: const EdgeInsets.symmetric(horizontal: Medidas.m),
+    child: Material(
+      type: MaterialType.transparency,
+      child: Column(
+        children: [
+          for (final (i, fila) in filas.indexed) ...[
+            if (i > 0) const Divider(height: 1),
+            fila,
+          ],
+        ],
+      ),
+    ),
+  );
 
   Widget _aviso(BuildContext context, String texto) => Semantics(
     liveRegion: true,
     child: Text(texto, style: Theme.of(context).textTheme.titleMedium),
   );
 
-  Widget _enlaceMapa() => EnlaceAccion(
-    key: const Key('boton-buscar-mapa'),
-    texto: 'Buscarlo en el mapa',
-    icono: Icons.map,
-    alPulsar: _enElMapa,
-  );
-
-  Widget _fila(LugarMapa lugar, {bool mio = false}) {
+  Widget _fila(LugarMapa lugar, {bool mio = false, IconData? icono}) {
     final desde = widget.cerca;
     final punto = lugar.puntoConocido;
     return _FilaLugar(
       lugar: lugar,
       mio: mio,
+      icono: icono,
       metros: desde == null || punto == null
           ? null
           : const Distance().distance(desde, punto),
@@ -354,8 +487,11 @@ class _FilaLugar extends StatelessWidget {
     required this.mio,
     required this.metros,
     required this.alPulsar,
+    this.icono,
   });
 
+  /// En vez del de su tipo.
+  final IconData? icono;
   final LugarMapa lugar;
   final bool mio;
   final double? metros;
@@ -381,7 +517,7 @@ class _FilaLugar extends StatelessWidget {
             child: Row(
               children: [
                 IconoCirculo(
-                  icono: iconoDeLugar(lugar.tipo),
+                  icono: icono ?? iconoDeLugar(lugar.tipo),
                   tono: mio ? Tono.primario : Tono.neutro,
                 ),
                 const SizedBox(width: Medidas.sm),
@@ -413,6 +549,7 @@ class _FilaLugar extends StatelessWidget {
                     ],
                   ),
                 ),
+                Icon(Icons.chevron_right, color: Paleta.de(context).tenue),
               ],
             ),
           ),
