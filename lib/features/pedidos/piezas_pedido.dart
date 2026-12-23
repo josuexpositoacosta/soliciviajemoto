@@ -169,65 +169,6 @@ class EnlaceAccion extends StatelessWidget {
   }
 }
 
-/// Una opción con su explicación, que lleva a otra parte: «Cambiar el pedido · Se cierra este y se abre otro igual».
-class FilaOpcion extends StatelessWidget {
-  const new({
-    required this.icono,
-    required this.titulo,
-    required this.detalle,
-    required this.alPulsar,
-    super.key,
-    this.tono = Tono.neutro,
-  });
-
-  final IconData icono;
-  final String titulo;
-  final String detalle;
-  final VoidCallback alPulsar;
-  final Tono tono;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    return Semantics(
-      button: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Medidas.radioS),
-        onTap: alPulsar,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: Medidas.s),
-          child: Row(
-            children: [
-              IconoCirculo(icono: icono, tono: tono),
-              const SizedBox(width: Medidas.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      titulo,
-                      style: const TextStyle(
-                        fontSize: Letra.cuerpo,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: Medidas.xxs),
-                    Text(
-                      detalle,
-                      style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, color: p.tenue),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Hoja desde abajo con título y [pie] siempre a la vista: si no cabe, se desplaza lo de en medio. En horizontal, todo.
 Future<T?> abrirHoja<T>(
   BuildContext context, {

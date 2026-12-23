@@ -12,6 +12,7 @@ class FilaAccion extends StatelessWidget {
     this.detalle,
     this.tono = Tono.neutro,
     this.cargando = false,
+    this.suelta = false,
   });
 
   final IconData icono;
@@ -23,6 +24,9 @@ class FilaAccion extends StatelessWidget {
   final VoidCallback? alPulsar;
   final bool cargando;
 
+  /// En una hoja o en una tarjeta que ya pone su margen, en vez de dentro de [ListaFilas].
+  final bool suelta;
+
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
@@ -31,10 +35,11 @@ class FilaAccion extends StatelessWidget {
       button: true,
       enabled: alPulsar != null && !cargando,
       child: InkWell(
+        borderRadius: suelta ? BorderRadius.circular(Medidas.radioS) : null,
         onTap: cargando ? null : alPulsar,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Medidas.m,
+          padding: EdgeInsets.symmetric(
+            horizontal: suelta ? 0 : Medidas.m,
             vertical: Medidas.s,
           ),
           child: Row(
@@ -58,7 +63,7 @@ class FilaAccion extends StatelessWidget {
                         detalle,
                         style: TextStyle(
                           fontSize: Letra.pequeno,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: suelta ? null : FontWeight.w500,
                           color: p.tenue,
                         ),
                       ),
@@ -66,7 +71,7 @@ class FilaAccion extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: Medidas.s),
+              if (!suelta) const SizedBox(width: Medidas.s),
               if (cargando)
                 const SizedBox(
                   width: 24,

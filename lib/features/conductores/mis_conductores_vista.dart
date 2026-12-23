@@ -570,6 +570,7 @@ class _Menu extends ConsumerWidget {
           TelefonoEscrito(telefono),
           FilaAccion(
             key: const Key('menu-llamar'),
+            suelta: true,
             icono: Icons.call,
             tono: Tono.exito,
             titulo: 'Llamar',
@@ -578,6 +579,7 @@ class _Menu extends ConsumerWidget {
           ),
           FilaAccion(
             key: const Key('menu-sms'),
+            suelta: true,
             icono: Icons.sms,
             titulo: 'Enviar SMS',
             detalle: 'Desde tu teléfono',
