@@ -6,6 +6,7 @@ import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/red/espera_red.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
@@ -236,7 +237,7 @@ void main() {
       ciudad: 'Santa Clara',
     );
     final nadie = CercaniaVista(
-      transportes: const [],
+      transportes: const <TransporteEnMapa>[],
       hora: vista.hora,
       ciudad: vista.ciudad,
     );
