@@ -193,7 +193,7 @@ do $$
 declare l jsonb;
 begin
   perform pg_temp.soy('ad');
-  perform pg_temp.falla(format('select public.control_alargar(%L, %L, 10)', pg_temp.id('a1'), pg_temp.version('a1')), 'PT409');
+  perform pg_temp.falla(format('select public.control_alargar(%L, %L, 10)', pg_temp.id('a1'), pg_temp.version('a1')), 'PT412');
   perform public.control_cambiar_ajustes('{"cobro_desde": "ahora"}');
   l := public.control_alargar(pg_temp.id('a1'), pg_temp.version('a1')::timestamptz, 10);
   assert (l ->> 'vence')::timestamptz = date_trunc('second', now() + interval '40 days'), l::text;
