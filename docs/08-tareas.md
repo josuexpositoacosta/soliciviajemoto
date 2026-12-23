@@ -204,7 +204,7 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 | S3 | Base: quién no la usa y desactivar en bloque, con deshacer (ya ensayado) | P2 | 🪶 | G1 | 🧪 |
 | S4 | Resumen, Conductores y ficha; activar, pausar, alargar y cambiar de teléfono | P1 | 🏋️ | S1, S2 | 🧪 |
 | S5 | Por revisar y Ajustes, con «Inicio del cobro» y versiones | P1 | 🏋️ | S1, G1, G2, G4 | 🧪 |
-| S7 | Interruptores del precio del conductor: para todos en Ajustes y para uno en su ficha | P2 | 🏋️ | T1, S4, S5 | ⬜ |
+| S7 | Interruptores del precio del conductor: para todos en Ajustes y para uno en su ficha | P2 | 🏋️ | T1, S4, S5 | 🧪 |
 | S6 | Quién no la usa: vista previa, desactivar y deshacer | P2 | 🏋️ | S3, S4 | 🧪 |
 | V5 | Comprobación en Actions y en el teléfono | P1 | 🏋️ | todo lo anterior | ⬜ |
 
@@ -212,12 +212,12 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| P1 | Base: tarifas, a quién se aplican, pagos esperados y mínimos | P2 | 🪶 | G1, G3 | 🔄 |
-| P2 | Base: contrastar el SMS con el pago esperado, confirmar y modo automático | P2 | 🪶 | P1 | 🔄 |
-| P3 | Control: tarifas; filtrar, seleccionar, ver a quién afecta y deshacer | P2 | 🏋️ | P1, S4 | ⬜ |
-| P4 | Control: leer los SMS de `PAGOxMOVIL`, pagos por confirmar, efectivo y a mano | P2 | 🏋️ | P2, S4 | ⬜ |
-| P5 | App: «Pagar mi plan», copiar la tarjeta, abrir Transfermóvil, pegar el SMS y WhatsApp | P2 | 🏋️ | P2, G6 | ⬜ |
-| P6 | Avisos antes de vencer y días de margen | P2 | 🏋️ | P1, G6 | ⬜ |
+| P1 | Base: tarifas, a quién se aplican, pagos esperados y mínimos | P2 | 🪶 | G1, G3 | 🧪 |
+| P2 | Base: contrastar el SMS con el pago esperado, confirmar y modo automático | P2 | 🪶 | P1 | 🧪 |
+| P3 | Control: tarifas; filtrar, seleccionar, ver a quién afecta y deshacer | P2 | 🏋️ | P1, S4 | 🔄 |
+| P4 | Control: leer los SMS de `PAGOxMOVIL`, pagos por confirmar, efectivo y a mano | P2 | 🏋️ | P2, S4 | 🔄 |
+| P5 | App: «Pagar mi plan», copiar la tarjeta, abrir Transfermóvil, pegar el SMS y WhatsApp | P2 | 🏋️ | P2, G6 | 🔄 |
+| P6 | Avisos antes de vencer y días de margen | P2 | 🏋️ | P1, G6 | 🔄 |
 | P7 | Comprobar el número por SMS, apagado hasta que el usuario lo active | P3 | 🏋️ | P4 | ⬜ |
 | V6 | Comprobación con una transferencia real pequeña entre dos personas | P2 | 🏋️ | P1–P6 | ⬜ |
 
@@ -225,7 +225,7 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| H3 | Ayuda «?» en la app de control | P2 | 🏋️ | H1, S6, P4 | ⬜ |
+| H3 | Ayuda «?» en la app de control | P2 | 🏋️ | H1, S6, P4 | 🔄 |
 | H4 | Tres guías en PDF (cliente, conductor y control), por un subagente, con capturas reales y datos inventados | P2 | 🏋️ | H2, H3, V6 | ⬜ |
 | Z2 | **Recordar al usuario** ver lo de Firebase y los avisos (7.1, ola 3) cuando todo lo demás esté terminado. Lo pidió el 23-12-2026 | P2 | 🪶 | H4 | ⬜ |
 | Z1 | Publicar en Apklis | P3 | 🪶 | G8, registro del usuario | ⏸️ |
