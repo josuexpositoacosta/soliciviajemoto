@@ -50,6 +50,7 @@ y al revés; y buscar conductores por nombre y por números. Tareas: [08](08-tar
 | `MapaConHoja`, `ControlMapa` | Ir al conductor elegido |
 | `texto_lugares.dart` (letras que suenan igual) | Buscar nombres con faltas |
 | `Telefono` | Llamar y SMS |
+| `DatosConductor` | Cómo ven los clientes a un conductor: vista previa, «Mis conductores» y la tarjeta de D4 |
 | `pedir_viaje`, `solicitudes_cercanas` | Conductor preferido |
 
 **Nuevo:** la barra de distancia, como pieza común de `lib/core/ui/`, y las fichas.
