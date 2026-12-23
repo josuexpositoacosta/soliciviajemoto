@@ -304,6 +304,18 @@ mixin _Consultas on _Base {
     unawaited(_actualizar(alVolver: deAjustes));
   }
 
+  /// Su punto sale en cuanto se lee del teléfono, sin esperar al GPS ni a la red. No consulta: lo hace quien conteste, la
+  /// lectura o su fallo.
+  Future<void> _ensenarPunto() async {
+    final usuario = ref.read(perfilProvider).value?.id;
+    final ciudad = _ciudad;
+    if (usuario == null || ciudad == null) return;
+    final punto = await ref
+        .read(correccionProvider.notifier)
+        .confirmado(usuario, ciudad);
+    if (mounted && punto != null && _yo == null) _ponerConfirmado(punto);
+  }
+
   /// El GPS tarda: mientras tanto, el mapa de donde se sabe que anda en vez de un hueco.
   Future<void> _ensenarSabido() async {
     if (_yo != null) return;

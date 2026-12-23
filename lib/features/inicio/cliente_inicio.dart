@@ -109,6 +109,7 @@ class _ClienteInicioState extends _Base
     });
     _esperaGps = Timer(_Consultas._tardaGps, _ensenarSabido);
     unawaited(_recordar());
+    unawaited(_ensenarPunto());
     unawaited(_actualizar());
   }
 
