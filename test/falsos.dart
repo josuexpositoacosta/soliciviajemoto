@@ -16,6 +16,7 @@ import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
@@ -207,14 +208,31 @@ class CercaniaFalsa implements Cercania {
   bool caido = false;
   int consultas = 0;
   LatLng? ultimoPunto;
+  int? ultimoRadio;
+
+  /// Las fichas activas en el servidor, y las que se han ido pidiendo.
+  List<Ficha> activas = const [];
+  final fichasPedidas = <List<String>>[];
+
+  @override
+  Future<List<Ficha>> fichas(List<String> ids) async {
+    fichasPedidas.add(ids);
+    if (sinRed) throw http.ClientException('sin red');
+    return [
+      for (final f in activas)
+        if (ids.contains(f.id)) f,
+    ];
+  }
 
   @override
   Future<List<TransporteEnMapa>> transportesEnMapa(
     LatLng punto,
-    String ciudad,
-  ) async {
+    String ciudad, {
+    int? radio,
+  }) async {
     consultas++;
     ultimoPunto = punto;
+    ultimoRadio = radio;
     if (sinRed) throw http.ClientException('sin red');
     if (caido) throw const PostgrestException(message: 'boom', code: '500');
     return transportes;

@@ -14,6 +14,12 @@ enum ParteCopia {
 
   /// Mis lugares: solo están aquí, el servidor no los tiene.
   lugares,
+
+  /// Lo último de los conductores cerca, con sus fichas.
+  cerca,
+
+  /// La última posición del cliente que se mandó.
+  posicion,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.
@@ -74,8 +80,23 @@ class CopiaLocal {
     }
   }
 
+  /// Guardadas por versiones anteriores sin decir de quién eran: ya no las lee nadie.
+  static const _viejas = ['inicio_cercania'];
+
+  Future<void> borrarViejas() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final clave in _viejas) {
+        if (prefs.containsKey(clave)) await prefs.remove(clave);
+      }
+    } on Exception {
+      // Se intenta la próxima vez.
+    }
+  }
+
   /// Al salir de la cuenta.
   Future<void> borrar() async {
+    await borrarViejas();
     try {
       final prefs = await SharedPreferences.getInstance();
       for (final parte in ParteCopia.values) {

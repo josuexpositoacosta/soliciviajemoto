@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
@@ -13,12 +14,15 @@ import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/cerca/cerca.dart';
+import 'package:soliciviajemoto/features/cerca/cerca_control.dart';
 import 'package:soliciviajemoto/features/inicio/accesos_rapidos.dart';
 import 'package:soliciviajemoto/features/inicio/barra_buscar.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/lista_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/memoria_inicio.dart';
+import 'package:soliciviajemoto/features/inicio/posicion_enviada.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/tarjetas_mapa.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
@@ -47,7 +51,6 @@ class ClienteInicio extends ConsumerStatefulWidget {
 class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   /// Al volver a la app antes de esto, no se consulta otra vez.
   static const _descanso = Duration(seconds: 60);
-  static const _plazo = Duration(seconds: 20);
 
   /// Las posiciones más viejas no se pintan en el mapa.
   static const _caducidad = Duration(minutes: 30);
@@ -140,13 +143,10 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       _mapaAbierto ??= abierto;
       _verPista = !pistaVista;
     });
-    final ciudad = _ciudadSiSigue();
-    final vista = ciudad == null ? null : await memoria.cercania(ciudad);
-    if (!mounted) return;
-    setState(() => _vista ??= vista);
+    final guardado = (await ref.read(cercaProvider.future)).guardado;
+    if (!mounted || guardado?.ciudad != _ciudad) return;
+    setState(() => _vista ??= guardado?.comoSiempre(yo: _yo));
   }
-
-  String? _ciudadSiSigue() => mounted ? _ciudad : null;
 
   Future<void> _actualizar() async {
     final ciudad = _ciudad;
@@ -168,7 +168,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       setState(() => _yo = punto);
       // El corregido ya se guardó al confirmarlo: el GPS no lo pisa.
       if (corregido == null && !_posicionGuardada) {
-        unawaited(_guardarPosicion(punto));
+        unawaited(_guardarPosicion(punto, usuario));
       }
       await _consultar(punto, ciudad);
     } on GpsNoDisponible catch (e) {
@@ -184,41 +184,47 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   }
 
   Future<void> _consultar(LatLng yo, String ciudad) async {
-    try {
-      final transportes = await ref
-          .read(cercaniaProvider)
-          .transportesEnMapa(yo, ciudad)
-          .timeout(_plazo);
-      if (!mounted || _ciudad != ciudad) return;
-      final vista = CercaniaVista(
-        transportes: transportes,
-        hora: ref.read(relojProvider)(),
-        ciudad: ciudad,
-      );
-      setState(() {
-        _vista = vista;
-        _fallo = null;
-        // Son otros objetos: sigue elegido el que está en el mismo sitio, si aún sale.
-        final antes = _elegido;
-        _elegido = antes == null
-            ? null
-            : transportes
-                  .where((t) => t.punto == antes.punto && t.tipo == antes.tipo)
-                  .firstOrNull;
-      });
-      unawaited(ref.read(memoriaInicioProvider).guardarCercania(vista));
-    } on Exception catch (e) {
-      if (mounted) setState(() => _fallo = Fallo.de(e));
-    }
+    await ref.read(cercaProvider.notifier).consultar(yo);
+    if (!mounted || _ciudad != ciudad) return;
+    final cerca = ref.read(cercaProvider).value;
+    if (cerca == null) return;
+    // Sin red también: lo guardado, con las distancias desde donde está ahora.
+    final vista = cerca.guardado?.comoSiempre(yo: yo);
+    setState(() {
+      _vista = vista;
+      _fallo = cerca.fallo;
+      // Son otros objetos: sigue elegido el que está en el mismo sitio, si aún sale.
+      final antes = _elegido;
+      _elegido = antes == null
+          ? null
+          : vista?.transportes
+                .where((t) => t.punto == antes.punto && t.tipo == antes.tipo)
+                .firstOrNull;
+    });
   }
 
-  /// Una vez al abrir. No es imprescindible: la búsqueda usa la posición que se manda al pedir.
-  Future<void> _guardarPosicion(LatLng punto) async {
+  /// Una vez al abrir, y solo si el servidor tiene otra. No es imprescindible: al pedir se manda la de ese momento.
+  Future<void> _guardarPosicion(LatLng punto, String usuario) async {
+    final copia = ref.read(copiaLocalProvider);
+    final perfiles = ref.read(perfilRepositorioProvider);
+    final ahora = ref.read(relojProvider)();
+    _posicionGuardada = true;
     try {
-      await ref.read(perfilRepositorioProvider).actualizarPosicion(punto);
-      _posicionGuardada = true;
+      final datos = await copia.leer(usuario, ParteCopia.posicion);
+      if (datos != null &&
+          !PosicionEnviada.desde(datos).tocaOtra(punto, ahora)) {
+        return;
+      }
+      await perfiles.actualizarPosicion(punto);
+      if (!mounted || ref.read(perfilProvider).value?.id != usuario) return;
+      await copia.guardar(
+        usuario,
+        ParteCopia.posicion,
+        PosicionEnviada(punto, ahora).aMapa(),
+      );
     } on Exception {
       // Sin red: se manda la próxima vez que se actualice.
+      _posicionGuardada = false;
     }
   }
 
@@ -336,6 +342,8 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   );
 
   Widget _contenido(BuildContext context) {
+    // Solo para tenerlo vivo mientras se ve el inicio: se lee al consultar.
+    ref.listen(cercaProvider, (_, _) {});
     ref.listen(perfilProvider.select((p) => p.value?.ciudad), (_, ciudad) {
       if (ciudad == null) return;
       setState(() {
