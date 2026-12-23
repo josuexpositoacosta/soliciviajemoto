@@ -402,7 +402,7 @@ void main() {
       await abrir(
         tester,
         puestoAMano,
-        lectura: const LecturaGps(LatLng(22.43, -79.93), 4000),
+        lectura: const LecturaGps(LatLng(22.43, -79.93), 5000),
         conPunto: true,
       );
       final queda = await guardado();

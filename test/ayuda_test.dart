@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,11 +122,13 @@ Future<void> app(
   PedidosFalso? pedidos,
   double escala = 1,
   Map<String, Object> memoria = const {},
+  GpsFalso? gps,
 }) => arrancar(
   tester,
   AuthFalso(conSesion: AuthFalso.yunior),
   perfil: perfil,
   pedidos: pedidos,
+  gps: gps,
   escalaTexto: escala,
   memoria: memoria,
   ayuda: const MemoriaAyuda(),
@@ -322,6 +326,36 @@ void main() {
         },
       );
     }
+
+    testWidgets('sin punto espera; al llegar salen los 5 pasos, una vez', (
+      tester,
+    ) async {
+      movil(tester);
+      sinAnimaciones(tester);
+      final gps = GpsFalso()..espera = Completer<void>();
+      await app(tester, gps: gps);
+      await tester.pump(const Duration(seconds: 8));
+      await tester.pumpAndSettle();
+      expect(globo, findsNothing);
+      // Tocándolo se abre igual.
+      await tocar(tester, 'boton-ayuda');
+      expect(globo, findsOneWidget);
+      await tocar(tester, 'ayuda-salir');
+      await tester.pumpWidget(const SizedBox());
+
+      final otro = GpsFalso()..espera = Completer<void>();
+      await app(tester, gps: otro);
+      await tester.pump(const Duration(seconds: 25));
+      await tester.pumpAndSettle();
+      expect(globo, findsNothing);
+      otro.espera!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('1 de 5'), findsOneWidget);
+      await tocar(tester, 'ayuda-salir');
+      await tester.pump(const Duration(minutes: 2));
+      await tester.pumpAndSettle();
+      expect(globo, findsNothing);
+    });
 
     testWidgets('con un viaje acordado no sale solo', (tester) async {
       movil(tester);
