@@ -133,7 +133,7 @@ begin
 end $$;
 reset role;
 update public.perfiles set ubicacion_en = now() - interval '31 minutes' where id = '00000000-0000-0000-0000-000000000aa1';
-update public.licencias set hasta = now() - interval '1 second', desde = now() - interval '9 days'
+update public.licencias set estado = 'desactivada'
 where usuario_id = '00000000-0000-0000-0000-000000000aa2';
 set local role authenticated;
 do $$
@@ -145,7 +145,7 @@ begin
 end $$;
 reset role;
 update public.perfiles set ubicacion_en = now() where id = '00000000-0000-0000-0000-000000000aa1';
-update public.licencias set hasta = now() + interval '30 days' where usuario_id = '00000000-0000-0000-0000-000000000aa2';
+update public.licencias set estado = 'activa' where usuario_id = '00000000-0000-0000-0000-000000000aa2';
 delete from public.busquedas_conductor;
 set local role authenticated;
 

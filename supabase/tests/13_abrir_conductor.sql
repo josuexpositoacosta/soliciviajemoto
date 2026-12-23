@@ -176,7 +176,8 @@ do $$ begin
   assert jsonb_array_length(public.abrir_app('trece-telefono-1') #> '{solicitudes,filas}') = 1, 'antes de caducar la ve';
 end $$;
 reset role;
-update public.licencias set desde = now() - interval '40 days', hasta = now() - interval '1 day'
+update public.ajustes set cobro_desde = now() - interval '60 days' where unica;
+update public.licencias set desde = now() - interval '40 days', conductor_desde = now() - interval '40 days', hasta = now() - interval '6 days'
 where usuario_id = '00000000-0000-0000-0000-000000000ca1';
 set local role authenticated;
 select pg_temp.soy('a1');
