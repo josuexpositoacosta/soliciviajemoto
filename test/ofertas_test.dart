@@ -47,6 +47,7 @@ Future<void> conPedido(
   AvisosFalsos? avisos,
   TelefonoFalso? telefono,
   ConductoresFalso? conductores,
+  RutasFalsas? rutas,
   Duration queda = const Duration(minutes: 28),
   double escala = 1,
 }) async {
@@ -65,6 +66,7 @@ Future<void> conPedido(
     avisos: avisos,
     telefono: telefono,
     conductores: conductores,
+    rutas: rutas,
     escalaTexto: escala,
   );
 }
@@ -679,7 +681,7 @@ void main() {
       );
       avisos.emitir(const Aviso(TipoAviso.viaje, 's1'));
       await tester.pumpAndSettle();
-      expect(find.text('El conductor canceló el viaje'), findsOneWidget);
+      expect(find.text('Yunior canceló el viaje'), findsOneWidget);
       await tocar(tester, 'boton-volver-a-pedir');
       expect(find.text('Hospital'), findsOneWidget);
     },

@@ -1,13 +1,16 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/mapa/deslizar.dart';
 import 'package:soliciviajemoto/core/mapa/encuadre.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
+import 'package:soliciviajemoto/core/mapa/trazo.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
 import 'package:soliciviajemoto/core/ui/letrero_mapa.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
@@ -16,16 +19,27 @@ import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 /// La recogida: alguien que espera. Con dibujo propio para no confundirla con «Tú».
 MarcadorMapa marcadorRecogida(LatLng punto) => MarcadorMapa(
   punto: punto,
   tamano: const Size.square(44),
-  hijo: const _MarcadorRecogida(),
+  hijo: const _MarcadorParada(Icons.hail, 'Recogida'),
 );
 
-class _MarcadorRecogida extends StatelessWidget {
-  const new();
+/// El destino cuando ya se va hacia él: del mismo tamaño que la recogida, a la que releva.
+MarcadorMapa marcadorMeta(LatLng punto) => MarcadorMapa(
+  punto: punto,
+  tamano: const Size.square(44),
+  hijo: const _MarcadorParada(Icons.flag, 'Destino'),
+);
+
+class _MarcadorParada extends StatelessWidget {
+  const new(this.icono, this.nombre);
+
+  final IconData icono;
+  final String nombre;
 
   @override
   Widget build(BuildContext context) {
@@ -37,22 +51,20 @@ class _MarcadorRecogida extends StatelessWidget {
         border: Border.all(color: p.acento, width: 3),
         boxShadow: p.sombraElevada,
       ),
-      child: Icon(
-        Icons.hail,
-        size: 24,
-        color: p.acento,
-        semanticLabel: 'Recogida',
-      ),
+      child: Icon(icono, size: 24, color: p.acento, semanticLabel: nombre),
     );
   }
 }
 
-/// Dónde está quien mira el mapa. No se toca: que no tape a otro marcador.
+/// Dónde está quien mira el mapa; se desliza de un sitio a otro. No se toca: que no tape a otro marcador.
 MarcadorMapa marcadorTu(LatLng punto) => MarcadorMapa(
   punto: punto,
   tamano: const Size.square(64),
   hijo: IgnorePointer(
-    child: Semantics(container: true, label: 'Tú', child: const MarcadorYo()),
+    child: Deslizar(
+      punto: punto,
+      child: Semantics(container: true, label: 'Tú', child: const MarcadorYo()),
+    ),
   ),
 );
 
@@ -63,6 +75,7 @@ MarcadorMapa marcadorConductor(
   required String hace,
   required String descripcion,
   bool tenue = false,
+  Key clave = const Key('conductor-viene'),
 }) => MarcadorMapa(
   punto: punto,
   // El icono queda en el centro, que es el punto; el letrero, debajo.
@@ -71,7 +84,7 @@ MarcadorMapa marcadorConductor(
     child: Deslizar(
       punto: punto,
       child: Semantics(
-        key: const Key('conductor-viene'),
+        key: clave,
         container: true,
         label: descripcion,
         excludeSemantics: true,
@@ -119,7 +132,16 @@ class MapaViaje extends StatefulWidget {
     this.tocables = false,
     this.estado,
     this.control,
+    this.movil,
+    this.trazo,
   });
+
+  /// Quien se mueve a menudo («Tú», yendo a recoger): al cambiar se rehace el mapa, no la pantalla. Se encuadra con
+  /// [puntos].
+  final ValueListenable<MarcadorMapa?>? movil;
+
+  /// El camino pintado. Se encuadra lo que falta de él.
+  final ValueListenable<TrazoMapa?>? trazo;
 
   /// Lo que tiene que verse al abrir, al tocar «Centrar» y cuando cambia [encuadre].
   final List<LatLng> puntos;
@@ -147,11 +169,50 @@ class _MapaViajeState extends State<MapaViaje> {
   /// Lo movió el usuario: manda él.
   bool _aMano = false;
 
+  /// Ya se sabía dónde está [MapaViaje.movil]: solo la primera vez se encuadra a la fuerza.
+  bool _seSabe = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _seSabe = widget.movil?.value != null;
+    widget.movil?.addListener(_alMoverse);
+    widget.trazo?.addListener(_alCambiarTrazo);
+  }
+
+  @override
+  void dispose() {
+    widget.movil?.removeListener(_alMoverse);
+    widget.trazo?.removeListener(_alCambiarTrazo);
+    super.dispose();
+  }
+
+  void _alMoverse() {
+    final antes = _seSabe;
+    _seSabe = widget.movil?.value != null;
+    _seguir(obligado: _seSabe && !antes);
+  }
+
+  void _alCambiarTrazo() => _seguir(obligado: false);
+
   @override
   void didUpdateWidget(MapaViaje anterior) {
     super.didUpdateWidget(anterior);
+    if (widget.movil != anterior.movil) {
+      anterior.movil?.removeListener(_alMoverse);
+      widget.movil?.addListener(_alMoverse);
+    }
+    if (widget.trazo != anterior.trazo) {
+      anterior.trazo?.removeListener(_alCambiarTrazo);
+      widget.trazo?.addListener(_alCambiarTrazo);
+    }
     final obligado = widget.encuadre != anterior.encuadre;
-    if (!obligado && widget.seguir == anterior.seguir) return;
+    if (obligado || widget.seguir != anterior.seguir) {
+      _seguir(obligado: obligado);
+    }
+  }
+
+  void _seguir({required bool obligado}) {
     // Mover el mapa avisa a otros widgets: no se puede mientras se construyen.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || (!obligado && (_aMano || _cabe()))) return;
@@ -164,10 +225,25 @@ class _MapaViajeState extends State<MapaViaje> {
     final pantalla = MediaQuery.sizeOf(context);
     return pantalla.width > pantalla.height
         ? Size(pantalla.width * 0.45 - 96, pantalla.height - 160)
-        : Size(pantalla.width - 96, pantalla.height * 0.5 - 140);
+        : Size(
+            pantalla.width - 96,
+            // Medio marcador por lado, los controles de abajo y la tarjeta de arriba, que crece con la letra.
+            math.max(
+              64,
+              pantalla.height * 0.5 -
+                  160 -
+                  MediaQuery.textScalerOf(context).scale(40),
+            ),
+          );
   }
 
-  ({LatLng centro, double zoom}) _vista() => encuadrar(widget.puntos, _hueco());
+  List<LatLng> get _puntos => [
+    ...widget.puntos,
+    ?widget.movil?.value?.punto,
+    ...?widget.trazo?.value?.falta,
+  ];
+
+  ({LatLng centro, double zoom}) _vista() => encuadrar(_puntos, _hueco());
 
   /// Los [MapaViaje.puntos] se ven, y no tan juntos que convenga acercarse.
   bool _cabe() {
@@ -179,7 +255,7 @@ class _MapaViajeState extends State<MapaViaje> {
     final escala = 256 * math.pow(2, zoom).toDouble();
     // Un poco más que al encuadrar: que no se mueva por unos píxeles.
     final hueco = _hueco() + const Offset(48, 48);
-    return widget.puntos.every((p) {
+    return _puntos.every((p) {
       final d = (enMundo(p) - enMundo(centro)) * escala;
       return d.dx.abs() <= hueco.width / 2 && d.dy.abs() <= hueco.height / 2;
     });
@@ -194,19 +270,27 @@ class _MapaViajeState extends State<MapaViaje> {
   @override
   Widget build(BuildContext context) {
     final inicio = _vista();
+    Widget mapa(MarcadorMapa? movil) => MapaCuba(
+      centro: inicio.centro,
+      zoom: inicio.zoom,
+      control: _mapa,
+      marcadores: [...widget.marcadores, ?movil],
+      marcadoresTocables: widget.tocables,
+      alMover: (_, {required conGesto}) {
+        if (conGesto) _aMano = true;
+      },
+      atribucion: false,
+      trazo: widget.trazo,
+    );
     return MapaConHoja(
       control: widget.control,
-      mapa: MapaCuba(
-        centro: inicio.centro,
-        zoom: inicio.zoom,
-        control: _mapa,
-        marcadores: widget.marcadores,
-        marcadoresTocables: widget.tocables,
-        alMover: (_, {required conGesto}) {
-          if (conGesto) _aMano = true;
-        },
-        atribucion: false,
-      ),
+      mapa: switch (widget.movil) {
+        final movil? => ValueListenableBuilder(
+          valueListenable: movil,
+          builder: (_, marcador, _) => mapa(marcador),
+        ),
+        null => mapa(null),
+      },
       arriba: Padding(
         padding: const EdgeInsets.all(Medidas.m),
         child: Row(
@@ -324,18 +408,28 @@ class EstadoSobreMapa extends StatelessWidget {
   }
 }
 
-/// Quién es la otra parte y el precio acordado.
+/// Quién es la otra parte, [detalle] y el precio acordado.
 class PersonaViaje extends StatelessWidget {
-  const new({required this.viaje, super.key});
+  const new({required this.viaje, required this.detalle, super.key});
 
   final Viaje viaje;
+  final String detalle;
 
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
+    final precio = Text(
+      '${precioTexto(viaje.precio)} ${viaje.moneda}',
+      semanticsLabel:
+          'Precio acordado: ${precioTexto(viaje.precio)} ${viaje.moneda}',
+      textAlign: TextAlign.end,
+      style: Letra.titular(Letra.grande, color: p.primarioTexto, espaciado: 0),
+    );
+    // Con la letra muy grande el precio no cabe al lado del nombre.
+    final debajo = letraMuyGrande(context);
     return Row(
       children: [
-        Avatar(iniciales: inicialesDe(viaje.nombre), grande: true),
+        Avatar(iniciales: inicialesDe(viaje.nombre)),
         const SizedBox(width: Medidas.sm),
         Expanded(
           child: Column(
@@ -344,34 +438,74 @@ class PersonaViaje extends StatelessWidget {
               Text(
                 viaje.nombre,
                 key: const Key('viaje-nombre'),
-                style: Theme.of(context).textTheme.titleLarge,
+                style: const TextStyle(
+                  fontSize: Letra.grande,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: Medidas.xxs),
               Text(
-                '${precioTexto(viaje.precio)} ${viaje.moneda}',
-                semanticsLabel:
-                    'Precio acordado: ${precioTexto(viaje.precio)} ${viaje.moneda}',
-                style: Letra.titular(Letra.titulo, color: p.primarioTexto),
+                detalle,
+                key: const Key('viaje-detalle'),
+                style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
               ),
+              if (debajo) precio,
             ],
           ),
         ),
+        if (!debajo) ...[
+          const SizedBox(width: Medidas.s),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 130),
+            child: precio,
+          ),
+        ],
       ],
     );
   }
 }
 
+/// Con esta letra (más del 150 %) lo que iba al lado pasa debajo.
+bool letraMuyGrande(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) > 15;
+
+/// La tarjeta sobre el mapa. Con la letra muy grande lleva solo [titulo]: si ocupa demasiado se escondería, y «Volver» con
+/// ella. El [detalle] va entonces en la hoja (`detalleEnHoja`).
+Widget tarjetaViaje(
+  BuildContext context, {
+  required String titulo,
+  required String? detalle,
+  IconData icono = Icons.route,
+}) => TarjetaSiguiente(
+  key: const Key('estado-viaje'),
+  titulo: titulo,
+  detalle: letraMuyGrande(context) ? null : detalle,
+  icono: icono,
+);
+
+Widget? detalleEnHoja(BuildContext context, String? detalle, IconData icono) =>
+    detalle == null || !letraMuyGrande(context)
+    ? null
+    : Nota(key: const Key('estado-detalle'), texto: detalle, icono: icono);
+
+/// Si lo de la hoja recogida, que tapa media pantalla como mucho, no cabe entero: entonces va delante lo que se toca.
+bool hojaApretada(BuildContext context) {
+  final alto = MediaQuery.sizeOf(context).height;
+  return alto < 340 + 29 * MediaQuery.textScalerOf(context).scale(10);
+}
+
 /// La chapa dibujada como una de verdad: es lo que se busca en la calle.
 class Chapa extends StatelessWidget {
-  const new(this.texto, {super.key});
+  const new(this.texto, {super.key, this.pequena = false});
 
   final String texto;
+  final bool pequena;
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(
-      horizontal: Medidas.sm,
-      vertical: Medidas.xs,
+    padding: EdgeInsets.symmetric(
+      horizontal: pequena ? Medidas.s : Medidas.sm,
+      vertical: pequena ? Medidas.xxs : Medidas.xs,
     ),
     decoration: BoxDecoration(
       color: Colores.blanco,
@@ -382,12 +516,363 @@ class Chapa extends StatelessWidget {
       texto,
       semanticsLabel: 'Chapa $texto',
       style: Letra.titular(
-        Letra.titulo,
+        pequena ? Letra.grande : Letra.titulo,
         color: Colores.sobrePrimario,
         espaciado: 1,
       ),
     ),
   );
+}
+
+/// «Moto Suzuki roja».
+String transporteTexto(Viaje v) => [
+  if (v.tipo case final tipo? when tipo != TipoTransporte.otro) tipo.nombre,
+  ?v.marca,
+  ?v.color?.toLowerCase(),
+].join(' ');
+
+/// Qué hay que buscar en la calle: la chapa y el transporte.
+class QueBuscar extends StatelessWidget {
+  const new({required this.viaje, super.key});
+
+  final Viaje viaje;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final chapa = switch (viaje.chapa) {
+      final c? => Chapa(c, pequena: true),
+      null => null,
+    };
+    final que = Text(
+      transporteTexto(viaje),
+      style: TextStyle(
+        fontSize: Letra.cuerpo,
+        fontWeight: FontWeight.w700,
+        color: p.texto,
+      ),
+    );
+    return Container(
+      key: const Key('que-buscar'),
+      padding: const EdgeInsets.all(Medidas.sm),
+      decoration: BoxDecoration(
+        color: p.superficieAlta,
+        borderRadius: BorderRadius.circular(Medidas.radioControl),
+      ),
+      child: letraMuyGrande(context)
+          ? Wrap(
+              spacing: Medidas.sm,
+              runSpacing: Medidas.xs,
+              children: [?chapa, que],
+            )
+          : Row(
+              children: [
+                if (chapa != null) ...[
+                  chapa,
+                  const SizedBox(width: Medidas.sm),
+                ],
+                Expanded(child: que),
+              ],
+            ),
+    );
+  }
+}
+
+/// Las acciones del viaje. Llamar y SMS no necesitan internet; sin teléfono no salen.
+class AccionesViaje extends ConsumerWidget {
+  const new({
+    required this.viaje,
+    required this.alMas,
+    super.key,
+    this.alCompartir,
+  });
+
+  final Viaje viaje;
+
+  /// null mientras se termina o se cancela.
+  final VoidCallback? alMas;
+  final VoidCallback? alCompartir;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final marcador = ref.read(telefonoProvider);
+    final telefono = viaje.telefono;
+    final nombre = primerNombre(viaje.nombre);
+    return FilaAcciones(
+      acciones: [
+        if (telefono != null) ...[
+          AccionRedonda(
+            clave: const Key('boton-llamar'),
+            icono: Icons.call,
+            texto: 'Llamar',
+            descripcion: 'Llamar a $nombre',
+            tono: TonoRedondo.exito,
+            alPulsar: () => abrirFuera(
+              context,
+              marcador.llamar(telefono),
+              siNo: 'No se pudo abrir. Marca tú el $telefono.',
+            ),
+          ),
+          AccionRedonda(
+            clave: const Key('boton-sms'),
+            icono: Icons.sms,
+            texto: 'SMS',
+            descripcion: 'Enviar SMS a $nombre',
+            alPulsar: () => abrirFuera(
+              context,
+              marcador.sms(telefono),
+              siNo: 'No se pudo abrir. Escribe tú al $telefono.',
+            ),
+          ),
+        ],
+        if (alCompartir != null)
+          AccionRedonda(
+            clave: const Key('boton-compartir'),
+            icono: Icons.share,
+            texto: 'Compartir',
+            descripcion: 'Compartir mi viaje',
+            alPulsar: alCompartir,
+          ),
+        AccionRedonda(
+          clave: const Key('mas-opciones'),
+          icono: Icons.more_horiz,
+          texto: 'Más',
+          descripcion: 'Más opciones',
+          alPulsar: alMas,
+        ),
+      ],
+    );
+  }
+}
+
+/// Lo que se hace desde «Más» y cierra el viaje.
+enum Cierre { terminar, cancelar }
+
+/// «Más»: a dónde va, la app de mapas del teléfono, terminar y cancelar. Terminar y cancelar van aquí para no tocarlos sin
+/// querer, y después se pregunta.
+Future<Cierre?> masOpciones(
+  BuildContext context, {
+  required Viaje viaje,
+  required String recogida,
+  required List<EnlaceMapas> mapas,
+
+  /// Bajo «Terminar viaje»; null si ya es el botón principal.
+  String? terminar,
+}) => showModalBottomSheet<Cierre>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: Colors.transparent,
+  builder: (context) {
+    final p = Paleta.de(context);
+    return SingleChildScrollView(
+      child: Hoja(
+        separacion: Medidas.sm,
+        children: [
+          Text(
+            'Tu viaje con ${primerNombre(viaje.nombre)}',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          Ruta(recogida: recogida, destino: viaje.destino),
+          if (viaje.nota case final nota?)
+            Nota(texto: nota, icono: Icons.sticky_note_2),
+          if (terminar != null)
+            FilaOpcion(
+              key: const Key('boton-terminar'),
+              icono: Icons.check,
+              texto: 'Terminar viaje',
+              detalle: terminar,
+              alPulsar: () => Navigator.of(context).pop(Cierre.terminar),
+            ),
+          ...mapas,
+          Divider(height: 1, color: p.borde),
+          Semantics(
+            button: true,
+            child: InkWell(
+              key: const Key('boton-cancelar-viaje'),
+              borderRadius: BorderRadius.circular(Medidas.radioS),
+              onTap: () => Navigator.of(context).pop(Cierre.cancelar),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Medidas.altoToque),
+                child: Row(
+                  children: [
+                    Icon(Icons.cancel, size: 22, color: p.peligro),
+                    const SizedBox(width: Medidas.s),
+                    Expanded(
+                      child: Text(
+                        'Cancelar el viaje',
+                        style: TextStyle(
+                          fontSize: Letra.cuerpo,
+                          fontWeight: FontWeight.w700,
+                          color: p.peligro,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Boton(
+            key: const Key('cerrar-mas'),
+            texto: 'Cerrar',
+            tipo: TipoBoton.tonal,
+            alPulsar: () => Navigator.of(context).pop(),
+          ),
+          SizedBox(height: MediaQuery.paddingOf(context).bottom),
+        ],
+      ),
+    );
+  },
+);
+
+/// Pregunta antes de terminar o cancelar. [aviso]: qué pasa al hacerlo.
+Future<bool> confirmarCierre(
+  BuildContext context,
+  Cierre cierre, {
+  required String aviso,
+}) {
+  final terminar = cierre == Cierre.terminar;
+  return confirmar(
+    context,
+    titulo: terminar ? '¿Terminó el viaje?' : '¿Cancelar el viaje?',
+    detalle: aviso,
+    si: terminar ? 'Sí, terminado' : 'Sí, cancelar',
+    no: terminar ? 'Todavía no' : 'Seguir con el viaje',
+    peligro: !terminar,
+  );
+}
+
+/// Una opción de «Más»: icono, qué hace y [detalle].
+class FilaOpcion extends StatelessWidget {
+  const new({
+    required this.icono,
+    required this.texto,
+    required this.detalle,
+    required this.alPulsar,
+    super.key,
+  });
+
+  final IconData icono;
+  final String texto;
+  final String detalle;
+  final VoidCallback alPulsar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Medidas.radioS),
+        onTap: alPulsar,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Medidas.xs),
+          child: Row(
+            children: [
+              IconoCirculo(icono: icono, tono: Tono.neutro),
+              const SizedBox(width: Medidas.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      texto,
+                      style: const TextStyle(
+                        fontSize: Letra.cuerpo,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: Medidas.xxs),
+                    Text(
+                      detalle,
+                      style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: p.tenue),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// «Viaje terminado», igual para los dos: los tres pasos hechos, [detalle] y el precio, si se sabe.
+class ViajeTerminado extends StatelessWidget {
+  const new({
+    required this.etiquetaPrecio,
+    super.key,
+    this.detalle,
+    this.viaje,
+  });
+
+  final String etiquetaPrecio;
+  final String? detalle;
+  final Viaje? viaje;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const PasosViaje(paso: 3),
+        const SizedBox(height: Medidas.sm),
+        const Center(
+          child: IconoCirculo(
+            icono: Icons.check_circle,
+            tono: Tono.exito,
+            grande: true,
+          ),
+        ),
+        const SizedBox(height: Medidas.sm),
+        Semantics(
+          header: true,
+          liveRegion: true,
+          child: Text(
+            'Viaje terminado',
+            key: const Key('viaje-terminado'),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        if (detalle case final detalle?) ...[
+          const SizedBox(height: Medidas.s),
+          Text(
+            detalle,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
+          ),
+        ],
+        if (viaje case final v?) ...[
+          const SizedBox(height: Medidas.sm),
+          Tarjeta(
+            color: p.superficieAlta,
+            child: MergeSemantics(
+              child: Column(
+                children: [
+                  Text(
+                    etiquetaPrecio,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+                  ),
+                  Text(
+                    '${precioTexto(v.precio)} ${v.moneda}',
+                    key: const Key('precio-terminado'),
+                    textAlign: TextAlign.center,
+                    style: Letra.titular(Letra.display, color: p.primarioTexto),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 /// Llamar y SMS, que no necesitan internet, y [otro] botón al final si lo hay.
@@ -453,7 +938,7 @@ class Contacto extends ConsumerWidget {
   }
 }
 
-/// Abre [punto] en la app de mapas del teléfono, que sí sabe ir por las calles.
+/// Abre [punto] en la app de mapas del teléfono, que da las indicaciones giro a giro.
 class EnlaceMapas extends ConsumerWidget {
   const new({
     required this.texto,
@@ -469,9 +954,10 @@ class EnlaceMapas extends ConsumerWidget {
   final String nombre;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => EnlaceAccion(
+  Widget build(BuildContext context, WidgetRef ref) => FilaOpcion(
     texto: texto,
-    icono: Icons.directions,
+    detalle: 'Puede gastar datos',
+    icono: Icons.map,
     alPulsar: () => abrirFuera(
       context,
       ref.read(telefonoProvider).mapa(punto, nombre),
@@ -505,11 +991,11 @@ Future<void> abrirFuera(
     ..showSnackBar(SnackBar(content: Text(siNo)));
 }
 
-/// Lo que falló al llegar, terminar o cancelar. Al salir se desplaza hasta verse: el botón pudo estar más abajo.
+/// Lo que falló al llegar, terminar o cancelar. Al salir se desplaza hasta verse: la hoja pudo estar más abajo.
 class ErrorViaje extends StatefulWidget {
-  const new(this.fallo, {super.key});
+  const new(this.texto, {super.key});
 
-  final PedidoFallido fallo;
+  final String texto;
 
   @override
   State<ErrorViaje> createState() => _ErrorViajeState();
@@ -527,10 +1013,64 @@ class _ErrorViajeState extends State<ErrorViaje> {
   @override
   Widget build(BuildContext context) => Nota(
     key: const Key('error-viaje'),
-    texto: widget.fallo.dudoso
-        ? '${widget.fallo.mensaje} Repetirlo no hace daño.'
-        : widget.fallo.mensaje,
+    texto: widget.texto,
     icono: Icons.error,
-    error: true,
+    tono: TonoNota.error,
+  );
+}
+
+/// El fallo al terminar o cancelar, en una frase. Si no se sabe si llegó, repetirlo no hace daño.
+String falloTexto(PedidoFallido fallo) =>
+    fallo.dudoso ? '${fallo.mensaje} Repetirlo no hace daño.' : fallo.mensaje;
+
+/// Sin internet. Lo de llamar solo se dice si se puede.
+class NotaSinRed extends StatelessWidget {
+  const new({required this.conTelefono, super.key});
+
+  final bool conTelefono;
+
+  @override
+  Widget build(BuildContext context) => Nota(
+    key: const Key('viaje-sin-comprobar'),
+    texto: conTelefono
+        ? 'Sin internet. Llamar y SMS funcionan.'
+        : 'Sin internet: esto puede haber cambiado.',
+    icono: Icons.cloud_off,
+    tono: TonoNota.error,
+  );
+}
+
+/// Mientras se termina o se cancela desde «Más»: lo que se tocó ya no está a la vista.
+class CerrandoViaje extends StatelessWidget {
+  const new(this.cierre, {super.key});
+
+  final Cierre cierre;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    key: const Key('cerrando-viaje'),
+    container: true,
+    liveRegion: true,
+    child: Row(
+      children: [
+        const SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2.5),
+        ),
+        const SizedBox(width: Medidas.sm),
+        Expanded(
+          child: Text(
+            cierre == Cierre.terminar
+                ? 'Terminando el viaje…'
+                : 'Cancelando el viaje…',
+            style: const TextStyle(
+              fontSize: Letra.cuerpo,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    ),
   );
 }

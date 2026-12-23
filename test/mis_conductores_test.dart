@@ -64,9 +64,10 @@ Future<void> terminado(
     escalaTexto: escala,
   );
   await tocar(tester, 'elegir-o1');
+  await tocar(tester, 'mas-opciones');
   await tocar(tester, 'boton-terminar');
   await tocar(tester, 'confirmar-si');
-  expect(find.text('Este viaje ya terminó'), findsOneWidget);
+  expect(find.byKey(const Key('viaje-terminado')), findsOneWidget);
 }
 
 void main() {
@@ -220,10 +221,7 @@ void main() {
       await tocar(tester, 'boton-guardar-conductor');
       expect(find.byKey(const Key('fallo-guardar-conductor')), findsOneWidget);
       await tocar(tester, 'boton-guardar-conductor');
-      expect(
-        find.textContaining('Guardado en Mis conductores'),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('conductor-guardado')), findsOneWidget);
       expect(find.byKey(const Key('boton-guardar-conductor')), findsNothing);
       expect(conductores.llamadas, ['guardar s1', 'guardar s1']);
 
@@ -257,6 +255,7 @@ void main() {
       memoria: antes,
     );
     await tocar(tester, 'elegir-o1');
+    await tocar(tester, 'mas-opciones');
     await tocar(tester, 'boton-terminar');
     await tocar(tester, 'confirmar-si');
     await tocar(tester, 'boton-guardar-conductor');

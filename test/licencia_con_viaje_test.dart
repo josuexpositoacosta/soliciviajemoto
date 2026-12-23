@@ -87,6 +87,7 @@ void main() {
       await tocar(tester, 'boton-volver');
       expect(licenciaPantalla, findsOneWidget);
       await tocar(tester, 'pedido-en-curso');
+      await tocar(tester, 'mas-opciones');
       await tocar(tester, 'boton-terminar');
       await tocar(tester, 'confirmar-si');
       expect(pedidos.viajesTerminados, ['s1']);
@@ -230,6 +231,10 @@ void main() {
       await tocar(tester, 'boton-terminar');
       await tocar(tester, 'confirmar-si');
       expect(pedidos.viajesTerminados, ['s1']);
+      // Ve lo que le pagan, y de ahí solo se sale a la licencia.
+      expect(clave('viaje-terminado'), findsOneWidget);
+      expect(clave('ver-mi-dia'), findsNothing);
+      await tocar(tester, 'boton-al-inicio');
       expect(licenciaPantalla, findsOneWidget);
       expect(clave('viaje-s1'), findsNothing);
       expect(servicio.enMarcha, isFalse);

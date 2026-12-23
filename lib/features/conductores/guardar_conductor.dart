@@ -9,7 +9,7 @@ import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 
-/// «Guardar en Mis conductores», al terminar el viaje [solicitud].
+/// «Guardar conductor», al terminar el viaje [solicitud].
 class GuardarConductor extends ConsumerStatefulWidget {
   const new({required this.solicitud, required this.viaje, super.key});
 
@@ -49,69 +49,89 @@ class _GuardarConductorState extends ConsumerState<GuardarConductor> {
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
     final viaje = widget.viaje;
-    final quien = viaje == null ? 'este conductor' : primerNombre(viaje.nombre);
+    final transporte = viaje == null
+        ? ''
+        : [
+            ?viaje.tipo?.nombre,
+            [?viaje.marca, ?viaje.color?.toLowerCase()].join(' '),
+          ].where((t) => t.isNotEmpty).join(' · ');
     final fallo = _fallo;
     // Prefiere que no le guarden, borró su cuenta…: insistir no sirve.
     final sePuede = fallo == null || !fallo.cambioDeEstado;
     return Tarjeta(
       key: const Key('guardar-conductor'),
+      borde: p.borde,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_guardado)
-            Semantics(
-              liveRegion: true,
-              child: Row(
-                children: [
-                  Icon(Icons.check_circle, color: p.exito),
-                  const SizedBox(width: Medidas.s),
-                  const Expanded(
-                    child: Text(
-                      'Guardado en Mis conductores. Está en la pestaña «Mis viajes».',
-                      style: TextStyle(
-                        fontSize: Letra.cuerpo,
-                        fontWeight: FontWeight.w600,
+          Row(
+            children: [
+              if (viaje != null) ...[
+                Avatar(iniciales: inicialesDe(viaje.nombre)),
+                const SizedBox(width: Medidas.sm),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      viaje?.nombre ?? 'Tu conductor',
+                      style: const TextStyle(
+                        fontSize: Letra.grande,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            )
-          else ...[
-            Text(
-              '¿Quieres volver a viajar con $quien?',
-              style: const TextStyle(
-                fontSize: Letra.cuerpo,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: Medidas.xs),
-            Text(
-              viaje?.telefono == null
-                  ? 'Tendrás a mano su nombre y su transporte.'
-                  : 'Tendrás a mano su transporte y su teléfono, también sin internet.',
-              style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
-            ),
-            if (fallo != null) ...[
-              const SizedBox(height: Medidas.s),
-              Nota(
-                key: const Key('fallo-guardar-conductor'),
-                texto: fallo.mensaje,
-                icono: Icons.error,
-                error: true,
+                    if (transporte.isNotEmpty) ...[
+                      const SizedBox(height: Medidas.xxs),
+                      Text(
+                        transporte,
+                        style: TextStyle(
+                          fontSize: Letra.pequeno,
+                          color: p.tenue,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ],
-            if (sePuede) ...[
-              const SizedBox(height: Medidas.sm),
-              Boton(
-                key: const Key('boton-guardar-conductor'),
-                texto: 'Guardar en Mis conductores',
-                tipo: TipoBoton.tonal,
-                icono: Icons.bookmark_add,
-                cargando: _guardando,
-                alPulsar: _guardar,
+          ),
+          if (fallo != null) ...[
+            const SizedBox(height: Medidas.s),
+            Nota(
+              key: const Key('fallo-guardar-conductor'),
+              texto: fallo.mensaje,
+              icono: Icons.error,
+              tono: TonoNota.error,
+            ),
+          ],
+          if (_guardado) ...[
+            const SizedBox(height: Medidas.sm),
+            Semantics(
+              liveRegion: true,
+              child: const Align(
+                alignment: Alignment.centerLeft,
+                child: Etiqueta(
+                  key: Key('conductor-guardado'),
+                  texto: 'Guardado en Conductores',
+                  icono: Icons.bookmark_added,
+                ),
               ),
-            ],
+            ),
+          ] else if (sePuede) ...[
+            const SizedBox(height: Medidas.sm),
+            Boton(
+              key: const Key('boton-guardar-conductor'),
+              texto: _guardando
+                  ? 'Guardando…'
+                  : fallo != null
+                  ? 'Reintentar'
+                  : 'Guardar conductor',
+              tipo: TipoBoton.tonal,
+              icono: fallo == null ? Icons.bookmark_add : Icons.refresh,
+              cargando: _guardando,
+              alPulsar: _guardar,
+            ),
           ],
         ],
       ),

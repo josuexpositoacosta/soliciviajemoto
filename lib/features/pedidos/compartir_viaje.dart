@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/core/ui/viaje.dart' show Hoja;
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
@@ -39,19 +43,60 @@ Future<void> compartirViaje(
     de24: MediaQuery.alwaysUse24HourFormatOf(context),
   );
   final telefono = ref.read(telefonoProvider);
-  final si = await confirmar(
-    context,
-    titulo: 'Compartir tu viaje',
-    detalle:
-        'Se manda solo este texto, sin enlaces. Quien lo reciba no verá dónde estás:\n\n$texto',
-    si: 'Elegir a quién',
-    no: 'Volver',
-    peligro: false,
+  final si = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _Compartir(texto),
   );
-  if (!si || !context.mounted) return;
+  if (!(si ?? false) || !context.mounted) return;
   await abrirFuera(
     context,
     telefono.compartir(texto),
     siNo: 'No se pudo abrir el menú de compartir.',
+  );
+}
+
+class _Compartir extends StatelessWidget {
+  const new(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    child: Hoja(
+      children: [
+        Text(
+          'Compartir tu viaje',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        Tarjeta(
+          color: Paleta.de(context).superficieAlta,
+          child: Text(
+            texto,
+            key: const Key('texto-compartir'),
+            style: const TextStyle(fontSize: Letra.cuerpo),
+          ),
+        ),
+        const Nota(
+          texto: 'Solo este texto. No verán dónde estás.',
+          icono: Icons.lock,
+        ),
+        Boton(
+          key: const Key('confirmar-si'),
+          texto: 'Elegir a quién',
+          icono: Icons.share,
+          alPulsar: () => Navigator.of(context).pop(true),
+        ),
+        Boton(
+          key: const Key('confirmar-no'),
+          texto: 'Volver',
+          tipo: TipoBoton.tonal,
+          alPulsar: () => Navigator.of(context).pop(false),
+        ),
+        SizedBox(height: MediaQuery.paddingOf(context).bottom),
+      ],
+    ),
   );
 }

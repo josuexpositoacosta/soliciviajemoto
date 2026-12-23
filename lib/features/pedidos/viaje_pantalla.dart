@@ -10,11 +10,11 @@ import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
-import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/core/ui/estado_viaje.dart' show PasosViaje;
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart'
-    show haceTexto, mayuscula;
+    show haceTexto;
 import 'package:soliciviajemoto/features/inicio/ritmo_envio.dart';
 import 'package:soliciviajemoto/features/pedidos/compartir_viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/en_primer_plano.dart';
@@ -26,6 +26,8 @@ import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
+import 'package:soliciviajemoto/features/rutas/camino.dart';
+import 'package:soliciviajemoto/features/rutas/fila_camino.dart';
 
 /// P08 · El viaje acordado, para el cliente: quién viene, cuándo llega, llamarlo, compartirlo, terminarlo y cancelarlo.
 ///
@@ -37,8 +39,6 @@ class ViajePantalla extends ConsumerStatefulWidget {
   @override
   ConsumerState<ViajePantalla> createState() => _ViajePantallaState();
 }
-
-enum _Cierre { terminar, cancelar }
 
 class _ViajePantallaState extends ConsumerState<ViajePantalla>
     with EnPrimerPlano {
@@ -53,8 +53,10 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
 
   /// La última consulta falló: lo que se ve puede haber cambiado.
   bool _sinDatos = false;
-  _Cierre? _cerrando;
-  PedidoFallido? _fallo;
+  Cierre? _cerrando;
+
+  /// Lo que no salió, para repetirlo de un toque.
+  (Cierre, PedidoFallido)? _fallo;
 
   @override
   void alCambiarPlano({required bool visible}) {
@@ -120,77 +122,69 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
     }
   }
 
-  Future<void> _cerrar(Viaje v, _Cierre como) async {
+  /// [preguntar] en false: ya dijo que sí y solo se repite.
+  Future<void> _cerrar(Viaje v, Cierre como, {bool preguntar = true}) async {
     if (_cerrando != null) return;
-    final terminar = como == _Cierre.terminar;
-    final si = await confirmar(
-      context,
-      titulo: terminar ? '¿Terminó el viaje?' : '¿Cancelar el viaje?',
-      detalle: terminar
-          ? 'Se guarda como hecho y se avisa a ${primerNombre(v.nombre)}.'
-          : '${primerNombre(v.nombre)} ya va a por ti: se le avisará. Para viajar tendrás que pedir otra vez.',
-      si: terminar ? 'Sí, terminado' : 'Sí, cancelar',
-      no: 'Volver',
-      peligro: !terminar,
-    );
-    if (!si || !mounted || _cerrando != null) return;
+    if (preguntar) {
+      final si = await confirmarCierre(context, como, aviso: _aviso(v, como));
+      if (!si || !mounted || _cerrando != null) return;
+    }
     setState(() {
       _cerrando = como;
       _fallo = null;
     });
     final control = ref.read(pedidoEnCursoProvider.notifier);
     try {
-      await (terminar ? control.terminar() : control.cancelar());
+      await (como == Cierre.terminar ? control.terminar() : control.cancelar());
     } on PedidoFallido catch (e) {
-      if (mounted) setState(() => _fallo = e);
+      if (mounted) setState(() => _fallo = (como, e));
     } finally {
       if (mounted) setState(() => _cerrando = null);
     }
   }
 
-  /// Cancelar va aquí para no tocarlo sin querer.
-  Future<void> _masOpciones(Viaje v) async {
-    final cancelar = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => SingleChildScrollView(
-        child: Hoja(
-          children: [
-            Text('Más opciones', style: Theme.of(context).textTheme.titleLarge),
-            EnlaceMapas(
-              key: const Key('mapas-recogida'),
-              texto: 'Abrir la recogida en tu app de mapas',
-              punto: v.recogida,
-              nombre: 'Recogida',
-            ),
-            Boton(
-              key: const Key('boton-cancelar-viaje'),
-              texto: 'Cancelar viaje',
-              tipo: TipoBoton.peligro,
-              alPulsar: () => Navigator.of(context).pop(true),
-            ),
-            Boton(
-              texto: 'Volver',
-              tipo: TipoBoton.tonal,
-              alPulsar: () => Navigator.of(context).pop(false),
-            ),
-            SizedBox(height: MediaQuery.paddingOf(context).bottom),
-          ],
-        ),
-      ),
-    );
-    if ((cancelar ?? false) && mounted) await _cerrar(v, _Cierre.cancelar);
+  String _aviso(Viaje v, Cierre como) {
+    final nombre = primerNombre(v.nombre);
+    if (como == Cierre.terminar) {
+      return 'Se guarda como hecho y se avisa a $nombre.';
+    }
+    final llego = ref.read(pedidoEnCursoProvider).value?.llegadaEn != null;
+    final que = llego
+        ? '$nombre ya te espera: se le avisará.'
+        : _paraLuego(v)
+        ? 'Se avisará a $nombre.'
+        : '$nombre ya va a por ti: se le avisará.';
+    return '$que Para viajar tendrás que pedir otra vez.';
   }
 
-  String _cuandoLlega(EnCurso enCurso, Viaje v) {
-    final ahora = ref.read(relojProvider)();
+  Future<void> _masOpciones(Viaje v) async {
+    final que = await masOpciones(
+      context,
+      viaje: v,
+      recogida: v.referencia ?? 'Donde confirmaste al pedir',
+      terminar: 'Si ya llegaste a tu destino',
+      mapas: [
+        EnlaceMapas(
+          key: const Key('mapas-recogida'),
+          texto: 'Abrir en mi app de mapas',
+          punto: v.recogida,
+          nombre: 'Recogida',
+        ),
+      ],
+    );
+    if (que != null && mounted) await _cerrar(v, que);
+  }
+
+  /// Aún no toca verlo venir.
+  bool _paraLuego(Viaje v) =>
+      v.recogidaEn.difference(ref.read(relojProvider)()) >
+      Cadencia.margenRecogida;
+
+  bool get _de24 => MediaQuery.alwaysUse24HourFormatOf(context);
+
+  /// Cuándo llega, si aún no se sabe por dónde viene.
+  String _cuandoLlega(Viaje v, DateTime ahora) {
     final nombre = primerNombre(v.nombre);
-    String hora(DateTime h) =>
-        horaTexto(h, de24: MediaQuery.alwaysUse24HourFormatOf(context));
-    if (enCurso.solicitud.hora != null) {
-      return 'Te recoge ${diaTexto(v.recogidaEn, ahora).toLowerCase()} a las ${hora(v.recogidaEn)}';
-    }
     final min = v.llegaMin;
     if (min == null) return '$nombre va a por ti';
     final llega = v.recogidaEn.add(Duration(minutes: min));
@@ -198,22 +192,18 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
     return falta > 0
         // Con el reloj del teléfono atrasado saldría más de lo que él dijo.
         ? '$nombre llega en ${falta > min ? min : falta} min'
-        : '$nombre dijo que llegaba a las ${hora(llega)}';
+        : '$nombre dijo que llegaba ${aLasTexto(llega, de24: _de24)}';
   }
 
-  /// «A 1,2 km de la recogida · hace 1 min». Sin red, la hora: no se sabe cuándo habrá otra.
-  String _porDondeViene(
-    ConductorVisto c,
-    Viaje v,
-    DateTime ahora, {
-    required bool sinRed,
-  }) {
-    final metros = const Distance()(c.punto, v.recogida);
-    final donde =
-        '${distanciaTexto((metros / 100).round() * 100)} de la recogida';
-    return sinRed
-        ? 'Visto ${aLasTexto(c.hora, de24: MediaQuery.alwaysUse24HourFormatOf(context))}, $donde'
-        : '${mayuscula(donde)} · ${haceTexto(c.edad(ahora))}';
+  /// Lo que prometió, para compararlo con lo que dice el camino.
+  String _loQueDijo(EnCurso enCurso, Viaje v) {
+    if (enCurso.solicitud.hora != null) {
+      return 'Quedó ${aLasTexto(v.recogidaEn, de24: _de24)}';
+    }
+    final min = v.llegaMin;
+    if (min == null) return 'Conductor';
+    final llega = v.recogidaEn.add(Duration(minutes: min));
+    return 'Quedó ${aLasTexto(llega, de24: _de24)}';
   }
 
   @override
@@ -231,63 +221,165 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
     if (enCurso != null && !enCurso.asignada) {
       return PedidoCerrado(solicitud: enCurso.solicitud);
     }
-    void alInicio() => context.go(Rutas.inicio);
     final viaje = enCurso?.viaje;
-    if (enCurso == null || viaje == null) {
-      return PantallaConPie(
-        cabecera: Cabecera(titulo: 'Tu viaje', alVolver: alInicio),
-        cuerpo: [
-          const SizedBox(height: Medidas.xxl),
-          if (enCurso == null)
-            const Nota(
-              texto: 'No tienes ningún viaje en curso.',
-              icono: Icons.info,
-            )
-          else if (_sinDatos)
-            const Nota(
-              texto: 'Sin conexión: tu viaje sigue en pie, pero no podemos traer los datos del conductor.',
-              icono: Icons.cloud_off,
-              error: true,
-            )
-          else
-            const Center(child: CircularProgressIndicator()),
-        ],
-        pie: [
-          if (enCurso == null)
-            Boton(texto: 'Ir al inicio', alPulsar: alInicio)
-          else if (_sinDatos)
-            Boton(
-              key: const Key('reintentar-viaje'),
-              texto: 'Reintentar',
-              icono: Icons.refresh,
-              alPulsar: _consultar,
-            ),
-        ],
-      );
-    }
-    final telefono = viaje.telefono;
-    final llegada = enCurso.llegadaEn;
-    final destino = viaje.destinoPunto;
+    if (enCurso == null || viaje == null) return _sinViaje(enCurso);
+
     final ahora = ref.read(relojProvider)();
     final sinRed = _sinDatos || enCurso.fallo != null;
     // Al llegar ya está con él.
-    final visto = llegada == null ? enCurso.conductor : null;
+    final visto = enCurso.llegadaEn == null ? enCurso.conductor : null;
     final edad = visto == null
         ? EdadPosicion.caducada
         : EdadPosicion.de(visto.edad(ahora));
     final viene = edad == EdadPosicion.caducada ? null : visto;
-    final porDonde = viene == null
-        ? null
-        : _porDondeViene(viene, viaje, ahora, sinRed: sinRed);
-    // Con la letra muy grande no cabe sobre el mapa, y se llevaría también cuándo llega: va en la hoja.
-    final letraGrande = MediaQuery.textScalerOf(context).scale(10) > 15;
-    final mas = BotonRedondo(
-      key: const Key('mas-opciones'),
-      icono: Icons.more_horiz,
-      descripcion: 'Más opciones',
-      grande: true,
-      alPulsar: _cerrando != null ? null : () => _masOpciones(viaje),
+    // Con una posición vieja, un camino y una hora serían inventados.
+    final alDia = viene != null && !sinRed && viene.edad(ahora) <= cercaAhora;
+    return ConCamino(
+      desde: alDia ? viene.punto : null,
+      hasta: viaje.recogida,
+      tipo: viaje.tipo ?? TipoTransporte.moto,
+      builder: (context, camino) => _conViaje(
+        enCurso,
+        viaje,
+        viene: viene,
+        tenue: sinRed || edad == EdadPosicion.haceRato,
+        camino: camino,
+        sinRed: sinRed,
+        ahora: ahora,
+      ),
     );
+  }
+
+  Widget _sinViaje(EnCurso? enCurso) {
+    void alInicio() => context.go(Rutas.inicio);
+    return PantallaConPie(
+      cabecera: Cabecera(titulo: 'Tu viaje', alVolver: alInicio),
+      cuerpo: [
+        const SizedBox(height: Medidas.xxl),
+        if (enCurso == null)
+          const Nota(
+            texto: 'No tienes ningún viaje en curso.',
+            icono: Icons.info,
+          )
+        else if (_sinDatos)
+          const Nota(
+            texto: 'Sin conexión: tu viaje sigue en pie, pero no podemos traer los datos del conductor.',
+            icono: Icons.cloud_off,
+            tono: TonoNota.error,
+          )
+        else
+          const Center(child: CircularProgressIndicator()),
+      ],
+      pie: [
+        if (enCurso == null)
+          Boton(texto: 'Ir al inicio', alPulsar: alInicio)
+        else if (_sinDatos)
+          Boton(
+            key: const Key('reintentar-viaje'),
+            texto: 'Reintentar',
+            icono: Icons.refresh,
+            alPulsar: _consultar,
+          ),
+      ],
+    );
+  }
+
+  Widget _conViaje(
+    EnCurso enCurso,
+    Viaje viaje, {
+    required ConductorVisto? viene,
+    required bool tenue,
+    required Camino camino,
+    required bool sinRed,
+    required DateTime ahora,
+  }) {
+    final nombre = primerNombre(viaje.nombre);
+    final telefono = viaje.telefono;
+    final llegada = enCurso.llegadaEn;
+    final destino = viaje.destinoPunto;
+    final luego = llegada == null && viene == null && _paraLuego(viaje);
+    final icono = (viaje.tipo ?? TipoTransporte.moto).icono;
+    final metros = viene == null
+        ? 0
+        : (const Distance()(viene.punto, viaje.recogida) / 100).round() * 100;
+    // Sin red, la hora: no se sabe cuándo habrá otra.
+    final cuandoVisto = viene == null
+        ? null
+        : sinRed
+        ? 'Visto ${aLasTexto(viene.hora, de24: _de24)}'
+        : 'Visto ${haceTexto(viene.edad(ahora))}';
+    final (titulo, detalle) = viene != null
+        ? ('$nombre va a por ti', cuandoVisto)
+        : enCurso.solicitud.hora != null
+        ? (
+            '${diaTexto(viaje.recogidaEn, ahora)} ${aLasTexto(viaje.recogidaEn, de24: _de24)}',
+            'Te recoge $nombre',
+          )
+        : (_cuandoLlega(viaje, ahora), null);
+
+    final pasos = PasosViaje(paso: llegada == null ? 0 : 1);
+    final persona = PersonaViaje(
+      viaje: viaje,
+      detalle: llegada != null
+          ? 'Desde ${aLasTexto(llegada, de24: _de24).substring(2)}'
+          : viene != null
+          ? _loQueDijo(enCurso, viaje)
+          : 'Conductor',
+    );
+    final chapa = llegada != null
+        ? _Llego(viaje: viaje)
+        : QueBuscar(viaje: viaje);
+    final acciones = AccionesViaje(
+      viaje: viaje,
+      alCompartir: () => compartirViaje(context, ref, viaje),
+      alMas: _cerrando != null ? null : () => _masOpciones(viaje),
+    );
+    final fila = viene == null
+        ? null
+        : FilaCamino(
+            camino.resumen,
+            alLlegar: 'muy cerca de la recogida',
+            sinCamino: metros < 100
+                ? 'Estaba muy cerca de la recogida'
+                : 'Estaba ${distanciaTexto(metros)} de la recogida',
+          );
+    final apretada = hojaApretada(context);
+    final aLaVista = [
+      if (!apretada) pasos,
+      if (_cerrando case final cierre?) CerrandoViaje(cierre),
+      if (_fallo case (final cierre, final fallo)) ...[
+        ErrorViaje(falloTexto(fallo)),
+        Boton(
+          key: const Key('boton-reintentar'),
+          texto: 'Reintentar',
+          icono: Icons.refresh,
+          alPulsar: () => _cerrar(viaje, cierre, preguntar: false),
+        ),
+      ] else if (sinRed)
+        NotaSinRed(conTelefono: telefono != null),
+      if (llegada == null) ?detalleEnHoja(context, detalle, Icons.schedule),
+      // Sin red ya no dice cuándo llega: antes van Llamar y SMS.
+      if (!sinRed) ?fila,
+      if (apretada) ...[
+        chapa,
+        acciones,
+        persona,
+      ] else if (llegada != null) ...[
+        chapa,
+        persona,
+      ] else ...[
+        persona,
+        chapa,
+      ],
+      if (luego)
+        Nota(
+          key: const Key('lo-veras-venir'),
+          texto:
+              'Lo verás venir desde ${Cadencia.margenRecogida.inMinutes} min antes.',
+          icono: Icons.visibility,
+        ),
+      if (!apretada) acciones,
+    ];
     return Scaffold(
       body: MapaViaje(
         // Mientras viene, lo que importa es él y la recogida.
@@ -295,96 +387,56 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
             ? [viaje.recogida, ?destino]
             : [viene.punto, viaje.recogida],
         seguir: viene?.punto,
+        trazo: camino.trazo,
         control: _hoja,
-        alVolver: alInicio,
+        alVolver: () => context.go(Rutas.inicio),
         estado: llegada != null
             ? null
-            : EstadoSobreMapa(
-                texto: _cuandoLlega(enCurso, viaje),
-                icono: Icons.schedule,
-                detalle: letraGrande ? null : porDonde,
+            : tarjetaViaje(
+                context,
+                titulo: titulo,
+                detalle: detalle,
+                icono: viene == null ? Icons.schedule : Icons.route,
               ),
         marcadores: [
           if (destino != null) marcadorDestino(destino),
-          marcadorRecogida(viaje.recogida),
+          if (llegada != null)
+            marcadorConductor(
+              viaje.recogida,
+              clave: const Key('conductor-llego'),
+              icono: icono,
+              hace: 'ya llegó',
+              descripcion: '$nombre ya llegó a la recogida',
+            )
+          else
+            marcadorRecogida(viaje.recogida),
           if (viene != null)
             marcadorConductor(
               viene.punto,
-              icono: (viaje.tipo ?? TipoTransporte.moto).icono,
-              hace: haceTexto(viene.edad(ahora)),
-              tenue: edad == EdadPosicion.haceRato,
-              descripcion: '${primerNombre(viaje.nombre)}. $porDonde',
+              icono: icono,
+              hace: sinRed
+                  ? horaTexto(viene.hora, de24: _de24)
+                  : haceTexto(viene.edad(ahora)),
+              tenue: tenue,
+              descripcion:
+                  '$nombre. $cuandoVisto, ${distanciaTexto(metros)} de la recogida',
             ),
         ],
         hoja: Hoja(
-          recogidos: llegada != null ? 3 : 2,
+          separacion: Medidas.sm,
+          recogidos: aLaVista.length,
           children: [
-            if (llegada != null) _Llego(viaje: viaje, hora: llegada),
-            PersonaViaje(viaje: viaje),
-            if (telefono != null)
-              Contacto(telefono: telefono, principal: true, otro: mas)
-            else ...[
-              Row(
-                children: [
-                  const Expanded(
-                    child: Nota(
-                      texto: 'El conductor no tiene un teléfono visible.',
-                      icono: Icons.phone_disabled,
-                    ),
-                  ),
-                  mas,
-                ],
-              ),
-            ],
-            if (porDonde != null && letraGrande)
-              Nota(
-                key: const Key('estado-detalle'),
-                texto: porDonde,
-                icono: Icons.near_me,
-              ),
-            if (_fallo case final fallo?)
-              ErrorViaje(fallo)
-            else if (sinRed)
+            ...aLaVista,
+            if (sinRed) ?fila,
+            if (telefono == null)
               const Nota(
-                key: Key('viaje-sin-comprobar'),
-                texto: 'Sin conexión: puede haber cambiado. Llamar y SMS funcionan sin internet.',
-                icono: Icons.cloud_off,
-                error: true,
-              ),
-            if (viene == null &&
-                llegada == null &&
-                viaje.recogidaEn.difference(ahora) > Cadencia.margenRecogida)
-              Nota(
-                key: const Key('lo-veras-venir'),
-                texto:
-                    'Lo verás venir en el mapa desde ${Cadencia.margenRecogida.inMinutes} min antes de la recogida.',
-                icono: Icons.map,
-              ),
-            _Transporte(viaje: viaje),
-            Boton(
-              key: const Key('boton-compartir'),
-              texto: 'Compartir mi viaje',
-              tipo: TipoBoton.tonal,
-              icono: Icons.share,
-              alPulsar: () => compartirViaje(context, ref, viaje),
-            ),
-            Boton(
-              key: const Key('boton-terminar'),
-              texto: 'Terminar viaje',
-              tipo: TipoBoton.tonal,
-              icono: Icons.check,
-              cargando: _cerrando != null,
-              alPulsar: _cerrando != null
-                  ? null
-                  : () => _cerrar(viaje, _Cierre.terminar),
-            ),
-            Ruta(
-              recogida: viaje.referencia ?? 'Donde confirmaste al pedir',
-              destino: viaje.destino,
-            ),
-            if (viaje.nota case final nota?)
-              Nota(texto: nota, icono: Icons.sticky_note_2),
-            if (telefono != null) TelefonoEscrito(telefono),
+                key: Key('sin-telefono'),
+                texto: 'El conductor no tiene un teléfono visible.',
+                icono: Icons.phone_disabled,
+              )
+            else
+              TelefonoEscrito(telefono),
+            if (apretada) pasos,
           ],
         ),
       ),
@@ -392,59 +444,8 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
   }
 }
 
-/// «Tu conductor ya llegó»: lo primero de la hoja, para que se vea a cualquier altura.
+/// «Yunior ya llegó», con la chapa que hay que buscar.
 class _Llego extends StatelessWidget {
-  const new({required this.viaje, required this.hora});
-
-  final Viaje viaje;
-  final DateTime hora;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    final desde = horaTexto(
-      hora,
-      de24: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      child: Tarjeta(
-        key: const Key('ya-llego'),
-        color: p.exitoSuave,
-        borde: p.exito,
-        child: Row(
-          children: [
-            Icon(Icons.where_to_vote, size: 32, color: p.exito),
-            const SizedBox(width: Medidas.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Tu conductor ya llegó',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: Medidas.xxs),
-                  Text(
-                    [
-                      'Te espera desde las $desde',
-                      if (viaje.chapa case final chapa?)
-                        'Busca la chapa $chapa.',
-                    ].join(' '),
-                    style: const TextStyle(fontSize: Letra.cuerpo),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Transporte extends StatelessWidget {
   const new({required this.viaje});
 
   final Viaje viaje;
@@ -452,40 +453,55 @@ class _Transporte extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
-    return Tarjeta(
-      color: p.superficieAlta,
-      child: Wrap(
-        spacing: Medidas.m,
-        runSpacing: Medidas.sm,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          if (viaje.chapa case final chapa?) Chapa(chapa),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Busca este transporte',
-                style: TextStyle(
-                  fontSize: Letra.mini,
-                  fontWeight: FontWeight.w600,
-                  color: p.tenue,
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Container(
+        key: const Key('ya-llego'),
+        padding: const EdgeInsets.all(Medidas.sm),
+        decoration: BoxDecoration(
+          color: p.exitoSuave,
+          borderRadius: BorderRadius.circular(Medidas.radioControl),
+          border: Border.all(color: p.exito),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.where_to_vote, size: 24, color: p.exito),
+                const SizedBox(width: Medidas.s),
+                Expanded(
+                  child: Text(
+                    '${primerNombre(viaje.nombre)} ya llegó',
+                    style: TextStyle(
+                      fontSize: Letra.grande,
+                      fontWeight: FontWeight.w700,
+                      color: p.texto,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: Medidas.xxs),
-              Text(
-                [
-                  ?viaje.tipo?.nombre,
-                  ?viaje.marca,
-                  ?viaje.color?.toLowerCase(),
-                ].join(' · '),
-                style: const TextStyle(
-                  fontSize: Letra.cuerpo,
-                  fontWeight: FontWeight.w700,
+              ],
+            ),
+            const SizedBox(height: Medidas.s),
+            Wrap(
+              spacing: Medidas.sm,
+              runSpacing: Medidas.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (viaje.chapa case final chapa?) Chapa(chapa, pequena: true),
+                Text(
+                  transporteTexto(viaje),
+                  style: TextStyle(
+                    fontSize: Letra.cuerpo,
+                    fontWeight: FontWeight.w700,
+                    color: p.texto,
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
