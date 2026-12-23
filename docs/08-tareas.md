@@ -194,7 +194,7 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| S1 | Proyecto base: tema, rutas, Actions, icono del escudo, entrar con Google solo con rol `admin` | P1 | 🏋️ | — | 🔄 |
+| S1 | Proyecto base: tema, rutas, Actions, icono del escudo, entrar con Google solo con rol `admin` | P1 | 🏋️ | — | 🧪 |
 | S2 | Base: resumen, conductores con filtros y por páginas, ficha con su actividad | P1 | 🪶 | G3 | ⬜ |
 | S3 | Base: quién no la usa y desactivar en bloque, con deshacer (ya ensayado) | P2 | 🪶 | G1 | ⬜ |
 | S4 | Resumen, Conductores y ficha; activar, pausar, alargar y cambiar de teléfono | P1 | 🏋️ | S1, S2 | ⬜ |
