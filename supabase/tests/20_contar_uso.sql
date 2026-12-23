@@ -112,14 +112,14 @@ reset role;
 update public.contactos set en = en - interval '1 second' where en >= now();
 set local role authenticated;
 
--- 4. El conductor ve su cuenta: el viaje, dos llamadas de c1 (hoy y ayer) y una de c2: cuatro. Sin decir quién.
+-- 4. El conductor ve su cuenta: el viaje, las dos llamadas de c1 (hoy y ayer) como una y la de c2: tres. Sin decir quién.
 do $$
 declare u jsonb;
 begin
   perform pg_temp.soy('a1');
   u := public.mi_uso();
-  assert u ->> 'cuenta' = '4' and not u ? 'minimo', u::text;
-  assert (select sum((d ->> 'viajes')::int) = 1 and sum((d ->> 'llamadas')::int) = 3 from jsonb_array_elements(u -> 'dias') d), u::text;
+  assert u ->> 'cuenta' = '3' and not u ? 'minimo', u::text;
+  assert (select sum((d ->> 'viajes')::int) = 1 and sum((d ->> 'llamadas')::int) = 2 from jsonb_array_elements(u -> 'dias') d), u::text;
   assert u::text !~ 'Clara|Carlos|00000000-', 'sin decir de quién';
   perform pg_temp.soy('c1');
   perform pg_temp.falla('select public.mi_uso()', '23514');
