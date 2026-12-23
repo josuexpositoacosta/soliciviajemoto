@@ -342,6 +342,74 @@ void main() {
       expect(_k('di-donde-estas'), findsNothing);
     });
 
+    const lejos = LecturaGps(LatLng(22.43, -79.93), 12);
+    final puestoAMano = {
+      ..._conPunto(),
+      'ubicacion_corregida':
+          '{"usuario":"u1","punto":[${_parque.latitude},${_parque.longitude}],'
+          '"gps":[${_parque.latitude},${_parque.longitude}]}',
+    };
+    final aviso = find.textContaining('El GPS ya te encontró');
+
+    /// Abre, espera [tarda] a que el GPS conteste con [lectura] y deja que conteste.
+    Future<void> abrir(
+      WidgetTester tester,
+      Map<String, Object> memoria, {
+      LecturaGps lectura = lejos,
+      Duration tarda = Duration.zero,
+      required bool conPunto,
+    }) async {
+      final gps = GpsFalso()
+        ..lectura = lectura
+        ..espera = Completer<void>();
+      await cliente(tester, gps, geo: _Geo(), memoria: memoria);
+      expect(_k('marcador-punto'), conPunto ? findsOneWidget : findsNothing);
+      await tester.pump(tarda);
+      gps.espera!.complete();
+      await tester.pumpAndSettle();
+    }
+
+    for (final (nombre, memoria) in [
+      ('puesto a mano', puestoAMano),
+      ('que ya había descartado otra versión', _conPunto()),
+    ]) {
+      testWidgets('lejos de un punto $nombre: al reabrir ya no sale', (
+        tester,
+      ) async {
+        await abrir(tester, memoria, conPunto: true);
+        expect(aviso, findsNothing, reason: 'aún no había hecho nada');
+        expect(find.text('Tú'), findsOneWidget);
+        final queda = await guardado();
+        await tester.pumpWidget(const SizedBox());
+        await abrir(tester, queda, conPunto: false);
+        expect(aviso, findsNothing);
+      });
+    }
+
+    testWidgets('si el GPS llega tarde, avisa de que ya no cuenta desde él', (
+      tester,
+    ) async {
+      await abrir(
+        tester,
+        puestoAMano,
+        tarda: const Duration(seconds: 8),
+        conPunto: true,
+      );
+      expect(aviso, findsOneWidget);
+    });
+
+    testWidgets('con un GPS dudoso el punto se conserva', (tester) async {
+      await abrir(
+        tester,
+        puestoAMano,
+        lectura: const LecturaGps(LatLng(22.43, -79.93), 4000),
+        conPunto: true,
+      );
+      final queda = await guardado();
+      expect(queda, contains('copia.punto'));
+      expect(queda, contains('ubicacion_corregida'));
+    });
+
     testWidgets('sin ningún punto, mientras busca pide tocar el mapa', (
       tester,
     ) async {
