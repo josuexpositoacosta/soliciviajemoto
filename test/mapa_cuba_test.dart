@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:maplibre/maplibre.dart' as ml;
 import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
@@ -13,6 +14,13 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'falsos.dart';
 
 const santiago = LatLng(20.0217, -75.8294);
+
+/// Los sitios de `tool/mapa/referencias.mjs`.
+Iterable<Map<String, dynamic>> referencias() =>
+    ((jsonDecode(File('assets/mapa/referencias.json').readAsStringSync())
+                as Map)['features']
+            as List)
+        .map((f) => (f as Map)['properties'] as Map<String, dynamic>);
 
 void main() {
   late DatosMotor motor;
@@ -80,7 +88,7 @@ void main() {
     expect(estilo()['name'], 'Cuba claro');
   });
 
-  testWidgets('los nombres siguen el tamaño de letra del teléfono', (
+  testWidgets('los nombres crecen la mitad que la letra del teléfono', (
     tester,
   ) async {
     Object? tamano() {
@@ -93,7 +101,11 @@ void main() {
     await abrir(tester);
     expect(tamano(), 12);
     await abrir(tester, letra: 1.4);
-    expect(tamano(), closeTo(16.8, 0.01));
+    expect(tamano(), closeTo(14.4, 0.01));
+    await abrir(tester, letra: 3);
+    expect(tamano(), 18, reason: 'nunca más de la mitad más');
+    await abrir(tester, letra: 0.9);
+    expect(tamano(), closeTo(10.8, 0.01));
     expect(motor.estilo, isNot(contains('LETRA')));
   });
 
@@ -108,7 +120,8 @@ void main() {
         centro: santiago,
         control: control,
         marcadores: const [MarcadorMapa(punto: santiago, hijo: Text('moto'))],
-        alTocar: (p) => avisos.add('toque ${p.latitude}'),
+        alTocar: (p, {sitio}) =>
+            avisos.add('toque ${p.latitude} ${sitio?.nombre}'),
         alMover: (p, {required conGesto}) =>
             avisos.add('${conGesto ? 'gesto' : 'app'} ${p.latitude}'),
         alParar: (p) => avisos.add('parado ${p.latitude}'),
@@ -116,10 +129,20 @@ void main() {
     );
     expect(find.text('moto'), findsOneWidget);
     expect(control.centro, santiago);
-    motor.alTocar(const LatLng(20, -75));
+    motor
+      ..alTocar(const LatLng(20, -75))
+      ..alTocar(
+        const LatLng(20, -75),
+        sitio: const SitioDibujado(nombre: 'Hospital', punto: santiago),
+      );
     motor.alMover(const LatLng(21, -76), 17, conGesto: true);
     motor.alParar();
-    expect(avisos, ['toque 20.0', 'gesto 21.0', 'parado 21.0']);
+    expect(avisos, [
+      'toque 20.0 null',
+      'toque 20.0 Hospital',
+      'gesto 21.0',
+      'parado 21.0',
+    ]);
     expect(control.zoom, 17);
     control.mover(const LatLng(23.1, -82.4));
     expect(movidos, [const LatLng(23.1, -82.4)]);
@@ -246,6 +269,8 @@ void main() {
           'roads_shields',
           'places_subplace',
           'pois',
+          'referencias',
+          'places_ciudad',
         ]),
       );
       // Con el mapa a su zoom de inicio (15 en MapLibre), las calles ya llevan nombre.
@@ -259,16 +284,101 @@ void main() {
       final base = (estilo['sprite'] as String).replaceFirst('asset://', '');
       final dibujos =
           (jsonDecode(File('$base.json').readAsStringSync()) as Map).keys;
-      final sitios = (estilo['layers'] as List)
-          .cast<Map<String, dynamic>>()
-          .firstWhere((c) => c['id'] == 'pois');
-      // ["match", ["get", "kind"], "station", dibujo, [con dibujo propio], ["get", "kind"], dibujo del resto]
-      final imagen = (sitios['layout'] as Map)['icon-image'] as List;
-      final propios = (imagen[4] as List).cast<String>();
-      expect(propios, isNot(contains(imagen[2])), reason: 'repetido');
-      expect(dibujos, containsAll([imagen[3], ...propios, imagen.last]));
+      final capas = (estilo['layers'] as List).cast<Map<String, dynamic>>();
+      final pois = capas.firstWhere((c) => c['id'] == 'pois');
+      // ["match", ["get", "kind"], [tipos], dibujo, …, dibujo del resto]
+      final imagen = (pois['layout'] as Map)['icon-image'] as List;
+      final propios = {
+        for (var i = 3; i < imagen.length; i += 2) imagen[i] as String,
+        imagen.last as String,
+      };
+      expect(propios, containsAll(['parque', 'farmacia', 'iglesia', 'hotel']));
+      expect(dibujos, containsAll(propios));
+      expect(
+        dibujos,
+        containsAll({for (final r in referencias()) r['icono']! as String}),
+      );
+    });
+
+    test('en el mapa $nombre ningún nombre ni icono pisa a otro', () {
+      final texto = File('assets/mapa/$nombre.json').readAsStringSync();
+      for (final c
+          in ((jsonDecode(texto) as Map)['layers'] as List)
+              .cast<Map<String, dynamic>>()) {
+        if (c['type'] != 'symbol') continue;
+        final l = c['layout'] as Map;
+        for (final clave in const [
+          'text-allow-overlap',
+          'text-ignore-placement',
+          'icon-allow-overlap',
+          'icon-ignore-placement',
+        ]) {
+          expect(l[clave] ?? false, isFalse, reason: '${c['id']}: $clave');
+        }
+        expect(l['text-overlap'] ?? 'never', 'never', reason: '${c['id']}');
+        expect(l['icon-overlap'] ?? 'never', 'never', reason: '${c['id']}');
+      }
     });
   }
+
+  test(
+    'las letras de las referencias van en la app, y las mismas series en las '
+    'tres',
+    () {
+      Set<String> series(String tipo) => {
+        for (final f in Directory('assets/mapa/letras/$tipo').listSync())
+          f.uri.pathSegments.last,
+      };
+      final normal = series('NotoSans-Regular');
+      expect(series('NotoSans-Medium'), normal);
+      expect(series('NotoSans-Italic'), normal);
+      for (final r in referencias()) {
+        for (final n in [r['corto'], r['name']].whereType<String>()) {
+          for (final u in n.codeUnits) {
+            final s = u ~/ 256 * 256;
+            expect(normal, contains('$s-${s + 255}.pbf'), reason: n);
+          }
+        }
+      }
+    },
+  );
+
+  group('al tocar un sitio', () {
+    ml.RenderedFeature sitio(
+      double lat,
+      Map<String, Object?> p, {
+      ml.Geometry? forma,
+    }) => ml.RenderedFeature(
+      id: null,
+      properties: p,
+      geometry: forma ?? ml.Point(ml.Geographic(lon: -79.96, lat: lat)),
+    );
+    const dedo = LatLng(22.4, -79.96);
+
+    test('gana el más próximo, con su nombre entero', () {
+      final s = sitioTocado([
+        sitio(22.41, {'name': 'Lejos'}),
+        sitio(22.4001, {
+          'corto': 'Hospital Milián',
+          'name': 'Hospital Provincial Arnaldo Milián Castro',
+        }),
+        sitio(22.4, {'kind': 'park'}),
+      ], dedo);
+      expect(s?.nombre, 'Hospital Provincial Arnaldo Milián Castro');
+      expect(s?.punto, const LatLng(22.4001, -79.96));
+      expect(
+        sitioTocado([
+          sitio(22.4, {'corto': 'PNR'}),
+        ], dedo)?.nombre,
+        'PNR',
+      );
+    });
+
+    test('sin sitios, o sin nombre, ninguno', () {
+      expect(sitioTocado(const [], dedo), isNull);
+      expect(sitioTocado([sitio(22.4, {})], dedo), isNull);
+    });
+  });
 
   test('los estilos usan los colores del tema y solo archivos que existen', () {
     for (final (nombre, p) in [

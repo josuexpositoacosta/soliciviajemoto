@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/mapa/encuadre.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
+import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/red/espera_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
@@ -681,12 +682,16 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio>
     }
   }
 
-  Future<void> _tocarMapa(LatLng punto) async {
+  Future<void> _tocarMapa(LatLng tocado, {SitioDibujado? sitio}) async {
+    // Tocar un sitio del mapa es tocar justo donde está.
+    final punto = sitio?.punto ?? tocado;
     // Fuera de Cuba el mapa está vacío: no hay a dónde ir.
     if (!MapaCuba.cubre(punto)) return;
     setState(() {
       _punto = punto;
-      _lugar = null;
+      _lugar = sitio == null
+          ? null
+          : LugarMapa(nombre: sitio.nombre, punto: punto);
       _elegido = null;
       _deLista = false;
     });
@@ -695,7 +700,11 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio>
     _mapa.mover(punto);
     _hoja.ir(AlturaHoja.recogida);
     _quitarPista();
-    final lugar = await nombrar(ref.read(buscadorLugaresProvider), punto);
+    final lugar = await nombrar(
+      ref.read(buscadorLugaresProvider),
+      punto,
+      nombre: sitio?.nombre,
+    );
     // Pudo tocar otro sitio mientras se buscaba.
     if (mounted && _punto == punto) setState(() => _lugar = lugar);
   }

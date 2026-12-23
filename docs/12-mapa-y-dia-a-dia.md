@@ -87,6 +87,70 @@ ya están en la base.
 
 Contrato en `lib/features/lugares/lugar.dart`: lo usan el buscador, el toque en el mapa y Mis lugares.
 
+## Mapa más limpio y con iconos (M4) — hecho, falta verlo en el teléfono, 23-12-2026
+
+Rama `feat/mapa-limpio`. Falta verlo en el Redmi y el visto bueno del usuario. Imágenes y guiones en
+`soliciviajemoto-archivos/mapa-limpio/` (su `LEEME.txt` dice cómo repetirlas). Zoom de la app; MapLibre cuenta uno menos.
+
+**Medido** (pintado en la PC con maplibre-gl-js, letra 1,4; La Habana Vieja, Santa Clara y Camajuaní, de 13 a 16):
+
+- Las letras **no se pisan** hoy: MapLibre quita las que no caben. El problema es otro: hasta el zoom 16 casi no hay sitios.
+  El mapa los trae tarde: a zoom 13 solo 42 hospitales de 250 (a 15, 221); de 309 terminales, 73 a zoom 15.
+- «Santa Clara» o «Camajuaní» ocupaban el centro, aunque la app ya lo pone arriba. Hospital, policía, farmacia, gasolinera,
+  hotel e iglesia compartían el mismo punto gris.
+
+**Hecho:**
+
+| Desde | Qué sale |
+|---|---|
+| 13 | Ciudades y caseríos, avenidas, barrios, hospital, terminal, aeropuerto y parque central |
+| 14 | Se va el nombre de la ciudad. Policlínico, policía, universidad, lanchas, playa |
+| 15 | Calles menores, gasolinera, apeaderos, facultades |
+| 16 | Parque, farmacia, mercado, iglesia, museo, teatro, hotel. A 16,4–16,9 se apagan los barrios |
+| 17 y 18 | Escuela, banco, tienda, comida, consultorio; después paradas, cajero, café, hostal y sentido de la calle |
+| 19 | Números de casa |
+
+- `tool/mapa/referencias.mjs` saca del mismo mapa 2 152 referencias con importancia y nombre corto (`referencias.json`, 361 KB
+  sin comprimir), sin rehacer el `.pmtiles`. El parque central es el más próximo al punto del pueblo. Fuera, puestos de control.
+- `tool/mapa/iconos.mjs` dibuja los iconos (Maki, CC0): cuadrado los de referencia, círculo el resto. Tipos, colores y zoom,
+  en `sitios.mjs`. El orden de capas de `estilo.mjs` decide quién gana cuando no caben.
+
+**Los cuadros en blanco.** Nombres con dibujos o letras raras («Hostal La Marina ⚓») piden una serie de letras que no llevábamos.
+Medido el 23-12 con los mismos cuadros:
+
+- Motor web (la demo y las capturas de antes): un solo archivo que falte deja el cuadro **entero** vacío. Con el archivo, aunque
+  no tenga ninguna letra dentro, el mismo cuadro pinta sus 29 grupos de cosas.
+- Motor nativo, el de la app, ejecutado en la PC: el cuadro se ve bien y solo apunta un error. **En el teléfono no debía verse en
+  blanco**; las imágenes «al abrir» del día 22 engañaban.
+- Arreglado para los dos: `tool/mapa/letras.mjs` recorre todos los nombres del mapa y pone las 29 series que faltaban, vacías
+  (2,8 KB). Hay que repetirlo al cambiar de mapa; `generar.sh --nueva` lo recuerda.
+
+**En la app:**
+
+- La letra del mapa crece la mitad que la del teléfono: 1,4 → 1,2; 2 → 1,5 (`prepararEstilo`).
+- Tocar un icono o su nombre abre la tarjeta de siempre (`TarjetaPunto`), con el nombre entero del sitio y el punto justo donde está.
+  Vale lo que haya a 20 px del dedo; si no hay nada, el punto tocado, como antes.
+- Donde hay pocas referencias salen antes; el parque de un pueblo no lleva nombre hasta zoom 15, para no tapar las de al lado.
+
+**Se comprueba solo:** `test/mapa_cuba_test.dart` (dibujo para cada tipo, nada puede pisarse, letras de las referencias) y
+`test/mapa_rotulos_test.dart`, que pinta con el motor nativo Santa Clara, La Habana Vieja y Camajuaní de zoom 13 a 16, con letra
+1 y 1,4: al menos 3 referencias (a 13, una o el nombre de la ciudad) y 40 rótulos como mucho. También falla si falta un archivo de letras
+o iconos. Necesita el archivo del mapa y tarjeta gráfica: en el Codespace se salta y lo dice. `VER_ROTULOS=1` enseña los números.
+
+**Medido** en el hueco libre, con letra 1,4 (referencias / rótulos en total):
+
+| Zoom | Santa Clara | La Habana Vieja | Camajuaní |
+|---|---|---|---|
+| 13 | 4 / 12 | 6 / 12 | 0 / 9 (se ve el nombre del pueblo) |
+| 14 | 12 / 22 | 8 / 15 | 3 / 10 (era 1) |
+| 15 | 12 / 23 | 10 / 19 | 4 / 14 |
+| 16 | 4 / 21 | 11 / 31 | 3 / 15 |
+
+El máximo, con letra 1, fue 33. El APK crece unos 57 KB (los archivos del mapa, comprimidos).
+
+**Sin comprobar:** en el Redmi, que cargue `asset://…/referencias.json`, el toque sobre un sitio, memoria y fluidez. Y lo que
+queda debajo de «Tú» y los conductores: MapLibre no sabe que están ahí.
+
 ## Qué se reutiliza
 
 | Pieza | Para |
