@@ -109,6 +109,40 @@ void main() {
       expect(cercania.consultas, 1);
     });
 
+    testWidgets('cada uno lleva debajo cuándo se supo de él; '
+        'tocarlo abre su ficha', (tester) async {
+      movil(tester);
+      final cercania = tres()
+        ..transportes = const [
+          TransporteEnMapa(
+            LatLng(22.4075, -79.964),
+            100,
+            haceMin: 2,
+            ficha: 'f1',
+          ),
+          TransporteEnMapa(
+            LatLng(22.406, -79.9670),
+            300,
+            tipo: TipoTransporte.bicitaxi,
+            haceMin: 7,
+          ),
+        ];
+      await abrir(tester, cercania: cercania, enMapa: true);
+      Finder letrero(String t) =>
+          find.descendant(of: mapa, matching: find.text(t));
+      expect(letrero('hace 2 min'), findsOneWidget);
+      expect(letrero('hace 7 min'), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: mapa,
+          matching: find.byIcon(TipoTransporte.moto.icono),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Yunior Pérez'), findsOneWidget);
+      expect(letrero('hace 2 min'), findsOneWidget);
+    });
+
     testWidgets('en el mapa van en la hoja y quitan marcadores', (
       tester,
     ) async {

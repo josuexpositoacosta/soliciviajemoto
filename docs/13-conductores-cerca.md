@@ -83,6 +83,7 @@ La chapa no está en el teléfono: sin red solo se encuentra por nombre, o por e
 
 - Los filtros van en la hoja, nunca sobre el mapa. Filtran lo guardado, sin red, y se recuerdan en el teléfono.
 - Tocar una fila lleva al mapa con su tarjeta; cerrarla vuelve a la lista con la fila marcada. Tocar en el mapa marca su fila.
+- Bajo cada icono, «hace 2 min»: la última vez que se actualizó su ubicación. Solo en los 8 más próximos y en el elegido, para que no se tapen.
 - Fichas: en la lista se piden las que falten; en el mapa, solo la del elegido. Al abrir con el mapa, ninguna.
 - `avisoRedProvider` (`CanalRed.kt`) avisa de que volvió internet: una sola consulta, y solo si la última falló por la red.
 - Desde otra pantalla: `ref.read(conductorElegidoProvider.notifier).abrir(ficha)`. El inicio enseña su tarjeta.
@@ -93,6 +94,15 @@ La chapa no está en el teléfono: sin red solo se encuentra por nombre, o por e
 - Antes de pedir se dice que después lo ven todos, y se puede cambiar a todos.
 - Reintentar manda la misma ficha con el mismo id. Cambiar de conductor es otro pedido: se cancela el anterior.
 - La cuenta usa el reloj del teléfono y nunca pasa de un minuto. En la copia del pedido solo queda el primer nombre.
+
+## Posiciones que se mueven (D8–D11, idea del usuario, 22-12-2026)
+
+- El conductor **no manda más que ahora**: cada 300 m libre y cada 150 m con un viaje (docs/09). Se ve a saltos, no al segundo.
+- **Viaje aceptado (D9):** la posición de su conductor la ve solo ese cliente, desde que acepta hasta que el viaje termina o se
+  cancela. Siempre con cuándo se actualizó. Sin red, lo último visto y su hora.
+- **Cercanos (D10):** una consulta por minuto, solo con el mapa delante y la app a la vista. A los 5 min sin tocar la pantalla se para y lo
+  dice; un toque lo reanuda. Previsión sin medir: 4–5 KB por consulta. Antes de aceptar, la posición sigue redondeada a unos 100 m.
+- **«Tú» (D11):** GPS solo mientras el mapa está a la vista. No manda nada al servidor.
 
 ## Añadir más después
 

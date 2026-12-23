@@ -60,16 +60,21 @@ class _MapaCercaState extends State<MapaCerca> {
     });
   }
 
-  /// Los que no se ven hace rato van atenuados y con un reloj: puede que ya no estén ahí.
-  MarcadorMapa _marcador(ConductorCerca c) {
+  /// En una zona con muchos, los letreros se taparían: solo los primeros, que son los más próximos, y el elegido.
+  static const _conHora = 8;
+
+  /// Con cuándo se supo de él debajo. Los que no se ven hace rato van atenuados y con un reloj: puede que ya no estén ahí.
+  MarcadorMapa _marcador(ConductorCerca c, {required bool conHora}) {
     final t = c.transporte;
-    final visto = c.edad > cercaAhora ? haceVisto(c) : null;
     final elegido = c.indice == widget.elegido?.indice;
     final haceRato = c.estado == EdadPosicion.haceRato;
     final marcador = MarcadorTransporte(icono: t.tipo.icono);
     return MarcadorMapa(
       punto: t.punto,
-      tamano: Size.square(elegido ? 60 : Medidas.altoToque),
+      // El icono queda en el centro, que es el punto; el letrero, debajo.
+      tamano: conHora
+          ? Size(96, (elegido ? 60 : Medidas.altoToque) + 2 * _Hace.alto)
+          : Size.square(elegido ? 60 : Medidas.altoToque),
       hijo: Semantics(
         // Cada uno se lee por separado, no todos seguidos.
         container: true,
@@ -79,24 +84,44 @@ class _MapaCercaState extends State<MapaCerca> {
           ?c.ficha?.nombre,
           t.tipo.nombre,
           aUnos(t.distancia),
-          ?visto,
+          haceVisto(c),
         ].join(', '),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => widget.alElegir(c),
-          child: Center(
-            child: elegido
-                ? _Anillo(child: marcador)
-                : haceRato
-                ? Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Opacity(opacity: 0.55, child: marcador),
-                      const Positioned(right: -4, top: -4, child: _Reloj()),
-                    ],
-                  )
-                : marcador,
-          ),
+        excludeSemantics: true,
+        onTap: () => widget.alElegir(c),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Solo se toca el icono: lo de alrededor es mapa u otro conductor.
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => widget.alElegir(c),
+              child: SizedBox.square(
+                dimension: elegido ? 60 : Medidas.altoToque,
+                child: Center(
+                  child: elegido
+                      ? _Anillo(child: marcador)
+                      : haceRato
+                      ? Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Opacity(opacity: 0.55, child: marcador),
+                            const Positioned(
+                              right: -4,
+                              top: -4,
+                              child: _Reloj(),
+                            ),
+                          ],
+                        )
+                      : marcador,
+                ),
+              ),
+            ),
+            if (conHora)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: _Hace(haceTexto(c.edad), tenue: haceRato),
+              ),
+          ],
         ),
       ),
     );
@@ -115,10 +140,12 @@ class _MapaCercaState extends State<MapaCerca> {
       marcadoresTocables: true,
       alTocar: widget.alTocar,
       marcadores: [
-        for (final c in widget.conductores)
-          if (c.indice != widget.elegido?.indice) _marcador(c),
+        // Al revés: el más próximo queda encima.
+        for (final (i, c) in widget.conductores.indexed.toList().reversed)
+          if (c.indice != widget.elegido?.indice)
+            _marcador(c, conHora: i < _conHora),
         // El elegido, por encima de los demás.
-        if (widget.elegido case final c?) _marcador(c),
+        if (widget.elegido case final c?) _marcador(c, conHora: true),
         // Tocar aquí es tocar lo que hay debajo.
         if (yo != null)
           MarcadorMapa(
@@ -140,6 +167,46 @@ class _MapaCercaState extends State<MapaCerca> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// «hace 2 min» bajo un conductor: la última vez que se supo dónde estaba. Con «hace», que si no parece lo que tarda.
+class _Hace extends StatelessWidget {
+  const new(this.texto, {required this.tenue});
+
+  static const alto = 24.0;
+
+  final String texto;
+  final bool tenue;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return IgnorePointer(
+      child: SizedBox(
+        height: alto,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: BoxDecoration(
+              color: p.superficie,
+              borderRadius: BorderRadius.circular(Medidas.radioPildora),
+              border: Border.all(color: p.borde),
+            ),
+            child: Text(
+              texto,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: Letra.mini,
+                fontWeight: FontWeight.w700,
+                color: tenue ? p.tenue : p.texto,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
