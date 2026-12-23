@@ -206,6 +206,13 @@ void avisarGps(
   );
 }
 
+/// Al abrir una pantalla con su botón más arriba: el aviso de la de antes lo taparía.
+void quitarAvisoAnterior(BuildContext context) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (context.mounted) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  });
+}
+
 /// Por qué no hay GPS, con el botón que lleva a arreglarlo si se arregla fuera de la app.
 void avisarSinGps(BuildContext context, WidgetRef ref, GpsNoDisponible error) {
   final gps = ref.read(gpsProvider);

@@ -96,6 +96,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   @override
   void initState() {
     super.initState();
+    quitarAvisoAnterior(context);
     _ciclo = AppLifecycleListener(onResume: () => unawaited(_alVolver()));
     switch (widget.modo) {
       case ModoUbicacion.gps:

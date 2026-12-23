@@ -89,6 +89,7 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
   @override
   void initState() {
     super.initState();
+    quitarAvisoAnterior(context);
     unawaited(widget.inicial == null ? _empezar() : _mirarAqui());
   }
 
