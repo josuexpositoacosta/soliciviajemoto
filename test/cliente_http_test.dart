@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:soliciviajemoto/core/red/cliente_http.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 // Sin testWidgets: se usa la red de verdad, contra un servidor en esta misma máquina.
 void main() {
@@ -79,6 +80,36 @@ void main() {
     expect((await enMarcha).body, 'hola');
     expect((await cliente.get(uri)).body, 'hola');
     expect(conexiones, hasLength(2));
+    cliente.close();
+  });
+
+  test('lo que manda Supabase llega sin lo que cuenta del teléfono', () async {
+    final cabeceras = <String, String>{};
+    var bytes = 0;
+    servidor.listen((r) async {
+      r.headers.forEach((nombre, valores) {
+        cabeceras[nombre] = valores.join(',');
+        bytes += nombre.length + valores.join(',').length + 4;
+      });
+      r.response.headers.contentType = ContentType.json;
+      r.response.write('[]');
+      await r.response.close();
+    });
+    final cliente = ClientePocosDatos();
+    final supabase = SupabaseClient(
+      'http://127.0.0.1:${servidor.port}',
+      'clave',
+      httpClient: cliente,
+    );
+    await supabase.rpc<List<dynamic>>('transportes_en_mapa');
+    expect(cabeceras, isNot(contains('x-client-info')));
+    // Lo que hace falta sigue: quién pide y la respuesta comprimida.
+    expect(cabeceras['apikey'], 'clave');
+    expect(cabeceras['authorization'], 'Bearer clave');
+    expect(cabeceras['accept-encoding'], 'gzip');
+    // Sin contar el token, que aquí es de mentira.
+    expect(bytes, lessThan(300));
+    await supabase.dispose();
     cliente.close();
   });
 }
