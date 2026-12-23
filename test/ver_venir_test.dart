@@ -3,6 +3,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/mapa/deslizar.dart';
+import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
+import 'package:soliciviajemoto/core/mapa/trazo.dart';
+import 'package:soliciviajemoto/core/ui/estado_viaje.dart'
+    show TarjetaSiguiente;
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -23,8 +27,16 @@ const cerca = LatLng(22.4100, -79.9647);
 
 final marcador = find.byKey(const Key('conductor-viene'));
 
-String detalle(WidgetTester tester) =>
-    tester.widget<Text>(find.byKey(const Key('estado-detalle'))).data!;
+/// Lo que dice la tarjeta de arriba: cuándo se le vio.
+String? detalle(WidgetTester tester) => tester
+    .widget<TarjetaSiguiente>(find.byKey(const Key('estado-viaje')))
+    .detalle;
+
+String? texto(WidgetTester tester, String clave) =>
+    tester.widget<Text>(find.byKey(Key(clave))).data;
+
+TrazoMapa? trazo(WidgetTester tester) =>
+    tester.widget<MapaCuba>(find.byType(MapaCuba)).trazo?.value;
 
 MapCamera camara(WidgetTester tester) =>
     tester.widget<FlutterMap>(find.byType(FlutterMap)).mapController!.camera;
@@ -33,9 +45,15 @@ MapCamera camara(WidgetTester tester) =>
 Future<(PedidosFalso, AvisosFalsos)> viniendo(
   WidgetTester tester, {
   double escala = 1,
+  RutasFalsas? rutas,
 }) async {
   final avisos = AvisosFalsos();
-  final pedidos = await enViaje(tester, avisos: avisos, escala: escala);
+  final pedidos = await enViaje(
+    tester,
+    avisos: avisos,
+    escala: escala,
+    rutas: rutas,
+  );
   pedidos.posiciones['s1'] = const PosicionLeida(lejos, Duration(seconds: 90));
   avisos.emitir(const Aviso(TipoAviso.conectado));
   await tester.pumpAndSettle();
@@ -50,7 +68,16 @@ void main() {
     final (pedidos, _) = await viniendo(tester);
     expect(marcador, findsOneWidget);
     expect(find.text('hace 1 min'), findsOneWidget);
-    expect(detalle(tester), 'A 1,1 km de la recogida · hace 1 min');
+    expect(detalle(tester), 'Visto hace 1 min');
+    expect(find.text('Yunior va a por ti'), findsOneWidget);
+    // Por las calles: minutos, metros y a qué hora.
+    expect(texto(tester, 'camino-grande'), '4 min');
+    expect(texto(tester, 'camino-detalle'), startsWith('1,1 km · '));
+    expect(trazo(tester)!.recta, isFalse);
+    expect(
+      find.bySemanticsLabel(RegExp('Yunior.*a 1,1 km de la recogida')),
+      findsOneWidget,
+    );
     final antes = pedidos.llamadas.length;
     await tester.pump(const Duration(minutes: 2));
     await tester.pump();
@@ -87,7 +114,8 @@ void main() {
     final (_, avisos) = await viniendo(tester);
     avisos.emitir(const Aviso(TipoAviso.posicion, 'otro', cerca));
     await tester.pumpAndSettle();
-    expect(detalle(tester), 'A 1,1 km de la recogida · hace 1 min');
+    expect(detalle(tester), 'Visto hace 1 min');
+    expect(texto(tester, 'camino-grande'), '4 min');
   });
 
   testWidgets('se encuadran él y la recogida; si mueves el mapa, mandas tú', (
@@ -141,7 +169,7 @@ void main() {
     pedidos.llegar('s1', tester.binding.clock.now());
     avisos.emitir(const Aviso(TipoAviso.viaje, 's1'));
     await tester.pumpAndSettle();
-    expect(find.text('Tu conductor ya llegó'), findsOneWidget);
+    expect(find.text('Yunior ya llegó'), findsOneWidget);
     expect(marcador, findsNothing);
     avisos.emitir(const Aviso(TipoAviso.posicion, 's1', cerca));
     await tester.pumpAndSettle();
@@ -168,7 +196,10 @@ void main() {
     await tocar(tester, 'pedido-en-curso');
     expect(marcador, findsOneWidget);
     expect(detalle(tester), startsWith('Visto a la'));
-    expect(detalle(tester), endsWith('a 1,1 km de la recogida'));
+    // De entonces: ni camino, ni minutos, ni hora de llegada.
+    expect(trazo(tester), isNull);
+    expect(find.byKey(const Key('camino-grande')), findsNothing);
+    expect(texto(tester, 'camino-detalle'), 'Estaba a 1,1 km de la recogida');
   });
 
   testWidgets('de hace más de 2 h ya no se enseña', (tester) async {
@@ -177,7 +208,43 @@ void main() {
     await tester.pump(const Duration(hours: 2, minutes: 1));
     await tester.pump();
     expect(marcador, findsNothing);
-    expect(find.byKey(const Key('estado-detalle')), findsNothing);
+    expect(find.byKey(const Key('fila-camino')), findsNothing);
+    expect(trazo(tester), isNull);
+  });
+
+  testWidgets('avanza por el camino sin recalcular ni repintar el mapa', (
+    tester,
+  ) async {
+    movil(tester);
+    final (pedidos, avisos) = await viniendo(tester);
+    final todo = trazo(tester)!.todo;
+    final antes = pedidos.llamadas.length;
+    avisos.emitir(const Aviso(TipoAviso.posicion, 's1', cerca));
+    await tester.pumpAndSettle();
+    expect(texto(tester, 'camino-detalle'), startsWith('370 m · '));
+    expect(trazo(tester)!.todo, same(todo));
+    expect(trazo(tester)!.falta.first, cerca);
+    expect(pedidos.llamadas.length, antes);
+  });
+
+  testWidgets('sin camino en el mapa dice «en línea recta» y no la hora', (
+    tester,
+  ) async {
+    movil(tester);
+    await viniendo(tester, rutas: RutasFalsas()..sinCamino = true);
+    expect(texto(tester, 'camino-grande'), '1,1 km');
+    expect(texto(tester, 'camino-detalle'), 'en línea recta');
+    expect(trazo(tester)!.recta, isTrue);
+  });
+
+  testWidgets('visto hace más de 12 min: sin camino ni hora', (tester) async {
+    movil(tester);
+    await viniendo(tester);
+    await tester.pump(const Duration(minutes: 13));
+    await tester.pumpAndSettle();
+    expect(marcador, findsOneWidget);
+    expect(trazo(tester), isNull);
+    expect(texto(tester, 'camino-detalle'), startsWith('Estaba a 1,1 km'));
   });
 
   testWidgets('programado para mañana: dice desde cuándo lo verá', (
@@ -268,20 +335,20 @@ void main() {
           await viniendo(tester, escala: escala);
           expect(tester.takeException(), isNull);
           expect(marcador, findsOneWidget);
-          // Cuándo llega, siempre a la vista. A cuánto está, también, salvo con la letra muy grande: baja a la hoja.
-          final detalle = find.byKey(const Key('estado-detalle'));
-          expect(
-            find.byKey(const Key('estado-viaje')).hitTestable(),
-            findsOneWidget,
-          );
-          if (escala < 2) expect(detalle.hitTestable(), findsOneWidget);
+          // Cuándo llega, siempre a la vista.
+          for (final c in ['estado-viaje', 'camino-grande']) {
+            expect(find.byKey(Key(c)).hitTestable(), findsOneWidget, reason: c);
+          }
+          // Cuándo se le vio, también: con la letra muy grande baja a la hoja.
+          if (escala == 2) {
+            expect(find.byKey(const Key('estado-detalle')), findsOneWidget);
+          } else {
+            expect(detalle(tester), 'Visto hace 1 min');
+          }
           expect(
             find.byKey(const Key('boton-centrar')).hitTestable(),
             findsOneWidget,
           );
-          await tester.ensureVisible(detalle);
-          await tester.pumpAndSettle();
-          expect(detalle.hitTestable(), findsOneWidget);
         },
       );
     }

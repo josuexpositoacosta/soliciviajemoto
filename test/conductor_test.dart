@@ -38,6 +38,7 @@ Future<PerfilFalso> conductor(
   AvisosFalsos? avisos,
   TelefonoFalso? telefono,
   GpsFalso? gps,
+  RutasFalsas? rutas,
   bool disponible = true,
   Map<String, Object> memoria = const {},
   double escala = 1,
@@ -51,6 +52,7 @@ Future<PerfilFalso> conductor(
     avisos: avisos,
     telefono: telefono,
     gps: gps,
+    rutas: rutas,
     memoria: memoria,
     escalaTexto: escala,
   );
@@ -323,6 +325,7 @@ void main() {
       await tocar(tester, 'boton-sms');
       expect(telefono.llamadas, ['tel +53 5 765 4321', 'sms +53 5 765 4321']);
       expect(find.byType(FlutterMap), findsOneWidget);
+      await tocar(tester, 'mas-opciones');
       await tocar(tester, 'mapas-recogida');
       expect(telefono.llamadas.last, 'mapa 22.4067,-79.9647 Recogida');
     });
@@ -410,16 +413,22 @@ void main() {
           ..asignarme('s1');
         await conductor(tester, pedidos);
         await tocar(tester, 'viaje-s1');
+        await tocar(tester, 'mas-opciones');
         await tocar(tester, boton);
         await tocar(tester, 'confirmar-no');
         expect(find.byKey(const Key('error-viaje')), findsNothing);
+        await tocar(tester, 'mas-opciones');
         await tocar(tester, boton);
         await tocar(tester, 'confirmar-si');
         expect(find.byKey(const Key('error-viaje')), findsOneWidget);
-        await tocar(tester, boton);
-        await tocar(tester, 'confirmar-si');
+        await tocar(tester, 'boton-reintentar');
         expect(pedidos.viajesTerminados, terminado ? ['s1'] : isEmpty);
         expect(pedidos.viajesCancelados, terminado ? isEmpty : ['s1']);
+        if (terminado) {
+          expect(find.byKey(const Key('viaje-terminado')), findsOneWidget);
+          expect(find.text('150 CUP'), findsOneWidget);
+          await tocar(tester, 'boton-al-inicio');
+        }
         expect(find.text('Solicitudes cerca'), findsOneWidget);
         expect(find.byKey(const Key('viaje-s1')), findsNothing);
         // Lo cerró él: no es noticia.
@@ -496,7 +505,23 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Ana Torres'), findsOneWidget);
           expect(tester.takeException(), isNull);
+          // La acción principal, siempre a la vista.
+          if (alto > ancho) {
+            expect(
+              find.byKey(const Key('boton-ya-llegue')).hitTestable(),
+              findsOneWidget,
+            );
+          }
+          await tocar(tester, 'mas-opciones');
+          expect(tester.takeException(), isNull);
           await tocar(tester, 'boton-cancelar-viaje');
+          expect(tester.takeException(), isNull);
+          await tocar(tester, 'confirmar-no');
+          await tocar(tester, 'boton-ya-llegue');
+          expect(tester.takeException(), isNull);
+          await tocar(tester, 'boton-terminar');
+          await tocar(tester, 'confirmar-si');
+          expect(find.byKey(const Key('viaje-terminado')), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
       );

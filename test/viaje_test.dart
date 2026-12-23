@@ -19,6 +19,7 @@ Future<PedidosFalso> enViaje(
   WidgetTester tester, {
   AvisosFalsos? avisos,
   TelefonoFalso? telefono,
+  RutasFalsas? rutas,
   double escala = 1,
 }) async {
   final pedidos = PedidosFalso()..ofertas['s1'] = [oferta('o1', 150)];
@@ -27,6 +28,7 @@ Future<PedidosFalso> enViaje(
     pedidos,
     avisos: avisos,
     telefono: telefono,
+    rutas: rutas,
     escala: escala,
   );
   // Sin avisos en vivo, las ofertas se consultan a los 3 s.
@@ -42,7 +44,14 @@ void main() {
   ) async {
     movil(tester, alto: 640);
     await enViaje(tester);
-    for (final c in ['viaje-nombre', 'boton-llamar', 'boton-sms']) {
+    for (final c in [
+      'viaje-nombre',
+      'que-buscar',
+      'boton-llamar',
+      'boton-sms',
+      'boton-compartir',
+      'mas-opciones',
+    ]) {
       expect(find.byKey(Key(c)).hitTestable(), findsOneWidget, reason: c);
     }
     expect(find.text('© OpenStreetMap').hitTestable(), findsOneWidget);
@@ -71,12 +80,16 @@ void main() {
     movil(tester);
     final avisos = AvisosFalsos();
     final pedidos = await enViaje(tester, avisos: avisos);
-    expect(find.text('Tu conductor ya llegó'), findsNothing);
+    expect(find.text('Yunior ya llegó'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('Paso 1 de 3.*ahora')), findsOne);
     pedidos.llegar('s1', tester.binding.clock.now());
     avisos.emitir(const Aviso(TipoAviso.viaje, 's1'));
     await tester.pumpAndSettle();
-    expect(find.text('Tu conductor ya llegó').hitTestable(), findsOneWidget);
-    expect(find.textContaining('Busca la chapa P123456'), findsOneWidget);
+    expect(find.text('Yunior ya llegó').hitTestable(), findsOneWidget);
+    expect(find.text('P123456').hitTestable(), findsOneWidget);
+    expect(find.textContaining('Desde la'), findsOneWidget);
+    expect(find.byKey(const Key('conductor-llego')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Paso 2 de 3.*ahora')), findsOne);
     expect(find.byKey(const Key('estado-viaje')), findsNothing);
     await tocar(tester, 'boton-volver');
     expect(find.text('Tu conductor ya llegó'), findsOneWidget);
@@ -94,7 +107,7 @@ void main() {
     await tester.pump(const Duration(seconds: 61));
     await tester.pumpAndSettle();
     expect(pedidos.veces('solicitud'), antes + 1);
-    expect(find.text('Tu conductor ya llegó'), findsOneWidget);
+    expect(find.text('Yunior ya llegó'), findsOneWidget);
     await plano(tester, delante: false);
     await tester.pump(const Duration(minutes: 5));
     expect(pedidos.veces('solicitud'), antes + 1);
@@ -106,30 +119,38 @@ void main() {
     movil(tester);
     final pedidos = await enViaje(tester);
     pedidos.fallos['terminar'] = [sinRed];
+    // Está en «Más», para no tocarlo sin querer.
+    expect(find.byKey(const Key('boton-terminar')), findsNothing);
+    await tocar(tester, 'mas-opciones');
     await tocar(tester, 'boton-terminar');
+    expect(find.text('¿Terminó el viaje?'), findsOneWidget);
     await tocar(tester, 'confirmar-no');
     expect(pedidos.veces('terminar'), 0);
+    await tocar(tester, 'mas-opciones');
     await tocar(tester, 'boton-terminar');
     await tocar(tester, 'confirmar-si');
-    // Se ve aunque el botón estuviera más abajo.
     expect(find.byKey(const Key('error-viaje')).hitTestable(), findsOneWidget);
     expect(find.byKey(const Key('viaje-nombre')), findsOneWidget);
 
-    await tocar(tester, 'boton-terminar');
+    // Ya dijo que sí: «Reintentar» lo repite sin preguntar.
     final freno = pedidos.freno = Completer<void>();
-    await tester.tap(find.byKey(const Key('confirmar-si')));
+    await tester.tap(find.byKey(const Key('boton-reintentar')).hitTestable());
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('cerrando-viaje')), findsOneWidget);
+    expect(find.byKey(const Key('boton-reintentar')), findsNothing);
     await tester.tap(
-      find.byKey(const Key('boton-terminar')),
+      find.byKey(const Key('mas-opciones')),
       warnIfMissed: false,
     );
-    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('boton-terminar')), findsNothing);
     expect(pedidos.veces('terminar'), 2);
     pedidos.freno = null;
     freno.complete();
     await tester.pumpAndSettle();
-    expect(find.text('Este viaje ya terminó'), findsOneWidget);
+    expect(find.byKey(const Key('viaje-terminado')), findsOneWidget);
+    expect(find.text('150 CUP'), findsOneWidget);
     expect((await guardado()).keys, isNot(contains(clave)));
   });
 
@@ -159,7 +180,7 @@ void main() {
     await tocar(tester, 'mas-opciones');
     await tocar(tester, 'boton-cancelar-viaje');
     await tocar(tester, 'confirmar-si');
-    expect(find.text('Este viaje ya terminó'), findsOneWidget);
+    expect(find.byKey(const Key('viaje-terminado')), findsOneWidget);
   });
 
   testWidgets('sin red, al reabrir se ve el viaje y se puede llamar', (
@@ -205,7 +226,7 @@ void main() {
     final telefono = TelefonoFalso();
     await enViaje(tester, telefono: telefono);
     await tocar(tester, 'boton-compartir');
-    expect(find.textContaining('Se manda solo este texto'), findsOneWidget);
+    expect(find.textContaining('Solo este texto'), findsOneWidget);
     expect(find.textContaining('chapa P123456'), findsOneWidget);
     await tocar(tester, 'confirmar-no');
     expect(telefono.llamadas, isEmpty);
@@ -265,6 +286,16 @@ void main() {
           final avisos = AvisosFalsos();
           final pedidos = await enViaje(tester, avisos: avisos, escala: escala);
           expect(tester.takeException(), isNull);
+          // Llamar y la chapa, a la vista sin mover la hoja.
+          if (alto > ancho) {
+            for (final c in ['boton-llamar', 'que-buscar', 'mas-opciones']) {
+              expect(
+                find.byKey(Key(c)).hitTestable(),
+                findsOneWidget,
+                reason: c,
+              );
+            }
+          }
           pedidos.llegar('s1', tester.binding.clock.now());
           avisos.emitir(const Aviso(TipoAviso.viaje, 's1'));
           await tester.pumpAndSettle();
@@ -274,7 +305,6 @@ void main() {
             'boton-sms',
             'mas-opciones',
             'boton-compartir',
-            'boton-terminar',
           ]) {
             expect(
               tester.getSize(find.byKey(Key(boton))).height,
@@ -287,6 +317,22 @@ void main() {
           await tocar(tester, 'confirmar-no');
           await tocar(tester, 'mas-opciones');
           expect(tester.takeException(), isNull);
+          for (final fila in [
+            'boton-terminar',
+            'mapas-recogida',
+            'boton-cancelar-viaje',
+          ]) {
+            expect(
+              tester.getSize(find.byKey(Key(fila))).height,
+              greaterThanOrEqualTo(48),
+              reason: fila,
+            );
+          }
+          // Y la pantalla de terminado.
+          await tocar(tester, 'boton-terminar');
+          await tocar(tester, 'confirmar-si');
+          expect(tester.takeException(), isNull);
+          expect(find.byKey(const Key('boton-al-inicio')), findsOneWidget);
         },
       );
     }

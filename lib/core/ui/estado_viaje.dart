@@ -57,13 +57,18 @@ class PasosViaje extends StatelessWidget {
                     color: _marca(_de(i), p).$2,
                   ),
                   const SizedBox(height: Medidas.xxs),
-                  Text(
-                    texto,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: Letra.mini,
-                      fontWeight: i == paso ? FontWeight.w700 : FontWeight.w600,
-                      color: i > paso ? p.tenue : p.texto,
+                  // Con la letra grande encoge lo justo: no se parte la palabra.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      texto,
+                      style: TextStyle(
+                        fontSize: Letra.mini,
+                        fontWeight: i == paso
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: i > paso ? p.tenue : p.texto,
+                      ),
                     ),
                   ),
                 ],
@@ -130,7 +135,6 @@ class TarjetaSiguiente extends StatelessWidget {
     final p = Paleta.de(context);
     return Semantics(
       container: true,
-      liveRegion: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: p.superficie,
@@ -151,18 +155,26 @@ class TarjetaSiguiente extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      titulo,
-                      style: TextStyle(
-                        fontSize: Letra.grande,
-                        fontWeight: FontWeight.w700,
-                        color: p.texto,
+                    // Solo el título avisa: el detalle («Visto hace 1 min») cambia a menudo.
+                    Semantics(
+                      container: true,
+                      liveRegion: true,
+                      child: Text(
+                        titulo,
+                        style: TextStyle(
+                          fontSize: Letra.grande,
+                          fontWeight: FontWeight.w700,
+                          color: p.texto,
+                        ),
                       ),
                     ),
                     if (detalle case final detalle?) ...[
                       const SizedBox(height: Medidas.xxs),
                       Text(
                         detalle,
+                        // Más líneas taparían el mapa.
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: Letra.pequeno,
                           fontWeight: FontWeight.w500,
@@ -202,7 +214,7 @@ class AccionRedonda {
   final TonoRedondo tono;
 }
 
-/// Fila de acciones redondas, repartidas por igual. Con la letra grande el nombre pasa a otra línea, no se corta.
+/// Fila de acciones redondas, repartidas por igual. Con la letra grande el nombre encoge lo justo para no partirse.
 class FilaAcciones extends StatelessWidget {
   const new({required this.acciones, super.key});
 
@@ -230,13 +242,20 @@ class FilaAcciones extends StatelessWidget {
                   const SizedBox(height: Medidas.xs),
                   // El botón ya lo dice.
                   ExcludeSemantics(
-                    child: Text(
-                      a.texto,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: Letra.mini,
-                        fontWeight: FontWeight.w600,
-                        color: p.texto,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Medidas.xxs,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          a.texto,
+                          style: TextStyle(
+                            fontSize: Letra.mini,
+                            fontWeight: FontWeight.w600,
+                            color: p.texto,
+                          ),
+                        ),
                       ),
                     ),
                   ),

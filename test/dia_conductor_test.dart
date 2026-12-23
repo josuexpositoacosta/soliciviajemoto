@@ -177,13 +177,14 @@ void main() {
       );
       await tocar(tester, 'boton-ya-llegue');
       expect(find.byKey(const Key('error-viaje')), findsOneWidget);
+      expect(find.text('Reintentar'), findsOneWidget);
       final hora = pedidos.viajes['s1']!.llegadaEn;
       expect(hora, isNotNull);
       // Más tarde, y el servidor sigue con la primera hora.
       await tester.pump(const Duration(seconds: 30));
       await tocar(tester, 'boton-ya-llegue');
       expect(find.byKey(const Key('boton-ya-llegue')), findsNothing);
-      expect(find.textContaining('Llegaste a las'), findsOneWidget);
+      expect(find.textContaining('Lo sabe desde la'), findsOneWidget);
       expect(pedidos.viajes['s1']!.llegadaEn, hora);
       await tocar(tester, 'boton-terminar');
       await tocar(tester, 'confirmar-si');
@@ -225,6 +226,7 @@ void main() {
       await tester.tap(boton, warnIfMissed: false);
       await tester.pump();
       expect(pedidos.veces('yaLlegue'), 1);
+      expect(find.text('Avisando a Ana…'), findsOneWidget);
       pedidos.freno = null;
       freno.complete();
       await tester.pumpAndSettle();
@@ -277,9 +279,15 @@ void main() {
 
       pedidos.ganado = _ganado;
       await tocar(tester, 'viaje-s1');
+      await tocar(tester, 'mas-opciones');
       await tocar(tester, 'boton-terminar');
       await tocar(tester, 'confirmar-si');
       expect(pedidos.veces('miDia'), 2);
+      expect(
+        find.text('Hoy llevas 3 viajes y 450 CUP + 5 USD.'),
+        findsOneWidget,
+      );
+      await tocar(tester, 'boton-al-inicio');
       expect(_textoDia(tester), 'Hoy: 3 viajes · 450 CUP + 5 USD');
 
       await tocar(tester, 'mi-dia');
