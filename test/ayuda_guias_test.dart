@@ -1,0 +1,171 @@
+/// Vigila que ninguna pantalla se quede sin su «?» y que cada parte que nombra una guía exista.
+library;
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
+
+/// Cada pantalla, con sus guías. Una pantalla nueva va aquí o en [sinAyuda].
+const conAyuda = <String, Map<String, GuiaAyuda>>{
+  'EntradaPantalla': {'guiaEntrada': guiaEntrada},
+  'CargandoPantalla': {'guiaSinConexion': guiaSinConexion},
+  'TipoPantalla': {'guiaTipo': guiaTipo},
+  'TransportePantalla': {'guiaTransporte': guiaTransporte},
+  'UbicacionPantalla': {
+    'guiaUbicacion': guiaUbicacion,
+    'guiaUbicacionSinMapa': guiaUbicacionSinMapa,
+  },
+  'EscribirCallePantalla': {'guiaCalle': guiaCalle},
+  'BuscarLugarPantalla': {'guiaBuscarLugar': guiaBuscarLugar},
+  'ElegirPuntoPantalla': {'guiaElegirPunto': guiaElegirPunto},
+  'ClienteInicio': {
+    'guiaInicioCliente': guiaInicioCliente,
+    'guiaInicioConPedido': guiaInicioConPedido,
+    'guiaPunto': guiaPunto,
+    'guiaCerca': guiaCerca,
+    'guiaFiltros': guiaFiltros,
+    'guiaConductor': guiaConductor,
+  },
+  'PedirPantalla': {'guiaPedido': guiaPedido},
+  'OfertasPantalla': {'guiaEspera': guiaEspera, 'guiaOfertas': guiaOfertas},
+  'ViajePantalla': {'guiaViajeCliente': guiaViajeCliente},
+  'MisConductores': {'guiaMisConductores': guiaMisConductores},
+  'ConductoresSoloVer': {'guiaGuardados': guiaGuardados},
+  'PestanaConductores': {'guiaMisViajes': guiaMisViajes},
+  'ViajePasadoPantalla': {'guiaViajePasado': guiaViajePasado},
+  'BuscarConductorPantalla': {'guiaBuscarConductor': guiaBuscarConductor},
+  'MisLugaresPantalla': {'guiaMisLugares': guiaMisLugares},
+  'GuardarLugarPantalla': {'guiaGuardarLugar': guiaGuardarLugar},
+  'PerfilPantalla': {
+    'guiaPerfilCliente': guiaPerfilCliente,
+    'guiaPerfilConductor': guiaPerfilConductor,
+  },
+  'ConductorInicio': {
+    'guiaInicioConductor': guiaInicioConductor,
+    'guiaSolicitudes': guiaSolicitudes,
+  },
+  'OfertarPantalla': {
+    'guiaOfertar': guiaOfertar,
+    'guiaOfertaEnviada': guiaOfertaEnviada,
+  },
+  'ViajeConductorPantalla': {'guiaViajeConductor': guiaViajeConductor},
+  'MiDiaPantalla': {'guiaMiDia': guiaMiDia},
+  'MiLicenciaPantalla': {'guiaPlan': guiaPlan},
+  'VistaFicha': {'guiaFicha': guiaFicha},
+  'LicenciaPantalla': {'guiaPausa': guiaPausa},
+  'ActualizarPantalla': {'guiaActualizar': guiaActualizar},
+  'PasarAppPantalla': {'guiaPasarApp': guiaPasarApp},
+};
+
+/// Las que no la necesitan, y por qué. Los cuadros de confirmar y las hojas de elegir una cosa (cuándo, transporte, nota,
+/// moneda, «Más», compartir) tampoco: cada opción ya dice lo que hace.
+const sinAyuda = <String, String>{
+  'InicioPantalla': 'Solo la barra de abajo; cada pestaña tiene la suya.',
+  'PantallaConPie': 'No es una pantalla: es el armazón de varias.',
+};
+
+/// Dónde se ponen las partes que no están en el archivo de su pantalla.
+const piezas = [
+  'lib/core/ui/barra.dart',
+  'lib/features/archivo/lista_viajes.dart',
+  'lib/features/archivo/pestana_conductores.dart',
+  'lib/features/cerca/filtros_cerca.dart',
+  'lib/features/conductores/acciones_conductor.dart',
+  'lib/features/conductores/guardar_conductor.dart',
+  'lib/features/conductores/mis_conductores_vista.dart',
+  'lib/features/conductores/numeros_ficha.dart',
+  'lib/features/conductores/visibilidad_vista.dart',
+  'lib/features/inicio/accesos_rapidos.dart',
+  'lib/features/inicio/barra_buscar.dart',
+  'lib/features/inicio/hojas_inicio.dart',
+  'lib/features/inicio/lista_cerca.dart',
+  'lib/features/inicio/resumen_cerca.dart',
+  'lib/features/inicio/tarjetas_mapa.dart',
+  'lib/features/licencia/volver_a_comprobar.dart',
+  'lib/features/pedidos/piezas_viaje.dart',
+  'lib/features/pedidos/solicitudes_conductor.dart',
+  'lib/features/pedidos/solicitudes_mapa.dart',
+  'lib/features/uso/mi_uso.dart',
+];
+
+final Map<String, String> fuentes = {
+  for (final f in Directory('lib').listSync(recursive: true))
+    if (f is File && f.path.endsWith('.dart'))
+      f.path.replaceAll(r'\', '/'): f.readAsStringSync(),
+};
+
+/// El archivo donde se declara la clase.
+String archivoDe(String clase) => fuentes.values.firstWhere(
+  (s) => RegExp('class $clase\\b').hasMatch(s),
+  orElse: () => fail('No existe la clase $clase'),
+);
+
+/// Si en [codigo] hay un widget con `Key(parte)`; las numeradas o por tipo se escriben con «$».
+bool nombra(String codigo, String parte) =>
+    codigo.contains("'$parte'") ||
+    [for (final m in '-'.allMatches(parte)) parte.substring(0, m.end)]
+        .any((principio) => codigo.contains("'$principio\$"));
+
+void main() {
+  test('toda pantalla de las rutas y toda «…Pantalla» tiene guía o motivo', () {
+    final router = fuentes['lib/core/router/router.dart']!;
+    final pantallas = {
+      for (final m in RegExp(
+        r'(?:=>|return)\s+(?:const\s+)?([A-Z]\w+)\(',
+      ).allMatches(router.substring(router.indexOf('routes: ['))))
+        m[1]!,
+      for (final s in fuentes.values)
+        for (final m in RegExp(
+          r'^class ([A-Z]\w*Pantalla\w*) extends \w*Widget',
+          multiLine: true,
+        ).allMatches(s))
+          m[1]!,
+    }..remove('GoRoute');
+    expect(pantallas.length, greaterThan(15));
+    expect(
+      pantallas.difference({...conAyuda.keys, ...sinAyuda.keys}),
+      isEmpty,
+      reason: 'Ponles un BotonAyuda o di aquí por qué no',
+    );
+  });
+
+  test('cada pantalla pone su «?» y cada parte nombrada existe', () {
+    final comunes = [for (final p in piezas) fuentes[p]!];
+    for (final MapEntry(key: pantalla, value: guias) in conAyuda.entries) {
+      final codigo = archivoDe(pantalla);
+      expect(codigo, contains('BotonAyuda('), reason: pantalla);
+      for (final MapEntry(key: nombre, value: guia) in guias.entries) {
+        expect(
+          RegExp('\\b$nombre\\b').hasMatch(codigo),
+          isTrue,
+          reason: '$pantalla no usa $nombre',
+        );
+        for (final paso in guia.pasos) {
+          expect(
+            [codigo, ...comunes].any((c) => nombra(c, paso.parte)),
+            isTrue,
+            reason: '$nombre: no hay Key(${paso.parte}) en $pantalla',
+          );
+        }
+      }
+    }
+  });
+
+  test('las guías: de 2 a 5 pasos, sin repetir y en orden para el PDF', () {
+    final usadas = [for (final g in conAyuda.values) ...g.values];
+    expect(usadas.toSet(), guiasAyuda.toSet());
+    expect({for (final g in guiasAyuda) g.id}, hasLength(guiasAyuda.length));
+    var antes = 0;
+    for (final g in guiasAyuda) {
+      expect(g.orden, greaterThan(antes), reason: g.id);
+      antes = g.orden;
+      expect(g.pasos.length, inInclusiveRange(2, 5), reason: g.id);
+      expect(
+        {for (final p in g.pasos) p.parte},
+        hasLength(g.pasos.length),
+        reason: g.id,
+      );
+    }
+  });
+}

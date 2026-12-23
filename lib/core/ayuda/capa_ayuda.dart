@@ -26,18 +26,19 @@ Future<bool> mostrarAyuda(
   final duracion = MediaQuery.disableAnimationsOf(context)
       ? Duration.zero
       : const Duration(milliseconds: 150);
+  // Ruta emergente: las pantallas que se van solas cierran antes lo que tengan encima («popUntil»), también esto.
   await Navigator.of(context, rootNavigator: true).push<void>(
-    PageRouteBuilder(
-      opaque: false,
+    RawDialogRoute(
+      barrierDismissible: false,
+      barrierColor: null,
       transitionDuration: duracion,
-      reverseTransitionDuration: duracion,
       pageBuilder: (_, _, _) => _CapaAyuda(
         raiz: raiz,
         pasos: pasos,
         antes: antes,
         cerrarSi: cerrarSi,
       ),
-      transitionsBuilder: (_, animacion, _, hijo) =>
+      transitionBuilder: (_, animacion, _, hijo) =>
           FadeTransition(opacity: animacion, child: hijo),
     ),
   );

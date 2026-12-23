@@ -405,4 +405,58 @@ void main() {
       await recorrer(tester);
     });
   });
+
+  group('las demás pantallas, con letra al 200 % en 360 × 640', () {
+    Future<void> ir(WidgetTester tester, String c) async {
+      await tester.ensureVisible(clave(c));
+      await tester.pumpAndSettle();
+      await tocar(tester, c);
+    }
+
+    /// No sale sola: se abre con «?», se recorre y se vuelve a la pantalla.
+    Future<void> mirar(WidgetTester tester, String titulo) async {
+      expect(globo, findsNothing);
+      await ir(tester, 'boton-ayuda');
+      expect(find.text(titulo), findsWidgets, reason: titulo);
+      await recorrer(tester);
+      expect(tester.takeException(), isNull);
+    }
+
+    for (final tema in [Brightness.light, Brightness.dark]) {
+      testWidgets('del cliente, en ${tema.name}', (tester) async {
+        movil(tester, alto: 640);
+        tester.platformDispatcher.platformBrightnessTestValue = tema;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        await arrancar(
+          tester,
+          AuthFalso(conSesion: AuthFalso.yunior),
+          escalaTexto: 2,
+        );
+        await tocar(tester, 'destino-1');
+        await mirar(tester, 'Dos listas');
+        await tocar(tester, 'destino-2');
+        await mirar(tester, 'Mis lugares');
+        await ir(tester, 'boton-mis-lugares');
+        await mirar(tester, 'Toca uno');
+        await ir(tester, 'boton-anadir-lugar');
+        await mirar(tester, 'Por su nombre');
+      });
+    }
+
+    testWidgets('del conductor', (tester) async {
+      movil(tester, alto: 640);
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        perfil: inicio.conductor(),
+        escalaTexto: 2,
+      );
+      await tocar(tester, 'destino-1');
+      await mirar(tester, 'Hoy');
+      await tocar(tester, 'destino-2');
+      await mirar(tester, 'Ficha pública');
+      await ir(tester, 'boton-mi-licencia');
+      await mirar(tester, 'Cómo vas');
+    });
+  });
 }

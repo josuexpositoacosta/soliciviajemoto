@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
@@ -40,7 +42,10 @@ class ViajePasadoPantalla extends ConsumerWidget {
             constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
             child: Column(
               children: [
-                const Cabecera(titulo: 'Tu viaje'),
+                const Cabecera(
+                  titulo: 'Tu viaje',
+                  accion: BotonAyuda(guia: guiaViajePasado, vidrio: false),
+                ),
                 Expanded(
                   child: ListView(
                     padding: const EdgeInsets.all(Medidas.m),
@@ -60,6 +65,7 @@ class ViajePasadoPantalla extends ConsumerWidget {
                       ),
                       const SizedBox(height: Medidas.m),
                       Tarjeta(
+                        key: const Key('viaje-pasado-trayecto'),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [

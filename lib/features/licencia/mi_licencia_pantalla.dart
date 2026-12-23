@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
@@ -81,12 +83,16 @@ class MiLicenciaPantalla extends ConsumerWidget {
     final l = ref.watch(licenciaProvider).value;
     final (grande, detalle) = textos(l, ref.read(relojProvider)());
     return PantallaConPie(
-      cabecera: const Cabecera(titulo: titulo),
+      cabecera: const Cabecera(
+        titulo: titulo,
+        accion: BotonAyuda(guia: guiaPlan, vidrio: false),
+      ),
       cuerpo: [
         MensajeCentrado(
           icono: Icons.schedule,
           tono: Tono.primario,
           titulo: grande,
+          claveTitulo: const Key('titulo-plan'),
           detalle: detalle,
         ),
         // El sitio de «Pagar mi plan» (P5).

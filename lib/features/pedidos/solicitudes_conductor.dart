@@ -339,9 +339,13 @@ class TarjetaSolicitud extends ConsumerWidget {
     required this.principal,
     required this.alOfrecer,
     super.key,
+    this.primera = false,
   });
 
   final SolicitudCercana solicitud;
+
+  /// La que señala la ayuda.
+  final bool primera;
 
   /// Solo una lleva el botón amarillo.
   final bool principal;
@@ -353,6 +357,7 @@ class TarjetaSolicitud extends ConsumerWidget {
     final s = solicitud;
     final distancia = distanciaTexto(s.distancia);
     return Tarjeta(
+      key: primera ? const Key('primera-solicitud') : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

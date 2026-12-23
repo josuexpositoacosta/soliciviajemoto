@@ -138,7 +138,11 @@ class MapaViaje extends StatefulWidget {
     this.movil,
     this.buscando,
     this.trazo,
+    this.ayuda,
   });
+
+  /// El «?», arriba a la derecha.
+  final Widget? ayuda;
 
   /// Falta la primera posición de [movil]: lo enseña el botón de centrar.
   final ValueListenable<bool>? buscando;
@@ -316,6 +320,10 @@ class _MapaViajeState extends State<MapaViaje> {
                 child: widget.estado,
               ),
             ),
+            if (widget.ayuda case final ayuda?) ...[
+              const SizedBox(width: Medidas.s),
+              ayuda,
+            ],
           ],
         ),
       ),

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/fila.dart';
@@ -111,7 +113,10 @@ class _EscribirCallePantallaState extends ConsumerState<EscribirCallePantalla> {
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
     return PantallaConPie(
-      cabecera: const Cabecera(titulo: 'Tu calle o tu barrio'),
+      cabecera: const Cabecera(
+        titulo: 'Tu calle o tu barrio',
+        accion: BotonAyuda(guia: guiaCalle, vidrio: false),
+      ),
       cuerpo: [
         Campo(
           claveCampo: const Key('campo-calle'),

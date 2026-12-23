@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/mapa/encuadre.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
@@ -319,7 +321,10 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
     );
     final retirar = _botonRetirar(oferta, 'Retirar');
     return PantallaConPie(
-      cabecera: const Cabecera(titulo: 'Tu oferta'),
+      cabecera: const Cabecera(
+        titulo: 'Tu oferta',
+        accion: BotonAyuda(guia: guiaOfertaEnviada, vidrio: false),
+      ),
       cuerpo: [
         Semantics(
           liveRegion: true,
@@ -423,7 +428,10 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
     final reintentar = _fallo?.dudoso ?? false;
     final cuanto = precio == null ? '' : '${precioTexto(precio)} $_moneda';
     return PantallaConPie(
-      cabecera: const Cabecera(titulo: 'Tu oferta'),
+      cabecera: const Cabecera(
+        titulo: 'Tu oferta',
+        accion: BotonAyuda(guia: guiaOfertar, vidrio: false),
+      ),
       cuerpo: [
         IgnorePointer(
           ignoring: _enviando || _retirando,
@@ -475,6 +483,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
                       ),
                     const SizedBox(height: Medidas.sm),
                     Wrap(
+                      key: const Key('precios-rapidos'),
                       alignment: WrapAlignment.center,
                       spacing: Medidas.s,
                       runSpacing: Medidas.s,
@@ -502,7 +511,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
               // Para más tarde ya hay una hora: los minutos no dicen nada.
               if (s.hora == null) ...[
                 const SizedBox(height: Medidas.sm),
-                const EtiquetaGrupo('Llego en'),
+                const EtiquetaGrupo('Llego en', key: Key('llego-en')),
                 const SizedBox(height: Medidas.s),
                 Wrap(
                   spacing: Medidas.s,

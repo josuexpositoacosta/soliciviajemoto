@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
@@ -371,8 +373,27 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     return PasoRegistro(paso: total, total: total);
   }
 
-  Widget? get _cabecera =>
-      context.canPop() ? const Cabecera(titulo: 'Mi ubicación') : null;
+  Widget _ayuda(GuiaAyuda guia, {bool vidrio = false}) =>
+      BotonAyuda(key: ValueKey(guia.id), guia: guia, vidrio: vidrio);
+
+  Widget? get _cabecera => context.canPop()
+      ? Cabecera(titulo: 'Mi ubicación', accion: _ayuda(guiaUbicacionSinMapa))
+      : null;
+
+  /// En el alta no hay cabecera: el «?» va junto a los pasos.
+  List<Widget> get _pasosYAyuda => [
+    if (_paso case final paso?) ...[
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: paso),
+          const SizedBox(width: Medidas.s),
+          _ayuda(guiaUbicacionSinMapa),
+        ],
+      ),
+      const SizedBox(height: Medidas.m),
+    ],
+  ];
 
   Widget _boton(
     String clave,
@@ -401,10 +422,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     return PantallaConPie(
       cabecera: _cabecera,
       cuerpo: [
-        if (_paso case final paso?) ...[
-          paso,
-          const SizedBox(height: Medidas.m),
-        ],
+        ..._pasosYAyuda,
         Semantics(
           header: true,
           child: Text(
@@ -501,10 +519,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     return PantallaConPie(
       cabecera: _cabecera,
       cuerpo: [
-        if (_paso case final paso?) ...[
-          paso,
-          const SizedBox(height: Medidas.m),
-        ],
+        ..._pasosYAyuda,
         const Align(
           alignment: Alignment.centerLeft,
           child: IconoCirculo(
@@ -582,20 +597,22 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
           child: const PinRecogida(),
         ),
       ),
-      arriba: context.canPop()
-          ? Padding(
-              padding: const EdgeInsets.all(Medidas.m),
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: BotonRedondo(
-                  icono: Icons.arrow_back,
-                  descripcion: 'Volver',
-                  tono: TonoRedondo.vidrio,
-                  alPulsar: () => context.pop(),
-                ),
+      arriba: Padding(
+        padding: const EdgeInsets.all(Medidas.m),
+        child: Row(
+          children: [
+            if (context.canPop())
+              BotonRedondo(
+                icono: Icons.arrow_back,
+                descripcion: 'Volver',
+                tono: TonoRedondo.vidrio,
+                alPulsar: () => context.pop(),
               ),
-            )
-          : null,
+            const Spacer(),
+            _ayuda(guiaUbicacion, vidrio: true),
+          ],
+        ),
+      ),
       abajo: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Medidas.m),
         child: Row(

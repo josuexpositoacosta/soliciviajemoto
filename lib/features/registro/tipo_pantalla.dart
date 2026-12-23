@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
@@ -49,7 +51,14 @@ class _TipoPantallaState extends ConsumerState<TipoPantalla> {
     final nombre = usuario?.nombre.trim().split(RegExp(r'\s+')).first ?? '';
     return PantallaConPie(
       cuerpo: [
-        const PasoRegistro(paso: 1),
+        const Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: PasoRegistro(paso: 1)),
+            SizedBox(width: Medidas.s),
+            BotonAyuda(guia: guiaTipo, vidrio: false),
+          ],
+        ),
         const SizedBox(height: Medidas.m),
         Semantics(
           header: true,

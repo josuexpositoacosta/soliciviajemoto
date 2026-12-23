@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/red/espera_red.dart';
@@ -93,7 +95,10 @@ class _CargandoPantallaState extends ConsumerState<CargandoPantalla> {
         ref.watch(conductoresDelTelefonoProvider).value ?? const [];
     return PantallaConPie(
       cuerpo: [
-        const SizedBox(height: Medidas.l),
+        const Align(
+          alignment: Alignment.centerRight,
+          child: BotonAyuda(guia: guiaSinConexion, vidrio: false),
+        ),
         Semantics(
           liveRegion: true,
           child: MensajeCentrado(
@@ -124,7 +129,12 @@ class _CargandoPantallaState extends ConsumerState<CargandoPantalla> {
           ),
         ],
         const SizedBox(height: Medidas.sm),
-        Boton(texto: 'Salir', tipo: TipoBoton.tonal, alPulsar: _salir),
+        Boton(
+          key: const Key('salir-cargando'),
+          texto: 'Salir',
+          tipo: TipoBoton.tonal,
+          alPulsar: _salir,
+        ),
       ],
     );
   }

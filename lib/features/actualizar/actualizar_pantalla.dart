@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
@@ -72,7 +74,10 @@ class _ActualizarPantallaState extends ConsumerState<ActualizarPantalla> {
         : textosAviso(nivel, aviso);
     final pagina = aviso?.paginas.firstOrNull;
     return PantallaConPie(
-      cabecera: const Cabecera(titulo: 'Actualizar'),
+      cabecera: const Cabecera(
+        titulo: 'Actualizar',
+        accion: BotonAyuda(guia: guiaActualizar, vidrio: false),
+      ),
       cuerpo: [
         MensajeCentrado(
           icono: Icons.system_update,

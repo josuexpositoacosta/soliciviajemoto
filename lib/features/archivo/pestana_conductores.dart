@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
@@ -96,6 +98,8 @@ class _MisViajes extends ConsumerWidget {
                       ref.read(archivoProvider.notifier).actualizar(),
                     ),
                   ),
+                const SizedBox(width: Medidas.s),
+                const BotonAyuda(guia: guiaMisViajes, vidrio: false),
               ],
             ),
             const SizedBox(height: Medidas.sm),
