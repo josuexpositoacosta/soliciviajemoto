@@ -138,7 +138,7 @@ Medido en el Redmi (22-12-2026): 33–34 KB como cliente. Casi todo es envoltori
 |---|---|---|
 | Abrir una conexión cifrada | 3,3 KB bajan y 1,6 KB suben | Medido con `openssl s_client` (TLS 1.3) |
 | Cabeceras de cada respuesta | 0,9–1,0 KB, sin comprimir | Medido con `curl` |
-| Cabeceras de cada petición con sesión | unos 2 KB: el token va entero cada vez | Estimado |
+| Cabeceras de cada petición con sesión | unos 2 KB: el token va entero cada vez. Sin él ni la clave son 0,2 KB | Estimado; los 0,2 KB, medidos en la PC |
 | Datos | Pocos cientos de bytes; Supabase los comprime con gzip | Medido: 610 → 277 bytes |
 
 Por eso se ahorra **quitando peticiones y conexiones**, no columnas:

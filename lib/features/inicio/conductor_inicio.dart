@@ -131,7 +131,16 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     final perfil = ref.watch(perfilProvider).value;
     final disponible = perfil?.disponible ?? false;
     // Mientras está disponible, su posición se manda sola (y se para al salir o desactivarlo).
-    final turno = ref.watch(compartirPosicionProvider);
+    // Solo lo que se enseña: con cada lectura del GPS cambia lo demás.
+    final turno = ref.watch(
+      compartirPosicionProvider.select(
+        (e) => (
+          aviso: e.aviso,
+          cortado: e.cortado,
+          precision: e.lectura?.precision.round(),
+        ),
+      ),
+    );
     final nombre = usuario?.nombre.trim().split(RegExp(r'\s+')).first ?? '';
     return SafeArea(
       bottom: false,
@@ -199,7 +208,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
                 disponible: disponible,
                 cambiando: _cambiando,
                 sinConexion: turno.aviso == AvisoTurno.sinConexion,
-                precision: turno.lectura?.precision,
+                precision: turno.precision,
                 alCambiar: (v) => _cambiar(disponible: v),
               ),
               if (disponible && turno.aviso.pregunta != null)
@@ -298,7 +307,7 @@ class _Estado extends StatelessWidget {
   final bool disponible;
   final bool cambiando;
   final bool sinConexion;
-  final double? precision;
+  final int? precision;
   final ValueChanged<bool> alCambiar;
 
   @override
@@ -311,7 +320,7 @@ class _Estado extends StatelessWidget {
         ? 'Sin conexión: los clientes pueden dejar de verte.'
         : precision == null
         ? 'Los clientes cercanos te ven en el mapa.'
-        : 'Los clientes cercanos te ven en el mapa · GPS ±${precision!.round()} m';
+        : 'Los clientes cercanos te ven en el mapa · GPS ±$precision m';
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       decoration: BoxDecoration(

@@ -87,8 +87,13 @@ class ClientePocosDatos extends http.BaseClient {
     }
   }
 
+  /// Lo que supabase-dart cuenta del teléfono (sistema, núcleo y Dart): solo sirve para sus registros y son unos 190 bytes en
+  /// cada petición.
+  static const _deMas = 'X-Client-Info';
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    request.headers.remove(_deMas);
     final soltar = await _turno();
     final usado = _actual;
     try {

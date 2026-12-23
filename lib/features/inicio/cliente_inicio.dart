@@ -160,11 +160,10 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       onShow: _alMostrar,
       onHide: _alEsconder,
     );
-    // Solo repinta «hace N min»; no pide nada.
-    _minutero = Timer.periodic(
-      const Duration(minutes: 1),
-      (_) => setState(() {}),
-    );
+    // Solo repinta «hace N min»; no pide nada. Tapada no hace falta: al volver a verse se reconstruye igual.
+    _minutero = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (_visible && _delante) setState(() {});
+    });
     unawaited(_recordar());
     unawaited(_actualizar());
   }
@@ -487,12 +486,15 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   LatLng _ponerYo(_Sitio sitio) {
     final punto = sitio.corregido ?? sitio.lectura.punto;
     final movido = punto != _yo;
-    setState(() {
-      _lectura = sitio.lectura;
-      _leida = sitio.leida;
-      _corregido = sitio.corregido != null;
-      _yo = punto;
-    });
+    ({bool corregido, double? precision}) seVe() =>
+        (corregido: _corregido, precision: _lectura?.precision);
+    final antes = seVe();
+    _lectura = sitio.lectura;
+    _leida = sitio.leida;
+    _corregido = sitio.corregido != null;
+    _yo = punto;
+    // Una lectura que no cambia nada de lo que se ve no rehace la pantalla.
+    if (movido || seVe() != antes) setState(() {});
     // Con algo elegido, moverlo lo sacaría de la vista.
     if (movido && _siguiendo && _punto == null && _elegido == null) {
       _mapa.mover(punto);

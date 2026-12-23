@@ -138,6 +138,22 @@ void main() {
     expect(control.zoom, 17);
   });
 
+  testWidgets('al reconstruirse, el motor recibe el mismo estilo y el mismo '
+      'punto de partida', (tester) async {
+    await abrir(tester);
+    final primero = motor;
+    // Salir de Cuba y volver reconstruye el mapa dos veces.
+    for (final sitio in const [LatLng(40.4, -3.7), LatLng(23.1, -82.4)]) {
+      final antes = motor;
+      motor.alMover(sitio, 12, conGesto: true);
+      await tester.pump();
+      expect(motor, isNot(same(antes)), reason: 'se reconstruyó');
+      expect(motor.estilo, same(primero.estilo));
+      expect(motor.centro, santiago);
+      expect(motor.zoom, 16);
+    }
+  });
+
   testWidgets('fuera de Cuba lo dice, y deja de decirlo al volver', (
     tester,
   ) async {
