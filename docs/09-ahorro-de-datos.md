@@ -125,7 +125,7 @@ Requisito del usuario (23-12-2026): el GPS debe funcionar «sin datos ni wifi, n
   Al seguir al conductor o a «Tú» manda Google; si se calla 30 s más de lo que toca, se enciende también el directo.
 - **Primera vez sin ayuda de internet:** el teléfono baja del propio satélite dónde está cada uno. Son unos 30 s seguidos con
   buena señal, y minutos si se corta o hay techo. Por eso `BusquedaGps` no apaga a los 20 s:
-  - la pantalla sigue con lo que tenga (punto confirmado, elegir en el mapa) y dice «Buscando satélites…»;
+  - la pantalla sigue con lo que tenga (punto confirmado, elegir en el mapa) y dice «Buscando tu ubicación…»;
   - hay **una sola escucha** para toda la app, y la posición se aplica sola al llegar, sin pisar lo elegido a mano;
   - a los 3 min solo cambia el consejo (aire libre o elegir en el mapa): se sigue buscando;
   - se apaga al llegar la posición, al salir de la app, al cerrar la sesión o con «Cancelar» (conductor). Al volver a la app, sigue.

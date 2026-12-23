@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
@@ -405,6 +406,30 @@ void main() {
       expect(_k('confirmar-recogida'), findsNothing);
       expect(find.text('Confirma dónde te recogen.'), findsNothing);
     });
+  });
+
+  test('un pedido a medias de hace horas tampoco sale sin confirmarla', () {
+    var ahora = ahoraPrueba;
+    Borrador nuevo() => Borrador(
+      repositorio: PedidosFalso(),
+      nuevoId: () => 'a1',
+      ahora: () => ahora,
+    );
+    final antes = nuevo()
+      ..recogerEn(_parque)
+      ..irA('Terminal');
+    expect(antes.falta, isNull);
+    ahora = ahora.add(const Duration(hours: 4));
+    // Escribir algo más no la hace nueva.
+    final copia = (antes..referencia = 'Portal').aCopia();
+    final despues = nuevo()..recuperar(copia);
+    for (final b in [antes, despues]) {
+      expect(b.falta, 'Confirma dónde te recogen.');
+      b.confirmarRecogida();
+      expect(b.falta, isNull);
+    }
+    antes.dispose();
+    despues.dispose();
   });
 
   group('el GPS llega en otra ciudad', () {
