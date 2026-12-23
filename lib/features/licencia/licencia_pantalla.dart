@@ -4,12 +4,20 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/confirmar_salir.dart';
+import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
+import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
+import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
+import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// P12 · La licencia no deja usar la app en este teléfono: por qué y qué hacer.
 /// (El plan, el precio y el pago por transferencia llegan con la fase 5.)
+///
+/// Un viaje acordado antes se puede acabar: su tarjeta sale aquí. Lo nuevo no, y el servidor también lo impide.
 class LicenciaPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -68,10 +76,26 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
     });
   }
 
+  void _verConductores() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (context) => const SingleChildScrollView(
+      child: Hoja(children: [ConductoresSoloVer()]),
+    ),
+  ).ignore();
+
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
     final l = ref.watch(licenciaProvider).value;
+    final rol = ref.watch(perfilProvider.select((v) => v.value?.rol));
+    // Lo guardado en el teléfono: aquí no se consulta.
+    final conConductores =
+        rol == Rol.cliente &&
+        ref.watch(
+          misConductoresProvider.select((e) => e.lista?.isNotEmpty ?? false),
+        );
     final (titulo, texto) = LicenciaPantalla.textos(l);
     final resultado = _resultado;
     return PantallaConPie(
@@ -106,6 +130,10 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
           texto,
           style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
         ),
+        if (rol == Rol.conductor)
+          const ViajesConductor(soloAcabar: true)
+        else if (rol == Rol.cliente)
+          const AvisoPedidoEnCurso(soloViaje: true),
         const SizedBox(height: Medidas.l),
         Tarjeta(
           child: Column(
@@ -126,6 +154,16 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
                   ),
                 ],
               ),
+              if (conConductores) ...[
+                const SizedBox(height: Medidas.sm),
+                Boton(
+                  key: const Key('ver-mis-conductores'),
+                  texto: 'Ver mis conductores',
+                  tipo: TipoBoton.tonal,
+                  alto: Medidas.altoToque,
+                  alPulsar: _verConductores,
+                ),
+              ],
               const SizedBox(height: Medidas.sm),
               Row(
                 children: [

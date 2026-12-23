@@ -7,6 +7,7 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/conductores/guardar_conductor.dart';
+import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
@@ -77,17 +78,19 @@ class PedidoCerrado extends ConsumerWidget {
         ],
       ],
       pie: [
-        Boton(
-          key: const Key('boton-volver-a-pedir'),
-          texto: 'Volver a pedir',
-          icono: Icons.refresh,
-          alPulsar: () {
-            ref.read(borradorProvider).volverAPedir(solicitud);
-            context.pushReplacement(Rutas.pedir);
-            ref.read(pedidoEnCursoProvider.notifier).poner(null);
-          },
-        ),
-        const SizedBox(height: Medidas.s),
+        if (ref.watch(licenciaProvider).vale) ...[
+          Boton(
+            key: const Key('boton-volver-a-pedir'),
+            texto: 'Volver a pedir',
+            icono: Icons.refresh,
+            alPulsar: () {
+              ref.read(borradorProvider).volverAPedir(solicitud);
+              context.pushReplacement(Rutas.pedir);
+              ref.read(pedidoEnCursoProvider.notifier).poner(null);
+            },
+          ),
+          const SizedBox(height: Medidas.s),
+        ],
         Boton(
           key: const Key('boton-al-inicio'),
           texto: 'Ir al inicio',

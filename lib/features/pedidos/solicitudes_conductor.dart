@@ -26,8 +26,12 @@ String cuandoTexto(BuildContext context, DateTime? hora, DateTime ahora) =>
 
 /// Arriba en P10: los viajes conseguidos y lo que haya pasado con ellos. Es además quien enciende y apaga las consultas
 /// del conductor, así que sigue vivo aunque la lista se desplace.
+///
+/// Con [soloAcabar], en la pantalla de licencia: los viajes en marcha, sin consultar solicitudes, que necesitan licencia.
 class ViajesConductor extends ConsumerStatefulWidget {
-  const new({super.key});
+  const new({super.key, this.soloAcabar = false});
+
+  final bool soloAcabar;
 
   @override
   ConsumerState<ViajesConductor> createState() => _ViajesConductorState();
@@ -62,7 +66,10 @@ class _ViajesConductorState extends ConsumerState<ViajesConductor>
 
   void _actualizarLista() {
     final disponible = ref.read(perfilProvider).value?.disponible ?? false;
-    _control.lista(activa: _aLaVista && disponible, disponible: disponible);
+    _control.lista(
+      activa: _aLaVista && disponible && !widget.soloAcabar,
+      disponible: disponible,
+    );
   }
 
   void _abrirElegido() {
@@ -114,58 +121,61 @@ class _ViajesConductorState extends ConsumerState<ViajesConductor>
             ),
           ),
         for (final v in estado.viajes ?? const <Viaje>[])
-          Padding(
-            padding: const EdgeInsets.only(top: Medidas.s, bottom: Medidas.s),
-            child: Semantics(
-              button: true,
-              child: Material(
-                color: p.primarioSuave,
-                borderRadius: radio,
-                child: InkWell(
-                  key: Key('viaje-${v.id}'),
+          if (!widget.soloAcabar || !v.olvidado(ahora))
+            Padding(
+              padding: const EdgeInsets.only(top: Medidas.s, bottom: Medidas.s),
+              child: Semantics(
+                button: true,
+                child: Material(
+                  color: p.primarioSuave,
                   borderRadius: radio,
-                  onTap: () =>
-                      context.push(Rutas.viajeConductor(v.id)).ignore(),
-                  child: Padding(
-                    padding: const EdgeInsets.all(Medidas.m),
-                    child: Row(
-                      children: [
-                        const IconoCirculo(icono: Icons.handshake),
-                        const SizedBox(width: Medidas.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Viaje con ${primerNombre(v.nombre)}',
-                                style: const TextStyle(
-                                  fontSize: Letra.cuerpo,
-                                  fontWeight: FontWeight.w700,
+                  child: InkWell(
+                    key: Key('viaje-${v.id}'),
+                    borderRadius: radio,
+                    onTap: () =>
+                        context.push(Rutas.viajeConductor(v.id)).ignore(),
+                    child: Padding(
+                      padding: const EdgeInsets.all(Medidas.m),
+                      child: Row(
+                        children: [
+                          const IconoCirculo(icono: Icons.handshake),
+                          const SizedBox(width: Medidas.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Viaje con ${primerNombre(v.nombre)}',
+                                  style: const TextStyle(
+                                    fontSize: Letra.cuerpo,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: Medidas.xxs),
-                              Text(
-                                [
-                                  if (v.recogidaEn.isAfter(ahora))
-                                    cuandoTexto(context, v.recogidaEn, ahora),
-                                  v.referencia ?? v.destino ?? 'Ver los datos',
-                                ].join(' · '),
-                                style: TextStyle(
-                                  fontSize: Letra.pequeno,
-                                  color: p.tenue,
+                                const SizedBox(height: Medidas.xxs),
+                                Text(
+                                  [
+                                    if (v.recogidaEn.isAfter(ahora))
+                                      cuandoTexto(context, v.recogidaEn, ahora),
+                                    v.referencia ??
+                                        v.destino ??
+                                        'Ver los datos',
+                                  ].join(' · '),
+                                  style: TextStyle(
+                                    fontSize: Letra.pequeno,
+                                    color: p.tenue,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        Icon(Icons.chevron_right, color: p.tenue),
-                      ],
+                          Icon(Icons.chevron_right, color: p.tenue),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
         if (estado.falloViajes && estado.viajes == null)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: Medidas.s),
