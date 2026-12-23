@@ -17,7 +17,8 @@ import 'ofertas_test.dart' show plano;
 import 'pedidos_falso.dart';
 import 'pedir_test.dart' show tocar;
 
-const _recogida = LatLng(22.4100, -79.9605);
+// A unos 460 m del GPS de las pruebas: tan cerca que «Ya llegué» no pregunta.
+const _recogida = LatLng(22.4100, -79.9620);
 
 SolicitudCercana conPuntos(
   String id, {
@@ -30,7 +31,7 @@ SolicitudCercana conPuntos(
   referencia: 'Portal de $id',
   destino: 'Destino de $id',
   recogida: recogida,
-  destinoPunto: const LatLng(22.4325, -79.9605),
+  destinoPunto: const LatLng(22.4325, -79.9620),
   oferta: oferta,
 );
 
@@ -188,6 +189,30 @@ void main() {
       await tocar(tester, 'boton-terminar');
       await tocar(tester, 'confirmar-si');
       expect(pedidos.viajesTerminados, ['s1']);
+    });
+
+    testWidgets('lejos de la recogida pregunta antes de avisar', (
+      tester,
+    ) async {
+      movil(tester);
+      final pedidos = PedidosFalso()
+        ..cercanas = [
+          conPuntos('s1', recogida: const LatLng(22.4157, -79.9647)),
+        ]
+        ..asignarme('s1');
+      await conductor(tester, pedidos);
+      await tocar(tester, 'viaje-s1');
+      expect(find.bySemanticsLabel('Tú'), findsOneWidget);
+      expect(find.bySemanticsLabel('Recogida'), findsWidgets);
+      await tocar(tester, 'boton-ya-llegue');
+      expect(find.text('¿Ya llegaste?'), findsOneWidget);
+      expect(find.textContaining('estás a 1,0 km'), findsOneWidget);
+      await tocar(tester, 'confirmar-no');
+      expect(pedidos.veces('yaLlegue'), 0);
+      await tocar(tester, 'boton-ya-llegue');
+      await tocar(tester, 'confirmar-si');
+      expect(pedidos.veces('yaLlegue'), 1);
+      expect(find.byKey(const Key('boton-terminar')), findsOneWidget);
     });
 
     testWidgets('doble toque: una sola llamada', (tester) async {

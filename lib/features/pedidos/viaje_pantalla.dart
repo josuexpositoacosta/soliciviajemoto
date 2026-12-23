@@ -362,7 +362,7 @@ class _Llego extends StatelessWidget {
                   const SizedBox(height: Medidas.xxs),
                   Text(
                     [
-                      'Te espera desde las $desde.',
+                      'Te espera desde las $desde',
                       if (viaje.chapa case final chapa?)
                         'Busca la chapa $chapa.',
                     ].join(' '),

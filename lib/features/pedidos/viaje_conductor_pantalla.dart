@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
@@ -31,6 +33,9 @@ enum _Accion { llegar, terminar, cancelar }
 
 class _ViajeConductorPantallaState
     extends ConsumerState<ViajeConductorPantalla> {
+  /// A más de esto de la recogida, «Ya llegué» pregunta antes. Amplio: la última posición puede ser de hace unos minutos.
+  static const _lejos = 500;
+
   _Accion? _haciendo;
   bool _cerrado = false;
   PedidoFallido? _fallo;
@@ -53,10 +58,27 @@ class _ViajeConductorPantallaState
     }
   }
 
-  Future<void> _llegar(Viaje v) => _hacer(
-    _Accion.llegar,
-    () => ref.read(conductorProvider.notifier).llegar(v),
-  );
+  Future<void> _llegar(Viaje v) async {
+    final yo = ref.read(compartirPosicionProvider).lectura?.punto;
+    final metros = yo == null ? 0 : const Distance()(yo, v.recogida);
+    if (metros > _lejos) {
+      final si = await confirmar(
+        context,
+        titulo: '¿Ya llegaste?',
+        detalle:
+            'Según tu última ubicación, estás ${distanciaTexto((metros / 100).round() * 100)} de la recogida. '
+            'Al confirmar, avisamos a ${primerNombre(v.nombre)} de que lo esperas.',
+        si: 'Sí, ya llegué',
+        no: 'Todavía no',
+        peligro: false,
+      );
+      if (!si || !mounted) return;
+    }
+    await _hacer(
+      _Accion.llegar,
+      () => ref.read(conductorProvider.notifier).llegar(v),
+    );
+  }
 
   Future<void> _cerrar(Viaje v, {required bool terminar}) async {
     final si = await confirmar(
@@ -92,7 +114,7 @@ class _ViajeConductorPantallaState
         hora,
         de24: MediaQuery.alwaysUse24HourFormatOf(context),
       );
-      return 'Llegaste a las $desde. ${primerNombre(v.nombre)} ya lo sabe';
+      return 'Llegaste a las $desde · ${primerNombre(v.nombre)} ya lo sabe';
     }
     return v.recogidaEn.isAfter(ahora.add(const Duration(minutes: 1)))
         ? 'Recogida: ${cuandoTexto(context, v.recogidaEn, ahora)}'
@@ -128,19 +150,25 @@ class _ViajeConductorPantallaState
         ],
       );
     }
+    final yo = ref.watch(
+      compartirPosicionProvider.select((e) => e.lectura?.punto),
+    );
     final telefono = v.telefono;
     final ocupado = _haciendo != null;
     final llego = v.llegadaEn != null;
     final destino = v.destinoPunto;
     return Scaffold(
       body: MapaViaje(
-        puntos: [v.recogida, ?destino],
+        puntos: [?yo, v.recogida, ?destino],
+        // Al saberse dónde está, no cada vez que se mueve.
+        encuadre: yo == null,
         alVolver: _volver,
         estado: EstadoSobreMapa(
           texto: _cuando(v),
           icono: llego ? Icons.where_to_vote : Icons.schedule,
         ),
         marcadores: [
+          if (yo != null) marcadorTu(yo),
           if (destino != null) marcadorDestino(destino),
           marcadorRecogida(v.recogida),
         ],

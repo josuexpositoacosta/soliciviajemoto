@@ -13,14 +13,42 @@ import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 
-/// La recogida: el círculo turquesa de la línea de tiempo.
+/// La recogida: alguien que espera. Con dibujo propio para no confundirla con «Tú».
 MarcadorMapa marcadorRecogida(LatLng punto) => MarcadorMapa(
   punto: punto,
+  tamano: const Size.square(44),
+  hijo: const _MarcadorRecogida(),
+);
+
+class _MarcadorRecogida extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: p.superficie,
+        shape: BoxShape.circle,
+        border: Border.all(color: p.acento, width: 3),
+        boxShadow: p.sombraElevada,
+      ),
+      child: Icon(
+        Icons.hail,
+        size: 24,
+        color: p.acento,
+        semanticLabel: 'Recogida',
+      ),
+    );
+  }
+}
+
+/// Dónde está quien mira el mapa. No se toca: que no tape a otro marcador.
+MarcadorMapa marcadorTu(LatLng punto) => MarcadorMapa(
+  punto: punto,
   tamano: const Size.square(64),
-  hijo: Semantics(
-    container: true,
-    label: 'Recogida',
-    child: const MarcadorYo(),
+  hijo: IgnorePointer(
+    child: Semantics(container: true, label: 'Tú', child: const MarcadorYo()),
   ),
 );
 
