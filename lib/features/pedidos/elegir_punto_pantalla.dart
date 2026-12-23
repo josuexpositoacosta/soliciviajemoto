@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -5,6 +7,8 @@ import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// Un punto elegido en el mapa; [lugar] es null si no se pudo saber la dirección.
@@ -15,7 +19,8 @@ class PuntoElegido {
   final Lugar? lugar;
 }
 
-/// Elegir un punto moviendo el mapa. El mapa no gasta datos; la dirección se busca una vez, al confirmar.
+/// Elegir un punto moviendo el mapa. El mapa no gasta datos y lo que hay cerca sale del índice del teléfono; la dirección se
+/// busca una vez, al confirmar.
 class ElegirPuntoPantalla extends ConsumerStatefulWidget {
   const new({
     required this.titulo,
@@ -58,10 +63,68 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
       : MapaCuba.zoomInicial;
   final _mapa = ControlMapa();
   bool _confirmando = false;
+  bool _centrando = false;
+
+  /// Lo que hay bajo el pin, según el índice del teléfono.
+  LugarMapa? _aqui;
+
+  /// Se busca al parar el mapa, no mientras se arrastra.
+  static const _pausa = Duration(milliseconds: 300);
+  Timer? _espera;
+
+  bool get _cerca => _zoom >= _zoomMinimo;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.inicial != null) unawaited(_mirarAqui());
+  }
+
+  @override
+  void dispose() {
+    _espera?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _mirarAqui() async {
+    final punto = _centro;
+    LugarMapa? lugar;
+    if (_cerca) {
+      try {
+        lugar = await ref.read(buscadorLugaresProvider).masCercano(punto);
+      } on Object {
+        // Sin nombre el punto vale igual.
+      }
+    }
+    // Ya se movió otra vez.
+    if (!mounted || punto != _centro) return;
+    setState(() => _aqui = lugar);
+  }
+
+  Future<void> _centrar() async {
+    if (_centrando || _confirmando) return;
+    setState(() => _centrando = true);
+    try {
+      final l = await ref.read(gpsProvider).leer();
+      if (!mounted || _confirmando) return;
+      _centro = l.punto;
+      _mapa.mover(l.punto, zoom: MapaCuba.zoomInicial);
+      setState(() => _zoom = MapaCuba.zoomInicial);
+      unawaited(_mirarAqui());
+    } on GpsNoDisponible catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.mensaje)));
+    } finally {
+      if (mounted) setState(() => _centrando = false);
+    }
+  }
 
   void _alMover(LatLng centro, {required bool conGesto}) {
     if (!conGesto) return;
     _centro = centro;
+    _espera?.cancel();
+    _espera = Timer(_pausa, _mirarAqui);
     final zoom = _mapa.zoom ?? _zoom;
     if ((zoom >= _zoomMinimo) != (_zoom >= _zoomMinimo)) {
       setState(() => _zoom = zoom);
@@ -83,7 +146,8 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
-    final cerca = _zoom >= _zoomMinimo;
+    final cerca = _cerca;
+    final aqui = _aqui;
     return Scaffold(
       body: MapaConHoja(
         altoPin: PinRecogida.alto,
@@ -105,36 +169,113 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
         ),
         arriba: Padding(
           padding: const EdgeInsets.all(Medidas.m),
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: BotonRedondo(
-              icono: Icons.arrow_back,
-              descripcion: 'Volver',
-              tono: TonoRedondo.vidrio,
-              alPulsar: () => Navigator.of(context).pop(),
-            ),
+          child: Row(
+            children: [
+              BotonRedondo(
+                icono: Icons.arrow_back,
+                descripcion: 'Volver',
+                tono: TonoRedondo.vidrio,
+                alPulsar: () => Navigator.of(context).pop(),
+              ),
+              const SizedBox(width: Medidas.s),
+              Flexible(
+                child: _Pildora(
+                  texto: cerca ? 'Mueve el mapa' : 'Acerca el mapa',
+                  icono: cerca ? Icons.map : Icons.zoom_in,
+                ),
+              ),
+            ],
           ),
         ),
-        abajo: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: Medidas.m),
-          child: Align(alignment: Alignment.bottomLeft, child: AtribucionOsm()),
+        abajo: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Medidas.m),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const Expanded(
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: AtribucionOsm(),
+                ),
+              ),
+              BotonRedondo(
+                key: const Key('centrar-punto'),
+                icono: _centrando ? Icons.sync : Icons.my_location,
+                descripcion: 'Centrar en mi posición',
+                tono: TonoRedondo.vidrio,
+                alPulsar: _centrar,
+              ),
+            ],
+          ),
         ),
         hoja: Hoja(
           separacion: Medidas.sm,
           recogidos: 3,
           children: [
-            Text(widget.titulo, style: Theme.of(context).textTheme.titleLarge),
             Text(
-              cerca
-                  ? 'Mueve el mapa hasta que el pin quede en el sitio.'
-                  : 'Acerca el mapa hasta ver las calles.',
+              widget.titulo,
               style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+            ),
+            Text(
+              !cerca
+                  ? 'Acerca el mapa hasta ver las calles.'
+                  : aqui == null
+                  ? 'Mueve el mapa hasta que el pin quede en el sitio.'
+                  : 'Cerca de ${aqui.completo}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             Boton(
               key: const Key('boton-usar-punto'),
               texto: widget.boton,
+              icono: Icons.check,
               cargando: _confirmando,
               alPulsar: cerca ? _confirmar : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Qué hay que hacer, junto a «Volver».
+class _Pildora extends StatelessWidget {
+  const new({required this.texto, required this.icono});
+
+  final String texto;
+  final IconData icono;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return IgnorePointer(
+      child: Container(
+        constraints: const BoxConstraints(minHeight: Medidas.altoToque),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Medidas.m,
+          vertical: Medidas.s,
+        ),
+        decoration: BoxDecoration(
+          color: p.vidrio,
+          borderRadius: BorderRadius.circular(Medidas.radioPildora),
+          border: Border.all(color: p.borde),
+          boxShadow: p.sombraElevada,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icono, size: 20, color: p.texto),
+            const SizedBox(width: Medidas.s),
+            Flexible(
+              child: Text(
+                texto,
+                style: const TextStyle(
+                  fontSize: Letra.cuerpo,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ],
         ),

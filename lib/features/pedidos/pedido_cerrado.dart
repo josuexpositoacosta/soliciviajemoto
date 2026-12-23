@@ -41,12 +41,13 @@ class PedidoCerrado extends ConsumerWidget {
       _ => (
         Icons.timer_off,
         'Tu pedido caducó',
-        'Pasaron 30 minutos sin elegir una oferta. Vuelve a pedirlo: lo que escribiste sigue guardado.',
+        'Pasaron 30 minutos sin elegir una oferta. Lo que escribiste sigue guardado.',
       ),
     };
     final p = Paleta.de(context);
     final viaje = ref.watch(pedidoEnCursoProvider).value?.viaje;
     return PantallaConPie(
+      enBarra: true,
       cuerpo: [
         const SizedBox(height: Medidas.xxl),
         Center(
@@ -94,6 +95,7 @@ class PedidoCerrado extends ConsumerWidget {
         Boton(
           key: const Key('boton-al-inicio'),
           texto: 'Ir al inicio',
+          icono: Icons.home,
           tipo: TipoBoton.tonal,
           alPulsar: () {
             context.go(Rutas.inicio);

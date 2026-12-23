@@ -10,10 +10,17 @@ import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 /// Lo que se está haciendo ahora: mientras dura, ningún otro botón responde.
 enum Accion { aceptar, rechazar, cancelar }
 
+/// Cómo se ordenan las ofertas.
+enum Orden { barata, antes }
+
 @immutable
 class OfertasEstado {
   const new({
     this.ofertas,
+    this.vistas = const [],
+    this.orden = Orden.barata,
+    this.reintentar,
+    this.rechazo = false,
     this.enVivo = false,
     this.sinRed = false,
     this.accion,
@@ -25,6 +32,19 @@ class OfertasEstado {
 
   /// null = aún no se ha podido consultar.
   final List<Oferta>? ofertas;
+
+  /// Las que se enseñan, quietas y en su orden: elegir es de un toque, y una lista que se mueve sola haría elegir a otro. Las
+  /// nuevas esperan en [nuevas] y las que se van se quedan en su sitio, apagadas ([sigue]), hasta que el cliente lo pida.
+  final List<Oferta> vistas;
+
+  /// El que eligió el cliente; con varias monedas manda [ordenReal].
+  final Orden orden;
+
+  /// La oferta que se intentó elegir sin saber si llegó.
+  final String? reintentar;
+
+  /// Ya rechazó alguna: no es verdad que no haya recibido ninguna.
+  final bool rechazo;
 
   /// Los avisos en vivo funcionan; si no, se consulta cada [cada].
   final bool enVivo;
@@ -41,14 +61,51 @@ class OfertasEstado {
   /// Sin avisos en vivo, cada cuánto se consulta.
   final Duration cada;
 
+  bool sigue(Oferta o) => ofertas?.any((x) => x.id == o.id) ?? false;
+
+  int get vivas => vistas.where(sigue).length;
+
+  List<Oferta> get nuevas => [
+    for (final o in ofertas ?? const <Oferta>[])
+      if (!vistas.any((v) => v.id == o.id)) o,
+  ];
+
+  /// Con varias monedas no hay «más barata».
+  bool get variasMonedas => _variasMonedas(vistas);
+
+  Orden get ordenReal => variasMonedas ? Orden.antes : orden;
+
+  /// Lo que acaba de decir el servidor.
+  OfertasEstado recibir(List<Oferta> llegadas) {
+    final nada = vistas.isEmpty || llegadas.isEmpty;
+    return con(
+      ofertas: llegadas,
+      sinRed: false,
+      vistas: nada ? ordenarOfertas(llegadas, orden) : null,
+    );
+  }
+
+  /// Todas las que hay, ordenadas: porque lo pidió el cliente.
+  OfertasEstado ensenar([Orden? nuevo]) {
+    final o = nuevo ?? orden;
+    return con(orden: o, vistas: ordenarOfertas(ofertas ?? const [], o));
+  }
+
   OfertasEstado con({
     List<Oferta>? ofertas,
+    List<Oferta>? vistas,
+    Orden? orden,
+    bool? rechazo,
     bool? enVivo,
     bool? sinRed,
     bool? caducada,
     Duration? cada,
   }) => OfertasEstado(
     ofertas: ofertas ?? this.ofertas,
+    vistas: vistas ?? this.vistas,
+    orden: orden ?? this.orden,
+    rechazo: rechazo ?? this.rechazo,
+    reintentar: reintentar,
     enVivo: enVivo ?? this.enVivo,
     sinRed: sinRed ?? this.sinRed,
     accion: accion,
@@ -58,34 +115,46 @@ class OfertasEstado {
     cada: cada ?? this.cada,
   );
 
-  OfertasEstado haciendo(Accion? accion, {String? oferta, String? aviso}) =>
-      OfertasEstado(
-        ofertas: ofertas,
-        enVivo: enVivo,
-        sinRed: sinRed,
-        caducada: caducada,
-        cada: cada,
-        accion: accion,
-        ofertaElegida: oferta,
-        aviso: aviso,
-      );
+  OfertasEstado haciendo(
+    Accion? accion, {
+    String? oferta,
+    String? aviso,
+    String? reintentar,
+  }) => OfertasEstado(
+    ofertas: ofertas,
+    vistas: vistas,
+    orden: orden,
+    rechazo: rechazo,
+    reintentar: reintentar,
+    enVivo: enVivo,
+    sinRed: sinRed,
+    caducada: caducada,
+    cada: cada,
+    accion: accion,
+    ofertaElegida: oferta,
+    aviso: aviso,
+  );
 }
 
-/// De mejor a peor: primero la moneda más usada (dos monedas no se pueden comparar), luego precio y minutos.
-List<Oferta> ordenarOfertas(List<Oferta> ofertas) {
-  final veces = <String, int>{};
-  for (final o in ofertas) {
-    veces[o.moneda] = (veces[o.moneda] ?? 0) + 1;
-  }
+bool _variasMonedas(List<Oferta> ofertas) =>
+    ofertas.map((o) => o.moneda).toSet().length > 1;
+
+/// De mejor a peor según [orden]. Dos monedas no se pueden comparar: entonces, siempre la que llega antes.
+List<Oferta> ordenarOfertas(
+  List<Oferta> ofertas, [
+  Orden orden = Orden.barata,
+]) {
+  final porPrecio = orden == Orden.barata && !_variasMonedas(ofertas);
+  int precio(Oferta a, Oferta b) => a.moneda == b.moneda
+      ? a.precio.compareTo(b.precio)
+      : a.moneda.compareTo(b.moneda);
+  int minutos(Oferta a, Oferta b) =>
+      (a.llegaMin ?? 999).compareTo(b.llegaMin ?? 999);
   int comparar(Oferta a, Oferta b) {
-    if (a.moneda != b.moneda) {
-      final v = veces[b.moneda]!.compareTo(veces[a.moneda]!);
-      return v != 0 ? v : a.moneda.compareTo(b.moneda);
-    }
-    final precio = a.precio.compareTo(b.precio);
-    if (precio != 0) return precio;
-    final minutos = (a.llegaMin ?? 999).compareTo(b.llegaMin ?? 999);
-    return minutos != 0 ? minutos : a.distancia.compareTo(b.distancia);
+    final primero = porPrecio ? precio(a, b) : minutos(a, b);
+    if (primero != 0) return primero;
+    final segundo = porPrecio ? minutos(a, b) : precio(a, b);
+    return segundo != 0 ? segundo : a.distancia.compareTo(b.distancia);
   }
 
   return [...ofertas]..sort(comparar);
@@ -253,7 +322,8 @@ class OfertasControl extends Notifier<OfertasEstado> {
           if (!(_pedido?.abierta ?? false)) return _parar();
         }
         _iguales = _mismas(ofertas) ? _iguales + 1 : 0;
-        state = state.con(ofertas: ordenarOfertas(ofertas), sinRed: false);
+        state = state.recibir(ofertas);
+        _apuntar(id);
       } while (_otraVez && _delante);
     } on PedidoFallido {
       if (ref.mounted) state = state.con(sinRed: true);
@@ -262,6 +332,27 @@ class OfertasControl extends Notifier<OfertasEstado> {
       _consultando = false;
       if (ref.mounted) _programar();
     }
+  }
+
+  /// El inicio enseña lo último que se vio.
+  void _apuntar(String id) {
+    final ofertas = state.ofertas ?? const <Oferta>[];
+    final comparables = ofertas.isNotEmpty && !_variasMonedas(ofertas);
+    _enCurso.apuntarOfertas(id, (
+      cuantas: ofertas.length,
+      desde: comparables ? ordenarOfertas(ofertas).first.precio : null,
+      moneda: comparables ? ofertas.first.moneda : null,
+    ));
+  }
+
+  void verNuevas() => state = state.ensenar();
+
+  /// Ordena lo que se está viendo: las nuevas siguen esperando a que las toquen.
+  void ordenar(Orden orden) {
+    final quedan = state.vistas.where(state.sigue).toList();
+    state = quedan.isEmpty
+        ? state.ensenar(orden)
+        : state.con(orden: orden, vistas: ordenarOfertas(quedan, orden));
   }
 
   bool _mismas(List<Oferta> nuevas) {
@@ -274,51 +365,45 @@ class OfertasControl extends Notifier<OfertasEstado> {
   }
 
   /// Acepta una oferta. El segundo toque se ignora y, si se perdió la respuesta, repetir no acepta dos veces.
-  Future<void> aceptar(Oferta oferta) =>
-      _hacer(Accion.aceptar, oferta: oferta.id, sinRespuesta: 'Sin conexión: no sabemos si llegó. Toca otra vez el mismo botón; no se acepta dos veces.', () async {
-        final pedido = _pedido;
-        if (pedido == null) return;
-        // Aunque se salga de la pantalla antes de la respuesta, el viaje queda apuntado.
-        final enCurso = _enCurso;
-        final viaje = await _repo.aceptarOferta(oferta.id);
-        enCurso.poner(
-          pedido.con(
-            solicitud: pedido.solicitud.conEstado(EstadoSolicitud.asignada),
-            viaje: viaje,
-          ),
-        );
-      });
+  Future<void> aceptar(Oferta oferta) => _hacer(
+    Accion.aceptar,
+    oferta: oferta.id,
+    sinRespuesta:
+        'No sabemos si llegó. Toca «Reintentar»: no se acepta dos veces.',
+    () async {
+      final pedido = _pedido;
+      if (pedido == null) return;
+      // Aunque se salga de la pantalla antes de la respuesta, el viaje queda apuntado.
+      final enCurso = _enCurso;
+      final viaje = await _repo.aceptarOferta(oferta.id);
+      enCurso.poner(
+        pedido.con(
+          solicitud: pedido.solicitud.conEstado(EstadoSolicitud.asignada),
+          viaje: viaje,
+        ),
+      );
+    },
+  );
 
-  /// Rechaza las de [vistas]. Se mira antes: si hay alguna que no está en ellas, no rechaza ninguna, las enseña y devuelve
-  /// false. La que llegue justo después tampoco se rechaza: el servidor recibe la lista.
-  Future<bool> rechazarTodas(Set<String> vistas) async {
-    var preguntar = false;
-    await _hacer(
-      Accion.rechazar,
-      sinRespuesta:
-          'Sin conexión: no se pudieron rechazar. Inténtalo de nuevo.',
-      () async {
-        final id = _pedido?.solicitud.id;
-        if (id == null) return;
-        final ahora = await _repo.ofertasRecibidas(id);
-        if (!ref.mounted) return;
-        if (ahora.any((o) => !vistas.contains(o.id))) {
-          preguntar = true;
-          state = state.con(ofertas: ordenarOfertas(ahora), sinRed: false);
-          return;
-        }
-        if (ahora.isNotEmpty) await _repo.rechazarOfertas(id, vistas);
-        if (!ref.mounted) return;
-        state = state.con(
-          ofertas: [
-            for (final o in state.ofertas ?? const <Oferta>[])
-              if (!vistas.contains(o.id)) o,
-          ],
-        );
-      },
-    );
-    return !preguntar;
-  }
+  /// Rechaza las [ids], que son las que el cliente tiene delante. Las que no ha visto no van en la lista que recibe el
+  /// servidor: siguen ahí y se enseñan después.
+  Future<void> rechazar(Set<String> ids) => _hacer(
+    Accion.rechazar,
+    sinRespuesta: 'Sin conexión: no se pudieron rechazar. Inténtalo de nuevo.',
+    () async {
+      final id = _pedido?.solicitud.id;
+      if (id == null || ids.isEmpty) return;
+      await _repo.rechazarOfertas(id, ids);
+      if (!ref.mounted) return;
+      state = state.con(vistas: const [], rechazo: true).recibir([
+        for (final o in state.ofertas ?? const <Oferta>[])
+          if (!ids.contains(o.id)) o,
+      ]);
+      _apuntar(id);
+      // Pudo llegar otra cuyo aviso se perdió.
+      unawaited(consultar());
+    },
+  );
 
   Future<void> cancelar() => _hacer(Accion.cancelar, sinRespuesta: 'Sin conexión: no sabemos si se canceló. Inténtalo de nuevo; repetirlo no hace daño.', () async {
     final pedido = _pedido;
@@ -341,12 +426,14 @@ class OfertasControl extends Notifier<OfertasEstado> {
     if (state.accion != null) return;
     state = state.haciendo(accion, oferta: oferta);
     String? aviso;
+    var dudoso = false;
     try {
       await operacion();
     } on PedidoFallido catch (e) {
       if (!ref.mounted) return;
       aviso = e.motivo == MotivoFallo.sinRed ? sinRespuesta : e.mensaje;
-      if (e.dudoso) _comprobar = true;
+      dudoso = e.dudoso;
+      if (dudoso) _comprobar = true;
       if (e.cambioDeEstado) {
         try {
           await _enCurso.recomprobar();
@@ -357,7 +444,12 @@ class OfertasControl extends Notifier<OfertasEstado> {
       // Tras un corte, esta consulta (o su repetición) es la que descubre si el servidor llegó a hacerlo.
       if (ref.mounted) unawaited(consultar());
     }
-    if (ref.mounted) state = state.haciendo(null, aviso: aviso);
+    if (!ref.mounted) return;
+    state = state.haciendo(
+      null,
+      aviso: aviso,
+      reintentar: dudoso ? oferta : null,
+    );
   }
 }
 

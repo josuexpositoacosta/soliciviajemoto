@@ -54,7 +54,7 @@ void main() {
       expect(find.byKey(const Key('pedido-sin-comprobar')), findsOneWidget);
       expect(find.text('Pedir viaje aquí'), findsNothing);
       await tocar(tester, 'boton-pedir');
-      expect(find.text('Buscando ofertas'), findsOneWidget);
+      expect(find.text('Tus ofertas'), findsOneWidget);
       expect(find.text('Sin conexión'), findsOneWidget);
       expect(pedidos.veces('pedir'), 0);
     },

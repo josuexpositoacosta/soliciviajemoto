@@ -9,6 +9,9 @@ enum ParteCopia {
   vehiculo,
   licencia,
   pedido,
+
+  /// El pedido a medio escribir, sin enviar.
+  borrador,
   viajes,
   dia,
 
