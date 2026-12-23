@@ -208,6 +208,8 @@ Segunda vuelta (`abba089`). Arreglados en el código y **pendientes de repetir e
 | F18 | «Sin conexión · 2 conductores ahora mismo» | Si la consulta falló, «hace un momento» |
 | F19 | Al pasar a «Lista», la lista queda fuera de la vista | Se desplaza hasta ella |
 | F20 | En horizontal, el botón del panel pisa «400 m» y «© OpenStreetMap» tapa «Tú» | El botón va entre lo de arriba y lo de abajo; la atribución cambia de lado |
+| F21 | Mapa: el icono del conductor elegido tapa la hora de otro que está a menos de 100 m | Que el letrero del vecino se siga leyendo |
+| F22 | Al abrir, el conductor más próximo queda cortado en el borde del mapa | Encuadrar al abrir a «Tú» y al más próximo |
 
 ## Pendiente de probar en el Redmi
 
