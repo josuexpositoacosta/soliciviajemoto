@@ -13,7 +13,6 @@ Future<PerfilFalso> sinUbicacion(
   WidgetTester tester, {
   GpsFalso? gps,
   GeoFalso? geo,
-  ArchivoMapaFalso? mapa,
   double escala = 1,
 }) async {
   final perfil = PerfilFalso()..ciudad = null;
@@ -23,7 +22,6 @@ Future<PerfilFalso> sinUbicacion(
     perfil: perfil,
     gps: gps,
     geo: geo,
-    mapa: mapa,
     escalaTexto: escala,
   );
   return perfil;
@@ -50,24 +48,91 @@ void main() {
     expect(find.text('¿A dónde vas?'), findsOneWidget);
   });
 
-  testWidgets('el mapa solo se abre al tocar «Corregir en el mapa»', (
+  testWidgets('el punto se corrige moviendo el mapa, que ya está a la vista', (
     tester,
   ) async {
     movil(tester);
-    final mapa = ArchivoMapaFalso();
-    await sinUbicacion(tester, mapa: mapa);
-    expect(find.byType(FlutterMap), findsNothing);
-    expect(mapa.busquedas, 0);
-
-    await tester.tap(find.byKey(const Key('boton-corregir-mapa')));
-    await tester.pumpAndSettle();
+    final geo = GeoFalso();
+    final perfil = await sinUbicacion(tester, geo: geo);
     expect(find.byType(FlutterMap), findsOneWidget);
-    expect(mapa.busquedas, 1);
-
+    expect(geo.consultas, 1);
     await tester.drag(find.byType(FlutterMap), const Offset(80, 60));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('Punto elegido en el mapa'), findsOneWidget);
+    expect(geo.consultas, 2);
+    await tester.tap(find.byKey(const Key('boton-confirmar-ubicacion')));
+    await tester.pumpAndSettle();
+    expect(perfil.punto?.latitude, isNot(closeTo(22.4067, 0.00001)));
+  });
+
+  testWidgets('el permiso se explica antes de pedirlo', (tester) async {
+    movil(tester);
+    final gps = GpsFalso()..permiso = false;
+    await sinUbicacion(tester, gps: gps);
+    expect(find.text('Usamos tu ubicación para:'), findsOneWidget);
+    expect(find.text('Paso 2 de 2'), findsOneWidget);
+    expect(gps.lecturas, 0);
+    await tester.tap(find.byKey(const Key('boton-usar-ubicacion')));
+    await tester.pumpAndSettle();
+    expect(gps.lecturas, 1);
+    expect(find.text('Estás en Santa Clara'), findsOneWidget);
+  });
+
+  testWidgets('«Escribir mi calle» sirve sin dar permiso', (tester) async {
+    movil(tester);
+    final gps = GpsFalso()..permiso = false;
+    final perfil = await sinUbicacion(tester, gps: gps);
+    await tester.tap(find.byKey(const Key('boton-escribir-calle')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('campo-calle')), 'maceo');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Calle Maceo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Estás en Santa Clara'), findsOneWidget);
+    expect(find.text('Punto elegido en el mapa'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('boton-confirmar-ubicacion')));
+    await tester.pump();
+    await tester.pump();
+    expect(perfil.punto?.latitude, closeTo(22.4, 0.0001));
+  });
+
+  testWidgets('elegir en el mapa: de lejos no se pregunta qué hay ahí', (
+    tester,
+  ) async {
+    movil(tester);
+    final geo = GeoFalso();
+    final gps = GpsFalso(
+      fallo: const GpsNoDisponible('Sin permiso.', ajustes: AjustesGps.ninguno),
+    )..permiso = false;
+    await sinUbicacion(tester, gps: gps, geo: geo);
+    await tester.tap(find.byKey(const Key('boton-usar-ubicacion')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sin permiso de ubicación'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('boton-elegir-mapa')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(FlutterMap), const Offset(40, 30));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Acerca el mapa hasta tu calle.'), findsOneWidget);
+    expect(geo.consultas, 0);
+  });
+
+  testWidgets('con el punto puesto, si el GPS falla se dice sin perderlo', (
+    tester,
+  ) async {
+    movil(tester);
+    final gps = GpsFalso();
+    await sinUbicacion(tester, gps: gps);
+    gps.fallo = const GpsNoDisponible(
+      'La ubicación del teléfono está apagada.',
+      ajustes: AjustesGps.ubicacion,
+    );
+    await tester.tap(find.byKey(const Key('boton-mi-ubicacion')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('error-gps')), findsOneWidget);
+    expect(find.text('Estás en Santa Clara'), findsOneWidget);
   });
 
   testWidgets('sin permiso lo explica, ofrece ajustes y reintentar', (
@@ -82,9 +147,10 @@ void main() {
     );
     await sinUbicacion(tester, gps: gps);
     expect(find.text('Diste «No permitir» a la ubicación.'), findsOneWidget);
-    expect(find.text('¿Dónde estás?'), findsOneWidget);
+    expect(find.text('Sin permiso de ubicación'), findsOneWidget);
+    expect(find.byKey(const Key('boton-escribir-calle')), findsOneWidget);
 
-    await tester.tap(find.text('Abrir ajustes'));
+    await tester.tap(find.byKey(const Key('boton-ajustes-gps')));
     expect(gps.ajustesAbiertos, [AjustesGps.app]);
 
     gps.fallo = null;
@@ -108,7 +174,7 @@ void main() {
     final geo = GeoFalso()..sinRed = true;
     await sinUbicacion(tester, geo: geo);
     expect(find.text('Sin conexión'), findsOneWidget);
-    expect(find.textContaining('hace falta internet'), findsOneWidget);
+    expect(find.textContaining('Falta internet un momento'), findsOneWidget);
     expect(find.text('GPS activo · precisión 12 m'), findsOneWidget);
 
     geo.sinRed = false;
@@ -117,32 +183,55 @@ void main() {
     expect(find.text('Estás en Santa Clara'), findsOneWidget);
   });
 
-  for (final (escala, alto) in [(1.4, 640.0), (2.0, 780.0)]) {
-    testWidgets(
-      'P04 con letra al ${(escala * 100).round()} % en 360 × ${alto.round()}',
-      (tester) async {
-        movil(tester, alto: alto);
-        await sinUbicacion(
-          tester,
-          escala: escala,
-          geo: GeoFalso()..sinRed = true,
-        );
-        expect(tester.takeException(), isNull);
-        final corregir = find.byKey(const Key('boton-corregir-mapa'));
-        await tester.scrollUntilVisible(
-          corregir,
-          100,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.ensureVisible(corregir);
-        await tester.pumpAndSettle();
-        expect(tester.getSize(corregir).height, greaterThanOrEqualTo(48));
-        await tester.tap(corregir);
-        await tester.pumpAndSettle();
-        expect(find.byType(FlutterMap), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
-    );
+  for (final tema in Brightness.values) {
+    for (final (escala, alto) in [(1.4, 640.0), (2.0, 780.0)]) {
+      testWidgets(
+        'P04 con letra al ${(escala * 100).round()} % en 360 × ${alto.round()}, tema ${tema.name}',
+        (tester) async {
+          await tester.runAsync(letraReal);
+          movil(tester, alto: alto);
+          tester.platformDispatcher.platformBrightnessTestValue = tema;
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final gps = GpsFalso(
+            fallo: const GpsNoDisponible(
+              'Diste «No permitir» a la ubicación. Actívala en los ajustes de la app.',
+              ajustes: AjustesGps.app,
+            ),
+          )..permiso = false;
+          await sinUbicacion(
+            tester,
+            escala: escala,
+            gps: gps,
+            geo: GeoFalso()..sinRed = true,
+          );
+          void aLaVista(String clave) {
+            final boton = find.byKey(Key(clave));
+            expect(boton.hitTestable(), findsOneWidget, reason: clave);
+            expect(tester.getSize(boton).height, greaterThanOrEqualTo(48));
+            expect(tester.takeException(), isNull);
+          }
+
+          aLaVista('boton-usar-ubicacion');
+          aLaVista('boton-escribir-calle');
+          await tester.tap(find.byKey(const Key('boton-usar-ubicacion')));
+          await tester.pumpAndSettle();
+          aLaVista('boton-elegir-mapa');
+          gps
+            ..fallo = null
+            ..permiso = true;
+          await tester.ensureVisible(
+            find.byKey(const Key('boton-reintentar-gps')),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const Key('boton-reintentar-gps')));
+          await tester.pumpAndSettle();
+          expect(find.byType(FlutterMap), findsOneWidget);
+          aLaVista('boton-reintentar-direccion');
+        },
+      );
+    }
   }
 
   group('Nominatim', () {

@@ -61,6 +61,9 @@ enum AjustesGps {
 
 /// El GPS del teléfono. En las pruebas se sustituye por uno falso.
 abstract class Gps {
+  /// Si ya hay permiso. No enseña ningún cuadro.
+  Future<bool> conPermiso();
+
   /// Pide permiso si hace falta y lee la posición. Lanza [GpsNoDisponible].
   Future<LecturaGps> leer();
 
@@ -92,6 +95,18 @@ class GeolocatorGps implements Gps {
 
   /// Una posición guardada más vieja ya no dice dónde está (el mismo límite que en docs/09).
   static const _reciente = Duration(minutes: 30);
+
+  @override
+  Future<bool> conPermiso() async {
+    try {
+      return switch (await Geolocator.checkPermission()) {
+        LocationPermission.always || LocationPermission.whileInUse => true,
+        _ => false,
+      };
+    } on Exception {
+      return false;
+    }
+  }
 
   /// Con [pedir] en false no enseña ningún cuadro: sin permiso, falla.
   Future<void> _permiso({bool pedir = true}) async {
