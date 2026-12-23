@@ -118,11 +118,11 @@ void main() {
       expect(clave('ver-filtrados'), findsOneWidget);
       await pasan(tester, 10);
       expect(cercania.consultas, 1);
-      expect(gps.aperturas, 0);
+      expect(gps.seguimientos, 0);
       await tocar(tester, 'ver-filtrados');
       await pasan(tester, 3);
       expect(cercania.consultas, 1);
-      expect(gps.aperturas, 0);
+      expect(gps.seguimientos, 0);
     });
 
     testWidgets('con otra pantalla encima el mapa se suelta, y vuelve igual', (

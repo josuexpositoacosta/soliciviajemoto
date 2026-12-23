@@ -13,16 +13,20 @@ import 'mapa_inicio_test.dart' show clave, marcador, tocar, tocarMapa;
 
 /// R5 · El camino hasta lo que se elige en el inicio del cliente.
 void main() {
+  // La de las pruebas es mucho más ancha, y aquí importa lo que cabe.
+  setUpAll(letraReal);
+
   late RutasFalsas rutas;
   final yo = GpsFalso().lectura.punto;
 
   Future<void> abrir(
     WidgetTester tester, {
+    double alto = 780,
     double escala = 1,
     GpsFalso? gps,
     CercaniaFalsa? cercania,
   }) async {
-    movil(tester);
+    movil(tester, alto: alto);
     await arrancar(
       tester,
       AuthFalso(conSesion: AuthFalso.yunior),
@@ -130,11 +134,13 @@ void main() {
     expect(lineas(tester), 0);
   });
 
-  testWidgets('con la letra al 140 % y al 200 % todo cabe', (tester) async {
-    for (final escala in [1.4, 2.0]) {
+  testWidgets('los minutos y el botón se ven, con letra grande o poco alto', (
+    tester,
+  ) async {
+    for (final (alto, escala) in [(640.0, 1.0), (780.0, 1.4), (780.0, 2.0)]) {
       for (final sin in [false, true]) {
         rutas = RutasFalsas()..sinCamino = sin;
-        await abrir(tester, escala: escala);
+        await abrir(tester, alto: alto, escala: escala);
         await tester.tap(marcador(TipoTransporte.moto));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
