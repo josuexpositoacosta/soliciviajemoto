@@ -112,12 +112,14 @@ void main() {
     Iterable<Uri>? de,
     void Function(int)? avance,
     Future<void>? parar,
+    bool deCero = false,
   }) => descargador.archivo(
     indices: de ?? [uno, dos],
     que: que,
     destino: destino,
     avance: avance,
     parar: parar,
+    deCero: deCero,
   );
   Matcher falla(FalloDescarga f) =>
       throwsA(isA<DescargaFallida>().having((e) => e.fallo, 'fallo', f));
@@ -153,37 +155,75 @@ void main() {
     expect(destino.readAsBytesSync(), datos);
   });
 
-  test('un enlace que no sabe seguir manda todo y vale igual', () async {
-    parcial().writeAsBytesSync(datos.sublist(0, 5000));
-    rutas['uno.test/v/svm.svmp'] = (p) async {
-      p.response
-        ..contentLength = datos.length
-        ..add(datos);
+  /// No entiende «seguir desde»: manda siempre todo.
+  Future<void> todo(HttpRequest p) async {
+    p.response
+      ..contentLength = datos.length
+      ..add(datos);
+    try {
       await p.response.close();
-    };
-    await bajar();
+    } on Exception {
+      // Se le cortó, que es lo que tiene que pasar.
+    }
+  }
+
+  test('con algo a medias, el que manda todo no vale: sigue otro', () async {
+    parcial().writeAsBytesSync(datos.sublist(0, 5000));
+    rutas['uno.test/v/svm.svmp'] = todo;
+    rutas['dos.test/w/svm.svmp'] = sirve(datos);
+    final avances = <int>[];
+    await bajar(avance: avances.add);
+    expect(avances.first, 5000);
+    expect(pedidas.last, ('dos.test/w/svm.svmp', 'bytes=5000-'));
     expect(destino.readAsBytesSync(), datos);
   });
 
-  test(
-    'lo que había estaba mal: se tira y el siguiente empieza de cero',
-    () async {
-      parcial().writeAsBytesSync(List.filled(5000, 9));
-      rutas['uno.test/v/svm.svmp'] = sirve(datos);
-      rutas['dos.test/w/svm.svmp'] = sirve(datos);
-      await bajar();
-      expect(pedidas, [
-        ('uno.test/v/svm.svmp', 'bytes=5000-'),
-        ('dos.test/w/svm.svmp', null),
-      ]);
-      expect(destino.readAsBytesSync(), datos);
-    },
-  );
+  test('si ninguno sabe seguir, para y lo guarda; de cero, solo si se le '
+      'pide', () async {
+    Future<void> sinRango(HttpRequest p) async {
+      p.response.statusCode = 416;
+      await p.response.close();
+    }
+
+    parcial().writeAsBytesSync(datos.sublist(0, 5000));
+    rutas['uno.test/v/svm.svmp'] = todo;
+    rutas['dos.test/w/svm.svmp'] = sinRango;
+    final avances = <int>[];
+    await expectLater(bajar(avance: avances.add), falla(FalloDescarga.noSigue));
+    expect(avances, isEmpty);
+    expect(parcial().readAsBytesSync(), datos.sublist(0, 5000));
+
+    await bajar(deCero: true);
+    expect(pedidas.last, ('uno.test/v/svm.svmp', null));
+    expect(destino.readAsBytesSync(), datos);
+  });
+
+  test('lo bajado estaba mal: se tira y no se baja otra vez solo', () async {
+    parcial().writeAsBytesSync(List.filled(5000, 9));
+    rutas['uno.test/v/svm.svmp'] = sirve(datos);
+    rutas['dos.test/w/svm.svmp'] = sirve(datos);
+    await expectLater(bajar(), falla(FalloDescarga.danada));
+    expect(pedidas, [('uno.test/v/svm.svmp', 'bytes=5000-')]);
+    expect(parcial().existsSync(), isFalse);
+
+    // Al volver a tocarlo empieza por el otro enlace.
+    await bajar();
+    expect(pedidas.last, ('dos.test/w/svm.svmp', null));
+    expect(destino.readAsBytesSync(), datos);
+  });
+
+  test('uno completo pero dañado tampoco se repite solo', () async {
+    destino.writeAsBytesSync([...datos]..[7] ^= 1);
+    rutas['uno.test/v/svm.svmp'] = sirve(datos);
+    await expectLater(bajar(), falla(FalloDescarga.danada));
+    expect(pedidas, isEmpty);
+    expect(destino.existsSync(), isFalse);
+  });
 
   test('ni más bytes, ni otros, ni un rango que no es', () async {
     rutas['uno.test/v/svm.svmp'] = sirve([...datos, 1]);
     rutas['dos.test/w/svm.svmp'] = sirve([...datos]..[7] ^= 1);
-    await expectLater(bajar(), falla(FalloDescarga.enlaces));
+    await expectLater(bajar(), falla(FalloDescarga.danada));
     expect(destino.existsSync(), isFalse);
     expect(parcial().existsSync(), isFalse);
 
@@ -195,7 +235,7 @@ void main() {
         ..add(datos);
       await p.response.close();
     };
-    await expectLater(bajar(de: [uno]), falla(FalloDescarga.enlaces));
+    await expectLater(bajar(de: [uno]), falla(FalloDescarga.noSigue));
     expect(destino.existsSync(), isFalse);
   });
 
@@ -258,6 +298,7 @@ void main() {
     Map<String, Object?> bueno({String version = '0.4.0'}) => {
       'formato': 1,
       'version': version,
+      'min_sdk': 24,
       'apk': ficha(),
       'completa': ficha('e.svmp'),
       'parches': [
@@ -276,6 +317,7 @@ void main() {
       final i = await leer(vale: (i) => i.version == '0.4.0');
       expect(i.parches.single.archivo.nombre, 'p.svmp');
       expect(i.conMapa!.nombre, 'm.svmp');
+      expect(i.minSdk, 24);
     });
 
     test('nada que se salga de lo previsto', () async {
@@ -284,6 +326,8 @@ void main() {
         [1],
         {...bueno(), 'formato': 2},
         {...bueno(), 'version': '../../x'},
+        {...bueno()}..remove('min_sdk'),
+        {...bueno(), 'min_sdk': '24'},
         {...bueno(), 'completa': ficha('../../shared_prefs/x')},
         {...bueno(), 'completa': ficha('https://otro.test/x')},
         {...bueno(), 'completa': ficha('.oculto')},

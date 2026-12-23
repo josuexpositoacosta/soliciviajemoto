@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
@@ -49,7 +51,16 @@ class _ActualizarPantallaState extends ConsumerState<ActualizarPantalla> {
     super.dispose();
   }
 
+  bool _abriendo = false;
+
+  /// Lo que se instale desde ahí tampoco trae el mapa: antes, a salvo.
   Future<void> _abrir(Uri pagina) async {
+    if (_abriendo) return;
+    setState(() => _abriendo = true);
+    final aSalvo = await _control.asegurarMapa();
+    if (!mounted) return;
+    setState(() => _abriendo = false);
+    if (!aSalvo) return;
     var bien = false;
     try {
       bien = await launchUrl(pagina, mode: LaunchMode.externalApplication);
@@ -72,7 +83,10 @@ class _ActualizarPantallaState extends ConsumerState<ActualizarPantalla> {
         : textosAviso(nivel, aviso);
     final pagina = aviso?.paginas.firstOrNull;
     return PantallaConPie(
-      cabecera: const Cabecera(titulo: 'Actualizar'),
+      cabecera: const Cabecera(
+        titulo: 'Actualizar',
+        accion: BotonAyuda(guia: guiaActualizar, vidrio: false),
+      ),
       cuerpo: [
         MensajeCentrado(
           icono: Icons.system_update,
@@ -96,13 +110,16 @@ class _ActualizarPantallaState extends ConsumerState<ActualizarPantalla> {
               FalloActualizar.parada => Icons.pause_circle,
               FalloActualizar.permiso => Icons.lock_open,
               FalloActualizar.red => Icons.cloud_off,
-              FalloActualizar.viaje => Icons.schedule,
+              FalloActualizar.viaje ||
+              FalloActualizar.viajeSinSaber => Icons.schedule,
               _ => Icons.error,
             },
             tono: switch (e.fallo!) {
               FalloActualizar.parada ||
               FalloActualizar.permiso ||
-              FalloActualizar.viaje => TonoNota.aviso,
+              FalloActualizar.viaje ||
+              FalloActualizar.viajeSinSaber ||
+              FalloActualizar.deCero => TonoNota.aviso,
               _ => TonoNota.error,
             },
           ),
@@ -111,6 +128,7 @@ class _ActualizarPantallaState extends ConsumerState<ActualizarPantalla> {
       pie: [
         ..._botones(e),
         if (pagina != null &&
+            e.fallo != FalloActualizar.android &&
             (e.paso == PasoActualizar.sinSaber ||
                 e.fallo == FalloActualizar.danada ||
                 e.fallo == FalloActualizar.enlaces)) ...[
@@ -120,6 +138,7 @@ class _ActualizarPantallaState extends ConsumerState<ActualizarPantalla> {
             texto: 'Abrir la página de descarga',
             icono: Icons.open_in_new,
             tipo: TipoBoton.tonal,
+            cargando: _abriendo,
             alPulsar: () => _abrir(pagina),
           ),
         ],

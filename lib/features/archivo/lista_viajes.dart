@@ -141,8 +141,13 @@ class _ListaViajesState extends ConsumerState<ListaViajes> {
             detalle: 'Aquí quedan los de los últimos 12 meses.',
           )
         else ...[
-          for (final v in lista) ...[
-            _Fila(key: Key('viaje-pasado-${v.id}'), viaje: v, ahora: ahora),
+          for (final (i, v) in lista.indexed) ...[
+            _Fila(
+              key: Key('viaje-pasado-${v.id}'),
+              viaje: v,
+              ahora: ahora,
+              primero: i == 0,
+            ),
             const SizedBox(height: Medidas.sm),
           ],
           if (estado.falloMas case final f?) ...[
@@ -179,7 +184,15 @@ class _ListaViajesState extends ConsumerState<ListaViajes> {
 }
 
 class _Fila extends StatelessWidget {
-  const new({required this.viaje, required this.ahora, super.key});
+  const new({
+    required this.viaje,
+    required this.ahora,
+    required this.primero,
+    super.key,
+  });
+
+  /// El que señala la ayuda.
+  final bool primero;
 
   final ViajePasado viaje;
   final DateTime ahora;
@@ -195,6 +208,7 @@ class _Fila extends StatelessWidget {
       child: Semantics(
         button: true,
         child: Material(
+          key: primero ? const Key('primer-viaje') : null,
           color: p.superficie,
           borderRadius: radio,
           child: InkWell(

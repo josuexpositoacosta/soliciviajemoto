@@ -74,6 +74,15 @@ Future<ConductoresFalso> abrir(
     escalaTexto: escala,
   );
   await tocar(tester, 'destino-1');
+  // Con el teléfono tumbado y la letra muy grande, el botón queda bajo el título y el «?»: hay que bajar.
+  await tester.scrollUntilVisible(
+    find.byKey(const Key('buscar-conductor')),
+    50,
+    scrollable: find.descendant(
+      of: find.byKey(const Key('mis-conductores')),
+      matching: find.byType(Scrollable),
+    ),
+  );
   await tocar(tester, 'buscar-conductor');
   return conductores;
 }

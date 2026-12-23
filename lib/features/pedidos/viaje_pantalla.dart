@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -402,6 +404,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
         trazo: camino.trazo,
         control: _hoja,
         alVolver: () => context.go(Rutas.inicio),
+        ayuda: const BotonAyuda(guia: guiaViajeCliente),
         estado: llegada != null
             ? null
             : tarjetaViaje(

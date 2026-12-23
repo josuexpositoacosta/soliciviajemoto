@@ -7,11 +7,21 @@ import 'package:soliciviajemoto/core/ayuda/memoria_ayuda.dart';
 import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 
-/// El «?» de una pantalla. Al tocarlo enseña su recorrido y, la primera vez, sale solo.
+/// El «?» de una pantalla. Al tocarlo enseña su recorrido y, donde hay [puedeSola], la primera vez sale solo. Si en
+/// el mismo sitio cambia la [guia], hay que darle `key: ValueKey(guia.id)`.
 class BotonAyuda extends ConsumerStatefulWidget {
-  const new({required this.guia, super.key, this.puedeSola, this.enViaje});
+  const new({
+    required this.guia,
+    super.key,
+    this.puedeSola,
+    this.enViaje,
+    this.vidrio = true,
+  });
 
   final GuiaAyuda guia;
+
+  /// Sobre el mapa o un dibujo; en una cabecera, como los demás botones.
+  final bool vidrio;
 
   /// Si ahora puede salir solo: con la pantalla cargada y sin pedir ningún permiso. null = nunca sale solo.
   final bool Function()? puedeSola;
@@ -47,7 +57,7 @@ class _BotonAyudaState extends ConsumerState<BotonAyuda> {
     _probando = true;
     try {
       final memoria = ref.read(memoriaAyudaProvider);
-      final vista = await memoria.vista(widget.guia.id);
+      final vista = await memoria.vista(widget.guia.memoria);
       if (vista) _resuelto = true;
       if (vista || !_buenMomento || !mounted) return;
       var enViaje = widget.enViaje;
@@ -64,7 +74,7 @@ class _BotonAyudaState extends ConsumerState<BotonAyuda> {
           if (!habia) _resuelto = false;
         }),
       );
-      await memoria.marcarVista(widget.guia.id);
+      await memoria.marcarVista(widget.guia.memoria);
     } finally {
       _probando = false;
     }
@@ -73,7 +83,7 @@ class _BotonAyudaState extends ConsumerState<BotonAyuda> {
   Future<void> _tocar() async {
     final avisos = ScaffoldMessenger.of(context);
     _resuelto = true;
-    unawaited(ref.read(memoriaAyudaProvider).marcarVista(widget.guia.id));
+    unawaited(ref.read(memoriaAyudaProvider).marcarVista(widget.guia.memoria));
     if (await mostrarAyuda(context, widget.guia)) return;
     avisos.showSnackBar(
       const SnackBar(
@@ -96,7 +106,7 @@ class _BotonAyudaState extends ConsumerState<BotonAyuda> {
       key: const Key('boton-ayuda'),
       icono: Icons.question_mark,
       descripcion: 'Ayuda',
-      tono: TonoRedondo.vidrio,
+      tono: widget.vidrio ? TonoRedondo.vidrio : TonoRedondo.tonal,
       alPulsar: () => unawaited(_tocar()),
     );
   }

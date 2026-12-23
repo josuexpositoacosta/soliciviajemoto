@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
@@ -295,7 +297,8 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
   @override
   Widget build(BuildContext context) {
     if (_enSitios) return _sitios(context);
-    final cabecera = Cabecera(titulo: widget.titulo);
+    const ayuda = BotonAyuda(guia: guiaBuscarLugar, vidrio: false);
+    final cabecera = Cabecera(titulo: widget.titulo, accion: ayuda);
     final campo = Padding(
       padding: const EdgeInsets.fromLTRB(
         Medidas.m,
@@ -422,6 +425,7 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
       cabecera: Cabecera(
         titulo: widget.cerca == null ? 'Tipos de sitio' : 'Sitios cerca',
         alVolver: _cerrarSitios,
+        accion: const BotonAyuda(guia: guiaBuscarLugar, vidrio: false),
       ),
       cuerpo: [
         Wrap(

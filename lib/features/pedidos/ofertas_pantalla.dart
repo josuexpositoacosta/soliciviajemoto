@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -206,9 +208,11 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
         children: [
           Cabecera(
             titulo: titulo,
-            accion: esperando
-                ? null
-                : BotonRedondo(
+            accion: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (!esperando) ...[
+                  BotonRedondo(
                     key: const Key('mas-opciones'),
                     icono: Icons.more_vert,
                     descripcion: 'Más opciones',
@@ -216,6 +220,15 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
                         ? null
                         : () => _menu(s, estado),
                   ),
+                  const SizedBox(width: Medidas.s),
+                ],
+                BotonAyuda(
+                  key: ValueKey(esperando),
+                  guia: esperando ? guiaEspera : guiaOfertas,
+                  vidrio: false,
+                ),
+              ],
+            ),
           ),
           _resumen(titulo, enCurso, estado),
         ],
@@ -844,6 +857,8 @@ class TarjetaOferta extends StatelessWidget {
           const SizedBox(height: Medidas.sm),
           // Con la letra grande, los minutos bajan a otra línea en vez de cortarse.
           Wrap(
+            // El primero, para la ayuda.
+            key: this.mejor ? const Key('precio-primera-oferta') : null,
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.end,
             spacing: Medidas.sm,
@@ -894,21 +909,24 @@ class TarjetaOferta extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Medidas.sm),
-          Boton(
-            key: Key('elegir-${o.id}'),
-            texto: !sigue
-                ? 'Ya no está disponible'
-                : cargando
-                ? 'Avisando a $nombre…'
-                : reintentar
-                ? 'Reintentar con $nombre'
-                : 'Elegir a $nombre',
-            tipo: mejor || (reintentar && sigue)
-                ? TipoBoton.primario
-                : TipoBoton.tonal,
-            alto: Medidas.altoToque,
-            cargando: cargando,
-            alPulsar: sigue ? alElegir : null,
+          KeyedSubtree(
+            key: this.mejor ? const Key('elegir-primera') : null,
+            child: Boton(
+              key: Key('elegir-${o.id}'),
+              texto: !sigue
+                  ? 'Ya no está disponible'
+                  : cargando
+                  ? 'Avisando a $nombre…'
+                  : reintentar
+                  ? 'Reintentar con $nombre'
+                  : 'Elegir a $nombre',
+              tipo: mejor || (reintentar && sigue)
+                  ? TipoBoton.primario
+                  : TipoBoton.tonal,
+              alto: Medidas.altoToque,
+              cargando: cargando,
+              alPulsar: sigue ? alElegir : null,
+            ),
           ),
         ],
       ),

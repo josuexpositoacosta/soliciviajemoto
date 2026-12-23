@@ -329,8 +329,11 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       sobreMapa: !enLista,
       alApagar: () => _cambiar(disponible: false),
     );
+    // La lista es el mismo inicio: se explica lo suyo y se recuerda como una.
+    final guia = enLista ? guiaSolicitudes : guiaInicioConductor;
     final ayuda = BotonAyuda(
-      guia: guiaInicioConductor,
+      key: ValueKey(guia.id),
+      guia: guia,
       // Ni a medio ponerse disponible (se piden permisos) ni sin saber aún si tiene un viaje.
       puedeSola: () =>
           !_ocupado &&
@@ -912,6 +915,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
                                   key: Key('solicitud-${s.id}'),
                                   solicitud: s,
                                   principal: identical(s, primera),
+                                  primera: identical(s, lista.first),
                                   alOfrecer: () {
                                     ref.read(miradaProvider.notifier).ver(s.id);
                                     context.push(Rutas.ofertar(s.id)).ignore();

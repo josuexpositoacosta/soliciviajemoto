@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
@@ -228,12 +230,17 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
                 alPulsar: () => Navigator.of(context).pop(),
               ),
               const SizedBox(width: Medidas.s),
-              Flexible(
-                child: _Pildora(
-                  texto: cerca ? 'Mueve el mapa' : 'Acerca el mapa',
-                  icono: cerca ? Icons.map : Icons.zoom_in,
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _Pildora(
+                    texto: cerca ? 'Mueve el mapa' : 'Acerca el mapa',
+                    icono: cerca ? Icons.map : Icons.zoom_in,
+                  ),
                 ),
               ),
+              const SizedBox(width: Medidas.s),
+              const BotonAyuda(guia: guiaElegirPunto),
             ],
           ),
         ),
@@ -271,6 +278,7 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
                   : aqui == null
                   ? 'Mueve el mapa hasta que el pin quede en el sitio.'
                   : 'Cerca de ${aqui.completo}',
+              key: const Key('sitio-punto'),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium,

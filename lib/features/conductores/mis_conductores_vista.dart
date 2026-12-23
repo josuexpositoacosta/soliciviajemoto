@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -113,12 +115,20 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
             key: const Key('mis-conductores'),
             padding: const EdgeInsets.all(Medidas.m),
             children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  'Mis conductores',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'Mis conductores',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Medidas.s),
+                  const BotonAyuda(guia: guiaMisConductores, vidrio: false),
+                ],
               ),
               const SizedBox(height: Medidas.sm),
               if (sugerido != null) ...[
@@ -172,7 +182,7 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
                 ),
                 _buscar('Buscar un conductor', tipo: TipoBoton.primario),
               ] else ...[
-                for (final c in lista) ...[
+                for (final (i, c) in lista.indexed) ...[
                   if (estado.quitando[c.id] case final quitando?)
                     _Quitado(
                       key: Key('quitado-${c.id}'),
@@ -185,6 +195,7 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
                       conductor: c,
                       disponible: estado.reciente(ahora) ? c.disponible : null,
                       fallo: estado.sinQuitar[c.id],
+                      primero: i == 0,
                     ),
                   const SizedBox(height: Medidas.sm),
                 ],
@@ -240,12 +251,21 @@ class ConductoresSoloVer extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Semantics(
-        header: true,
-        child: Text(
-          'Mis conductores',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
+      Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                'Mis conductores',
+                key: const Key('solo-guardados'),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+          ),
+          const SizedBox(width: Medidas.s),
+          const BotonAyuda(guia: guiaGuardados, vidrio: false),
+        ],
       ),
       const SizedBox(height: Medidas.s),
       const NotaToques(),
@@ -462,10 +482,14 @@ class _Conductor extends ConsumerWidget {
     required this.conductor,
     required this.disponible,
     required this.fallo,
+    required this.primero,
     super.key,
   });
 
   final ConductorGuardado conductor;
+
+  /// El que señala la ayuda.
+  final bool primero;
 
   /// null = no se sabe, o se supo hace rato.
   final bool? disponible;
@@ -518,6 +542,7 @@ class _Conductor extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DatosConductor(
+              key: primero ? const Key('primer-guardado') : null,
               nombre: c.nombre,
               tipo: c.tipo,
               marca: c.marca,

@@ -1,0 +1,510 @@
+/// Las pantallas del cliente.
+library;
+
+import 'package:soliciviajemoto/core/ayuda/guia.dart';
+
+const guiaInicioCliente = GuiaAyuda(
+  id: 'inicio_cliente',
+  rol: RolGuia.cliente,
+  orden: 100,
+  pantalla: 'Inicio del cliente',
+  pasos: [
+    PasoAyuda(
+      'buscar-inicio',
+      '¿A dónde vas?',
+      'Toca aquí y di a qué sitio quieres ir.',
+    ),
+    PasoAyuda(
+      'boton-pedir',
+      'Pide tu viaje',
+      'Los conductores cercanos te mandan su precio y tú eliges.',
+    ),
+    PasoAyuda(
+      'ver-lista',
+      'Quién hay cerca',
+      'Aquí ves la lista de conductores libres cerca de ti.',
+    ),
+    PasoAyuda(
+      'abrir-filtros',
+      'Filtrar',
+      'Elige el tipo de transporte y hasta qué distancia buscar.',
+    ),
+    PasoAyuda(
+      'destino-1',
+      'Tus conductores',
+      'Guarda a los de confianza para llamarlos cuando quieras.',
+    ),
+  ],
+);
+
+const guiaInicioConPedido = GuiaAyuda(
+  id: 'inicio_con_pedido',
+  rol: RolGuia.cliente,
+  orden: 105,
+  pantalla: 'Inicio con un pedido en curso',
+  pasos: [
+    PasoAyuda(
+      'boton-pedir',
+      'Tu pedido',
+      'Toca aquí para volver a él y ver sus ofertas o tu viaje.',
+    ),
+    PasoAyuda(
+      'ver-lista',
+      'Quién hay cerca',
+      'Aquí ves la lista de conductores libres cerca de ti.',
+    ),
+  ],
+);
+
+const guiaPunto = GuiaAyuda(
+  id: 'punto_mapa',
+  rol: RolGuia.cliente,
+  orden: 110,
+  pantalla: 'Un sitio tocado en el mapa',
+  pasos: [
+    PasoAyuda(
+      'ir-aqui',
+      'Ir aquí',
+      'Empieza un pedido con este sitio como destino. Con un pedido ya abierto, te lleva a él.',
+    ),
+    PasoAyuda(
+      'estoy-aqui',
+      'Estoy aquí',
+      'Dile a la app que estás en este punto, cuando el GPS no acierta.',
+    ),
+    PasoAyuda(
+      'recogerme-aqui',
+      'Recogerme aquí',
+      'Empieza un pedido para que te recojan en este punto.',
+    ),
+    PasoAyuda(
+      'guardar-punto',
+      'Guardar',
+      'Lo pone en «Mis lugares» para no buscarlo otra vez.',
+    ),
+  ],
+);
+
+const guiaCerca = GuiaAyuda(
+  id: 'conductores_cerca',
+  rol: RolGuia.cliente,
+  orden: 120,
+  pantalla: 'Conductores cerca',
+  pasos: [
+    PasoAyuda(
+      'titulo-cerca',
+      'Los de cerca',
+      'Los conductores libres que se ven ahora, del más cercano al más lejano.',
+    ),
+    PasoAyuda(
+      'cerca-0',
+      'Toca uno',
+      'Verás dónde está en el mapa y cuánto puede tardar.',
+    ),
+    PasoAyuda(
+      'filtro-distancia',
+      'Filtrar',
+      'Cambia hasta qué distancia mirar y qué transporte.',
+    ),
+    PasoAyuda(
+      'boton-pedir',
+      'Pedir',
+      'Empieza tu pedido: lo ven todos los de cerca y te mandan precios.',
+    ),
+    PasoAyuda('cerrar-lista', 'Volver', 'Cierra la lista y deja el mapa.'),
+  ],
+);
+
+const guiaFiltros = GuiaAyuda(
+  id: 'filtros',
+  rol: RolGuia.cliente,
+  orden: 130,
+  pantalla: 'Filtrar conductores',
+  pasos: [
+    PasoAyuda(
+      'barra-distancia',
+      'Distancia',
+      'Mueve la barra, o toca menos y más.',
+    ),
+    PasoAyuda(
+      'fila-tipos',
+      'Transporte',
+      'Toca los que te sirvan. El mapa cambia al momento.',
+    ),
+    PasoAyuda(
+      'ver-filtrados',
+      'Ver el resultado',
+      'Enseña la lista de los que quedan.',
+    ),
+  ],
+);
+
+const guiaConductor = GuiaAyuda(
+  id: 'conductor_elegido',
+  rol: RolGuia.cliente,
+  orden: 140,
+  pantalla: 'Un conductor del mapa',
+  pasos: [
+    PasoAyuda(
+      'tarjeta-transporte',
+      'Quién es',
+      'Su transporte y lo que puede tardar. El nombre solo sale si lo enseña.',
+    ),
+    PasoAyuda(
+      'pedir-a',
+      'Pedirle a él',
+      'Tu pedido le llega primero. 1 minuto después lo ven los demás.',
+    ),
+    PasoAyuda(
+      'boton-pedir',
+      'Pedir',
+      'Lo ven todos los conductores de cerca. Con un pedido abierto, te lleva a él.',
+    ),
+    PasoAyuda(
+      'numeros-ficha',
+      'Contactar',
+      'Si enseña su teléfono, puedes llamarle o mandarle un SMS.',
+    ),
+    PasoAyuda(
+      'ver-en-lista',
+      'La lista',
+      'Lo enseña entre los demás de cerca.',
+    ),
+  ],
+);
+
+const guiaBuscarLugar = GuiaAyuda(
+  id: 'buscar_lugar',
+  rol: RolGuia.cliente,
+  orden: 150,
+  pantalla: 'Buscar un sitio',
+  pasos: [
+    PasoAyuda(
+      'campo-buscar-lugar',
+      'Escribe',
+      'Nombre, calle o tipo de sitio. Busca en tu teléfono: no gasta datos.',
+    ),
+    PasoAyuda(
+      'boton-buscar-mapa',
+      'En el mapa',
+      'Señala tú el sitio moviendo el mapa.',
+    ),
+    PasoAyuda(
+      'mis-lugares',
+      'Tus lugares',
+      'Casa, trabajo y los que guardaste.',
+    ),
+    PasoAyuda('sitios-cerca', 'Por tipo', 'Hospital, farmacia, parada y más.'),
+    PasoAyuda(
+      'tipo-hospital',
+      'Elige el tipo',
+      'Toca uno y salen los sitios de esa clase. Toca el que quieras.',
+    ),
+  ],
+);
+
+const guiaElegirPunto = GuiaAyuda(
+  id: 'elegir_punto',
+  rol: RolGuia.cliente,
+  orden: 160,
+  pantalla: 'Elegir un punto en el mapa',
+  pasos: [
+    PasoAyuda(
+      'sitio-punto',
+      'Mueve el mapa',
+      'El pin se queda quieto en el centro: pon debajo el sitio que quieres.',
+    ),
+    PasoAyuda('centrar-punto', 'Tu GPS', 'Lleva el mapa a donde estás.'),
+    PasoAyuda(
+      'boton-usar-punto',
+      'Confirmar',
+      'Se queda con el punto que marca el pin.',
+    ),
+  ],
+);
+
+const guiaPedido = GuiaAyuda(
+  id: 'pedido',
+  rol: RolGuia.cliente,
+  orden: 170,
+  pantalla: 'Tu pedido',
+  pasos: [
+    PasoAyuda(
+      'corregir-recogida',
+      'Dónde te recogen',
+      'Abre el mapa para mover el punto de recogida.',
+    ),
+    PasoAyuda('buscar-destino', 'A dónde vas', 'Busca el destino o cámbialo.'),
+    PasoAyuda(
+      'campo-referencia',
+      'Cómo te encuentra',
+      'Una seña ayuda: un portal, un comercio, un color.',
+    ),
+    PasoAyuda(
+      'opcion-cuando',
+      'Cuándo y en qué',
+      'Estos botones cambian la hora, el transporte y la nota.',
+    ),
+    PasoAyuda(
+      'boton-pedir-ofertas',
+      'Enviar',
+      'Los conductores ven tu pedido y te mandan su precio.',
+    ),
+  ],
+);
+
+const guiaEspera = GuiaAyuda(
+  id: 'espera',
+  rol: RolGuia.cliente,
+  orden: 180,
+  pantalla: 'Esperando ofertas',
+  pasos: [
+    PasoAyuda(
+      'cuenta-atras',
+      'El tiempo',
+      'Lo que le queda abierto a tu pedido.',
+    ),
+    PasoAyuda(
+      'volver-al-inicio',
+      'Volver al inicio',
+      'Tu pedido sigue abierto: puedes volver cuando quieras.',
+    ),
+    PasoAyuda(
+      'boton-cancelar-pedido',
+      'Cancelar',
+      'Los conductores dejan de verlo. Antes te lo preguntamos.',
+    ),
+    PasoAyuda(
+      'llamar-guardado',
+      'Llamar',
+      'Llama a uno de tus guardados sin esperar ofertas.',
+    ),
+  ],
+);
+
+const guiaOfertas = GuiaAyuda(
+  id: 'ofertas',
+  rol: RolGuia.cliente,
+  orden: 190,
+  pantalla: 'Las ofertas',
+  pasos: [
+    PasoAyuda(
+      'precio-primera-oferta',
+      'Precio y tiempo',
+      'Lo que pide cada uno, o «Precio a acordar» si lo hablan antes de subir; lo que tarda y a qué distancia está.',
+    ),
+    PasoAyuda(
+      'elegir-primera',
+      'Elegir',
+      'Con un toque te quedas con ese conductor y se le avisa. Verás sus datos. Si no hay precio, antes te lo recordamos.',
+    ),
+    PasoAyuda(
+      'mas-opciones',
+      'Más opciones',
+      'Cambiar el pedido, rechazar las ofertas o cancelarlo.',
+    ),
+    PasoAyuda('cuenta-atras', 'El tiempo', 'Elige antes de que se acabe.'),
+  ],
+);
+
+const guiaViajeCliente = GuiaAyuda(
+  id: 'viaje_cliente',
+  rol: RolGuia.cliente,
+  orden: 200,
+  pantalla: 'Tu viaje',
+  pasos: [
+    PasoAyuda(
+      'que-buscar',
+      'A quién esperar',
+      'Mira la chapa y el transporte antes de subir.',
+    ),
+    PasoAyuda(
+      'acordar-precio',
+      'El precio',
+      'Sin precio fijado: acuérdenlo antes de subir.',
+    ),
+    PasoAyuda(
+      'boton-llamar',
+      'Llamar',
+      'Abre tu teléfono con su número. Al lado puedes mandar un SMS. No hace falta internet.',
+    ),
+    PasoAyuda(
+      'boton-compartir',
+      'Compartir',
+      'Manda a quien tú elijas los datos del viaje. No verá dónde estás.',
+    ),
+    PasoAyuda(
+      'mas-opciones',
+      'Más',
+      'Terminar o cancelar el viaje. Antes te lo preguntamos.',
+    ),
+  ],
+);
+
+const guiaMisConductores = GuiaAyuda(
+  id: 'mis_conductores',
+  rol: RolGuia.cliente,
+  orden: 210,
+  pantalla: 'Mis conductores',
+  pasos: [
+    PasoAyuda(
+      'conductores-o-viajes',
+      'Dos listas',
+      'Cambia entre tus conductores y tus viajes pasados.',
+    ),
+    PasoAyuda(
+      'buscar-conductor',
+      'Buscar uno',
+      'Por nombre, teléfono o chapa.',
+    ),
+    PasoAyuda(
+      'sugerido',
+      'El último',
+      'Guarda al conductor de tu último viaje con un toque.',
+    ),
+    PasoAyuda(
+      'primer-guardado',
+      'Tus guardados',
+      'Desde aquí les llamas. Los tres puntos sirven también para quitarlos.',
+    ),
+  ],
+);
+
+const guiaMisViajes = GuiaAyuda(
+  id: 'mis_viajes',
+  rol: RolGuia.cliente,
+  orden: 220,
+  pantalla: 'Mis viajes',
+  pasos: [
+    PasoAyuda(
+      'conductores-o-viajes',
+      'Dos listas',
+      'Cambia entre tus conductores y tus viajes pasados.',
+    ),
+    PasoAyuda(
+      'actualizar-viajes',
+      'Actualizar',
+      'Vuelve a consultar. Hace falta internet.',
+    ),
+    PasoAyuda(
+      'primer-viaje',
+      'Un viaje',
+      'Tócalo para ver sus datos o pedirlo otra vez.',
+    ),
+  ],
+);
+
+const guiaBuscarConductor = GuiaAyuda(
+  id: 'buscar_conductor',
+  rol: RolGuia.cliente,
+  orden: 230,
+  pantalla: 'Buscar conductor',
+  pasos: [
+    PasoAyuda(
+      'campo-buscar-conductor',
+      'Escribe',
+      'Mientras escribes se mira solo lo que hay en tu teléfono.',
+    ),
+    PasoAyuda(
+      'que-sale',
+      'Quién sale',
+      'Solo los que enseñan su ficha, y los que ya guardaste.',
+    ),
+    PasoAyuda(
+      'boton-buscar',
+      'Buscar',
+      'Consulta por internet: por nombre en tu ciudad; por teléfono o chapa, en todas.',
+    ),
+    PasoAyuda(
+      'primer-hallado',
+      'El resultado',
+      'Desde su tarjeta puedes llamarle o pedirle, según lo que enseñe.',
+    ),
+  ],
+);
+
+const guiaGuardados = GuiaAyuda(
+  id: 'guardados_sin_red',
+  rol: RolGuia.cliente,
+  orden: 240,
+  pantalla: 'Llamar a un guardado',
+  pasos: [
+    PasoAyuda(
+      'solo-guardados',
+      'En tu teléfono',
+      'Son los que guardaste. Se ven sin internet.',
+    ),
+    PasoAyuda('boton-llamar', 'Llamar', 'Abre tu teléfono con su número.'),
+    PasoAyuda('boton-sms', 'SMS', 'Si no contesta, mándale un mensaje.'),
+  ],
+);
+
+const guiaMisLugares = GuiaAyuda(
+  id: 'mis_lugares',
+  rol: RolGuia.cliente,
+  orden: 250,
+  pantalla: 'Mis lugares',
+  pasos: [
+    PasoAyuda(
+      'lugares-guardados',
+      'Toca uno',
+      'Lo usas como destino. Los tres puntos sirven para cambiarlo o borrarlo.',
+    ),
+    PasoAyuda(
+      'boton-anadir-lugar',
+      'Añadir',
+      'Guarda otro sitio al que vas a menudo.',
+    ),
+    PasoAyuda(
+      'olvidar-recientes',
+      'Borrar recientes',
+      'Quita los últimos destinos. Antes te lo preguntamos.',
+    ),
+  ],
+);
+
+const guiaGuardarLugar = GuiaAyuda(
+  id: 'guardar_lugar',
+  rol: RolGuia.cliente,
+  orden: 260,
+  pantalla: 'Guardar un lugar',
+  pasos: [
+    PasoAyuda(
+      'clase-casa',
+      'Qué es',
+      'Casa, trabajo u otro con el nombre que tú pongas.',
+    ),
+    PasoAyuda('buscar-lugar', 'Por su nombre', 'Búscalo escribiendo.'),
+    PasoAyuda('marcar-lugar', 'En el mapa', 'O señálalo tú.'),
+    PasoAyuda('boton-guardar-lugar', 'Guardar', 'Queda solo en este teléfono.'),
+  ],
+);
+
+const guiaPerfilCliente = GuiaAyuda(
+  id: 'perfil_cliente',
+  rol: RolGuia.cliente,
+  orden: 270,
+  pantalla: 'Perfil del cliente',
+  pasos: [
+    PasoAyuda(
+      'boton-mis-lugares',
+      'Mis lugares',
+      'Tu casa, tu trabajo y otros, para pedir más rápido.',
+    ),
+    PasoAyuda(
+      'boton-cambiar-ubicacion',
+      'Mi ubicación',
+      'Cambia tu punto y tu ciudad.',
+    ),
+    PasoAyuda(
+      'boton-cambiar-tipo',
+      'Ser conductor',
+      'Pon los datos de tu transporte y recibe pedidos.',
+    ),
+    PasoAyuda(
+      'boton-salir',
+      'Salir',
+      'Se borran tus lugares de este teléfono. Antes te lo preguntamos.',
+    ),
+  ],
+);

@@ -1,0 +1,326 @@
+/// Las pantallas del conductor.
+library;
+
+import 'package:soliciviajemoto/core/ayuda/guia.dart';
+
+const guiaTransporte = GuiaAyuda(
+  id: 'transporte',
+  rol: RolGuia.conductor,
+  orden: 25,
+  pantalla: 'Tu transporte',
+  pasos: [
+    PasoAyuda(
+      'tipo-moto',
+      'Qué llevas',
+      'Elige tu transporte. Con «Más…» salen otros.',
+    ),
+    PasoAyuda(
+      'campo-telefono',
+      'Tu teléfono',
+      'Para que tus clientes puedan llamarte.',
+    ),
+    PasoAyuda(
+      'resumen-transporte',
+      'Así te ven',
+      'Revisa que coincida con tu transporte.',
+    ),
+    PasoAyuda(
+      'casilla-telefono',
+      'Tu permiso',
+      'Márcala para poder seguir: tus clientes verán tu número.',
+    ),
+    PasoAyuda(
+      'boton-guardar-transporte',
+      'Guardar',
+      'Si falta algo, te dice qué.',
+    ),
+  ],
+);
+
+const guiaInicioConductor = GuiaAyuda(
+  id: 'inicio_conductor',
+  rol: RolGuia.conductor,
+  orden: 300,
+  pantalla: 'Inicio del conductor',
+  pasos: [
+    PasoAyuda(
+      'titulo-disponible',
+      'Tu estado',
+      'Aquí ves si los clientes te pueden ver.',
+    ),
+    PasoAyuda(
+      'interruptor-disponible',
+      'Disponible o no',
+      'Toca aquí para empezar o dejar de recibir pedidos.',
+    ),
+    PasoAyuda(
+      'ofrecer-en-mapa',
+      'Di tu precio',
+      'Si te interesa el viaje, manda tu precio desde aquí.',
+    ),
+    PasoAyuda('destino-1', 'Mi día', 'Aquí ves tus viajes del día.'),
+    PasoAyuda('destino-2', 'Tu perfil', 'Tus datos, tu transporte y tu plan.'),
+  ],
+);
+
+const guiaSolicitudes = GuiaAyuda(
+  id: 'solicitudes_lista',
+  recuerda: 'inicio_conductor',
+  rol: RolGuia.conductor,
+  orden: 310,
+  pantalla: 'Solicitudes en lista',
+  pasos: [
+    PasoAyuda(
+      'titulo-disponible',
+      'Tu estado',
+      'Aquí ves si los clientes te pueden ver.',
+    ),
+    PasoAyuda(
+      'primera-solicitud',
+      'Cada solicitud',
+      'Distancia, recogida y destino. Su botón sirve para mandar tu precio.',
+    ),
+    PasoAyuda('ver-mapa', 'El mapa', 'Vuelve a verlas sobre el mapa.'),
+    PasoAyuda('destino-1', 'Mi día', 'Aquí ves tus viajes del día.'),
+    PasoAyuda('destino-2', 'Tu perfil', 'Tus datos, tu transporte y tu plan.'),
+  ],
+);
+
+const guiaOfertar = GuiaAyuda(
+  id: 'ofertar',
+  rol: RolGuia.conductor,
+  orden: 320,
+  pantalla: 'Tu oferta',
+  pasos: [
+    PasoAyuda(
+      'campo-precio',
+      'Tu precio',
+      'Escríbelo, o súbelo y bájalo con los botones de los lados.',
+    ),
+    PasoAyuda(
+      'precios-rapidos',
+      'Rápido y moneda',
+      'Toca un precio ya hecho, o la moneda para cambiarla.',
+    ),
+    PasoAyuda(
+      'a-acordar',
+      'A acordar',
+      'Si prefieres hablarlo, el cliente verá «Precio a acordar».',
+    ),
+    PasoAyuda(
+      'llego-en',
+      'En cuánto llegas',
+      'El cliente lo ve junto a tu precio.',
+    ),
+    PasoAyuda(
+      'boton-enviar-oferta',
+      'Enviar',
+      'El cliente ve tu oferta. Tu teléfono, solo si te elige.',
+    ),
+  ],
+);
+
+const guiaOfertaEnviada = GuiaAyuda(
+  id: 'oferta_enviada',
+  rol: RolGuia.conductor,
+  orden: 330,
+  pantalla: 'Oferta enviada',
+  pasos: [
+    PasoAyuda(
+      'oferta-enviada',
+      'Ahora espera',
+      'Si el cliente te elige, te avisamos en la app.',
+    ),
+    PasoAyuda(
+      'ver-otras-solicitudes',
+      'Seguir mirando',
+      'Tu oferta sigue puesta.',
+    ),
+    PasoAyuda(
+      'boton-cambiar-oferta',
+      'Cambiar',
+      'Manda otro precio u otro tiempo.',
+    ),
+    PasoAyuda(
+      'boton-retirar',
+      'Retirar',
+      'El cliente deja de verla. Antes te lo preguntamos.',
+    ),
+  ],
+);
+
+const guiaViajeConductor = GuiaAyuda(
+  id: 'viaje_conductor',
+  rol: RolGuia.conductor,
+  orden: 340,
+  pantalla: 'Viaje del conductor',
+  pasos: [
+    PasoAyuda(
+      'boton-ya-llegue',
+      'Ya llegué',
+      'Avisa al cliente. Si parece que estás lejos, antes te pregunta.',
+    ),
+    PasoAyuda(
+      'boton-terminar',
+      'Terminar',
+      'Guarda el viaje como hecho. Antes te lo preguntamos.',
+    ),
+    PasoAyuda(
+      'acordar-precio',
+      'El precio',
+      'Sin precio fijado: acuérdenlo antes de subir.',
+    ),
+    PasoAyuda(
+      'boton-llamar',
+      'Llamar',
+      'Abre tu teléfono con su número. Al lado puedes mandar un SMS.',
+    ),
+    PasoAyuda(
+      'mas-opciones',
+      'Más',
+      'Abrir en tu app de mapas o cancelar el viaje.',
+    ),
+  ],
+);
+
+const guiaMiDia = GuiaAyuda(
+  id: 'mi_dia',
+  rol: RolGuia.conductor,
+  orden: 350,
+  pantalla: 'Mi día',
+  pasos: [
+    PasoAyuda(
+      'resumen-hoy',
+      'Hoy',
+      'La suma de los precios acordados o apuntados. Los viajes a acordar cuentan, pero no suman hasta que apuntes lo cobrado.',
+    ),
+    PasoAyuda('resumen-semana', 'La semana', 'Lo mismo desde el lunes.'),
+    PasoAyuda(
+      'actualizar-mi-dia',
+      'Actualizar',
+      'Vuelve a consultar. Hace falta internet.',
+    ),
+    PasoAyuda(
+      'titulo-viajes-pasados',
+      'Viajes pasados',
+      'Más abajo están tus viajes: toca uno para ver sus datos.',
+    ),
+  ],
+);
+
+const guiaPerfilConductor = GuiaAyuda(
+  id: 'perfil_conductor',
+  rol: RolGuia.conductor,
+  orden: 360,
+  pantalla: 'Perfil del conductor',
+  pasos: [
+    PasoAyuda(
+      'interruptor-ficha',
+      'Ficha pública',
+      'Deja que te busquen. Al encenderla, primero ves cómo quedará.',
+    ),
+    PasoAyuda(
+      'poner-tarifa',
+      'Tu tarifa',
+      'Una referencia en tu ficha; no obliga.',
+    ),
+    PasoAyuda(
+      'boton-datos-conductor',
+      'Tu transporte',
+      'Cambia tus datos y tu teléfono.',
+    ),
+    PasoAyuda(
+      'boton-mi-licencia',
+      'Mi plan',
+      'Si es gratis o hasta cuándo hay para pagar.',
+    ),
+    PasoAyuda(
+      'boton-cambiar-tipo',
+      'Cliente o salir',
+      'Pasas a cliente y dejas de recibir solicitudes. Con «Salir» cierras tu cuenta. Antes te lo preguntamos.',
+    ),
+  ],
+);
+
+const guiaFicha = GuiaAyuda(
+  id: 'ficha_publica',
+  rol: RolGuia.conductor,
+  orden: 370,
+  pantalla: 'Tu ficha pública',
+  pasos: [
+    PasoAyuda(
+      'previa-ficha',
+      'Así te ven',
+      'Lo que sale cuando un cliente te encuentra. Solo te encuentran por lo que se ve aquí.',
+    ),
+    PasoAyuda(
+      'interruptor-previa-telefono',
+      'Tu teléfono',
+      'Decide si cualquiera puede verlo. Apagado, solo quien te elige.',
+    ),
+    PasoAyuda(
+      'interruptor-previa-tarifa',
+      'Tu tarifa',
+      'Decide si se ve tu tarifa.',
+    ),
+    PasoAyuda(
+      'activar-ficha',
+      'Activar',
+      'Desde ese momento te pueden encontrar. Se apaga cuando quieras en tu perfil.',
+    ),
+    PasoAyuda('cerrar-ficha', 'Salir de aquí', 'Cierra sin cambiar nada más.'),
+  ],
+);
+
+const guiaTarifa = GuiaAyuda(
+  id: 'tarifa',
+  rol: RolGuia.conductor,
+  orden: 375,
+  pantalla: 'Tarifa orientativa',
+  pasos: [
+    PasoAyuda(
+      'campo-tarifa',
+      'El importe',
+      'Lo que sueles cobrar. Debajo eliges la moneda.',
+    ),
+    PasoAyuda(
+      'forma-tarifa',
+      'Por viaje o por km',
+      'Di a qué corresponde ese importe.',
+    ),
+    PasoAyuda(
+      'interruptor-pantalla-tarifa',
+      'Quién la ve',
+      'Decide si se ve tu tarifa. Con la ficha apagada no la ve nadie.',
+    ),
+    PasoAyuda(
+      'guardar-tarifa',
+      'Guardar',
+      'Es una referencia en tu ficha; no obliga.',
+    ),
+  ],
+);
+
+const guiaPlan = GuiaAyuda(
+  id: 'mi_plan',
+  rol: RolGuia.conductor,
+  orden: 380,
+  pantalla: 'Mi plan',
+  pasos: [
+    PasoAyuda(
+      'titulo-plan',
+      'Cómo vas',
+      'Si hoy es gratis o hasta cuándo tienes para pagar.',
+    ),
+    PasoAyuda(
+      'mi-uso',
+      'Lo que se cuenta',
+      'Tus viajes y los clientes que tocan «Llamar» o «SMS».',
+    ),
+    PasoAyuda(
+      'boton-comprobar-licencia',
+      'Volver a comprobar',
+      'Pregunta otra vez al servidor. Hace falta internet.',
+    ),
+  ],
+);

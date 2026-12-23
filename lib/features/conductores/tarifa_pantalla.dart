@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
@@ -104,7 +106,10 @@ class _TarifaPantallaState extends ConsumerState<TarifaPantalla> {
         : Tarifa(importe: importe, moneda: _moneda, porKm: _porKm);
     final puesta = permisos?.tarifa;
     return PantallaConPie(
-      cabecera: const Cabecera(titulo: 'Tarifa orientativa'),
+      cabecera: const Cabecera(
+        titulo: 'Tarifa orientativa',
+        accion: BotonAyuda(guia: guiaTarifa, vidrio: false),
+      ),
       cuerpo: [
         Text(
           'Una referencia para quien mire tu ficha. El precio de cada viaje lo sigues poniendo en la oferta.',
@@ -136,6 +141,7 @@ class _TarifaPantallaState extends ConsumerState<TarifaPantalla> {
         ),
         const SizedBox(height: Medidas.sm),
         Segmentado<bool>(
+          key: const Key('forma-tarifa'),
           valor: _porKm,
           opciones: const [
             (valor: false, texto: 'Por viaje', icono: null),
