@@ -96,6 +96,7 @@ contratos: [12-mapa-y-dia-a-dia.md](12-mapa-y-dia-a-dia.md). Las livianas van pr
 |---|---|---|---|---|---|
 | L1 | Índice de lugares sacado del mapa (94 000 lugares, < 1 MB) y buscador sin internet: trigramas, letras que suenan igual y cercanía | P1 | 🪶 | M2 | 🧪 |
 | L2 | Base: `solicitudes_cercanas` con recogida aproximada y destino, «Ya llegué», terminar y cancelar como cliente, «Mi día», rechazar solo las ofertas vistas | P1 | 🪶 | 3.1 | 🧪 |
+| L3 | Buscador: arriba lo de **tu municipio**, después lo de tu provincia y luego el resto de Cuba, con el municipio y la provincia a la vista. Pedido del usuario, 23-12-2026. Los límites de municipios sirven también para M3 | P1 | 🏋️ | L1 | 🔄 |
 | C0 | El mapa manda: ocupa toda la pantalla y la hoja se arrastra (recogida, media, completa). Pedido del usuario, 22-12-2026: «se tapa completo» | P1 | 🏋️ | M2 | 🧪 |
 | C1 | Cliente: tocar el mapa → «Ir aquí», «Recogerme aquí», «Guardar» | P1 | 🏋️ | M2, L1 | 🧪 |
 | C2 | Cliente: buscador «¿A dónde vas?» por nombre o por tipo de sitio | P1 | 🏋️ | L1 | 🧪 |
