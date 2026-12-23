@@ -43,6 +43,9 @@ class FiltroCerca {
   /// Vacío = todos.
   final Set<TipoTransporte> tipos;
 
+  /// Deja ver a todos los que manda el servidor.
+  bool get todo => metros >= Cerca.radio && tipos.isEmpty;
+
   /// Con otra distancia o con el tipo puesto o quitado.
   FiltroCerca con({int? metros, TipoTransporte? alternar}) => FiltroCerca(
     metros: metros ?? this.metros,

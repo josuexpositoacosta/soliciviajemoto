@@ -486,18 +486,22 @@ class _Anillo extends StatelessWidget {
   }
 }
 
-/// Junto al borde de la hoja: la atribución y volver a «tú».
+/// Junto al borde de la hoja: quién hay cerca, la atribución y volver a «tú».
 class PieMapa extends StatelessWidget {
   const new({
     required this.control,
     required this.yo,
     required this.alCentrar,
     super.key,
+    this.pildora,
   });
 
   final ControlMapa control;
   final LatLng? yo;
   final VoidCallback? alCentrar;
+
+  /// Encima de la atribución. Con una tarjeta abierta no va: taparía el letrero de los de al lado.
+  final Widget? pildora;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -506,9 +510,16 @@ class PieMapa extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(
-          child: CustomSingleChildLayout(
-            delegate: _SinTaparTu(control, yo),
-            child: const AtribucionOsm(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ?pildora,
+              CustomSingleChildLayout(
+                delegate: _SinTaparTu(control, yo),
+                child: const AtribucionOsm(),
+              ),
+            ],
           ),
         ),
         const SizedBox(width: Medidas.s),
@@ -563,7 +574,7 @@ class _SinTaparTu extends SingleChildLayoutDelegate {
       antes.control != control || antes.yo != yo;
 }
 
-/// Una línea sobre el mapa que se toca: quién hay cerca, o la pista de la primera vez.
+/// Una línea sobre el mapa que se toca: quién hay cerca, un lugar guardado, un aviso o la pista de la primera vez.
 class PildoraMapa extends StatelessWidget {
   const new({
     required this.texto,
@@ -571,11 +582,19 @@ class PildoraMapa extends StatelessWidget {
     required this.alPulsar,
     required this.ayuda,
     super.key,
+    this.color,
+    this.descripcion,
     this.cerrable = false,
   });
 
   final String texto;
+
+  /// Para el lector de pantalla, si [texto] se queda corto.
+  final String? descripcion;
   final IconData icono;
+
+  /// El del icono; por defecto, el del texto tenue.
+  final Color? color;
   final VoidCallback alPulsar;
 
   /// Qué pasa al tocarla, para el lector de pantalla.
@@ -591,41 +610,48 @@ class PildoraMapa extends StatelessWidget {
     return Semantics(
       button: true,
       hint: ayuda,
-      child: Material(
-        color: p.vidrio,
-        shape: RoundedRectangleBorder(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
           borderRadius: radio,
-          side: BorderSide(color: p.borde),
+          boxShadow: p.sombraElevada,
         ),
-        child: InkWell(
-          borderRadius: radio,
-          onTap: alPulsar,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Medidas.altoToque),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Medidas.m),
-              // Una sola línea: con letra muy grande se ajusta al ancho en vez de tapar el mapa.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(icono, size: 20, color: p.exito),
-                    const SizedBox(width: Medidas.s),
-                    Text(
-                      texto,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: Letra.pequeno,
-                        fontWeight: FontWeight.w600,
-                        color: p.texto,
-                      ),
-                    ),
-                    if (cerrable) ...[
+        child: Material(
+          color: p.superficie,
+          shape: RoundedRectangleBorder(
+            borderRadius: radio,
+            side: BorderSide(color: p.borde),
+          ),
+          child: InkWell(
+            borderRadius: radio,
+            onTap: alPulsar,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Medidas.altoToque),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Medidas.m),
+                // Una sola línea: con letra muy grande se ajusta al ancho en vez de tapar el mapa.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icono, size: 20, color: color ?? p.tenue),
                       const SizedBox(width: Medidas.s),
-                      Icon(Icons.close, size: 20, color: p.tenue),
+                      Text(
+                        texto,
+                        semanticsLabel: descripcion,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: Letra.cuerpo,
+                          fontWeight: FontWeight.w600,
+                          color: p.texto,
+                        ),
+                      ),
+                      if (cerrable) ...[
+                        const SizedBox(width: Medidas.s),
+                        Icon(Icons.close, size: 20, color: p.tenue),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),

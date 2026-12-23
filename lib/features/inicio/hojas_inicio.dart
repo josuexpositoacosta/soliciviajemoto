@@ -1,0 +1,292 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/cerca/cerca.dart';
+import 'package:soliciviajemoto/features/cerca/filtros_cerca.dart';
+import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
+import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
+import 'package:soliciviajemoto/features/inicio/tarjetas_mapa.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
+import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart'
+    show primerNombre;
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
+
+/// «Otra vez»: repite el último destino, diciendo cuál es. No sale hasta que hay un viaje.
+class OtraVez extends ConsumerWidget {
+  const new({required this.destino, super.key});
+
+  final DestinoViaje destino;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = Paleta.de(context);
+    return Semantics(
+      button: true,
+      child: InkWell(
+        key: const Key('pedir-otra-vez'),
+        borderRadius: BorderRadius.circular(Medidas.radioControl),
+        onTap: () => pedirA(context, ref, destino, otraVez: true),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Medidas.altoControl),
+          child: Row(
+            children: [
+              const IconoCirculo(icono: Icons.replay),
+              const SizedBox(width: Medidas.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Otra vez',
+                      style: TextStyle(
+                        fontSize: Letra.cuerpo,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      destino.texto,
+                      // Hay direcciones de tres líneas: el botón tiene que seguir a la vista.
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      semanticsLabel: destino.texto,
+                      style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: p.tenue),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// «Pedido sin enviar»: a dónde iba y cómo dejarlo. [alBorrar] es null si se mandó y no se sabe si llegó.
+class PedidoSinEnviar extends StatelessWidget {
+  const new({required this.detalle, required this.alBorrar, super.key});
+
+  final String detalle;
+  final VoidCallback? alBorrar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Row(
+      key: const Key('pedido-sin-enviar'),
+      children: [
+        const IconoCirculo(icono: Icons.edit_note),
+        const SizedBox(width: Medidas.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Pedido sin enviar',
+                style: TextStyle(
+                  fontSize: Letra.cuerpo,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: Medidas.xxs),
+              Text(
+                detalle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+              ),
+            ],
+          ),
+        ),
+        if (alBorrar != null) ...[
+          const SizedBox(width: Medidas.s),
+          BotonRedondo(
+            key: const Key('borrar-borrador'),
+            icono: Icons.close,
+            descripcion: 'Borrar el pedido sin enviar',
+            alPulsar: alBorrar,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Sin red lo que funciona es llamar: los de «Mis conductores», que ya están en el teléfono. No pide nada.
+class LlamarSinRed extends ConsumerWidget {
+  const new({required this.maximo, super.key});
+
+  final int maximo;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lista = ref.watch(misConductoresProvider.select((e) => e.lista));
+    final guardados = [
+      ...?lista?.where((c) => c.telefono != null).take(maximo),
+    ];
+    if (guardados.isEmpty) return const SizedBox.shrink();
+    return Column(
+      key: const Key('llamar-sin-red'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Nota(texto: 'Llamar funciona sin internet', icono: Icons.call),
+        for (final c in guardados)
+          Padding(
+            padding: const EdgeInsets.only(top: Medidas.s),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        c.nombre,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: Letra.cuerpo,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (c.tipo case final tipo?)
+                        Text(
+                          [tipo.nombre, ?c.marca].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: Letra.pequeno,
+                            color: Paleta.de(context).tenue,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  flex: 4,
+                  child: AccionesTelefono(
+                    telefono: c.telefono!,
+                    nombre: primerNombre(c.nombre),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Lo de arriba de la lista: cuántos hay, actualizar, y qué filtros lleva puestos (tocarlos los abre).
+class CabezaLista extends StatelessWidget {
+  const new({
+    required this.titulo,
+    required this.detalle,
+    required this.filtro,
+    required this.cargando,
+    required this.alActualizar,
+    required this.alFiltrar,
+    required this.alCerrar,
+    super.key,
+  });
+
+  final String titulo;
+  final String detalle;
+  final FiltroCerca filtro;
+  final bool cargando;
+  final VoidCallback alActualizar;
+  final VoidCallback alFiltrar;
+  final VoidCallback alCerrar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tipos = filtro.tipos;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: TituloCerca(titulo: titulo)),
+            const SizedBox(width: Medidas.s),
+            BotonRedondo(
+              key: const Key('boton-actualizar'),
+              icono: cargando ? Icons.hourglass_empty : Icons.refresh,
+              descripcion: cargando ? 'Actualizando…' : 'Actualizar',
+              alPulsar: cargando ? null : alActualizar,
+            ),
+            const SizedBox(width: Medidas.s),
+            BotonRedondo(
+              key: const Key('cerrar-lista'),
+              icono: Icons.close,
+              descripcion: 'Volver al mapa',
+              alPulsar: alCerrar,
+            ),
+          ],
+        ),
+        const SizedBox(height: Medidas.xs),
+        DetalleCerca(detalle),
+        const SizedBox(height: Medidas.s),
+        Wrap(
+          spacing: Medidas.s,
+          runSpacing: Medidas.s,
+          children: [
+            ChipOpcion(
+              key: const Key('filtro-distancia'),
+              texto: 'Hasta ${distanciaCorta(filtro.metros)}',
+              icono: Icons.tune,
+              seleccionado: false,
+              alPulsar: alFiltrar,
+            ),
+            ChipOpcion(
+              key: const Key('filtro-tipos'),
+              texto: switch (tipos.length) {
+                0 => 'Todos',
+                1 => tipos.first.nombre,
+                final n => '$n tipos',
+              },
+              icono: tipos.length == 1 ? tipos.first.icono : Icons.commute,
+              seleccionado: tipos.isNotEmpty,
+              alPulsar: alFiltrar,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// «¿Quién quieres ver?» y los filtros. El mapa los enseña al momento, sin pedir nada.
+class CabezaFiltros extends StatelessWidget {
+  const new({required this.alCerrar, super.key});
+
+  final VoidCallback alCerrar;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Semantics(
+          header: true,
+          child: Text(
+            '¿Quién quieres ver?',
+            style: Letra.titular(
+              Letra.grande,
+              color: Paleta.de(context).texto,
+              espaciado: 0,
+            ),
+          ),
+        ),
+      ),
+      BotonRedondo(
+        key: const Key('cerrar-filtros'),
+        icono: Icons.close,
+        descripcion: 'Cerrar',
+        alPulsar: alCerrar,
+      ),
+    ],
+  );
+}

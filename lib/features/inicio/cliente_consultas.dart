@@ -1,0 +1,451 @@
+part of 'cliente_inicio.dart';
+
+/// Qué enseña la hoja cuando no hay nada tocado en el mapa.
+enum _Vista { mapa, lista, filtros }
+
+/// Dónde está: la lectura que vale, de cuándo es y el punto corregido a mano si manda él.
+typedef _Sitio = ({LecturaGps lectura, DateTime leida, LatLng? corregido});
+
+/// Lo que comparten las consultas, la cámara y la pantalla.
+abstract class _Base extends ConsumerState<ClienteInicio> {
+  LatLng? _yo;
+
+  /// La lectura que vale para [_yo], cuándo se hizo y si en su lugar manda el punto corregido a mano.
+  LecturaGps? _lectura;
+  DateTime? _leida;
+  bool _corregido = false;
+
+  /// Se está buscando una posición mejor, tras tocar «Centrar».
+  bool _afinando = false;
+  GpsNoDisponible? _errorGps;
+  bool _cargando = false;
+  bool _posicionGuardada = false;
+
+  /// null hasta leer lo que eligió la última vez: así no aparece un mapa que se cierra solo.
+  _Vista? _vista;
+  final _mapa = ControlMapa();
+  final _hoja = ControlHoja();
+
+  /// El mapa va detrás de «Tú»: hasta que el usuario lo mueve o se le enseña otra cosa.
+  bool _siguiendo = true;
+
+  /// La app se ve; la notificación desplegada o la pantalla partida también cuentan.
+  bool _delante = true;
+
+  /// El punto que tocó en el mapa y cómo se llama (null mientras se busca).
+  LatLng? _punto;
+  LugarMapa? _lugar;
+
+  /// El conductor que tocó en el mapa o en la lista, o que se abrió desde fuera. Como mucho hay uno de los dos: una sola
+  /// tarjeta a la vez. En la lista es la fila marcada.
+  ElegidoCerca? _elegido;
+
+  /// Su ficha no se pudo pedir.
+  bool _fichaFallo = false;
+
+  /// El mapa se abrió al tocar una fila: al cerrar la tarjeta se vuelve a la lista.
+  bool _deLista = false;
+
+  bool _visible = true;
+
+  /// La primera vez, que el mapa se puede tocar.
+  bool _verPista = false;
+
+  String? get _ciudad => ref.read(perfilProvider).value?.ciudad;
+
+  DateTime get _ahora => ref.read(relojProvider)();
+
+  EstadoCerca? get _estado => ref.read(cercaProvider).value;
+
+  /// Lo que se sabe de los conductores de esta ciudad. Al cambiarla, un instante sigue lo de la otra.
+  Cerca? get _cerca {
+    final guardado = _estado?.guardado;
+    return guardado?.ciudad == _ciudad ? guardado : null;
+  }
+
+  Fallo? get _fallo => _estado?.fallo;
+
+  List<ConductorCerca> _todos() =>
+      _cerca?.todos(ahora: _ahora, yo: _yo) ?? const [];
+
+  /// El elegido tal como está ahora; null si no hay, si ya no sale o si no se sabe dónde está.
+  ConductorCerca? _elegidoDe(List<ConductorCerca> todos) {
+    final elegido = _elegido;
+    final indice = elegido == null ? null : _cerca?.donde(elegido);
+    return indice == null
+        ? null
+        : todos.where((c) => c.indice == indice).firstOrNull;
+  }
+
+  /// La ficha del elegido, si se tiene. La de quien ya no sale no se guarda: pudo apagarla.
+  Ficha? _fichaDe(ConductorCerca? c) => c != null
+      ? c.ficha
+      : _elegido?.indice == null
+      ? _elegido?.datos
+      : null;
+
+  bool get _mapaALaVista =>
+      _visible && _delante && _vista != null && _vista != _Vista.lista;
+
+  /// Lo que puede fallar «Tú», si hay que avisar: la misma regla que al pedir.
+  double? get _gpsFlojo {
+    final precision = _lectura?.precision;
+    return _corregido || precision == null || !gpsFlojo(precision)
+        ? null
+        : precision;
+  }
+
+  Future<void> _encuadrarAlAbrir({required bool contestado});
+
+  void _llevarA(ElegidoCerca elegido);
+}
+
+/// Dónde está el cliente y quién hay cerca: cuándo se lee el GPS y cuándo se pregunta al servidor.
+///
+/// Consulta al abrir, al volver a la app, al tocar «Actualizar» y, si falló por la red, cuando vuelve ([EsperaRed]).
+/// Además, solo con el mapa a la vista, una vez por minuto ([RefrescoMapa]); con la lista, no.
+mixin _Consultas on _Base {
+  /// Al volver a la app antes de esto, no se consulta otra vez.
+  static const _descanso = Duration(seconds: 60);
+
+  /// Para mover «Tú»: menos no se nota en el mapa, y así el GPS descansa.
+  static const _cadaPaso = Duration(seconds: 10);
+  static const _metrosPaso = 15;
+
+  /// Con una precisión peor, la posición no se manda al servidor.
+  static const _precisionMinima = 100.0;
+
+  /// Pasado esto, puede haberse ido lejos de donde se leyó.
+  static const _posicionVieja = Duration(minutes: 5);
+
+  /// La app se escondió de verdad desde la última vez que tuvo el foco.
+  bool _salio = false;
+
+  /// El GPS, mientras «Tú» se mueve en el mapa.
+  StreamSubscription<LecturaGps>? _pasos;
+
+  /// Se cortó (apagaron la ubicación): no se vuelve a probar hasta la próxima lectura buena.
+  bool _pasosFallo = false;
+  late final _refresco = RefrescoMapa(
+    ahora: ref.read(relojProvider),
+    consultar: _refrescar,
+    alCambiar: () {
+      if (!mounted) return;
+      setState(() {});
+      _seguirme();
+    },
+  );
+
+  /// Solo mientras la última consulta falló por la red y esto se ve.
+  late final _espera = EsperaRed(
+    vuelve: () => ref.read(avisoRedProvider).vuelve,
+    ahora: () => _ahora,
+    intentar: () => unawaited(_reconectar()),
+  );
+  DateTime? _ultimoIntento;
+
+  /// Se volvió a la app con esta pantalla tapada: se consulta al enseñarla.
+  bool _pendiente = false;
+
+  /// Lo que solo trabaja con el mapa a la vista. Hay que llamarlo siempre que cambie algo de esto.
+  void _ajustarVivo() {
+    _refresco.mirar(si: _mapaALaVista);
+    _seguirme();
+  }
+
+  /// Enciende o apaga el GPS de «Tú». Solo después de una lectura buena: así nunca es quien pide el permiso.
+  void _seguirme() {
+    final si =
+        _mapaALaVista &&
+        !_refresco.pausado &&
+        !_pasosFallo &&
+        _yo != null &&
+        _errorGps == null;
+    if (si == (_pasos != null)) return;
+    if (!si) {
+      unawaited(_pasos?.cancel());
+      _pasos = null;
+      return;
+    }
+    _pasos = ref
+        .read(gpsProvider)
+        .moverse(cada: _cadaPaso, metros: _metrosPaso)
+        .listen(
+          _moverme,
+          onError: (Object _) {
+            _pasosFallo = true;
+            _seguirme();
+          },
+        );
+  }
+
+  /// «Tú» se mueve; al servidor no va nada. El punto corregido a mano manda igual que al pedir: «Tú» se queda en él hasta
+  /// que el teléfono se aleja, y entonces la corrección se olvida.
+  Future<void> _moverme(LecturaGps l) async {
+    final usuario = ref.read(perfilProvider).value?.id;
+    if (usuario == null) return;
+    final sitio = await _situar(l, usuario);
+    if (mounted && _pasos != null) _ponerYo(sitio);
+  }
+
+  /// Dónde está con la lectura [l]. Si es mala y se tiene una buena y reciente, vale esa: si no, «Tú» daría un salto y las
+  /// distancias serían otras sin haberse movido.
+  Future<_Sitio> _situar(LecturaGps l, String usuario) async {
+    final antes = _lectura;
+    final leida = _leida;
+    final guardada =
+        antes != null &&
+        leida != null &&
+        !l.mejorQue(antes, _ahora.difference(leida).abs());
+    final lectura = guardada ? antes : l;
+    final corregido = await ref
+        .read(correccionProvider.notifier)
+        .puntoPara(usuario, lectura.punto, precision: lectura.precision);
+    return (
+      lectura: lectura,
+      leida: guardada ? leida : _ahora,
+      corregido: corregido,
+    );
+  }
+
+  /// Otra lectura, sin consultar: las distancias se recalculan con lo que ya se tiene.
+  Future<void> _afinar() async {
+    final usuario = ref.read(perfilProvider).value?.id;
+    if (_afinando || _cargando || usuario == null) return;
+    setState(() => _afinando = true);
+    try {
+      final l = await ref.read(gpsProvider).leer();
+      if (!mounted) return;
+      final sitio = await _situar(l, usuario);
+      if (mounted) _ponerYo(sitio);
+    } on GpsNoDisponible {
+      // Sigue la que había, con su aviso.
+    } finally {
+      if (mounted) setState(() => _afinando = false);
+    }
+  }
+
+  /// La consulta de cada minuto: desde donde se sabe que está, sin leer el GPS ni enseñar que se está actualizando.
+  Future<bool> _refrescar() async {
+    final yo = _yo;
+    final ciudad = _ciudad;
+    if (_cargando || yo == null || ciudad == null) return false;
+    await _consultar(yo, ciudad);
+    if (mounted) _ultimoIntento = _ahora;
+    return true;
+  }
+
+  /// El foco también se pierde un momento al bajar los avisos o al salir un cuadro: eso no es volver a la app y no
+  /// consulta, salvo si falta algo que se enciende justo ahí (los datos o la ubicación).
+  void _alTenerFoco() {
+    final salio = _salio;
+    _salio = false;
+    if (salio || _errorGps != null || _fallo == Fallo.red) _alVolver();
+  }
+
+  void _alVolver() {
+    if (!mounted) return;
+    if (!_visible) {
+      _pendiente = true;
+      return;
+    }
+    // Pudo activar la ubicación en los ajustes: se comprueba ya.
+    final deAjustes =
+        _errorGps != null && _errorGps!.ajustes != AjustesGps.ninguno;
+    final ultimo = _ultimoIntento;
+    // Falló por la red: pudo salir justo a encenderla.
+    if (!deAjustes && _fallo == Fallo.red) return unawaited(_reconectar());
+    if (!deAjustes &&
+        ultimo != null &&
+        ref.read(relojProvider)().difference(ultimo).abs() < _descanso) {
+      return;
+    }
+    unawaited(_actualizar());
+  }
+
+  /// Lo guardado en el teléfono: la elección del mapa y el último resultado, para enseñar algo sin red.
+  Future<void> _recordar() async {
+    final memoria = ref.read(memoriaInicioProvider);
+    final abierto = await memoria.mapaAbierto();
+    final pistaVista = await memoria.pistaVista();
+    if (!mounted) return;
+    setState(() {
+      _vista ??= abierto ? _Vista.mapa : _Vista.lista;
+      _verPista = !pistaVista;
+    });
+    _ajustarVivo();
+    unawaited(_encuadrarAlAbrir(contestado: false));
+    // Si la consulta aún no terminó, las pide ella: antes se pedirían las de quien ya no está.
+    if (!_cargando) unawaited(_pedirFichas());
+  }
+
+  /// Las fichas se piden cuando se van a enseñar: todas en la lista (así filtrar no pide nada) y en el mapa solo la del
+  /// elegido. Las que ya están en el teléfono no se vuelven a pedir.
+  Future<void> _pedirFichas() async {
+    if (_vista == null) return;
+    final abierto = _vista != _Vista.lista;
+    final elegido = _elegidoDe(_todos());
+    final id = elegido?.transporte.ficha;
+    if (abierto && id == null) return;
+    if (_fichaFallo) setState(() => _fichaFallo = false);
+    final bien = await ref
+        .read(cercaProvider.notifier)
+        .pedirFichas(id: abierto ? id : null);
+    if (mounted && !bien) setState(() => _fichaFallo = true);
+  }
+
+  /// Un conductor que se abrió desde otra pantalla ([conductorElegidoProvider]).
+  void _abrirDeFuera() {
+    if (!mounted) return;
+    final ficha = ref.read(conductorElegidoProvider.notifier).tomar();
+    if (ficha == null) return;
+    widget.alMostrar?.call();
+    ref.read(cercaProvider.notifier).recordarFicha(ficha);
+    _llevarA(ElegidoCerca.deFicha(ficha));
+  }
+
+  Future<void> _actualizar() async {
+    final ciudad = _ciudad;
+    // Sin ciudad no hay perfil (p. ej. al cerrar la sesión): ni GPS ni red.
+    final usuario = ref.read(perfilProvider).value?.id;
+    if (_cargando || ciudad == null || usuario == null) return;
+    setState(() {
+      _cargando = true;
+      _errorGps = null;
+    });
+    try {
+      final l = await ref.read(gpsProvider).leer();
+      if (!mounted) return;
+      final sitio = await _situar(l, usuario);
+      if (!mounted) return;
+      _pasosFallo = false;
+      final punto = _ponerYo(sitio);
+      // El corregido ya se guardó al confirmarlo: el GPS no lo pisa.
+      if (sitio.corregido == null &&
+          !_posicionGuardada &&
+          sitio.lectura.precision <= _precisionMinima) {
+        unawaited(_guardarPosicion(punto, usuario));
+      }
+      await _consultar(punto, ciudad);
+    } on GpsNoDisponible catch (e) {
+      if (mounted) setState(() => _errorGps = e);
+    } finally {
+      _acabar(ciudad);
+    }
+  }
+
+  /// Terminó una consulta que se anunció con [_cargando].
+  void _acabar(String ciudad) {
+    if (!mounted) return;
+    _ultimoIntento = _ahora;
+    setState(() => _cargando = false);
+    _refresco.programar();
+    _seguirme();
+    // Cambió de ciudad mientras tanto: ese resultado ya no vale.
+    if (_ciudad != ciudad) unawaited(_actualizar());
+  }
+
+  /// Pudo volver la red. Se consulta desde donde se sabe que está: leer antes el GPS puede tardar 20 s, y la distancia se
+  /// recalcula sola si después resulta que se movió.
+  Future<void> _reconectar() async {
+    if (!mounted || _fallo != Fallo.red) return;
+    if (!_visible) {
+      _pendiente = true;
+      return;
+    }
+    // Si la que está en marcha falla, ella lo dice; si está leyendo el GPS, consulta al acabar.
+    if (_cargando) return _espera.falto();
+    final yo = _yo;
+    final ciudad = _ciudad;
+    if (yo == null || ciudad == null || _errorGps != null) {
+      return _actualizar();
+    }
+    setState(() => _cargando = true);
+    try {
+      await _consultar(yo, ciudad);
+    } finally {
+      _acabar(ciudad);
+    }
+    final leida = _leida;
+    if (mounted &&
+        _pasos == null &&
+        leida != null &&
+        _ahora.difference(leida).abs() > _posicionVieja) {
+      await _afinar();
+    }
+  }
+
+  LatLng _ponerYo(_Sitio sitio) {
+    final punto = sitio.corregido ?? sitio.lectura.punto;
+    final movido = punto != _yo;
+    ({bool corregido, double? precision}) seVe() =>
+        (corregido: _corregido, precision: _lectura?.precision);
+    final antes = seVe();
+    _lectura = sitio.lectura;
+    _leida = sitio.leida;
+    _corregido = sitio.corregido != null;
+    _yo = punto;
+    // Una lectura que no cambia nada de lo que se ve no rehace la pantalla.
+    if (movido || seVe() != antes) setState(() {});
+    // Con algo elegido, moverlo lo sacaría de la vista.
+    if (movido && _siguiendo && _punto == null && _elegido == null) {
+      _mapa.mover(punto);
+    }
+    unawaited(_encuadrarAlAbrir(contestado: false));
+    return punto;
+  }
+
+  Future<void> _consultar(LatLng yo, String ciudad) async {
+    await ref.read(cercaProvider.notifier).consultar(yo);
+    if (!mounted) return;
+    _refresco.consultado(sinRed: _fallo == Fallo.red);
+    if (_ciudad != ciudad) return;
+    setState(() {});
+    if (_fallo == Fallo.red) {
+      _vigilarRed();
+    } else {
+      _espera.dejar();
+      unawaited(_pedirFichas());
+      if (_fallo == null) unawaited(_encuadrarAlAbrir(contestado: true));
+    }
+  }
+
+  void _vigilarRed() {
+    // Falló con la app ya escondida: al volver se consulta igual.
+    final ciclo = WidgetsBinding.instance.lifecycleState;
+    if (ciclo == AppLifecycleState.hidden ||
+        ciclo == AppLifecycleState.paused) {
+      return;
+    }
+    if (_visible) {
+      _espera.falto();
+    } else {
+      _pendiente = true;
+    }
+  }
+
+  /// Una vez al abrir, y solo si el servidor tiene otra. No es imprescindible: al pedir se manda la de ese momento.
+  Future<void> _guardarPosicion(LatLng punto, String usuario) async {
+    final copia = ref.read(copiaLocalProvider);
+    final perfiles = ref.read(perfilRepositorioProvider);
+    final ahora = ref.read(relojProvider)();
+    _posicionGuardada = true;
+    try {
+      final datos = await copia.leer(usuario, ParteCopia.posicion);
+      if (datos != null &&
+          !PosicionEnviada.desde(datos).tocaOtra(punto, ahora)) {
+        return;
+      }
+      await perfiles.actualizarPosicion(punto);
+      if (!mounted || ref.read(perfilProvider).value?.id != usuario) return;
+      await copia.guardar(
+        usuario,
+        ParteCopia.posicion,
+        PosicionEnviada(punto, ahora).aMapa(),
+      );
+    } on Exception {
+      // Sin red: se manda la próxima vez que se actualice.
+      _posicionGuardada = false;
+    }
+  }
+}

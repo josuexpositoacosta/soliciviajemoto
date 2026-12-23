@@ -23,7 +23,7 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 
-/// Inicio tras el alta: P05 (cliente) o P10 (conductor), Mis viajes y Perfil, con la barra inferior.
+/// Inicio tras el alta, con la barra inferior: P05, Conductores y Perfil (cliente) o P10, Mis viajes y Perfil (conductor).
 class InicioPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -113,7 +113,10 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
               const Destino(Icons.notifications, 'Solicitudes')
             else
               const Destino(Icons.home, 'Inicio'),
-            const Destino(Icons.history, 'Mis viajes'),
+            if (conductor)
+              const Destino(Icons.history, 'Mis viajes')
+            else
+              const Destino(Icons.group, 'Conductores'),
             const Destino(Icons.person, 'Perfil'),
           ],
         ),
