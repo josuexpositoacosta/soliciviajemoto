@@ -11,7 +11,15 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 
 /// «Guardar conductor», al terminar el viaje [solicitud].
 class GuardarConductor extends ConsumerStatefulWidget {
-  const new({required this.solicitud, required this.viaje, super.key});
+  const new({
+    required this.solicitud,
+    required this.viaje,
+    super.key,
+    this.soloBoton = false,
+  });
+
+  /// Sin la tarjeta con su nombre: ya se ve encima.
+  final bool soloBoton;
 
   final String solicitud;
 
@@ -58,12 +66,10 @@ class _GuardarConductorState extends ConsumerState<GuardarConductor> {
     final fallo = _fallo;
     // Prefiere que no le guarden, borró su cuenta…: insistir no sirve.
     final sePuede = fallo == null || !fallo.cambioDeEstado;
-    return Tarjeta(
-      key: const Key('guardar-conductor'),
-      borde: p.borde,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    final contenido = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!widget.soloBoton)
           Row(
             children: [
               if (viaje != null) ...[
@@ -96,45 +102,51 @@ class _GuardarConductorState extends ConsumerState<GuardarConductor> {
               ),
             ],
           ),
-          if (fallo != null) ...[
-            const SizedBox(height: Medidas.s),
-            Nota(
-              key: const Key('fallo-guardar-conductor'),
-              texto: fallo.mensaje,
-              icono: Icons.error,
-              tono: TonoNota.error,
-            ),
-          ],
-          if (_guardado) ...[
-            const SizedBox(height: Medidas.sm),
-            Semantics(
-              liveRegion: true,
-              child: const Align(
-                alignment: Alignment.centerLeft,
-                child: Etiqueta(
-                  key: Key('conductor-guardado'),
-                  texto: 'Guardado en Conductores',
-                  icono: Icons.bookmark_added,
-                ),
+        if (fallo != null) ...[
+          const SizedBox(height: Medidas.s),
+          Nota(
+            key: const Key('fallo-guardar-conductor'),
+            texto: fallo.mensaje,
+            icono: Icons.error,
+            tono: TonoNota.error,
+          ),
+        ],
+        if (_guardado) ...[
+          const SizedBox(height: Medidas.sm),
+          Semantics(
+            liveRegion: true,
+            child: const Align(
+              alignment: Alignment.centerLeft,
+              child: Etiqueta(
+                key: Key('conductor-guardado'),
+                texto: 'Guardado en Conductores',
+                icono: Icons.bookmark_added,
               ),
             ),
-          ] else if (sePuede) ...[
-            const SizedBox(height: Medidas.sm),
-            Boton(
-              key: const Key('boton-guardar-conductor'),
-              texto: _guardando
-                  ? 'Guardando…'
-                  : fallo != null
-                  ? 'Reintentar'
-                  : 'Guardar conductor',
-              tipo: TipoBoton.tonal,
-              icono: fallo == null ? Icons.bookmark_add : Icons.refresh,
-              cargando: _guardando,
-              alPulsar: _guardar,
-            ),
-          ],
+          ),
+        ] else if (sePuede) ...[
+          const SizedBox(height: Medidas.sm),
+          Boton(
+            key: const Key('boton-guardar-conductor'),
+            texto: _guardando
+                ? 'Guardando…'
+                : fallo != null
+                ? 'Reintentar'
+                : 'Guardar conductor',
+            tipo: TipoBoton.tonal,
+            icono: fallo == null ? Icons.bookmark_add : Icons.refresh,
+            cargando: _guardando,
+            alPulsar: _guardar,
+          ),
         ],
-      ),
+      ],
     );
+    return widget.soloBoton
+        ? contenido
+        : Tarjeta(
+            key: const Key('guardar-conductor'),
+            borde: p.borde,
+            child: contenido,
+          );
   }
 }

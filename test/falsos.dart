@@ -20,6 +20,7 @@ import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart' as nav;
 import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
@@ -39,6 +40,7 @@ import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
+import 'archivo_falso.dart';
 import 'conductores_falso.dart';
 import 'pedidos_falso.dart';
 
@@ -707,6 +709,7 @@ Future<void> arrancar(
   TelefonoFalso? telefono,
   ServicioTurnoFalso? servicio,
   ConductoresFalso? conductores,
+  ArchivoFalso? archivo,
   AvisoRedFalso? red,
   RutasFalsas? rutas,
   Map<String, Object> memoria = const {},
@@ -756,6 +759,7 @@ Future<void> arrancar(
         conductoresRepositorioProvider.overrideWithValue(
           conductores ?? ConductoresFalso(),
         ),
+        archivoRepositorioProvider.overrideWithValue(archivo ?? ArchivoFalso()),
         avisosPedidosProvider.overrideWithValue(avisos ?? AvisosFalsos()),
         telefonoProvider.overrideWithValue(telefono ?? TelefonoFalso()),
         nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),

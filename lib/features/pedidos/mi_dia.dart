@@ -8,6 +8,8 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/archivo/archivo_viajes.dart';
+import 'package:soliciviajemoto/features/archivo/lista_viajes.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -165,8 +167,10 @@ class MiDiaPantalla extends ConsumerWidget {
             key: const Key('actualizar-mi-dia'),
             icono: Icons.refresh,
             descripcion: 'Actualizar',
-            alPulsar: () =>
-                unawaited(ref.read(miDiaProvider.notifier).actualizar()),
+            alPulsar: () {
+              unawaited(ref.read(miDiaProvider.notifier).actualizar());
+              unawaited(ref.read(archivoProvider.notifier).actualizar());
+            },
           );
     return Scaffold(
       body: SafeArea(
@@ -252,12 +256,9 @@ class MiDiaPantalla extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: Medidas.m),
-                      const EtiquetaGrupo('Viajes hechos'),
+                      const EtiquetaGrupo('Viajes pasados'),
                       const SizedBox(height: Medidas.s),
-                      const Nota(
-                        texto: 'Aquí saldrá la lista de tus viajes.',
-                        icono: Icons.history,
-                      ),
+                      const ListaViajes(),
                     ],
                   ),
                 ),
