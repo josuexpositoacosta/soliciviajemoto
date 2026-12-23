@@ -164,7 +164,7 @@ servidor, lo que se pinta en el mapa y el cálculo, **sin quitar funciones ya de
 | B1 | Conductor disponible en segundo plano o con la pantalla apagada: servicio con notificación fija y permisos de Android. Ver [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2) | P1 | 🏋️ | A4 | 🧪 |
 | B2 | Sin internet, GPS y envíos en pausa; al volver, una lectura nueva y un solo envío (idea del usuario, 22-12-2026) | P1 | 🏋️ | B1 | 🧪 |
 | 7.1 | Avisos push. **Sube de la fase 7**: evitan consultar sin parar. Necesita Firebase, que crea el usuario. **Pendiente de revisar (el usuario, 23-12-2026):** cree que en Cuba Firebase necesita VPN. Antes de hacerla, comprobar desde Cuba, con datos móviles y sin VPN: (1) si llegan los avisos a un teléfono y (2) si se abre la consola. Si no llegan, plan B: avisos de la propia app, sin Google, solo mientras el conductor está «Disponible» o el cliente tiene un pedido abierto; medir antes datos y batería | P1 | 🏋️ | 3.2 | ⏸️ |
-| 4.3 | Archivo de viajes (P09). «Mis conductores» se adelanta: D6 (ola 2c) | P2 | 🏋️ | 4.1 | 🔄 |
+| 4.3 | Archivo de viajes (P09). «Mis conductores» se adelanta: D6 (ola 2c) | P2 | 🏋️ | 4.1 | 🧪 |
 | 4.4 | Limpieza por plazos (`pg_cron`) | P3 | 🪶 | 3.1 | ⬜ |
 | V3 | Comprobación: viaje completo, pantalla apagada y cortes de red | P1 | 🏋️ | todo lo anterior | ⬜ |
 
