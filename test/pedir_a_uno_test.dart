@@ -28,6 +28,8 @@ Future<void> pedirAYunior(
 }
 
 void main() {
+  setUpAll(letraReal);
+
   for (final (escala, alto) in [(1.0, 640.0), (1.0, 780.0), (1.4, 780.0)]) {
     testWidgets(
       'al elegirlo, «Pedir a…» se ve sin arrastrar: letra ${(escala * 100).round()} %, alto ${alto.round()}',
@@ -42,6 +44,11 @@ void main() {
         );
         await tocar(tester, 'cerca-0');
         expect(clave('pedir-a').hitTestable(), findsOneWidget);
+        // Entero, no solo su centro.
+        expect(
+          tester.getBottomLeft(clave('pedir-a')).dy,
+          lessThanOrEqualTo(tester.getTopLeft(clave('destino-0')).dy),
+        );
       },
     );
   }

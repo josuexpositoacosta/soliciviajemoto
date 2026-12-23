@@ -626,6 +626,24 @@ void horizontal(WidgetTester tester, {double ancho = 640}) {
   addTearDown(tester.view.reset);
 }
 
+/// La letra de verdad, para medir lo que se ve: la de las pruebas es el doble de ancha. Va en `setUpAll`.
+Future<void> letraReal() async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  for (final (familia, archivos) in [
+    (
+      'Inter',
+      ['Inter-Regular', 'Inter-Medium', 'Inter-SemiBold', 'Inter-Bold'],
+    ),
+    ('SpaceGrotesk', ['SpaceGrotesk-Variable']),
+  ]) {
+    final letra = FontLoader(familia);
+    for (final a in archivos) {
+      letra.addFont(rootBundle.load('assets/fonts/$a.ttf'));
+    }
+    await letra.load();
+  }
+}
+
 /// Móvil de 360 dp de ancho (el más estrecho que se soporta).
 void movil(WidgetTester tester, {double alto = 780, double ancho = 360}) {
   tester.view

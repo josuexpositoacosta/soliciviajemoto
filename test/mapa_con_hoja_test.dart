@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -67,22 +66,7 @@ Future<List<String>> suelta(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  // Con la letra de verdad: la de las pruebas es el doble de ancha y las medidas no dirían nada.
-  setUpAll(() async {
-    for (final (familia, archivos) in [
-      (
-        'Inter',
-        ['Inter-Regular', 'Inter-Medium', 'Inter-SemiBold', 'Inter-Bold'],
-      ),
-      ('SpaceGrotesk', ['SpaceGrotesk-Variable']),
-    ]) {
-      final letra = FontLoader(familia);
-      for (final a in archivos) {
-        letra.addFont(rootBundle.load('assets/fonts/$a.ttf'));
-      }
-      await letra.load();
-    }
-  });
+  setUpAll(letraReal);
 
   AuthFalso sesion() => AuthFalso(conSesion: AuthFalso.yunior);
 
