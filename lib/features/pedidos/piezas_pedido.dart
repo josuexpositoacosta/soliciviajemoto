@@ -4,6 +4,9 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 
+/// Cómo suena una [Nota]. Sin tono, es texto suelto; con tono, va en su caja de color.
+enum TonoNota { aviso, exito, error }
+
 /// Aviso de una línea o varias con icono: lo que falló o lo que conviene saber.
 class Nota extends StatelessWidget {
   const new({
@@ -11,15 +14,18 @@ class Nota extends StatelessWidget {
     required this.icono,
     super.key,
     this.error = false,
+    this.tono,
   });
 
   final String texto;
   final IconData icono;
   final bool error;
+  final TonoNota? tono;
 
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
+    if (tono case final tono?) return _enCaja(tono, p);
     return Semantics(
       liveRegion: error,
       child: Row(
@@ -37,6 +43,44 @@ class Nota extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _enCaja(TonoNota tono, Paleta p) {
+    final (fondo, frente) = switch (tono) {
+      TonoNota.aviso => (p.primarioSuave, p.primarioTexto),
+      TonoNota.exito => (p.exitoSuave, p.exito),
+      TonoNota.error => (p.peligroSuave, p.peligro),
+    };
+    return Semantics(
+      container: true,
+      liveRegion: tono == TonoNota.error,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: fondo,
+          borderRadius: BorderRadius.circular(Medidas.radioControl),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(Medidas.sm),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icono, size: 20, color: frente),
+              const SizedBox(width: Medidas.s),
+              Expanded(
+                child: Text(
+                  texto,
+                  style: TextStyle(
+                    fontSize: Letra.pequeno,
+                    fontWeight: FontWeight.w600,
+                    color: p.texto,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
