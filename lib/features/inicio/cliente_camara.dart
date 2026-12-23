@@ -28,13 +28,8 @@ mixin _Camara
     _alejar.stop();
   }
 
-  void _centrar(LatLng yo) {
-    _siguiendo = true;
-    _mapa.mover(yo, zoom: _zoomYo(yo));
-    if (_gpsFlojo != null) unawaited(_afinar());
-  }
-
   /// El de siempre, o más lejos si el círculo de la precisión no cabe.
+  @override
   double _zoomYo(LatLng yo) {
     final flojo = _gpsFlojo;
     return flojo == null ? MapaCuba.zoomInicial : zoomPara(2 * flojo, yo, 280);

@@ -11,6 +11,7 @@ import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/ubicacion/ciudad_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// Horas de recogida de los viajes aceptados, según la última consulta. Las pone el control del conductor.
@@ -374,6 +375,12 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
             if (vez != _vez) return;
             state = state.con(lectura: l).conSinGps(null);
             _turno?.posicion(l.punto);
+            // Con un cliente, la ciudad por la que pasa no cuenta. Preguntarla gastaría datos.
+            if (!_enViaje) {
+              unawaited(
+                ref.read(ciudadGpsProvider.notifier).mirar(l, preguntar: false),
+              );
+            }
             _revisar();
           },
           // Si el GPS se corta, se sigue diciendo «sigo aquí» con la última posición y se vuelve a probar.

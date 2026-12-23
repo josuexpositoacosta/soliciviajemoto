@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
+import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart';
 import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
@@ -70,6 +71,9 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
   /// Tocó «Centrar» y se sigue buscando la posición; mover el mapa a mano lo olvida.
   bool _esperaGps = false;
 
+  /// El pin está donde dijo el GPS.
+  bool _enGps = false;
+
   /// Falta saber dónde empieza: el mapa se crea una vez, ya en su sitio.
   late bool _porSaber = widget.inicial == null;
 
@@ -122,7 +126,10 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
   }
 
   Future<void> _centrar() async {
-    if (_centrando || _confirmando) return;
+    if (_confirmando) return;
+    if (_centrando) {
+      return explicarBusqueda(context, ref.read(busquedaGpsProvider));
+    }
     setState(() => _centrando = true);
     try {
       final l = await ref.read(busquedaGpsProvider.notifier).leer(pedir: true);
@@ -130,11 +137,13 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
     } on GpsNoDisponible catch (e) {
       if (!mounted) return;
       _esperaGps = e.sinLectura;
-      final texto = e.sinLectura
-          ? '${EstadoBusqueda.titulo} ${ref.read(busquedaGpsProvider).consejo}'
-          : e.mensaje;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(texto)));
+      final busqueda = ref.read(busquedaGpsProvider);
+      if (!e.sinLectura || busqueda.apagada) {
+        final arreglar = e.sinLectura ? gpsApagado : e;
+        avisarSinGps(context, ref, arreglar);
+      } else {
+        explicarBusqueda(context, busqueda);
+      }
     } finally {
       if (mounted) setState(() => _centrando = false);
     }
@@ -146,6 +155,7 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
     _centro = punto;
     _mapa.mover(punto, zoom: MapaCuba.zoomInicial);
     setState(() {
+      _enGps = true;
       _zoom = MapaCuba.zoomInicial;
       _porSaber = false;
     });
@@ -155,6 +165,7 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
   void _alMover(LatLng centro, {required bool conGesto}) {
     if (!conGesto) return;
     _esperaGps = false;
+    if (_enGps) setState(() => _enGps = false);
     _centro = centro;
     _espera?.cancel();
     _espera = Timer(_pausa, _mirarAqui);
@@ -236,11 +247,10 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
                   child: AtribucionOsm(),
                 ),
               ),
-              BotonRedondo(
+              BotonUbicarse(
                 key: const Key('centrar-punto'),
-                icono: _centrando ? Icons.sync : Icons.my_location,
-                descripcion: 'Centrar en mi posición',
-                tono: TonoRedondo.vidrio,
+                ubicado: _enGps,
+                buscando: _centrando ? true : null,
                 alPulsar: _centrar,
               ),
             ],

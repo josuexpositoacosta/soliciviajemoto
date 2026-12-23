@@ -11,6 +11,67 @@ mixin _Acciones on _Base, _Consultas, _Camara {
   /// La lista se está abriendo: la hoja pasa por abajo, y eso no es cerrarla.
   bool _abriendo = false;
 
+  /// El botón de ubicarse: a «Tú» y otra lectura. Sin GPS no lleva al punto que confirmó, que parecería que lo encontró.
+  Future<void> _ubicarse() async {
+    if (_ubicado) {
+      _siguiendo = true;
+      _mapa.mover(_yo!, zoom: _zoomYo(_yo!));
+      return await _afinar();
+    }
+    final gps = ref.read(busquedaGpsProvider.notifier);
+    final busqueda = ref.read(busquedaGpsProvider);
+    _irAYo = true;
+    if (busqueda.ocupada) return _explicarBusqueda();
+    if (busqueda.apagada) return _explicarGps(gpsApagado);
+    try {
+      final l = await gps.leer(pedir: true);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      await _alEncontrar(l);
+    } on GpsNoDisponible catch (e) {
+      if (!mounted) return;
+      setState(() => _errorGps = e);
+      if (e.sinLectura) {
+        _explicarBusqueda();
+      } else {
+        _explicarGps(e);
+      }
+    }
+  }
+
+  void _explicarBusqueda() => explicarBusqueda(
+    context,
+    ref.read(busquedaGpsProvider),
+    accion: (
+      texto: 'Elegir en el mapa',
+      alPulsar: () => _decirDonde(ModoUbicacion.mapa),
+    ),
+  );
+
+  void _explicarGps(GpsNoDisponible e) => avisarGps(
+    context,
+    e.mensaje,
+    accion: (texto: e.textoArreglo, alPulsar: () => _arreglarGps(e)),
+  );
+
+  void _arreglarGps(GpsNoDisponible e) => unawaited(
+    e.ajustes == AjustesGps.ninguno
+        ? _actualizar(pedir: e.sinPermiso)
+        : ref.read(gpsProvider).abrirAjustes(e.ajustes),
+  );
+
+  /// A decir a mano dónde está: funciona sin internet.
+  void _decirDonde(ModoUbicacion modo) {
+    if (mounted) context.push(Rutas.ubicacion, extra: modo).ignore();
+  }
+
+  Future<void> _sigoAqui() async {
+    final punto = _confirmado;
+    final usuario = ref.read(perfilProvider).value?.id;
+    if (punto == null || usuario == null) return;
+    await ref.read(correccionProvider.notifier).renovar(usuario, punto);
+  }
+
   /// Lo que enseña la hoja acaba de cambiar: hay que esperar a que se mida antes de moverla.
   Future<bool> _medida() async {
     await WidgetsBinding.instance.endOfFrame;

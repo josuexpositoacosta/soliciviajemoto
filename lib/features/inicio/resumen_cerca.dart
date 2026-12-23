@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/cerca/filtros_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
+import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 
 /// «400 m» o «1,2 km». Viene redondeada a 100 m: 0 es «menos de 100 m».
 String distanciaTexto(double metros) => metros < 100
@@ -143,6 +145,7 @@ String lineaCerca(
   String sinConexion = 'Sin conexión',
   FiltroCerca filtro = const FiltroCerca(),
   int ocultos = 0,
+  bool desdePunto = false,
 }) {
   // Desde cuándo no la hay importa más que cuántos había: eso está en los detalles.
   if (fallo == Fallo.red) return sinConexion;
@@ -157,7 +160,7 @@ String lineaCerca(
   }
   return n == 0
       ? 'Nadie libre cerca'
-      : '$n cerca · ${distanciaTexto(vista.transportes.first.distancia)}';
+      : '$n cerca${desdePunto ? ' de tu punto' : ''} · ${distanciaTexto(vista.transportes.first.distancia)}';
 }
 
 /// Tocar a un conductor no es pedírselo solo a él.
@@ -181,6 +184,7 @@ class ResumenCerca extends StatelessWidget {
     this.aviso,
     this.ampliar,
     this.arreglarGps,
+    this.cambiarPunto,
   });
 
   /// null si el título y el detalle ya van encima.
@@ -195,6 +199,9 @@ class ResumenCerca extends StatelessWidget {
 
   /// Encender la ubicación o dar el permiso, si es lo que falta.
   final ({String texto, VoidCallback alPulsar})? arreglarGps;
+
+  /// Se cuenta desde el punto que confirmó: decir otro.
+  final VoidCallback? cambiarPunto;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -234,9 +241,84 @@ class ResumenCerca extends StatelessWidget {
           alPulsar: arreglar.alPulsar,
         ),
       ],
+      if (cambiarPunto case final cambiar?)
+        EnlaceAccion(
+          key: const Key('cambiar-punto'),
+          texto: 'Cambiar tu punto',
+          icono: Icons.edit_location_alt,
+          alPulsar: cambiar,
+        ),
     ],
   );
 }
+
+/// El punto que confirmó es de hace horas: antes de contar con él se le pregunta, una vez. Va en la hoja, sin tapar el mapa.
+class PreguntaPunto extends StatelessWidget {
+  const new({
+    required this.punto,
+    required this.ahora,
+    required this.alSeguir,
+    required this.alCambiar,
+    super.key,
+  });
+
+  final PuntoConfirmado punto;
+  final DateTime ahora;
+  final VoidCallback alSeguir;
+  final VoidCallback alCambiar;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const Key('sigues-aqui'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(
+          '¿Sigues en ${punto.ciudad ?? 'el mismo sitio'}?',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+      ),
+      const SizedBox(height: Medidas.xxs),
+      Text(
+        'Aún no sabemos dónde estás. ${puntoHace(punto.en, ahora)}',
+        style: TextStyle(
+          fontSize: Letra.pequeno,
+          color: Paleta.de(context).tenue,
+        ),
+      ),
+      const SizedBox(height: Medidas.s),
+      Wrap(
+        spacing: Medidas.s,
+        runSpacing: Medidas.s,
+        children: [
+          ChipOpcion(
+            key: const Key('si-sigo'),
+            texto: 'Sí',
+            descripcion: 'Sí, sigo en ${punto.ciudad ?? 'el mismo sitio'}',
+            icono: Icons.check,
+            seleccionado: false,
+            alPulsar: alSeguir,
+          ),
+          ChipOpcion(
+            key: const Key('no-sigo'),
+            texto: 'No, elegir dónde estoy',
+            icono: Icons.edit_location_alt,
+            seleccionado: false,
+            alPulsar: alCambiar,
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// «Tu punto es de hace 5 h.»
+String puntoHace(DateTime en, DateTime ahora) =>
+    // Las versiones anteriores no guardaban cuándo.
+    en.millisecondsSinceEpoch == 0
+    ? 'Tu punto es de hace tiempo.'
+    : 'Tu punto es de ${haceTexto(ahora.difference(en))}.';
 
 /// «3 conductores libres cerca» y a cuánto está el más próximo.
 class TituloCerca extends StatelessWidget {

@@ -16,6 +16,10 @@ import 'package:soliciviajemoto/features/pedidos/mirada.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart';
+import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
+import 'package:soliciviajemoto/features/ubicacion/ciudad_gps.dart';
+import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// El mapa del conductor, debajo de lo que toque: la solicitud que mira, su viaje o por qué no hay nada.
 ///
@@ -203,12 +207,8 @@ class _SolicitudesMapaState extends State<SolicitudesMapa> {
                 ),
               ],
               const SizedBox(width: Medidas.sm),
-              BotonRedondo(
-                key: const Key('boton-centrar'),
-                icono: Icons.my_location,
-                descripcion: 'Centrar el mapa',
-                tono: TonoRedondo.vidrio,
-                alPulsar: () => _mapa.currentState?.centrar(),
+              _Ubicarse(
+                alPulsar: () => unawaited(_mapa.currentState?.ubicarse()),
               ),
             ],
           ),
@@ -318,6 +318,35 @@ class _SolicitudesMapaState extends State<SolicitudesMapa> {
   }
 }
 
+/// Aparte: cambia con cada lectura del GPS, y la hoja no.
+class _Ubicarse extends ConsumerWidget {
+  const new({required this.alPulsar});
+
+  final VoidCallback alPulsar;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final disponible = ref.watch(
+      perfilProvider.select((p) => p.value?.disponible ?? false),
+    );
+    final (ubicado, falla) = ref.watch(
+      compartirPosicionProvider.select(
+        (e) => (e.lectura != null, e.sinGps != null),
+      ),
+    );
+    final busca = ref.watch(busquedaGpsProvider.select((b) => b.ocupada));
+    return BotonUbicarse(
+      key: const Key('boton-centrar'),
+      ubicado: ubicado,
+      // Disponible, el GPS lo lleva el turno.
+      buscando: busca || disponible && !ubicado && !falla,
+      sinGps: falla,
+      descripcion: 'Centrar el mapa',
+      alPulsar: alPulsar,
+    );
+  }
+}
+
 /// El mapa y sus marcadores. Aparte de la hoja: al pasar de solicitud solo cambian los dos marcadores que tocan y se mueve la
 /// cámara; el mapa no se vuelve a crear.
 class _Mapa extends ConsumerStatefulWidget {
@@ -353,6 +382,45 @@ class _MapaState extends ConsumerState<_Mapa> {
 
   /// Los marcadores de la última vez, por todo lo que se ve de ellos: Flutter no reconstruye un widget que es el mismo.
   Map<Object, MarcadorMapa> _hechos = const {};
+
+  /// Dónde está, si lo preguntó sin estar disponible: el turno, que es quien lee el GPS, está parado.
+  LatLng? _suya;
+  bool _esperaSuya = false;
+
+  /// El botón de ubicarse. Sin estar disponible lee el GPS esta vez.
+  Future<void> ubicarse() async {
+    final perfil = ref.read(perfilProvider).value;
+    final turno = ref.read(compartirPosicionProvider);
+    final busqueda = ref.read(busquedaGpsProvider);
+    if ((perfil?.disponible ?? false) || widget.viaje != null) {
+      if (turno.lectura == null && turno.sinGps == null) {
+        explicarBusqueda(context, busqueda);
+      }
+      return await centrar();
+    }
+    _esperaSuya = true;
+    if (busqueda.ocupada) return explicarBusqueda(context, busqueda);
+    try {
+      final l = await ref.read(busquedaGpsProvider.notifier).leer(pedir: true);
+      if (mounted) _ponerSuya(l);
+    } on GpsNoDisponible catch (e) {
+      if (!mounted) return;
+      final ahora = ref.read(busquedaGpsProvider);
+      if (e.sinLectura && !ahora.apagada) {
+        return explicarBusqueda(context, ahora);
+      }
+      final arreglar = e.sinLectura ? gpsApagado : e;
+      avisarSinGps(context, ref, arreglar);
+    }
+  }
+
+  void _ponerSuya(LecturaGps l) {
+    _esperaSuya = false;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    setState(() => _suya = l.punto);
+    widget.control.mover(l.punto, zoom: MapaCuba.zoomInicial);
+    unawaited(ref.read(ciudadGpsProvider.notifier).mirar(l));
+  }
 
   /// Que se vea lo que importa en el hueco que deja la hoja.
   Future<void> centrar() async {
@@ -422,10 +490,13 @@ class _MapaState extends ConsumerState<_Mapa> {
     final posicion = ref.watch(
       compartirPosicionProvider.select((e) => e.lectura?.punto),
     );
+    ref.listen(busquedaGpsProvider, (_, b) {
+      if (b.encontrada case final l? when _esperaSuya) _ponerSuya(l);
+    });
     final mirada = ref.watch(miradaProvider);
     final viaje = widget.viaje;
     // Sin estar disponible no se usa el GPS: la última lectura puede ser vieja.
-    final yo = disponible || viaje != null ? posicion : null;
+    final yo = disponible || viaje != null ? posicion : _suya;
     final actual = viaje == null ? mirada.actual : null;
     final puntos = [
       ?yo,

@@ -78,6 +78,23 @@ const sinPosicion = GpsNoDisponible(
   sinLectura: true,
 );
 
+const gpsApagado = GpsNoDisponible(
+  'La ubicación del teléfono está apagada.',
+  ajustes: AjustesGps.ubicacion,
+);
+
+/// Lo que se sabe del GPS mientras busca.
+enum SenalGps {
+  apagada,
+  encendida,
+
+  /// No le llega ninguno.
+  sinSatelites,
+
+  /// Le llega alguno; para una posición hacen falta cuatro.
+  conSatelites,
+}
+
 enum AjustesGps {
   /// El permiso se puede volver a pedir desde la app.
   ninguno,
@@ -111,6 +128,9 @@ abstract class Gps {
   /// Escucha sin parar hasta que se cancele: para un arranque en frío, que no cabe en [leer]. No pide permiso.
   Stream<LecturaGps> buscar();
 
+  /// Lo que va pasando con el GPS del teléfono: solo mientras se busca. No lo enciende.
+  Stream<SenalGps> senal();
+
   Future<void> abrirAjustes(AjustesGps cuales);
 }
 
@@ -132,6 +152,8 @@ class GeolocatorGps implements Gps {
 
   /// Aparte del anterior: en un canal, quien escucha el último calla al otro.
   static const _movimiento = EventChannel('soliciviajemoto/gps/movimiento');
+
+  static const _senal = EventChannel('soliciviajemoto/gps/senal');
 
   /// Una posición guardada más vieja ya no dice dónde está (el mismo límite que en docs/09).
   static const _reciente = Duration(minutes: 30);
@@ -181,11 +203,12 @@ class GeolocatorGps implements Gps {
   /// Con [pedir] en false no enseña ningún cuadro: sin permiso, falla.
   Future<void> _permiso({required bool pedir}) async {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      throw const GpsNoDisponible(
-        'La ubicación del teléfono está apagada.',
-        ajustes: AjustesGps.ubicacion,
-      );
+      throw gpsApagado;
     }
+    await _soloPermiso(pedir: pedir);
+  }
+
+  Future<void> _soloPermiso({required bool pedir}) async {
     var permiso = await Geolocator.checkPermission();
     if (pedir && permiso == LocationPermission.denied) {
       permiso = await _pedirPermiso();
@@ -308,7 +331,8 @@ class GeolocatorGps implements Gps {
 
   @override
   Stream<LecturaGps> buscar() async* {
-    await _permiso(pedir: false);
+    // Con la ubicación apagada también se escucha: Android da la posición en cuanto se enciende.
+    await _soloPermiso(pedir: false);
     final fuentes = _Fuentes.abrir();
     try {
       yield* fuentes.insistir();
@@ -316,6 +340,11 @@ class GeolocatorGps implements Gps {
       fuentes.cerrar();
     }
   }
+
+  @override
+  Stream<SenalGps> senal() => _senal.receiveBroadcastStream().map(
+    (d) => SenalGps.values.byName(d! as String),
+  );
 
   @override
   Future<void> abrirAjustes(AjustesGps cuales) async {
@@ -422,7 +451,8 @@ class _Fuentes {
     return l;
   }
 
-  /// Todas las que lleguen, hasta [cerrar].
+  /// Todas las que lleguen, hasta [cerrar]. Que apaguen la ubicación no la acaba: Android guarda la petición y sigue al
+  /// encenderla.
   Stream<LecturaGps> insistir() {
     _cierre?.cancel();
     if (!_insistiendo) {
@@ -433,7 +463,7 @@ class _Fuentes {
         }),
       );
     }
-    return _salida.stream;
+    return _salida.stream.handleError((Object _) {});
   }
 
   void cerrar() {
@@ -466,6 +496,9 @@ class Lugar {
 abstract class Geocodificador {
   /// null si en ese punto no hay ciudad (en el mar…). Lanza una excepción sin red o si el servicio no contesta.
   Future<Lugar?> inverso(LatLng punto);
+
+  /// La ciudad según el teléfono, sin gastar datos; null si no la sabe seguro.
+  Future<String?> ciudadSinRed(LatLng punto);
 }
 
 /// El servicio de direcciones contestó con un error: no es la conexión del teléfono.
@@ -485,6 +518,9 @@ class NominatimGeocodificador implements Geocodificador {
 
   final http.Client _cliente;
   DateTime _ultima = DateTime.fromMillisecondsSinceEpoch(0);
+
+  @override
+  Future<String?> ciudadSinRed(LatLng punto) async => null;
 
   @override
   Future<Lugar?> inverso(LatLng punto) async {

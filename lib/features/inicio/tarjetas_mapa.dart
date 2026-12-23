@@ -91,7 +91,11 @@ class TarjetaPunto extends StatelessWidget {
     required this.alGuardar,
     required this.alCerrar,
     super.key,
+    this.desdePunto = false,
   });
+
+  /// Se mide desde el punto que confirmó, no desde donde está.
+  final bool desdePunto;
 
   /// null mientras se busca cómo se llama.
   final LugarMapa? lugar;
@@ -126,8 +130,8 @@ class TarjetaPunto extends StatelessWidget {
             detalle: metros == null
                 ? 'Sin tu ubicación no sabemos a qué distancia está.'
                 : r != null && r.porCalles
-                ? '${caminoTexto(r)} en moto'
-                : '${lineaRecta(metros)} de ti, en línea recta',
+                ? '${caminoTexto(r)} en moto${desdePunto ? ', desde tu punto' : ''}'
+                : '${lineaRecta(metros)} ${desdePunto ? 'desde tu punto' : 'de ti'}, en línea recta',
             alCerrar: alCerrar,
           ),
         ),
@@ -183,7 +187,11 @@ class TarjetaTransporte extends StatelessWidget {
     required this.alCerrar,
     super.key,
     this.sinFicha,
+    this.desdePunto = false,
   });
+
+  /// Va al punto que confirmó, no a donde está.
+  final bool desdePunto;
 
   final TipoTransporte tipo;
 
@@ -258,6 +266,7 @@ class TarjetaTransporte extends StatelessWidget {
               conductor: c,
               camino: r != null && r.porCalles ? r : null,
               disponible: disponible ?? false,
+              desdePunto: desdePunto,
             ),
           ),
         ] else if (ficha != null) ...[
@@ -279,7 +288,10 @@ class _Llegada extends StatelessWidget {
     required this.conductor,
     required this.camino,
     required this.disponible,
+    required this.desdePunto,
   });
+
+  final bool desdePunto;
 
   final ConductorCerca conductor;
 
@@ -319,9 +331,15 @@ class _Llegada extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: Medidas.xxs),
                 child: Text(
                   // Su posición es aproximada: por las calles, también de 100 en 100.
-                  camino == null
-                      ? '${aUnos(t.distancia)} en línea recta'
-                      : aUnos((camino.metros / 100).round() * 100),
+                  [
+                    aUnos(
+                      camino == null
+                          ? t.distancia
+                          : (camino.metros / 100).round() * 100,
+                    ),
+                    if (desdePunto) 'de tu punto',
+                    if (camino == null) 'en línea recta',
+                  ].join(' '),
                   style: TextStyle(
                     fontSize: Letra.cuerpo,
                     fontWeight: FontWeight.w600,

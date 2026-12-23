@@ -137,6 +137,27 @@ Requisito del usuario (23-12-2026): el GPS debe funcionar «sin datos ni wifi, n
 - **Sin posición:** el mapa abre en el punto que confirmó el usuario («Tu punto», no «Tú»), si no donde estuvo la última vez, si no en
   su ciudad y, si no, en Cuba. Se guarda por usuario y se borra al salir de la cuenta.
 
+### Que se vea que busca, y no confundir «Tu punto» con el GPS (23-12-2026)
+
+- **Botón de ubicarse** (`BotonUbicarse`): anillo de carga desde el primer segundo, haya red o no y con cualquier tarjeta
+  abierta. Va en su propia capa: al girar no repinta el mapa. Tocarlo lee el GPS otra vez; no gasta datos.
+- **Señal de los satélites** (`SenalGps`, canal `gps/senal`): `GnssStatus` y el aviso de Android de que se enciende o se apaga la
+  ubicación. Solo se escucha mientras se busca, no enciende el GPS y no gasta datos. Con 1 min sin ver ninguno se dice que ahí no
+  llega la señal. Apagar la ubicación a mitad ya no acaba la búsqueda: Android guarda la petición y sigue al encenderla.
+- **Un punto confirmado vale 3 h** (`PuntoConfirmado.vale`) sin preguntar: es menos de lo que se tarda en llegar a otra provincia
+  lejana, y en la misma mañana no se repite la pregunta. Después, el inicio pregunta «¿Sigues en…?» y el pedido no sale con esa
+  recogida sin confirmarla. Contestar «Sí» no consulta nada.
+- **La ciudad la dice el GPS** (`CiudadGps`), porque clientes y conductores se emparejan por ella. Sale del índice del teléfono, sin
+  datos; solo donde no la sabe (el campo) se pregunta a Nominatim (alrededor de 1 KB), una vez cada 3 km y, si falla, no antes de
+  10 min. El turno del conductor nunca pregunta, y con un cliente no la cambia. Cambiarla es una escritura del perfil y una consulta
+  de cercanos, ya en la nueva. Sin red queda en el teléfono y se sube al volver (`EsperaRed`).
+- **«Tu pedido» empieza en la posición del inicio** si tiene menos de 5 min, y la afina por detrás.
+- **Datos de ayuda de los satélites: descartado.** Se miró pedirlos con `LocationManager.sendExtraCommand` (`force_psds_injection`,
+  `force_time_injection`) cuando hay red, para que la primera posición sin ella llegue antes. La referencia de Android solo dice que
+  «manda órdenes a un proveedor»: esas no están documentadas, y en el código de Android 14 dependen de que el chip las admita y no
+  dicen si sirvieron. Además, Android ya baja esos datos solo cuando el chip los pide y hay red. No es seguro que ayude, y sería
+  gasto sin poder comprobarlo.
+
 ## Mapa y pantallas
 
 1. **El inicio se abre con el mapa** (22-12-2026; antes, primero el texto). Va dentro del APK y no gasta datos; sí memoria y

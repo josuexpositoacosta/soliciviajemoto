@@ -20,6 +20,8 @@ import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
+import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart'
+    show ConAnillo;
 
 /// La recogida: alguien que espera. Con dibujo propio para no confundirla con «Tú».
 MarcadorMapa marcadorRecogida(LatLng punto) => MarcadorMapa(
@@ -133,8 +135,12 @@ class MapaViaje extends StatefulWidget {
     this.estado,
     this.control,
     this.movil,
+    this.buscando,
     this.trazo,
   });
+
+  /// Falta la primera posición de [movil]: lo enseña el botón de centrar.
+  final ValueListenable<bool>? buscando;
 
   /// Quien se mueve a menudo («Tú», yendo a recoger): al cambiar se rehace el mapa, no la pantalla. Se encuadra con
   /// [puntos].
@@ -324,12 +330,23 @@ class _MapaViajeState extends State<MapaViaje> {
               ),
             ),
             const SizedBox(width: Medidas.s),
-            BotonRedondo(
-              key: const Key('boton-centrar'),
-              icono: Icons.center_focus_strong,
-              descripcion: 'Centrar el mapa',
-              tono: TonoRedondo.vidrio,
-              alPulsar: _centrar,
+            ValueListenableBuilder(
+              valueListenable:
+                  widget.buscando ?? const AlwaysStoppedAnimation(false),
+              builder: (_, buscando, _) => ConAnillo(
+                girando: buscando,
+                child: BotonRedondo(
+                  key: const Key('boton-centrar'),
+                  icono: buscando
+                      ? Icons.location_searching
+                      : Icons.center_focus_strong,
+                  descripcion: buscando
+                      ? 'Buscando tu ubicación. Centrar el mapa'
+                      : 'Centrar el mapa',
+                  tono: TonoRedondo.vidrio,
+                  alPulsar: _centrar,
+                ),
+              ),
             ),
           ],
         ),

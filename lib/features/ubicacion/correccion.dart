@@ -27,6 +27,12 @@ class PuntoConfirmado {
   final String? nombre;
   final String? ciudad;
 
+  /// Pasado esto ya no se da por hecho que siga ahí: se le pregunta. Es menos de lo que se tarda en llegar a otra provincia, y
+  /// en la misma mañana no se repite.
+  static const vale = Duration(hours: 3);
+
+  bool viejo(DateTime ahora) => ahora.difference(en).abs() > vale;
+
   /// Cabe en una línea sobre el mapa.
   String get corto {
     final nombre = this.nombre?.split(',').first.trim();
@@ -72,6 +78,20 @@ class CorreccionUbicacion extends Notifier<int> {
   Future<void> _guardar(String usuario, PuntoConfirmado punto) => ref
       .read(copiaLocalProvider)
       .guardar(usuario, ParteCopia.punto, punto.aMapa());
+
+  /// Dijo que sigue ahí. No avisa: no hay nada que volver a consultar.
+  Future<void> renovar(String usuario, PuntoConfirmado punto) async {
+    await _guardar(
+      usuario,
+      PuntoConfirmado(
+        punto: punto.punto,
+        en: ref.read(relojProvider)(),
+        nombre: punto.nombre,
+        ciudad: punto.ciudad,
+      ),
+    );
+    if (ref.mounted) ref.read(puntoRenovadoProvider.notifier).avisar();
+  }
 
   /// Deja [antes]: el que se acaba de confirmar no llegó al servidor.
   Future<void> deshacer(String usuario, PuntoConfirmado? antes) => antes == null
@@ -162,6 +182,18 @@ class CorreccionUbicacion extends Notifier<int> {
     return LatLng(lat.toDouble(), lon.toDouble());
   }
 }
+
+/// Cambia cada vez que se renueva el punto, para volver a leerlo.
+class PuntoRenovado extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void avisar() => state++;
+}
+
+final puntoRenovadoProvider = NotifierProvider<PuntoRenovado, int>(
+  PuntoRenovado.new,
+);
 
 final correccionProvider = NotifierProvider<CorreccionUbicacion, int>(
   CorreccionUbicacion.new,

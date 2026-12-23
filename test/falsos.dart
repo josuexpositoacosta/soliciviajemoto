@@ -85,6 +85,9 @@ class AuthFalso implements AuthRepositorio {
   }
 }
 
+/// El reloj de las pruebas empieza aquí.
+final ahoraPrueba = DateTime.utc(2015);
+
 /// Perfil falso en memoria. Por defecto, con el registro ya completo (cliente).
 class PerfilFalso implements PerfilRepositorio {
   new({this.registroCompleto = true, this.falloLeer, this.falloGuardar});
@@ -224,6 +227,7 @@ class CercaniaFalsa implements Cercania {
   int consultas = 0;
   LatLng? ultimoPunto;
   int? ultimoRadio;
+  String? ultimaCiudad;
 
   /// Las fichas activas en el servidor, y las que se han ido pidiendo.
   List<Ficha> activas = const [];
@@ -248,6 +252,7 @@ class CercaniaFalsa implements Cercania {
     consultas++;
     ultimoPunto = punto;
     ultimoRadio = radio;
+    ultimaCiudad = ciudad;
     if (sinRed) throw http.ClientException('sin red');
     if (caido) throw const PostgrestException(message: 'boom', code: '500');
     return transportes;
@@ -399,12 +404,16 @@ class GpsFalso implements Gps {
   );
   int lecturas = 0;
 
+  /// Si no es null, [leer] espera a que se complete, como bajo techo.
+  Completer<void>? espera;
+
   @override
   Future<bool> conPermiso() async => permiso;
 
   @override
   Future<LecturaGps> leer({bool pedir = false}) async {
     lecturas++;
+    await espera?.future;
     if (fallo != null) throw fallo!;
     if (!permiso) {
       if (!pedir) throw sinPermiso;
@@ -433,6 +442,11 @@ class GpsFalso implements Gps {
     busquedas++;
     return satelites.stream;
   }
+
+  final senales = StreamController<SenalGps>.broadcast();
+
+  @override
+  Stream<SenalGps> senal() => senales.stream;
 
   /// Lo que se mueve quien mira el mapa, y cuántas veces se ha encendido.
   final pasos = StreamController<LecturaGps>.broadcast();
@@ -519,6 +533,9 @@ class GeoFalso implements Geocodificador {
     if (caido) throw const ServicioNoResponde('503');
     return lugar;
   }
+
+  @override
+  Future<String?> ciudadSinRed(LatLng punto) async => lugar?.ciudad;
 }
 
 /// Contraste WCAG entre dos colores opacos.
@@ -692,6 +709,10 @@ Future<void> arrancar(
   for (final tema in ['claro', 'oscuro']) {
     rootBundle.evict('assets/mapa/$tema.json');
   }
+  // El anillo de «ubicarse» no para mientras no hay posición.
+  if (gps?.espera != null || (gps?.fallo?.sinLectura ?? false)) {
+    sinAnimaciones(tester);
+  }
   var ids = 0;
   await tester.pumpWidget(
     ProviderScope(
@@ -756,6 +777,13 @@ Future<void> cambiarInicio(WidgetTester tester, String texto) async {
 }
 
 /// Abre Pedir en blanco, sin pasar por el buscador.
+/// El sistema quita las animaciones: sin esto, un anillo que gira no deja acabar a `pumpAndSettle`.
+void sinAnimaciones(WidgetTester tester) {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+}
+
 Future<void> irAPedir(WidgetTester tester) async {
   GoRouter.of(tester.element(find.byType(InicioPantalla)))
       .push(nav.Rutas.pedir)

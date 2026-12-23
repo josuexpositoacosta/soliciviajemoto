@@ -13,6 +13,7 @@ import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 
 /// Lo que se escribe en P06. Vive fuera de la pantalla: si falla la red o se sale un momento, no se pierde nada y el
 /// reintento va con el mismo id.
@@ -60,7 +61,28 @@ class Borrador extends ChangeNotifier {
   /// Pasado este rato, un envío sin respuesta puede haber caducado ya en el servidor: se pide de nuevo.
   static const _envioViejo = Duration(minutes: 25);
 
-  LatLng? recogida;
+  LatLng? _recogida;
+  LatLng? get recogida => _recogida;
+  set recogida(LatLng? punto) {
+    _recogida = punto;
+    recogidaDe = _ahora();
+  }
+
+  /// De cuándo es [recogida]: de cuándo lo dijo él o el GPS. Al cambiarla es ahora.
+  DateTime? recogidaDe;
+
+  /// Es de hace horas y pudo irse a otra parte: no se pide sin que diga que sigue ahí ([confirmarRecogida]). Un envío que se
+  /// quedó sin respuesta se repite tal cual.
+  bool get recogidaPorConfirmar {
+    final de = recogidaDe;
+    return recogida != null &&
+        !hayEnvioSinRespuesta &&
+        de != null &&
+        _ahora().difference(de).abs() > PuntoConfirmado.vale;
+  }
+
+  void confirmarRecogida() => recogidaDe = _ahora();
+
   String? direccion;
 
   /// Ciudad de la recogida; si no se sabe, se usa la del perfil.
@@ -200,6 +222,7 @@ class Borrador extends ChangeNotifier {
   Map<String, dynamic> aCopia() => {
     'guardado': _ahora().millisecondsSinceEpoch,
     'recogida': ?puntoAMapa(recogida),
+    'recogida_de': ?recogidaDe?.millisecondsSinceEpoch,
     'en_mapa': recogidaEnMapa,
     'direccion': ?direccion,
     'ciudad': ?ciudad,
@@ -224,6 +247,10 @@ class Borrador extends ChangeNotifier {
     if (_ahora().difference(guardado).abs() > _copiaVale) return guardarYa();
     try {
       recogida = puntoDeMapa(f['recogida']);
+      recogidaDe = switch (f['recogida_de']) {
+        final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
+        _ => guardado,
+      };
       recogidaEnMapa = f['en_mapa'] as bool;
       direccion = f['direccion'] as String?;
       ciudad = f['ciudad'] as String?;
@@ -350,6 +377,7 @@ class Borrador extends ChangeNotifier {
       destinoPunto = puntos.destino;
       if (puntos.enMapa) {
         recogida = puntos.recogida;
+        recogidaDe = s.caducaEn.subtract(duracionPedido);
         recogidaEnMapa = true;
         direccion = puntos.direccion;
         ciudad = puntos.ciudad;
@@ -402,6 +430,8 @@ class Borrador extends ChangeNotifier {
   /// Lo primero que falta, o null si se puede enviar.
   String? get falta => recogida == null
       ? 'Falta el punto de recogida.'
+      : recogidaPorConfirmar
+      ? 'Confirma dónde te recogen.'
       : errorDestino ?? errorReferencia ?? errorHora ?? errorNota;
 
   NuevoPedido _pedido(String id, String ciudadPerfil) => NuevoPedido(

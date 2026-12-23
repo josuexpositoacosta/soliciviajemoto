@@ -8,11 +8,12 @@ import 'falsos.dart';
 import 'inicio_test.dart' as inicio;
 
 const _aqui = LecturaGps(LatLng(22.41, -79.97), 15);
-const _conPunto = {
-  'copia.punto': '{"usuario":"u1","datos":{"punto":[22.4063,-79.9649],"en":1000,"nombre":"Parque Vidal","ciudad":"Santa Clara"}}',
+final _conPunto = {
+  'copia.punto':
+      '{"usuario":"u1","datos":{"punto":[22.4063,-79.9649],"en":${ahoraPrueba.millisecondsSinceEpoch},"nombre":"Parque Vidal","ciudad":"Santa Clara"}}',
 };
 
-final _satelites = find.textContaining('Buscando satélites…');
+final _satelites = find.textContaining('Buscando tu ubicación…');
 final _largo = find.textContaining('Aún no llega.');
 
 /// Un GPS que arranca en frío: hay permiso, pero a los 20 s no hay posición.
@@ -58,7 +59,7 @@ void main() {
   ) async {
     final gps = _frio();
     await cliente(tester, gps, memoria: _conPunto);
-    expect(find.byKey(const Key('pildora-punto')), findsOneWidget);
+    expect(find.byKey(const Key('marcador-punto')), findsOneWidget);
     expect(gps.satelites.hasListener, isTrue);
     await tester.pump(const Duration(seconds: 70));
     gps.satelites.add(_aqui);
@@ -66,7 +67,7 @@ void main() {
     expect(gps.satelites.hasListener, isFalse);
     expect(gps.busquedas, 1);
     expect(find.text('Tú'), findsOneWidget);
-    expect(find.byKey(const Key('pildora-punto')), findsNothing);
+    expect(find.byKey(const Key('marcador-punto')), findsNothing);
     expect(_latitud(tester), closeTo(_aqui.punto.latitude, 0.001));
   });
 

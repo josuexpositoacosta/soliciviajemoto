@@ -50,7 +50,9 @@ void main() {
     LatLng a, {
     double precision = 10,
   }) async {
-    gps.pasos.add(LecturaGps(a, precision));
+    gps
+      ..lectura = LecturaGps(a, precision)
+      ..pasos.add(LecturaGps(a, precision));
     await tester.pumpAndSettle();
   }
 

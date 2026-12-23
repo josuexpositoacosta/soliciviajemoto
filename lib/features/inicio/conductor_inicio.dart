@@ -31,6 +31,7 @@ import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_mapa.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
+import 'package:soliciviajemoto/features/ubicacion/ciudad_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// El botón principal del conductor: se toca en marcha y con guantes.
@@ -162,6 +163,8 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       final l =
           lectura ??
           await ref.read(busquedaGpsProvider.notifier).leer(pedir: true);
+      // Antes de aparecer: en la ciudad de antes no lo vería nadie de esta.
+      await ref.read(ciudadGpsProvider.notifier).mirar(l);
       await compartir.enviarAhora(l.punto);
       await ref
           .read(perfilProvider.notifier)
@@ -430,9 +433,9 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       [
         _Texto(
           key: const Key('buscando-satelites'),
-          titulo: EstadoBusqueda.titulo,
+          titulo: busqueda.titulo,
           texto:
-              '${busqueda.fase == FaseBusqueda.larga ? 'Aún no llega. Ponte al aire libre.' : busqueda.consejo} En cuanto llegue tu posición estarás disponible.',
+              '${busqueda.consejoConductor} En cuanto llegue tu posición estarás disponible.',
         ),
       ],
       [

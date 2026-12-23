@@ -8,10 +8,10 @@ import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/core/mapa/trazo.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
-import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
+import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
@@ -481,7 +481,7 @@ class _Tu extends StatelessWidget {
                     style: TextStyle(
                       fontSize: Letra.pequeno,
                       fontWeight: FontWeight.w700,
-                      color: p.acento,
+                      color: confirmado == null ? p.acento : p.tenue,
                     ),
                   ),
                 ),
@@ -494,7 +494,7 @@ class _Tu extends StatelessWidget {
   }
 }
 
-/// El punto que confirmó, distinto del azul del GPS.
+/// El punto que confirmó, apagado: no puede parecer que el GPS lo encontró.
 class _Chincheta extends StatelessWidget {
   const new();
 
@@ -508,10 +508,9 @@ class _Chincheta extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: p.superficie,
-        border: Border.all(color: p.acento, width: 3),
-        boxShadow: p.sombraElevada,
+        border: Border.all(color: p.tenue, width: 2),
       ),
-      child: Icon(Icons.push_pin, size: 20, color: p.acento),
+      child: Icon(Icons.push_pin, size: 20, color: p.tenue),
     );
   }
 }
@@ -543,18 +542,24 @@ class PieMapa extends StatelessWidget {
   const new({
     required this.control,
     required this.yo,
-    required this.alCentrar,
+    required this.ubicado,
+    required this.alUbicarse,
     super.key,
     this.pildora,
-    this.enSuPunto = false,
+    this.sinGps = false,
+    this.buscando,
   });
 
   final ControlMapa control;
   final LatLng? yo;
-  final VoidCallback? alCentrar;
 
-  /// [yo] es el punto que confirmó, no el GPS.
-  final bool enSuPunto;
+  /// [yo] es del GPS, no el punto que confirmó.
+  final bool ubicado;
+  final bool sinGps;
+
+  /// Como en [BotonUbicarse].
+  final bool? buscando;
+  final VoidCallback alUbicarse;
 
   /// Encima de la atribución. Con una tarjeta abierta no va: taparía el letrero de los de al lado.
   final Widget? pildora;
@@ -579,14 +584,12 @@ class PieMapa extends StatelessWidget {
           ),
         ),
         const SizedBox(width: Medidas.s),
-        BotonRedondo(
+        BotonUbicarse(
           key: const Key('centrar-mapa'),
-          icono: enSuPunto ? Icons.push_pin : Icons.my_location,
-          descripcion: enSuPunto
-              ? 'Centrar en tu punto'
-              : 'Centrar en mi ubicación',
-          tono: TonoRedondo.vidrio,
-          alPulsar: alCentrar,
+          ubicado: ubicado,
+          sinGps: sinGps,
+          buscando: buscando,
+          alPulsar: alUbicarse,
         ),
       ],
     ),
