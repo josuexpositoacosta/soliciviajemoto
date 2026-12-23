@@ -5,6 +5,8 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/dibujos.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
+    show Nota, TonoNota;
 
 /// P01 · Entrada: el mapa con una ruta cuenta qué hace la app; un toque para entrar con Google.
 class EntradaPantalla extends ConsumerStatefulWidget {
@@ -16,19 +18,20 @@ class EntradaPantalla extends ConsumerStatefulWidget {
 
 class _EntradaPantallaState extends ConsumerState<EntradaPantalla> {
   bool _entrando = false;
+  String? _fallo;
 
   Future<void> _entrar() async {
-    setState(() => _entrando = true);
+    setState(() {
+      _entrando = true;
+      _fallo = null;
+    });
     try {
       await ref.read(authRepositorioProvider).entrarConGoogle();
       // La navegación la hace el router al cambiar la sesión.
     } on EntradaCancelada {
       // El usuario cerró el selector: no se dice nada.
     } on EntradaFallida catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.mensaje)));
-      }
+      if (mounted) setState(() => _fallo = e.mensaje);
     } finally {
       if (mounted) setState(() => _entrando = false);
     }
@@ -37,7 +40,7 @@ class _EntradaPantallaState extends ConsumerState<EntradaPantalla> {
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
-    final tema = Theme.of(context);
+    final fallo = _fallo;
     return Scaffold(
       body: Stack(
         children: [
@@ -46,74 +49,60 @@ class _EntradaPantallaState extends ConsumerState<EntradaPantalla> {
             builder: (context, caja) => SingleChildScrollView(
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: caja.maxHeight),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    // Texto sobre un degradado que tapa el mapa: se lee aunque la letra grande lo suba.
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: const [0, 0.45],
-                          colors: [p.fondo.withValues(alpha: 0), p.fondo],
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          Medidas.m,
-                          Medidas.xxl,
-                          Medidas.m,
-                          Medidas.s,
-                        ),
-                        child: _Contenido(tema: tema, p: p),
-                      ),
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: Medidas.anchoMaximo,
                     ),
-                    ColoredBox(
-                      color: p.fondo,
-                      child: SafeArea(
-                        top: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            Medidas.m,
-                            Medidas.sm,
-                            Medidas.m,
-                            Medidas.m,
+                    child: Hoja(
+                      separacion: Medidas.sm,
+                      children: [
+                        const _Marca(),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            'Tu transporte, en minutos.',
+                            style: Theme.of(context).textTheme.headlineSmall,
                           ),
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                maxWidth: Medidas.anchoMaximo,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Boton(
-                                    key: const Key('boton-google'),
-                                    texto: _entrando
-                                        ? 'Entrando…'
-                                        : 'Continuar con Google',
-                                    tipo: TipoBoton.claro,
-                                    inicio: const LogoGoogle(),
-                                    cargando: _entrando,
-                                    alPulsar: _entrar,
-                                  ),
-                                  const SizedBox(height: Medidas.sm),
-                                  Text(
-                                    'Sin contraseñas: usamos tu cuenta de Google del teléfono.',
-                                    textAlign: TextAlign.center,
-                                    style: tema.textTheme.bodySmall?.copyWith(
-                                      color: p.tenue,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                        ),
+                        if (fallo == null)
+                          Text(
+                            'Pide, compara precios y viaja con conductores de tu ciudad.',
+                            style: TextStyle(
+                              fontSize: Letra.cuerpo,
+                              fontWeight: FontWeight.w500,
+                              color: p.tenue,
                             ),
+                          )
+                        else
+                          Nota(
+                            key: const Key('fallo-entrar'),
+                            texto: fallo,
+                            icono: Icons.error,
+                            tono: TonoNota.error,
                           ),
+                        Boton(
+                          key: const Key('boton-google'),
+                          texto: _entrando
+                              ? 'Entrando…'
+                              : fallo == null
+                              ? 'Continuar con Google'
+                              : 'Reintentar con Google',
+                          tipo: TipoBoton.claro,
+                          inicio: const LogoGoogle(),
+                          cargando: _entrando,
+                          alPulsar: _entrar,
                         ),
-                      ),
+                        const Nota(
+                          texto: 'Sin contraseñas: usamos la cuenta de Google del teléfono.',
+                          icono: Icons.lock,
+                        ),
+                        SizedBox(height: MediaQuery.paddingOf(context).bottom),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -124,56 +113,33 @@ class _EntradaPantallaState extends ConsumerState<EntradaPantalla> {
   }
 }
 
-class _Contenido extends StatelessWidget {
-  const new({required this.tema, required this.p});
-
-  final ThemeData tema;
-  final Paleta p;
+class _Marca extends StatelessWidget {
+  const new();
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  gradient: Colores.degradado,
-                  borderRadius: BorderRadius.circular(Medidas.radioS),
-                ),
-                child: const Icon(
-                  Icons.two_wheeler,
-                  color: Colores.sobrePrimario,
-                  size: 26,
-                ),
-              ),
-              const SizedBox(width: Medidas.sm),
-              Flexible(
-                child: Text(
-                  'SoliciViajeMoto',
-                  style: Letra.titular(Letra.grande, color: p.texto),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: Medidas.sm),
-          Text(
-            'Tu transporte, en minutos.',
-            style: tema.textTheme.displaySmall?.copyWith(color: p.texto),
-          ),
-          const SizedBox(height: Medidas.s),
-          Text(
-            'Pide, compara precios y viaja con conductores de tu ciudad.',
-            style: tema.textTheme.bodyLarge?.copyWith(color: p.tenue),
-          ),
-        ],
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          gradient: Colores.degradado,
+          borderRadius: BorderRadius.circular(Medidas.radioS),
+        ),
+        child: const Icon(
+          Icons.two_wheeler,
+          color: Colores.sobrePrimario,
+          size: 20,
+        ),
       ),
-    ),
+      const SizedBox(width: Medidas.s),
+      Flexible(
+        child: Text(
+          'SoliciViajeMoto',
+          style: Letra.titular(Letra.grande, color: Paleta.de(context).texto),
+        ),
+      ),
+    ],
   );
 }
 

@@ -11,8 +11,10 @@ import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
-import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart' show Nota;
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
+    show EtiquetaGrupo, Nota, TonoNota;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/registro/paso.dart';
 
 /// Colores rápidos del transporte; «Otro» abre un campo.
 const _colores = [
@@ -23,6 +25,13 @@ const _colores = [
   ('Gris', Color(0xFF9CA3AF)),
 ];
 const _otro = 'Otro';
+
+/// Los que se ven sin tocar «Más…».
+const _comunes = [
+  TipoTransporte.moto,
+  TipoTransporte.motocarro,
+  TipoTransporte.auto,
+];
 
 /// Validaciones (las mismas reglas que comprueba el servidor).
 abstract final class Validar {
@@ -89,6 +98,9 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
   TipoTransporte? _tipo;
   String? _color;
   bool _acepto = false;
+
+  /// Al abrir se ven los tres más comunes; el resto, con «Más…».
+  bool _todosLosTipos = false;
   bool _intentado = false;
   bool _guardando = false;
   String? _error;
@@ -99,6 +111,7 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
   final GlobalKey<State<StatefulWidget>> _enChapa = GlobalKey();
   final GlobalKey<State<StatefulWidget>> _enPlazas = GlobalKey();
   final GlobalKey<State<StatefulWidget>> _enColor = GlobalKey();
+  final GlobalKey<State<StatefulWidget>> _enCasilla = GlobalKey();
 
   @override
   void initState() {
@@ -156,20 +169,34 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
     _tipo = tipo;
   });
 
-  /// El primer campo con un error, de arriba abajo; null si están todos bien.
-  GlobalKey? get _primerError => _tipo == null
-      ? _enTipo
-      : Validar.telefono(_telefono.text) != null
-      ? _enTelefono
-      : Validar.marca(_marca.text, _tipo) != null
-      ? _enMarca
-      : Validar.chapa(_chapa.text, _tipo) != null
-      ? _enChapa
-      : Validar.plazas(_plazas.text) != null
-      ? _enPlazas
-      : _errorColor != null
-      ? _enColor
-      : null;
+  /// Los campos con un error, de arriba abajo, y cómo se llaman.
+  List<(GlobalKey, String)> get _malos => [
+    if (_tipo == null) (_enTipo, 'el tipo'),
+    if (Validar.marca(_marca.text, _tipo) != null)
+      (_enMarca, _tipo?.chapaObligatoria ?? true ? 'la marca' : 'cómo es'),
+    if (Validar.chapa(_chapa.text, _tipo) != null) (_enChapa, 'la chapa'),
+    if (Validar.telefono(_telefono.text) != null) (_enTelefono, 'el teléfono'),
+    if (Validar.plazas(_plazas.text) != null) (_enPlazas, 'los pasajeros'),
+    if (_errorColor != null) (_enColor, 'el color'),
+  ];
+
+  static bool _letraGrande(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(10) > 15;
+
+  /// «Revisa la chapa y el teléfono.»
+  static String _revisa(List<(GlobalKey, String)> malos) {
+    if (malos.length > 3) {
+      return 'Revisa ${malos.length} datos: cada uno dice qué le falta.';
+    }
+    final nombres = [for (final (_, n) in malos) n];
+    final ultimo = nombres.removeLast();
+    return 'Revisa ${nombres.isEmpty ? '' : '${nombres.join(', ')} y '}$ultimo.';
+  }
+
+  void _sumarPlazas(int cuantas) {
+    final n = (int.tryParse(_plazas.text.trim()) ?? 0) + cuantas;
+    setState(() => _plazas.text = '${n.clamp(1, 60)}');
+  }
 
   /// Lleva la pantalla hasta [campo], con su mensaje ya pintado.
   void _ensenar(GlobalKey campo) {
@@ -180,7 +207,9 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
       Scrollable.ensureVisible(
         donde,
         alignment: 0.05,
-        duration: const Duration(milliseconds: 250),
+        duration: MediaQuery.disableAnimationsOf(donde)
+            ? Duration.zero
+            : const Duration(milliseconds: 250),
       ).ignore();
     });
   }
@@ -193,9 +222,13 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
     // Lo que falta se dice junto a cada campo (y bajo la casilla), sin
     // avisos flotantes que taparían la casilla y el botón del pie.
     final tipo = _tipo;
-    final malo = _primerError;
-    if (malo != null) _ensenar(malo);
-    if (malo != null || tipo == null || !_acepto) return;
+    final malos = _malos;
+    if (malos.isNotEmpty) {
+      _ensenar(malos.first.$1);
+    } else if (!_acepto && _letraGrande(context)) {
+      _ensenar(_enCasilla);
+    }
+    if (malos.isNotEmpty || tipo == null || !_acepto) return;
     final chapa = _chapa.text.trim().toUpperCase();
     setState(() => _guardando = true);
     try {
@@ -238,6 +271,27 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
         ? ref.watch(visibilidadProvider.select((v) => v.permisos))
         : null;
     final conFicha = permisos?.ficha ?? false;
+    // Con letra muy grande, un pie con todo esto taparía los campos: la casilla va al final de la lista.
+    final letraGrande = _letraGrande(context);
+    final casilla = [
+      SizedBox(key: _enCasilla),
+      Casilla(
+        key: const Key('casilla-telefono'),
+        texto: 'Mostrar mi teléfono a mis clientes',
+        valor: _acepto,
+        alCambiar: (v) => setState(() => _acepto = v),
+      ),
+      if (_intentado && !_acepto)
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            'Para recibir viajes tus clientes tienen que poder llamarte: '
+            'marca la casilla.',
+            key: const Key('error-casilla'),
+            style: TextStyle(fontSize: Letra.pequeno, color: p.peligro),
+          ),
+        ),
+    ];
     String? ensenado(TextEditingController c, {required bool si}) {
       final texto = c.text.trim();
       return conFicha && si && texto.isNotEmpty ? texto : null;
@@ -257,79 +311,28 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
       (false, false) => null,
     };
 
+    final malos = _intentado ? _malos : const <(GlobalKey, String)>[];
+    final todos = _todosLosTipos || (tipo != null && !_comunes.contains(tipo));
+
     return PantallaConPie(
-      cabecera: Cabecera(
-        titulo: widget.enAlta ? 'Paso 2 de 3' : 'Datos de conductor',
-      ),
+      cabecera: const Cabecera(titulo: 'Tu transporte'),
       cuerpo: [
-        Semantics(
-          header: true,
-          child: Text(
-            'Tu transporte y tu teléfono',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-        ),
-        const SizedBox(height: Medidas.m),
-        Tarjeta(
-          color: p.primarioSuave,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Así te verán los clientes',
-                style: TextStyle(
-                  fontSize: Letra.mini,
-                  fontWeight: FontWeight.w600,
-                  color: p.primarioTexto,
-                ),
-              ),
-              const SizedBox(height: Medidas.s),
-              DatosConductor(
-                key: const Key('resumen-transporte'),
-                nombre: perfil?.nombre ?? usuario?.nombre ?? '',
-                tipo: tipo,
-                marca: marca.isEmpty ? null : marca,
-                color: _colorElegido.isEmpty ? null : _colorElegido,
-              ),
-              if (chapa != null || telefono != null) ...[
-                const SizedBox(height: Medidas.sm),
-                NumerosVista(telefono: telefono, chapa: chapa, soloVer: true),
-              ],
-              if (alElegirle != null) ...[
-                const SizedBox(height: Medidas.s),
-                Text(
-                  '$alElegirle ve quien viaja contigo.',
-                  key: const Key('numeros-al-elegirte'),
-                  style: TextStyle(fontSize: Letra.mini, color: p.tenue),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: Medidas.m),
-        Text(
-          key: _enTipo,
-          'Tipo de transporte',
-          style: TextStyle(
-            fontSize: Letra.pequeno,
-            fontWeight: FontWeight.w600,
-            color: p.tenue,
-          ),
-        ),
+        if (widget.enAlta) ...[
+          const PasoRegistro(paso: 2, total: 3),
+          const SizedBox(height: Medidas.sm),
+        ],
+        EtiquetaGrupo('¿Qué llevas?', key: _enTipo),
         // El aviso va antes de las opciones: debajo de tantas podría quedar tapado por el pie.
         if (_intentado && tipo == null) ...[
           const SizedBox(height: Medidas.xs),
-          Text(
-            'Elige tu tipo de transporte.',
-            style: TextStyle(fontSize: Letra.mini, color: p.peligro),
-          ),
+          _Falta('Elige tu tipo de transporte.', p),
         ],
         const SizedBox(height: Medidas.s),
         Wrap(
           spacing: Medidas.s,
           runSpacing: Medidas.s,
           children: [
-            for (final t in TipoTransporte.values)
+            for (final t in todos ? TipoTransporte.values : _comunes)
               ChipOpcion(
                 key: Key('tipo-${t.name}'),
                 texto: t.nombre,
@@ -337,19 +340,15 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
                 seleccionado: tipo == t,
                 alPulsar: () => _elegirTipo(t),
               ),
+            if (!todos)
+              ChipOpcion(
+                key: const Key('mas-tipos'),
+                texto: 'Más…',
+                descripcion: 'Más tipos de transporte',
+                seleccionado: false,
+                alPulsar: () => setState(() => _todosLosTipos = true),
+              ),
           ],
-        ),
-        const SizedBox(height: Medidas.m),
-        Campo(
-          key: _enTelefono,
-          claveCampo: const Key('campo-telefono'),
-          etiqueta: 'Teléfono',
-          controlador: _telefono,
-          icono: Icons.call,
-          pista: '+53 5 123 4567',
-          teclado: TextInputType.phone,
-          error: error(Validar.telefono, _telefono),
-          alCambiar: (_) => setState(() {}),
         ),
         const SizedBox(height: Medidas.m),
         Campo(
@@ -377,32 +376,29 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
         ),
         const SizedBox(height: Medidas.m),
         Campo(
-          key: _enPlazas,
-          claveCampo: const Key('campo-plazas'),
-          etiqueta: 'Pasajeros que puedes llevar',
-          controlador: _plazas,
-          icono: Icons.group,
-          pista: '1',
-          teclado: TextInputType.number,
-          error: error(Validar.plazas, _plazas),
+          key: _enTelefono,
+          claveCampo: const Key('campo-telefono'),
+          etiqueta: 'Teléfono',
+          controlador: _telefono,
+          icono: Icons.call,
+          pista: '+53 5 123 4567',
+          teclado: TextInputType.phone,
+          error: error(Validar.telefono, _telefono),
           alCambiar: (_) => setState(() {}),
         ),
         const SizedBox(height: Medidas.m),
-        Text(
-          key: _enColor,
-          'Color',
-          style: TextStyle(
-            fontSize: Letra.pequeno,
-            fontWeight: FontWeight.w600,
-            color: p.tenue,
-          ),
+        _Pasajeros(
+          key: _enPlazas,
+          controlador: _plazas,
+          error: error(Validar.plazas, _plazas),
+          alCambiar: () => setState(() {}),
+          alSumar: _sumarPlazas,
         ),
+        const SizedBox(height: Medidas.m),
+        EtiquetaGrupo('¿De qué color es?', key: _enColor),
         if (_intentado && _color == null) ...[
           const SizedBox(height: Medidas.xs),
-          Text(
-            'Elige el color.',
-            style: TextStyle(fontSize: Letra.mini, color: p.peligro),
-          ),
+          _Falta('Elige el color.', p),
         ],
         const SizedBox(height: Medidas.s),
         Wrap(
@@ -429,7 +425,7 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
           const SizedBox(height: Medidas.m),
           Campo(
             claveCampo: const Key('campo-color'),
-            etiqueta: '¿De qué color es?',
+            etiqueta: 'Escribe el color',
             controlador: _otroColor,
             icono: Icons.palette,
             pista: 'Verde',
@@ -438,39 +434,152 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
             alCambiar: (_) => setState(() {}),
           ),
         ],
+        const SizedBox(height: Medidas.m),
+        const EtiquetaGrupo('Así te verán los clientes'),
+        const SizedBox(height: Medidas.s),
+        Tarjeta(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DatosConductor(
+                key: const Key('resumen-transporte'),
+                nombre: perfil?.nombre ?? usuario?.nombre ?? '',
+                tipo: tipo,
+                marca: marca.isEmpty ? null : marca,
+                color: _colorElegido.isEmpty ? null : _colorElegido,
+              ),
+              if (chapa != null || telefono != null) ...[
+                const SizedBox(height: Medidas.sm),
+                NumerosVista(telefono: telefono, chapa: chapa, soloVer: true),
+              ],
+              if (alElegirle != null) ...[
+                const SizedBox(height: Medidas.s),
+                Text(
+                  '$alElegirle ve quien viaja contigo.',
+                  key: const Key('numeros-al-elegirte'),
+                  style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (letraGrande) ...[const SizedBox(height: Medidas.m), ...casilla],
       ],
       pie: [
-        Casilla(
-          key: const Key('casilla-telefono'),
-          texto: 'Mostrar mi teléfono a mis clientes',
-          valor: _acepto,
-          alCambiar: (v) => setState(() => _acepto = v),
-        ),
-        if (_intentado && !_acepto)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              'Para recibir viajes tus clientes tienen que poder llamarte: '
-              'marca la casilla.',
-              key: const Key('error-casilla'),
-              style: TextStyle(fontSize: Letra.mini, color: p.peligro),
-            ),
-          ),
-        if (_error case final error?)
+        if (!letraGrande) ...casilla,
+        if (malos.isNotEmpty || _error != null) ...[
+          const SizedBox(height: Medidas.xs),
           Nota(
-            key: const Key('error-registro'),
-            texto: error,
+            key: Key(malos.isEmpty ? 'error-registro' : 'revisa-campos'),
+            texto: malos.isEmpty ? _error! : _revisa(malos),
             icono: Icons.error,
-            error: true,
+            tono: TonoNota.error,
           ),
+        ],
         const SizedBox(height: Medidas.s),
         Boton(
           key: const Key('boton-guardar-transporte'),
-          texto: widget.enAlta ? 'Continuar' : 'Guardar',
-          icono: widget.enAlta ? Icons.arrow_forward : Icons.check,
+          texto: _error != null
+              ? 'Reintentar'
+              : widget.enAlta
+              ? 'Continuar'
+              : 'Guardar',
+          icono: _error != null
+              ? Icons.refresh
+              : widget.enAlta
+              ? Icons.arrow_forward
+              : Icons.check,
           cargando: _guardando,
           alPulsar: _continuar,
         ),
+      ],
+    );
+  }
+}
+
+/// Lo que falta elegir, en rojo.
+class _Falta extends StatelessWidget {
+  const new(this.texto, this.p);
+
+  final String texto;
+  final Paleta p;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    texto,
+    style: TextStyle(fontSize: Letra.pequeno, color: p.peligro),
+  );
+}
+
+/// Cuántos lleva: con − y +, o escribiéndolo (en una guagua caben muchos para ir de uno en uno).
+class _Pasajeros extends StatelessWidget {
+  const new({
+    required this.controlador,
+    required this.error,
+    required this.alCambiar,
+    required this.alSumar,
+    super.key,
+  });
+
+  final TextEditingController controlador;
+  final String? error;
+  final VoidCallback alCambiar;
+  final ValueChanged<int> alSumar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final n = int.tryParse(controlador.text.trim());
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: ExcludeSemantics(
+                child: Text(
+                  'Pasajeros que llevas',
+                  style: TextStyle(
+                    fontSize: Letra.cuerpo,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            BotonRedondo(
+              key: const Key('menos-plazas'),
+              icono: Icons.remove,
+              descripcion: 'Un pasajero menos',
+              alPulsar: n != null && n <= 1 ? null : () => alSumar(-1),
+            ),
+            SizedBox(
+              width: 32 + MediaQuery.textScalerOf(context).scale(24),
+              child: Semantics(
+                label: 'Pasajeros que llevas',
+                child: TextField(
+                  key: const Key('campo-plazas'),
+                  controller: controlador,
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  onChanged: (_) => alCambiar(),
+                  style: Letra.titular(Letra.subtitulo, color: p.texto),
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    hintText: '1',
+                    hintStyle: TextStyle(color: p.tenue),
+                  ),
+                ),
+              ),
+            ),
+            BotonRedondo(
+              key: const Key('mas-plazas'),
+              icono: Icons.add,
+              descripcion: 'Un pasajero más',
+              alPulsar: n != null && n >= 60 ? null : () => alSumar(1),
+            ),
+          ],
+        ),
+        if (error case final error?) _Falta(error, p),
       ],
     );
   }

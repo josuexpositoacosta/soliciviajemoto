@@ -1,14 +1,19 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/registro/transporte_pantalla.dart';
 
-import 'conductores_falso.dart' show ConductoresFalso;
+import 'conductores_falso.dart' show ConductoresFalso, yunior;
 import 'falsos.dart';
 import 'inicio_test.dart' show conductor;
+import 'pedidos_falso.dart' show TelefonoFalso;
 
 /// Arranca con sesión y el registro sin completar: debe abrir P02.
 Future<PerfilFalso> nuevo(WidgetTester tester, {double escala = 1}) async {
@@ -28,6 +33,14 @@ Future<void> tocar(WidgetTester tester, String clave) async {
   await tester.pumpAndSettle();
   await tester.tap(f);
   await tester.pumpAndSettle();
+}
+
+/// Los menos comunes están detrás de «Más…».
+Future<void> elegirTipo(WidgetTester tester, String tipo) async {
+  if (find.byKey(Key('tipo-$tipo')).evaluate().isEmpty) {
+    await tocar(tester, 'mas-tipos');
+  }
+  await tocar(tester, 'tipo-$tipo');
 }
 
 Future<void> escribir(WidgetTester tester, String clave, String texto) async {
@@ -52,22 +65,42 @@ void main() {
     movil(tester);
     await nuevo(tester);
     expect(find.text('Hola, Yunior. ¿Cómo vas a usar la app?'), findsOneWidget);
-    expect(find.text('Paso 1 de 3'), findsOneWidget);
+    expect(find.text('Paso 1'), findsOneWidget);
   });
 
-  testWidgets('sin elegir, «Continuar» no hace nada', (tester) async {
+  testWidgets('abrir la pantalla no guarda nada', (tester) async {
     movil(tester);
     final perfil = await nuevo(tester);
-    await tocar(tester, 'boton-continuar');
     expect(perfil.guardados, 0);
     expect(find.text('Necesito viajes'), findsOneWidget);
+    expect(find.text('Soy conductor'), findsOneWidget);
   });
 
-  testWidgets('cliente: elige, continúa y llega al inicio', (tester) async {
+  testWidgets('cliente: tocarlo ya continúa, una sola vez, y llega al inicio', (
+    tester,
+  ) async {
     movil(tester);
-    final perfil = await nuevo(tester);
-    await tocar(tester, 'opcion-cliente');
-    await tocar(tester, 'boton-continuar');
+    final perfil = await nuevo(tester)
+      ..freno = Completer();
+    final opcion = find.byKey(const Key('opcion-cliente'));
+    await tester.tap(opcion);
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: opcion,
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    // Mientras se envía no se toca nada más.
+    await tester.tap(opcion, warnIfMissed: false);
+    await tester.tap(
+      find.byKey(const Key('opcion-conductor')),
+      warnIfMissed: false,
+    );
+    await tester.pump();
+    perfil.freno!.complete();
+    await tester.pumpAndSettle();
     expect(perfil.guardados, 1);
     expect(perfil.rol, Rol.cliente);
     expect(find.text('¿A dónde vas?'), findsOneWidget);
@@ -79,8 +112,8 @@ void main() {
     movil(tester);
     final perfil = await nuevo(tester);
     await tocar(tester, 'opcion-conductor');
-    await tocar(tester, 'boton-continuar');
-    expect(find.text('Tu transporte y tu teléfono'), findsOneWidget);
+    expect(find.text('Tu transporte'), findsOneWidget);
+    expect(find.text('Paso 2 de 3'), findsOneWidget);
 
     // Vacío: dice qué falta en cada campo y no guarda.
     await tocar(tester, 'boton-guardar-transporte');
@@ -91,6 +124,10 @@ void main() {
     );
     expect(find.text('Elige el color.'), findsOneWidget);
     expect(find.text('Elige tu tipo de transporte.'), findsOneWidget);
+    expect(
+      find.text('Revisa 6 datos: cada uno dice qué le falta.'),
+      findsOneWidget,
+    );
 
     await rellenarTransporte(tester);
     // F25 · La misma pieza que ven los clientes: iniciales, y ni chapa ni teléfono hasta que le elijan.
@@ -158,7 +195,6 @@ void main() {
     movil(tester);
     final perfil = await nuevo(tester);
     await tocar(tester, 'opcion-conductor');
-    await tocar(tester, 'boton-continuar');
     await rellenarTransporte(tester);
     await tocar(tester, 'color-Otro');
     await escribir(tester, 'campo-color', 'Verde');
@@ -173,8 +209,7 @@ void main() {
     movil(tester);
     final perfil = await nuevo(tester);
     await tocar(tester, 'opcion-conductor');
-    await tocar(tester, 'boton-continuar');
-    await tocar(tester, 'tipo-bicitaxi');
+    await elegirTipo(tester, 'bicitaxi');
     expect(find.text('Chapa (opcional)'), findsOneWidget);
     expect(find.text('Cómo reconocerlo'), findsOneWidget);
     await escribir(tester, 'campo-telefono', '55123456');
@@ -192,7 +227,6 @@ void main() {
     movil(tester);
     final perfil = await nuevo(tester);
     await tocar(tester, 'opcion-conductor');
-    await tocar(tester, 'boton-continuar');
     await rellenarTransporte(tester);
     await escribir(tester, 'campo-chapa', '');
     await tocar(tester, 'casilla-telefono');
@@ -207,7 +241,6 @@ void main() {
     movil(tester);
     await nuevo(tester);
     await tocar(tester, 'opcion-conductor');
-    await tocar(tester, 'boton-continuar');
     String plazas() => tester
         .widget<TextField>(find.byKey(const Key('campo-plazas')))
         .controller!
@@ -217,7 +250,7 @@ void main() {
     await tocar(tester, 'tipo-auto');
     expect(plazas(), '4');
     await escribir(tester, 'campo-plazas', '3');
-    await tocar(tester, 'tipo-furgoneta');
+    await elegirTipo(tester, 'furgoneta');
     expect(plazas(), '3');
   });
 
@@ -227,25 +260,51 @@ void main() {
     movil(tester);
     await nuevo(tester);
     await tocar(tester, 'opcion-conductor');
-    await tocar(tester, 'boton-continuar');
     await tocar(tester, 'boton-volver');
     expect(find.text('Soy conductor'), findsOneWidget);
   });
 
   testWidgets('si falla al guardar lo dice y se queda', (tester) async {
     movil(tester);
+    final perfil = PerfilFalso(
+      registroCompleto: false,
+      falloGuardar: const RegistroFallido('Sin conexión con el servidor.'),
+    );
     await arrancar(
       tester,
       AuthFalso(conSesion: AuthFalso.yunior),
-      perfil: PerfilFalso(
-        registroCompleto: false,
-        falloGuardar: const RegistroFallido('Sin conexión con el servidor.'),
-      ),
+      perfil: perfil,
     );
     await tocar(tester, 'opcion-cliente');
-    await tocar(tester, 'boton-continuar');
-    expect(find.text('Sin conexión con el servidor.'), findsOneWidget);
+    expect(
+      find.textContaining('Sin conexión con el servidor.'),
+      findsOneWidget,
+    );
     expect(find.text('Necesito viajes'), findsOneWidget);
+    perfil.falloGuardar = null;
+    await tocar(tester, 'opcion-cliente');
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
+  });
+
+  testWidgets('el transporte: si falla lo dice, no pierde nada y reintenta', (
+    tester,
+  ) async {
+    movil(tester);
+    final perfil = await nuevo(tester)
+      ..falloGuardar = const RegistroFallido('Sin conexión.');
+    await tocar(tester, 'opcion-conductor');
+    await rellenarTransporte(tester);
+    await tocar(tester, 'mas-plazas');
+    await tocar(tester, 'mas-plazas');
+    await tocar(tester, 'menos-plazas');
+    await tocar(tester, 'casilla-telefono');
+    await tocar(tester, 'boton-guardar-transporte');
+    expect(find.byKey(const Key('error-registro')), findsOneWidget);
+    expect(find.text('Reintentar'), findsOneWidget);
+    perfil.falloGuardar = null;
+    await tocar(tester, 'boton-guardar-transporte');
+    expect(perfil.vehiculo?.plazas, 2);
+    expect(perfil.vehiculo?.chapa, 'P123456');
   });
 
   testWidgets('si no se puede leer el perfil ofrece reintentar', (
@@ -258,11 +317,55 @@ void main() {
       AuthFalso(conSesion: AuthFalso.yunior),
       perfil: perfil,
     );
-    expect(find.text('No pudimos cargar tu perfil'), findsOneWidget);
+    expect(find.textContaining('No pudimos cargar tu perfil'), findsOneWidget);
+    expect(find.text('El servidor no responde bien'), findsOneWidget);
+    // Sin nadie guardado no se ofrece llamar.
+    expect(find.byKey(const Key('llamar-a-un-conductor')), findsNothing);
 
     perfil.falloLeer = null;
     await tocar(tester, 'boton-reintentar');
     expect(find.text('¿A dónde vas?'), findsOneWidget);
+  });
+
+  testWidgets('sin red al entrar: se reintenta solo, y se puede llamar a uno '
+      'guardado', (tester) async {
+    movil(tester);
+    final perfil = PerfilFalso(falloLeer: http.ClientException('sin red'));
+    final red = AvisoRedFalso();
+    final telefono = TelefonoFalso();
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      perfil: perfil,
+      red: red,
+      telefono: telefono,
+      memoria: {
+        'copia.conductores': jsonEncode({
+          'usuario': AuthFalso.yunior.id,
+          'datos': {
+            'hora': null,
+            'lista': [yunior.aMapa()],
+          },
+        }),
+      },
+    );
+    expect(find.text('Sin conexión'), findsOneWidget);
+    await tocar(tester, 'llamar-a-un-conductor');
+    await tocar(tester, 'boton-llamar');
+    expect(telefono.llamadas, ['tel +53 5 123 4567']);
+    await tester.tap(find.text('Cerrar'));
+    await tester.pumpAndSettle();
+
+    // Sin aviso de la red no se insiste.
+    final antes = perfil.lecturas;
+    await tester.pump(const Duration(minutes: 10));
+    expect(perfil.lecturas, antes);
+    perfil.falloLeer = null;
+    red.avisar();
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
+    expect(red.escuchando, isFalse);
   });
 
   // Letra grande en un móvil estrecho y bajo: nada se sale de la pantalla.
@@ -274,12 +377,11 @@ void main() {
         await nuevo(tester, escala: escala);
         expect(tester.takeException(), isNull);
         await tocar(tester, 'opcion-conductor');
-        await tocar(tester, 'boton-continuar');
         expect(tester.takeException(), isNull);
         await tocar(tester, 'boton-guardar-transporte');
         await tocar(tester, 'color-Otro');
-        await tocar(tester, 'tipo-bicitaxi');
-        await tocar(tester, 'tipo-furgoneta');
+        await elegirTipo(tester, 'bicitaxi');
+        await elegirTipo(tester, 'furgoneta');
         for (final t in TipoTransporte.values) {
           expect(
             tester.getSize(find.byKey(Key('tipo-${t.name}'))).height,
