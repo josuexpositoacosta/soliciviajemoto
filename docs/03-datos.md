@@ -43,7 +43,8 @@ hace cuántos minutos se vio, sin id de cuenta ni nombre. Contrato completo al f
 ## Uso (para la app Admin)
 
 - En cada arranque, `registrar_inicio(instalacion_id, modelo, version_app)` da de alta o actualiza el teléfono en
-  `dispositivos` (`instalacion_id` es un número aleatorio que la app guarda al instalarse; al reinstalar cambia) y
+  `dispositivos` (`instalacion_id` es un resumen del identificador que Android da a esta app: al reinstalar es el
+  mismo, y cambia al restaurar el teléfono de fábrica o al cambiar la firma del APK; decidido el 23-12-2026) y
   apunta un evento `inicio` en `eventos_uso`.
 - El usuario ve sus teléfonos; los eventos solo los ve el admin. Nadie escribe en esas tablas directamente.
 
