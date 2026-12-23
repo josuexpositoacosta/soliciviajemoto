@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show debugOnProfilePaint;
 import 'package:flutter_map/flutter_map.dart' show FlutterMap;
@@ -5,13 +7,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
+import 'package:soliciviajemoto/features/inicio/conductor_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
+import 'conductor_test.dart' show conductor;
 import 'conductores_mapa_test.dart' show mapa, tres;
 import 'falsos.dart';
 import 'mapa_vivo_test.dart' show marcador, minuto;
+import 'pedidos_falso.dart';
 import 'pedir_test.dart' show tocar;
 
 /// Cuántas veces se reconstruye un widget de tipo [T] mientras dura [que].
@@ -133,5 +138,27 @@ void main() {
     }
     expect(tester.getCenter(moto), isNot(antes));
     expect(pintados, 0);
+  });
+
+  testWidgets('el inicio del conductor solo se rehace si cambia lo que enseña '
+      'del GPS', (tester) async {
+    movil(tester);
+    final flujo = gps.flujo = StreamController<LecturaGps>.broadcast();
+    addTearDown(flujo.close);
+    await conductor(tester, PedidosFalso(), gps: gps);
+    Future<void> leer(double latitud, double precision) async {
+      flujo.add(LecturaGps(LatLng(latitud, -79.9647), precision));
+      await tester.pump();
+    }
+
+    await leer(22.4067, 12);
+    expect(find.textContaining('GPS ±12 m'), findsOneWidget);
+    // A pocos metros, y sin que cambie la cifra.
+    expect(
+      await reconstrucciones<ConductorInicio>(() => leer(22.4068, 12.3)),
+      0,
+    );
+    await leer(22.4068, 20);
+    expect(find.textContaining('GPS ±20 m'), findsOneWidget);
   });
 }
