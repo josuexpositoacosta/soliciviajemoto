@@ -132,6 +132,12 @@ abstract class Gps {
   Stream<SenalGps> senal();
 
   Future<void> abrirAjustes(AjustesGps cuales);
+
+  /// Si vale ofrecer la «Precisión de ubicación» de Google: hay servicios de Google e internet, y está apagada. No enseña nada.
+  Future<bool> puedeAfinar();
+
+  /// Abre el cuadro de Google para activarla, **solo por un toque**. false: dijo que no; null: no se pudo enseñar.
+  Future<bool?> afinar();
 }
 
 /// Los permisos los lleva geolocator, pero la posición se lee con `CanalGps.kt` de los servicios de Google: geolocator
@@ -239,14 +245,32 @@ class GeolocatorGps implements Gps {
     );
   }
 
-  static Future<bool> _conGoogle() async {
+  static Future<bool> _conGoogle() => _si('conGoogle');
+
+  /// Una pregunta de sí o no a `CanalGps.kt`; sin respuesta, no.
+  static Future<bool> _si(String pregunta) async {
     try {
       return await _canal
-              .invokeMethod<bool>('conGoogle')
+              .invokeMethod<bool>(pregunta)
               .timeout(const Duration(seconds: 2)) ??
           false;
     } on Exception {
       return false;
+    }
+  }
+
+  @override
+  Future<bool> puedeAfinar() async =>
+      await _conGoogle() &&
+      await _si('conInternet') &&
+      await _si('puedeAfinar');
+
+  @override
+  Future<bool?> afinar() async {
+    try {
+      return await _canal.invokeMethod<bool>('afinar');
+    } on Exception {
+      return null;
     }
   }
 

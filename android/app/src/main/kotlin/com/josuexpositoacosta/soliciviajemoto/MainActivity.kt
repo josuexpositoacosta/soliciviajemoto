@@ -2,7 +2,10 @@ package com.josuexpositoacosta.soliciviajemoto
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.content.IntentSender
 import android.os.Build
+import com.google.android.gms.common.api.ResolvableApiException
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
@@ -16,6 +19,7 @@ import java.io.IOException
  */
 class MainActivity : FlutterActivity() {
     private var alResponder: (() -> Unit)? = null
+    private var alActivar: ((Boolean?) -> Unit)? = null
 
     override fun provideFlutterEngine(context: Context): FlutterEngine? =
         // Fuera del servicio, el motor de otra pantalla abierta no se comparte: se destruirá con ella.
@@ -65,16 +69,40 @@ class MainActivity : FlutterActivity() {
         alResponder = null
     }
 
+    /** El cuadro de Google para la «Precisión de ubicación»: true si aceptó, false si no, null si no se pudo enseñar. */
+    fun activarPrecision(fallo: ResolvableApiException, alContestar: (Boolean?) -> Unit) {
+        if (alActivar != null) return alContestar(null)
+        alActivar = alContestar
+        try {
+            fallo.startResolutionForResult(this, PEDIR_PRECISION)
+        } catch (_: IntentSender.SendIntentException) {
+            alActivar = null
+            alContestar(null)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != PEDIR_PRECISION) {
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        alActivar?.invoke(resultCode == RESULT_OK)
+        alActivar = null
+    }
+
     override fun onDestroy() {
         // Nadie va a contestar ya: que Dart no se quede esperando.
         alResponder?.invoke()
         alResponder = null
+        alActivar?.invoke(null)
+        alActivar = null
         super.onDestroy()
     }
 
     private companion object {
         const val MOTOR = "app"
         const val PEDIR_NOTIFICACIONES = 7301
+        const val PEDIR_PRECISION = 7302
         val motores: FlutterEngineCache get() = FlutterEngineCache.getInstance()
 
         /** Dónde está el mapa dentro del APK (va sin comprimir) y dónde guardar la copia, que no entra en la copia de seguridad. */

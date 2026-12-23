@@ -30,6 +30,7 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_mapa.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/ubicacion/bajo_techo.dart';
 import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/ciudad_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
@@ -437,6 +438,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
           texto:
               '${busqueda.consejoConductor} En cuanto llegue tu posición estarás disponible.',
         ),
+        const BotonBajoTecho(),
       ],
       [
         Boton(

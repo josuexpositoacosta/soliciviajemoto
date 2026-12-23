@@ -50,6 +50,7 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
 import 'package:soliciviajemoto/features/rutas/rutas.dart' show rutasProvider;
+import 'package:soliciviajemoto/features/ubicacion/bajo_techo.dart';
 import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart';
 import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/ciudad_gps.dart';

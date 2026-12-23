@@ -155,6 +155,7 @@ void avisarGps(
   BuildContext context,
   String texto, {
   ({String texto, VoidCallback alPulsar})? accion,
+  ({String texto, VoidCallback alPulsar})? otra,
   Duration dura = const Duration(seconds: 4),
   double? hoja,
 }) {
@@ -188,18 +189,22 @@ void avisarGps(
               spacing: Medidas.m,
               children: [
                 Text(texto),
-                TextButton(
-                  key: const Key('accion-aviso'),
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(0, Medidas.altoToque),
+                for (final (clave, a) in [
+                  ('accion-aviso', accion),
+                  if (otra != null) ('otra-accion-aviso', otra),
+                ])
+                  TextButton(
+                    key: Key(clave),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, Medidas.altoToque),
+                    ),
+                    onPressed: () {
+                      avisos.hideCurrentSnackBar();
+                      a.alPulsar();
+                    },
+                    child: Text(a.texto),
                   ),
-                  onPressed: () {
-                    avisos.hideCurrentSnackBar();
-                    accion.alPulsar();
-                  },
-                  child: Text(accion.texto),
-                ),
               ],
             ),
     ),

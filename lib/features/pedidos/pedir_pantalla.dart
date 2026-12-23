@@ -30,6 +30,7 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
 import 'package:soliciviajemoto/features/rutas/rutas.dart'
     show MarchaDeTransporte;
+import 'package:soliciviajemoto/features/ubicacion/bajo_techo.dart';
 import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
@@ -742,6 +743,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
                   : '${busqueda.titulo} ${busqueda.consejo}',
               icono: Icons.satellite_alt,
             ),
+            const BotonBajoTecho(),
           ] else if (error != null) ...[
             const SizedBox(height: Medidas.s),
             Nota(texto: error.mensaje, icono: Icons.gps_off, error: true),

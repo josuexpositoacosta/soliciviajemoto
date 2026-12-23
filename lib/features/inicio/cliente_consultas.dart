@@ -505,6 +505,7 @@ mixin _Consultas on _Base {
   Future<void> _avisar(
     String texto, {
     ({String texto, VoidCallback alPulsar})? accion,
+    ({String texto, VoidCallback alPulsar})? otra,
     Duration dura = const Duration(seconds: 4),
     bool Function()? siempreQue,
   }) async {
@@ -515,6 +516,7 @@ mixin _Consultas on _Base {
       context,
       texto,
       accion: accion,
+      otra: otra,
       dura: dura,
       // Sin sitio encima, se sale de la pantalla.
       hoja:

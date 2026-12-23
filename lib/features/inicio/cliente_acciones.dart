@@ -21,7 +21,7 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     final gps = ref.read(busquedaGpsProvider.notifier);
     final busqueda = ref.read(busquedaGpsProvider);
     _irAYo = true;
-    if (busqueda.ocupada) return _explicarBusqueda();
+    if (busqueda.ocupada) return await _explicarBusqueda();
     if (busqueda.apagada) return _explicarGps(gpsApagado);
     try {
       final l = await gps.leer(pedir: true);
@@ -32,22 +32,34 @@ mixin _Acciones on _Base, _Consultas, _Camara {
       if (!mounted) return;
       setState(() => _errorGps = e);
       if (e.sinLectura) {
-        _explicarBusqueda();
+        await _explicarBusqueda();
       } else {
         _explicarGps(e);
       }
     }
   }
 
-  void _explicarBusqueda() => unawaited(
-    _avisar(
-      textoBusqueda(ref.read(busquedaGpsProvider)),
+  Future<void> _explicarBusqueda() async {
+    final bajoTecho = ref.read(bajoTechoProvider.notifier);
+    final ofrece = await bajoTecho.mirar();
+    if (!mounted) return;
+    await _avisar(
+      ofrece
+          ? 'Sin señal de satélites. Bajo techo usa internet: Google recibe las redes cercanas.'
+          : textoBusqueda(ref.read(busquedaGpsProvider)),
       accion: (
         texto: 'Elegir en el mapa',
         alPulsar: () => _decirDonde(ModoUbicacion.mapa),
       ),
-    ),
-  );
+      otra: ofrece
+          ? (
+              texto: 'Ubicarme bajo techo',
+              alPulsar: () => unawaited(bajoTecho.activar()),
+            )
+          : null,
+      dura: Duration(seconds: ofrece ? 10 : 4),
+    );
+  }
 
   void _explicarGps(GpsNoDisponible e) => unawaited(
     _avisar(

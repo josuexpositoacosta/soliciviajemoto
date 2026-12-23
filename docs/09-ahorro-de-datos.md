@@ -120,6 +120,10 @@ internet; notificaciones negadas; quitar la app de recientes; y gasto de baterí
 
 Requisito del usuario (23-12-2026): el GPS debe funcionar «sin datos ni wifi, ni nada».
 
+- **«Ubicarme bajo techo»** (23-12-2026), siempre opcional: sale solo si se está buscando, no llegan satélites, hay internet,
+  hay servicios de Google y la «Precisión de ubicación» está apagada. Abre el cuadro oficial de Google (`checkLocationSettings`)
+  **solo al tocarlo**, nunca al abrir ni al volver; si dice que no, no se ofrece más en esa sesión. Usa internet y Google recibe
+  las redes cercanas; la posición por redes trae más error y se trata como un GPS impreciso. Sin ella nada cambia.
 - **Dos fuentes a la vez** (`_Fuentes`): Google y el GPS directo de Android (`LocationManager.GPS_PROVIDER`), que solo necesita
   los satélites. Vale la primera que llegue y se apagan las dos. Si Google falta, es viejo o no contesta en 2 s, queda el directo.
   Al seguir al conductor o a «Tú» manda Google; si se calla 30 s más de lo que toca, se enciende también el directo.
