@@ -501,6 +501,31 @@ mixin _Consultas on _Base {
     }
   }
 
+  /// Sobre la hoja, para no tapar su botón. Con otra pantalla delante, donde siempre.
+  Future<void> _avisar(
+    String texto, {
+    ({String texto, VoidCallback alPulsar})? accion,
+    Duration dura = const Duration(seconds: 4),
+    bool Function()? siempreQue,
+  }) async {
+    final alto = await _hoja.alto();
+    if (!mounted || !(siempreQue?.call() ?? true)) return;
+    final delante = ModalRoute.of(context)?.isCurrent ?? true;
+    avisarGps(
+      context,
+      texto,
+      accion: accion,
+      dura: dura,
+      // Sin sitio encima, se sale de la pantalla.
+      hoja:
+          delante &&
+              alto != null &&
+              MediaQuery.sizeOf(context).height - alto > 380
+          ? alto
+          : null,
+    );
+  }
+
   LatLng _ponerYo(_Sitio sitio) {
     final punto = sitio.corregido ?? sitio.lectura.punto;
     final movido = punto != _yo;
@@ -513,7 +538,14 @@ mixin _Consultas on _Base {
     final sinGps = _errorGps != null || _confirmado != null;
     // Contaba desde su punto y ahora manda otro sitio: que no cambie sin decirlo.
     if (_confirmado != null && sitio.corregido == null) {
-      avisarGps(context, 'El GPS ya te encontró: contamos desde donde estás.');
+      // En otra ciudad ya se dice cuál.
+      final ciudad = ref.read(ciudadGpsProvider);
+      unawaited(
+        _avisar(
+          'El GPS ya te encontró: contamos desde donde estás.',
+          siempreQue: () => ref.read(ciudadGpsProvider) == ciudad,
+        ),
+      );
     }
     _errorGps = null;
     _confirmado = null;

@@ -151,6 +151,9 @@ Requisito del usuario (23-12-2026): el GPS debe funcionar «sin datos ni wifi, n
   datos; solo donde no la sabe (el campo) se pregunta a Nominatim (alrededor de 1 KB), una vez cada 3 km y, si falla, no antes de
   10 min. El turno del conductor nunca pregunta, y con un cliente no la cambia. Cambiarla es una escritura del perfil y una consulta
   de cercanos, ya en la nueva. Sin red queda en el teléfono y se sube al volver (`EsperaRed`).
+- **«Estoy aquí»** (al tocar el mapa) usa ese mismo punto confirmado y vale sin internet: la calle y la ciudad salen del teléfono.
+  Con red cuesta una consulta de cercanos y, si cambia la ciudad, una escritura del perfil; «Deshacer» cuesta lo mismo. Solo sale
+  sin GPS o con uno flojo, y nunca con un pedido abierto, un viaje acordado ni en la parte del conductor.
 - **«Tu pedido» empieza en la posición del inicio** si tiene menos de 5 min, y la afina por detrás.
 - **Datos de ayuda de los satélites: descartado.** Se miró pedirlos con `LocationManager.sendExtraCommand` (`force_psds_injection`,
   `force_time_injection`) cuando hay red, para que la primera posición sin ella llegue antes. La referencia de Android solo dice que

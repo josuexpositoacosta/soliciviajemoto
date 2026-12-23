@@ -113,7 +113,7 @@ void main() {
     tester,
   ) async {
     final gps = _frio();
-    await cliente(tester, gps, memoria: _conPunto);
+    await cliente(tester, gps);
     await irAPedir(tester);
     expect(_satelites, findsWidgets);
     expect(_largo, findsNothing);
@@ -195,7 +195,7 @@ void main() {
 
   for (final escala in [1.4, 2.0]) {
     testWidgets('cabe con la letra al ${escala * 100} %', (tester) async {
-      await cliente(tester, _frio(), memoria: _conPunto, escala: escala);
+      await cliente(tester, _frio(), escala: escala);
       expect(tester.takeException(), isNull);
       await irAPedir(tester);
       expect(tester.takeException(), isNull);

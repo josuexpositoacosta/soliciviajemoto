@@ -737,6 +737,8 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
               key: const Key('buscando-satelites'),
               texto: busqueda.apagada
                   ? '${busqueda.titulo}. ${busqueda.consejo}'
+                  : _enSuPunto
+                  ? 'Seguimos buscándote: si estás en otro sitio, cambiamos la recogida y te avisamos.'
                   : '${busqueda.titulo} ${busqueda.consejo}',
               icono: Icons.satellite_alt,
             ),
@@ -816,7 +818,8 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
               tono: TonoNota.error,
             ),
           ],
-          if ((_b.recogidaEnMapa || _enSuPunto) && !_localizando)
+          // Buscándolo ya, en su punto no hay nada que tocar.
+          if ((_b.recogidaEnMapa || _enSuPunto && !buscando) && !_localizando)
             EnlaceAccion(
               key: const Key('recogida-gps'),
               texto: 'Recogerme donde estoy',

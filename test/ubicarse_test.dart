@@ -568,6 +568,8 @@ void main() {
       await _tocar(tester, 'estoy-aqui');
       expect(tarjeta, findsNothing);
       expect(find.text('Contamos desde aquí.'), findsOneWidget);
+      // El aviso no tapa el siguiente paso.
+      expect(_k('boton-pedir').hitTestable(), findsOneWidget);
       expect(_k('marcador-punto'), findsOneWidget);
       expect(find.text('Tú'), findsNothing);
       expect(_latitud(tester), closeTo(punto.latitude, 0.0001));
@@ -746,6 +748,9 @@ void main() {
         ]) {
           expect(find.bySemanticsLabel(RegExp(nombre)), findsOneWidget);
         }
+        // Aunque se haya desplazado la tarjeta, después se ve el botón de pedir.
+        await _tocar(tester, 'estoy-aqui');
+        expect(_k('boton-pedir').hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
         lector.dispose();
       });

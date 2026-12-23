@@ -39,19 +39,21 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     }
   }
 
-  void _explicarBusqueda() => explicarBusqueda(
-    context,
-    ref.read(busquedaGpsProvider),
-    accion: (
-      texto: 'Elegir en el mapa',
-      alPulsar: () => _decirDonde(ModoUbicacion.mapa),
+  void _explicarBusqueda() => unawaited(
+    _avisar(
+      textoBusqueda(ref.read(busquedaGpsProvider)),
+      accion: (
+        texto: 'Elegir en el mapa',
+        alPulsar: () => _decirDonde(ModoUbicacion.mapa),
+      ),
     ),
   );
 
-  void _explicarGps(GpsNoDisponible e) => avisarGps(
-    context,
-    e.mensaje,
-    accion: (texto: e.textoArreglo, alPulsar: () => _arreglarGps(e)),
+  void _explicarGps(GpsNoDisponible e) => unawaited(
+    _avisar(
+      e.mensaje,
+      accion: (texto: e.textoArreglo, alPulsar: () => _arreglarGps(e)),
+    ),
   );
 
   void _arreglarGps(GpsNoDisponible e) => unawaited(
@@ -83,10 +85,11 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     if (perfil == null || ciudadAntes == null) return;
     final lugar = _lugar;
     _quitarTarjeta();
+    _hoja.ir(AlturaHoja.recogida);
     _siguiendo = true;
     if ((_mapa.zoom ?? _zoomCalle) < _zoomCalle) {
       _mapa.mover(punto, zoom: MapaCuba.zoomInicial);
-      return avisarGps(context, 'Más de cerca: toca ahora tu calle.');
+      return await _avisar('Más de cerca: toca ahora tu calle.');
     }
     final correccion = ref.read(correccionProvider.notifier);
     final antes = (
@@ -114,15 +117,17 @@ mixin _Acciones on _Base, _Consultas, _Camara {
       _ponerConfirmado(suyo);
     }
     _mapa.mover(punto);
-    void avisar([String? ciudad]) => avisarGps(
-      context,
-      ciudad == null
-          ? 'Contamos desde aquí.'
-          : 'Contamos desde aquí, en $ciudad.',
-      dura: const Duration(seconds: 8),
-      accion: (
-        texto: 'Deshacer',
-        alPulsar: () => unawaited(_noEstoyAqui(punto, antes)),
+    void avisar([String? ciudad]) => unawaited(
+      _avisar(
+        ciudad == null
+            ? 'Contamos desde aquí.'
+            : 'Contamos desde aquí, en $ciudad.',
+        dura: const Duration(seconds: 8),
+        accion: (
+          texto: 'Deshacer',
+          alPulsar: () => unawaited(_noEstoyAqui(punto, antes)),
+        ),
+        siempreQue: () => _yo == punto,
       ),
     );
     avisar();
@@ -366,6 +371,8 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     final punto = sitio?.punto ?? tocado;
     // Fuera de Cuba el mapa está vacío: no hay a dónde ir.
     if (!MapaCuba.cubre(punto)) return;
+    // El aviso de antes quedaría encima de la tarjeta.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     setState(() {
       _punto = punto;
       _lugar = sitio == null
@@ -402,6 +409,8 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     // Vino de la lista: vuelve a ella, donde estaba.
     if (_deLista && _punto == null) return unawaited(_abrirLista());
     _quitarTarjeta();
+    // La tarjeta pudo quedar desplazada: la hoja empieza por arriba, con su botón a la vista.
+    _hoja.ir(AlturaHoja.recogida);
   }
 
   void _quitarTarjeta() => setState(() {

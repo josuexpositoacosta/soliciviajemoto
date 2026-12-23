@@ -143,30 +143,49 @@ void explicarBusqueda(
   BuildContext context,
   EstadoBusqueda busqueda, {
   ({String texto, VoidCallback alPulsar})? accion,
-}) => avisarGps(
-  context,
-  busqueda.conSatelites == false
-      ? 'Aquí no llega señal de satélites: sal al aire libre.'
-      : 'Buscando tu ubicación. Al aire libre llega antes.',
-  accion: accion,
-);
+}) => avisarGps(context, textoBusqueda(busqueda), accion: accion);
 
+String textoBusqueda(EstadoBusqueda busqueda) => busqueda.conSatelites == false
+    ? 'Aquí no llega señal de satélites: sal al aire libre.'
+    : 'Buscando tu ubicación. Al aire libre llega antes.';
+
+///
+/// [hoja]: lo que ocupa abajo la del mapa.
 void avisarGps(
   BuildContext context,
   String texto, {
   ({String texto, VoidCallback alPulsar})? accion,
   Duration dura = const Duration(seconds: 4),
+  double? hoja,
 }) {
   final avisos = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
   avisos.showSnackBar(
     SnackBar(
       duration: dura,
+      // Por encima de la hoja, sin tapar el botón de ubicarse; o del botón principal: quien acaba de decir dónde está quiere
+      // pedir ya.
+      margin: MediaQuery.sizeOf(context).height < 500
+          ? const EdgeInsets.all(Medidas.s)
+          : hoja == null
+          ? const EdgeInsets.fromLTRB(
+              Medidas.m,
+              0,
+              Medidas.m,
+              Medidas.altoControl + Medidas.l,
+            )
+          : EdgeInsets.fromLTRB(
+              Medidas.m,
+              0,
+              Medidas.m + Medidas.altoToque + Medidas.s,
+              hoja + Medidas.s,
+            ),
       // Con la letra grande, la acción de Flutter se sale por el lado: aquí parte en dos renglones.
       content: accion == null
           ? Text(texto)
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+          : Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: Medidas.m,
               children: [
                 Text(texto),
                 TextButton(
