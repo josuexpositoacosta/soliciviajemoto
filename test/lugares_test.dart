@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/lugares/buscador_indice.dart';
 import 'package:soliciviajemoto/features/lugares/indice_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/lugares/municipios.dart';
 import 'package:soliciviajemoto/features/lugares/texto_lugares.dart';
 import 'package:soliciviajemoto/features/ubicacion/geocodificador_cuba.dart';
 
@@ -15,10 +16,24 @@ import 'falsos.dart';
 import 'referencia_lugares.dart';
 
 final _archivo = File(BuscadorIndice.archivo);
+final _limites = File(BuscadorIndice.archivoMunicipios);
+
+Uint8List _abre(File archivo) =>
+    Uint8List.fromList(gzip.decode(archivo.readAsBytesSync()));
 
 BuscadorIndice _buscador() => BuscadorIndice(
   leer: () async => ByteData.sublistView(_archivo.readAsBytesSync()),
+  leerMunicipios: () async => ByteData.sublistView(_limites.readAsBytesSync()),
 );
+
+/// El orden en que salen los grupos; lo que no es de ninguno no cuenta.
+int? _puesto(GrupoLugar? g) => switch (g) {
+  null => null,
+  GrupoLugar.tuMunicipio || GrupoLugar.muyCerca => 0,
+  GrupoLugar.tuProvincia => 1,
+  GrupoLugar.resto => 2,
+  GrupoLugar.parecidos => 3,
+};
 
 const _parqueCespedes = LatLng(20.0215, -75.8295);
 
@@ -26,18 +41,20 @@ const _parqueCespedes = LatLng(20.0215, -75.8295);
 void main() {
   late final IndiceLugares indice;
 
+  late final Municipios limites;
+
   setUpAll(() {
-    indice = IndiceLugares(
-      Uint8List.fromList(gzip.decode(_archivo.readAsBytesSync())),
-    );
+    limites = Municipios(_abre(_limites));
+    indice = IndiceLugares(_abre(_archivo), municipios: limites);
   });
 
   List<Hallazgo> busca(String texto, {int max = 8}) =>
       indice.buscar(texto, lat: santiago.lat, lon: santiago.lon, max: max);
 
   group('Archivo', () {
-    test('pesa menos de 1 MB y trae casi todo', () {
-      expect(_archivo.lengthSync(), lessThan(1000 * 1000));
+    test('pesa alrededor de 1 MB y trae casi todo', () {
+      // Con el municipio de cada lugar son 6 KB más.
+      expect(_archivo.lengthSync(), lessThan(1050 * 1000));
       expect(indice.total, greaterThan(90000));
     });
 
@@ -175,6 +192,152 @@ void main() {
       expect(busca('calle', max: 3), hasLength(3));
       busca('hospital provincial ' * 40);
     });
+  });
+
+  group('Municipios', () {
+    test('están los 168 y las 16 provincias, en menos de 150 KB', () {
+      expect(limites.municipios, hasLength(168));
+      expect(limites.provincias, hasLength(16));
+      expect(_limites.lengthSync(), lessThan(150 * 1000));
+    });
+
+    for (final (lat, lon, municipio, provincia) in const [
+      (22.4175, -83.6981, 'Pinar del Río', 'Pinar del Río'),
+      (22.8136, -82.7619, 'Artemisa', 'Artemisa'),
+      (23.137, -82.352, 'La Habana Vieja', 'La Habana'),
+      (22.961, -82.151, 'San José de las Lajas', 'Mayabeque'),
+      (23.0411, -81.5775, 'Matanzas', 'Matanzas'),
+      (23.157, -81.245, 'Cárdenas', 'Matanzas'),
+      (22.146, -80.4364, 'Cienfuegos', 'Cienfuegos'),
+      (22.4069, -79.9649, 'Santa Clara', 'Villa Clara'),
+      (21.929, -79.443, 'Sancti Spíritus', 'Sancti Spíritus'),
+      (21.805, -79.983, 'Trinidad', 'Sancti Spíritus'),
+      (21.84, -78.76, 'Ciego de Ávila', 'Ciego de Ávila'),
+      (21.381, -77.917, 'Camagüey', 'Camagüey'),
+      (20.96, -76.954, 'Las Tunas', 'Las Tunas'),
+      (20.887, -76.263, 'Holguín', 'Holguín'),
+      (20.379, -76.643, 'Bayamo', 'Granma'),
+      (20.0215, -75.8295, 'Santiago de Cuba', 'Santiago de Cuba'),
+      (20.17, -75.69, 'Songo - La Maya', 'Santiago de Cuba'),
+      (20.145, -75.209, 'Guantánamo', 'Guantánamo'),
+      (20.347, -74.496, 'Baracoa', 'Guantánamo'),
+      (21.885, -82.803, 'Isla de la Juventud', 'Isla de la Juventud'),
+    ]) {
+      test('$municipio, $provincia', () {
+        final m = limites.de(lat, lon)!;
+        expect(limites.municipios[m].nombre, municipio);
+        expect(limites.provincias[limites.provinciaDe(m)].nombre, provincia);
+      });
+    }
+
+    test('en el mar, ninguno', () {
+      expect(limites.de(24.2, -80), isNull);
+      expect(indice.donde(24.5, -80), isNull);
+    });
+
+    test('dónde está un punto, sin repetir nombres', () {
+      final d = indice.donde(20.0215, -75.8295)!;
+      expect(d.municipio, 'Santiago de Cuba');
+      expect(d.calle, isNotNull);
+      expect(d.partes().where((p) => p == 'Santiago de Cuba'), hasLength(1));
+      expect(
+        d.partes(ya: 'Calle 4, Santiago de Cuba'),
+        isNot(contains(d.ciudad)),
+      );
+    });
+  });
+
+  group('Primero lo tuyo', () {
+    void enOrden(List<Hallazgo> r) {
+      final puestos = [for (final l in r) ?_puesto(l.grupo)];
+      expect(puestos, [...puestos]..sort());
+    }
+
+    for (final (donde, lat, lon) in const [
+      ('Cienfuegos', 22.146, -80.4364),
+      ('Guantánamo', 20.145, -75.209),
+    ]) {
+      test('el mismo nombre en dos provincias: desde $donde, el suyo', () {
+        final r = indice.buscar('parque marti', lat: lat, lon: lon);
+        expect(r.first.municipio, donde);
+        expect(r.first.grupo, GrupoLugar.tuMunicipio);
+        expect(r.where((l) => l.provincia != donde), isNotEmpty);
+        enOrden(r);
+      });
+    }
+
+    test('lo exacto de lejos gana a lo flojo de aquí', () {
+      final r = indice.buscar(
+        'hospital saturnino lora',
+        lat: 22.4069,
+        lon: -79.9649,
+      );
+      expect(r.first.nombre, 'Hospital Provincial Saturnino Lora');
+      expect(r.first.grupo, GrupoLugar.resto);
+      enOrden(r);
+    });
+
+    for (final (texto, tipo, municipio) in const [
+      ('hospital bayamo', TipoLugar.hospital, 'Bayamo'),
+      ('hospital holguin', TipoLugar.hospital, 'Holguín'),
+      ('farmacia palma soriano', TipoLugar.farmacia, 'Palma Soriano'),
+      ('parque songo', TipoLugar.parque, 'Songo - La Maya'),
+    ]) {
+      test('manda lo escrito: «$texto»', () {
+        final r = busca(texto).first;
+        expect((r.tipo, r.municipio), (tipo, municipio));
+      });
+    }
+
+    test('manda lo escrito: una ciudad va la primera', () {
+      final r = busca('trinidad').first;
+      expect(
+        (r.tipo, r.municipio, r.grupo),
+        (TipoLugar.localidad, 'Trinidad', null),
+      );
+    });
+
+    test('lo del municipio de al lado, a pocos km, no queda enterrado', () {
+      // Desde La Habana Vieja: el Ameijeiras está en Centro Habana.
+      final r = indice.buscar('ameijeiras', lat: 23.137, lon: -82.352);
+      expect(r.first.nombre, contains('Ameijeiras'));
+      expect(r.first.municipio, 'Centro Habana');
+      expect(r.first.grupo, GrupoLugar.muyCerca);
+    });
+
+    test('cada sitio dice su municipio, provincia y la calle pegada', () {
+      final r = busca('farmacia');
+      expect(
+        r.every((l) => l.municipio != null && l.provincia != null),
+        isTrue,
+      );
+      expect(r.where((l) => l.calle != null), isNotEmpty);
+      // Por tipo, solo cuenta la distancia.
+      expect(r.every((l) => l.grupo == null), isTrue);
+    });
+
+    test('sin punto no hay grupos', () {
+      expect(
+        indice.buscar('parque marti').every((l) => l.grupo == null),
+        isTrue,
+      );
+    });
+
+    for (final (texto, clase, nombre) in const [
+      ('palma soriano', ClaseAmbito.municipio, 'Palma Soriano'),
+      ('municipio songo', ClaseAmbito.municipio, 'Songo - La Maya'),
+      ('villa clara', ClaseAmbito.provincia, 'Villa Clara'),
+      ('stgo', ClaseAmbito.provincia, 'Santiago de Cuba'),
+      ('isla de pinos', ClaseAmbito.municipio, 'Isla de la Juventud'),
+    ]) {
+      test('«$texto» ofrece ${clase.name} $nombre', () {
+        final r = busca(texto);
+        expect(
+          r.where((l) => l.ambito == clase).map((l) => l.nombre),
+          contains(nombre),
+        );
+      });
+    }
   });
 
   group('Más cercano', () {

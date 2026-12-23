@@ -18,10 +18,13 @@
 //   formas   por calle, n líneas · n vértice de su mitad, en la primera línea · por línea, n puntos
 //   lat, lon por zona, su punto (desde la zona anterior) y los de sus lugares: el del sitio, desde la zona; los de la calle,
 //            el primero desde la zona y cada uno de los demás, también al cambiar de línea, desde el anterior
+//   municipios (la pone municipios_lugares.mjs, y entonces es 'LUG2') por lugar, z su número de municipio en
+//            municipios.bin − el del lugar anterior (-1: ninguno)
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { gzipSync } from 'node:zlib';
 import { leer } from './lugares_leer.mjs';
+import { conMunicipios } from './municipios_lugares.mjs';
 import { TIPOS, alcance, esCalle, tipoDeSitio } from './lugares_tipos.mjs';
 
 const UNIDAD = 10000; // 11 m: lo que se aparta un punto, 5 m como mucho
@@ -354,7 +357,8 @@ for (const k of zonas) {
 const partes = [Buffer.from('LUG1'), Buffer.alloc(4 * (COLUMNAS.length + 1))];
 partes[1].writeUInt32LE(UNIDAD);
 COLUMNAS.forEach((c, i) => partes[1].writeUInt32LE(columnas[c].length, 4 * (i + 1)));
-const datos = Buffer.concat([...partes, ...COLUMNAS.map((c) => Buffer.from(columnas[c]))]);
+// Y la columna del municipio de cada lugar, que sale de municipios.bin: el archivo acaba siendo 'LUG2'.
+const datos = conMunicipios(Buffer.concat([...partes, ...COLUMNAS.map((c) => Buffer.from(columnas[c]))]));
 
 const destino = new URL('../../assets/mapa/lugares.bin', import.meta.url);
 const gz = gzipSync(datos, { level: 9 });

@@ -69,7 +69,7 @@ Va antes del pedido: cambiar ahora estas bases cuesta poco; con solicitudes y of
 | 2.4 | Admin: usuarios y licencias (ver, activar, desactivar, cambiar de teléfono, alargar) | P2 | 🏋️ | 2.1 | 🧪 |
 | M1 | Prueba corta en el Redmi: dibujar el mapa de Cuba desde un archivo del teléfono (fluidez, memoria, espacio). Ver [11](11-mapa-de-cuba.md) | P1 | 🏋️ | — | 🧪 |
 | M2 | Mapa de Cuba dentro del APK, claro y oscuro, sin internet; se quitan CARTO y su caché | P1 | 🏋️ | M1, A5 | 🧪 |
-| M3 | Ciudad, barrio y calle desde el propio mapa; buscar destino por nombre → se hace en L1 y C2 (ola 2b). Nominatim sigue primero para la ciudad; sin red, el índice en 146 ciudades comprobadas. Para quitarlo faltan los límites de los municipios ([12](12-mapa-y-dia-a-dia.md)) | P1 | 🏋️ | M2 | 🔄 |
+| M3 | Ciudad, barrio y calle desde el propio mapa; buscar destino por nombre → se hace en L1 y C2 (ola 2b). Nominatim sigue primero para la ciudad; sin red, el índice en 146 ciudades comprobadas. Los límites de municipios ya están (L3); para quitarlo falta casar sus nombres con los de la base ([12](12-mapa-y-dia-a-dia.md)) | P1 | 🏋️ | M2 | 🔄 |
 | M4 | Mapa más limpio (pedido el 22-12-2026): que los rótulos no se pisen ni sobren, que calles y sitios vayan saliendo al acercar, como en Google Maps, y que hospitales, terminales, farmacias y demás lleven su icono. Al abrir, sin acercar, ya se ve lo principal para orientarse (barrio, avenidas, hospital, terminal, parque): ni vacío ni amontonado. Tocar un sitio abre la tarjeta de punto. Sin red, sin copiar la marca de nadie y con la letra grande. Se enseña antes y después al usuario | P1 | 🏋️ | M2 | 🧪 Aprobado el 23-12-2026 |
 | V1 | Comprobación, con corte de red y medida de datos | P1 | 🏋️ | A1–A6 | ⬜ |
 
@@ -96,7 +96,7 @@ contratos: [12-mapa-y-dia-a-dia.md](12-mapa-y-dia-a-dia.md). Las livianas van pr
 |---|---|---|---|---|---|
 | L1 | Índice de lugares sacado del mapa (94 000 lugares, < 1 MB) y buscador sin internet: trigramas, letras que suenan igual y cercanía | P1 | 🪶 | M2 | 🧪 |
 | L2 | Base: `solicitudes_cercanas` con recogida aproximada y destino, «Ya llegué», terminar y cancelar como cliente, «Mi día», rechazar solo las ofertas vistas | P1 | 🪶 | 3.1 | 🧪 |
-| L3 | Buscador: arriba lo de **tu municipio**, después lo de tu provincia y luego el resto de Cuba, con el municipio y la provincia a la vista. Pedido del usuario, 23-12-2026. Los límites de municipios sirven también para M3 | P1 | 🏋️ | L1 | 🔄 |
+| L3 | Buscador: arriba lo de **tu municipio**, después lo de tu provincia y luego el resto de Cuba, con el municipio y la provincia a la vista. Pedido del usuario, 23-12-2026. Los límites de municipios sirven también para M3 | P1 | 🏋️ | L1 | 🧪 |
 | C0 | El mapa manda: ocupa toda la pantalla y la hoja se arrastra (recogida, media, completa). Pedido del usuario, 22-12-2026: «se tapa completo» | P1 | 🏋️ | M2 | 🧪 |
 | C1 | Cliente: tocar el mapa → «Ir aquí», «Recogerme aquí», «Guardar» | P1 | 🏋️ | M2, L1 | 🧪 |
 | C2 | Cliente: buscador «¿A dónde vas?» por nombre o por tipo de sitio | P1 | 🏋️ | L1 | 🧪 |

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
@@ -10,9 +11,11 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares_pantalla.dart';
+import 'package:soliciviajemoto/features/lugares/sitio.dart';
 import 'package:soliciviajemoto/features/lugares/texto_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
+import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 
 /// C2 · «¿A dónde vas?»: busca por nombre o por tipo de sitio en el índice del teléfono, sin internet.
 class BuscarLugarPantalla extends ConsumerStatefulWidget {
@@ -30,7 +33,8 @@ class BuscarLugarPantalla extends ConsumerStatefulWidget {
   /// Se busca a dónde ir: salen también Casa, Trabajo, Mis lugares y los últimos destinos.
   final bool paraViaje;
 
-  /// Desde dónde se miden las distancias; lo próximo sale primero.
+  /// Desde dónde se miden las distancias; lo próximo sale primero. Sin él se ordena por el punto confirmado, la última
+  /// lectura o la ciudad del perfil, y no se dicen distancias.
   final LatLng? cerca;
 
   /// Lo que ya había escrito.
@@ -104,9 +108,50 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
 
   String get _texto => _campo.text.trim();
 
+  /// Lo que se sabe sin [BuscarLugarPantalla.cerca]; null si ni la ciudad.
+  late final Future<LatLng?> _aproximado = _leerAproximado();
+
+  /// Los de antes de escribir que son de tu provincia.
+  Set<LatLng> _deMiProvincia = const {};
+
+  Future<LatLng?> _leerAproximado() async {
+    try {
+      final sitio = await ref.read(sitioSabidoProvider.future);
+      return sitio.zoom == MapaCuba.zoomCuba ? null : sitio.centro;
+    } on Object catch (e) {
+      debugPrint('Sin sitio sabido: $e');
+      return null;
+    }
+  }
+
+  Future<void> _mirarProvincias() async {
+    if (_sugeridos.isEmpty) return;
+    final desde = widget.cerca ?? await _aproximado;
+    if (desde == null || !mounted) return;
+    final buscador = ref.read(buscadorLugaresProvider);
+    final mia = (await buscador.donde(desde))?.provincia;
+    if (mia == null) return;
+    final mias = <LatLng>{};
+    for (final l in _sugeridos) {
+      final punto = l.puntoConocido;
+      if (punto != null && (await buscador.donde(punto))?.provincia == mia) {
+        mias.add(punto);
+      }
+    }
+    if (mounted) setState(() => _deMiProvincia = mias);
+  }
+
+  /// Los de tu provincia delante, sin quitar ninguno.
+  List<LugarMapa> _primeroLosMios(Iterable<LugarMapa> lugares) => [
+    for (final mio in [true, false])
+      for (final l in lugares)
+        if (_deMiProvincia.contains(l.puntoConocido) == mio) l,
+  ];
+
   @override
   void initState() {
     super.initState();
+    unawaited(_mirarProvincias());
     if (_texto.isEmpty) {
       // El índice tarda un momento en cargarse: que empiece ya.
       unawaited(ref.read(buscadorLugaresProvider).buscar(''));
@@ -161,9 +206,13 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
     final consulta = ++_consulta;
     var encontrados = const <LugarMapa>[];
     try {
-      encontrados = await ref
-          .read(buscadorLugaresProvider)
-          .buscar(_tipo?.$2 ?? _campo.text, cerca: widget.cerca);
+      final buscador = ref.read(buscadorLugaresProvider);
+      final desde = widget.cerca ?? await _aproximado;
+      if (!mounted || consulta != _consulta) return;
+      encontrados = await buscador.buscar(
+        _tipo?.$2 ?? _campo.text,
+        cerca: desde,
+      );
     } on Exception catch (e) {
       debugPrint('No se pudo buscar: $e');
     }
@@ -182,26 +231,35 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
     _alEscribir();
   }
 
-  void _elige(LugarMapa lugar) => Navigator.of(context).pop(lugar);
+  void _elige(LugarMapa lugar) {
+    // Un municipio o una provincia no es un destino: el mapa se centra allí para señalar el punto.
+    if (lugar.ambito != null) {
+      unawaited(_enElMapa(centro: lugar.punto));
+    } else {
+      Navigator.of(context).pop(lugar);
+    }
+  }
 
-  Future<void> _enElMapa() async {
+  /// Con [centro], el mapa se abre allí y lo escrito no es el nombre del punto.
+  Future<void> _enElMapa({LatLng? centro}) async {
     FocusScope.of(context).unfocus();
     final elegido = await ElegirPuntoPantalla.abrir(
       context,
       titulo: widget.titulo,
       boton: 'Usar este punto',
-      inicial: widget.cerca,
+      inicial: centro ?? widget.cerca,
     );
     if (elegido == null || !mounted) return;
+    final escrito = centro == null ? _texto : '';
     final direccion = elegido.lugar?.direccion;
     _elige(
-      _texto.isEmpty
+      escrito.isEmpty
           ? LugarMapa(
               nombre: direccion ?? 'Punto elegido en el mapa',
               punto: elegido.punto,
             )
           // Lo que escribió lo entiende la gente; la dirección lo aclara.
-          : LugarMapa(nombre: _texto, punto: elegido.punto, zona: direccion),
+          : LugarMapa(nombre: escrito, punto: elegido.punto, zona: direccion),
     );
   }
 
@@ -307,7 +365,7 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
   List<Widget> _alAbrir(BuildContext context) {
     // Los guardados llevan su dirección; los últimos destinos, solo el texto.
     final guardados = _sugeridos.where((l) => l.zona != null);
-    final recientes = [..._sugeridos.where((l) => l.zona == null)];
+    final recientes = _primeroLosMios(_sugeridos.where((l) => l.zona == null));
     final de = {for (final l in guardados) l.nombre: l};
     final fijos = [ClaseLugar.casa.nombre, ClaseLugar.trabajo.nombre];
     ChipOpcion chip(
@@ -330,10 +388,11 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
           for (final clase in [ClaseLugar.casa, ClaseLugar.trabajo])
             if (de[clase.nombre] case final l?)
               chip('ir-${clase.name}', l.nombre, clase.icono, () => _elige(l)),
-          for (final l
-              in guardados.where((l) => !fijos.contains(l.nombre)).take(3))
+          for (final l in _primeroLosMios(
+            guardados.where((l) => !fijos.contains(l.nombre)).take(3),
+          ))
             chip('ir-${l.nombre}', l.nombre, Icons.bookmark, () => _elige(l)),
-          chip('boton-buscar-mapa', 'En el mapa', Icons.map, _enElMapa),
+          chip('boton-buscar-mapa', 'En el mapa', Icons.map, () => _enElMapa()),
           if (widget.paraViaje)
             chip('mis-lugares', 'Lugares', Icons.bookmarks, _enMisLugares),
           chip(
@@ -394,16 +453,45 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
     ),
   );
 
+  /// Los resultados, cada grupo en su tarjeta y con su título si hay más de uno.
+  List<Widget> _porGrupos(List<LugarMapa> mios) {
+    final vecinos = _encontrados.any((l) => l.grupo == GrupoLugar.muyCerca);
+    String? titulo(GrupoLugar? g) => switch (g) {
+      GrupoLugar.tuMunicipio || GrupoLugar.muyCerca =>
+        vecinos ? 'En tu municipio o muy cerca' : 'En tu municipio',
+      GrupoLugar.tuProvincia => 'En tu provincia',
+      GrupoLugar.resto => 'En el resto de Cuba',
+      GrupoLugar.parecidos => 'Otros parecidos',
+      null => null,
+    };
+    final titulos = {for (final l in _encontrados) ?titulo(l.grupo)};
+    final grupos = <(String?, List<Widget>)>[
+      if (mios.isNotEmpty) (null, [for (final l in mios) _fila(l, mio: true)]),
+    ];
+    for (final l in _encontrados) {
+      final suyo = titulos.length > 1 ? titulo(l.grupo) : null;
+      if (grupos.isEmpty || grupos.last.$1 != suyo) grupos.add((suyo, []));
+      grupos.last.$2.add(_fila(l));
+    }
+    return [
+      for (final (i, (titulo, filas)) in grupos.indexed) ...[
+        if (i > 0) const SizedBox(height: Medidas.sm),
+        if (titulo != null) ...[
+          Semantics(header: true, child: EtiquetaGrupo(titulo)),
+          const SizedBox(height: Medidas.xs),
+        ],
+        _tarjeta(filas),
+      ],
+    ];
+  }
+
   List<Widget> _resultados(BuildContext context) {
     final mios = _mios;
     if (mios.isEmpty && _encontrados.isEmpty) {
       return _buscando ? [_aviso(context, 'Buscando…')] : _sinNada(context);
     }
     return [
-      _tarjeta([
-        for (final l in mios) _fila(l, mio: true),
-        for (final l in _encontrados) _fila(l),
-      ]),
+      ..._porGrupos(mios),
       const SizedBox(height: Medidas.m),
       const EtiquetaGrupo('¿No es ninguno?'),
       EnlaceAccion(
@@ -416,7 +504,7 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
         key: const Key('boton-buscar-mapa'),
         texto: 'Buscarlo en el mapa',
         icono: Icons.map,
-        alPulsar: _enElMapa,
+        alPulsar: () => _enElMapa(),
       ),
     ];
   }
@@ -441,7 +529,7 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
       texto: 'Buscarlo en el mapa',
       icono: Icons.map,
       tipo: TipoBoton.tonal,
-      alPulsar: _enElMapa,
+      alPulsar: () => _enElMapa(),
     ),
   ];
 
@@ -472,6 +560,8 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
       lugar: lugar,
       mio: mio,
       icono: icono,
+      // Con el mismo nombre que otro, dónde está se dice entero.
+      repetido: _encontrados.where((l) => l.nombre == lugar.nombre).length > 1,
       metros: desde == null || punto == null
           ? null
           : const Distance().distance(desde, punto),
@@ -481,12 +571,13 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
 }
 
 /// Un resultado: qué es, cómo se llama y dónde queda. Toda la fila se toca.
-class _FilaLugar extends StatelessWidget {
+class _FilaLugar extends ConsumerWidget {
   const new({
     required this.lugar,
     required this.mio,
     required this.metros,
     required this.alPulsar,
+    this.repetido = false,
     this.icono,
   });
 
@@ -494,17 +585,19 @@ class _FilaLugar extends StatelessWidget {
   final IconData? icono;
   final LugarMapa lugar;
   final bool mio;
+  final bool repetido;
   final double? metros;
   final VoidCallback alPulsar;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final punto = lugar.puntoConocido;
+    // Los de «Mis lugares» y los recientes no lo traen: se calcula.
+    final donde =
+        lugar.donde ??
+        (punto == null ? null : ref.watch(sitioDePuntoProvider(punto)).value);
     final m = metros;
-    final donde = [
-      if (mio) 'Mis lugares',
-      ?lugar.zona,
-      if (m != null) distanciaLugar(m),
-    ].join(' · ');
+    final ambito = lugar.ambito;
     return Semantics(
       button: true,
       child: InkWell(
@@ -517,7 +610,11 @@ class _FilaLugar extends StatelessWidget {
             child: Row(
               children: [
                 IconoCirculo(
-                  icono: icono ?? iconoDeLugar(lugar.tipo),
+                  icono:
+                      icono ??
+                      (ambito == null
+                          ? iconoDeLugar(lugar.tipo)
+                          : Icons.travel_explore),
                   tono: mio ? Tono.primario : Tono.neutro,
                 ),
                 const SizedBox(width: Medidas.sm),
@@ -527,25 +624,15 @@ class _FilaLugar extends StatelessWidget {
                     children: [
                       Text(
                         lugar.nombre,
-                        // El icono no se lee: se dice qué es.
-                        semanticsLabel: mio || lugar.tipo == TipoLugar.otro
-                            ? null
-                            : '${lugar.nombre}, ${lugar.tipo.nombre}',
                         style: const TextStyle(
                           fontSize: Letra.cuerpo,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      if (donde.isNotEmpty) ...[
-                        const SizedBox(height: Medidas.xxs),
-                        Text(
-                          donde,
-                          style: TextStyle(
-                            fontSize: Letra.pequeno,
-                            color: Paleta.de(context).tenue,
-                          ),
-                        ),
-                      ],
+                      _Datos(
+                        _variantes(donde, m == null ? null : distanciaLugar(m)),
+                        entero: repetido || ambito != null,
+                      ),
                     ],
                   ),
                 ),
@@ -554,6 +641,86 @@ class _FilaLugar extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// La segunda línea, de la más completa a la más corta: primero sobra la calle, luego el tipo (ya lo dice el icono) y
+  /// después el sitio por el final.
+  List<String> _variantes(Donde? donde, String? distancia) {
+    if (lugar.ambito case final ambito?) {
+      final provincia = donde?.provincia;
+      return [
+        [
+          ambito == ClaseAmbito.municipio ? 'Municipio' : 'Provincia',
+          ?distancia,
+          if (ambito == ClaseAmbito.municipio) ?provincia,
+          'no es un destino exacto: señala el punto en el mapa',
+        ].join(' · '),
+      ];
+    }
+    final zona = lugar.zona;
+    final sitio = [
+      // La dirección de uno guardado va delante.
+      if (mio && zona != null) zona,
+      // Sin saber más del punto, al menos el barrio que traía.
+      ...donde?.partes(ya: mio ? zona : null) ?? [if (!mio) ?zona],
+    ];
+    final calle = donde?.calle;
+    final tipo = mio || lugar.tipo == TipoLugar.otro ? null : lugar.tipo.nombre;
+    String linea({String? tipo, int partes = 0, String? calle}) => [
+      if (mio) 'Mis lugares',
+      ?tipo,
+      ?distancia,
+      if (partes > 0) sitio.take(partes).join(', '),
+      if (calle != null) 'por $calle',
+    ].join(' · ');
+    return [
+      linea(tipo: tipo, partes: sitio.length, calle: calle),
+      linea(tipo: tipo, partes: sitio.length),
+      for (var n = sitio.length; n > 0; n--) linea(partes: n),
+      if (sitio.isEmpty) linea(tipo: tipo),
+    ];
+  }
+}
+
+/// Con la letra normal, la primera variante que quepa en una línea; con la grande o si hace falta [entero], la completa en
+/// las que ocupe. El lector de pantalla oye siempre la completa.
+class _Datos extends StatelessWidget {
+  const new(this.variantes, {required this.entero});
+
+  final List<String> variantes;
+  final bool entero;
+
+  @override
+  Widget build(BuildContext context) {
+    final completa = variantes.first;
+    if (completa.isEmpty) return const SizedBox.shrink();
+    final estilo = DefaultTextStyle.of(context).style.merge(
+      TextStyle(fontSize: Letra.pequeno, color: Paleta.de(context).tenue),
+    );
+    final escala = MediaQuery.textScalerOf(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Medidas.xxs),
+      child: LayoutBuilder(
+        builder: (context, limites) {
+          bool cabe(String texto) {
+            final pintor = TextPainter(
+              text: TextSpan(text: texto, style: estilo),
+              textDirection: TextDirection.ltr,
+              textScaler: escala,
+              maxLines: 1,
+            )..layout(maxWidth: limites.maxWidth);
+            final cabe = !pintor.didExceedMaxLines;
+            pintor.dispose();
+            return cabe;
+          }
+
+          final texto = entero || escala.scale(10) > 11.5
+              ? completa
+              : variantes.firstWhere(cabe, orElse: () => variantes.last);
+          return Text(texto, style: estilo, semanticsLabel: completa);
+        },
       ),
     );
   }

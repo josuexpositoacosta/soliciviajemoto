@@ -185,3 +185,67 @@ export function puntos(archivo, ids) {
   }
   return { lat, lon };
 }
+
+/** Las etiquetas de un bloque: de sus dos listas de números a {clave: valor}. */
+function deBloque(bloque) {
+  const textos = [];
+  const grupos = [];
+  for (const [c, v] of campos(bloque)) {
+    if (c === 1) for (const [, t] of campos(v)) textos.push(t);
+    else if (c === 2) grupos.push(v);
+  }
+  const texto = (i) => textos[i].toString();
+  const etiquetas = (claves, valores) => {
+    const [k, v] = [new Lector(claves), new Lector(valores)];
+    const e = {};
+    while (k.queda) e[texto(k.n())] = texto(v.n());
+    return e;
+  };
+  return { grupos, etiquetas, texto };
+}
+
+/** Por cada relación, llama a cada(id, etiquetas, miembros), con miembros [{tipo: 0 punto, 1 vía, 2 relación, id, papel}]. */
+export function relaciones(archivo, cada) {
+  for (const bloque of bloques(archivo)) {
+    const { grupos, etiquetas, texto } = deBloque(bloque);
+    for (const grupo of grupos) {
+      for (const [c, m] of campos(grupo)) {
+        if (c !== 4) break;
+        let [id, claves, valores, papeles, ids, tipos] = [0];
+        for (const [k, v] of campos(m)) {
+          if (k === 1) id = v;
+          else if (k === 2) claves = v;
+          else if (k === 3) valores = v;
+          else if (k === 8) papeles = v;
+          else if (k === 9) ids = v;
+          else if (k === 10) tipos = v;
+        }
+        if (!claves || !ids) continue;
+        const [p, i, t] = [new Lector(papeles), new Lector(ids), new Lector(tipos)];
+        const miembros = [];
+        for (let de = 0; i.queda;) miembros.push({ papel: texto(p.n()), id: (de += i.z()), tipo: t.n() });
+        cada(id, etiquetas(claves, valores), miembros);
+      }
+    }
+  }
+}
+
+/** Los puntos de las vías [ids] (un Set): Map de id a sus puntos. */
+export function viasPorId(archivo, ids) {
+  const salida = new Map();
+  for (const bloque of bloques(archivo)) {
+    const { grupos } = deBloque(bloque);
+    for (const grupo of grupos) {
+      for (const [c, m] of campos(grupo)) {
+        if (c !== 3) break;
+        const id = uno(m, 1);
+        if (!ids.has(id)) continue;
+        const l = new Lector(uno(m, 8));
+        const puntos = [];
+        for (let p = 0; l.queda;) puntos.push((p += l.z()));
+        salida.set(id, puntos);
+      }
+    }
+  }
+  return salida;
+}

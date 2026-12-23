@@ -7,17 +7,22 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:soliciviajemoto/features/lugares/indice_lugares.dart';
+import 'package:soliciviajemoto/features/lugares/municipios.dart';
 
 import '../../test/referencia_lugares.dart';
 
 void main(List<String> args) {
   final antes = ProcessInfo.currentRss;
   final reloj = Stopwatch()..start();
-  final datos = gzip.decode(File('assets/mapa/lugares.bin').readAsBytesSync());
+  Uint8List abre(String archivo) {
+    final entero = gzip.decode(File(archivo).readAsBytesSync());
+    return entero is Uint8List ? entero : Uint8List.fromList(entero);
+  }
+
+  final datos = abre('assets/mapa/lugares.bin');
+  final limites = abre('assets/mapa/municipios.bin');
   final leer = reloj.elapsedMilliseconds;
-  final indice = IndiceLugares(
-    datos is Uint8List ? datos : Uint8List.fromList(datos),
-  );
+  final indice = IndiceLugares(datos, municipios: Municipios(limites));
   print(
     '${indice.total} lugares del ${indice.fecha}: descomprimir $leer ms, montar ${reloj.elapsedMilliseconds - leer} ms, '
     'memoria del proceso de ${antes >> 20} a ${ProcessInfo.currentRss >> 20} MB',
@@ -36,7 +41,8 @@ void main(List<String> args) {
       print('\n«$q»');
       for (final l in busca(q, double.parse(args[0]), double.parse(args[1]))) {
         print(
-          '   ${l.nombre} [${l.tipo.name}] ${l.zona ?? '—'}, ${l.ciudad} · ${((l.metros ?? 0) / 1000).toStringAsFixed(1)} km',
+          '   ${l.grupo?.name ?? l.ambito?.name ?? '—'} | ${l.nombre} [${l.tipo.name}] ${l.zona ?? '—'}, ${l.ciudad}, '
+          '${l.municipio ?? '—'}, ${l.provincia ?? '—'} · ${l.calle ?? '—'} · ${((l.metros ?? 0) / 1000).toStringAsFixed(1)} km',
         );
       }
     }
