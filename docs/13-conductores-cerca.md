@@ -1,0 +1,59 @@
+# 13 · Conductores cerca, con y sin internet
+
+Pedido del usuario (22-12-2026): que lo último que se supo de los conductores siga sirviendo sin conexión, diciendo desde cuándo no la
+hay y cuándo se vio a cada uno; una barra de distancia y el tipo de transporte; una tarjeta con su información; ir de la lista al mapa
+y al revés; y buscar conductores por nombre y por números. Tareas: [08](08-tareas.md), ola 2c.
+
+## Decidido por el usuario (22-12-2026)
+
+1. **Cada conductor decide** si activa su ficha pública. Sin activarla, todo sigue como hoy: solo tipo, distancia y cuándo se vio.
+2. **El pedido sigue llegando a todos**, pero el conductor elegido lo ve **1 minuto antes**.
+3. **Se busca por nombre, por teléfono y por chapa** (los dos números; no hay número corto de conductor).
+
+## Reglas
+
+- **La ficha** enseña nombre, tipo, marca y color. Teléfono y chapa **no se enseñan** hasta aceptar un viaje, tampoco al buscar por ellos.
+- **Teléfono y chapa, enteros y exactos** (sin espacios, guiones ni prefijo): por trozos se podría ir adivinando a quién pertenecen.
+  Solo encuentran a quien activó su ficha, con un tope de búsquedas por hora. «No aparece» dice lo mismo si no existe o no la activó.
+- El interruptor del conductor lo dice antes de activarse: qué se ve y que lo pueden encontrar por teléfono o chapa. Apagado de fábrica;
+  al apagarlo desaparece de las consultas al momento, y de los teléfonos que lo guardaron, la próxima vez que se conecten.
+- **Posición siempre redondeada** a unos 100 m y solo mientras está «Disponible». Si no lo está, su ficha dice «No disponible ahora».
+- El identificador de la ficha no es el de la cuenta.
+- Lo guardado en el teléfono del cliente se borra al salir de la cuenta.
+
+## Sin conexión
+
+| Edad de la posición | Qué se ve |
+|---|---|
+| Hasta 30 min | Normal, con «visto hace N min» |
+| De 30 min a 2 h | Atenuado y con «hace rato» |
+| Más de 2 h | Ya no sale en el mapa ni en la lista |
+
+- Una línea fija: «Sin conexión desde las 18:40». Al volver la red, se actualiza sola una vez.
+- El GPS no necesita datos: la distancia se recalcula desde donde esté el cliente, con la posición guardada.
+- Buscar funciona entre lo ya guardado (y «Mis conductores»). Un teléfono o una chapa que no estén en el teléfono necesitan red, y se dice.
+- Sin red no se puede pedir por la app. A quien está en «Mis conductores» y dio permiso, se le puede llamar o mandar un SMS.
+
+## Datos
+
+- La barra (500 m a 10 km) y los tipos filtran lo descargado: moverlos no hace peticiones. Para eso la consulta trae hasta 10 km, con un
+  tope de conductores que se mide antes de fijarlo.
+- Nombre, marca y color se piden una vez por ficha y se guardan; en cada consulta solo viaja un identificador corto.
+- Abrir la app gasta hoy 33–34 KB en el Redmi y el tope es 30 KB: D2 tiene que bajarlo, no subirlo.
+
+## Qué se reutiliza
+
+| Pieza | Para |
+|---|---|
+| `CercaniaVista`, `MemoriaInicio` | Lo último visto; pasa a `CopiaLocal` con las fichas |
+| `TarjetaTransporte`, `ListaCerca`, `MapaCerca` | Se amplían; no hay otra lista ni otra tarjeta |
+| `MapaConHoja`, `ControlMapa` | Ir al conductor elegido |
+| `texto_lugares.dart` (letras que suenan igual) | Buscar nombres con faltas |
+| `Telefono` | Llamar y SMS |
+| `pedir_viaje`, `solicitudes_cercanas` | Conductor preferido |
+
+**Nuevo:** la barra de distancia, como pieza común de `lib/core/ui/`, y las fichas.
+
+## Añadir más después
+
+Otro dato en la ficha: una columna y una línea de la tarjeta. Otro filtro (precio, valoración): un botón más junto a los tipos.

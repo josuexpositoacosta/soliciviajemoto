@@ -16,6 +16,7 @@ Todo lo que hay que saber del proyecto. Antes de tocar código, leer esto.
 | [10-comprobar-sin-telefono.md](10-comprobar-sin-telefono.md) | Comprobar la app en web cuando no hay teléfono |
 | [11-mapa-de-cuba.md](11-mapa-de-cuba.md) | Mapa de Cuba dentro del APK: qué trae y cuánto ocupa |
 | [12-mapa-y-dia-a-dia.md](12-mapa-y-dia-a-dia.md) | Buscar lugares sin internet, tocar el mapa, cercanos, Mis lugares y el día del conductor |
+| [13-conductores-cerca.md](13-conductores-cerca.md) | Conductores cerca con y sin internet: ficha pública, distancia, búsqueda y «Mis conductores» |
 | [diseno/](diseno/README.md) | Diseño de las 12 pantallas (`app.lienzo.json`) y sus reglas |
 | [diagrama-casos-de-uso.png](diagrama-casos-de-uso.png) | Diagrama UML original (de `APK Moto-Taxi.pdf`) |
 

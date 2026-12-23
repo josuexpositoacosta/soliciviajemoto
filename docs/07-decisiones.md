@@ -40,6 +40,9 @@
 - **Mapa de Cuba completo dentro del APK** (22-12-2026, decidido por el usuario): se usa sin internet y sustituye a las
   imágenes de CARTO. Medidas y diseño en [11-mapa-de-cuba.md](11-mapa-de-cuba.md).
 
+- **Conductores cerca** (22-12-2026, decidido por el usuario): ficha pública solo si el conductor la activa; el pedido llega a todos y
+  1 minuto antes al elegido; se busca por nombre, teléfono y chapa. Ver [13](13-conductores-cerca.md).
+
 ## Provisionales (tomadas por Claude para no parar; se cambian sin tocar código)
 
 Valores propuestos que el admin puede cambiar en la tabla `ajustes` (fase 6) o que se cambian en una línea:

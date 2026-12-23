@@ -93,30 +93,46 @@ contratos: [12-mapa-y-dia-a-dia.md](12-mapa-y-dia-a-dia.md). Las livianas van pr
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| L1 | Índice de lugares sacado del mapa (94 000 lugares, < 1 MB) y buscador sin internet: trigramas, letras que suenan igual y cercanía | P1 | 🪶 | M2 | 🔄 |
+| L1 | Índice de lugares sacado del mapa (94 000 lugares, < 1 MB) y buscador sin internet: trigramas, letras que suenan igual y cercanía | P1 | 🪶 | M2 | 🧪 |
 | L2 | Base: `solicitudes_cercanas` con recogida aproximada y destino, «Ya llegué», terminar y cancelar como cliente, «Mi día», rechazar solo las ofertas vistas | P1 | 🪶 | 3.1 | 🧪 |
-| C0 | El mapa manda: ocupa toda la pantalla y la hoja se arrastra (recogida, media, completa). Pedido del usuario, 22-12-2026: «se tapa completo» | P1 | 🏋️ | M2 | 🔄 |
-| C1 | Cliente: tocar el mapa → «Ir aquí», «Recogerme aquí», «Guardar» | P1 | 🏋️ | M2, L1 | 🔄 |
-| C2 | Cliente: buscador «¿A dónde vas?» por nombre o por tipo de sitio | P1 | 🏋️ | L1 | 🔄 |
-| C3 | Cliente: cercanos en mapa o lista, con tarjeta al tocar. El pedido sigue llegando a todos | P1 | 🏋️ | M2 | 🔄 |
-| C4 | Cliente: Mis lugares (Casa, Trabajo, recientes) en el teléfono y volver a pedir en dos toques | P2 | 🏋️ | C1, C2 | 🔄 |
-| C5 | Conductor: solicitudes en el mapa, con recogida, destino y cuánto se aleja | P1 | 🏋️ | L2 | 🔄 |
-| C6 | Conductor: botón «Ya llegué», y aviso al cliente (con 4.2, P08) | P1 | 🏋️ | L2 | 🔄 |
-| C7 | Conductor: Mi día, viajes y ganado por moneda | P2 | 🏋️ | L2 | 🔄 |
-| C8 | Compartir el viaje por SMS o WhatsApp: conductor, chapa y destino | P2 | 🏋️ | 4.2 | 🔄 |
+| C0 | El mapa manda: ocupa toda la pantalla y la hoja se arrastra (recogida, media, completa). Pedido del usuario, 22-12-2026: «se tapa completo» | P1 | 🏋️ | M2 | 🧪 |
+| C1 | Cliente: tocar el mapa → «Ir aquí», «Recogerme aquí», «Guardar» | P1 | 🏋️ | M2, L1 | 🧪 |
+| C2 | Cliente: buscador «¿A dónde vas?» por nombre o por tipo de sitio | P1 | 🏋️ | L1 | 🧪 |
+| C3 | Cliente: cercanos en mapa o lista, con tarjeta al tocar. El pedido sigue llegando a todos | P1 | 🏋️ | M2 | 🧪 |
+| C4 | Cliente: Mis lugares (Casa, Trabajo, recientes) en el teléfono y volver a pedir en dos toques | P2 | 🏋️ | C1, C2 | 🧪 |
+| C5 | Conductor: solicitudes en el mapa, con recogida, destino y cuánto se aleja | P1 | 🏋️ | L2 | 🧪 |
+| C6 | Conductor: botón «Ya llegué», y aviso al cliente (con 4.2, P08) | P1 | 🏋️ | L2 | 🧪 |
+| C7 | Conductor: Mi día, viajes y ganado por moneda | P2 | 🏋️ | L2 | 🧪 |
+| C8 | Compartir el viaje por SMS o WhatsApp: conductor, chapa y destino | P2 | 🏋️ | 4.2 | 🧪 |
 | C9 | Precio habitual según viajes parecidos, cuando haya suficientes | P3 | 🏋️ | viajes reales | ⬜ |
 | C10 | Lugares de la gente: el usuario añade lo que falta con su nombre popular y se aprueba en Admin | P3 | 🏋️ | C2, 2.4 | ⬜ |
 | V2b | Comprobación en el Redmi: buscar con faltas y sin red, tocar el mapa, viaje entero con «Ya llegué», datos gastados | P1 | 🏋️ | L1–C8 | ⬜ |
+
+## Ola 2c · Conductores cerca, con y sin internet (idea del usuario, 22-12-2026)
+
+Propuesta aprobada por el usuario el 22-12-2026. Reglas, decisiones, reutilización y contratos: [13-conductores-cerca.md](13-conductores-cerca.md).
+D1 y D2 pueden ir ya; las pantallas empiezan cuando V2b dé por bueno el inicio nuevo, porque tocan lo mismo.
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| D1 | Base: ficha pública (la activa cada conductor), búsqueda por nombre, teléfono o chapa, conductor preferido en `pedir_viaje` y «Mis conductores» | P1 | 🪶 | L2 | 🔄 |
+| D2 | Teléfono: guardar fichas y posiciones, edades de cada dato, distancia recalculada sin red y filtro por distancia y tipo | P1 | 🪶 | D1 | ⬜ |
+| D3 | Conductor: activar su ficha pública, con lo que enseña y cómo lo encuentran | P1 | 🏋️ | D1 | ⬜ |
+| D4 | Cliente: barra de distancia, tipos, «Sin conexión desde…», tarjeta con ficha; lista y mapa enlazados en los dos sentidos | P1 | 🏋️ | D2, C3 | ⬜ |
+| D5 | Cliente: buscar conductores con faltas; teléfono y chapa, enteros | P1 | 🏋️ | D2, L1 | ⬜ |
+| D6 | «Mis conductores»: guardar, Llamar y SMS también sin red, borrar | P1 | 🏋️ | D1 | ⬜ |
+| D7 | Pedir a un conductor: lo ve 1 min antes que los demás, y el cliente ve la cuenta | P2 | 🏋️ | D1, D4 | ⬜ |
+| V2c | Comprobación en el Redmi: todo con red y en modo sin red, bytes al abrir (≤ 30 KB) y privacidad (nada de quien no activó su ficha) | P1 | 🏋️ | D1–D7 | ⬜ |
 
 ## Ola 3 · Viaje, avisos y funcionar con la pantalla apagada
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 4.2 | Datos cruzados tras aceptar, llamar y SMS (P08) | P1 | 🏋️ | 4.1 | 🔄 |
+| 4.2 | Datos cruzados tras aceptar, llamar y SMS (P08) | P1 | 🏋️ | 4.1 | 🧪 |
 | B1 | Conductor disponible en segundo plano o con la pantalla apagada: servicio con notificación fija y permisos de Android. Ver [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2) | P1 | 🏋️ | A4 | 🧪 |
 | B2 | Sin internet, GPS y envíos en pausa; al volver, una lectura nueva y un solo envío (idea del usuario, 22-12-2026) | P1 | 🏋️ | B1 | 🧪 |
 | 7.1 | Avisos push. **Sube de la fase 7**: evitan consultar sin parar. Necesita Firebase, que crea el usuario | P1 | 🏋️ | 3.2 | ⬜ |
-| 4.3 | Archivo y «Mis conductores» con Llamar, también sin red (P09) | P1 | 🏋️ | 4.1 | ⬜ |
+| 4.3 | Archivo de viajes (P09). «Mis conductores» se adelanta: D6 (ola 2c) | P2 | 🏋️ | 4.1 | ⬜ |
 | 4.4 | Limpieza por plazos (`pg_cron`) | P3 | 🪶 | 3.1 | ⬜ |
 | V3 | Comprobación: viaje completo, pantalla apagada y cortes de red | P1 | 🏋️ | todo lo anterior | ⬜ |
 
