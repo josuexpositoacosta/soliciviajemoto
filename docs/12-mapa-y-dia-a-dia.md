@@ -68,6 +68,9 @@ libre una franja pequeña. El asa parecía que se arrastraba y no hacía nada.
   palabras parecidas → faltas de cada una. Las palabras corrientes («calle», «parque») pesan poco.
 - Orden: parecido menos lejanía (0,1 a 10 km, 0,24 a 100 km; la mitad para una ciudad escrita entera). A igual parecido, antes la
   calle o el hospital que su parada. El mismo nombre a menos de 400 m sale una vez.
+- **Primero lo tuyo** (pedido del usuario, 23-12-2026, tarea L3): los resultados salen por grupos, «En tu municipio», «En tu provincia» y
+  «En el resto de Cuba», y dentro de cada uno por parecido y cercanía. Manda dónde estás (GPS o tu punto); sin punto, la ciudad del perfil.
+  Si se escribe otro sitio («hospital bayamo», «Trinidad»), manda lo escrito. Un parecido flojo de aquí no tapa uno exacto de fuera.
 - Escribir un tipo («hospital», «gasolinera», «parada») da los más cercanos de ese tipo; «hospital bayamo», los de Bayamo.
 - No depende de SQLite del sistema (Android 11 no trae trigramas): Dart puro, en otro hilo que se abre con la primera pregunta.
   Si el índice falla no lanza errores: no encuentra nada.

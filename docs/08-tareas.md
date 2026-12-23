@@ -96,6 +96,7 @@ contratos: [12-mapa-y-dia-a-dia.md](12-mapa-y-dia-a-dia.md). Las livianas van pr
 |---|---|---|---|---|---|
 | L1 | Índice de lugares sacado del mapa (94 000 lugares, < 1 MB) y buscador sin internet: trigramas, letras que suenan igual y cercanía | P1 | 🪶 | M2 | 🧪 |
 | L2 | Base: `solicitudes_cercanas` con recogida aproximada y destino, «Ya llegué», terminar y cancelar como cliente, «Mi día», rechazar solo las ofertas vistas | P1 | 🪶 | 3.1 | 🧪 |
+| L3 | Buscador: arriba lo de **tu municipio**, después lo de tu provincia y luego el resto de Cuba, con el municipio y la provincia a la vista. Pedido del usuario, 23-12-2026. Los límites de municipios sirven también para M3 | P1 | 🏋️ | L1 | 🔄 |
 | C0 | El mapa manda: ocupa toda la pantalla y la hoja se arrastra (recogida, media, completa). Pedido del usuario, 22-12-2026: «se tapa completo» | P1 | 🏋️ | M2 | 🧪 |
 | C1 | Cliente: tocar el mapa → «Ir aquí», «Recogerme aquí», «Guardar» | P1 | 🏋️ | M2, L1 | 🧪 |
 | C2 | Cliente: buscador «¿A dónde vas?» por nombre o por tipo de sitio | P1 | 🏋️ | L1 | 🧪 |
@@ -183,8 +184,10 @@ Reglas, ajustes y contratos de las olas 4 a 6: [15-control-cobro-y-ayuda.md](15-
 | G5 | App: contar «Llamar» y «SMS», también sin red | P1 | 🏋️ | G3 | ⬜ |
 | G6 | App: sin cuenta atrás mientras es gratis; un mensaje y un botón por causa de pausa | P1 | 🏋️ | G1 | ⬜ |
 | G7 | App: aviso de versión y actualización que baja **solo lo que cambió** (regla del usuario), reanudable y comprobada; pasarla a otro teléfono. Incluye el programa que prepara los parches al publicar | P1 | 🏋️ | G4 | ⬜ |
+| T1 | Base: «Precio a acordar» en la oferta, tarifa orientativa en la ficha y permisos generales o por conductor | P2 | 🪶 | G4 | ⬜ |
+| T2 | App: elegir precio o «a acordar», aviso al cliente antes de aceptar, apuntar lo cobrado, y tarifa en la ficha con su interruptor | P2 | 🏋️ | T1 | ⬜ |
 | G8 | Clave de firma definitiva y APK ligeras (antes 7.4). El usuario guarda la copia de la clave y añade la SHA-1 en Google Cloud. **Antes de repartir**: cambiarla después obliga a desinstalar | P1 | 🏋️ | usuario | ⬜ |
-| H1 | Pieza común de la ayuda «?» y sus pasos como datos | P2 | 🏋️ | — | 🔄 |
+| H1 | Pieza común de la ayuda «?» y sus pasos como datos | P2 | 🏋️ | — | 🧪 |
 | H2 | Ayuda en todas las pantallas del cliente y del conductor; recorrido la primera vez | P2 | 🏋️ | H1, G6 | ⬜ |
 | V4 | Comprobación en Actions y en el teléfono | P1 | 🏋️ | todo lo anterior | ⬜ |
 
@@ -199,6 +202,7 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 | S3 | Base: quién no la usa y desactivar en bloque, con deshacer (ya ensayado) | P2 | 🪶 | G1 | ⬜ |
 | S4 | Resumen, Conductores y ficha; activar, pausar, alargar y cambiar de teléfono | P1 | 🏋️ | S1, S2 | ⬜ |
 | S5 | Por revisar y Ajustes, con «Inicio del cobro» y versiones | P1 | 🏋️ | S1, G1, G2, G4 | ⬜ |
+| S7 | Interruptores del precio del conductor: para todos en Ajustes y para uno en su ficha | P2 | 🏋️ | T1, S4, S5 | ⬜ |
 | S6 | Quién no la usa: vista previa, desactivar y deshacer | P2 | 🏋️ | S3, S4 | ⬜ |
 | V5 | Comprobación en Actions y en el teléfono | P1 | 🏋️ | todo lo anterior | ⬜ |
 
@@ -221,6 +225,7 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 |---|---|---|---|---|---|
 | H3 | Ayuda «?» en la app de control | P2 | 🏋️ | H1, S6, P4 | ⬜ |
 | H4 | Tres guías en PDF (cliente, conductor y control), por un subagente, con capturas reales y datos inventados | P2 | 🏋️ | H2, H3, V6 | ⬜ |
+| Z2 | **Recordar al usuario** ver lo de Firebase y los avisos (7.1, ola 3) cuando todo lo demás esté terminado. Lo pidió el 23-12-2026 | P2 | 🪶 | H4 | ⬜ |
 | Z1 | Publicar en Apklis | P3 | 🪶 | G8, registro del usuario | ⏸️ |
 
 ## Fallos vistos en el Redmi (22-12-2026, como cliente) y en web

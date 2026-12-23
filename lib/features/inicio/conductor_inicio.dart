@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
@@ -327,6 +329,16 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       sobreMapa: !enLista,
       alApagar: () => _cambiar(disponible: false),
     );
+    final ayuda = BotonAyuda(
+      guia: guiaInicioConductor,
+      // Ni a medio ponerse disponible (se piden permisos) ni sin saber aún si tiene un viaje.
+      puedeSola: () =>
+          !_ocupado &&
+          !_cambiando &&
+          !_esperaGps &&
+          (estado.viajes != null || estado.falloViajes),
+      enViaje: () => mounted && _hayViaje(ref.read(conductorProvider)),
+    );
     final aviso = _aviso(
       estado,
       mirada,
@@ -339,8 +351,15 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       return ColoredBox(color: Paleta.de(context).manzana);
     }
     if (enLista) {
+      // Sin mapa no hay botones abajo: el «?» va junto al interruptor.
       return _lista(
-        interruptor,
+        Row(
+          children: [
+            Expanded(child: interruptor),
+            const SizedBox(width: Medidas.s),
+            ayuda,
+          ],
+        ),
         aviso,
         avisos,
         [?pregunta, ?suyo],
@@ -357,6 +376,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         : pregunta ?? suyo ?? sinLista ?? _solicitud(mirada, estado);
     return SolicitudesMapa(
       fijo: interruptor,
+      ayuda: ayuda,
       aviso: aviso,
       viaje: enMarcha,
       antes: avisos,
@@ -368,6 +388,12 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
           ? null
           : ref.read(miradaProvider.notifier).actualizar,
     );
+  }
+
+  /// Con un viaje en marcha o a punto de empezar.
+  bool _hayViaje(ConductorEstado estado) {
+    final pronto = ref.read(relojProvider)().add(_enBreve);
+    return estado.viajes?.any((v) => !v.recogidaEn.isAfter(pronto)) ?? false;
   }
 
   /// Una sola cosa sobre el mapa, la que más urge: con más no quedaría mapa.
