@@ -5,7 +5,7 @@ import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'conductores_mapa_test.dart' show abrir, clave, tres;
 import 'falsos.dart';
 import 'pedidos_falso.dart';
-import 'pedir_test.dart' show escribir, tocar;
+import 'pedir_test.dart' show escribirDestino, opcion, tocar;
 
 Future<void> pedirAYunior(
   WidgetTester tester,
@@ -24,7 +24,7 @@ Future<void> pedirAYunior(
   // Antes de pedir ya se sabe que después lo ven todos.
   expect(find.textContaining('Después lo ven todos'), findsOneWidget);
   await tocar(tester, 'pedir-a');
-  await escribir(tester, 'campo-destino', 'Terminal');
+  await escribirDestino(tester, 'Terminal');
 }
 
 void main() {
@@ -61,9 +61,10 @@ void main() {
     await pedirAYunior(tester, pedidos);
     expect(clave('pides-a'), findsOneWidget);
     expect(clave('lo-ve-primero'), findsOneWidget);
+    expect(find.text('Pedir a Yunior'), findsOneWidget);
     await tocar(tester, 'boton-pedir-ofertas');
     expect(pedidos.pedidos.values.single.ficha, 'f1');
-    expect(find.text('Yunior lo ve primero'), findsOneWidget);
+    expect(find.textContaining('Yunior lo ve primero · '), findsOneWidget);
     expect(find.text('Esperando a Yunior'), findsOneWidget);
     expect(clave('cuenta-preferente'), findsOneWidget);
 
@@ -81,7 +82,7 @@ void main() {
     movil(tester);
     await pedirAYunior(tester, PedidosFalso());
     await tocar(tester, 'boton-pedir-ofertas');
-    expect(find.textContaining('salió para todos'), findsOneWidget);
+    expect(find.textContaining('Salió para todos'), findsOneWidget);
     expect(clave('cuenta-preferente'), findsNothing);
   });
 
@@ -101,7 +102,7 @@ void main() {
       'pedir p1',
     ]);
     expect(pedidos.pedidos.values.single.ficha, 'f1');
-    expect(find.text('Yunior lo ve primero'), findsOneWidget);
+    expect(find.textContaining('Yunior lo ve primero · '), findsOneWidget);
   });
 
   testWidgets('se puede cambiar a todos antes de pedir', (tester) async {
@@ -118,7 +119,8 @@ void main() {
   testWidgets('con otro transporte avisa de que irá a todos', (tester) async {
     movil(tester);
     await pedirAYunior(tester, PedidosFalso());
-    await tocar(tester, 'tipo-bicitaxi');
+    await opcion(tester, 'tipo', 'tipo-bicitaxi');
+    expect(find.text('Pedir ofertas'), findsOneWidget);
     expect(clave('otro-transporte'), findsOneWidget);
     expect(clave('lo-ve-primero'), findsNothing);
   });
