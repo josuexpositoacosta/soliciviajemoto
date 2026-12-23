@@ -300,6 +300,8 @@ void main() {
       await tester.tapAt(
         tester.getCenter(find.byType(MarcadorYo)) + const Offset(100, -10),
       );
+      // El mapa espera por si es un doble toque.
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
       expect(clave('pin-punto'), findsOneWidget);
       final falta =
