@@ -98,7 +98,6 @@ Rama `feat/mapa-limpio`. Falta verlo en el Redmi y el visto bueno del usuario. I
   El mapa los trae tarde: a zoom 13 solo 42 hospitales de 250 (a 15, 221); de 309 terminales, 73 a zoom 15.
 - «Santa Clara» o «Camajuaní» ocupaban el centro, aunque la app ya lo pone arriba. Hospital, policía, farmacia, gasolinera,
   hotel e iglesia compartían el mismo punto gris.
-- Referencias visibles en el hueco libre, ahora: a zoom 14, 10 en Santa Clara, 10 en La Habana y 1 en Camajuaní; a 16, 4, 9 y 3.
 
 **Hecho:**
 
@@ -138,7 +137,16 @@ Medido el 23-12 con los mismos cuadros:
 1 y 1,4: al menos 3 referencias (a 13, una o el nombre de la ciudad) y 40 rótulos como mucho. También falla si falta un archivo de letras
 o iconos. Necesita el archivo del mapa y tarjeta gráfica: en el Codespace se salta y lo dice. `VER_ROTULOS=1` enseña los números.
 
-RESULTADOS
+**Medido** en el hueco libre, con letra 1,4 (referencias / rótulos en total):
+
+| Zoom | Santa Clara | La Habana Vieja | Camajuaní |
+|---|---|---|---|
+| 13 | 4 / 12 | 6 / 12 | 0 / 9 (se ve el nombre del pueblo) |
+| 14 | 12 / 22 | 8 / 15 | 3 / 10 (era 1) |
+| 15 | 12 / 23 | 10 / 19 | 4 / 14 |
+| 16 | 4 / 21 | 11 / 31 | 3 / 15 |
+
+El máximo, con letra 1, fue 33. El APK crece unos 57 KB (los archivos del mapa, comprimidos).
 
 **Sin comprobar:** en el Redmi, que cargue `asset://…/referencias.json`, el toque sobre un sitio, memoria y fluidez. Y lo que
 queda debajo de «Tú» y los conductores: MapLibre no sabe que están ahí.
