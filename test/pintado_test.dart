@@ -148,7 +148,7 @@ void main() {
     await conductor(tester, PedidosFalso(), gps: gps);
     Future<void> leer(double latitud, double precision) async {
       flujo.add(LecturaGps(LatLng(latitud, -79.9647), precision));
-      await tester.pump();
+      await tester.pumpAndSettle();
     }
 
     await leer(22.4067, 12);
