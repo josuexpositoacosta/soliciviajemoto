@@ -48,6 +48,9 @@ enum ParteCopia {
   /// La última posición del cliente que se mandó.
   posicion,
 
+  /// Los toques en «Llamar» y «SMS» que aún no se han mandado al servidor.
+  contactos,
+
   /// Con quién fue el último viaje del cliente, por si quiere guardarlo más tarde. Sin su teléfono ni su chapa.
   ultimoViaje,
 }

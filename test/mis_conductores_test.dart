@@ -172,6 +172,12 @@ void main() {
     conductores
       ..sinConexion = false
       ..lista = [dayana];
+    // La lista solo construye lo cercano: se vuelve arriba, donde está «Reintentar».
+    await tester.drag(
+      find.byKey(const Key('mis-conductores')),
+      const Offset(0, 1000),
+    );
+    await tester.pumpAndSettle();
     await tocar(tester, 'reintentar-mis-conductores');
     expect(find.text('Yunior Pérez Muñoz'), findsNothing);
     expect(find.text('Dayana Díaz'), findsOneWidget);

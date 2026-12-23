@@ -86,6 +86,28 @@ String fechaPasadaTexto(DateTime dia, DateTime ahora) {
   return dia.year == ahora.year ? fecha : '$fecha ${dia.year}';
 }
 
+const _mesesEnteros = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+];
+
+/// Para un plazo, con la hora del teléfono: «23 de julio» y, de otro año, «23 de julio de 2027».
+String fechaLargaTexto(DateTime dia, DateTime ahora) {
+  final d = dia.toLocal();
+  final fecha = '${d.day} de ${_mesesEnteros[d.month - 1]}';
+  return d.year == ahora.year ? fecha : '$fecha de ${d.year}';
+}
+
 /// «15:30» o «3:30 p. m.», según el ajuste del teléfono.
 String horaTexto(DateTime hora, {required bool de24}) {
   final minutos = '${hora.minute}'.padLeft(2, '0');

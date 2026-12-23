@@ -13,6 +13,7 @@ import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/acciones_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
+import 'package:soliciviajemoto/features/conductores/contactar.dart';
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/ultimo_viaje.dart';
@@ -187,6 +188,10 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
                     ),
                   const SizedBox(height: Medidas.sm),
                 ],
+                if (lista.any((c) => c.telefono != null)) ...[
+                  const NotaToques(),
+                  const SizedBox(height: Medidas.s),
+                ],
                 if (hora != null)
                   Nota(
                     texto:
@@ -242,6 +247,8 @@ class ConductoresSoloVer extends StatelessWidget {
           style: Theme.of(context).textTheme.titleLarge,
         ),
       ),
+      const SizedBox(height: Medidas.s),
+      const NotaToques(),
       for (final c in lista) ...[
         const SizedBox(height: Medidas.sm),
         Tarjeta(
@@ -260,7 +267,11 @@ class ConductoresSoloVer extends StatelessWidget {
               if (c.telefono case final telefono?) ...[
                 TelefonoEscrito(telefono),
                 const SizedBox(height: Medidas.s),
-                Contacto(telefono: telefono, principal: false),
+                Contacto(
+                  telefono: telefono,
+                  principal: false,
+                  origen: Origen.guardado(c.id),
+                ),
               ] else
                 const _SinTelefono(),
             ],
@@ -524,10 +535,15 @@ class _Conductor extends ConsumerWidget {
               PedirleYMas(
                 nombre: c.nombre,
                 telefono: c.telefono,
+                origen: Origen.guardado(c.id),
                 alPedir: () => pedirAConductor(context, ref, ficha),
               )
             else if (c.telefono case final telefono?)
-              Contacto(telefono: telefono, principal: false),
+              Contacto(
+                telefono: telefono,
+                principal: false,
+                origen: Origen.guardado(c.id),
+              ),
             if (c.telefono == null) ...[
               if (ficha != null) const SizedBox(height: Medidas.s),
               const _SinTelefono(),
@@ -575,7 +591,13 @@ class _Menu extends ConsumerWidget {
             tono: Tono.exito,
             titulo: 'Llamar',
             detalle: 'Funciona sin internet',
-            alPulsar: () => llamarA(context, ref, telefono),
+            alPulsar: () => contactar(
+              context,
+              ref,
+              Medio.llamada,
+              telefono,
+              origen: Origen.guardado(c.id),
+            ),
           ),
           FilaAccion(
             key: const Key('menu-sms'),
@@ -583,7 +605,13 @@ class _Menu extends ConsumerWidget {
             icono: Icons.sms,
             titulo: 'Enviar SMS',
             detalle: 'Desde tu teléfono',
-            alPulsar: () => enviarSmsA(context, ref, telefono),
+            alPulsar: () => contactar(
+              context,
+              ref,
+              Medio.sms,
+              telefono,
+              origen: Origen.guardado(c.id),
+            ),
           ),
         ] else
           const _SinTelefono(),

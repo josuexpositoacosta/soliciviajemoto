@@ -382,7 +382,12 @@ class _VistaFichaState extends ConsumerState<VistaFicha> {
             ),
             if (telefono != null || chapa != null) ...[
               const SizedBox(height: Medidas.sm),
-              NumerosVista(telefono: telefono, chapa: chapa, soloVer: true),
+              NumerosVista(
+                telefono: telefono,
+                chapa: chapa,
+                soloVer: true,
+                origen: null,
+              ),
             ],
           ],
         ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
@@ -12,13 +13,14 @@ import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/volver_a_comprobar.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// P12 · La licencia no deja usar la app en este teléfono: por qué y qué hacer.
-/// (El plan, el precio y el pago por transferencia llegan con la fase 5.)
+/// Un título, una explicación y un botón por causa. (El pago llega con P5.)
 ///
 /// Un viaje acordado antes se puede acabar: su tarjeta sale aquí. Lo nuevo no, y el servidor también lo impide.
 class LicenciaPantalla extends ConsumerStatefulWidget {
@@ -27,35 +29,56 @@ class LicenciaPantalla extends ConsumerStatefulWidget {
   @override
   ConsumerState<LicenciaPantalla> createState() => _LicenciaPantallaState();
 
-  /// Título y explicación según por qué no vale la licencia.
-  static (String, String) textos(Licencia? l) {
-    if (l == null) {
-      return ('Comprobando tu licencia…', '');
-    }
+  /// Título y explicación según por qué está en pausa. Al cliente no se le habla de planes.
+  static (String, String) textos(Licencia? l, {bool conductor = true}) {
+    if (l == null) return ('Comprobando tu cuenta…', '');
     if (!l.esteTelefono && l.estado == EstadoLicencia.activa) {
       return (
-        'Tu licencia está en otro teléfono',
-        'Cada licencia vale para un solo teléfono. Pide al administrador que la pase a este.',
+        'Tu cuenta está en otro teléfono',
+        'Cada conductor trabaja con un solo teléfono. No has perdido nada: pide al administrador que la pase a este.',
       );
     }
-    return switch (l.estado) {
-      EstadoLicencia.caducada when l.tipo == TipoLicencia.prueba => (
-        'Tus 30 días de prueba terminaron',
-        'Gracias por probar SoliciViajeMoto. Activa tu plan para seguir viajando.',
-      ),
-      EstadoLicencia.sinComprobar => (
+    if (l.estado == EstadoLicencia.sinComprobar) {
+      return (
         'Conéctate para seguir',
-        'Llevamos demasiado tiempo sin poder comprobar tu licencia. Activa los datos o el Wi-Fi un momento y toca «Volver a comprobar».',
+        'Llevamos demasiado tiempo sin poder comprobar tu cuenta. Activa los datos o el Wi-Fi un momento y toca «Volver a comprobar».',
+      );
+    }
+    final motivo = l.motivo?.trim() ?? '';
+    final porQue = motivo.isEmpty
+        ? ''
+        : '${motivo.endsWith('.') ? motivo : '$motivo.'} ';
+    return switch (l.enPausaPor) {
+      'sin_pagar' when conductor => (
+        l.tipo == TipoLicencia.prueba
+            ? 'Tu tiempo de prueba terminó'
+            : 'Tu plan terminó',
+        'No has perdido nada. Para volver a recibir viajes hay que activar tu plan; si ya pagaste, toca «Volver a comprobar».',
       ),
-      EstadoLicencia.caducada => (
-        'Tu plan terminó',
-        'Renueva tu plan para seguir viajando.',
+      'pago_en_revision' when conductor => (
+        'Estamos revisando tu pago',
+        'No has perdido nada y no tienes que pagar otra vez. En cuanto se confirme vuelves a trabajar; toca «Volver a comprobar» dentro de un rato.',
       ),
+      'sin_uso' => (
+        'Tu cuenta está en pausa por falta de uso',
+        '${porQue}No has perdido nada. Habla con el administrador para volver.',
+      ),
+      'numero_repetido' => (
+        'Estamos revisando tu cuenta',
+        'Tu número o tu teléfono ya se usó con otra cuenta. No has perdido nada: en cuanto lo revisemos podrás seguir. Si es un error, habla con el administrador.',
+      ),
+      'bloqueado' => (
+        'Tu cuenta está desactivada',
+        '${porQue}Tus datos siguen guardados. Habla con el administrador para volver a activarla.',
+      ),
+      'version' => (
+        'Hay que actualizar la app',
+        'Esta versión ya no sirve para empezar viajes nuevos. Instala la nueva: no pierdes nada y los viajes acordados siguen.',
+      ),
+      // Una causa que esta versión aún no conoce.
       _ => (
-        'Tu licencia está desactivada',
-        l.motivo == null || l.motivo!.isEmpty
-            ? 'Habla con el administrador para volver a activarla.'
-            : '${l.motivo}. Habla con el administrador para volver a activarla.',
+        'Tu cuenta está en pausa',
+        '${porQue}No has perdido nada. Toca «Volver a comprobar»; si sigue igual, actualiza la app o habla con el administrador.',
       ),
     };
   }
@@ -76,7 +99,8 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
         ? ref.watch(misConductoresProvider.select((e) => e.visibles)) ??
               const []
         : const <ConductorGuardado>[];
-    final (titulo, texto) = LicenciaPantalla.textos(l);
+    final conductor = rol == Rol.conductor;
+    final (titulo, texto) = LicenciaPantalla.textos(l, conductor: conductor);
     return PantallaConPie(
       cuerpo: [
         MensajeCentrado(
@@ -100,11 +124,14 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
               : 'Tus datos y tus conductores guardados siguen ahí.',
           icono: Icons.check_circle,
         ),
-        const SizedBox(height: Medidas.sm),
-        const Nota(
-          texto: 'Muy pronto podrás activar tu plan desde aquí, pagando por transferencia.',
-          icono: Icons.schedule,
-        ),
+        // El sitio de «Pagar mi plan» (P5). El de «Actualizar», con la causa «version», es de G7.
+        if (conductor && l?.enPausaPor == 'sin_pagar') ...[
+          const SizedBox(height: Medidas.sm),
+          const Nota(
+            texto: 'Muy pronto podrás pagar tu plan desde aquí, por transferencia.',
+            icono: Icons.schedule,
+          ),
+        ],
       ],
       pie: [
         const VolverAComprobar(),
@@ -125,27 +152,40 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
   }
 }
 
-/// Aviso en el inicio cuando a la licencia le quedan 7 días o menos.
+/// El aviso pequeño de pago en el inicio del conductor: solo cuando el servidor manda una fecha (docs/15).
 class AvisoLicencia extends ConsumerWidget {
   const new({super.key});
+
+  /// null = no hay nada que avisar.
+  static String? texto(Licencia l, DateTime ahora) {
+    final cobro = l.cobroDesde;
+    final antes = l.pagarAntes;
+    if (cobro != null && ahora.isBefore(cobro)) {
+      final empieza = 'El ${fechaLargaTexto(cobro, ahora)} se empieza a pagar.';
+      return antes == null
+          ? empieza
+          : '$empieza Sigues gratis hasta el ${fechaLargaTexto(antes, ahora)}.';
+    }
+    if (antes == null) return null;
+    final fecha = fechaLargaTexto(antes, ahora);
+    return switch (l.dias) {
+      <= 0 => 'Paga tu plan antes del $fecha para no quedar en pausa.',
+      1 => 'Te queda 1 día: paga tu plan antes del $fecha.',
+      final n => 'Te quedan $n días: paga tu plan antes del $fecha.',
+    };
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = ref.watch(licenciaProvider).value;
-    if (l == null || !l.porAcabar) return const SizedBox.shrink();
-    final que = l.tipo == TipoLicencia.prueba ? 'de prueba' : 'de tu plan';
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Etiqueta(
-        key: const Key('aviso-licencia'),
-        texto: l.dias == 0
-            ? 'Hoy es tu último día $que'
-            : l.dias == 1
-            ? 'Te queda 1 día $que'
-            : 'Te quedan ${l.dias} días $que',
-        icono: Icons.schedule,
-        tono: Tono.primario,
-      ),
+    if (l == null || !l.porAvisar) return const SizedBox.shrink();
+    final aviso = texto(l, ref.read(relojProvider)());
+    if (aviso == null) return const SizedBox.shrink();
+    return Nota(
+      key: const Key('aviso-licencia'),
+      texto: aviso,
+      icono: Icons.schedule,
+      tono: TonoNota.aviso,
     );
   }
 }

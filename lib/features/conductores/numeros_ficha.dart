@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
+import 'package:soliciviajemoto/features/conductores/contactar.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
@@ -28,10 +29,17 @@ final numerosFichaProvider = FutureProvider.autoDispose
 
 /// Chapa y teléfono, con Llamar y SMS. La vista previa del conductor usa esta misma pieza, sin poder tocarla ([soloVer]).
 class NumerosVista extends StatelessWidget {
-  const new({super.key, this.telefono, this.chapa, this.soloVer = false});
+  const new({
+    required this.origen,
+    super.key,
+    this.telefono,
+    this.chapa,
+    this.soloVer = false,
+  });
 
   final String? telefono;
   final String? chapa;
+  final Origen? origen;
   final bool soloVer;
 
   @override
@@ -47,11 +55,18 @@ class NumerosVista extends StatelessWidget {
         if (soloVer)
           ExcludeSemantics(
             child: IgnorePointer(
-              child: Contacto(telefono: telefono, principal: false),
+              child: Contacto(
+                telefono: telefono,
+                principal: false,
+                origen: null,
+              ),
             ),
           )
-        else
-          Contacto(telefono: telefono, principal: false),
+        else ...[
+          Contacto(telefono: telefono, principal: false, origen: origen),
+          const SizedBox(height: Medidas.s),
+          const NotaToques(),
+        ],
       ],
     ],
   );
@@ -133,6 +148,7 @@ class NumerosDeFicha extends ConsumerWidget {
       key: const Key('numeros-ficha'),
       telefono: telefono,
       chapa: chapa,
+      origen: Origen.ficha(ficha),
     );
   }
 }

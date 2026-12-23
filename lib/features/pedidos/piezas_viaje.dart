@@ -14,6 +14,7 @@ import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
 import 'package:soliciviajemoto/core/ui/letrero_mapa.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/conductores/contactar.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -612,9 +613,10 @@ class AccionesViaje extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final marcador = ref.read(telefonoProvider);
     final telefono = viaje.telefono;
     final nombre = primerNombre(viaje.nombre);
+    // Solo cuenta lo del cliente a su conductor.
+    final origen = viaje.soyConductor ? null : Origen.viaje(viaje.id);
     return FilaAcciones(
       acciones: [
         if (telefono != null) ...[
@@ -624,10 +626,12 @@ class AccionesViaje extends ConsumerWidget {
             texto: 'Llamar',
             descripcion: 'Llamar a $nombre',
             tono: TonoRedondo.exito,
-            alPulsar: () => abrirFuera(
+            alPulsar: () => contactar(
               context,
-              marcador.llamar(telefono),
-              siNo: 'No se pudo abrir. Marca tú el $telefono.',
+              ref,
+              Medio.llamada,
+              telefono,
+              origen: origen,
             ),
           ),
           AccionRedonda(
@@ -635,11 +639,8 @@ class AccionesViaje extends ConsumerWidget {
             icono: Icons.sms,
             texto: 'SMS',
             descripcion: 'Enviar SMS a $nombre',
-            alPulsar: () => abrirFuera(
-              context,
-              marcador.sms(telefono),
-              siNo: 'No se pudo abrir. Escribe tú al $telefono.',
-            ),
+            alPulsar: () =>
+                contactar(context, ref, Medio.sms, telefono, origen: origen),
           ),
         ],
         if (alCompartir != null)
@@ -897,6 +898,7 @@ class Contacto extends ConsumerWidget {
   const new({
     required this.telefono,
     required this.principal,
+    required this.origen,
     super.key,
     this.otro,
   });
@@ -905,21 +907,20 @@ class Contacto extends ConsumerWidget {
 
   /// Si «Llamar» es la acción principal de la pantalla.
   final bool principal;
+
+  /// De dónde salió el teléfono del conductor; null si quien llama no es su cliente.
+  final Origen? origen;
   final Widget? otro;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final marcador = ref.read(telefonoProvider);
     final llamar = Boton(
       key: const Key('boton-llamar'),
       texto: 'Llamar',
       icono: Icons.call,
       tipo: principal ? TipoBoton.primario : TipoBoton.tonal,
-      alPulsar: () => abrirFuera(
-        context,
-        marcador.llamar(telefono),
-        siNo: 'No se pudo abrir. Marca tú el $telefono.',
-      ),
+      alPulsar: () =>
+          contactar(context, ref, Medio.llamada, telefono, origen: origen),
     );
     final redondos = [
       BotonRedondo(
@@ -927,11 +928,8 @@ class Contacto extends ConsumerWidget {
         icono: Icons.sms,
         descripcion: 'Enviar SMS',
         grande: true,
-        alPulsar: () => abrirFuera(
-          context,
-          marcador.sms(telefono),
-          siNo: 'No se pudo abrir. Escribe tú al $telefono.',
-        ),
+        alPulsar: () =>
+            contactar(context, ref, Medio.sms, telefono, origen: origen),
       ),
       ?otro,
     ];

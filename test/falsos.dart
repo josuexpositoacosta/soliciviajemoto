@@ -38,6 +38,7 @@ import 'package:soliciviajemoto/features/rutas/calles.dart';
 import 'package:soliciviajemoto/features/rutas/ruta.dart';
 import 'package:soliciviajemoto/features/rutas/rutas.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
+import 'package:soliciviajemoto/features/uso/mi_uso.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
@@ -384,6 +385,21 @@ class LicenciaFalsa implements LicenciaRepositorio {
     await colgada?.future;
     if (sinRed) throw Exception('sin red');
     return licencia;
+  }
+
+  MiUso uso = MiUso(
+    desde: DateTime(2026, 12),
+    hasta: DateTime(2026, 12, 31),
+    cuenta: 0,
+    dias: const [],
+  );
+  int consultasUso = 0;
+
+  @override
+  Future<MiUso> miUso() async {
+    consultasUso++;
+    if (sinRed) throw Exception('sin red');
+    return uso;
   }
 }
 

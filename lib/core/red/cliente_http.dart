@@ -10,6 +10,7 @@ class ClientePocosDatos extends http.BaseClient {
   new({
     this.plazo = const Duration(seconds: 30),
     this.paciencia = const Duration(milliseconds: 1500),
+    this.calma = const Duration(seconds: 1),
   });
 
   /// Sin respuesta en este tiempo, la conexión se da por muerta.
@@ -18,6 +19,27 @@ class ClientePocosDatos extends http.BaseClient {
   /// Lo que se espera a que termine otra llamada antes de abrir la segunda conexión. Abrirla cuesta unos 5 KB y varios
   /// viajes de ida y vuelta: al arrancar, esperar suele ser además más rápido.
   final Duration paciencia;
+
+  /// Lo que se espera tras la última respuesta antes de dar la red por libre.
+  final Duration calma;
+
+  /// El servidor acaba de contestar y no queda nada en vuelo: la conexión está abierta, y lo que no corre prisa puede ir
+  /// por ella sin abrir otra.
+  void Function()? alQuedarLibre;
+  Timer? _libre;
+
+  void _avisarLibre(Uri url) {
+    // Lo que se manda al quedar libre no vuelve a avisar.
+    if (alQuedarLibre == null ||
+        !url.path.contains('/rest/v1/') ||
+        url.path.endsWith('/rpc/registrar_contactos')) {
+      return;
+    }
+    _libre?.cancel();
+    _libre = Timer(calma, () {
+      if (_enVuelo == 0) alQuedarLibre?.call();
+    });
+  }
 
   /// Dos: una llamada lenta no para a las demás.
   static const conexiones = 2;
@@ -100,7 +122,10 @@ class ClientePocosDatos extends http.BaseClient {
       final r = await usado.cliente.send(request).timeout(plazo);
       // La conexión no queda libre hasta leer la respuesta entera.
       return http.StreamedResponse(
-        _hastaElFinal(r.stream, soltar),
+        _hastaElFinal(r.stream, () {
+          soltar();
+          if (r.statusCode < 300) _avisarLibre(request.url);
+        }),
         r.statusCode,
         contentLength: r.contentLength,
         request: r.request,
@@ -127,5 +152,8 @@ class ClientePocosDatos extends http.BaseClient {
   }
 
   @override
-  void close() => _actual.cliente.close();
+  void close() {
+    _libre?.cancel();
+    _actual.cliente.close();
+  }
 }
