@@ -62,6 +62,30 @@ String pasadoTexto(DateTime dia, DateTime ahora) =>
     ? 'Ayer'
     : diaTexto(dia, ahora);
 
+const _meses = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
+
+/// Para el archivo, que llega a 12 meses: «Hoy», «Ayer», «18 mar» y, de otro año, «18 mar 2025».
+String fechaPasadaTexto(DateTime dia, DateTime ahora) {
+  final hace = _dia(ahora).difference(_dia(dia)).inDays;
+  if (hace == 0) return 'Hoy';
+  if (hace == 1) return 'Ayer';
+  final fecha = '${dia.day} ${_meses[dia.month - 1]}';
+  return dia.year == ahora.year ? fecha : '$fecha ${dia.year}';
+}
+
 /// «15:30» o «3:30 p. m.», según el ajuste del teléfono.
 String horaTexto(DateTime hora, {required bool de24}) {
   final minutos = '${hora.minute}'.padLeft(2, '0');

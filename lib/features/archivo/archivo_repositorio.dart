@@ -1,0 +1,145 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
+
+/// Un viaje del archivo (`mis_viajes`). Sin teléfono ni chapa: se piden al abrirlo.
+@immutable
+class ViajePasado {
+  const new({
+    required this.id,
+    required this.archivado,
+    required this.estado,
+    required this.fecha,
+    required this.soyConductor,
+    this.nombre,
+    this.desde,
+    this.destino,
+    this.destinoPunto,
+    this.tipo,
+    this.precio,
+    this.moneda,
+    this.canceladaPor,
+  });
+
+  factory deFila(Map<String, dynamic> f) => ViajePasado(
+    id: f['id'] as String,
+    archivado: f['archivado'] as String,
+    estado: EstadoSolicitud.values.byName(f['estado'] as String),
+    fecha: DateTime.parse(f['fecha'] as String).toLocal(),
+    soyConductor: f['conductor'] as bool? ?? false,
+    nombre: f['nombre'] as String?,
+    desde: f['desde'] as String?,
+    destino: f['destino'] as String?,
+    destinoPunto: f['lat'] == null || f['lon'] == null
+        ? null
+        : LatLng((f['lat'] as num).toDouble(), (f['lon'] as num).toDouble()),
+    tipo: f['tipo'] == null ? null : TipoTransporte.desde(f['tipo'] as String),
+    precio: (f['precio'] as num?)?.toDouble(),
+    moneda: f['moneda'] as String?,
+    canceladaPor: ParteViaje.values.asNameMap()[f['cancelada_por']],
+  );
+
+  final String id;
+
+  /// Cuándo entró en el archivo, tal como lo dice el servidor: es el orden y la marca para pedir más.
+  final String archivado;
+  final EstadoSolicitud estado;
+
+  /// Cuándo era la recogida.
+  final DateTime fecha;
+  final bool soyConductor;
+
+  /// El de la otra parte; null si borró su cuenta.
+  final String? nombre;
+  final String? desde;
+  final String? destino;
+
+  /// Solo para el cliente, igual que [tipo]: con ellos se vuelve a pedir.
+  final LatLng? destinoPunto;
+  final TipoTransporte? tipo;
+  final double? precio;
+  final String? moneda;
+  final ParteViaje? canceladaPor;
+
+  DateTime get archivadoEn => DateTime.parse(archivado);
+
+  /// Con los nombres de la base: sirve para [ViajePasado.deFila].
+  Map<String, dynamic> aMapa() => {
+    'id': id,
+    'archivado': archivado,
+    'estado': estado.name,
+    'fecha': fecha.toUtc().toIso8601String(),
+    'conductor': soyConductor,
+    'nombre': ?nombre,
+    'desde': ?desde,
+    'destino': ?destino,
+    'lat': ?destinoPunto?.latitude,
+    'lon': ?destinoPunto?.longitude,
+    'tipo': ?tipo?.name,
+    'precio': ?precio,
+    'moneda': ?moneda,
+    'cancelada_por': ?canceladaPor?.name,
+  };
+}
+
+@immutable
+class PaginaViajes {
+  const new(this.viajes, {this.mas = false});
+
+  final List<ViajePasado> viajes;
+
+  /// Quedan otros más viejos (o, pidiendo solo lo nuevo, no cupo todo).
+  final bool mas;
+}
+
+/// Cómo encontrar a la otra parte de un viaje (`viaje_contacto`), con lo que hoy enseña.
+@immutable
+class Contacto {
+  const new({
+    this.telefono,
+    this.tipo,
+    this.marca,
+    this.color,
+    this.chapa,
+    this.guardable = false,
+    this.guardado = false,
+  });
+
+  factory desde(Map<String, dynamic> f) => Contacto(
+    telefono: f['telefono'] as String?,
+    tipo: f['tipo'] == null ? null : TipoTransporte.desde(f['tipo'] as String),
+    marca: f['marca'] as String?,
+    color: f['color'] as String?,
+    chapa: f['chapa'] as String?,
+    guardable: f['guardable'] as bool? ?? false,
+    guardado: f['guardado'] as bool? ?? false,
+  );
+
+  final String? telefono;
+  final TipoTransporte? tipo;
+  final String? marca;
+  final String? color;
+  final String? chapa;
+  final bool guardable;
+  final bool guardado;
+}
+
+/// El archivo de viajes propios. Todo lanza `PedidoFallido`.
+abstract class ArchivoRepositorio {
+  /// Diez, el último primero. Con [antes] y [antesId], los siguientes; con [desde], solo los archivados después.
+  Future<PaginaViajes> misViajes({
+    String? antes,
+    String? antesId,
+    String? desde,
+  });
+
+  /// null si ese viaje no da contacto.
+  Future<Contacto?> contacto(String id);
+}
+
+final archivoRepositorioProvider = Provider<ArchivoRepositorio>(
+  (ref) =>
+      throw UnimplementedError('archivoRepositorioProvider sin configurar'),
+);

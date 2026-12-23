@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
+import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
+import 'package:soliciviajemoto/features/archivo/viaje_pasado_pantalla.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/entrada_pantalla.dart';
 import 'package:soliciviajemoto/features/conductores/buscar_conductor_pantalla.dart';
@@ -203,6 +205,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Rutas.miDia,
         builder: (context, state) => const MiDiaPantalla(),
+      ),
+      GoRoute(
+        path: Rutas.viajePasado(':id'),
+        // Sin el viaje (la app se rehízo) no hay qué enseñar.
+        redirect: (context, state) =>
+            state.extra is ViajePasado ? null : Rutas.inicio,
+        builder: (context, state) =>
+            ViajePasadoPantalla(viaje: state.extra! as ViajePasado),
       ),
       GoRoute(
         path: Rutas.ofertar(':id'),

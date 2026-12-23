@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
-import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
+import 'package:soliciviajemoto/features/archivo/pestana_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/conductor_inicio.dart';
@@ -97,7 +97,10 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
                 alAbrirPerfil: abrirPerfil,
                 alMostrar: () => setState(() => _pestana = 0),
               ),
-            if (conductor) const MiDiaPantalla() else const MisConductores(),
+            if (conductor)
+              const MiDiaPantalla()
+            else
+              const PestanaConductores(),
             const PerfilPantalla(),
           ],
         ),

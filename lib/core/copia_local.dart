@@ -18,6 +18,9 @@ enum ParteCopia {
   viajes,
   dia,
 
+  /// Los viajes pasados, sin teléfono ni chapa de nadie.
+  archivo,
+
   /// «Mis conductores», con sus teléfonos: para llamar sin red.
   conductores,
 

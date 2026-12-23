@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/app.dart';
 import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
 import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
+import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
@@ -23,6 +24,7 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 
+import '../archivo_falso.dart';
 import '../conductores_falso.dart';
 import '../falsos.dart';
 import '../pedidos_falso.dart';
@@ -127,6 +129,7 @@ void main() {
         licenciaRepositorioProvider.overrideWithValue(e.licencia),
         pedidosRepositorioProvider.overrideWithValue(PedidosFalso()),
         conductoresRepositorioProvider.overrideWithValue(e.conductores),
+        archivoRepositorioProvider.overrideWithValue(ArchivoFalso()),
         avisosPedidosProvider.overrideWithValue(AvisosFalsos()),
         telefonoProvider.overrideWithValue(TelefonoFalso()),
       ],

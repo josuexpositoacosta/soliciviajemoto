@@ -18,6 +18,9 @@ abstract final class Rutas {
   /// Conductor: lo ganado hoy y esta semana.
   static const String miDia = '/mi-dia';
 
+  /// Un viaje del archivo. Va con él de `extra`.
+  static String viajePasado(String solicitudId) => '/viaje-pasado/$solicitudId';
+
   /// Conductor: ofrecer precio a una solicitud y ver un viaje conseguido.
   static String ofertar(String solicitudId) => '/ofertar/$solicitudId';
   static String viajeConductor(String solicitudId) =>

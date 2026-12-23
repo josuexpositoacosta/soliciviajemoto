@@ -8,6 +8,7 @@ import 'package:soliciviajemoto/features/pedidos/ofertar_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 
+import 'archivo_falso.dart';
 import 'falsos.dart';
 import 'inicio_test.dart' as inicio;
 import 'ofertas_test.dart' show plano;
@@ -40,6 +41,7 @@ Future<PerfilFalso> conductor(
   TelefonoFalso? telefono,
   GpsFalso? gps,
   RutasFalsas? rutas,
+  ArchivoFalso? archivo,
   bool disponible = true,
 
   /// Con la lista como última vista elegida; si no, el mapa.
@@ -57,6 +59,7 @@ Future<PerfilFalso> conductor(
     telefono: telefono,
     gps: gps,
     rutas: rutas,
+    archivo: archivo,
     memoria: {if (lista) MemoriaVista.clave: true, ...memoria},
     escalaTexto: escala,
   );
