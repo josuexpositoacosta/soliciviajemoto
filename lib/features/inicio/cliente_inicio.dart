@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,7 +68,8 @@ class ClienteInicio extends ConsumerStatefulWidget {
   ConsumerState<ClienteInicio> createState() => _ClienteInicioState();
 }
 
-class _ClienteInicioState extends ConsumerState<ClienteInicio> {
+class _ClienteInicioState extends ConsumerState<ClienteInicio>
+    with SingleTickerProviderStateMixin {
   /// Al volver a la app antes de esto, no se consulta otra vez.
   static const _descanso = Duration(seconds: 60);
 
@@ -103,6 +105,13 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
 
   /// El mapa va detrás de «Tú»: hasta que el usuario lo mueve o se le enseña otra cosa.
   bool _siguiendo = true;
+
+  /// Falta mirar si, al abrir, el conductor más próximo se ve entero. Se hace una vez, y nunca si ya tocó la pantalla.
+  bool _porEncuadrar = true;
+
+  /// Aleja el mapa poco a poco cuando la respuesta llega con él ya a la vista.
+  late final AnimationController _alejar;
+  Tween<double> _zooms = Tween(begin: 0, end: 0);
 
   /// La app se ve; la notificación desplegada o la pantalla partida también cuentan.
   bool _delante = true;
@@ -158,6 +167,16 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   @override
   void initState() {
     super.initState();
+    _alejar =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 400),
+        )..addListener(() {
+          final centro = _mapa.centro;
+          if (centro == null) return;
+          final t = Curves.easeInOut.transform(_alejar.value);
+          _mapa.mover(centro, zoom: _zooms.transform(t));
+        });
     _ciclo = AppLifecycleListener(
       onResume: _alTenerFoco,
       onShow: _alMostrar,
@@ -192,6 +211,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   @override
   void dispose() {
     _ciclo.dispose();
+    _alejar.dispose();
     _minutero.cancel();
     _refresco.cerrar();
     unawaited(_pasos?.cancel());
@@ -395,6 +415,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       _verPista = !pistaVista;
     });
     _ajustarVivo();
+    unawaited(_encuadrarAlAbrir(contestado: false));
     // Si la consulta aún no terminó, las pide ella: antes se pedirían las de quien ya no está.
     if (!_cargando) unawaited(_pedirFichas());
   }
@@ -511,6 +532,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     if (movido && _siguiendo && _punto == null && _elegido == null) {
       _mapa.mover(punto);
     }
+    unawaited(_encuadrarAlAbrir(contestado: false));
     return punto;
   }
 
@@ -525,6 +547,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     } else {
       _espera.dejar();
       unawaited(_pedirFichas());
+      if (_fallo == null) unawaited(_encuadrarAlAbrir(contestado: true));
     }
   }
 
@@ -607,6 +630,8 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
 
   /// De la lista al mapa, con su tarjeta. No cambia lo que prefiere ver al abrir la app.
   void _llevarA(ElegidoCerca elegido) {
+    _porEncuadrar = false;
+    _alejar.stop();
     final deLista = !(_mapaAbierto ?? true);
     setState(() {
       _elegido = elegido;
@@ -683,8 +708,9 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   /// Con menos ya no se distinguen las calles.
   static const _zoomMinimoAmbos = 13.0;
 
-  /// Lo que ocupan los marcadores alrededor de su punto: «Tú» lleva el nombre debajo.
-  static const _margenMarcadores = Size(80, 112);
+  /// Lo que ocupan los marcadores alrededor de su punto: «Tú» lleva el nombre debajo, y los conductores, un letrero de
+  /// hasta 96 de ancho.
+  static const _margenMarcadores = Size(104, 112);
 
   /// El transporte y «Tú» a la vez, alejando el mapa si hace falta. Si está demasiado lejos, solo él.
   Future<void> _verElegido(ElegidoCerca elegido) async {
@@ -709,6 +735,64 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       }
     }
     _mapa.mover(t.punto);
+  }
+
+  /// Al abrir, si el conductor más próximo no se ve entero, el mapa se aleja lo justo. «Tú» sigue en el centro: el mapa va
+  /// detrás de él, y en otro sitio el primer paso lo desharía. Con lo guardado en el teléfono no espera a la red; si no hay
+  /// nadie visto hace poco, lo decide la primera respuesta ([contestado]).
+  Future<void> _encuadrarAlAbrir({required bool contestado}) async {
+    if (!_porEncuadrar) return;
+    if (!contestado) await ref.read(cercaProvider.future);
+    final hueco = await _hoja.hueco();
+    if (!mounted || !_porEncuadrar) return;
+    if (contestado) _porEncuadrar = false;
+    final yo = _yo;
+    if (yo == null || hueco == null || !_mapaALaVista || !_siguiendo) return;
+    final ambos = _zoomConElMasProximo(yo, hueco);
+    if (ambos == null && !contestado) return;
+    _porEncuadrar = false;
+    final antes = _mapa.zoom ?? MapaCuba.zoomInicial;
+    final zoom = math.min(_zoomYo(yo), ambos ?? MapaCuba.zoomInicial);
+    if (zoom >= antes) return;
+    // Con lo guardado se decide mientras el motor del mapa arranca: ya empieza así, sin nada que mover despacio.
+    if (!contestado || MediaQuery.disableAnimationsOf(context)) {
+      _mapa.mover(yo, zoom: zoom);
+      return;
+    }
+    _zooms = Tween(begin: antes, end: zoom);
+    unawaited(_alejar.forward(from: 0));
+  }
+
+  /// Con «Tú» en el centro, el zoom con el que se ve entero el más próximo de los vistos hace poco. null si no hay nadie o si
+  /// está tan lejos que ya no se distinguirían las calles.
+  double? _zoomConElMasProximo(LatLng yo, Size hueco) {
+    final filtro = ref.read(filtroCercaProvider);
+    LatLng? cerca;
+    var menos = double.infinity;
+    for (final c in _todos()) {
+      if (c.estado != EdadPosicion.reciente ||
+          !filtro.deja(c.transporte.tipo, c.distancia)) {
+        continue;
+      }
+      final metros = const Distance()(yo, c.transporte.punto);
+      if (metros >= menos) continue;
+      menos = metros;
+      cerca = c.transporte.punto;
+    }
+    if (cerca == null) return null;
+    // Él y el punto de enfrente: así el centro del encuadre es «Tú».
+    final enfrente = LatLng(
+      2 * yo.latitude - cerca.latitude,
+      2 * yo.longitude - cerca.longitude,
+    );
+    final zoom = encuadrar(
+      [cerca, enfrente],
+      Size(
+        hueco.width - _margenMarcadores.width,
+        hueco.height - _margenMarcadores.height,
+      ),
+    ).zoom;
+    return zoom < _zoomMinimoAmbos ? null : zoom;
   }
 
   void _cerrarTarjeta() {
@@ -795,7 +879,11 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     // Cualquier toque cuenta, también sobre el mapa o la hoja.
     child: Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) => _refresco.tocar(),
+      onPointerDown: (_) {
+        _porEncuadrar = false;
+        _alejar.stop();
+        _refresco.tocar();
+      },
       child: _contenido(context),
     ),
   );

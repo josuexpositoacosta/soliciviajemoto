@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/cerca/conductor_elegido.dart';
+import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 import 'conductores_mapa_test.dart' show abrir, clave, mapa, tres;
@@ -53,6 +57,134 @@ void main() {
       expect((separados() - antes).distance, lessThan(1));
     },
   );
+
+  group('F22 · al abrir', () {
+    /// A unos 400 m: con el zoom de siempre queda cortado en el borde.
+    CercaniaFalsa a400m() => CercaniaFalsa()
+      ..transportes = const [TransporteEnMapa(LatLng(22.4067, -79.9608), 400)];
+    MapCamera camara(WidgetTester tester) =>
+        tester.widget<FlutterMap>(mapa).mapController!.camera;
+    final yo = GpsFalso().lectura.punto;
+
+    void seVenLosDos(WidgetTester tester) {
+      for (final cual in [
+        find.byType(MarcadorTransporte),
+        find.byType(MarcadorYo),
+        find.descendant(of: mapa, matching: find.text('ahora mismo')),
+      ]) {
+        final sitio = tester.getRect(cual);
+        expect(sitio.left, greaterThanOrEqualTo(0));
+        expect(sitio.right, lessThanOrEqualTo(360));
+      }
+      expect(centro(tester).latitude, closeTo(yo.latitude, 1e-6));
+      expect(centro(tester).longitude, closeTo(yo.longitude, 1e-6));
+      expect(camara(tester).zoom, inExclusiveRange(15, 16));
+    }
+
+    testWidgets('se ven «Tú» y el más próximo; después no se mueve solo', (
+      tester,
+    ) async {
+      movil(tester);
+      final cercania = a400m();
+      await abrir(tester, enMapa: true, cercania: cercania);
+      seVenLosDos(tester);
+      final zoom = camara(tester).zoom;
+      cercania.transportes = const [
+        TransporteEnMapa(LatLng(22.4067, -79.9550), 1000),
+      ];
+      await pasan(tester, 1);
+      expect(cercania.consultas, 2);
+      expect(camara(tester).zoom, zoom);
+    });
+
+    testWidgets('con lo guardado, sin esperar a la red', (tester) async {
+      movil(tester);
+      await abrir(tester, enMapa: true, cercania: a400m());
+      final memoria = await guardado();
+      await tester.pumpWidget(const SizedBox());
+      await abrir(
+        tester,
+        enMapa: true,
+        cercania: a400m()..sinRed = true,
+        memoria: memoria,
+      );
+      seVenLosDos(tester);
+    });
+
+    testWidgets('si está muy lejos, solo «Tú»', (tester) async {
+      movil(tester);
+      await abrir(
+        tester,
+        enMapa: true,
+        cercania: CercaniaFalsa()
+          ..transportes = const [
+            TransporteEnMapa(LatLng(22.47, -79.9647), 7000),
+          ],
+      );
+      expect(camara(tester).zoom, 16);
+      expect(centro(tester).latitude, closeTo(yo.latitude, 1e-6));
+    });
+
+    testWidgets('si llega del buscador, no mueve el mapa', (tester) async {
+      movil(tester);
+      final cercania = a400m()..sinRed = true;
+      final red = AvisoRedFalso();
+      await abrir(tester, enMapa: true, cercania: cercania, red: red);
+      // No se sabe dónde está: su tarjeta sale sin mover el mapa.
+      ProviderScope.containerOf(
+            tester.element(find.byType(ClienteInicio, skipOffstage: false)),
+          )
+          .read(conductorElegidoProvider.notifier)
+          .abrir(
+            const Ficha(
+              id: 'f9',
+              nombre: 'Ana Díaz',
+              tipo: TipoTransporte.auto,
+            ),
+          );
+      await tester.pumpAndSettle();
+      expect(clave('tarjeta-transporte'), findsOneWidget);
+      cercania.sinRed = false;
+      red.avisar();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(cercania.consultas, greaterThan(1));
+      expect(camara(tester).zoom, 16);
+    });
+
+    for (final toca in [false, true]) {
+      testWidgets(
+        toca
+            ? 'si ya tocó el mapa, la respuesta no se lo mueve'
+            : 'si la primera respuesta tarda, encuadra al llegar',
+        (tester) async {
+          movil(tester);
+          final cercania = a400m()..sinRed = true;
+          final red = AvisoRedFalso();
+          await abrir(tester, enMapa: true, cercania: cercania, red: red);
+          expect(camara(tester).zoom, 16);
+          if (toca) {
+            await tester.dragFrom(const Offset(60, 330), const Offset(40, 30));
+            await tester.pumpAndSettle();
+          }
+          final antes = centro(tester);
+          cercania.sinRed = false;
+          red.avisar();
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pumpAndSettle();
+          expect(cercania.consultas, greaterThan(1));
+          if (toca) {
+            expect(centro(tester), antes);
+            expect(camara(tester).zoom, 16);
+          } else {
+            seVenLosDos(tester);
+          }
+        },
+      );
+    }
+  });
 
   group('F23 · en pausa', () {
     void foco(WidgetTester tester) => [

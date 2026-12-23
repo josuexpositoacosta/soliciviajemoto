@@ -74,8 +74,8 @@ void main() {
       );
       final circulo = clave('circulo-precision');
       double diametro() => tester.getSize(circulo).width;
-      // A zoom 16 y esa latitud, un píxel son 2,2 m.
-      expect(diametro(), closeTo(1000 / 2.207, 3));
+      // Al abrir ya cabe entero, con sitio para el conductor más próximo.
+      expect(diametro(), lessThanOrEqualTo(282));
       expect(
         find.descendant(
           of: clave('pildora-gps'),
