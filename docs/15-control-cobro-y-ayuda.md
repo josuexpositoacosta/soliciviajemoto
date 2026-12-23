@@ -65,6 +65,18 @@ Cuentan los viajes acordados y las **llamadas**: cada toque en «Llamar» o «SM
 guarda en el teléfono y viaja con la siguiente petición, en grupo. Un mismo cliente cuenta como mucho una vez al día por conductor, para
 que nadie infle los números. El conductor puede ver lo que se le cuenta.
 
+## Precio del conductor: enseñarlo o no (decidido por el usuario, 23-12-2026: las dos cosas)
+
+1. **En la oferta:** el conductor pone un precio o elige **«Precio a acordar»**. El cliente ve esas palabras y puede llamarle; las ofertas con
+   precio salen primero. Antes de aceptar se le avisa de que el precio no está fijado. Al terminar, el conductor puede apuntar lo que cobró
+   (opcional), para que «Mi día» sume bien; sin ese dato, el viaje cuenta pero no suma dinero.
+2. **En su ficha pública:** tarifa orientativa, por viaje o por kilómetro, con su moneda, y un interruptor para enseñarla, como los del teléfono y
+   la chapa. Lo oculto no sale del servidor. No obliga: el precio de cada viaje se sigue acordando en la oferta.
+3. **Desde la app de control:** un interruptor para cada cosa (`precio_a_acordar`, `tarifa_en_ficha`), para todos o para un conductor
+   concreto. Empiezan encendidos. Al apagar uno, lo ya enviado se queda como está, lo nuevo sigue la regla y la app no enseña la opción.
+
+La versión ya instalada espera siempre un precio: no puede recibir ofertas sin él.
+
 ## Pago: lo que compara el servidor
 
 La app de control solo mira los mensajes de `PAGOxMOVIL` que dicen que **llegó** dinero, y manda teléfono de quien paga (si viene), importe,
