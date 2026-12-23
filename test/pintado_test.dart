@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
+import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 import 'conductores_mapa_test.dart' show tres;
@@ -86,5 +88,20 @@ void main() {
       await reconstrucciones<ClienteInicio>(() => leer(otra)),
       greaterThan(0),
     );
+  });
+
+  testWidgets('si solo cambia «Tú», los conductores no se rehacen', (
+    tester,
+  ) async {
+    await abrir(tester);
+    expect(find.byType(MarcadorTransporte), findsWidgets);
+    final marcadores = await reconstrucciones<MarcadorTransporte>(() async {
+      // Otra precisión en el mismo sitio.
+      gps.pasos.add(LecturaGps(gps.lectura.punto, 30));
+      await tester.pumpAndSettle();
+    });
+    final mapa = tester.widget<MapaCerca>(find.byType(MapaCerca));
+    expect(mapa.precision, 30, reason: 'el mapa sí se reconstruyó');
+    expect(marcadores, 0);
   });
 }

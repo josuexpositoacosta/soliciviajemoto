@@ -118,6 +118,42 @@ class _MapaCercaState extends State<MapaCerca>
   /// En una zona con muchos, los letreros se taparían: solo los primeros, que son los más próximos, y el elegido.
   static const _conHora = 8;
 
+  /// Los marcadores de la última vez, por todo lo que se ve de ellos. Flutter no reconstruye un widget que es el mismo:
+  /// así, cuando cambia otra cosa de la pantalla, los demás conductores no se rehacen.
+  Map<Object, MarcadorMapa> _hechos = const {};
+
+  /// Los de ahora: aprovecha los de [_hechos] y olvida los que ya no están.
+  List<MarcadorMapa> _marcadores() {
+    final antes = _hechos;
+    final ahora = <Object, MarcadorMapa>{};
+    MarcadorMapa uno(ConductorCerca c, {required bool conHora}) {
+      final t = c.transporte;
+      final que = (
+        c.indice,
+        t.punto,
+        t.tipo,
+        t.distancia,
+        t.ficha,
+        c.ficha,
+        haceVisto(c),
+        c.indice == widget.elegido?.indice,
+        conHora,
+        _desde[t.ficha],
+      );
+      return ahora[que] = antes[que] ?? _marcador(c, conHora: conHora);
+    }
+
+    final lista = [
+      // Al revés: el más próximo queda encima.
+      for (final (i, c) in widget.conductores.indexed.toList().reversed)
+        if (c.indice != widget.elegido?.indice) uno(c, conHora: i < _conHora),
+      // El elegido, por encima de los demás.
+      if (widget.elegido case final c?) uno(c, conHora: true),
+    ];
+    _hechos = ahora;
+    return lista;
+  }
+
   /// Con cuándo se supo de él debajo. Los que no se ven hace rato van atenuados y con un reloj: puede que ya no estén ahí.
   MarcadorMapa _marcador(ConductorCerca c, {required bool conHora}) {
     final t = c.transporte;
@@ -212,12 +248,7 @@ class _MapaCercaState extends State<MapaCerca>
               ),
             ),
           ),
-        // Al revés: el más próximo queda encima.
-        for (final (i, c) in widget.conductores.indexed.toList().reversed)
-          if (c.indice != widget.elegido?.indice)
-            _marcador(c, conHora: i < _conHora),
-        // El elegido, por encima de los demás.
-        if (widget.elegido case final c?) _marcador(c, conHora: true),
+        ..._marcadores(),
         // Tocar aquí es tocar lo que hay debajo.
         if (yo != null)
           MarcadorMapa(
