@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soliciviajemoto/app.dart';
+import 'package:soliciviajemoto/core/ayuda/memoria_ayuda.dart';
 import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
@@ -83,6 +84,17 @@ class AuthFalso implements AuthRepositorio {
     _actual = null;
     _cambios.add(null);
   }
+}
+
+/// Como si los recorridos de ayuda ya hubieran salido.
+class AyudaYaVista extends MemoriaAyuda {
+  const new();
+
+  @override
+  Future<bool> vista(String guia) async => true;
+
+  @override
+  Future<void> marcarVista(String guia) async {}
 }
 
 /// El reloj de las pruebas empieza aquí.
@@ -714,6 +726,9 @@ Future<void> arrancar(
   /// Cómo se dejó el inicio del cliente: true, el mapa; false, la lista; null, nunca se tocó.
   bool? mapaInicio = true,
   double escalaTexto = 1,
+
+  /// null: los recorridos de ayuda ya se vieron, para que no salgan solos encima de lo que se prueba.
+  MemoriaAyuda? ayuda,
 }) async {
   SharedPreferences.setMockInitialValues({
     'inicio_mapa_abierto': ?mapaInicio,
@@ -759,6 +774,7 @@ Future<void> arrancar(
         avisosPedidosProvider.overrideWithValue(avisos ?? AvisosFalsos()),
         telefonoProvider.overrideWithValue(telefono ?? TelefonoFalso()),
         nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),
+        memoriaAyudaProvider.overrideWithValue(ayuda ?? const AyudaYaVista()),
       ],
       child: MediaQuery(
         data: MediaQueryData.fromView(tester.view)
