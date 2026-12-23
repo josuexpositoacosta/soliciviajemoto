@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
 import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
+import 'package:soliciviajemoto/core/mapa/trazo.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 
 /// Algo dibujado sobre un punto del mapa. Es un widget normal: vale cualquiera de los de `core/ui`.
@@ -66,6 +68,7 @@ class MapaCuba extends ConsumerStatefulWidget {
     this.alMover,
     this.alParar,
     this.atribucion = true,
+    this.trazo,
   });
 
   static const zoomInicial = 16.0;
@@ -96,6 +99,9 @@ class MapaCuba extends ConsumerStatefulWidget {
 
   /// false solo si la pantalla coloca ella misma [AtribucionOsm] donde se vea: es obligatoria.
   final bool atribucion;
+
+  /// Un camino pintado bajo los marcadores (`Camino.trazo`). Al avanzar solo cambia la línea, no el mapa.
+  final ValueListenable<TrazoMapa?>? trazo;
 
   /// El zoom del mapa en el que está [context] (un marcador), o null si no está en ninguno.
   static double? zoomDe(BuildContext context) =>
@@ -239,6 +245,7 @@ class _MapaCubaState extends ConsumerState<MapaCuba> {
               alTocar: (punto) => widget.alTocar?.call(punto),
               alMover: _alMover,
               alParar: () => widget.alParar?.call(_control._centro!),
+              trazo: widget.trazo,
             ),
           ),
           if (_fuera)

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,8 +14,10 @@ import 'package:soliciviajemoto/app.dart';
 import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
+import 'package:soliciviajemoto/core/mapa/trazo.dart';
 import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
@@ -27,6 +30,9 @@ import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/rutas/calles.dart';
+import 'package:soliciviajemoto/features/rutas/ruta.dart';
+import 'package:soliciviajemoto/features/rutas/rutas.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
@@ -239,6 +245,60 @@ class CercaniaFalsa implements Cercania {
     if (sinRed) throw http.ClientException('sin red');
     if (caido) throw const PostgrestException(message: 'boom', code: '500');
     return transportes;
+  }
+}
+
+/// Rutas falsas: por una esquina, sin leer las calles ni abrir otro hilo (con el reloj de las pruebas no contestaría).
+class RutasFalsas extends Rutas {
+  bool sinCamino = false;
+
+  /// Si no es null, la respuesta espera a que se complete.
+  Completer<void>? freno;
+
+  /// De dónde a dónde se ha pedido, en orden.
+  final pedidas = <(LatLng, LatLng, TipoTransporte)>[];
+
+  @override
+  Future<Ruta> calcular(
+    LatLng desde,
+    LatLng hasta,
+    TipoTransporte transporte,
+  ) async {
+    pedidas.add((desde, hasta, transporte));
+    await freno?.future;
+    if (sinCamino) {
+      return Ruta.recta(
+        desde.latitude,
+        desde.longitude,
+        hasta.latitude,
+        hasta.longitude,
+        transporte.marcha,
+      );
+    }
+    final linea = [desde, LatLng(hasta.latitude, desde.longitude), hasta];
+    int u(double grados) => (grados / Calles.unidad).round();
+    final metros = [0.0];
+    for (var i = 1; i < linea.length; i++) {
+      final (a, b) = (linea[i - 1], linea[i]);
+      metros.add(
+        metros.last +
+            Calles.metros(
+              u(a.latitude),
+              u(a.longitude),
+              u(b.latitude),
+              u(b.longitude),
+            ),
+      );
+    }
+    return Ruta(
+      puntos: Float64List.fromList([
+        for (final p in linea) ...[p.latitude, p.longitude],
+      ]),
+      metrosHasta: Float64List.fromList(metros),
+      // A 18 km/h: 5 metros por segundo.
+      segundosHasta: Float64List.fromList([for (final m in metros) m / 5]),
+      hayCamino: true,
+    );
   }
 }
 
@@ -473,6 +533,33 @@ class _MotorFalsoState extends State<MotorFalso> {
           widget.d.alMover(camara.center, camara.zoom, conGesto: conGesto),
     ),
     children: [
+      if (widget.d.trazo case final trazo?)
+        ValueListenableBuilder(
+          valueListenable: trazo,
+          builder: (_, t, _) => PolylineLayer(
+            key: const Key('trazo'),
+            polylines: [
+              if (t != null) ...[
+                if (t.todo.length > 1)
+                  Polyline(
+                    points: t.todo,
+                    color: Paleta.de(context).tenue.withValues(alpha: 0.6),
+                    strokeWidth: TrazoMapa.ancho,
+                  ),
+                Polyline(
+                  points: t.falta,
+                  color: Paleta.de(context).acento,
+                  strokeWidth: TrazoMapa.ancho,
+                  borderColor: Colores.blanco,
+                  borderStrokeWidth: t.recta ? 0 : 2,
+                  pattern: t.recta
+                      ? StrokePattern.dashed(segments: const [12, 9])
+                      : const StrokePattern.solid(),
+                ),
+              ],
+            ],
+          ),
+        ),
       MarkerLayer(
         markers: [
           for (final m in widget.d.marcadores)
@@ -539,6 +626,7 @@ Future<void> arrancar(
   ServicioTurnoFalso? servicio,
   ConductoresFalso? conductores,
   AvisoRedFalso? red,
+  RutasFalsas? rutas,
   Map<String, Object> memoria = const {},
 
   /// Cómo se dejó el mapa del inicio; null = nunca se tocó. Cerrado, para que las demás pruebas no dependan de él.
@@ -567,6 +655,7 @@ Future<void> arrancar(
         relojProvider.overrideWithValue(tester.binding.clock.now),
         cercaniaProvider.overrideWithValue(cercania ?? CercaniaFalsa()),
         buscadorLugaresProvider.overrideWithValue(lugares ?? LugaresFalsos()),
+        rutasProvider.overrideWithValue(rutas ?? RutasFalsas()),
         if (red != null) avisoRedProvider.overrideWithValue(red),
         if (servicio != null) servicioTurnoProvider.overrideWithValue(servicio),
         usoProvider.overrideWithValue(uso ?? UsoFalso()),

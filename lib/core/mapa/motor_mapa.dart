@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:maplibre/maplibre.dart' as ml;
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
+import 'package:soliciviajemoto/core/mapa/trazo.dart';
 
 /// Lo que necesita un motor para dibujar el mapa.
 @immutable
@@ -20,6 +22,7 @@ class DatosMotor {
     required this.alTocar,
     required this.alMover,
     required this.alParar,
+    this.trazo,
   });
 
   final String estilo;
@@ -35,6 +38,9 @@ class DatosMotor {
   final void Function(LatLng centro, double zoom, {required bool conGesto})
   alMover;
   final VoidCallback alParar;
+
+  /// El camino pintado. Cambia solo, sin reconstruir el mapa.
+  final ValueListenable<TrazoMapa?>? trazo;
 }
 
 /// Quién dibuja el mapa. Está aparte porque MapLibre es código nativo: las pruebas de widgets ponen otro.
@@ -83,6 +89,7 @@ class _MapLibre extends StatelessWidget {
       onCameraMoveEnd: (_) => d.alParar(),
       onError: (e) => debugPrint('Mapa: $e'),
       children: [
+        if (d.trazo case final trazo?) CapaTrazo(trazo),
         ml.WidgetLayer(
           allowInteraction: d.marcadoresTocables,
           markers: [

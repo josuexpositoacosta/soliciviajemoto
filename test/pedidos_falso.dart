@@ -261,6 +261,7 @@ class PedidosFalso implements PedidosRepositorio {
       recogida: recogida,
       referencia: s.referencia,
       destino: s.destino,
+      destinoPunto: s.destinoPunto,
       nota: s.nota,
     );
   }
