@@ -10,8 +10,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 
 /**
- * Avisa a Dart de que ha vuelto internet, mientras escuche. Android llama nada más registrarse con la red que ya hay: eso
- * no se cuenta, o cada consulta fallida provocaría otra.
+ * Avisa a Dart de que ha vuelto internet, mientras escuche. Si al empezar ya hay internet comprobado, lo dice una sola vez:
+ * la consulta pudo fallar esperando a una red que mientras tanto volvió, y Android ya no avisaría de nada.
  */
 class CanalRed(contexto: Context, motor: FlutterEngine) : EventChannel.StreamHandler {
     private val redes = contexto.getSystemService(ConnectivityManager::class.java)
@@ -28,6 +28,7 @@ class CanalRed(contexto: Context, motor: FlutterEngine) : EventChannel.StreamHan
         try {
             redes.registerDefaultNetworkCallback(nuevo)
             vigia = nuevo
+            if (nuevo.validada) nuevo.contar()
         } catch (_: RuntimeException) {
             // Demasiados avisos pedidos: queda el botón «Actualizar».
         }
@@ -40,7 +41,7 @@ class CanalRed(contexto: Context, motor: FlutterEngine) : EventChannel.StreamHan
 
     private inner class Vigia(private val salida: EventChannel.EventSink) : ConnectivityManager.NetworkCallback() {
         private var conocida: Network? = redes.activeNetwork
-        private var validada = conocida?.let { valida(redes.getNetworkCapabilities(it)) } ?: false
+        var validada = conocida?.let { valida(redes.getNetworkCapabilities(it)) } ?: false
 
         override fun onAvailable(network: Network) {
             if (network == conocida) return
@@ -64,7 +65,7 @@ class CanalRed(contexto: Context, motor: FlutterEngine) : EventChannel.StreamHan
         private fun valida(capacidades: NetworkCapabilities?) =
             capacidades?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ?: false
 
-        private fun contar() {
+        fun contar() {
             hilo.post { if (vigia === this) salida.success(true) }
         }
     }

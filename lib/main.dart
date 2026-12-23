@@ -21,10 +21,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final red = kIsWeb ? null : ClientePocosDatos();
   await Supabase.initialize(
     url: SupabaseConfig.url,
     publishableKey: SupabaseConfig.anonKey,
-    httpClient: kIsWeb ? null : ClientePocosDatos(),
+    httpClient: red,
   );
   await GoogleSignIn.instance.initialize(
     serverClientId: SupabaseConfig.googleWebClientId,
@@ -43,9 +44,11 @@ Future<void> main() async {
           SupabasePerfilRepositorio(supabase, apertura),
         ),
         cercaniaProvider.overrideWithValue(SupabaseCercania(supabase)),
-        if (!kIsWeb) ...[
+        if (red != null) ...[
           servicioTurnoProvider.overrideWithValue(ServicioTurnoAndroid()),
-          avisoRedProvider.overrideWithValue(const AvisoRedAndroid()),
+          avisoRedProvider.overrideWithValue(
+            AvisoRedAndroid(alVolver: red.renovar),
+          ),
         ],
         usoProvider.overrideWithValue(SupabaseUso(supabase, apertura)),
         licenciaRepositorioProvider.overrideWithValue(

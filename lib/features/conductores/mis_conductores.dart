@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
+import 'package:soliciviajemoto/core/red/aviso_red.dart';
+import 'package:soliciviajemoto/core/red/espera_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
@@ -30,8 +32,9 @@ class MisConductoresEstado {
       ahora.difference(hora!) < const Duration(minutes: 10);
 }
 
-/// «Mis conductores» del cliente. Se consulta al abrir la pestaña, nunca en bucle; sin red vale la copia del teléfono, con
-/// sus números. Lo que el servidor ya no devuelve se borra también de la copia.
+/// «Mis conductores» del cliente. Se consulta al abrir la pestaña y, si falló por la red, cuando vuelve con la pestaña
+/// delante; nunca en bucle. Sin red vale la copia del teléfono, con sus números. Lo que el servidor ya no devuelve se borra
+/// también de la copia.
 class MisConductoresControl extends Notifier<MisConductoresEstado> {
   /// Ir y venir entre pestañas no vuelve a preguntar.
   static const _recien = Duration(minutes: 1);
@@ -40,12 +43,27 @@ class MisConductoresControl extends Notifier<MisConductoresEstado> {
   int _cambios = 0;
   bool _pidiendo = false;
   DateTime? _consultado;
+
+  /// La pestaña está delante.
+  bool _mirando = false;
+
+  /// Un cambio falló por la red: la lista está bien, pero hay que saber cuándo vuelve.
+  bool _cambioSinRed = false;
+  late EsperaRed _espera;
   Future<void> _copiaLeida = Future.value();
 
   @override
   MisConductoresEstado build() {
     _pidiendo = false;
     _consultado = null;
+    _cambioSinRed = false;
+    final r = ref;
+    final espera = _espera = EsperaRed(
+      vuelve: () => r.read(avisoRedProvider).vuelve,
+      ahora: r.read(relojProvider),
+      intentar: () => unawaited(actualizar()),
+    );
+    r.onDispose(espera.dejar);
     final id = ref.watch(usuarioConPerfilProvider);
     _copiaLeida = id == null ? Future.value() : _leerCopia(ref, id);
     return const MisConductoresEstado();
@@ -92,11 +110,30 @@ class MisConductoresControl extends Notifier<MisConductoresEstado> {
     );
   }
 
+  /// Si la pestaña está a la vista. Solo entonces se espera a que vuelva la red.
+  void mirar({required bool si}) {
+    _mirando = si;
+    if (!si) {
+      _espera.dejar();
+    } else if (_cambioSinRed || state.fallo?.motivo == MotivoFallo.sinRed) {
+      _espera.falto();
+    }
+  }
+
+  void _fallo(PedidoFallido e) {
+    if (e.motivo != MotivoFallo.sinRed) {
+      _espera.dejar();
+    } else if (_mirando) {
+      _espera.falto();
+    }
+  }
+
   /// Se abrió la pestaña o la app volvió con ella delante.
   Future<void> abrir() async {
     final antes = _consultado;
     final ahora = ref.read(relojProvider)();
     if (state.fallo == null &&
+        !_cambioSinRed &&
         antes != null &&
         ahora.difference(antes) < _recien) {
       return;
@@ -126,6 +163,8 @@ class MisConductoresControl extends Notifier<MisConductoresEstado> {
       } while (antes != _cambios);
       final ahora = r.read(relojProvider)();
       _consultado = ahora;
+      _cambioSinRed = false;
+      _espera.dejar();
       _poner(usuario, nueva, hora: ahora);
     } on PedidoFallido catch (e) {
       if (!r.mounted) return;
@@ -134,6 +173,7 @@ class MisConductoresControl extends Notifier<MisConductoresEstado> {
         hora: state.hora,
         fallo: e,
       );
+      _fallo(e);
     }
     _pidiendo = false;
   }
@@ -176,7 +216,15 @@ class MisConductoresControl extends Notifier<MisConductoresEstado> {
     final r = ref;
     final usuario = r.read(usuarioConPerfilProvider);
     if (usuario == null) return;
-    await r.read(conductoresRepositorioProvider).quitar(conductor.id);
+    try {
+      await r.read(conductoresRepositorioProvider).quitar(conductor.id);
+    } on PedidoFallido catch (e) {
+      if (r.mounted && e.motivo == MotivoFallo.sinRed) {
+        _cambioSinRed = true;
+        _fallo(e);
+      }
+      rethrow;
+    }
     if (!r.mounted) return;
     _cambios++;
     _poner(
@@ -189,6 +237,8 @@ class MisConductoresControl extends Notifier<MisConductoresEstado> {
       cargando: state.cargando,
       fallo: state.fallo,
     );
+    // Si estaba sin red, ya la hay.
+    if (_cambioSinRed || state.fallo != null) unawaited(actualizar());
   }
 }
 
