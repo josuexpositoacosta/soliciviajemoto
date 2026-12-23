@@ -54,6 +54,8 @@ const conAyuda = <String, Map<String, GuiaAyuda>>{
   'MiLicenciaPantalla': {'guiaPlan': guiaPlan},
   'VistaFicha': {'guiaFicha': guiaFicha},
   'LicenciaPantalla': {'guiaPausa': guiaPausa},
+  'ActualizarPantalla': {'guiaActualizar': guiaActualizar},
+  'PasarAppPantalla': {'guiaPasarApp': guiaPasarApp},
 };
 
 /// Las que no la necesitan, y por qué. Los cuadros de confirmar y las hojas de elegir una cosa (cuándo, transporte, nota,

@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
@@ -158,12 +160,16 @@ class _PasarAppPantallaState extends ConsumerState<PasarAppPantalla> {
     final peso = a?.instalada;
     final conMapa = a?.conMapa;
     return PantallaConPie(
-      cabecera: const Cabecera(titulo: 'Pasar la app'),
+      cabecera: const Cabecera(
+        titulo: 'Pasar la app',
+        accion: BotonAyuda(guia: guiaPasarApp, vidrio: false),
+      ),
       cuerpo: [
         const MensajeCentrado(
           icono: Icons.share,
           tono: Tono.primario,
           titulo: 'Pásala a otro teléfono',
+          claveTitulo: Key('titulo-pasar'),
           detalle: 'Por Bluetooth o Quick Share no gasta internet. En el otro teléfono hay que abrir lo recibido y aceptar que se instale.',
         ),
         if (a != null)

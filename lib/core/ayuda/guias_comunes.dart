@@ -1,4 +1,5 @@
-/// Lo que ven los dos: entrar, el alta, la ubicación, los viajes pasados, sin internet y la cuenta en pausa.
+/// Lo que ven los dos: entrar, el alta, la ubicación, los viajes pasados, sin internet, la cuenta en pausa,
+/// actualizar y pasar la app.
 library;
 
 import 'package:soliciviajemoto/core/ayuda/guia.dart';
@@ -196,6 +197,64 @@ const guiaPausa = GuiaAyuda(
       'salir-pausa',
       'Salir',
       'Cierra tu cuenta en este teléfono. Antes te lo preguntamos.',
+    ),
+  ],
+);
+
+const guiaActualizar = GuiaAyuda(
+  id: 'actualizar',
+  rol: RolGuia.ambos,
+  orden: 430,
+  pantalla: 'Actualizar',
+  pasos: [
+    PasoAyuda(
+      'titulo-actualizar',
+      'La versión nueva',
+      'Casi siempre bajas solo lo que cambió, y el mapa se conserva.',
+    ),
+    PasoAyuda(
+      'peso-version',
+      'Cuánto pesa',
+      'Míralo antes de gastar datos: la versión no se baja hasta que tú lo digas.',
+    ),
+    PasoAyuda(
+      'bajar-version',
+      'Bajar',
+      'Si se corta, no pierdes lo bajado: sigue por donde iba.',
+    ),
+    PasoAyuda(
+      'instalar-version',
+      'Instalar',
+      'Android te pregunta si quieres actualizar. La primera vez también te pide permiso.',
+    ),
+  ],
+);
+
+const guiaPasarApp = GuiaAyuda(
+  id: 'pasar_app',
+  rol: RolGuia.ambos,
+  orden: 440,
+  pantalla: 'Pasar la app',
+  pasos: [
+    PasoAyuda(
+      'titulo-pasar',
+      'Sin gastar datos',
+      'Por Bluetooth o Quick Share no gastas internet. Con otras apps puede que sí.',
+    ),
+    PasoAyuda(
+      'nota-pasar',
+      'Qué vas a pasar',
+      'Aquí ves cuánto pesa y si va con el mapa de Cuba.',
+    ),
+    PasoAyuda(
+      'pasar-con-mapa',
+      'Con el mapa',
+      'El otro teléfono lo recibe completo. Antes se prepara aquí y necesita sitio libre.',
+    ),
+    PasoAyuda(
+      'pasar-instalada',
+      'Enviarla',
+      'Elige cómo mandarla. En el otro teléfono, abre lo recibido y acepta instalar.',
     ),
   ],
 );

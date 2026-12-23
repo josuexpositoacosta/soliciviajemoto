@@ -54,4 +54,6 @@ const guiasAyuda = [
   guiaViajePasado,
   guiaSinConexion,
   guiaPausa,
+  guiaActualizar,
+  guiaPasarApp,
 ];
