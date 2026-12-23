@@ -87,6 +87,49 @@ ya están en la base.
 
 Contrato en `lib/features/lugares/lugar.dart`: lo usan el buscador, el toque en el mapa y Mis lugares.
 
+## Mapa más limpio y con iconos (M4) — a medias, 22-12-2026
+
+Rama `feat/mapa-limpio`. **No unir todavía:** falta lo de abajo y el visto bueno del usuario. Imágenes y guiones en
+`soliciviajemoto-archivos/mapa-limpio/` (su `LEEME.txt` dice cómo repetirlas). Zoom de la app; MapLibre cuenta uno menos.
+
+**Medido** (pintado en la PC con maplibre-gl-js, letra 1,4; La Habana Vieja, Santa Clara y Camajuaní, de 13 a 16):
+
+- Las letras **no se pisan** hoy: MapLibre quita las que no caben. El problema es otro: hasta el zoom 16 casi no hay sitios.
+  El mapa los trae tarde: a zoom 13 solo 42 hospitales de 250 (a 15, 221); de 309 terminales, 73 a zoom 15.
+- «Santa Clara» o «Camajuaní» ocupaban el centro, aunque la app ya lo pone arriba. Hospital, policía, farmacia, gasolinera,
+  hotel e iglesia compartían el mismo punto gris.
+- Referencias visibles en el hueco libre, ahora: a zoom 14, 10 en Santa Clara, 10 en La Habana y 1 en Camajuaní; a 16, 4, 9 y 3.
+
+**Hecho:**
+
+| Desde | Qué sale |
+|---|---|
+| 13 | Ciudades y caseríos, avenidas, barrios, hospital, terminal, aeropuerto y parque central |
+| 14 | Se va el nombre de la ciudad. Policlínico, policía, universidad, lanchas, playa |
+| 15 | Calles menores, gasolinera, apeaderos, facultades |
+| 16 | Parque, farmacia, mercado, iglesia, museo, teatro, hotel. A 16,4–16,9 se apagan los barrios |
+| 17 y 18 | Escuela, banco, tienda, comida, consultorio; después paradas, cajero, café, hostal y sentido de la calle |
+| 19 | Números de casa |
+
+- `tool/mapa/referencias.mjs` saca del mismo mapa 2 152 referencias con importancia y nombre corto (`referencias.json`, 361 KB
+  sin comprimir), sin rehacer el `.pmtiles`. El parque central es el más próximo al punto del pueblo. Fuera, puestos de control.
+- `tool/mapa/iconos.mjs` dibuja los iconos (Maki, CC0): cuadrado los de referencia, círculo el resto. Tipos, colores y zoom,
+  en `sitios.mjs`. El orden de capas de `estilo.mjs` decide quién gana cuando no caben.
+
+**Falta, en este orden:**
+
+1. **Cuadros en blanco.** En las capturas algún cuadro no se pinta, siempre el mismo con el mismo estilo, y pasa también con el
+   estilo de antes. Hipótesis sin comprobar: un nombre con letras fuera de las cuatro series que van en `letras/`. Si es
+   eso, puede pasar en el teléfono. Hay que saberlo antes de seguir.
+2. `prepararEstilo` sigue escalando con toda la letra. Las capturas de «ahora» suponen la mitad del aumento (1,4 → 1,2;
+   2 → 1,5): **sin programar**.
+3. `test/mapa_cuba_test.dart` espera los iconos y la capa `pois` de antes: fallará hasta adaptarlo.
+4. Comprobación automática: dibujo para cada tipo, nada con permiso para pisarse, mínimo de referencias y máximo de rótulos.
+5. Tocar un sitio: `queryRenderedFeatures` existe en `maplibre` 0.5.0; falta usarlo en `motor_mapa.dart` y llevar el nombre a la tarjeta.
+6. Letras de MapLibre debajo de «Tú» y los conductores: sin medir. Pueblos a zoom 14: una sola referencia, pocas.
+7. Capturas que faltan: oscuro, letra 1, zoom 17. Peso final en el APK. Y en el Redmi: que cargue `asset://…/referencias.json`,
+   memoria y fluidez. El motor web y el nativo pueden repartir los rótulos de otra forma.
+
 ## Qué se reutiliza
 
 | Pieza | Para |
