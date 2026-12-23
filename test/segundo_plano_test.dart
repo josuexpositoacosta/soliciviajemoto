@@ -387,7 +387,7 @@ void main() {
       servicio.suceder(SucesoTurno.sinRed);
       await tester.pumpAndSettle();
       expect(
-        find.text('Sin conexión: los clientes pueden dejar de verte.'),
+        find.text('Sin conexión: pueden dejar de verte'),
         findsOneWidget,
       );
       perfil.sinRedDisponible = true;

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 
@@ -35,8 +36,13 @@ String ventaja(WidgetTester tester) => tester
     )
     .data!;
 
+/// Los de la etiqueta: «Te eligió a ti · 42 s».
 int segundos(WidgetTester tester) => int.parse(
-  RegExp(r'durante (\d+) s').firstMatch(ventaja(tester))!.group(1)!,
+  RegExp(r'· (\d+) s$')
+      .firstMatch(
+        tester.widget<Etiqueta>(find.byKey(const Key('te-eligio'))).texto,
+      )!
+      .group(1)!,
 );
 
 void main() {
@@ -77,7 +83,7 @@ void main() {
     movil(tester, alto: 1400);
     final avisos = AvisosFalsos();
     final pedidos = PedidosFalso()..cercanas = [cercana('s1')];
-    await conductor(tester, pedidos, avisos: avisos);
+    await conductor(tester, pedidos, avisos: avisos, lista: true);
     expect(find.byKey(const Key('te-eligio')), findsNothing);
 
     pedidos.cercanas = [
@@ -89,7 +95,15 @@ void main() {
     avisos.emitir(const Aviso(TipoAviso.pedido, 'mia'));
     await tester.pumpAndSettle();
     expect(pedidos.veces('cercanas'), 2);
-    expect(find.text('Te eligió a ti'), findsOneWidget);
+    // Se dice al momento, sin mover lo que miraba.
+    expect(find.text('Te eligió a ti, a 900 m · ver'), findsOneWidget);
+    expect(find.byKey(const Key('solicitud-mia')), findsNothing);
+    await tocar(tester, 'ver-nuevas');
+    expect(find.byKey(const Key('ver-nuevas')), findsNothing);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('solicitud-mia'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('solicitud-s1'))).dy),
+    );
     // Suyo es el botón amarillo.
     Boton boton(String id) =>
         tester.widget<Boton>(find.byKey(Key('ofrecer-$id')));
@@ -101,7 +115,6 @@ void main() {
     expect(segundos(tester), inInclusiveRange(38, 41));
     await tester.pump(const Duration(seconds: 45));
     await tester.pumpAndSettle();
-    expect(ventaja(tester), 'Los demás conductores ya pueden verla.');
     expect(find.text('Te eligió a ti'), findsOneWidget);
   });
 
@@ -111,8 +124,7 @@ void main() {
       movil(tester, alto: 1400);
       final pedidos = PedidosFalso()..cercanas = [paraMi()];
       await conductor(tester, pedidos);
-      expect(find.byKey(const Key('te-eligio')), findsOneWidget);
-      expect(find.byKey(const Key('ventaja')), findsNothing);
+      expect(find.text('Te eligió a ti'), findsOneWidget);
 
       pedidos.cercanas = [
         paraMi(
@@ -121,6 +133,9 @@ void main() {
         ),
       ];
       await tocar(tester, 'boton-actualizar-solicitudes');
+      expect(find.text('Te eligió a ti'), findsOneWidget);
+      // Ni al volver a la oferta enviada.
+      await tocar(tester, 'ofrecer-en-mapa');
       expect(find.byKey(const Key('te-eligio')), findsOneWidget);
       expect(find.byKey(const Key('ventaja')), findsNothing);
     },
@@ -164,7 +179,10 @@ void main() {
     pedidos.cercanas = [paraMi(), cercana('s1')];
     await tocar(tester, 'destino-0');
     expect(pedidos.veces('cercanas'), 2);
+    expect(find.byKey(const Key('ver-nuevas')), findsOneWidget);
+    await tocar(tester, 'ver-nuevas');
     expect(find.text('Te eligió a ti'), findsOneWidget);
+    expect(find.byKey(const Key('ficha-mia')), findsOneWidget);
   });
 
   testWidgets('lo dicen también el mapa y la pantalla de ofrecer', (
@@ -178,7 +196,6 @@ void main() {
         ),
       ];
     await conductor(tester, pedidos);
-    await tocar(tester, 'ver-solicitudes-en-mapa');
     expect(find.byKey(const Key('te-eligio')), findsOneWidget);
     expect(segundos(tester), greaterThan(40));
     // La acción sigue a la vista con la hoja recogida.
@@ -188,7 +205,9 @@ void main() {
     );
     await tocar(tester, 'ofrecer-en-mapa');
     expect(find.byKey(const Key('te-eligio')), findsOneWidget);
-    expect(find.byKey(const Key('ventaja')), findsOneWidget);
+    expect(ventaja(tester), startsWith('Solo tú la ves durante'));
+    await tester.pump(const Duration(seconds: 61));
+    expect(ventaja(tester), 'Los demás conductores ya pueden verla.');
   });
 
   for (final tema in Brightness.values) {
@@ -216,12 +235,6 @@ void main() {
             ];
           await conductor(tester, pedidos, escala: escala);
           expect(tester.takeException(), isNull);
-          await tester.scrollUntilVisible(
-            find.byKey(const Key('ver-solicitudes-en-mapa')),
-            150,
-            scrollable: find.byType(Scrollable).first,
-          );
-          await tocar(tester, 'ver-solicitudes-en-mapa');
           expect(find.byKey(const Key('te-eligio')), findsOneWidget);
           expect(tester.takeException(), isNull);
           await tocar(tester, 'ofrecer-en-mapa');
