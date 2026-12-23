@@ -212,8 +212,8 @@ Segunda vuelta (`abba089`). Arreglados en el código y **pendientes de repetir e
 | F21 | Mapa: el icono del conductor elegido tapa la hora de otro que está a menos de 100 m | Junto al elegido (500 m), quien queda al norte lleva el letrero encima; si el más próximo queda al sur, lo lleva encima el elegido. Los iconos no se mueven. Sin repetir en el Redmi; prueba en `test/fallos_redmi_3_test.dart`, como F22 y F23 |
 | F22 | Al abrir, el conductor más próximo queda cortado en el borde del mapa | Una vez, al abrir, el mapa se aleja lo justo para que se vea entero, con «Tú» en el centro. Con lo guardado no espera a la red. Si haría falta un zoom menor que 13, solo «Tú». Sin repetir en el Redmi |
 | F23 | En pausa sale una consulta suelta sin haber vuelto a la app | Bajar los avisos o cerrar un cuadro ya no cuenta como volver, salvo que falte la red o la ubicación. Causa confirmada en el Redmi el 22-12-2026; falta probar el arreglo |
-| F24 | Si la licencia deja de valer con un viaje acordado, la app salta a la pantalla de licencia y se pierden la chapa, el teléfono y «Terminar» | Con un viaje en curso se puede acabar; lo nuevo (pedir, ofertar) sigue necesitando licencia |
-| F25 | «Así te verán los clientes» (alta del conductor) enseña la foto y la chapa: los clientes ven iniciales, y la chapa solo si él la enseña o al elegirle | Que la vista previa sea la de verdad |
+| F24 | Si la licencia deja de valer con un viaje acordado, la app salta a la pantalla de licencia y se pierden la chapa, el teléfono y «Terminar» | Se sigue en el viaje, y desde la pantalla de licencia se vuelve a él hasta acabarlo o hasta 12 h después de la recogida. Lo nuevo sigue necesitando licencia. «Mis conductores» se ven ahí en solo lectura. Pruebas: `test/licencia_con_viaje_test.dart` y `supabase/tests/15_viaje_sin_licencia.sql`. Sin repetir en el Redmi |
+| F25 | «Así te verán los clientes» (alta del conductor) enseña la foto y la chapa: los clientes ven iniciales, y la chapa solo si él la enseña o al elegirle | Usa la misma pieza y las mismas reglas que la ficha. Sin repetir en el Redmi |
 
 ## Pendiente de probar en el Redmi
 
