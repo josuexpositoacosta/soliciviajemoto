@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -17,6 +18,7 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
+import 'package:soliciviajemoto/features/rutas/camino.dart';
 
 /// Lo que se tocó en el mapa, con su botón de cerrar.
 class _Cabeza extends StatelessWidget {
@@ -82,6 +84,7 @@ class TarjetaPunto extends StatelessWidget {
   const new({
     required this.lugar,
     required this.metros,
+    required this.camino,
     required this.conPedido,
     required this.alIr,
     required this.alRecoger,
@@ -95,6 +98,9 @@ class TarjetaPunto extends StatelessWidget {
 
   /// En línea recta desde el usuario; null si no se sabe dónde está.
   final double? metros;
+
+  /// Por las calles, en cuanto se sabe: al cambiar solo se repinta su línea.
+  final ValueListenable<ResumenCamino?> camino;
 
   /// Con un pedido abierto no se empieza otro: el botón lleva a ese.
   final bool conPedido;
@@ -111,14 +117,19 @@ class TarjetaPunto extends StatelessWidget {
       key: const Key('tarjeta-punto'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Cabeza(
-          icono: Icons.location_on,
-          tono: Tono.primario,
-          titulo: lugar?.completo ?? 'Buscando cómo se llama…',
-          detalle: metros == null
-              ? 'Sin tu ubicación no sabemos a qué distancia está.'
-              : '${lineaRecta(metros)} de ti, en línea recta',
-          alCerrar: alCerrar,
+        ValueListenableBuilder(
+          valueListenable: camino,
+          builder: (context, r, _) => _Cabeza(
+            icono: Icons.location_on,
+            tono: Tono.primario,
+            titulo: lugar?.completo ?? 'Buscando cómo se llama…',
+            detalle: metros == null
+                ? 'Sin tu ubicación no sabemos a qué distancia está.'
+                : r != null && r.porCalles
+                ? '${caminoTexto(r)} en moto'
+                : '${lineaRecta(metros)} de ti, en línea recta',
+            alCerrar: alCerrar,
+          ),
         ),
         const SizedBox(height: Medidas.sm),
         if (conPedido) ...[
@@ -166,6 +177,7 @@ class TarjetaTransporte extends StatelessWidget {
   const new({
     required this.tipo,
     required this.conductor,
+    required this.camino,
     required this.ficha,
     required this.disponible,
     required this.alCerrar,
@@ -177,6 +189,9 @@ class TarjetaTransporte extends StatelessWidget {
 
   /// null si no se sabe dónde está: se encontró en el buscador, o ya no sale entre los cercanos.
   final ConductorCerca? conductor;
+
+  /// El suyo por las calles hasta el cliente.
+  final ValueListenable<ResumenCamino?> camino;
   final Ficha? ficha;
 
   /// null = no se sabe si lo sigue estando.
@@ -237,7 +252,14 @@ class TarjetaTransporte extends StatelessWidget {
           ),
         if (c != null) ...[
           const SizedBox(height: Medidas.s),
-          _Llegada(conductor: c, disponible: disponible ?? false),
+          ValueListenableBuilder(
+            valueListenable: camino,
+            builder: (context, r, _) => _Llegada(
+              conductor: c,
+              camino: r != null && r.porCalles ? r : null,
+              disponible: disponible ?? false,
+            ),
+          ),
         ] else if (ficha != null) ...[
           const SizedBox(height: Medidas.s),
           const Nota(
@@ -251,17 +273,26 @@ class TarjetaTransporte extends StatelessWidget {
   }
 }
 
-/// «3 min» en grande, «a unos 600 m» y, debajo, cuándo se supo de él.
+/// «3 min» en grande, «a unos 600 m» y, debajo, cuándo se supo de él. Sin camino lo dice: «en línea recta».
 class _Llegada extends StatelessWidget {
-  const new({required this.conductor, required this.disponible});
+  const new({
+    required this.conductor,
+    required this.camino,
+    required this.disponible,
+  });
 
   final ConductorCerca conductor;
+
+  /// null si no es por las calles.
+  final ResumenCamino? camino;
   final bool disponible;
 
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
     final t = conductor.transporte;
+    final camino = this.camino;
+    final minutos = camino?.minutos ?? t.minutos;
     final haceRato = conductor.estado == EdadPosicion.haceRato;
     final visto = [
       mayuscula(haceVisto(conductor)),
@@ -276,9 +307,9 @@ class _Llegada extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.end,
             children: [
               Text(
-                '${t.minutos} min',
+                '$minutos min',
                 key: const Key('minutos-tarjeta'),
-                semanticsLabel: 'Unos ${t.minutos} minutos',
+                semanticsLabel: 'Unos $minutos minutos',
                 style: Letra.titular(
                   Letra.titulo,
                   color: haceRato ? p.tenue : p.primarioTexto,
@@ -287,7 +318,10 @@ class _Llegada extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: Medidas.xxs),
                 child: Text(
-                  aUnos(t.distancia),
+                  // Su posición es aproximada: por las calles, también de 100 en 100.
+                  camino == null
+                      ? '${aUnos(t.distancia)} en línea recta'
+                      : aUnos((camino.metros / 100).round() * 100),
                   style: TextStyle(
                     fontSize: Letra.cuerpo,
                     fontWeight: FontWeight.w600,

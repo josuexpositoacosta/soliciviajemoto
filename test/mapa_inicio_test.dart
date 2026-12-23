@@ -103,7 +103,7 @@ void main() {
       final punto = await tocarMapa(tester);
       expect(clave('cerrar-pista'), findsNothing);
       expect(find.text('Calle Maceo, Centro'), findsOneWidget);
-      expect(find.textContaining('en línea recta'), findsOneWidget);
+      expect(find.textContaining('en moto'), findsOneWidget);
       // El pin, en el hueco libre y no detrás de la tarjeta.
       expect(
         tester.getBottomLeft(clave('pin-punto')).dy,

@@ -87,6 +87,9 @@ class Camino {
   /// nuevo empieza su cuenta.
   static const entreCalculos = Duration(seconds: 15);
 
+  /// Lo que puede moverse a donde va [quien] sin rehacer el camino.
+  static const margenHasta = 60.0;
+
   /// Al final del camino, pero más lejos que esto del sitio, no ha llegado: la calle acaba antes.
   static const _aqui = 100.0;
   static const _distancia = Distance(
@@ -103,6 +106,7 @@ class Camino {
   /// Cuántas veces se ha calculado, para medir.
   int calculos = 0;
 
+  Object? _quien;
   LatLng? _desde;
   LatLng? _hasta;
   TipoTransporte? _tipo;
@@ -114,19 +118,33 @@ class Camino {
   int _vez = 0;
 
   /// Está en [desde] y va a [hasta]. Sin alguno de los dos no hay nada que enseñar. [precision]: la del GPS, en metros.
+  ///
+  /// [quien]: el que viene hacia uno, visto de lejos. [hasta] es entonces uno mismo, que se mueve un poco sin que el camino
+  /// sea otro, y [desde] llega de tarde en tarde: si no encaja no es ruido del GPS, y se rehace ya.
   void ir({
     required LatLng? desde,
     required LatLng? hasta,
     required TipoTransporte tipo,
     double precision = 15,
+    Object? quien,
   }) {
     if (_cerrado) return;
-    if (hasta != _hasta || tipo != _tipo) {
+    final antes = _hasta;
+    final elMismo =
+        quien != null && quien == _quien && antes != null && hasta != null;
+    var otroSitio = false;
+    if (tipo != _tipo || quien != _quien || (hasta != antes && !elMismo)) {
       _olvidar();
       _hasta = hasta;
       _tipo = tipo;
-    } else if (desde == _desde && precision == _precision) {
-      return;
+      _quien = quien;
+    } else {
+      otroSitio = elMismo && _puede && _distancia(antes, hasta) > margenHasta;
+      if (otroSitio) {
+        _hasta = hasta;
+      } else if (desde == _desde && precision == _precision) {
+        return;
+      }
     }
     if (desde == null || hasta == null) {
       _olvidar();
@@ -135,7 +153,11 @@ class Camino {
     }
     _desde = desde;
     _precision = precision;
-    if (_seguidor != null) return _avanzar();
+    if (_seguidor != null) {
+      // El de antes sigue a la vista hasta que esté el nuevo.
+      if (otroSitio && !gpsFlojo(precision)) _calcular();
+      return _avanzar();
+    }
     final malo = gpsFlojo(precision);
     if (!malo) _calcular();
     _enRecta(malo ? BaseCamino.recta : BaseCamino.buscando);
@@ -145,7 +167,6 @@ class Camino {
     _vez++;
     _seguidor = null;
     _calculado = null;
-    _calculando = false;
     _trazo.value = null;
     _resumen.value = null;
   }
@@ -178,7 +199,7 @@ class Camino {
     } else {
       _enRecta(BaseCamino.recta);
     }
-    if (a.recalcular) _calcular();
+    if (a.recalcular || (a.fuera && _quien != null)) _calcular();
   }
 
   void _enRecta(BaseCamino base) {
@@ -196,15 +217,17 @@ class Camino {
     );
   }
 
-  void _calcular() {
-    final ahora = _reloj();
+  /// Uno a la vez, y no seguidos.
+  bool get _puede {
     final ultimo = _calculado;
-    if (_calculando ||
-        (ultimo != null && ahora.difference(ultimo).abs() < entreCalculos)) {
-      return;
-    }
+    return !_calculando &&
+        (ultimo == null || _reloj().difference(ultimo).abs() >= entreCalculos);
+  }
+
+  void _calcular() {
+    if (!_puede) return;
     _calculando = true;
-    _calculado = ahora;
+    _calculado = _reloj();
     calculos++;
     unawaited(_pedir(++_vez, _desde!, _hasta!, _tipo!));
   }
@@ -216,9 +239,15 @@ class Camino {
     TipoTransporte tipo,
   ) async {
     final ruta = await _rutas.calcular(desde, hasta, tipo);
-    // Mientras tanto pudo cambiar a dónde va.
-    if (_cerrado || vez != _vez) return;
     _calculando = false;
+    if (_cerrado) return;
+    // Mientras tanto pudo cambiar a dónde va, incluso varias veces: solo cuenta lo último.
+    if (vez != _vez) {
+      if (_desde != null && _hasta != null && !gpsFlojo(_precision)) {
+        _calcular();
+      }
+      return;
+    }
     _seguidor = Seguidor(ruta);
     _avanzar();
   }
@@ -298,9 +327,13 @@ typedef Trayecto = ({LatLng desde, LatLng hasta, TipoTransporte tipo});
 /// calcula en el teléfono, sin internet, y no falla: sin camino da la línea recta y lo dice.
 final largoPorCallesProvider = FutureProvider.autoDispose
     .family<ResumenCamino, Trayecto>((ref, t) async {
-      final ruta = await ref
-          .watch(rutasProvider)
-          .calcular(t.desde, t.hasta, t.tipo);
+      // Al pasar deprisa de uno a otro solo se calcula en el que se queda.
+      final espera = Completer<void>();
+      final reloj = Timer(const Duration(milliseconds: 250), espera.complete);
+      ref.onDispose(reloj.cancel);
+      final rutas = ref.watch(rutasProvider);
+      await espera.future;
+      final ruta = await rutas.calcular(t.desde, t.hasta, t.tipo);
       return ResumenCamino(
         metros: ruta.metros + ruta.metrosAlAcabar,
         minutos: Ruta.aMinutos(

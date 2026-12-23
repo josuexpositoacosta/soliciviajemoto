@@ -26,6 +26,7 @@ import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/rutas/camino.dart';
 import 'package:soliciviajemoto/features/rutas/rutas.dart'
     show MarchaDeTransporte;
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
@@ -645,38 +646,11 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           ),
           if ((punto, _b.destinoPunto) case (final desde?, final hasta?)
               when destino.isNotEmpty)
-            _largo(const Distance().distance(desde, hasta)),
-        ],
-      ),
-    );
-  }
-
-  /// Sin camino por las calles todavía: se dice que es en línea recta.
-  Widget _largo(double metros) {
-    final p = Paleta.de(context);
-    final tipo = _b.tipo ?? _b.preferido?.tipo ?? TipoTransporte.moto;
-    final minutos = tipo.minutosEnRecta(metros);
-    return Padding(
-      key: const Key('largo-viaje'),
-      padding: const EdgeInsets.only(top: Medidas.s),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: Medidas.sm,
-        runSpacing: Medidas.xxs,
-        children: [
-          Text(
-            '$minutos min',
-            semanticsLabel: 'Unos $minutos minutos',
-            style: Letra.titular(Letra.subtitulo, color: p.primarioTexto),
-          ),
-          Text(
-            '${tipo == TipoTransporte.otro ? '' : 'en ${tipo.nombre.toLowerCase()} · '}${rectaTexto(metros)}',
-            style: TextStyle(
-              fontSize: Letra.pequeno,
-              fontWeight: FontWeight.w600,
-              color: p.tenue,
-            ),
-          ),
+            _Largo((
+              desde: desde,
+              hasta: hasta,
+              tipo: _b.tipo ?? _b.preferido?.tipo ?? TipoTransporte.moto,
+            )),
         ],
       ),
     );
@@ -876,6 +850,54 @@ class _Parada extends StatelessWidget {
         const SizedBox(width: Medidas.s),
         boton,
       ],
+    );
+  }
+}
+
+/// «9 min · en moto · unos 3,2 km» por las calles. Mientras se calcula, o si no hay camino, la línea recta, y lo dice.
+class _Largo extends ConsumerWidget {
+  const new(this.trayecto);
+
+  final Trayecto trayecto;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = Paleta.de(context);
+    final tipo = trayecto.tipo;
+    final r = ref.watch(largoPorCallesProvider(trayecto)).value;
+    final calles = r != null && r.porCalles ? r : null;
+    final recta = const Distance()(trayecto.desde, trayecto.hasta);
+    final minutos = calles?.minutos ?? tipo.minutosEnRecta(recta);
+    return Padding(
+      key: const Key('largo-viaje'),
+      padding: const EdgeInsets.only(top: Medidas.s),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Medidas.sm,
+        runSpacing: Medidas.xxs,
+        children: [
+          Text(
+            '$minutos min',
+            semanticsLabel: 'Unos $minutos minutos',
+            style: Letra.titular(Letra.subtitulo, color: p.primarioTexto),
+          ),
+          Text(
+            [
+              if (tipo != TipoTransporte.otro)
+                'en ${tipo.nombre.toLowerCase()}',
+              if (calles == null)
+                rectaTexto(recta)
+              else
+                'unos ${metrosTexto(calles.metros)}',
+            ].join(' · '),
+            style: TextStyle(
+              fontSize: Letra.pequeno,
+              fontWeight: FontWeight.w600,
+              color: p.tenue,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

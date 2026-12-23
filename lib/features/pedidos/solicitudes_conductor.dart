@@ -16,6 +16,8 @@ import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
+import 'package:soliciviajemoto/features/rutas/camino.dart';
 
 /// «Ahora», «Hoy · 15:30», «Viernes 25 · 8:00».
 String cuandoTexto(BuildContext context, DateTime? hora, DateTime ahora) =>
@@ -515,18 +517,38 @@ String textoOfrecer(SolicitudCercana s) => switch (s.oferta?.estado) {
   _ => 'Cambiar o retirar',
 };
 
-/// Cuánto hay de la recogida al destino, dicho en línea recta: la app no sabe la ruta por las calles.
-class LargoViaje extends StatelessWidget {
-  const new({required this.solicitud, super.key});
+/// Cuánto hay de la recogida al destino. Por las calles solo si [porCalles], para la única que se mira: en una lista serían
+/// muchos cálculos seguidos, y se queda en línea recta.
+class LargoViaje extends ConsumerWidget {
+  const new({required this.solicitud, super.key, this.porCalles = false});
 
   final SolicitudCercana solicitud;
+  final bool porCalles;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final largo = solicitud.largo;
+    final r = switch ((solicitud.recogida, solicitud.destinoPunto)) {
+      (final desde?, final hasta?) when porCalles =>
+        ref
+            .watch(
+              largoPorCallesProvider((
+                desde: desde,
+                hasta: hasta,
+                // El suyo, de lo guardado en el teléfono.
+                tipo:
+                    ref.watch(vehiculoGuardadoProvider).value?.tipo ??
+                    TipoTransporte.moto,
+              )),
+            )
+            .value,
+      _ => null,
+    };
     return Nota(
       texto: largo == null
           ? 'El cliente no marcó el destino en el mapa'
+          : r != null && r.porCalles
+          ? 'Viaje de unos ${metrosTexto(r.metros)}'
           : largoTexto(largo),
       icono: Icons.straighten,
     );

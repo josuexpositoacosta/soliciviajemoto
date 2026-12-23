@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/mapa/encuadre.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
+import 'package:soliciviajemoto/core/mapa/trazo.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
@@ -26,6 +28,7 @@ class MapaCerca extends StatefulWidget {
     this.elegido,
     this.sinGps = false,
     this.alMover,
+    this.trazo,
   });
 
   /// null mientras no hay GPS: no se enseña un sitio que no es el suyo.
@@ -46,6 +49,9 @@ class MapaCerca extends StatefulWidget {
   /// El punto que tocó, con su pin.
   final LatLng? punto;
   final ConductorCerca? elegido;
+
+  /// El camino al punto, o el del conductor elegido. Al cambiar solo se repinta él.
+  final ValueListenable<TrazoMapa?>? trazo;
 
   /// No se pudo saber dónde está (si no, se está buscando).
   final bool sinGps;
@@ -277,6 +283,7 @@ class _MapaCercaState extends State<MapaCerca>
       marcadoresTocables: true,
       alTocar: widget.alTocar,
       alMover: widget.alMover,
+      trazo: widget.trazo,
       marcadores: [
         // Debajo de todo.
         if (widget.precision case final precision? when yo != null)

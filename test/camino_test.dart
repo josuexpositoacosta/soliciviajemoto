@@ -33,6 +33,7 @@ void main() {
     LatLng? desde, {
     LatLng? hasta = _hasta,
     double precision = 10,
+    Object? quien,
     Duration tras = const Duration(seconds: 5),
   }) async {
     ahora = ahora.add(tras);
@@ -41,6 +42,7 @@ void main() {
       hasta: hasta,
       tipo: TipoTransporte.moto,
       precision: precision,
+      quien: quien,
     );
     await pumpEventQueue();
   }
@@ -88,10 +90,79 @@ void main() {
     await ir(_desde);
     const otro = LatLng(22.4100, -79.9600);
     await ir(_desde, hasta: otro);
-    expect(rutas.pedidas, hasLength(2));
+    // De uno en uno: el nuevo espera a que acabe el que ya no vale.
+    expect(rutas.pedidas, hasLength(1));
     freno.complete();
     await pumpEventQueue();
+    expect(rutas.pedidas, hasLength(2));
     expect(camino.trazo.value!.todo.last, otro);
+  });
+
+  test('elegir varios seguidos solo calcula el primero y el último', () async {
+    final freno = rutas.freno = Completer<void>();
+    for (var i = 0; i < 6; i++) {
+      await ir(_desde, hasta: LatLng(22.4100 + i / 1000, -79.9600));
+    }
+    expect(rutas.pedidas, hasLength(1));
+    freno.complete();
+    await pumpEventQueue();
+    expect(rutas.pedidas, hasLength(2));
+    expect(camino.trazo.value!.todo.last, const LatLng(22.4150, -79.9600));
+  });
+
+  test('quitarlo a medias no pinta ni pide nada más', () async {
+    final freno = rutas.freno = Completer<void>();
+    await ir(_desde);
+    await ir(null, hasta: null);
+    freno.complete();
+    await pumpEventQueue();
+    expect(rutas.pedidas, hasLength(1));
+    expect(camino.trazo.value, isNull);
+    expect(camino.resumen.value, isNull);
+  });
+
+  test('quien viene: moverse uno poco no lo rehace; alejarse, sí', () async {
+    Future<void> yoEn(double metros) => ir(
+      _desde,
+      hasta: LatLng(_hasta.latitude + metros / 111195, _hasta.longitude),
+      precision: 50,
+      quien: 'yunior',
+      tras: const Duration(seconds: 20),
+    );
+    await yoEn(0);
+    for (var i = 1; i <= 5; i++) {
+      await yoEn(10.0 * i);
+    }
+    expect(rutas.pedidas, hasLength(1));
+    final antes = camino.trazo.value;
+    final freno = rutas.freno = Completer<void>();
+    await yoEn(80);
+    expect(rutas.pedidas, hasLength(2));
+    // El de antes no parpadea mientras llega el nuevo.
+    expect(camino.trazo.value!.todo, same(antes!.todo));
+    freno.complete();
+    await pumpEventQueue();
+    expect(camino.resumen.value!.porCalles, isTrue);
+    expect(camino.trazo.value!.todo, isNot(same(antes.todo)));
+    // Otro conductor es otro camino, aunque uno siga en el mismo sitio.
+    await ir(
+      const LatLng(22.4200, -79.9500),
+      hasta: _hasta,
+      precision: 50,
+      quien: 'dayana',
+    );
+    expect(rutas.pedidas, hasLength(3));
+  });
+
+  test('quien viene por otra calle: con una posición basta', () async {
+    await ir(_desde, precision: 50, quien: 'yunior');
+    await ir(
+      const LatLng(22.4100, -79.9800),
+      precision: 50,
+      quien: 'yunior',
+      tras: const Duration(seconds: 60),
+    );
+    expect(rutas.pedidas, hasLength(2));
   });
 
   test('sin posición o sin destino no enseña nada', () async {
