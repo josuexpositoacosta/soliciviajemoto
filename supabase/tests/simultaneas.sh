@@ -18,7 +18,7 @@ export PGHOST=$DIR PGUSER=postgres PGDATABASE=postgres PGPORT=5432
 sql() { psql -X -q -At -v ON_ERROR_STOP=1 "$@"; }
 
 sql <<'SQL'
-create role anon; create role authenticated; create role service_role;
+create role anon; create role authenticated; create role service_role; create role supabase_auth_admin;
 create schema extensions; create schema auth; create schema cron; create schema realtime;
 grant usage on schema extensions, auth, realtime to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
