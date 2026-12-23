@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
@@ -469,6 +471,7 @@ class _VistaFichaState extends ConsumerState<VistaFicha> {
         return PantallaConPie(
           cabecera: Cabecera(
             titulo: activa ? 'Así ven tu ficha' : 'Así se verá tu ficha',
+            accion: const BotonAyuda(guia: guiaFicha, vidrio: false),
           ),
           cuerpo: [
             if (previa)

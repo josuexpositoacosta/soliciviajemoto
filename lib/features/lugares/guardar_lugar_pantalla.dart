@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
@@ -201,6 +203,7 @@ class _GuardarLugarPantallaState extends ConsumerState<GuardarLugarPantalla> {
         titulo: titulo,
         icono: Icons.close,
         descripcion: 'Cerrar',
+        accion: const BotonAyuda(guia: guiaGuardarLugar, vidrio: false),
       ),
       cuerpo: [
         if (!fija) ...[

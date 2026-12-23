@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
@@ -103,6 +105,10 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
     final (titulo, texto) = LicenciaPantalla.textos(l, conductor: conductor);
     return PantallaConPie(
       cuerpo: [
+        const Align(
+          alignment: Alignment.centerRight,
+          child: BotonAyuda(guia: guiaPausa, vidrio: false),
+        ),
         MensajeCentrado(
           icono: l?.estado == EstadoLicencia.sinComprobar
               ? Icons.cloud_off
@@ -146,7 +152,12 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
           ),
         ],
         const SizedBox(height: Medidas.sm),
-        Boton(texto: 'Salir', tipo: TipoBoton.tonal, alPulsar: _salir),
+        Boton(
+          key: const Key('salir-pausa'),
+          texto: 'Salir',
+          tipo: TipoBoton.tonal,
+          alPulsar: _salir,
+        ),
       ],
     );
   }

@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
@@ -379,7 +381,10 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
     final todos = _todosLosTipos || (tipo != null && !_comunes.contains(tipo));
 
     return PantallaConPie(
-      cabecera: const Cabecera(titulo: 'Tu transporte'),
+      cabecera: const Cabecera(
+        titulo: 'Tu transporte',
+        accion: BotonAyuda(guia: guiaTransporte, vidrio: false),
+      ),
       cuerpo: [
         if (widget.enAlta) ...[
           const PasoRegistro(paso: 2, total: 3),

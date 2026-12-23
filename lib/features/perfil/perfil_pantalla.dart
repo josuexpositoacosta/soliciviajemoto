@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -94,12 +96,24 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Quien(
-                  usuario: usuario,
-                  que: [
-                    conductor ? 'Conductor' : 'Cliente',
-                    ?perfil?.ciudad,
-                  ].join(' · '),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _Quien(
+                        usuario: usuario,
+                        que: [
+                          conductor ? 'Conductor' : 'Cliente',
+                          ?perfil?.ciudad,
+                        ].join(' · '),
+                      ),
+                    ),
+                    const SizedBox(width: Medidas.s),
+                    BotonAyuda(
+                      key: ValueKey(conductor),
+                      guia: conductor ? guiaPerfilConductor : guiaPerfilCliente,
+                      vidrio: false,
+                    ),
+                  ],
                 ),
                 const SizedBox(height: Medidas.m),
                 if (conductor) ...[

@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/lugares/guardar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
-import 'package:soliciviajemoto/features/lugares/sitio.dart';
 import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
+import 'package:soliciviajemoto/features/lugares/sitio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 
 /// Mis lugares: tocar uno es pedir un viaje allí; aquí se añaden, se cambian y se borran.
@@ -107,26 +109,32 @@ class MisLugaresPantalla extends ConsumerWidget {
       ),
     );
     return PantallaConPie(
-      cabecera: const Cabecera(titulo: 'Mis lugares'),
+      cabecera: const Cabecera(
+        titulo: 'Mis lugares',
+        accion: BotonAyuda(guia: guiaMisLugares, vidrio: false),
+      ),
       cuerpo: [
-        _tarjeta([
-          for (final clase in [ClaseLugar.casa, ClaseLugar.trabajo])
-            if (mios.de(clase) case final g?)
-              guardado(g)
-            else
-              _Fila(
-                key: Key('anadir-${clase.name}'),
-                icono: clase.icono,
-                titulo: 'Añadir ${clase.nombre.toLowerCase()}',
-                detalle: 'Para pedir un viaje allí con un toque.',
-                alPulsar: () => GuardarLugarPantalla.abrir(
-                  context,
-                  clase: clase,
-                  cerca: cerca,
+        KeyedSubtree(
+          key: const Key('lugares-guardados'),
+          child: _tarjeta([
+            for (final clase in [ClaseLugar.casa, ClaseLugar.trabajo])
+              if (mios.de(clase) case final g?)
+                guardado(g)
+              else
+                _Fila(
+                  key: Key('anadir-${clase.name}'),
+                  icono: clase.icono,
+                  titulo: 'Añadir ${clase.nombre.toLowerCase()}',
+                  detalle: 'Para pedir un viaje allí con un toque.',
+                  alPulsar: () => GuardarLugarPantalla.abrir(
+                    context,
+                    clase: clase,
+                    cerca: cerca,
+                  ),
                 ),
-              ),
-          for (final g in mios.otros) guardado(g),
-        ]),
+            for (final g in mios.otros) guardado(g),
+          ]),
+        ),
         const SizedBox(height: Medidas.s),
         EnlaceAccion(
           key: const Key('boton-anadir-lugar'),

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -172,6 +174,7 @@ class MiDiaPantalla extends ConsumerWidget {
               unawaited(ref.read(archivoProvider.notifier).actualizar());
             },
           );
+    const ayuda = BotonAyuda(guia: guiaMiDia, vidrio: false);
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -181,7 +184,17 @@ class MiDiaPantalla extends ConsumerWidget {
             child: Column(
               children: [
                 if (Navigator.of(context).canPop())
-                  Cabecera(titulo: 'Mi día', accion: actualizar)
+                  Cabecera(
+                    titulo: 'Mi día',
+                    accion: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        actualizar,
+                        const SizedBox(width: Medidas.s),
+                        ayuda,
+                      ],
+                    ),
+                  )
                 else
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
@@ -202,6 +215,8 @@ class MiDiaPantalla extends ConsumerWidget {
                           ),
                         ),
                         actualizar,
+                        const SizedBox(width: Medidas.s),
+                        ayuda,
                       ],
                     ),
                   ),
@@ -256,7 +271,10 @@ class MiDiaPantalla extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: Medidas.m),
-                      const EtiquetaGrupo('Viajes pasados'),
+                      const EtiquetaGrupo(
+                        'Viajes pasados',
+                        key: Key('titulo-viajes-pasados'),
+                      ),
                       const SizedBox(height: Medidas.s),
                       const ListaViajes(),
                     ],

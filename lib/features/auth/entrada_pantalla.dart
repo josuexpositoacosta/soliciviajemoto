@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/dibujos.dart';
@@ -59,7 +61,13 @@ class _EntradaPantallaState extends ConsumerState<EntradaPantalla> {
                     child: Hoja(
                       separacion: Medidas.sm,
                       children: [
-                        const _Marca(),
+                        const Row(
+                          children: [
+                            Expanded(child: _Marca()),
+                            SizedBox(width: Medidas.s),
+                            BotonAyuda(guia: guiaEntrada, vidrio: false),
+                          ],
+                        ),
                         Semantics(
                           header: true,
                           child: Text(
@@ -96,6 +104,7 @@ class _EntradaPantallaState extends ConsumerState<EntradaPantalla> {
                           alPulsar: _entrar,
                         ),
                         const Nota(
+                          key: Key('sin-contrasenas'),
                           texto: 'Sin contraseñas: usamos la cuenta de Google del teléfono.',
                           icono: Icons.lock,
                         ),

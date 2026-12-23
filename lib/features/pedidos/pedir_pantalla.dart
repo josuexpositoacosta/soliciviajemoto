@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
@@ -17,11 +19,11 @@ import 'package:soliciviajemoto/features/cerca/cerca_control.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
-import 'package:soliciviajemoto/features/lugares/sitio.dart';
-import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
-import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart'
     show puntoHace;
+import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
+import 'package:soliciviajemoto/features/lugares/sitio.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
@@ -492,6 +494,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
         titulo: 'Tu pedido',
         icono: Icons.close,
         descripcion: 'Cerrar',
+        accion: BotonAyuda(guia: guiaPedido, vidrio: false),
       ),
       cuerpo: [
         if (esperando) ...[

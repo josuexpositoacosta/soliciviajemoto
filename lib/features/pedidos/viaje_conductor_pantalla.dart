@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart' show MarcadorMapa;
 import 'package:soliciviajemoto/core/reloj.dart';
@@ -377,6 +379,7 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
         buscando: _buscaTu,
         trazo: _camino.trazo,
         alVolver: _volver,
+        ayuda: const BotonAyuda(guia: guiaViajeConductor),
         estado: tarjetaViaje(
           context,
           titulo: llego ? 'Lleva a $nombre' : 'Recoge a $nombre',

@@ -400,7 +400,20 @@ class _ClienteInicioState extends _Base
             ),
             if (linea != null) const SizedBox(height: Medidas.s),
           ],
-          ?linea,
+          // Sin el buscador, el «?» va igualmente arriba a la derecha.
+          if (enMapa && !conPedido)
+            ?linea
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Align(alignment: Alignment.topLeft, child: linea),
+                ),
+                const SizedBox(width: Medidas.s),
+                _botonAyuda(),
+              ],
+            ),
           if (enMapa && !conPedido && _punto == null && pausa == null)
             // Desde su punto se puede hacer lo mismo. Con la letra muy grande solo cabe una línea.
             if (!_ubicado && linea != null && !_apretado)
@@ -415,17 +428,35 @@ class _ClienteInicioState extends _Base
 
   /// El «?». Solo sale solo con el mapa sin nada encima, sabiendo que no tiene ningún pedido y con un punto: antes faltan
   /// partes que explicar.
-  Widget _botonAyuda() => BotonAyuda(
-    guia: guiaInicioCliente,
-    puedeSola: () {
-      final pedido = ref.read(pedidoEnCursoProvider);
-      return pedido.hasValue && _yo != null && _punto == null && _delante;
-    },
-    enViaje: () =>
-        mounted &&
-        (ref.read(pedidoEnCursoProvider).value != null ||
-            ref.read(pedidoSinEnviarProvider) != null),
-  );
+  Widget _botonAyuda() {
+    final guia = switch (_vista) {
+      _Vista.lista => guiaCerca,
+      _Vista.filtros => guiaFiltros,
+      _ when _punto != null => guiaPunto,
+      _ when _elegido != null => guiaConductor,
+      _ when ref.read(pedidoEnCursoProvider).value != null =>
+        guiaInicioConPedido,
+      _ => guiaInicioCliente,
+    };
+    return BotonAyuda(
+      key: ValueKey(guia.id),
+      guia: guia,
+      // Solo el inicio sale solo.
+      puedeSola: guia != guiaInicioCliente
+          ? null
+          : () {
+              final pedido = ref.read(pedidoEnCursoProvider);
+              return pedido.hasValue &&
+                  _yo != null &&
+                  _punto == null &&
+                  _delante;
+            },
+      enViaje: () =>
+          mounted &&
+          (ref.read(pedidoEnCursoProvider).value != null ||
+              ref.read(pedidoSinEnviarProvider) != null),
+    );
+  }
 
   /// La búsqueda en marcha, si aún no se sabe dónde está.
   EstadoBusqueda? get _busqueda {

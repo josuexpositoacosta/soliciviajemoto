@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
+import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -117,7 +119,10 @@ class _BuscarConductorPantallaState
 
   @override
   Widget build(BuildContext context) {
-    const cabecera = Cabecera(titulo: 'Buscar conductor');
+    const cabecera = Cabecera(
+      titulo: 'Buscar conductor',
+      accion: BotonAyuda(guia: guiaBuscarConductor, vidrio: false),
+    );
     final arriba = Padding(
       padding: const EdgeInsets.fromLTRB(
         Medidas.m,
@@ -209,6 +214,7 @@ class _BuscarConductorPantallaState
         const <ConductorGuardado>[];
     return [
       const Nota(
+        key: Key('que-sale'),
         texto: 'Solo salen los que enseñan su ficha. Por nombre, en tu ciudad; por teléfono o chapa, en todas y enteros.',
         icono: Icons.info,
       ),
@@ -271,11 +277,12 @@ class _BuscarConductorPantallaState
       ],
       if (guardados.isNotEmpty) ...[
         const _Titulo('En tu teléfono'),
-        for (final h in guardados) _tarjeta(h),
+        for (final (i, h) in guardados.indexed) _tarjeta(h, primero: i == 0),
       ],
       if (encontrados.isNotEmpty) ...[
         _Titulo(_donde(numero: numero)),
-        for (final h in encontrados) _tarjeta(h),
+        for (final (i, h) in encontrados.indexed)
+          _tarjeta(h, primero: guardados.isEmpty && i == 0),
         if (_delServidor!.length >= _maximoFichas)
           const Nota(
             texto:
@@ -413,7 +420,7 @@ class _BuscarConductorPantallaState
         telefonoNormal(_texto) == suyo;
   }
 
-  Widget _tarjeta(_Hallado h) {
+  Widget _tarjeta(_Hallado h, {required bool primero}) {
     final suyo = h.mio?.telefono;
     final guardado = h.mio == null ? null : Origen.guardado(h.mio!.id);
     final ficha = h.ficha;
@@ -434,6 +441,7 @@ class _BuscarConductorPantallaState
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DatosConductor(
+                key: primero ? const Key('primer-hallado') : null,
                 nombre: h.nombre,
                 tipo: h.tipo,
                 marca: h.marca,
