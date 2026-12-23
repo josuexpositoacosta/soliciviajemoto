@@ -414,12 +414,13 @@ class _ClienteInicioState extends _Base
     );
   }
 
-  /// El «?». Solo sale solo con el mapa sin nada encima y sabiendo que no tiene ningún pedido.
+  /// El «?». Solo sale solo con el mapa sin nada encima, sabiendo que no tiene ningún pedido y con un punto: antes faltan
+  /// partes que explicar.
   Widget _botonAyuda() => BotonAyuda(
     guia: guiaInicioCliente,
     puedeSola: () {
       final pedido = ref.read(pedidoEnCursoProvider);
-      return pedido.hasValue && _punto == null && _delante;
+      return pedido.hasValue && _yo != null && _punto == null && _delante;
     },
     enViaje: () =>
         mounted &&
