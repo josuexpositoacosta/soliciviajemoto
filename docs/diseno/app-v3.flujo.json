@@ -25,6 +25,7 @@
   "n-llegue-confirmar": "tras «Ya llegué», a más de 500 m",
   "n-llegue-fallo": "tras n-llegue-enviando, si falla",
   "n-cond-elegido": "tras n-ofertar-enviada o n-cond, al ser elegido",
+  "n-cond-mapa": "en vez de n-cond, si la lista fue la última vista elegida; también con «Ver la lista»",
   "n-cond-nueva": "en n-cond, al llegar una",
   "n-cond-vacio": "en vez de n-cond, sin solicitudes",
   "n-cond-viaje": "en vez de n-cond, con un viaje en curso",
@@ -433,6 +434,10 @@
    }
   },
   "n-viaje-conductor": {
+   "n-viaje-conductor-recogida": {
+    "nombre": "Recogida",
+    "a": "mismo"
+   },
    "n-viaje-conductor-volver": {
     "nombre": "Volver",
     "a": "atras"
@@ -459,6 +464,18 @@
    }
   },
   "n-cond": {
+   "n-cond-solicitud-elegida": {
+    "nombre": "Solicitud elegida",
+    "a": "mismo"
+   },
+   "n-cond-otra-solicitud": {
+    "nombre": "Otra solicitud",
+    "a": "mismo"
+   },
+   "n-cond-otra-solicitud-mas-lejos": {
+    "nombre": "Otra solicitud más lejos",
+    "a": "mismo"
+   },
    "n-cond-disponible": {
     "nombre": "Disponible",
     "a": "n-cond-no"
@@ -471,20 +488,25 @@
     "nombre": "Actualizar",
     "a": "mismo"
    },
-   "n-cond-vista": {
-    "nombre": "Vista",
-    "a": [
-     "n-cond",
-     "n-cond-mapa"
-    ]
+   "n-cond-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-cond-anterior": {
+    "nombre": "Anterior",
+    "a": "mismo"
+   },
+   "n-cond-siguiente": {
+    "nombre": "Siguiente",
+    "a": "mismo"
    },
    "n-cond-ofrecer-precio": {
     "nombre": "Ofrecer precio",
     "a": "n-ofertar"
    },
-   "n-cond-ofrecer-precio-2": {
-    "nombre": "Ofrecer precio",
-    "a": "n-ofertar"
+   "n-cond-ver-la-lista": {
+    "nombre": "Ver la lista",
+    "a": "n-cond-mapa"
    },
    "n-cond-barra-inferior": {
     "nombre": "Barra inferior",
@@ -503,6 +525,14 @@
    "n-cond-vacio-interruptor": {
     "nombre": "Interruptor",
     "a": "n-cond-no"
+   },
+   "n-cond-vacio-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-cond-vacio-prueba": {
+    "nombre": "Prueba",
+    "a": "n-licencia"
    },
    "n-cond-vacio-actualizar": {
     "nombre": "Actualizar",
@@ -1021,98 +1051,6 @@
     ]
    }
   },
-  "d1-b": {
-   "d1-b-mapa": {
-    "nombre": "Mapa",
-    "a": "n-inicio-punto"
-   },
-   "d1-b-conductor-1": {
-    "nombre": "Conductor 1",
-    "a": "n-conductor"
-   },
-   "d1-b-conductor-2": {
-    "nombre": "Conductor 2",
-    "a": "n-conductor"
-   },
-   "d1-b-conductor-3": {
-    "nombre": "Conductor 3",
-    "a": "n-ficha-sin"
-   },
-   "d1-b-pildora": {
-    "nombre": "Píldora",
-    "a": "n-cerca"
-   },
-   "d1-b-centrar": {
-    "nombre": "Centrar",
-    "a": "mismo"
-   },
-   "d1-b-buscar": {
-    "nombre": "Buscar",
-    "a": "n-buscar"
-   },
-   "d1-b-pedir-viaje-aqui": {
-    "nombre": "Pedir viaje aquí",
-    "a": "n-pedir"
-   },
-   "d1-b-barra-inferior": {
-    "nombre": "Barra inferior",
-    "a": [
-     "n-inicio",
-     "n-guardados",
-     "n-perfil-cliente"
-    ]
-   }
-  },
-  "d1-c": {
-   "d1-c-mapa": {
-    "nombre": "Mapa",
-    "a": "n-inicio-punto"
-   },
-   "d1-c-conductor-1": {
-    "nombre": "Conductor 1",
-    "a": "n-conductor"
-   },
-   "d1-c-conductor-2": {
-    "nombre": "Conductor 2",
-    "a": "n-conductor"
-   },
-   "d1-c-conductor-3": {
-    "nombre": "Conductor 3",
-    "a": "n-ficha-sin"
-   },
-   "d1-c-otra-vez": {
-    "nombre": "Otra vez",
-    "a": "n-pedir"
-   },
-   "d1-c-lugares": {
-    "nombre": "Lugares",
-    "a": "n-lugares"
-   },
-   "d1-c-cerca": {
-    "nombre": "Cerca",
-    "a": "n-cerca"
-   },
-   "d1-c-pildora": {
-    "nombre": "Píldora",
-    "a": "n-cerca"
-   },
-   "d1-c-centrar": {
-    "nombre": "Centrar",
-    "a": "mismo"
-   },
-   "d1-c-pedir-viaje": {
-    "nombre": "Pedir viaje",
-    "a": "n-buscar"
-   },
-   "d1-c-barra-inferior": {
-    "nombre": "Barra inferior",
-    "a": [
-     "n-inicio",
-     "n-guardados",
-     "n-perfil-cliente"
-    ]
-   }
-  },
   "d2-a": {
    "d2-a-cabecera": {
     "nombre": "Cabecera",
@@ -1142,54 +1080,15 @@
     "a": "n-elegir-enviando"
    }
   },
-  "d2-b": {
-   "d2-b-si-con-yunior": {
-    "nombre": "Sí, con Yunior",
-    "a": "n-elegir-enviando"
-   },
-   "d2-b-volver": {
-    "nombre": "Volver",
-    "a": "d2-a"
-   }
-  },
-  "d3-a": {
-   "d3-a-disponible": {
-    "nombre": "Disponible",
-    "a": "n-cond-no"
-   },
-   "d3-a-interruptor": {
-    "nombre": "Interruptor",
-    "a": "n-cond-no"
-   },
-   "d3-a-actualizar": {
-    "nombre": "Actualizar",
+  "d3-b": {
+   "d3-b-solicitud-elegida": {
+    "nombre": "Solicitud elegida",
     "a": "mismo"
    },
-   "d3-a-vista": {
-    "nombre": "Vista",
-    "a": [
-     "n-cond",
-     "n-cond-mapa"
-    ]
+   "d3-b-otra-solicitud": {
+    "nombre": "Otra solicitud",
+    "a": "mismo"
    },
-   "d3-a-ofrecer-precio": {
-    "nombre": "Ofrecer precio",
-    "a": "n-ofertar"
-   },
-   "d3-a-ofrecer-precio-2": {
-    "nombre": "Ofrecer precio",
-    "a": "n-ofertar"
-   },
-   "d3-a-barra-inferior": {
-    "nombre": "Barra inferior",
-    "a": [
-     "n-cond",
-     "n-midia",
-     "n-perfil"
-    ]
-   }
-  },
-  "d3-b": {
    "d3-b-disponible": {
     "nombre": "Disponible",
     "a": "mismo"
@@ -1216,7 +1115,7 @@
    },
    "d3-b-ver-la-lista": {
     "nombre": "Ver la lista",
-    "a": "n-cond"
+    "a": "n-cond-mapa"
    },
    "d3-b-barra-inferior": {
     "nombre": "Barra inferior",
@@ -1945,6 +1844,10 @@
    }
   },
   "n-llegue-enviando": {
+   "n-llegue-enviando-recogida": {
+    "nombre": "Recogida",
+    "a": "mismo"
+   },
    "n-llegue-enviando-volver": {
     "nombre": "Volver",
     "a": "atras"
@@ -1971,6 +1874,10 @@
    }
   },
   "n-llegue-fallo": {
+   "n-llegue-fallo-recogida": {
+    "nombre": "Recogida",
+    "a": "mismo"
+   },
    "n-llegue-fallo-volver": {
     "nombre": "Volver",
     "a": "atras"
@@ -1997,6 +1904,10 @@
    }
   },
   "n-viaje-conductor-destino": {
+   "n-viaje-conductor-destino-destino": {
+    "nombre": "Destino",
+    "a": "mismo"
+   },
    "n-viaje-conductor-destino-volver": {
     "nombre": "Volver",
     "a": "atras"
@@ -2055,28 +1966,49 @@
    }
   },
   "n-cond-nueva": {
+   "n-cond-nueva-solicitud-elegida": {
+    "nombre": "Solicitud elegida",
+    "a": "mismo"
+   },
+   "n-cond-nueva-punto-de-la-nueva": {
+    "nombre": "Punto de la nueva",
+    "a": "mismo"
+   },
    "n-cond-nueva-disponible": {
     "nombre": "Disponible",
-    "a": "mismo"
+    "a": "n-cond-no"
    },
    "n-cond-nueva-interruptor": {
     "nombre": "Interruptor",
-    "a": "mismo"
+    "a": "n-cond-no"
    },
    "n-cond-nueva-solicitud-nueva": {
     "nombre": "Solicitud nueva",
     "a": "n-cond"
    },
-   "n-cond-nueva-vista": {
-    "nombre": "Vista",
-    "a": [
-     "n-cond",
-     "n-cond-mapa"
-    ]
+   "n-cond-nueva-actualizar": {
+    "nombre": "Actualizar",
+    "a": "mismo"
+   },
+   "n-cond-nueva-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-cond-nueva-anterior": {
+    "nombre": "Anterior",
+    "a": "mismo"
+   },
+   "n-cond-nueva-siguiente": {
+    "nombre": "Siguiente",
+    "a": "mismo"
    },
    "n-cond-nueva-ofrecer-precio": {
     "nombre": "Ofrecer precio",
     "a": "n-ofertar"
+   },
+   "n-cond-nueva-ver-la-lista": {
+    "nombre": "Ver la lista",
+    "a": "n-cond-mapa"
    },
    "n-cond-nueva-barra-inferior": {
     "nombre": "Barra inferior",
@@ -2102,26 +2034,27 @@
    }
   },
   "n-cond-mapa": {
-   "n-cond-mapa-vista": {
-    "nombre": "Vista",
-    "a": [
-     "n-cond",
-     "n-cond-mapa"
-    ]
+   "n-cond-mapa-disponible": {
+    "nombre": "Disponible",
+    "a": "n-cond-no"
    },
-   "n-cond-mapa-centrar": {
-    "nombre": "Centrar",
+   "n-cond-mapa-interruptor": {
+    "nombre": "Interruptor",
+    "a": "n-cond-no"
+   },
+   "n-cond-mapa-actualizar": {
+    "nombre": "Actualizar",
     "a": "mismo"
    },
-   "n-cond-mapa-anterior": {
-    "nombre": "Anterior",
-    "a": "mismo"
-   },
-   "n-cond-mapa-siguiente": {
-    "nombre": "Siguiente",
-    "a": "mismo"
+   "n-cond-mapa-ver-el-mapa": {
+    "nombre": "Ver el mapa",
+    "a": "n-cond"
    },
    "n-cond-mapa-ofrecer-precio": {
+    "nombre": "Ofrecer precio",
+    "a": "n-ofertar"
+   },
+   "n-cond-mapa-ofrecer-precio-2": {
     "nombre": "Ofrecer precio",
     "a": "n-ofertar"
    },
@@ -2655,21 +2588,29 @@
    }
   },
   "n-cond-viaje": {
+   "n-cond-viaje-solicitud-elegida": {
+    "nombre": "Solicitud elegida",
+    "a": "mismo"
+   },
    "n-cond-viaje-disponible": {
     "nombre": "Disponible",
-    "a": "mismo"
+    "a": "n-cond-no"
    },
    "n-cond-viaje-interruptor": {
     "nombre": "Interruptor",
+    "a": "n-cond-no"
+   },
+   "n-cond-viaje-centrar": {
+    "nombre": "Centrar",
     "a": "mismo"
    },
    "n-cond-viaje-volver-al-viaje": {
     "nombre": "Volver al viaje",
     "a": "n-viaje-conductor"
    },
-   "n-cond-viaje-ofrecer-precio": {
-    "nombre": "Ofrecer precio",
-    "a": "n-ofertar"
+   "n-cond-viaje-otras-solicitudes": {
+    "nombre": "Otras solicitudes",
+    "a": "n-cond-mapa"
    },
    "n-cond-viaje-barra-inferior": {
     "nombre": "Barra inferior",
@@ -2691,12 +2632,28 @@
    }
   },
   "n-cond-sigues": {
+   "n-cond-sigues-solicitud-elegida": {
+    "nombre": "Solicitud elegida",
+    "a": "mismo"
+   },
+   "n-cond-sigues-otra-solicitud": {
+    "nombre": "Otra solicitud",
+    "a": "mismo"
+   },
+   "n-cond-sigues-otra-solicitud-mas-lejos": {
+    "nombre": "Otra solicitud más lejos",
+    "a": "mismo"
+   },
    "n-cond-sigues-disponible": {
     "nombre": "Disponible",
-    "a": "mismo"
+    "a": "n-cond-no"
    },
    "n-cond-sigues-interruptor": {
     "nombre": "Interruptor",
+    "a": "n-cond-no"
+   },
+   "n-cond-sigues-centrar": {
+    "nombre": "Centrar",
     "a": "mismo"
    },
    "n-cond-sigues-sigo-trabajando": {
@@ -2715,10 +2672,22 @@
   "n-cond-sinred": {
    "n-cond-sinred-disponible": {
     "nombre": "Disponible",
-    "a": "mismo"
+    "a": "n-cond-no"
    },
    "n-cond-sinred-interruptor": {
     "nombre": "Interruptor",
+    "a": "n-cond-no"
+   },
+   "n-cond-sinred-pildora": {
+    "nombre": "Píldora",
+    "a": "n-cerca"
+   },
+   "n-cond-sinred-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-cond-sinred-actualizar": {
+    "nombre": "Actualizar",
     "a": "mismo"
    },
    "n-cond-sinred-barra-inferior": {
@@ -2843,21 +2812,49 @@
    }
   },
   "n-cond-noticia": {
+   "n-cond-noticia-solicitud-elegida": {
+    "nombre": "Solicitud elegida",
+    "a": "mismo"
+   },
+   "n-cond-noticia-otra-solicitud": {
+    "nombre": "Otra solicitud",
+    "a": "mismo"
+   },
    "n-cond-noticia-disponible": {
     "nombre": "Disponible",
-    "a": "mismo"
+    "a": "n-cond-no"
    },
    "n-cond-noticia-interruptor": {
     "nombre": "Interruptor",
-    "a": "mismo"
+    "a": "n-cond-no"
    },
    "n-cond-noticia-quitar-el-aviso": {
     "nombre": "Quitar el aviso",
     "a": "mismo"
    },
+   "n-cond-noticia-actualizar": {
+    "nombre": "Actualizar",
+    "a": "mismo"
+   },
+   "n-cond-noticia-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-cond-noticia-anterior": {
+    "nombre": "Anterior",
+    "a": "mismo"
+   },
+   "n-cond-noticia-siguiente": {
+    "nombre": "Siguiente",
+    "a": "mismo"
+   },
    "n-cond-noticia-ofrecer-precio": {
     "nombre": "Ofrecer precio",
     "a": "n-ofertar"
+   },
+   "n-cond-noticia-ver-la-lista": {
+    "nombre": "Ver la lista",
+    "a": "n-cond-mapa"
    },
    "n-cond-noticia-barra-inferior": {
     "nombre": "Barra inferior",
@@ -2977,12 +2974,28 @@
    }
   },
   "n-cond-bateria": {
+   "n-cond-bateria-solicitud-elegida": {
+    "nombre": "Solicitud elegida",
+    "a": "mismo"
+   },
+   "n-cond-bateria-otra-solicitud": {
+    "nombre": "Otra solicitud",
+    "a": "mismo"
+   },
+   "n-cond-bateria-otra-solicitud-mas-lejos": {
+    "nombre": "Otra solicitud más lejos",
+    "a": "mismo"
+   },
    "n-cond-bateria-disponible": {
     "nombre": "Disponible",
-    "a": "mismo"
+    "a": "n-cond-no"
    },
    "n-cond-bateria-interruptor": {
     "nombre": "Interruptor",
+    "a": "n-cond-no"
+   },
+   "n-cond-bateria-centrar": {
+    "nombre": "Centrar",
     "a": "mismo"
    },
    "n-cond-bateria-abrir-ajustes": {

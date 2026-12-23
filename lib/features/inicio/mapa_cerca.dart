@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/mapa/encuadre.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
+import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
@@ -36,7 +37,7 @@ class MapaCerca extends StatefulWidget {
   final ControlMapa control;
 
   /// Tocó el mapa fuera de los marcadores.
-  final ValueChanged<LatLng> alTocar;
+  final AlTocarMapa alTocar;
   final ValueChanged<ConductorCerca> alElegir;
 
   /// Mientras se mueve el mapa; con el dedo o porque lo movió la app.

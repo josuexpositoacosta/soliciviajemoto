@@ -8,5 +8,9 @@
     "@protomaps/basemaps": "5.7.2",
     "pbf": "4.0.2",
     "pmtiles": "4.5.0"
+  },
+  "devDependencies": {
+    "@mapbox/maki": "8.2.0",
+    "@resvg/resvg-js": "2.6.2"
   }
 }

@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/mapa/encuadre.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
+import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/red/espera_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';

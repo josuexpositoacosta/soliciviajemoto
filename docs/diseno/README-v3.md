@@ -1,6 +1,6 @@
 # Rediseño v3: la experiencia, tarea por tarea
 
-**Propuesta sin aprobar.** Dibujo: `app-v3.lienzo.json`; usa los colores, letras y componentes aprobados de
+**Aprobado por el usuario el 23 de diciembre de 2026.** Dibujo: `app-v3.lienzo.json`; usa los colores, letras y componentes aprobados de
 `app.lienzo.json`, que no cambia. `app-v3.flujo.json` dice a dónde lleva cada toque, para el prototipo.
 
 En el lienzo, cada fila es una tarea: «Antes» es lo de hoy redibujado, «Ahora» cambia y «Hoy» ya existe y se conserva.
@@ -12,7 +12,9 @@ En el lienzo, cada fila es una tarea: «Antes» es lo de hoy redibujado, «Ahora
 - **Prototipo que se toca:** ya usa las 117 pantallas y `app-v3.flujo.json`, en claro y oscuro y con la letra normal y al
   140 %. Se tocaron todos los botones en automático (1.472 toques, ninguno roto). Vistos también los últimos retoques de
   `n-cargar`, `n-cerca`, `n-lugares`, `n-ofertar-enviada` y `n-oferta-tarde`.
-- **Sin empezar:** las tres decisiones, que son del usuario; probarlo en el móvil con una persona; construirlo.
+- **Decidido:** inicio con el buscador arriba, ofertas de un toque y conductor con el mapa primero. Las diez pantallas de
+  solicitudes ya siguen lo último; el prototipo todavía enseña las anteriores hasta que se regenere.
+- **Pendiente:** probarlo en el móvil con una persona, y construirlo.
 
 ## Organización
 
@@ -22,6 +24,10 @@ La referencia de uso es Google Maps, solo en cómo se ordena la pantalla: ni su 
   y «Pedir viaje». El mapa y su hoja no cambian. Los filtros se abren en la hoja, como manda `docs/13`.
 - **Tocar un conductor o un sitio:** su ficha en la hoja, con acciones redondas con nombre.
 - **Viaje:** arriba, lo siguiente que pasa; abajo, minutos, metros y hora de llegada. No hay indicaciones giro a giro.
+- **Solicitudes del conductor:** el mapa primero, con una solicitud en la hoja. Las flechas, «1 de 3» y los puntos del
+  mapa pasan a otra. «Disponible» no se mueve de arriba. La lista está a un toque; el teléfono recuerda la última vista
+  y, al cambiar, sigue la misma solicitud. Avisos y preguntas van en el mismo mapa. No hay consultas nuevas: el mapa y la
+  lista usan lo que se trae una vez por minuto.
 - **Origen y destino,** uno sobre otro. No hay botón de intercambiar: la recogida es donde estás, y tocarlo sin querer
   mandaría al conductor a otro sitio.
 
@@ -45,7 +51,7 @@ Las reglas son de la skill `ui-ux-pro-max`. Los toques salen de leer el código 
 | Quitar un guardado no se deshace | `undo-support` | Seis segundos de «Deshacer», sin enviar nada hasta entonces | Quitar: 2 → 2 |
 | «No disponible» tenía dos controles para lo mismo | `visual-hierarchy` | Un solo botón grande abajo | |
 | El precio de la oferta es lo último | `content-priority` | Lo primero; botones de 64 dp para el conductor | |
-| Solicitudes: antes van saludo, avatar y «Mi día» | `content-priority` | Primero la lista; «Mapa», a un toque; «Mi día», en su pestaña | «Mi día»: 2 → 1 |
+| Solicitudes: antes van saludo, avatar y «Mi día» | `content-priority` | Primero el mapa, con la solicitud entera en la hoja; la lista, a un toque; «Mi día», en su pestaña | «Mi día»: 2 → 1 |
 | Al registrarse no se sabe cuánto falta | `multi-step-progress` | «Paso 2 de 3», y cada tipo de cuenta dice cuántos quedan | Tipo de cuenta: 2 → 1 |
 | Android pide el permiso sin explicación | `error-recovery` | Se explica antes; «Escribir mi calle» sirve sin permiso | |
 | Sin internet se rellena todo y falla al final | `error-placement` | Se avisa al entrar; los guardados, con «Llamar», en el inicio | Llamar: 2 → 1 |
@@ -94,9 +100,9 @@ Cruzado con el inventario del código (rama `feat/une-buscador`). Los nombres `n
 
 | Pantalla | Qué lleva hoy | Qué pide el plan | Dónde está |
 |---|---|---|---|
-| Solicitudes | Saludo, ciudad, Disponible, noticias, viaje en curso, Mi día, lista, mapa | Avisos (7.1), solo sitio | `n-cond`, `n-cond-no`, `n-cond-vacio`, `n-cond-nueva`, `n-cond-elegido`, `n-cond-viaje`, `n-cond-noticia`, `n-cond-sinred`. Saludo fuera; ciudad en Perfil, 1 toque. El aviso de licencia sigue bajo «Disponible», sin dibujar |
+| Solicitudes | Saludo, ciudad, Disponible, noticias, viaje en curso, Mi día, lista, mapa | Avisos (7.1), solo sitio | `n-cond`, `n-cond-no`, `n-cond-vacio`, `n-cond-nueva`, `n-cond-elegido`, `n-cond-viaje`, `n-cond-noticia`, `n-cond-sinred`. Saludo fuera; ciudad en Perfil, 1 toque. El aviso de licencia va en la hoja, dibujado en `n-cond-vacio`; con solicitudes, encima de ellas |
 | Turno | Aviso fijo, ¿sigues trabajando?, batería | | `n-cond-aviso`, `n-cond-sigues`, `n-cond-bateria` |
-| Solicitudes en el mapa | Marcadores, anterior y siguiente, ficha | Camino (R4) | `n-cond-mapa` |
+| Solicitudes en el mapa | Marcadores, anterior y siguiente, ficha | Camino (R4) | `n-cond`: ahora es la pantalla principal. `n-cond-mapa` conserva su id, pero es la **lista** |
 | Tu oferta | Precio, monedas, llegada, retirar, reintentar, ya no está | C9, R4 | `n-ofertar`, `n-ofertar-otra-moneda`, `n-ofertar-enviando`, `n-ofertar-fallo`, `n-ofertar-enviada`, `n-ofertar-retirar`, `n-oferta-tarde`. El mapa pequeño sigue al desplazar, sin dibujar |
 | Viaje | Ya llegué, llamar, SMS, cómo llegar, terminar, cancelar | **Camino en la app** (R3, R4) | `n-viaje-conductor`, `n-llegue-confirmar`, `n-llegue-enviando`, `n-llegue-fallo`, `n-viaje-conductor-destino`, `n-viaje-conductor-mas`, `n-terminar-conductor`, `n-viaje-cancelar-conductor`, `n-terminado-conductor`. La app de mapas externa se conserva en «Más», 2 toques |
 | Mi día (antes «Mis viajes») | Hoy, semana, por moneda | Archivo de viajes (4.3) | `n-midia`. La lista sale como **pendiente** |
@@ -139,12 +145,11 @@ Solo se mueven posición y opacidad, y se puede tocar mientras tanto.
 - **Avisos con la app cerrada:** 7.1. En la espera, «Vuelve cuando quieras» pasaría a «Te avisamos».
 - **Arreglos de otros:** acabar un viaje con la licencia caducada (F24) y la vista previa del transporte (F25).
 
-## Tres decisiones
+## Tres decisiones, ya tomadas
 
-1. **Inicio:** A, buscador y accesos arriba, «Otra vez» y «Pedir viaje» abajo (recomendada); B, como hoy; C, iconos
-   pequeños sobre el mapa.
-2. **Elegir una oferta:** A, de un toque con la lista quieta (recomendada); B, preguntar antes.
-3. **Solicitudes del conductor:** A, la lista primero (recomendada); B, el mapa primero.
+1. **Inicio:** buscador y accesos arriba, «Otra vez» y «Pedir viaje» abajo.
+2. **Elegir una oferta:** de un toque, con la lista quieta.
+3. **Solicitudes del conductor:** el mapa primero, con la lista a un toque.
 
 ## Qué se reutiliza y qué cambia en Flutter
 
@@ -158,7 +163,7 @@ Solo se mueven posición y opacidad, y se puede tocar mientras tanto.
 | `Nota` | Gana tonos: error, aviso y éxito | Pedir, ofertar, buscar: el neutro no cambia |
 | `PersonaViaje`, `Chapa`, `Contacto` | Chapa siempre visible; «Compartir» junto a SMS | Viaje del cliente y del conductor |
 | `TarjetaOferta` | Sin cambios; la lista guarda las nuevas hasta tocarlas | Ofertas |
-| `TarjetaSolicitud`, `SolicitudesConductor` | Lista o mapa en la misma pantalla | Inicio del conductor, `solicitudes_mapa` |
+| `TarjetaSolicitud`, `SolicitudesConductor` | `solicitudes_mapa` pasa a ser el inicio; la lista, su otra vista | Inicio del conductor |
 | `MisConductores` | Estado, «Pedirle» y menú | Pestaña y buscador |
 | `VisibilidadConductor`, `_HojaFicha` | Sube al principio, con resumen de lo que se ve | Perfil |
 | `PasosViaje` (nueva) | Los tres pasos del viaje | Viaje del cliente y del conductor, inicio del conductor |

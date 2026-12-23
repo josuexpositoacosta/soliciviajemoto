@@ -6,7 +6,7 @@ solo se para cuando hace falta algo del usuario.
 Cada tarea es una rama `feat/…` o `chore/…` desde `develop`, con commits en español (Conventional Commits),
 que se fusiona en `develop`. `main` solo recibe versiones etiquetadas. Sin firmas de IA en git.
 
-Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfono · ✅ hecha y probada
+Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfono · ⏸️ en espera del usuario · ✅ hecha y probada
 
 ## Fase 0 · Cimientos ✅ (cerrada el 21-12-2026, probada en el teléfono)
 
@@ -70,7 +70,7 @@ Va antes del pedido: cambiar ahora estas bases cuesta poco; con solicitudes y of
 | M1 | Prueba corta en el Redmi: dibujar el mapa de Cuba desde un archivo del teléfono (fluidez, memoria, espacio). Ver [11](11-mapa-de-cuba.md) | P1 | 🏋️ | — | 🧪 |
 | M2 | Mapa de Cuba dentro del APK, claro y oscuro, sin internet; se quitan CARTO y su caché | P1 | 🏋️ | M1, A5 | 🧪 |
 | M3 | Ciudad, barrio y calle desde el propio mapa; buscar destino por nombre → se hace en L1 y C2 (ola 2b). Nominatim sigue primero para la ciudad; sin red, el índice en 146 ciudades comprobadas. Para quitarlo faltan los límites de los municipios ([12](12-mapa-y-dia-a-dia.md)) | P1 | 🏋️ | M2 | 🔄 |
-| M4 | Mapa más limpio (pedido el 22-12-2026): que los rótulos no se pisen ni sobren, que calles y sitios vayan saliendo al acercar, como en Google Maps, y que hospitales, terminales, farmacias y demás lleven su icono. Al abrir, sin acercar, ya se ve lo principal para orientarse (barrio, avenidas, hospital, terminal, parque): ni vacío ni amontonado. Tocar un sitio abre la tarjeta de punto. Sin red, sin copiar la marca de nadie y con la letra grande. Se enseña antes y después al usuario | P1 | 🏋️ | M2 | 🔄 |
+| M4 | Mapa más limpio (pedido el 22-12-2026): que los rótulos no se pisen ni sobren, que calles y sitios vayan saliendo al acercar, como en Google Maps, y que hospitales, terminales, farmacias y demás lleven su icono. Al abrir, sin acercar, ya se ve lo principal para orientarse (barrio, avenidas, hospital, terminal, parque): ni vacío ni amontonado. Tocar un sitio abre la tarjeta de punto. Sin red, sin copiar la marca de nadie y con la letra grande. Se enseña antes y después al usuario | P1 | 🏋️ | M2 | 🧪 Aprobado el 23-12-2026 |
 | V1 | Comprobación, con corte de red y medida de datos | P1 | 🏋️ | A1–A6 | ⬜ |
 
 ## Ola 2 · Pedir y ofertar
@@ -129,6 +129,8 @@ D1 y D2 pueden ir ya; las pantallas empiezan cuando V2b dé por bueno el inicio 
 | D11 | «Tú» se mueve en el mapa con el GPS mientras se mira, sin gastar datos | P2 | 🏋️ | D4 | 🧪 |
 | D12 | Ficha: enseña teléfono y chapa, con un interruptor para cada uno en el perfil del conductor. Lo oculto ni se ve ni sirve para buscarle. Decisión del usuario, 22-12-2026 | P1 | 🏋️ | D3, D5 | 🧪 |
 | D13 | Abrir como conductor disponible por debajo de 30 KB: viajes, «Mi día» y solicitudes dentro de `abrir_app` | P1 | 🪶 | D2 | 🧪 |
+| D14 | Nombre con un solo apellido en la ficha pública (decidido el 23-12-2026). Servidor aplicado; la vista previa va con U2e | P1 | 🪶 | D12 | 🧪 |
+| 2.5 | La licencia reconoce el teléfono al reinstalar (decidido el 23-12-2026), y los datos de la app no se copian a Google ni a otro teléfono | P1 | 🪶 | 2.2 | 🧪 |
 | V2c | Comprobación en el Redmi: todo con red y en modo sin red, bytes al abrir (≤ 30 KB) y privacidad (nada de quien no activó su ficha) | P1 | 🏋️ | D1–D7 | ⬜ |
 
 ## Ola 2d · Ruta por las calles sin internet, optimizar y rediseño (ideas del usuario, aprobadas el 22-12-2026)
@@ -161,7 +163,7 @@ servidor, lo que se pinta en el mapa y el cálculo, **sin quitar funciones ya de
 | 4.2 | Datos cruzados tras aceptar, llamar y SMS (P08) | P1 | 🏋️ | 4.1 | 🧪 |
 | B1 | Conductor disponible en segundo plano o con la pantalla apagada: servicio con notificación fija y permisos de Android. Ver [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2) | P1 | 🏋️ | A4 | 🧪 |
 | B2 | Sin internet, GPS y envíos en pausa; al volver, una lectura nueva y un solo envío (idea del usuario, 22-12-2026) | P1 | 🏋️ | B1 | 🧪 |
-| 7.1 | Avisos push. **Sube de la fase 7**: evitan consultar sin parar. Necesita Firebase, que crea el usuario | P1 | 🏋️ | 3.2 | ⬜ |
+| 7.1 | Avisos push. **Sube de la fase 7**: evitan consultar sin parar. Necesita Firebase, que crea el usuario. **Pendiente de revisar (el usuario, 23-12-2026):** cree que en Cuba Firebase necesita VPN. Antes de hacerla, comprobar desde Cuba, con datos móviles y sin VPN: (1) si llegan los avisos a un teléfono y (2) si se abre la consola. Si no llegan, plan B: avisos de la propia app, sin Google, solo mientras el conductor está «Disponible» o el cliente tiene un pedido abierto; medir antes datos y batería | P1 | 🏋️ | 3.2 | ⏸️ |
 | 4.3 | Archivo de viajes (P09). «Mis conductores» se adelanta: D6 (ola 2c) | P2 | 🏋️ | 4.1 | ⬜ |
 | 4.4 | Limpieza por plazos (`pg_cron`) | P3 | 🪶 | 3.1 | ⬜ |
 | V3 | Comprobación: viaje completo, pantalla apagada y cortes de red | P1 | 🏋️ | todo lo anterior | ⬜ |

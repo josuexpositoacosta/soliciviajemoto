@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
@@ -137,6 +138,30 @@ void main() {
       await abrir(tester, lugares: LugaresFalsos()..cerca = null);
       await tocarMapa(tester);
       expect(find.text('Punto en el mapa'), findsOneWidget);
+    });
+
+    testWidgets('tocar un sitio del mapa abre la tarjeta con su nombre y va a '
+        'donde está', (tester) async {
+      movil(tester);
+      final pedidos = PedidosFalso();
+      await abrir(tester, pedidos: pedidos);
+      final motor = tester.widget<MotorFalso>(find.byType(MotorFalso)).d;
+      final hospital = LatLng(
+        motor.centro.latitude + 0.002,
+        motor.centro.longitude,
+      );
+      motor.alTocar(
+        LatLng(hospital.latitude + 0.0001, hospital.longitude),
+        sitio: SitioDibujado(nombre: 'Hospital Milián', punto: hospital),
+      );
+      await tester.pumpAndSettle();
+      expect(clave('tarjeta-punto'), findsOneWidget);
+      expect(find.textContaining('Hospital Milián'), findsOneWidget);
+      await tocar(tester, 'ir-aqui');
+      await tocar(tester, 'boton-pedir-ofertas');
+      final p = pedidos.pedidos.values.single;
+      expect(p.destino, startsWith('Hospital Milián'));
+      mismoPunto(p.destinoPunto, hospital);
     });
 
     testWidgets('cerrar y «Atrás» quitan la tarjeta', (tester) async {

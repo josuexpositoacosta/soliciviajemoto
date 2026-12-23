@@ -18,10 +18,12 @@ extension TextoLugar on LugarMapa {
       zona == null || !conNombre || zona == nombre ? nombre : '$nombre, $zona';
 }
 
-/// [punto] con el nombre de lo más próximo. Sin internet; si no hay nada cerca, con [direccion] o [sinNombre].
+/// [punto] con [nombre], si ya se sabe, o con el de lo más próximo. Sin internet; si no hay nada cerca, con [direccion] o
+/// [sinNombre].
 Future<LugarMapa> nombrar(
   BuscadorLugares buscador,
   LatLng punto, {
+  String? nombre,
   String? direccion,
 }) async {
   LugarMapa? cerca;
@@ -32,9 +34,11 @@ Future<LugarMapa> nombrar(
   }
   // El punto es el que se tocó, no el de la calle.
   return LugarMapa(
-    nombre: cerca?.nombre ?? direccion ?? sinNombre,
+    nombre: nombre ?? cerca?.nombre ?? direccion ?? sinNombre,
     punto: punto,
-    tipo: cerca?.tipo ?? TipoLugar.otro,
+    tipo: nombre == null || nombre == cerca?.nombre
+        ? cerca?.tipo ?? TipoLugar.otro
+        : TipoLugar.otro,
     zona: cerca?.zona,
   );
 }

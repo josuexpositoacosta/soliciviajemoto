@@ -135,13 +135,17 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     }
   }
 
-  /// La única entrada para «tocar el mapa»: abre la tarjeta de [punto] y luego busca cómo se llama.
-  Future<void> _tocarMapa(LatLng punto) async {
+  /// La única entrada para «tocar el mapa»: abre la tarjeta del sitio dibujado que se tocó o, si no había, la del punto.
+  Future<void> _tocarMapa(LatLng tocado, {SitioDibujado? sitio}) async {
+    // Tocar un sitio del mapa es tocar justo donde está.
+    final punto = sitio?.punto ?? tocado;
     // Fuera de Cuba el mapa está vacío: no hay a dónde ir.
     if (!MapaCuba.cubre(punto)) return;
     setState(() {
       _punto = punto;
-      _lugar = null;
+      _lugar = sitio == null
+          ? null
+          : LugarMapa(nombre: sitio.nombre, punto: punto);
       _elegido = null;
       _deLista = false;
       _vista = _Vista.mapa;
@@ -152,7 +156,11 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     _mapa.mover(punto);
     _hoja.ir(AlturaHoja.recogida);
     _quitarPista();
-    final lugar = await nombrar(ref.read(buscadorLugaresProvider), punto);
+    final lugar = await nombrar(
+      ref.read(buscadorLugaresProvider),
+      punto,
+      nombre: sitio?.nombre,
+    );
     // Pudo tocar otro sitio mientras se buscaba.
     if (mounted && _punto == punto) setState(() => _lugar = lugar);
   }

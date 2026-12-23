@@ -1,6 +1,6 @@
 {
   "lienzo": 1,
-  "rev": 5,
+  "rev": 6,
   "id": "soliciviajemoto-v3",
   "title": "SoliciViajeMoto · experiencia por tareas (propuesta v3)",
   "themes": {
@@ -628,79 +628,108 @@
       ]},
       {"id": "a-cond-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "history"}, "barra-viajes/props": {"texto": "Mis viajes"}, "barra-viajes/variant": {"estado": "normal"}}}
     ]},
-    {"id": "n-cond", "type": "frame", "name": "Ahora · Solicitudes", "role": "pantalla", "x": 440, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "La distancia se lee desde el manillar y el botón mide 56. La primera solicitud entera, con su botón, sin desplazar. El estado queda en una línea; saludo y avatar se van (repetían la pestaña Perfil) y «Mi día» pasa a su pestaña. Distancias por las calles (R4). «Mapa» cambia la vista sin abrir otra pantalla.", "children": [
-      {"id": "n-cond-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "clip": true, "children": [
-        {"id": "n-cond-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.exito-suave", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
-          {"id": "n-cond-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
-            {"id": "n-cond-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-            {"id": "n-cond-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Te ven en el mapa", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
-          ]},
-          {"id": "n-cond-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
+    {"id": "n-cond", "type": "frame", "name": "Ahora · Solicitudes, en el mapa", "role": "pantalla", "x": 440, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "El mapa primero, como eligió el usuario. Una solicitud a la vez en la hoja; «1 de 3» y las flechas pasan a otra, y tocar su punto en el mapa, también. La primera es la que te eligió o, si no, la más cercana. «Disponible» no se mueve de arriba. La lista está a un toque; se recuerda en el teléfono la última vista elegida y, al cambiar, sigue la misma solicitud. Mapa y cambio de solicitud no consultan nada: usan lo que ya se trajo, una vez por minuto como hoy. Distancias por las calles (R4).", "children": [
+      {"id": "n-cond-mapa-n2", "type": "ref", "name": "Mapa", "ref": "mapa", "x": 0, "y": 0, "position": "absolute"},
+      {"id": "n-cond-camino-borde", "type": "path", "name": "Camino borde", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.blanco", "strokeWidth": 9, "d": "M68 170 L68 200 L210 200"},
+      {"id": "n-cond-camino", "type": "path", "name": "Camino", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.acento", "strokeWidth": 5, "d": "M68 170 L68 200 L210 200"},
+      {"id": "n-cond-tu", "type": "ref", "name": "Tú", "ref": "marcador-yo", "x": 36, "y": 138, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia"]}},
+      {"id": "n-cond-solicitud-elegida", "type": "ref", "name": "Solicitud elegida", "ref": "punto-mapa", "x": 188, "y": 178, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.acento", "punto-mapa-icono/icon": "hail"}},
+      {"id": "n-cond-otra-solicitud", "type": "ref", "name": "Otra solicitud", "ref": "punto-mapa", "x": 128, "y": 118, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.tenue", "punto-mapa-icono/icon": "hail"}},
+      {"id": "n-cond-otra-solicitud-mas-lejos", "type": "ref", "name": "Otra solicitud más lejos", "ref": "punto-mapa", "x": 288, "y": 118, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.tenue", "punto-mapa-icono/icon": "hail"}},
+      {"id": "n-cond-capa-sobre-el-mapa", "type": "frame", "name": "Capa sobre el mapa", "role": "organismo", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "layout": "column", "children": [
+        {"id": "n-cond-arriba", "type": "frame", "name": "Arriba", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.m", "children": [
+          {"id": "n-cond-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
+            {"id": "n-cond-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
+              {"id": "n-cond-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+              {"id": "n-cond-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Te ven en el mapa", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
+            ]},
+            {"id": "n-cond-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
+          ]}
         ]},
-        {"id": "n-cond-solicitudes-cerca", "type": "frame", "name": "Solicitudes cerca", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "align": "center", "children": [
-          {"id": "n-cond-titulo-2", "type": "text", "name": "Título", "width": "fill", "text": "2 solicitudes cerca", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
-          {"id": "n-cond-actualizar", "type": "ref", "name": "Actualizar", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "refresh"}}
+        {"id": "n-cond-hueco", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": "fill", "layout": "column", "children": []},
+        {"id": "n-cond-abajo", "type": "frame", "name": "Abajo", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [0, 16, 12, 16], "align": "end", "children": [
+          {"id": "n-cond-atribucion", "type": "ref", "name": "Atribución", "ref": "credito"},
+          {"id": "n-cond-hueco-2", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": 1, "layout": "column", "children": []},
+          {"id": "n-cond-actualizar", "type": "ref", "name": "Actualizar", "ref": "boton-redondo", "variant": {"tono": "vidrio"}, "overrides": {"boton-redondo-icono/icon": "refresh"}},
+          {"id": "n-cond-centrar", "type": "ref", "name": "Centrar", "ref": "boton-redondo", "variant": {"tono": "vidrio"}, "overrides": {"boton-redondo-icono/icon": "my_location"}}
         ]},
-        {"id": "n-cond-vista", "type": "ref", "name": "Vista", "ref": "segmentado", "width": "fill", "overrides": {"segmentado-dos/overrides": {"chip-icono/icon": "map"}, "segmentado-dos/props": {"conIcono": true, "texto": "Mapa"}, "segmentado-uno/overrides": {"chip-icono/icon": "list"}, "segmentado-uno/props": {"conIcono": true, "texto": "Lista"}}},
-        {"id": "n-cond-solicitud-1", "type": "frame", "name": "Solicitud 1", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
-          {"id": "n-cond-te-eligio", "type": "ref", "name": "Te eligió", "ref": "etiqueta", "props": {"texto": "Te eligió a ti · 42 s"}, "variant": {"tono": "primario"}, "overrides": {"etiqueta-icono/icon": "star"}},
-          {"id": "n-cond-arriba", "type": "frame", "name": "Arriba", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "children": [
-            {"id": "n-cond-distancia", "type": "text", "name": "Distancia", "width": "fill", "text": "a 600 m", "font": "Space Grotesk", "size": "$texto.titulo", "weight": 700, "color": "$color.primario-texto", "letterSpacing": -0.5},
+        {"id": "n-cond-hoja", "type": "frame", "name": "Hoja", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [0, 16, 16, 16], "fill": "$color.superficie", "radii": [28, 28, 0, 0], "shadow": [{"blur": 32, "color": "$color.sombra", "y": -8}], "children": [
+          {"id": "n-cond-asa", "type": "ref", "name": "Asa", "ref": "asa"},
+          {"id": "n-cond-etiquetas", "type": "frame", "name": "Etiquetas", "role": "molecula", "width": "fill", "layout": "row", "wrap": true, "gap": "$espacio.s", "align": "center", "children": [
+            {"id": "n-cond-te-eligio", "type": "ref", "name": "Te eligió", "ref": "etiqueta", "props": {"texto": "Te eligió a ti · 42 s"}, "variant": {"tono": "primario"}, "overrides": {"etiqueta-icono/icon": "star"}},
             {"id": "n-cond-cuando", "type": "ref", "name": "Cuándo", "ref": "etiqueta", "props": {"texto": "Ahora"}, "variant": {"tono": "acento"}, "overrides": {"etiqueta-icono/icon": "bolt"}}
+          ]},
+          {"id": "n-cond-arriba-2", "type": "frame", "name": "Arriba", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "children": [
+            {"id": "n-cond-distancia", "type": "text", "name": "Distancia", "width": "fill", "text": "a 600 m", "font": "Space Grotesk", "size": "$texto.titulo", "weight": 700, "color": "$color.primario-texto", "letterSpacing": -0.5},
+            {"id": "n-cond-anterior", "type": "ref", "name": "Anterior", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "chevron_left"}},
+            {"id": "n-cond-cual", "type": "text", "name": "Cuál", "text": "1 de 3", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.texto"},
+            {"id": "n-cond-siguiente", "type": "ref", "name": "Siguiente", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "chevron_right"}}
           ]},
           {"id": "n-cond-ruta", "type": "ref", "name": "Ruta", "ref": "ruta", "props": {"destino": "Hospital Arnaldo Milián", "recogida": "Frente a la farmacia, portal verde", "recogidaEtiqueta": "Recogida"}, "width": "fill"},
           {"id": "n-cond-largo", "type": "ref", "name": "Largo", "ref": "nota", "props": {"texto": "3 min hasta él · viaje de 2,4 km"}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "route"}},
-          {"id": "n-cond-ofrecer-precio", "type": "ref", "name": "Ofrecer precio", "ref": "boton", "props": {"texto": "Ofrecer precio"}, "width": "fill", "height": 56}
+          {"id": "n-cond-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "Llevo una maleta"}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "edit_note"}},
+          {"id": "n-cond-acciones", "type": "frame", "name": "Acciones", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "align": "center", "children": [
+            {"id": "n-cond-ofrecer-precio", "type": "ref", "name": "Ofrecer precio", "ref": "boton", "props": {"texto": "Ofrecer precio"}, "width": "fill"},
+            {"id": "n-cond-ver-la-lista", "type": "ref", "name": "Ver la lista", "ref": "boton-redondo", "variant": {"tamano": "l", "tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "list"}}
+          ]}
         ]},
-        {"id": "n-cond-solicitud-2", "type": "frame", "name": "Solicitud 2", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "radius": "$radio.tarjeta", "revisar": {"motivo": "La lista sigue al desplazar: se ve cortada para que se note.", "permitir": ["maqueta-recortado", "contraste-bajo"]}, "children": [
-          {"id": "n-cond-arriba-2", "type": "frame", "name": "Arriba", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "children": [
-            {"id": "n-cond-distancia-2", "type": "text", "name": "Distancia", "width": "fill", "text": "a 1,1 km", "font": "Space Grotesk", "size": "$texto.titulo", "weight": 700, "color": "$color.primario-texto", "letterSpacing": -0.5},
-            {"id": "n-cond-cuando-2", "type": "ref", "name": "Cuándo", "ref": "etiqueta", "props": {"texto": "Ahora"}, "variant": {"tono": "acento"}, "overrides": {"etiqueta-icono/icon": "bolt"}}
-          ]},
-          {"id": "n-cond-ruta-2", "type": "ref", "name": "Ruta", "ref": "ruta", "props": {"destino": "Terminal", "recogida": "Parque Vidal", "recogidaEtiqueta": "Recogida"}, "width": "fill"},
-          {"id": "n-cond-largo-2", "type": "ref", "name": "Largo", "ref": "nota", "props": {"texto": "5 min hasta él · viaje de 3,1 km"}, "variant": {"tono": "neutro"}, "width": "fill", "revisar": {"motivo": "La lista sigue al desplazar: se ve cortada para que se note.", "permitir": ["maqueta-recortado", "contraste-bajo"]}, "overrides": {"nota-icono/icon": "route"}},
-          {"id": "n-cond-ofrecer-precio-2", "type": "ref", "name": "Ofrecer precio", "ref": "boton", "props": {"texto": "Ofrecer precio"}, "variant": {"tipo": "tonal"}, "width": "fill", "height": 56}
-        ]}
-      ]},
-      {"id": "n-cond-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+        {"id": "n-cond-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+      ]}
     ]},
-    {"id": "n-cond-vacio", "type": "frame", "name": "Ahora · Sin solicitudes", "role": "pantalla", "x": 880, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Dice qué pasa y qué puede hacer. Hoy solo decía que no había.", "children": [
-      {"id": "n-cond-vacio-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "padding": "$espacio.m", "clip": true, "children": [
-        {"id": "n-cond-vacio-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.exito-suave", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
-          {"id": "n-cond-vacio-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
-            {"id": "n-cond-vacio-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-            {"id": "n-cond-vacio-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Te ven en el mapa", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
-          ]},
-          {"id": "n-cond-vacio-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
+    {"id": "n-cond-vacio", "type": "frame", "name": "Ahora · Sin solicitudes", "role": "pantalla", "x": 880, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Sigue el mapa, contigo en el centro. La hoja dice qué pasa y qué hacer. El aviso de licencia, cuando quedan 7 días o menos, va aquí o encima de la solicitud, y se toca para ver los detalles.", "children": [
+      {"id": "n-cond-vacio-mapa", "type": "ref", "name": "Mapa", "ref": "mapa", "x": 0, "y": 0, "position": "absolute"},
+      {"id": "n-cond-vacio-tu", "type": "ref", "name": "Tú", "ref": "marcador-yo", "x": 36, "y": 138, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia"]}},
+      {"id": "n-cond-vacio-capa-sobre-el-mapa", "type": "frame", "name": "Capa sobre el mapa", "role": "organismo", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "layout": "column", "children": [
+        {"id": "n-cond-vacio-arriba", "type": "frame", "name": "Arriba", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.m", "children": [
+          {"id": "n-cond-vacio-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
+            {"id": "n-cond-vacio-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
+              {"id": "n-cond-vacio-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+              {"id": "n-cond-vacio-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Te ven en el mapa", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
+            ]},
+            {"id": "n-cond-vacio-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
+          ]}
         ]},
-        {"id": "n-cond-vacio-mensaje", "type": "frame", "name": "Mensaje", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [24, 16], "align": "center", "children": [
-          {"id": "n-cond-vacio-icono", "type": "ref", "name": "Icono", "ref": "icono-circulo", "variant": {"tamano": "l", "tono": "neutro"}, "overrides": {"icono-circulo-icono/icon": "notifications"}},
-          {"id": "n-cond-vacio-titulo-2", "type": "text", "name": "Título", "width": "fit", "align": "center", "text": "Aún no hay solicitudes cerca", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
-          {"id": "n-cond-vacio-detalle-2", "type": "text", "name": "Detalle", "width": "fill", "align": "center", "text": "Se mira cada minuto con la app abierta. Con la pantalla apagada, los clientes te siguen viendo.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.tenue"}
+        {"id": "n-cond-vacio-hueco", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": "fill", "layout": "column", "children": []},
+        {"id": "n-cond-vacio-abajo", "type": "frame", "name": "Abajo", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [0, 16, 12, 16], "align": "end", "children": [
+          {"id": "n-cond-vacio-atribucion", "type": "ref", "name": "Atribución", "ref": "credito"},
+          {"id": "n-cond-vacio-hueco-2", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": 1, "layout": "column", "children": []},
+          {"id": "n-cond-vacio-centrar", "type": "ref", "name": "Centrar", "ref": "boton-redondo", "variant": {"tono": "vidrio"}, "overrides": {"boton-redondo-icono/icon": "my_location"}}
         ]},
-        {"id": "n-cond-vacio-actualizar", "type": "ref", "name": "Actualizar", "ref": "boton", "props": {"conIcono": true, "texto": "Actualizar"}, "variant": {"tipo": "tonal"}, "width": "fill", "overrides": {"boton-icono/icon": "refresh"}}
-      ]},
-      {"id": "n-cond-vacio-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+        {"id": "n-cond-vacio-hoja", "type": "frame", "name": "Hoja", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [0, 16, 16, 16], "fill": "$color.superficie", "radii": [28, 28, 0, 0], "shadow": [{"blur": 32, "color": "$color.sombra", "y": -8}], "children": [
+          {"id": "n-cond-vacio-asa", "type": "ref", "name": "Asa", "ref": "asa"},
+          {"id": "n-cond-vacio-prueba", "type": "ref", "name": "Prueba", "ref": "fila-lugar", "props": {"conFlecha": true, "sub": "Ver los detalles", "titulo": "Te quedan 5 días de prueba"}, "width": "fill", "overrides": {"fila-lugar-icono/overrides": {"icono-circulo-icono/icon": "schedule"}, "fila-lugar-icono/variant": {"tono": "primario"}}},
+          {"id": "n-cond-vacio-titulo-2", "type": "text", "name": "Título", "width": "fill", "text": "Aún no hay solicitudes cerca", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
+          {"id": "n-cond-vacio-detalle-2", "type": "text", "name": "Detalle", "width": "fill", "text": "Se mira cada minuto con la app abierta. Con la pantalla apagada, te siguen viendo.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.tenue"},
+          {"id": "n-cond-vacio-actualizar", "type": "ref", "name": "Actualizar", "ref": "boton", "props": {"conIcono": true, "texto": "Actualizar"}, "variant": {"tipo": "tonal"}, "width": "fill", "overrides": {"boton-icono/icon": "refresh"}}
+        ]},
+        {"id": "n-cond-vacio-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+      ]}
     ]},
-    {"id": "n-cond-no", "type": "frame", "name": "Ahora · No disponible", "role": "pantalla", "x": 1320, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Un solo control: el botón. Antes había además un interruptor que hacía lo mismo. Al estar disponible, el botón desaparece y queda el interruptor para apagarlo.", "children": [
-      {"id": "n-cond-no-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "padding": "$espacio.m", "clip": true, "children": [
-        {"id": "n-cond-no-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
-          {"id": "n-cond-no-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
-            {"id": "n-cond-no-titulo", "type": "text", "name": "Título", "width": "fill", "text": "No disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-            {"id": "n-cond-no-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Los clientes no te ven", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
-          ]},
-          {"id": "n-cond-no-icono-n2", "type": "icon", "name": "Icono", "width": 24, "height": 24, "color": "$color.tenue", "icon": "visibility_off"}
+    {"id": "n-cond-no", "type": "frame", "name": "Ahora · No disponible", "role": "pantalla", "x": 1320, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Un solo control: el botón. El mapa se ve sin tu punto: sin estar disponible no se usa el GPS, como hoy.", "children": [
+      {"id": "n-cond-no-mapa", "type": "ref", "name": "Mapa", "ref": "mapa", "x": 0, "y": 0, "position": "absolute"},
+      {"id": "n-cond-no-capa-sobre-el-mapa", "type": "frame", "name": "Capa sobre el mapa", "role": "organismo", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "layout": "column", "children": [
+        {"id": "n-cond-no-arriba", "type": "frame", "name": "Arriba", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.m", "children": [
+          {"id": "n-cond-no-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
+            {"id": "n-cond-no-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
+              {"id": "n-cond-no-titulo", "type": "text", "name": "Título", "width": "fill", "text": "No disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+              {"id": "n-cond-no-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Los clientes no te ven", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
+            ]},
+            {"id": "n-cond-no-icono-n2", "type": "icon", "name": "Icono", "width": 24, "height": 24, "color": "$color.tenue", "icon": "visibility_off"}
+          ]}
         ]},
-        {"id": "n-cond-no-mensaje", "type": "frame", "name": "Mensaje", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [24, 16], "align": "center", "children": [
-          {"id": "n-cond-no-icono", "type": "ref", "name": "Icono", "ref": "icono-circulo", "variant": {"tamano": "l", "tono": "neutro"}, "overrides": {"icono-circulo-icono/icon": "notifications_off"}},
-          {"id": "n-cond-no-titulo-2", "type": "text", "name": "Título", "width": "fill", "align": "center", "text": "Ponte disponible para recibir solicitudes", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
-          {"id": "n-cond-no-detalle-2", "type": "text", "name": "Detalle", "width": "fill", "align": "center", "text": "Los clientes cercanos te verán en el mapa, con tu posición aproximada.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.tenue"}
-        ]}
-      ]},
-      {"id": "n-cond-no-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
-        {"id": "n-cond-no-ponerme-disponible", "type": "ref", "name": "Ponerme disponible", "ref": "boton", "props": {"conIcono": true, "texto": "Ponerme disponible"}, "width": "fill", "height": 64, "overrides": {"boton-icono/icon": "check"}}
-      ]},
-      {"id": "n-cond-no-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+        {"id": "n-cond-no-hueco", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": "fill", "layout": "column", "children": []},
+        {"id": "n-cond-no-abajo", "type": "frame", "name": "Abajo", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [0, 16, 12, 16], "align": "end", "children": [
+          {"id": "n-cond-no-atribucion", "type": "ref", "name": "Atribución", "ref": "credito"},
+          {"id": "n-cond-no-hueco-2", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": 1, "layout": "column", "children": []}
+        ]},
+        {"id": "n-cond-no-hoja", "type": "frame", "name": "Hoja", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [0, 16, 16, 16], "fill": "$color.superficie", "radii": [28, 28, 0, 0], "shadow": [{"blur": 32, "color": "$color.sombra", "y": -8}], "children": [
+          {"id": "n-cond-no-asa", "type": "ref", "name": "Asa", "ref": "asa"},
+          {"id": "n-cond-no-titulo-2", "type": "text", "name": "Título", "width": "fill", "text": "Ponte disponible para recibir solicitudes", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
+          {"id": "n-cond-no-detalle-2", "type": "text", "name": "Detalle", "width": "fill", "text": "Los clientes cercanos te verán en el mapa, con tu posición aproximada.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.tenue"},
+          {"id": "n-cond-no-ponerme-disponible", "type": "ref", "name": "Ponerme disponible", "ref": "boton", "props": {"conIcono": true, "texto": "Ponerme disponible"}, "width": "fill", "height": 64, "overrides": {"boton-icono/icon": "check"}}
+        ]},
+        {"id": "n-cond-no-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+      ]}
     ]},
     {"id": "a-ofertar", "type": "frame", "name": "Antes · Tu oferta", "role": "pantalla", "x": 1760, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Reproduce ofertar_pantalla.dart. El precio es lo último. Con la letra grande de las capturas del móvil queda fuera de la vista, y «Enviar oferta · 200 CUP» manda la cifra anterior sin haberla visto.", "children": [
       {"id": "a-ofertar-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"titulo": "Tu oferta"}, "width": "fill"},
@@ -2184,28 +2213,48 @@
         {"id": "n-terminado-conductor-mi-dia", "type": "ref", "name": "Mi día", "ref": "boton", "props": {"conIcono": true, "texto": "Ver mi día"}, "variant": {"tipo": "tonal"}, "width": "fill", "overrides": {"boton-icono/icon": "today"}}
       ]}
     ]},
-    {"id": "n-cond-nueva", "type": "frame", "name": "Ahora · Llega una solicitud nueva", "role": "pantalla", "x": 3080, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "El aviso va arriba, ocupa todo el ancho y vibra una vez. La lista no se mueve: la nueva entra al tocarlo. Solo con la app abierta, que es cuando hoy se mira cada minuto; con la app cerrada hace falta 7.1.", "children": [
-      {"id": "n-cond-nueva-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "clip": true, "children": [
-        {"id": "n-cond-nueva-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.exito-suave", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
-          {"id": "n-cond-nueva-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
-            {"id": "n-cond-nueva-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-            {"id": "n-cond-nueva-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Te ven en el mapa", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
+    {"id": "n-cond-nueva", "type": "frame", "name": "Ahora · Llega una solicitud nueva", "role": "pantalla", "x": 3080, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "El aviso va bajo «Disponible», ocupa todo el ancho y vibra una vez. La hoja no cambia sola: la nueva entra al tocarlo, y su punto ya sale en amarillo. Solo con la app abierta, que es cuando hoy se mira cada minuto; con la app cerrada hace falta 7.1.", "children": [
+      {"id": "n-cond-nueva-mapa", "type": "ref", "name": "Mapa", "ref": "mapa", "x": 0, "y": 0, "position": "absolute"},
+      {"id": "n-cond-nueva-camino-borde", "type": "path", "name": "Camino borde", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.blanco", "strokeWidth": 9, "d": "M68 240 L68 270 L210 270"},
+      {"id": "n-cond-nueva-camino", "type": "path", "name": "Camino", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.acento", "strokeWidth": 5, "d": "M68 240 L68 270 L210 270"},
+      {"id": "n-cond-nueva-tu", "type": "ref", "name": "Tú", "ref": "marcador-yo", "x": 36, "y": 208, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia"]}},
+      {"id": "n-cond-nueva-solicitud-elegida", "type": "ref", "name": "Solicitud elegida", "ref": "punto-mapa", "x": 188, "y": 248, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.acento", "punto-mapa-icono/icon": "hail"}},
+      {"id": "n-cond-nueva-punto-de-la-nueva", "type": "ref", "name": "Punto de la nueva", "ref": "punto-mapa", "x": 268, "y": 194, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.primario-texto", "punto-mapa-icono/icon": "hail"}},
+      {"id": "n-cond-nueva-capa-sobre-el-mapa", "type": "frame", "name": "Capa sobre el mapa", "role": "organismo", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "layout": "column", "children": [
+        {"id": "n-cond-nueva-arriba", "type": "frame", "name": "Arriba", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.m", "children": [
+          {"id": "n-cond-nueva-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
+            {"id": "n-cond-nueva-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
+              {"id": "n-cond-nueva-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+              {"id": "n-cond-nueva-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Te ven en el mapa", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
+            ]},
+            {"id": "n-cond-nueva-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
           ]},
-          {"id": "n-cond-nueva-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
+          {"id": "n-cond-nueva-solicitud-nueva", "type": "ref", "name": "Solicitud nueva", "ref": "boton", "props": {"conIcono": true, "texto": "Nueva a 400 m · ver"}, "width": "fill", "height": 64, "overrides": {"boton-icono/icon": "arrow_upward"}}
         ]},
-        {"id": "n-cond-nueva-solicitud-nueva", "type": "ref", "name": "Solicitud nueva", "ref": "boton", "props": {"conIcono": true, "texto": "1 nueva a 400 m · verla"}, "width": "fill", "height": 64, "overrides": {"boton-icono/icon": "arrow_upward"}},
-        {"id": "n-cond-nueva-vista", "type": "ref", "name": "Vista", "ref": "segmentado", "width": "fill", "overrides": {"segmentado-dos/overrides": {"chip-icono/icon": "map"}, "segmentado-dos/props": {"conIcono": true, "texto": "Mapa"}, "segmentado-uno/overrides": {"chip-icono/icon": "list"}, "segmentado-uno/props": {"conIcono": true, "texto": "Lista"}}},
-        {"id": "n-cond-nueva-solicitud-1", "type": "frame", "name": "Solicitud 1", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "radius": "$radio.tarjeta", "revisar": {"motivo": "La lista sigue al desplazar: se ve cortada para que se note.", "permitir": ["maqueta-recortado", "contraste-bajo"]}, "children": [
-          {"id": "n-cond-nueva-arriba", "type": "frame", "name": "Arriba", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "children": [
+        {"id": "n-cond-nueva-hueco", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": "fill", "layout": "column", "children": []},
+        {"id": "n-cond-nueva-abajo", "type": "frame", "name": "Abajo", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [0, 16, 12, 16], "align": "end", "children": [
+          {"id": "n-cond-nueva-atribucion", "type": "ref", "name": "Atribución", "ref": "credito"},
+          {"id": "n-cond-nueva-hueco-2", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": 1, "layout": "column", "children": []},
+          {"id": "n-cond-nueva-actualizar", "type": "ref", "name": "Actualizar", "ref": "boton-redondo", "variant": {"tono": "vidrio"}, "overrides": {"boton-redondo-icono/icon": "refresh"}},
+          {"id": "n-cond-nueva-centrar", "type": "ref", "name": "Centrar", "ref": "boton-redondo", "variant": {"tono": "vidrio"}, "overrides": {"boton-redondo-icono/icon": "my_location"}}
+        ]},
+        {"id": "n-cond-nueva-hoja", "type": "frame", "name": "Hoja", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [0, 16, 16, 16], "fill": "$color.superficie", "radii": [28, 28, 0, 0], "shadow": [{"blur": 32, "color": "$color.sombra", "y": -8}], "children": [
+          {"id": "n-cond-nueva-asa", "type": "ref", "name": "Asa", "ref": "asa"},
+          {"id": "n-cond-nueva-arriba-2", "type": "frame", "name": "Arriba", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "children": [
             {"id": "n-cond-nueva-distancia", "type": "text", "name": "Distancia", "width": "fill", "text": "a 600 m", "font": "Space Grotesk", "size": "$texto.titulo", "weight": 700, "color": "$color.primario-texto", "letterSpacing": -0.5},
-            {"id": "n-cond-nueva-cuando", "type": "ref", "name": "Cuándo", "ref": "etiqueta", "props": {"texto": "Ahora"}, "variant": {"tono": "acento"}, "overrides": {"etiqueta-icono/icon": "bolt"}}
+            {"id": "n-cond-nueva-anterior", "type": "ref", "name": "Anterior", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "chevron_left"}},
+            {"id": "n-cond-nueva-cual", "type": "text", "name": "Cuál", "text": "1 de 2", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.texto"},
+            {"id": "n-cond-nueva-siguiente", "type": "ref", "name": "Siguiente", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "chevron_right"}}
           ]},
           {"id": "n-cond-nueva-ruta", "type": "ref", "name": "Ruta", "ref": "ruta", "props": {"destino": "Hospital Arnaldo Milián", "recogida": "Frente a la farmacia, portal verde", "recogidaEtiqueta": "Recogida"}, "width": "fill"},
-          {"id": "n-cond-nueva-largo", "type": "ref", "name": "Largo", "ref": "nota", "props": {"texto": "3 min hasta él · viaje de 2,4 km"}, "variant": {"tono": "neutro"}, "width": "fill", "revisar": {"motivo": "La lista sigue al desplazar: se ve cortada para que se note.", "permitir": ["maqueta-recortado", "contraste-bajo"]}, "overrides": {"nota-icono/icon": "route"}},
-          {"id": "n-cond-nueva-ofrecer-precio", "type": "ref", "name": "Ofrecer precio", "ref": "boton", "props": {"texto": "Ofrecer precio"}, "variant": {"tipo": "tonal"}, "width": "fill", "height": 56}
-        ]}
-      ]},
-      {"id": "n-cond-nueva-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+          {"id": "n-cond-nueva-largo", "type": "ref", "name": "Largo", "ref": "nota", "props": {"texto": "3 min hasta él · viaje de 2,4 km"}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "route"}},
+          {"id": "n-cond-nueva-acciones", "type": "frame", "name": "Acciones", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "align": "center", "children": [
+            {"id": "n-cond-nueva-ofrecer-precio", "type": "ref", "name": "Ofrecer precio", "ref": "boton", "props": {"texto": "Ofrecer precio"}, "variant": {"tipo": "tonal"}, "width": "fill"},
+            {"id": "n-cond-nueva-ver-la-lista", "type": "ref", "name": "Ver la lista", "ref": "boton-redondo", "variant": {"tamano": "l", "tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "list"}}
+          ]}
+        ]},
+        {"id": "n-cond-nueva-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+      ]}
     ]},
     {"id": "n-cond-elegido", "type": "frame", "name": "Ahora · Te eligieron", "role": "pantalla", "x": 3520, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Cuando el cliente acepta su precio: manda sobre todo lo demás. Vibra dos veces. Hoy es una tarjeta más de la lista («Viaje con Ana · Ver los datos»).", "children": [
       {"id": "n-cond-elegido-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "padding": "$espacio.m", "clip": true, "children": [
@@ -2222,36 +2271,41 @@
       ]},
       {"id": "n-cond-elegido-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
     ]},
-    {"id": "n-cond-mapa", "type": "frame", "name": "Hoy · Solicitudes en el mapa", "role": "pantalla", "x": 3960, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "La vista «Mapa» del selector. Es el mapa de solicitudes de hoy, sin abrir otra pantalla.", "children": [
-      {"id": "n-cond-mapa-mapa", "type": "ref", "name": "Mapa", "ref": "mapa", "x": 0, "y": 0, "position": "absolute"},
-      {"id": "n-cond-mapa-camino-borde", "type": "path", "name": "Camino borde", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.blanco", "strokeWidth": 9, "d": "M68 170 L68 210 L262 210"},
-      {"id": "n-cond-mapa-camino", "type": "path", "name": "Camino", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.acento", "strokeWidth": 5, "d": "M68 170 L68 210 L262 210"},
-      {"id": "n-cond-mapa-tu", "type": "ref", "name": "Tú", "ref": "marcador-yo", "x": 36, "y": 138, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia"]}},
-      {"id": "n-cond-mapa-solicitud-elegida", "type": "ref", "name": "Solicitud elegida", "ref": "punto-mapa", "x": 240, "y": 188, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.acento", "punto-mapa-icono/icon": "hail"}},
-      {"id": "n-cond-mapa-otra-solicitud", "type": "ref", "name": "Otra solicitud", "ref": "punto-mapa", "x": 148, "y": 128, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.tenue", "punto-mapa-icono/icon": "hail"}},
-      {"id": "n-cond-mapa-capa-sobre-el-mapa", "type": "frame", "name": "Capa sobre el mapa", "role": "organismo", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "layout": "column", "children": [
-        {"id": "n-cond-mapa-arriba", "type": "frame", "name": "Arriba", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.m", "children": [
-          {"id": "n-cond-mapa-vista", "type": "ref", "name": "Vista", "ref": "segmentado", "width": "fill", "overrides": {"segmentado-dos/overrides": {"chip-icono/icon": "map"}, "segmentado-dos/props": {"conIcono": true, "texto": "Mapa"}, "segmentado-dos/variant": {"estado": "seleccionado"}, "segmentado-uno/overrides": {"chip-icono/icon": "list"}, "segmentado-uno/props": {"conIcono": true, "texto": "Lista"}, "segmentado-uno/variant": {"estado": "normal"}}}
+    {"id": "n-cond-mapa", "type": "frame", "name": "Ahora · Solicitudes, en lista", "role": "pantalla", "x": 3960, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "La otra vista, a un toque desde el mapa y de vuelta. Compara varias a la vez. Conserva el id de cuando era el mapa, que ahora es n-cond. Si es la última que se eligió, la app abre aquí.", "children": [
+      {"id": "n-cond-mapa-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "clip": true, "children": [
+        {"id": "n-cond-mapa-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.exito-suave", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
+          {"id": "n-cond-mapa-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
+            {"id": "n-cond-mapa-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+            {"id": "n-cond-mapa-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Te ven en el mapa", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
+          ]},
+          {"id": "n-cond-mapa-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
         ]},
-        {"id": "n-cond-mapa-hueco", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": "fill", "layout": "column", "children": []},
-        {"id": "n-cond-mapa-abajo", "type": "frame", "name": "Abajo", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [0, 16, 12, 16], "align": "end", "children": [
-          {"id": "n-cond-mapa-atribucion", "type": "ref", "name": "Atribución", "ref": "credito"},
-          {"id": "n-cond-mapa-hueco-2", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": 1, "layout": "column", "children": []},
-          {"id": "n-cond-mapa-centrar", "type": "ref", "name": "Centrar", "ref": "boton-redondo", "variant": {"tono": "vidrio"}, "overrides": {"boton-redondo-icono/icon": "my_location"}}
+        {"id": "n-cond-mapa-solicitudes-cerca", "type": "frame", "name": "Solicitudes cerca", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "children": [
+          {"id": "n-cond-mapa-titulo-2", "type": "text", "name": "Título", "width": "fill", "text": "3 solicitudes", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
+          {"id": "n-cond-mapa-actualizar", "type": "ref", "name": "Actualizar", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "refresh"}},
+          {"id": "n-cond-mapa-ver-el-mapa", "type": "ref", "name": "Ver el mapa", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "map"}}
         ]},
-        {"id": "n-cond-mapa-hoja", "type": "frame", "name": "Hoja", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [0, 16, 16, 16], "fill": "$color.superficie", "radii": [28, 28, 0, 0], "shadow": [{"blur": 32, "color": "$color.sombra", "y": -8}], "children": [
-          {"id": "n-cond-mapa-asa", "type": "ref", "name": "Asa", "ref": "asa"},
-          {"id": "n-cond-mapa-arriba-2", "type": "frame", "name": "Arriba", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "children": [
+        {"id": "n-cond-mapa-solicitud-1", "type": "frame", "name": "Solicitud 1", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+          {"id": "n-cond-mapa-te-eligio", "type": "ref", "name": "Te eligió", "ref": "etiqueta", "props": {"texto": "Te eligió a ti · 42 s"}, "variant": {"tono": "primario"}, "overrides": {"etiqueta-icono/icon": "star"}},
+          {"id": "n-cond-mapa-arriba", "type": "frame", "name": "Arriba", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "children": [
             {"id": "n-cond-mapa-distancia", "type": "text", "name": "Distancia", "width": "fill", "text": "a 600 m", "font": "Space Grotesk", "size": "$texto.titulo", "weight": 700, "color": "$color.primario-texto", "letterSpacing": -0.5},
-            {"id": "n-cond-mapa-anterior", "type": "ref", "name": "Anterior", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "chevron_left"}},
-            {"id": "n-cond-mapa-cual", "type": "text", "name": "Cuál", "text": "1 de 2", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.texto"},
-            {"id": "n-cond-mapa-siguiente", "type": "ref", "name": "Siguiente", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "chevron_right"}}
+            {"id": "n-cond-mapa-cuando", "type": "ref", "name": "Cuándo", "ref": "etiqueta", "props": {"texto": "Ahora"}, "variant": {"tono": "acento"}, "overrides": {"etiqueta-icono/icon": "bolt"}}
           ]},
           {"id": "n-cond-mapa-ruta", "type": "ref", "name": "Ruta", "ref": "ruta", "props": {"destino": "Hospital Arnaldo Milián", "recogida": "Frente a la farmacia, portal verde", "recogidaEtiqueta": "Recogida"}, "width": "fill"},
-          {"id": "n-cond-mapa-ofrecer-precio", "type": "ref", "name": "Ofrecer precio", "ref": "boton", "props": {"texto": "Ofrecer precio"}, "width": "fill"}
+          {"id": "n-cond-mapa-largo", "type": "ref", "name": "Largo", "ref": "nota", "props": {"texto": "3 min hasta él · viaje de 2,4 km"}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "route"}},
+          {"id": "n-cond-mapa-ofrecer-precio", "type": "ref", "name": "Ofrecer precio", "ref": "boton", "props": {"texto": "Ofrecer precio"}, "width": "fill", "height": 56}
         ]},
-        {"id": "n-cond-mapa-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
-      ]}
+        {"id": "n-cond-mapa-solicitud-2", "type": "frame", "name": "Solicitud 2", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "radius": "$radio.tarjeta", "revisar": {"motivo": "La lista sigue al desplazar: se ve cortada para que se note.", "permitir": ["maqueta-recortado", "contraste-bajo"]}, "children": [
+          {"id": "n-cond-mapa-arriba-2", "type": "frame", "name": "Arriba", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "children": [
+            {"id": "n-cond-mapa-distancia-2", "type": "text", "name": "Distancia", "width": "fill", "text": "a 1,1 km", "font": "Space Grotesk", "size": "$texto.titulo", "weight": 700, "color": "$color.primario-texto", "letterSpacing": -0.5},
+            {"id": "n-cond-mapa-cuando-2", "type": "ref", "name": "Cuándo", "ref": "etiqueta", "props": {"texto": "Ahora"}, "variant": {"tono": "acento"}, "overrides": {"etiqueta-icono/icon": "bolt"}}
+          ]},
+          {"id": "n-cond-mapa-ruta-2", "type": "ref", "name": "Ruta", "ref": "ruta", "props": {"destino": "Terminal", "recogida": "Parque Vidal", "recogidaEtiqueta": "Recogida"}, "width": "fill"},
+          {"id": "n-cond-mapa-largo-2", "type": "ref", "name": "Largo", "ref": "nota", "props": {"texto": "5 min hasta él · viaje de 3,1 km"}, "variant": {"tono": "neutro"}, "width": "fill", "revisar": {"motivo": "La lista sigue al desplazar: se ve cortada para que se note.", "permitir": ["maqueta-recortado", "contraste-bajo"]}, "overrides": {"nota-icono/icon": "route"}},
+          {"id": "n-cond-mapa-ofrecer-precio-2", "type": "ref", "name": "Ofrecer precio", "ref": "boton", "props": {"texto": "Ofrecer precio"}, "variant": {"tipo": "tonal"}, "width": "fill", "height": 56}
+        ]}
+      ]},
+      {"id": "n-cond-mapa-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
     ]},
     {"id": "n-ofertar-otra-moneda", "type": "frame", "name": "Hoy · Moneda", "role": "pantalla", "x": 4400, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Al tocar «CUP». Se recuerda para la próxima vez.", "children": [
       {"id": "n-ofertar-otra-moneda-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"titulo": "Tu oferta"}, "width": "fill"},
@@ -2751,32 +2805,37 @@
         ]}
       ]}
     ]},
-    {"id": "n-cond-viaje", "type": "frame", "name": "Hoy · Solicitudes, con un viaje en curso", "role": "pantalla", "x": 6600, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Si se sale del viaje, sigue arriba del todo y lleva a él.", "children": [
-      {"id": "n-cond-viaje-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "clip": true, "children": [
-        {"id": "n-cond-viaje-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.exito-suave", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
-          {"id": "n-cond-viaje-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
-            {"id": "n-cond-viaje-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-            {"id": "n-cond-viaje-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Te ven en el mapa", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
-          ]},
-          {"id": "n-cond-viaje-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
+    {"id": "n-cond-viaje", "type": "frame", "name": "Ahora · Solicitudes, con un viaje en curso", "role": "pantalla", "x": 6600, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Si se sale del viaje, manda él: el mapa enseña el camino y el botón vuelve. Las demás solicitudes, a un toque en la lista.", "children": [
+      {"id": "n-cond-viaje-mapa", "type": "ref", "name": "Mapa", "ref": "mapa", "x": 0, "y": 0, "position": "absolute"},
+      {"id": "n-cond-viaje-camino-borde", "type": "path", "name": "Camino borde", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.blanco", "strokeWidth": 9, "d": "M68 170 L68 200 L210 200"},
+      {"id": "n-cond-viaje-camino", "type": "path", "name": "Camino", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.acento", "strokeWidth": 5, "d": "M68 170 L68 200 L210 200"},
+      {"id": "n-cond-viaje-tu", "type": "ref", "name": "Tú", "ref": "marcador-yo", "x": 36, "y": 138, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia"]}},
+      {"id": "n-cond-viaje-solicitud-elegida", "type": "ref", "name": "Solicitud elegida", "ref": "punto-mapa", "x": 188, "y": 178, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.acento", "punto-mapa-icono/icon": "hail"}},
+      {"id": "n-cond-viaje-capa-sobre-el-mapa", "type": "frame", "name": "Capa sobre el mapa", "role": "organismo", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "layout": "column", "children": [
+        {"id": "n-cond-viaje-arriba", "type": "frame", "name": "Arriba", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.m", "children": [
+          {"id": "n-cond-viaje-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
+            {"id": "n-cond-viaje-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
+              {"id": "n-cond-viaje-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+              {"id": "n-cond-viaje-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Te ven en el mapa", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
+            ]},
+            {"id": "n-cond-viaje-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
+          ]}
         ]},
-        {"id": "n-cond-viaje-viaje-en-curso", "type": "frame", "name": "Viaje en curso", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
-          {"id": "n-cond-viaje-titulo-2", "type": "text", "name": "Título", "width": "fill", "text": "Tu viaje con Ana", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+        {"id": "n-cond-viaje-hueco", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": "fill", "layout": "column", "children": []},
+        {"id": "n-cond-viaje-abajo", "type": "frame", "name": "Abajo", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [0, 16, 12, 16], "align": "end", "children": [
+          {"id": "n-cond-viaje-atribucion", "type": "ref", "name": "Atribución", "ref": "credito"},
+          {"id": "n-cond-viaje-hueco-2", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": 1, "layout": "column", "children": []},
+          {"id": "n-cond-viaje-centrar", "type": "ref", "name": "Centrar", "ref": "boton-redondo", "variant": {"tono": "vidrio"}, "overrides": {"boton-redondo-icono/icon": "my_location"}}
+        ]},
+        {"id": "n-cond-viaje-hoja", "type": "frame", "name": "Hoja", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [0, 16, 16, 16], "fill": "$color.superficie", "radii": [28, 28, 0, 0], "shadow": [{"blur": 32, "color": "$color.sombra", "y": -8}], "children": [
+          {"id": "n-cond-viaje-asa", "type": "ref", "name": "Asa", "ref": "asa"},
+          {"id": "n-cond-viaje-titulo-2", "type": "text", "name": "Título", "width": "fill", "text": "Tu viaje con Ana", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
           {"id": "n-cond-viaje-pasos", "type": "ref", "name": "Pasos", "ref": "pasos-viaje", "variant": {"paso": "1"}, "width": "fill"},
-          {"id": "n-cond-viaje-volver-al-viaje", "type": "ref", "name": "Volver al viaje", "ref": "boton", "props": {"conIcono": true, "texto": "Volver al viaje"}, "width": "fill", "height": 56, "overrides": {"boton-icono/icon": "navigation"}}
+          {"id": "n-cond-viaje-volver-al-viaje", "type": "ref", "name": "Volver al viaje", "ref": "boton", "props": {"conIcono": true, "texto": "Volver al viaje"}, "width": "fill", "height": 64, "overrides": {"boton-icono/icon": "navigation"}},
+          {"id": "n-cond-viaje-otras-solicitudes", "type": "ref", "name": "Otras solicitudes", "ref": "fila-lugar", "props": {"conFlecha": true, "sub": "A 1,1 km · ver la lista", "titulo": "1 solicitud cerca"}, "width": "fill", "overrides": {"fila-lugar-icono/overrides": {"icono-circulo-icono/icon": "list"}, "fila-lugar-icono/variant": {"tono": "neutro"}}}
         ]},
-        {"id": "n-cond-viaje-titulo-3", "type": "text", "name": "Título", "width": "fill", "text": "1 solicitud cerca", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
-        {"id": "n-cond-viaje-solicitud-1", "type": "frame", "name": "Solicitud 1", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "radius": "$radio.tarjeta", "revisar": {"motivo": "La lista sigue al desplazar.", "permitir": ["maqueta-recortado", "contraste-bajo", "texto-pequeno"]}, "children": [
-          {"id": "n-cond-viaje-arriba", "type": "frame", "name": "Arriba", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "children": [
-            {"id": "n-cond-viaje-distancia", "type": "text", "name": "Distancia", "width": "fill", "text": "a 1,1 km", "font": "Space Grotesk", "size": "$texto.titulo", "weight": 700, "color": "$color.primario-texto", "letterSpacing": -0.5},
-            {"id": "n-cond-viaje-cuando", "type": "ref", "name": "Cuándo", "ref": "etiqueta", "props": {"texto": "Ahora"}, "variant": {"tono": "acento"}, "overrides": {"etiqueta-icono/icon": "bolt"}}
-          ]},
-          {"id": "n-cond-viaje-ruta", "type": "ref", "name": "Ruta", "ref": "ruta", "props": {"destino": "Terminal", "recogida": "Parque Vidal", "recogidaEtiqueta": "Recogida"}, "width": "fill"},
-          {"id": "n-cond-viaje-largo", "type": "ref", "name": "Largo", "ref": "nota", "props": {"texto": "5 min hasta él · viaje de 3,1 km"}, "variant": {"tono": "neutro"}, "width": "fill", "revisar": {"motivo": "La lista sigue al desplazar: se ve cortada para que se note.", "permitir": ["maqueta-recortado", "contraste-bajo"]}, "overrides": {"nota-icono/icon": "route"}},
-          {"id": "n-cond-viaje-ofrecer-precio", "type": "ref", "name": "Ofrecer precio", "ref": "boton", "props": {"texto": "Ofrecer precio"}, "variant": {"tipo": "tonal"}, "width": "fill", "height": 56}
-        ]}
-      ]},
-      {"id": "n-cond-viaje-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+        {"id": "n-cond-viaje-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+      ]}
     ]},
     {"id": "n-cond-aviso", "type": "frame", "name": "Hoy · Aviso fijo, la primera vez", "role": "pantalla", "x": 7040, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Sale una vez, al ponerse disponible. Explica el permiso antes de que lo pida Android. Sin el aviso también se puede seguir.", "children": [
       {"id": "n-cond-aviso-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "padding": "$espacio.m", "clip": true, "children": [
@@ -2791,40 +2850,67 @@
         {"id": "n-cond-aviso-seguir-sin-el-aviso", "type": "ref", "name": "Seguir sin el aviso", "ref": "boton", "props": {"texto": "Seguir sin el aviso"}, "variant": {"tipo": "tonal"}, "width": "fill"}
       ]}
     ]},
-    {"id": "n-cond-sigues", "type": "frame", "name": "Hoy · ¿Sigues trabajando?", "role": "pantalla", "x": 7480, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "A las 12 horas disponible. Si no contesta en 15 minutos, deja de estarlo, como hoy.", "children": [
-      {"id": "n-cond-sigues-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "padding": "$espacio.m", "clip": true, "children": [
-        {"id": "n-cond-sigues-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.exito-suave", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
-          {"id": "n-cond-sigues-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
-            {"id": "n-cond-sigues-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-            {"id": "n-cond-sigues-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Llevas 12 horas", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
-          ]},
-          {"id": "n-cond-sigues-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
+    {"id": "n-cond-sigues", "type": "frame", "name": "Ahora · ¿Sigues trabajando?", "role": "pantalla", "x": 7480, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "A las 12 horas disponible. La pregunta ocupa la hoja; al contestar vuelve la solicitud que había. Si no contesta en 15 minutos, deja de estar disponible, como hoy.", "children": [
+      {"id": "n-cond-sigues-mapa", "type": "ref", "name": "Mapa", "ref": "mapa", "x": 0, "y": 0, "position": "absolute"},
+      {"id": "n-cond-sigues-camino-borde", "type": "path", "name": "Camino borde", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.blanco", "strokeWidth": 9, "d": "M68 170 L68 200 L210 200"},
+      {"id": "n-cond-sigues-camino", "type": "path", "name": "Camino", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.acento", "strokeWidth": 5, "d": "M68 170 L68 200 L210 200"},
+      {"id": "n-cond-sigues-tu", "type": "ref", "name": "Tú", "ref": "marcador-yo", "x": 36, "y": 138, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia"]}},
+      {"id": "n-cond-sigues-solicitud-elegida", "type": "ref", "name": "Solicitud elegida", "ref": "punto-mapa", "x": 188, "y": 178, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.acento", "punto-mapa-icono/icon": "hail"}},
+      {"id": "n-cond-sigues-otra-solicitud", "type": "ref", "name": "Otra solicitud", "ref": "punto-mapa", "x": 128, "y": 118, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.tenue", "punto-mapa-icono/icon": "hail"}},
+      {"id": "n-cond-sigues-otra-solicitud-mas-lejos", "type": "ref", "name": "Otra solicitud más lejos", "ref": "punto-mapa", "x": 288, "y": 118, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.tenue", "punto-mapa-icono/icon": "hail"}},
+      {"id": "n-cond-sigues-capa-sobre-el-mapa", "type": "frame", "name": "Capa sobre el mapa", "role": "organismo", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "layout": "column", "children": [
+        {"id": "n-cond-sigues-arriba", "type": "frame", "name": "Arriba", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.m", "children": [
+          {"id": "n-cond-sigues-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
+            {"id": "n-cond-sigues-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
+              {"id": "n-cond-sigues-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+              {"id": "n-cond-sigues-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Llevas 12 horas", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
+            ]},
+            {"id": "n-cond-sigues-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
+          ]}
         ]},
-        {"id": "n-cond-sigues-pregunta", "type": "frame", "name": "Pregunta", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+        {"id": "n-cond-sigues-hueco", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": "fill", "layout": "column", "children": []},
+        {"id": "n-cond-sigues-abajo", "type": "frame", "name": "Abajo", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [0, 16, 12, 16], "align": "end", "children": [
+          {"id": "n-cond-sigues-atribucion", "type": "ref", "name": "Atribución", "ref": "credito"},
+          {"id": "n-cond-sigues-hueco-2", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": 1, "layout": "column", "children": []},
+          {"id": "n-cond-sigues-centrar", "type": "ref", "name": "Centrar", "ref": "boton-redondo", "variant": {"tono": "vidrio"}, "overrides": {"boton-redondo-icono/icon": "my_location"}}
+        ]},
+        {"id": "n-cond-sigues-hoja", "type": "frame", "name": "Hoja", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [0, 16, 16, 16], "fill": "$color.superficie", "radii": [28, 28, 0, 0], "shadow": [{"blur": 32, "color": "$color.sombra", "y": -8}], "children": [
+          {"id": "n-cond-sigues-asa", "type": "ref", "name": "Asa", "ref": "asa"},
           {"id": "n-cond-sigues-titulo-2", "type": "text", "name": "Título", "width": "fill", "text": "¿Sigues trabajando?", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
           {"id": "n-cond-sigues-detalle-2", "type": "text", "name": "Detalle", "width": "fill", "text": "Si no contestas en 15 minutos, dejarás de estar disponible.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.tenue"},
           {"id": "n-cond-sigues-sigo-trabajando", "type": "ref", "name": "Sigo trabajando", "ref": "boton", "props": {"conIcono": true, "texto": "Sigo trabajando"}, "width": "fill", "height": 64, "overrides": {"boton-icono/icon": "check"}}
-        ]}
-      ]},
-      {"id": "n-cond-sigues-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
-    ]},
-    {"id": "n-cond-sinred", "type": "frame", "name": "Hoy · Conductor sin internet", "role": "pantalla", "x": 7920, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "El GPS y los envíos paran, y vuelve solo. Si el teléfono cerró la app antes, aquí mismo dice cómo evitarlo («Batería sin restricciones»).", "children": [
-      {"id": "n-cond-sinred-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "padding": "$espacio.m", "clip": true, "children": [
-        {"id": "n-cond-sinred-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
-          {"id": "n-cond-sinred-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
-            {"id": "n-cond-sinred-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-            {"id": "n-cond-sinred-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Pueden dejar de verte", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
-          ]},
-          {"id": "n-cond-sinred-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
         ]},
-        {"id": "n-cond-sinred-sin-conexion", "type": "ref", "name": "Sin conexión", "ref": "nota", "props": {"texto": "Sin conexión. Vuelve solo cuando haya red."}, "variant": {"tono": "error"}, "width": "fill", "overrides": {"nota-icono/icon": "cloud_off"}},
-        {"id": "n-cond-sinred-mensaje", "type": "frame", "name": "Mensaje", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [24, 16], "align": "center", "children": [
-          {"id": "n-cond-sinred-icono", "type": "ref", "name": "Icono", "ref": "icono-circulo", "variant": {"tamano": "l", "tono": "neutro"}, "overrides": {"icono-circulo-icono/icon": "cloud_off"}},
-          {"id": "n-cond-sinred-titulo-2", "type": "text", "name": "Título", "width": "fit", "align": "center", "text": "No podemos traer solicitudes", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
-          {"id": "n-cond-sinred-detalle-2", "type": "text", "name": "Detalle", "width": "fill", "align": "center", "text": "Lo último que había puede haber cambiado.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.tenue"}
-        ]}
-      ]},
-      {"id": "n-cond-sinred-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+        {"id": "n-cond-sigues-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+      ]}
+    ]},
+    {"id": "n-cond-sinred", "type": "frame", "name": "Ahora · Conductor sin internet", "role": "pantalla", "x": 7920, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "El mapa está en el teléfono y sigue funcionando. Los envíos paran y vuelven solos. No se ofrece precio: lo último que había puede haber cambiado.", "children": [
+      {"id": "n-cond-sinred-mapa", "type": "ref", "name": "Mapa", "ref": "mapa", "x": 0, "y": 0, "position": "absolute"},
+      {"id": "n-cond-sinred-tu", "type": "ref", "name": "Tú", "ref": "marcador-yo", "x": 36, "y": 168, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia"]}},
+      {"id": "n-cond-sinred-capa-sobre-el-mapa", "type": "frame", "name": "Capa sobre el mapa", "role": "organismo", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "layout": "column", "children": [
+        {"id": "n-cond-sinred-arriba", "type": "frame", "name": "Arriba", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.m", "children": [
+          {"id": "n-cond-sinred-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
+            {"id": "n-cond-sinred-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
+              {"id": "n-cond-sinred-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+              {"id": "n-cond-sinred-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Pueden dejar de verte", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
+            ]},
+            {"id": "n-cond-sinred-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
+          ]},
+          {"id": "n-cond-sinred-pildora", "type": "ref", "name": "Píldora", "ref": "pildora-mapa", "props": {"texto": "Sin conexión"}, "overrides": {"pildora-icono/color": "$color.peligro", "pildora-icono/icon": "cloud_off"}}
+        ]},
+        {"id": "n-cond-sinred-hueco", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": "fill", "layout": "column", "children": []},
+        {"id": "n-cond-sinred-abajo", "type": "frame", "name": "Abajo", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [0, 16, 12, 16], "align": "end", "children": [
+          {"id": "n-cond-sinred-atribucion", "type": "ref", "name": "Atribución", "ref": "credito"},
+          {"id": "n-cond-sinred-hueco-2", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": 1, "layout": "column", "children": []},
+          {"id": "n-cond-sinred-centrar", "type": "ref", "name": "Centrar", "ref": "boton-redondo", "variant": {"tono": "vidrio"}, "overrides": {"boton-redondo-icono/icon": "my_location"}}
+        ]},
+        {"id": "n-cond-sinred-hoja", "type": "frame", "name": "Hoja", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [0, 16, 16, 16], "fill": "$color.superficie", "radii": [28, 28, 0, 0], "shadow": [{"blur": 32, "color": "$color.sombra", "y": -8}], "children": [
+          {"id": "n-cond-sinred-asa", "type": "ref", "name": "Asa", "ref": "asa"},
+          {"id": "n-cond-sinred-titulo-2", "type": "text", "name": "Título", "width": "fill", "text": "No podemos traer solicitudes", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
+          {"id": "n-cond-sinred-detalle-2", "type": "text", "name": "Detalle", "width": "fill", "text": "Lo último que había puede haber cambiado. Vuelve solo cuando haya red.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.tenue"},
+          {"id": "n-cond-sinred-actualizar", "type": "ref", "name": "Actualizar", "ref": "boton", "props": {"conIcono": true, "texto": "Reintentar"}, "variant": {"tipo": "tonal"}, "width": "fill", "overrides": {"boton-icono/icon": "refresh"}}
+        ]},
+        {"id": "n-cond-sinred-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+      ]}
     ]},
     {"id": "n-pasar-cliente", "type": "frame", "name": "Hoy · ¿Pasar a cliente?", "role": "pantalla", "x": 4400, "y": 4800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Texto de hoy. Con un viaje en curso no deja, y dice por qué. Para pasar a conductor se rellena «Tu transporte».", "children": [
       {"id": "n-pasar-cliente-detras", "type": "frame", "name": "Detrás", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "clip": true, "revisar": {"motivo": "Es lo que hay detrás de la hoja.", "permitir": ["maqueta-recortado", "contraste-bajo", "texto-pequeno"]}, "children": [
@@ -2978,31 +3064,51 @@
         ]}
       ]}
     ]},
-    {"id": "n-cond-noticia", "type": "frame", "name": "Hoy · El cliente canceló", "role": "pantalla", "x": 8360, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "La noticia va arriba hasta que se quita con la X.", "children": [
-      {"id": "n-cond-noticia-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "clip": true, "children": [
-        {"id": "n-cond-noticia-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.exito-suave", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
-          {"id": "n-cond-noticia-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
-            {"id": "n-cond-noticia-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-            {"id": "n-cond-noticia-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Te ven en el mapa", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
+    {"id": "n-cond-noticia", "type": "frame", "name": "Ahora · El cliente canceló", "role": "pantalla", "x": 8360, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "La noticia va bajo «Disponible» hasta que se quita con la X. La hoja sigue con la solicitud que toque.", "children": [
+      {"id": "n-cond-noticia-mapa", "type": "ref", "name": "Mapa", "ref": "mapa", "x": 0, "y": 0, "position": "absolute"},
+      {"id": "n-cond-noticia-camino-borde", "type": "path", "name": "Camino borde", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.blanco", "strokeWidth": 9, "d": "M68 232 L68 262 L210 262"},
+      {"id": "n-cond-noticia-camino", "type": "path", "name": "Camino", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.acento", "strokeWidth": 5, "d": "M68 232 L68 262 L210 262"},
+      {"id": "n-cond-noticia-tu", "type": "ref", "name": "Tú", "ref": "marcador-yo", "x": 36, "y": 200, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia"]}},
+      {"id": "n-cond-noticia-solicitud-elegida", "type": "ref", "name": "Solicitud elegida", "ref": "punto-mapa", "x": 188, "y": 240, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.acento", "punto-mapa-icono/icon": "hail"}},
+      {"id": "n-cond-noticia-otra-solicitud", "type": "ref", "name": "Otra solicitud", "ref": "punto-mapa", "x": 128, "y": 180, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.tenue", "punto-mapa-icono/icon": "hail"}},
+      {"id": "n-cond-noticia-capa-sobre-el-mapa", "type": "frame", "name": "Capa sobre el mapa", "role": "organismo", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "layout": "column", "children": [
+        {"id": "n-cond-noticia-arriba", "type": "frame", "name": "Arriba", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.m", "children": [
+          {"id": "n-cond-noticia-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
+            {"id": "n-cond-noticia-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
+              {"id": "n-cond-noticia-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+              {"id": "n-cond-noticia-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Te ven en el mapa", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
+            ]},
+            {"id": "n-cond-noticia-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
           ]},
-          {"id": "n-cond-noticia-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
+          {"id": "n-cond-noticia-noticia", "type": "frame", "name": "Noticia", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.s", "padding": [8, 8, 8, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.peligro", "strokeWidth": 1, "radius": "$radio.tarjeta", "children": [
+            {"id": "n-cond-noticia-texto", "type": "ref", "name": "Texto", "ref": "nota", "props": {"texto": "Ana canceló el viaje."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "cancel"}},
+            {"id": "n-cond-noticia-quitar-el-aviso", "type": "ref", "name": "Quitar el aviso", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "close"}}
+          ]}
         ]},
-        {"id": "n-cond-noticia-noticia", "type": "frame", "name": "Noticia", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.s", "padding": [8, 8, 8, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.peligro", "strokeWidth": 1, "radius": "$radio.tarjeta", "children": [
-          {"id": "n-cond-noticia-texto", "type": "ref", "name": "Texto", "ref": "nota", "props": {"texto": "Ana canceló el viaje. Ya no está en curso."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "cancel"}},
-          {"id": "n-cond-noticia-quitar-el-aviso", "type": "ref", "name": "Quitar el aviso", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "close"}}
+        {"id": "n-cond-noticia-hueco", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": "fill", "layout": "column", "children": []},
+        {"id": "n-cond-noticia-abajo", "type": "frame", "name": "Abajo", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [0, 16, 12, 16], "align": "end", "children": [
+          {"id": "n-cond-noticia-atribucion", "type": "ref", "name": "Atribución", "ref": "credito"},
+          {"id": "n-cond-noticia-hueco-2", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": 1, "layout": "column", "children": []},
+          {"id": "n-cond-noticia-actualizar", "type": "ref", "name": "Actualizar", "ref": "boton-redondo", "variant": {"tono": "vidrio"}, "overrides": {"boton-redondo-icono/icon": "refresh"}},
+          {"id": "n-cond-noticia-centrar", "type": "ref", "name": "Centrar", "ref": "boton-redondo", "variant": {"tono": "vidrio"}, "overrides": {"boton-redondo-icono/icon": "my_location"}}
         ]},
-        {"id": "n-cond-noticia-titulo-2", "type": "text", "name": "Título", "width": "fill", "text": "1 solicitud cerca", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
-        {"id": "n-cond-noticia-solicitud-1", "type": "frame", "name": "Solicitud 1", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
-          {"id": "n-cond-noticia-arriba", "type": "frame", "name": "Arriba", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "children": [
+        {"id": "n-cond-noticia-hoja", "type": "frame", "name": "Hoja", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [0, 16, 16, 16], "fill": "$color.superficie", "radii": [28, 28, 0, 0], "shadow": [{"blur": 32, "color": "$color.sombra", "y": -8}], "children": [
+          {"id": "n-cond-noticia-asa", "type": "ref", "name": "Asa", "ref": "asa"},
+          {"id": "n-cond-noticia-arriba-2", "type": "frame", "name": "Arriba", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "children": [
             {"id": "n-cond-noticia-distancia", "type": "text", "name": "Distancia", "width": "fill", "text": "a 1,1 km", "font": "Space Grotesk", "size": "$texto.titulo", "weight": 700, "color": "$color.primario-texto", "letterSpacing": -0.5},
-            {"id": "n-cond-noticia-cuando", "type": "ref", "name": "Cuándo", "ref": "etiqueta", "props": {"texto": "Ahora"}, "variant": {"tono": "acento"}, "overrides": {"etiqueta-icono/icon": "bolt"}}
+            {"id": "n-cond-noticia-anterior", "type": "ref", "name": "Anterior", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "chevron_left"}},
+            {"id": "n-cond-noticia-cual", "type": "text", "name": "Cuál", "text": "1 de 2", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.texto"},
+            {"id": "n-cond-noticia-siguiente", "type": "ref", "name": "Siguiente", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "chevron_right"}}
           ]},
           {"id": "n-cond-noticia-ruta", "type": "ref", "name": "Ruta", "ref": "ruta", "props": {"destino": "Terminal", "recogida": "Parque Vidal", "recogidaEtiqueta": "Recogida"}, "width": "fill"},
           {"id": "n-cond-noticia-largo", "type": "ref", "name": "Largo", "ref": "nota", "props": {"texto": "5 min hasta él · viaje de 3,1 km"}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "route"}},
-          {"id": "n-cond-noticia-ofrecer-precio", "type": "ref", "name": "Ofrecer precio", "ref": "boton", "props": {"texto": "Ofrecer precio"}, "width": "fill", "height": 56}
-        ]}
-      ]},
-      {"id": "n-cond-noticia-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+          {"id": "n-cond-noticia-acciones", "type": "frame", "name": "Acciones", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "align": "center", "children": [
+            {"id": "n-cond-noticia-ofrecer-precio", "type": "ref", "name": "Ofrecer precio", "ref": "boton", "props": {"texto": "Ofrecer precio"}, "width": "fill"},
+            {"id": "n-cond-noticia-ver-la-lista", "type": "ref", "name": "Ver la lista", "ref": "boton-redondo", "variant": {"tamano": "l", "tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "list"}}
+          ]}
+        ]},
+        {"id": "n-cond-noticia-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+      ]}
     ]},
     {"id": "n-transporte-2", "type": "frame", "name": "Hoy · Tu transporte, segunda mitad", "role": "pantalla", "x": 4840, "y": 3840, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Lo que queda al desplazar: color, pasajeros y cómo te reconocerán. La vista previa enseña solo lo que de verdad ven los clientes (F25).", "children": [
       {"id": "n-transporte-2-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"titulo": "Tu transporte"}, "width": "fill"},
@@ -3125,23 +3231,39 @@
         {"id": "n-viaje-cancelado-ir-al-inicio", "type": "ref", "name": "Ir al inicio", "ref": "boton", "props": {"conIcono": true, "texto": "Ir al inicio"}, "variant": {"tipo": "tonal"}, "width": "fill", "overrides": {"boton-icono/icon": "home"}}
       ]}
     ]},
-    {"id": "n-cond-bateria", "type": "frame", "name": "Hoy · El teléfono cerró la app", "role": "pantalla", "x": 8800, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Sale al volver, si Android la cerró estando disponible. Los ajustes son los del teléfono.", "children": [
-      {"id": "n-cond-bateria-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "padding": "$espacio.m", "clip": true, "children": [
-        {"id": "n-cond-bateria-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.exito-suave", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
-          {"id": "n-cond-bateria-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
-            {"id": "n-cond-bateria-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-            {"id": "n-cond-bateria-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Te ven en el mapa", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
-          ]},
-          {"id": "n-cond-bateria-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
+    {"id": "n-cond-bateria", "type": "frame", "name": "Ahora · El teléfono cerró la app", "role": "pantalla", "x": 8800, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Sale al volver, si Android la cerró estando disponible. Ocupa la hoja hasta contestar. Los ajustes son los del teléfono.", "children": [
+      {"id": "n-cond-bateria-mapa", "type": "ref", "name": "Mapa", "ref": "mapa", "x": 0, "y": 0, "position": "absolute"},
+      {"id": "n-cond-bateria-camino-borde", "type": "path", "name": "Camino borde", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.blanco", "strokeWidth": 9, "d": "M68 170 L68 200 L210 200"},
+      {"id": "n-cond-bateria-camino", "type": "path", "name": "Camino", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.acento", "strokeWidth": 5, "d": "M68 170 L68 200 L210 200"},
+      {"id": "n-cond-bateria-tu", "type": "ref", "name": "Tú", "ref": "marcador-yo", "x": 36, "y": 138, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia"]}},
+      {"id": "n-cond-bateria-solicitud-elegida", "type": "ref", "name": "Solicitud elegida", "ref": "punto-mapa", "x": 188, "y": 178, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.acento", "punto-mapa-icono/icon": "hail"}},
+      {"id": "n-cond-bateria-otra-solicitud", "type": "ref", "name": "Otra solicitud", "ref": "punto-mapa", "x": 128, "y": 118, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.tenue", "punto-mapa-icono/icon": "hail"}},
+      {"id": "n-cond-bateria-otra-solicitud-mas-lejos", "type": "ref", "name": "Otra solicitud más lejos", "ref": "punto-mapa", "x": 288, "y": 118, "position": "absolute", "overrides": {"punto-mapa-icono/color": "$color.tenue", "punto-mapa-icono/icon": "hail"}},
+      {"id": "n-cond-bateria-capa-sobre-el-mapa", "type": "frame", "name": "Capa sobre el mapa", "role": "organismo", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "layout": "column", "children": [
+        {"id": "n-cond-bateria-arriba", "type": "frame", "name": "Arriba", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.m", "children": [
+          {"id": "n-cond-bateria-disponible", "type": "frame", "name": "Disponible", "role": "organismo", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.exito", "strokeWidth": 1, "radius": "$radio.tarjeta", "minTouch": 48, "children": [
+            {"id": "n-cond-bateria-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
+              {"id": "n-cond-bateria-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Estás disponible", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+              {"id": "n-cond-bateria-detalle", "type": "text", "name": "Detalle", "width": "fill", "text": "Te ven en el mapa", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
+            ]},
+            {"id": "n-cond-bateria-interruptor", "type": "ref", "name": "Interruptor", "ref": "interruptor", "variant": {"valor": true}, "revisar": {"motivo": "Se toca la fila entera, de 48 dp o más; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}}
+          ]}
         ]},
-        {"id": "n-cond-bateria-bateria", "type": "frame", "name": "Batería", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+        {"id": "n-cond-bateria-hueco", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": "fill", "layout": "column", "children": []},
+        {"id": "n-cond-bateria-abajo", "type": "frame", "name": "Abajo", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [0, 16, 12, 16], "align": "end", "children": [
+          {"id": "n-cond-bateria-atribucion", "type": "ref", "name": "Atribución", "ref": "credito"},
+          {"id": "n-cond-bateria-hueco-2", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": 1, "layout": "column", "children": []},
+          {"id": "n-cond-bateria-centrar", "type": "ref", "name": "Centrar", "ref": "boton-redondo", "variant": {"tono": "vidrio"}, "overrides": {"boton-redondo-icono/icon": "my_location"}}
+        ]},
+        {"id": "n-cond-bateria-hoja", "type": "frame", "name": "Hoja", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [0, 16, 16, 16], "fill": "$color.superficie", "radii": [28, 28, 0, 0], "shadow": [{"blur": 32, "color": "$color.sombra", "y": -8}], "children": [
+          {"id": "n-cond-bateria-asa", "type": "ref", "name": "Asa", "ref": "asa"},
           {"id": "n-cond-bateria-titulo-2", "type": "text", "name": "Título", "width": "fill", "text": "El teléfono cerró la app", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
           {"id": "n-cond-bateria-detalle-2", "type": "text", "name": "Detalle", "width": "fill", "text": "Estuviste un rato sin salir en el mapa. Quítale el ahorro de batería a la app.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.tenue"},
-          {"id": "n-cond-bateria-abrir-ajustes", "type": "ref", "name": "Abrir ajustes", "ref": "boton", "props": {"conIcono": true, "texto": "Abrir ajustes"}, "width": "fill", "height": 56, "overrides": {"boton-icono/icon": "settings"}},
+          {"id": "n-cond-bateria-abrir-ajustes", "type": "ref", "name": "Abrir ajustes", "ref": "boton", "props": {"conIcono": true, "texto": "Abrir ajustes"}, "width": "fill", "overrides": {"boton-icono/icon": "settings"}},
           {"id": "n-cond-bateria-ahora-no", "type": "ref", "name": "Ahora no", "ref": "boton", "props": {"texto": "Ahora no"}, "variant": {"tipo": "tonal"}, "width": "fill", "height": 48}
-        ]}
-      ]},
-      {"id": "n-cond-bateria-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+        ]},
+        {"id": "n-cond-bateria-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "seleccionado"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "normal"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
+      ]}
     ]},
     {"id": "n-oferta-tarde", "type": "frame", "name": "Hoy · Solicitud que ya no está", "role": "pantalla", "x": 9240, "y": 2880, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Otro la ganó, el cliente la canceló o caducó. Lleva a las demás.", "children": [
       {"id": "n-oferta-tarde-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"titulo": "Tu oferta"}, "width": "fill"},

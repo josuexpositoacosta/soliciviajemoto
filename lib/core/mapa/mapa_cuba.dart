@@ -86,7 +86,7 @@ class MapaCuba extends ConsumerStatefulWidget {
 
   /// Fijo en el centro mientras el mapa se mueve debajo (el pin para elegir un punto). No sale si no hay mapa.
   final Widget? enCentro;
-  final void Function(LatLng punto)? alTocar;
+  final AlTocarMapa? alTocar;
 
   /// Mientras se mueve. `conGesto` es false si lo movió la app.
   final void Function(LatLng centro, {required bool conGesto})? alMover;
@@ -236,7 +236,8 @@ class _MapaCubaState extends ConsumerState<MapaCuba> {
               marcadores: widget.marcadores,
               marcadoresTocables: widget.marcadoresTocables,
               alCrear: _alCrear,
-              alTocar: (punto) => widget.alTocar?.call(punto),
+              alTocar: (punto, {sitio}) =>
+                  widget.alTocar?.call(punto, sitio: sitio),
               alMover: _alMover,
               alParar: () => widget.alParar?.call(_control._centro!),
             ),
@@ -286,14 +287,17 @@ class _FueraDeCuba extends StatelessWidget {
   }
 }
 
-/// Pone en la plantilla dónde está el mapa y el tamaño de letra del teléfono (hasta el doble: más taparía las calles).
+/// Pone en la plantilla dónde está el mapa y el tamaño de letra. Crece la mitad que la del teléfono: con toda, un nombre quita
+/// el sitio a otros dos y se ven menos cosas.
 @visibleForTesting
 String prepararEstilo(
   String plantilla, {
   required String mapa,
   required double letra,
 }) {
-  final escala = letra.clamp(0.85, 2.0);
+  final escala = letra <= 1
+      ? letra.clamp(0.85, 1.0)
+      : 1 + (letra.clamp(1.0, 2.0) - 1) / 2;
   return plantilla
       .replaceAllMapped(
         RegExp(r'\["\*","LETRA",([\d.]+)\]'),
