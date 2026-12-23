@@ -458,6 +458,7 @@ class FilaInterruptor extends StatelessWidget {
     required this.alCambiar,
     super.key,
     this.cambiando = false,
+    this.relleno = const EdgeInsets.all(Medidas.m),
   });
 
   final String titulo;
@@ -465,6 +466,9 @@ class FilaInterruptor extends StatelessWidget {
   final bool valor;
   final bool cambiando;
   final ValueChanged<bool> alCambiar;
+
+  /// Dentro de una tarjeta con más filas, menos.
+  final EdgeInsets relleno;
 
   @override
   Widget build(BuildContext context) {
@@ -480,7 +484,7 @@ class FilaInterruptor extends StatelessWidget {
           excludeFromSemantics: true,
           onTap: cambiando ? null : () => alCambiar(!valor),
           child: Padding(
-            padding: const EdgeInsets.all(Medidas.m),
+            padding: relleno,
             child: Row(
               children: [
                 Expanded(

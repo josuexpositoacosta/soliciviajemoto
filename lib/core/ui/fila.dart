@@ -1,0 +1,173 @@
+import 'package:flutter/material.dart';
+import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/core/ui/piezas.dart';
+
+/// Fila que lleva a otro sitio o hace algo: icono, título, detalle y flecha. Se toca entera.
+class FilaAccion extends StatelessWidget {
+  const new({
+    required this.icono,
+    required this.titulo,
+    required this.alPulsar,
+    super.key,
+    this.detalle,
+    this.tono = Tono.neutro,
+    this.cargando = false,
+  });
+
+  final IconData icono;
+  final String titulo;
+  final String? detalle;
+  final Tono tono;
+
+  /// null = no se puede tocar ahora.
+  final VoidCallback? alPulsar;
+  final bool cargando;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: alPulsar != null && !cargando,
+      child: InkWell(
+        onTap: cargando ? null : alPulsar,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Medidas.m,
+            vertical: Medidas.s,
+          ),
+          child: Row(
+            children: [
+              IconoCirculo(icono: icono, tono: tono),
+              const SizedBox(width: Medidas.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      titulo,
+                      style: const TextStyle(
+                        fontSize: Letra.cuerpo,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (detalle case final detalle?) ...[
+                      const SizedBox(height: Medidas.xxs),
+                      Text(
+                        detalle,
+                        style: TextStyle(
+                          fontSize: Letra.pequeno,
+                          fontWeight: FontWeight.w500,
+                          color: p.tenue,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: Medidas.s),
+              if (cargando)
+                const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 3),
+                )
+              else
+                Icon(Icons.chevron_right, color: p.tenue),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Varias [FilaAccion] en una tarjeta, con una línea entre ellas.
+class ListaFilas extends StatelessWidget {
+  const new({required this.filas, super.key});
+
+  final List<Widget> filas;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Material(
+      color: p.superficie,
+      borderRadius: BorderRadius.circular(Medidas.radioTarjeta),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Medidas.xs),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, fila) in filas.indexed) ...[
+              if (i > 0)
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: Medidas.m,
+                  endIndent: Medidas.m,
+                  color: p.borde,
+                ),
+              fila,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Una pantalla o una lista sin nada que enseñar: qué pasa y qué se puede hacer, centrado.
+class MensajeCentrado extends StatelessWidget {
+  const new({
+    required this.icono,
+    required this.titulo,
+    super.key,
+    this.detalle,
+    this.tono = Tono.neutro,
+    this.claveTitulo,
+  });
+
+  final IconData icono;
+  final String titulo;
+  final String? detalle;
+  final Tono tono;
+  final Key? claveTitulo;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(
+      horizontal: Medidas.m,
+      vertical: Medidas.l,
+    ),
+    child: Column(
+      children: [
+        IconoCirculo(icono: icono, tono: tono, grande: true),
+        const SizedBox(height: Medidas.sm),
+        Semantics(
+          header: true,
+          child: Text(
+            titulo,
+            key: claveTitulo,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        if (detalle case final detalle? when detalle.isNotEmpty) ...[
+          const SizedBox(height: Medidas.sm),
+          Text(
+            detalle,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: Letra.cuerpo,
+              fontWeight: FontWeight.w500,
+              color: Paleta.de(context).tenue,
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
