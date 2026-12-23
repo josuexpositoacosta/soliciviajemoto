@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
-import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
@@ -55,7 +53,7 @@ class Periodo {
     : viajes = filas.fold(0, (n, f) => n + f.$1),
       cantidades = [
         for (final (n, cuanto, moneda) in filas)
-          if (n > 0) '${precioTexto(cuanto)} $moneda',
+          if (n > 0) '${precioTexto(cuanto)}\u00A0$moneda',
       ];
 
   final int viajes;
@@ -141,136 +139,133 @@ final miDiaProvider = NotifierProvider<MiDiaControl, MiDiaEstado>(
   MiDiaControl.new,
 );
 
-/// En P10: los viajes de hoy y lo ganado, en una fila que abre el detalle.
-class TarjetaMiDia extends ConsumerWidget {
+/// Lo ganado hoy y esta semana. Vale de pestaña y de pantalla aparte: solo entonces lleva «Volver».
+class MiDiaPantalla extends ConsumerWidget {
   const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = Paleta.de(context);
     final estado = ref.watch(miDiaProvider);
-    final hoy = estado.hoy(ref.read(relojProvider)());
-    final texto = hoy == null
-        ? estado.cargando
-              ? 'Mirando tus viajes…'
-              : 'Sin los datos de hoy todavía'
-        : hoy.viajes == 0
-        ? 'Hoy aún no has terminado viajes'
-        : 'Hoy: ${viajesTexto(hoy.viajes)} · ${hoy.cantidades.join(' + ')}';
-    final radio = BorderRadius.circular(Medidas.radioTarjeta);
-    return Semantics(
-      button: true,
-      child: Material(
-        color: p.superficie,
-        borderRadius: radio,
-        child: InkWell(
-          key: const Key('mi-dia'),
-          borderRadius: radio,
-          onTap: () => context.push(Rutas.miDia).ignore(),
-          child: Padding(
-            padding: const EdgeInsets.all(Medidas.m),
-            child: Row(
+    final ahora = ref.read(relojProvider)();
+    final hora = estado.hora;
+    final fallo = estado.fallo;
+    final actualizar = estado.cargando
+        ? const SizedBox.square(
+            dimension: Medidas.altoToque,
+            child: Padding(
+              padding: EdgeInsets.all(Medidas.sm),
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                semanticsLabel: 'Actualizando',
+              ),
+            ),
+          )
+        : BotonRedondo(
+            key: const Key('actualizar-mi-dia'),
+            icono: Icons.refresh,
+            descripcion: 'Actualizar',
+            alPulsar: () =>
+                unawaited(ref.read(miDiaProvider.notifier).actualizar()),
+          );
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
+            child: Column(
               children: [
-                const IconoCirculo(icono: Icons.payments),
-                const SizedBox(width: Medidas.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Mi día',
-                        style: TextStyle(
-                          fontSize: Letra.cuerpo,
-                          fontWeight: FontWeight.w700,
+                if (Navigator.of(context).canPop())
+                  Cabecera(titulo: 'Mi día', accion: actualizar)
+                else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Medidas.m,
+                      Medidas.m,
+                      Medidas.m,
+                      Medidas.s,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              'Mi día',
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                          ),
                         ),
+                        actualizar,
+                      ],
+                    ),
+                  ),
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(
+                      Medidas.m,
+                      Medidas.s,
+                      Medidas.m,
+                      Medidas.m + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    children: [
+                      if (fallo != null) ...[
+                        Nota(
+                          key: const Key('fallo-mi-dia'),
+                          texto: hora == null
+                              ? fallo.mensaje
+                              : '${fallo.mensaje} Esto es lo último que se sabe.',
+                          icono: fallo.motivo == MotivoFallo.sinRed
+                              ? Icons.cloud_off
+                              : Icons.error,
+                          tono: TonoNota.error,
+                        ),
+                        const SizedBox(height: Medidas.m),
+                      ],
+                      _Resumen(
+                        key: const Key('resumen-hoy'),
+                        titulo: 'Hoy',
+                        periodo: estado.hoy(ahora),
+                        cargando: estado.cargando,
                       ),
-                      const SizedBox(height: Medidas.xxs),
+                      const SizedBox(height: Medidas.m),
+                      _Resumen(
+                        key: const Key('resumen-semana'),
+                        titulo: 'Esta semana',
+                        periodo: estado.semana(ahora),
+                        cargando: estado.cargando,
+                      ),
+                      const SizedBox(height: Medidas.m),
                       Text(
-                        texto,
-                        key: const Key('mi-dia-texto'),
+                        [
+                          if (hora != null)
+                            // La hora puede acabar ya en punto: «a. m.».
+                            'Actualizado ${pasadoTexto(hora, ahora).toLowerCase()} '
+                                    '${aLasTexto(hora, de24: MediaQuery.alwaysUse24HourFormatOf(context))}.'
+                                .replaceFirst('..', '.'),
+                          'Son los precios acordados de los viajes terminados. La semana empieza el lunes.',
+                        ].join(' '),
                         style: TextStyle(
                           fontSize: Letra.pequeno,
                           color: p.tenue,
                         ),
                       ),
+                      const SizedBox(height: Medidas.m),
+                      const EtiquetaGrupo('Viajes hechos'),
+                      const SizedBox(height: Medidas.s),
+                      const Nota(
+                        texto: 'Aquí saldrá la lista de tus viajes.',
+                        icono: Icons.history,
+                      ),
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right, color: p.tenue),
               ],
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-/// El detalle: hoy y esta semana.
-class MiDiaPantalla extends ConsumerWidget {
-  const new({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final estado = ref.watch(miDiaProvider);
-    final ahora = ref.read(relojProvider)();
-    final hora = estado.hora;
-    final fallo = estado.fallo;
-    return PantallaConPie(
-      cabecera: const Cabecera(titulo: 'Mi día'),
-      cuerpo: [
-        if (fallo != null) ...[
-          Nota(
-            key: const Key('fallo-mi-dia'),
-            texto: hora == null
-                ? fallo.mensaje
-                : '${fallo.mensaje} Esto es lo último que se sabe.',
-            icono: fallo.motivo == MotivoFallo.sinRed
-                ? Icons.cloud_off
-                : Icons.error,
-            error: true,
-          ),
-          const SizedBox(height: Medidas.m),
-        ],
-        _Resumen(
-          key: const Key('resumen-hoy'),
-          titulo: 'Hoy',
-          periodo: estado.hoy(ahora),
-          cargando: estado.cargando,
-        ),
-        const SizedBox(height: Medidas.sm),
-        _Resumen(
-          key: const Key('resumen-semana'),
-          titulo: 'Esta semana',
-          periodo: estado.semana(ahora),
-          cargando: estado.cargando,
-        ),
-        const SizedBox(height: Medidas.m),
-        const Nota(
-          texto: 'Se suman los precios acordados de los viajes terminados. La semana empieza el lunes.',
-          icono: Icons.info,
-        ),
-        if (hora != null) ...[
-          const SizedBox(height: Medidas.s),
-          Nota(
-            texto:
-                'Actualizado: ${pasadoTexto(hora, ahora)} a las '
-                '${horaTexto(hora, de24: MediaQuery.alwaysUse24HourFormatOf(context))}',
-            icono: Icons.schedule,
-          ),
-        ],
-      ],
-      pie: [
-        Boton(
-          key: const Key('actualizar-mi-dia'),
-          texto: 'Actualizar',
-          tipo: TipoBoton.tonal,
-          icono: Icons.refresh,
-          cargando: estado.cargando,
-          alPulsar: () =>
-              unawaited(ref.read(miDiaProvider.notifier).actualizar()),
-        ),
-      ],
     );
   }
 }
@@ -306,19 +301,23 @@ class _Resumen extends StatelessWidget {
                 style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
               )
             else ...[
+              // Lo ganado, lo primero. Las monedas no se suman entre sí.
+              if (periodo.cantidades.isNotEmpty) ...[
+                Text(
+                  periodo.cantidades.join(' + '),
+                  style: Letra.titular(Letra.titulo, color: p.primarioTexto),
+                ),
+                const SizedBox(height: Medidas.xs),
+              ],
               Text(
                 periodo.viajes == 0
                     ? 'Sin viajes terminados'
                     : viajesTexto(periodo.viajes),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              for (final c in periodo.cantidades) ...[
-                const SizedBox(height: Medidas.xs),
-                Text(
-                  c,
-                  style: Letra.titular(Letra.titulo, color: p.primarioTexto),
+                style: const TextStyle(
+                  fontSize: Letra.cuerpo,
+                  fontWeight: FontWeight.w600,
                 ),
-              ],
+              ),
             ],
           ],
         ),

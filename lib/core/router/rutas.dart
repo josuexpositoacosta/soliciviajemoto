@@ -16,7 +16,6 @@ abstract final class Rutas {
   static const String buscarConductor = '/buscar-conductor';
 
   /// Conductor: las solicitudes cerca en el mapa, y lo ganado.
-  static const String solicitudesMapa = '/solicitudes-mapa';
   static const String miDia = '/mi-dia';
 
   /// Conductor: ofrecer precio a una solicitud y ver un viaje conseguido.

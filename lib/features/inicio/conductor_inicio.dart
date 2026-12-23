@@ -1,33 +1,64 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
-import 'package:soliciviajemoto/core/ui/barra.dart';
+import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/cabecera.dart';
+import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
-import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
+import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
-import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
+import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart';
+import 'package:soliciviajemoto/features/pedidos/mirada.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
-    show Nota, confirmar;
+    show Nota, TonoNota;
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
+import 'package:soliciviajemoto/features/pedidos/solicitudes_mapa.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
-/// P10 · Inicio del conductor: «Disponible», «Mi día» y las solicitudes cerca.
-class ConductorInicio extends ConsumerStatefulWidget {
-  const new({required this.alAbrirPerfil, super.key});
+/// El botón principal del conductor: se toca en marcha y con guantes.
+const _altoPrincipal = 64.0;
 
-  final VoidCallback alAbrirPerfil;
+/// P10 · Inicio del conductor: «Disponible» y las solicitudes cerca, de una en una sobre el mapa o todas en lista.
+class ConductorInicio extends ConsumerStatefulWidget {
+  const new({super.key, this.alAbrirPerfil});
+
+  /// Sin uso desde que el avatar se quitó: el perfil está en su pestaña.
+  final VoidCallback? alAbrirPerfil;
 
   @override
   ConsumerState<ConductorInicio> createState() => _ConductorInicioState();
 }
 
+/// Lo que va en la hoja del mapa, o en la lista: qué pasa y, en [pie], qué se puede hacer.
+class _Panel {
+  const new(this.contenido, this.pie, {this.recogidos});
+
+  final List<Widget> contenido;
+  final List<Widget> pie;
+  final int? recogidos;
+}
+
 class _ConductorInicioState extends ConsumerState<ConductorInicio> {
+  /// Un viaje para más tarde que esto aún deja ver solicitudes.
+  static const _enBreve = Duration(hours: 1);
+
   bool _cambiando = false;
 
   /// Desde el toque hasta el final, también mientras se le pregunta algo: un segundo toque no cuenta.
@@ -36,6 +67,13 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   /// Por qué no se pudo cambiar, y qué ajustes abrir si es el GPS.
   String? _error;
   AjustesGps _ajustes = AjustesGps.ninguno;
+
+  /// La vista que eligió la última vez; null = aún se está leyendo.
+  bool? _enLista;
+
+  /// Le acaban de elegir para este viaje y aún no lo ha abierto.
+  String? _elegido;
+  final _tarjetaElegida = GlobalKey();
   late final AppLifecycleListener _ciclo;
 
   @override
@@ -47,6 +85,12 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         if (_ajustes != AjustesGps.ninguno) _avisar(null);
       },
     );
+    unawaited(_recordarVista());
+  }
+
+  Future<void> _recordarVista() async {
+    final enLista = await ref.read(memoriaVistaProvider).enLista();
+    if (mounted && _enLista == null) setState(() => _enLista = enLista);
   }
 
   @override
@@ -75,19 +119,10 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         !mounted) {
       return;
     }
-    final si = await confirmar(
-      context,
-      titulo: 'Un aviso mientras estés disponible',
-      detalle:
-          'Tu ubicación se envía aunque apagues la pantalla o cierres la app, solo si hay internet. Android te '
-          'pedirá permiso para enseñar un aviso fijo: con él lo sabes y puedes pararlo.\n\n'
-          'Cuando un cliente acepta tu precio, te ve venir en su mapa hasta que avisas de que llegaste.',
-      si: 'Continuar',
-      no: 'Seguir sin el aviso',
-      peligro: false,
-    );
+    final si = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => const _ExplicarAviso()));
     await copia.marcar(id, Marca.notificacionExplicada, puesta: true);
-    if (si) await servicio.pedirNotificaciones();
+    if (si ?? false) await servicio.pedirNotificaciones();
   }
 
   Future<void> _cambiar({required bool disponible}) async {
@@ -124,12 +159,47 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     }
   }
 
+  void _cambiarVista({required bool enLista}) {
+    // La lista enseña la misma que se miraba en el mapa.
+    if (enLista) _irATarjeta();
+    setState(() => _enLista = enLista);
+    unawaited(ref.read(memoriaVistaProvider).guardar(enLista: enLista));
+  }
+
+  void _irATarjeta() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final sitio = _tarjetaElegida.currentContext;
+    if (sitio != null) Scrollable.ensureVisible(sitio).ignore();
+  });
+
+  void _verNuevas() {
+    ref.read(miradaProvider.notifier).verNuevas();
+    if (_enLista ?? false) _irATarjeta();
+  }
+
+  void _alElegido(String id) {
+    HapticFeedback.vibrate().ignore();
+    setState(() => _elegido = id);
+  }
+
+  void _abrirViaje(String id) {
+    if (_elegido != null) setState(() => _elegido = null);
+    context.push(Rutas.viajeConductor(id)).ignore();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    final usuario = ref.watch(usuarioProvider).value;
-    final perfil = ref.watch(perfilProvider).value;
-    final disponible = perfil?.disponible ?? false;
+    // Solo si la pantalla está delante: es cuando se consulta.
+    ref.listen(miradaProvider.select((m) => m.nuevas.length), (antes, ahora) {
+      if (ahora > (antes ?? 0)) HapticFeedback.lightImpact().ignore();
+    });
+    return ConsultasConductor(alElegido: _alElegido, child: _pantalla());
+  }
+
+  Widget _pantalla() {
+    final estado = ref.watch(conductorProvider);
+    final disponible = ref.watch(
+      perfilProvider.select((x) => x.value?.disponible ?? false),
+    );
     // Mientras está disponible, su posición se manda sola (y se para al salir o desactivarlo).
     // Solo lo que se enseña: con cada lectura del GPS cambia lo demás.
     final turno = ref.watch(
@@ -141,242 +211,937 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         ),
       ),
     );
-    final nombre = usuario?.nombre.trim().split(RegExp(r'\s+')).first ?? '';
+    // Después de mirar el turno, que no se puede soltar: su posición se sigue mandando.
+    if (_elegido case final id?) {
+      if (estado.viaje(id) case final v?) {
+        return _TeEligieron(viaje: v, alAbrir: () => _abrirViaje(id));
+      }
+    }
+    final mirada = ref.watch(miradaProvider);
+    final porAcabar = ref.watch(
+      licenciaProvider.select((l) => l.value?.porAcabar ?? false),
+    );
+    final ahora = ref.read(relojProvider)();
+    final viajes = [...?estado.viajes]
+      ..sort((a, b) => a.recogidaEn.compareTo(b.recogidaEn));
+    final enMarcha = viajes
+        .where((v) => !v.recogidaEn.isAfter(ahora.add(_enBreve)))
+        .firstOrNull;
+    final enLista = _enLista ?? false;
+    final avisos = <Widget>[
+      if (porAcabar) const AvisoLicencia(),
+      for (final v in viajes)
+        if (v != enMarcha) FilaViaje(viaje: v),
+      if (estado.falloViajes && estado.viajes == null) const SinSaberViajes(),
+    ];
+
+    // Lo que hay que contestar ocupa el sitio de la solicitud; al contestar, vuelve la que había.
+    final pregunta = !disponible
+        ? null
+        : turno.aviso.pregunta != null
+        ? _sigues(turno.aviso.pregunta!)
+        : turno.cortado
+        ? _cortado()
+        : null;
+    final suyo = enMarcha == null
+        ? null
+        : _viaje(enMarcha, mirada, disponible: disponible, enLista: enLista);
+    final sinLista = !disponible
+        ? _noDisponible()
+        : mirada.actual == null
+        ? _sinSolicitudes(estado)
+        : null;
+
+    final interruptor = _Disponible(
+      disponible: disponible,
+      cambiando: _cambiando,
+      aviso: turno.aviso,
+      precision: turno.precision,
+      sobreMapa: !enLista,
+      alApagar: () => _cambiar(disponible: false),
+    );
+    final aviso = _aviso(
+      estado,
+      mirada,
+      disponible: disponible,
+      // Con el viaje delante el mapa es suyo: las solicitudes se ven en la lista.
+      conNuevas: enLista || (suyo == null && pregunta == null),
+    );
+    if (_enLista == null) {
+      return ColoredBox(color: Paleta.de(context).manzana);
+    }
+    if (enLista) {
+      return _lista(
+        interruptor,
+        aviso,
+        avisos,
+        [?pregunta, ?suyo],
+        sinLista,
+        mirada,
+        estado,
+      );
+    }
+    final panel = pregunta != null && suyo != null
+        ? _Panel(
+            [...pregunta.contenido, ...suyo.contenido],
+            [...pregunta.pie, ...suyo.pie],
+          )
+        : pregunta ?? suyo ?? sinLista ?? _solicitud(mirada, estado);
+    return SolicitudesMapa(
+      fijo: interruptor,
+      aviso: aviso,
+      viaje: enMarcha,
+      contenido: [...avisos, ...panel.contenido],
+      recogidos: panel.recogidos == null
+          ? null
+          : avisos.length + panel.recogidos!,
+      pie: panel.pie,
+      alActualizar: panel.recogidos == null
+          ? null
+          : ref.read(miradaProvider.notifier).actualizar,
+    );
+  }
+
+  /// Una sola cosa sobre el mapa, la que más urge: con más no quedaría mapa.
+  Widget? _aviso(
+    ConductorEstado estado,
+    Mirada mirada, {
+    required bool disponible,
+    required bool conNuevas,
+  }) {
+    if (_error != null && disponible) return _notaError();
+    if (conNuevas && mirada.nuevas.isNotEmpty) {
+      return _Nuevas(nuevas: mirada.nuevas, alVer: _verNuevas);
+    }
+    if (estado.noticia case final noticia?) return NoticiaConductor(noticia);
+    if (disponible && estado.fallo?.motivo == MotivoFallo.sinRed) {
+      return const _SinConexion();
+    }
+    return null;
+  }
+
+  Widget _notaError() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Nota(
+        key: const Key('error-disponible'),
+        texto: _error!,
+        icono: Icons.error,
+        tono: TonoNota.error,
+      ),
+      if (_ajustes != AjustesGps.ninguno) ...[
+        const SizedBox(height: Medidas.s),
+        ChipOpcion(
+          texto: 'Abrir ajustes',
+          icono: Icons.settings,
+          seleccionado: false,
+          alPulsar: () => ref.read(gpsProvider).abrirAjustes(_ajustes),
+        ),
+      ],
+    ],
+  );
+
+  _Panel _noDisponible() => _Panel(
+    const [
+      _Texto(
+        titulo: 'Ponte disponible para recibir solicitudes',
+        texto: 'Los clientes cercanos te verán en el mapa, con tu posición aproximada.',
+      ),
+    ],
+    [
+      if (_error != null) _notaError(),
+      Boton(
+        // La misma que el interruptor: es el mismo control, y nunca están los dos.
+        key: const Key('interruptor-disponible'),
+        texto: 'Ponerme disponible',
+        icono: Icons.check,
+        alto: _altoPrincipal,
+        cargando: _cambiando,
+        alPulsar: () => _cambiar(disponible: true),
+      ),
+    ],
+  );
+
+  _Panel _sigues(String pregunta) => _Panel(
+    [
+      _Texto(
+        key: const Key('aviso-sigues'),
+        titulo: '¿Sigues trabajando?',
+        texto: pregunta,
+      ),
+    ],
+    [
+      Boton(
+        texto: 'Sigo trabajando',
+        icono: Icons.check,
+        alto: _altoPrincipal,
+        alPulsar: ref.read(compartirPosicionProvider.notifier).seguir,
+      ),
+    ],
+  );
+
+  _Panel _cortado() {
+    final compartir = ref.read(compartirPosicionProvider.notifier);
+    return _Panel(
+      const [
+        _Texto(
+          key: Key('aviso-cortado'),
+          titulo: 'El teléfono cerró la app',
+          texto: 'Los clientes dejaron de verte un rato. Para evitarlo, pon la batería «Sin restricciones» en los ajustes de la app.',
+        ),
+      ],
+      [
+        Boton(
+          texto: 'Abrir ajustes',
+          icono: Icons.settings,
+          alPulsar: () {
+            compartir.olvidarCorte();
+            ref.read(gpsProvider).abrirAjustes(AjustesGps.app).ignore();
+          },
+        ),
+        Boton(
+          key: const Key('corte-ahora-no'),
+          texto: 'Ahora no',
+          tipo: TipoBoton.tonal,
+          alto: Medidas.altoToque,
+          alPulsar: compartir.olvidarCorte,
+        ),
+      ],
+    );
+  }
+
+  _Panel _viaje(
+    Viaje v,
+    Mirada mirada, {
+    required bool disponible,
+    required bool enLista,
+  }) {
+    final cuantas = mirada.lista.length + mirada.nuevas.length;
+    final ahora = ref.read(relojProvider)();
+    return _Panel(
+      [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                'Tu viaje con ${primerNombre(v.nombre)}',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            if (v.recogidaEn.isAfter(ahora)) ...[
+              const SizedBox(height: Medidas.xs),
+              Nota(
+                texto: cuandoTexto(context, v.recogidaEn, ahora),
+                icono: Icons.schedule,
+              ),
+            ],
+            const SizedBox(height: Medidas.sm),
+            PasosViaje(paso: v.llegadaEn == null ? 0 : 1),
+          ],
+        ),
+      ],
+      [
+        Boton(
+          key: Key('viaje-${v.id}'),
+          texto: 'Volver al viaje',
+          icono: Icons.navigation,
+          alto: _altoPrincipal,
+          alPulsar: () => _abrirViaje(v.id),
+        ),
+        if (!enLista && !disponible)
+          Boton(
+            key: const Key('interruptor-disponible'),
+            texto: 'Ponerme disponible',
+            tipo: TipoBoton.tonal,
+            alto: Medidas.altoToque,
+            cargando: _cambiando,
+            alPulsar: () => _cambiar(disponible: true),
+          )
+        else if (!enLista && cuantas > 0)
+          FilaAbrir(
+            key: const Key('ver-lista'),
+            icono: Icons.list,
+            tono: Tono.neutro,
+            titulo: _cuantasCerca(cuantas),
+            detalle: 'Ver la lista',
+            alPulsar: () => _cambiarVista(enLista: true),
+          ),
+        if (!enLista && !disponible && _error != null) _notaError(),
+      ],
+    );
+  }
+
+  static String _cuantasCerca(int n) =>
+      n == 1 ? '1 solicitud cerca' : '$n solicitudes cerca';
+
+  Widget _actualizar(ConductorEstado estado, String texto) => Boton(
+    key: const Key('boton-actualizar-solicitudes'),
+    texto: texto,
+    tipo: TipoBoton.tonal,
+    icono: Icons.refresh,
+    cargando: estado.consultando,
+    alPulsar: ref.read(miradaProvider.notifier).actualizar,
+  );
+
+  _Panel _sinSolicitudes(ConductorEstado estado) {
+    if (estado.fallo case final fallo?) {
+      return _Panel(
+        [
+          _Texto(
+            key: const Key('fallo-solicitudes'),
+            titulo: 'No podemos traer solicitudes',
+            texto: fallo.motivo == MotivoFallo.sinRed
+                ? 'Sin conexión. Se vuelve a intentar cada minuto.'
+                : fallo.mensaje,
+          ),
+        ],
+        [_actualizar(estado, 'Reintentar')],
+      );
+    }
+    final (titulo, texto) = estado.sinPosicion
+        ? (
+            'Buscando tu ubicación…',
+            'Hace falta para ver las solicitudes de cerca.',
+          )
+        : estado.solicitudes == null
+        ? ('Buscando solicitudes…', 'Las que haya cerca salen aquí.')
+        : (
+            'Aún no hay solicitudes cerca',
+            'Se mira cada minuto con la app abierta. Con la pantalla apagada, te siguen viendo.',
+          );
+    return _Panel(
+      [_Texto(key: const Key('sin-solicitudes'), titulo: titulo, texto: texto)],
+      [_actualizar(estado, 'Actualizar')],
+    );
+  }
+
+  _Panel _solicitud(Mirada mirada, ConductorEstado estado) {
+    final s = mirada.actual!;
+    return _Panel(
+      [
+        if (mirada.perdida)
+          const Nota(
+            key: Key('ya-no-esta'),
+            texto: 'La que mirabas ya no está. Esta es otra.',
+            icono: Icons.info,
+          ),
+        _Ficha(solicitud: s, mirada: mirada),
+        if (estado.fallo case final fallo?) FalloSolicitudes(fallo),
+        const Nota(
+          texto: 'Las distancias son en línea recta. El punto exacto lo verás si te eligen.',
+          icono: Icons.info,
+        ),
+      ],
+      [
+        Row(
+          children: [
+            Expanded(
+              child: Boton(
+                key: const Key('ofrecer-en-mapa'),
+                texto: textoOfrecer(s),
+                // El amarillo, para lo nuevo mientras lo haya.
+                tipo: mirada.nuevas.isEmpty
+                    ? TipoBoton.primario
+                    : TipoBoton.tonal,
+                alto: _altoPrincipal,
+                alPulsar: () => context.push(Rutas.ofertar(s.id)).ignore(),
+              ),
+            ),
+            const SizedBox(width: Medidas.sm),
+            BotonRedondo(
+              key: const Key('ver-lista'),
+              icono: Icons.list,
+              descripcion: 'Ver la lista',
+              grande: true,
+              alPulsar: () => _cambiarVista(enLista: true),
+            ),
+          ],
+        ),
+      ],
+      recogidos: mirada.perdida ? 2 : 1,
+    );
+  }
+
+  /// La otra vista: todas a la vez, para comparar. El mapa no se monta.
+  Widget _lista(
+    Widget interruptor,
+    Widget? aviso,
+    List<Widget> avisos,
+    List<_Panel> primero,
+    _Panel? sinLista,
+    Mirada mirada,
+    ConductorEstado estado,
+  ) {
+    final lista = sinLista == null ? mirada.lista : const <SolicitudCercana>[];
+    final primera = primero.isEmpty && mirada.nuevas.isEmpty
+        ? lista.where((s) => s.oferta == null).firstOrNull
+        : null;
+    const hueco = SizedBox(height: Medidas.sm);
+    final arriba = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Medidas.m,
+        Medidas.m,
+        Medidas.m,
+        Medidas.s,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          interruptor,
+          if (aviso != null) ...[const SizedBox(height: Medidas.s), aviso],
+        ],
+      ),
+    );
+    // Con el teléfono tumbado se comería la lista: se desplaza con ella.
+    final bajo = MediaQuery.sizeOf(context).height < 480;
     return SafeArea(
       bottom: false,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-          child: ListView(
-            padding: const EdgeInsets.all(Medidas.m),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          saludo(),
-                          style: TextStyle(
-                            fontSize: Letra.pequeno,
-                            fontWeight: FontWeight.w600,
-                            color: p.tenue,
-                          ),
+              if (!bajo) arriba,
+              Expanded(
+                child: SingleChildScrollView(
+                  key: const Key('lista-solicitudes'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (bajo) arriba,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          Medidas.m,
+                          Medidas.xs,
+                          Medidas.m,
+                          Medidas.m,
                         ),
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            nombre,
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
-                        ),
-                        if (perfil?.ciudad case final ciudad?)
-                          Row(
-                            children: [
-                              Icon(Icons.place, size: 16, color: p.tenue),
-                              const SizedBox(width: Medidas.xs),
-                              Flexible(
-                                child: Text(
-                                  ciudad,
-                                  style: TextStyle(
-                                    fontSize: Letra.pequeno,
-                                    color: p.tenue,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final a in avisos) ...[a, hueco],
+                            for (final panel in primero) ...[
+                              Tarjeta(child: _enColumna(panel)),
+                              hueco,
+                            ],
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Semantics(
+                                    header: true,
+                                    child: Text(
+                                      lista.isEmpty
+                                          ? 'Solicitudes'
+                                          : _cuantasCerca(lista.length),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge,
+                                    ),
                                   ),
                                 ),
-                              ),
+                                if (lista.isNotEmpty)
+                                  BotonRedondo(
+                                    key: const Key(
+                                      'boton-actualizar-solicitudes',
+                                    ),
+                                    icono: Icons.refresh,
+                                    descripcion: 'Actualizar las solicitudes',
+                                    alPulsar: ref
+                                        .read(miradaProvider.notifier)
+                                        .actualizar,
+                                  ),
+                                const SizedBox(width: Medidas.s),
+                                BotonRedondo(
+                                  key: const Key('ver-mapa'),
+                                  icono: Icons.map,
+                                  descripcion: 'Ver el mapa',
+                                  alPulsar: () => _cambiarVista(enLista: false),
+                                ),
+                              ],
+                            ),
+                            hueco,
+                            if (sinLista != null)
+                              Tarjeta(child: _enColumna(sinLista))
+                            else if (estado.fallo case final fallo?) ...[
+                              FalloSolicitudes(fallo),
+                              hueco,
                             ],
-                          ),
-                      ],
-                    ),
+                            for (final s in lista) ...[
+                              KeyedSubtree(
+                                key: s.id == mirada.elegida
+                                    ? _tarjetaElegida
+                                    : null,
+                                child: TarjetaSolicitud(
+                                  key: Key('solicitud-${s.id}'),
+                                  solicitud: s,
+                                  principal: identical(s, primera),
+                                  alOfrecer: () {
+                                    ref.read(miradaProvider.notifier).ver(s.id);
+                                    context.push(Rutas.ofertar(s.id)).ignore();
+                                  },
+                                ),
+                              ),
+                              hueco,
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  Semantics(
-                    button: true,
-                    label: 'Tu perfil',
-                    child: GestureDetector(
-                      onTap: widget.alAbrirPerfil,
-                      child: Avatar(iniciales: usuario?.iniciales ?? '?'),
-                    ),
-                  ),
-                ],
+                ),
               ),
-              const SizedBox(height: Medidas.m),
-              const AvisoLicencia(),
-              const ViajesConductor(),
-              const SizedBox(height: Medidas.s),
-              _Estado(
-                disponible: disponible,
-                cambiando: _cambiando,
-                sinConexion: turno.aviso == AvisoTurno.sinConexion,
-                precision: turno.precision,
-                alCambiar: (v) => _cambiar(disponible: v),
-              ),
-              if (disponible && turno.aviso.pregunta != null)
-                _Aviso(
-                  key: const Key('aviso-sigues'),
-                  texto: '¿Sigues trabajando? ${turno.aviso.pregunta}',
-                  icono: Icons.schedule,
-                  accion: 'Sigo trabajando',
-                  alPulsar: ref.read(compartirPosicionProvider.notifier).seguir,
-                ),
-              if (disponible && turno.cortado)
-                _Aviso(
-                  key: const Key('aviso-cortado'),
-                  texto:
-                      'El teléfono cerró la app mientras estabas disponible y los clientes dejaron de verte. Para evitarlo, '
-                      'pon la batería «Sin restricciones» en los ajustes de la app.',
-                  icono: Icons.battery_alert,
-                  accion: 'Abrir ajustes',
-                  alPulsar: () {
-                    ref.read(compartirPosicionProvider.notifier).olvidarCorte();
-                    ref.read(gpsProvider).abrirAjustes(AjustesGps.app).ignore();
-                  },
-                ),
-              if (_error case final error?) ...[
-                const SizedBox(height: Medidas.sm),
-                Nota(
-                  key: const Key('error-disponible'),
-                  texto: error,
-                  icono: Icons.error,
-                  error: true,
-                ),
-                if (_ajustes != AjustesGps.ninguno) ...[
-                  const SizedBox(height: Medidas.s),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: ChipOpcion(
-                      texto: 'Abrir ajustes',
-                      icono: Icons.settings,
-                      seleccionado: false,
-                      alPulsar: () =>
-                          ref.read(gpsProvider).abrirAjustes(_ajustes),
-                    ),
-                  ),
-                ],
-              ],
-              const SizedBox(height: Medidas.sm),
-              const TarjetaMiDia(),
-              const SizedBox(height: Medidas.l),
-              const SolicitudesConductor(),
             ],
           ),
         ),
       ),
     );
   }
+
+  static Widget _enColumna(_Panel panel) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, w) in [...panel.contenido, ...panel.pie].indexed) ...[
+        if (i > 0) const SizedBox(height: Medidas.sm),
+        w,
+      ],
+    ],
+  );
 }
 
-/// Algo que decirle al conductor debajo del interruptor, con lo que puede hacer.
-class _Aviso extends StatelessWidget {
-  const new({
-    required this.texto,
-    required this.icono,
-    required this.accion,
-    required this.alPulsar,
-    super.key,
-  });
+/// Título y explicación de lo que pasa ahora.
+class _Texto extends StatelessWidget {
+  const new({required this.titulo, required this.texto, super.key});
 
+  final String titulo;
   final String texto;
-  final IconData icono;
-  final String accion;
-  final VoidCallback alPulsar;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Medidas.sm),
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    liveRegion: true,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Nota(texto: texto, icono: icono, error: true),
-        const SizedBox(height: Medidas.s),
-        ChipOpcion(texto: accion, seleccionado: false, alPulsar: alPulsar),
+        Text(titulo, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: Medidas.xs),
+        Text(
+          texto,
+          style: TextStyle(
+            fontSize: Letra.cuerpo,
+            color: Paleta.de(context).tenue,
+          ),
+        ),
       ],
     ),
   );
 }
 
-class _Estado extends StatelessWidget {
+/// La solicitud que mira, en la hoja del mapa.
+class _Ficha extends ConsumerWidget {
+  const new({required this.solicitud, required this.mirada});
+
+  final SolicitudCercana solicitud;
+  final Mirada mirada;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = Paleta.de(context);
+    final s = solicitud;
+    final cuantas = mirada.lista.length;
+    return Column(
+      key: Key('ficha-${s.id}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // «Ahora» es lo normal: solo se dice al lado de algo más, para no gastar hoja.
+        if (s.paraTi || s.hora != null || s.oferta != null) ...[
+          Wrap(
+            spacing: Medidas.s,
+            runSpacing: Medidas.xs,
+            children: [
+              if (s.paraTi) TeEligio(solicitud: s, corto: true),
+              Etiqueta(
+                texto: cuandoTexto(context, s.hora, ref.read(relojProvider)()),
+                icono: s.hora == null ? Icons.bolt : Icons.schedule,
+                tono: Tono.acento,
+              ),
+              if (s.oferta case final o?)
+                EtiquetaOferta(key: Key('mi-oferta-${s.id}'), oferta: o),
+            ],
+          ),
+          const SizedBox(height: Medidas.s),
+        ],
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: Medidas.s,
+          children: [
+            Text(
+              distanciaTexto(s.distancia),
+              semanticsLabel: 'Recogida ${distanciaTexto(s.distancia)} de ti',
+              style: Letra.titular(Letra.titulo, color: p.primarioTexto),
+            ),
+            // Pasar de una a otra sin acertar en el mapa: también con lector de pantalla.
+            if (cuantas > 1)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  BotonRedondo(
+                    key: const Key('solicitud-anterior'),
+                    icono: Icons.chevron_left,
+                    descripcion: 'Solicitud anterior',
+                    alPulsar: () => ref.read(miradaProvider.notifier).pasar(-1),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Medidas.s),
+                    child: Text(
+                      '${mirada.indice + 1} de $cuantas',
+                      style: const TextStyle(
+                        fontSize: Letra.pequeno,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  BotonRedondo(
+                    key: const Key('solicitud-siguiente'),
+                    icono: Icons.chevron_right,
+                    descripcion: 'Solicitud siguiente',
+                    alPulsar: () => ref.read(miradaProvider.notifier).pasar(1),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        const SizedBox(height: Medidas.s),
+        Ruta(
+          recogida: s.referencia ?? 'El cliente no dio referencia',
+          destino: s.destino,
+        ),
+        if (s.recogida != null) ...[
+          const SizedBox(height: Medidas.s),
+          LargoViaje(solicitud: s),
+        ],
+        if (s.nota case final nota?) ...[
+          const SizedBox(height: Medidas.s),
+          Nota(texto: nota, icono: Icons.sticky_note_2),
+        ],
+      ],
+    );
+  }
+}
+
+/// «Nueva a 400 m · ver». No cambia lo que se está mirando hasta tocarlo.
+class _Nuevas extends StatelessWidget {
+  const new({required this.nuevas, required this.alVer});
+
+  final List<SolicitudCercana> nuevas;
+  final VoidCallback alVer;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = nuevas.first;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
+      builder: (_, cuanto, hijo) => Opacity(opacity: cuanto, child: hijo),
+      child: Semantics(
+        liveRegion: true,
+        child: Boton(
+          key: const Key('ver-nuevas'),
+          texto: s.paraTi
+              ? 'Te eligió a ti, ${distanciaTexto(s.distancia)} · ver'
+              : nuevas.length == 1
+              ? 'Nueva ${distanciaTexto(s.distancia)} · ver'
+              : '${nuevas.length} nuevas · ver',
+          icono: s.paraTi ? Icons.star : Icons.arrow_upward,
+          alPulsar: alVer,
+        ),
+      ),
+    );
+  }
+}
+
+class _SinConexion extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        key: const Key('sin-conexion'),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Medidas.m,
+          vertical: Medidas.sm,
+        ),
+        decoration: BoxDecoration(
+          color: p.superficie,
+          borderRadius: BorderRadius.circular(Medidas.radioControl),
+          border: Border.all(color: p.borde),
+          boxShadow: p.sombraElevada,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.cloud_off, size: 20, color: p.peligro),
+            const SizedBox(width: Medidas.s),
+            const Flexible(
+              child: Text(
+                'Sin conexión',
+                style: TextStyle(
+                  fontSize: Letra.cuerpo,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// «Disponible», siempre arriba. Apagado solo informa: se enciende con el botón grande de abajo.
+class _Disponible extends StatelessWidget {
   const new({
     required this.disponible,
     required this.cambiando,
-    required this.sinConexion,
+    required this.aviso,
     required this.precision,
-    required this.alCambiar,
+    required this.sobreMapa,
+    required this.alApagar,
   });
 
   final bool disponible;
   final bool cambiando;
-  final bool sinConexion;
+  final AvisoTurno aviso;
   final int? precision;
-  final ValueChanged<bool> alCambiar;
+  final bool sobreMapa;
+  final VoidCallback alApagar;
 
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
     final radio = BorderRadius.circular(Medidas.radioTarjeta);
-    final subtitulo = !disponible
-        ? 'Actívalo para que los clientes cercanos te vean.'
-        : sinConexion
-        ? 'Sin conexión: los clientes pueden dejar de verte.'
+    final detalle = !disponible
+        ? 'Los clientes no te ven'
+        : aviso == AvisoTurno.sinConexion
+        ? 'Sin conexión: pueden dejar de verte'
+        : aviso == AvisoTurno.preguntando
+        ? 'Llevas 12 horas'
         : precision == null
-        ? 'Los clientes cercanos te ven en el mapa.'
-        : 'Los clientes cercanos te ven en el mapa · GPS ±$precision m';
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+        ? 'Te ven en el mapa'
+        : 'Te ven en el mapa · GPS ±$precision m';
+    final apagable = disponible && !cambiando;
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: disponible ? p.exitoSuave : p.superficie,
+        color: p.superficie,
         borderRadius: radio,
-        border: Border.all(color: disponible ? p.exito : p.borde),
+        boxShadow: sobreMapa ? p.sombraElevada : null,
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
+        decoration: BoxDecoration(
+          color: disponible && !sobreMapa ? p.exitoSuave : null,
           borderRadius: radio,
-          onTap: cambiando ? null : () => alCambiar(!disponible),
-          child: Padding(
-            padding: const EdgeInsets.all(Medidas.m),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        disponible ? 'Estás disponible' : 'No disponible',
-                        key: const Key('titulo-disponible'),
-                        style: Theme.of(context).textTheme.titleMedium,
+          border: Border.all(color: disponible ? p.exito : p.borde),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radio,
+            // El lector ya tiene el interruptor.
+            excludeFromSemantics: true,
+            onTap: apagable ? alApagar : null,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Medidas.m,
+                Medidas.s,
+                Medidas.sm,
+                Medidas.s,
+              ),
+              child: MergeSemantics(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            disponible ? 'Estás disponible' : 'No disponible',
+                            key: const Key('titulo-disponible'),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: Medidas.xxs),
+                          Text(
+                            detalle,
+                            style: TextStyle(
+                              fontSize: Letra.pequeno,
+                              color: p.tenue,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: Medidas.xs),
-                      Text(
-                        subtitulo,
-                        style: TextStyle(fontSize: Letra.mini, color: p.tenue),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: Medidas.sm),
-                if (cambiando)
-                  const SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Padding(
-                      padding: EdgeInsets.all(Medidas.sm),
-                      child: CircularProgressIndicator(strokeWidth: 3),
                     ),
-                  )
-                else
-                  Switch(
-                    key: const Key('interruptor-disponible'),
-                    value: disponible,
-                    onChanged: alCambiar,
-                    activeThumbColor: Colores.blanco,
-                    activeTrackColor: p.exito,
-                  ),
-              ],
+                    const SizedBox(width: Medidas.sm),
+                    if (!disponible)
+                      SizedBox.square(
+                        dimension: Medidas.altoToque,
+                        child: Icon(Icons.visibility_off, color: p.tenue),
+                      )
+                    else if (cambiando)
+                      const SizedBox.square(
+                        dimension: Medidas.altoToque,
+                        child: Padding(
+                          padding: EdgeInsets.all(Medidas.sm),
+                          child: CircularProgressIndicator(strokeWidth: 3),
+                        ),
+                      )
+                    else
+                      Switch(
+                        key: const Key('interruptor-disponible'),
+                        value: true,
+                        onChanged: (_) => alApagar(),
+                        activeThumbColor: Colores.blanco,
+                        activeTrackColor: p.exito,
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Un cliente aceptó su precio: manda sobre todo lo demás hasta que lo abre.
+class _TeEligieron extends ConsumerWidget {
+  const new({required this.viaje, required this.alAbrir});
+
+  final Viaje viaje;
+  final VoidCallback alAbrir;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = Paleta.de(context);
+    final v = viaje;
+    final nombre = primerNombre(v.nombre);
+    final ahora = ref.read(relojProvider)();
+    final yo = ref.read(compartirPosicionProvider).lectura?.punto;
+    final metros = yo == null
+        ? null
+        : (const Distance()(yo, v.recogida) / 100).round() * 100;
+    return PantallaConPie(
+      key: const Key('te-eligieron'),
+      cuerpo: [
+        Tarjeta(
+          borde: p.exito,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                liveRegion: true,
+                header: true,
+                child: Row(
+                  children: [
+                    Icon(Icons.check_circle, size: 32, color: p.exito),
+                    const SizedBox(width: Medidas.s),
+                    Expanded(
+                      child: Text(
+                        '$nombre te eligió',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: Medidas.sm),
+              Text(
+                '${precioTexto(v.precio)} ${v.moneda}',
+                style: Letra.titular(Letra.display, color: p.primarioTexto),
+              ),
+              if (v.recogidaEn.isAfter(ahora)) ...[
+                const SizedBox(height: Medidas.sm),
+                Nota(
+                  texto: cuandoTexto(context, v.recogidaEn, ahora),
+                  icono: Icons.schedule,
+                ),
+              ],
+              const SizedBox(height: Medidas.sm),
+              Ruta(
+                recogidaEtiqueta: metros == null
+                    ? 'Recogida'
+                    : 'Recogida · ${distanciaTexto(metros)} en línea recta',
+                recogida: v.referencia ?? 'El cliente no dio referencia',
+                destino: v.destino,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Medidas.sm),
+        const Nota(
+          texto: 'Las demás solicitudes siguen en la lista.',
+          icono: Icons.info,
+        ),
+      ],
+      pie: [
+        Boton(
+          key: const Key('abrir-elegido'),
+          texto: v.recogidaEn.isAfter(ahora)
+              ? 'Ver el viaje'
+              : 'Ir a por $nombre',
+          icono: Icons.navigation,
+          alto: _altoPrincipal,
+          alPulsar: alAbrir,
+        ),
+      ],
+    );
+  }
+}
+
+/// La primera vez: para qué es la notificación fija, antes de que Android pida el permiso. true = que lo pida.
+class _ExplicarAviso extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => PantallaConPie(
+    cuerpo: const [
+      SizedBox(height: Medidas.l),
+      Vacio(
+        icono: Icons.notifications,
+        tono: Tono.primario,
+        titulo: 'Un aviso mientras estés disponible',
+        texto:
+            'Tu ubicación se envía aunque apagues la pantalla o cierres la app, solo si hay internet. Android te '
+            'pedirá permiso para enseñar un aviso fijo: con él lo sabes y puedes pararlo.\n\n'
+            'Cuando un cliente acepta tu precio, te ve venir en su mapa hasta que avisas de que llegaste.',
+      ),
+    ],
+    pie: [
+      Boton(
+        key: const Key('confirmar-si'),
+        texto: 'Continuar',
+        icono: Icons.arrow_forward,
+        alto: _altoPrincipal,
+        alPulsar: () => Navigator.of(context).pop(true),
+      ),
+      const SizedBox(height: Medidas.sm),
+      Boton(
+        key: const Key('confirmar-no'),
+        texto: 'Seguir sin el aviso',
+        tipo: TipoBoton.tonal,
+        alto: Medidas.altoToque,
+        alPulsar: () => Navigator.of(context).pop(false),
+      ),
+    ],
+  );
 }

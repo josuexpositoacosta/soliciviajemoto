@@ -24,27 +24,32 @@ String cuandoTexto(BuildContext context, DateTime? hora, DateTime ahora) =>
     : '${diaTexto(hora, ahora)} · '
           '${horaTexto(hora, de24: MediaQuery.alwaysUse24HourFormatOf(context))}';
 
-/// Arriba en P10: los viajes conseguidos y lo que haya pasado con ellos. Es además quien enciende y apaga las consultas
-/// del conductor, así que sigue vivo aunque la lista se desplace.
+/// Enciende y apaga las consultas del conductor según lo que se ve, y avisa de que un cliente le eligió. Uno por pantalla,
+/// alrededor de todo: así no depende de qué parte se esté enseñando.
 ///
-/// Con [soloAcabar], en la pantalla de licencia: los viajes en marcha, sin consultar solicitudes, que necesitan licencia.
-class ViajesConductor extends ConsumerStatefulWidget {
-  const new({super.key, this.soloAcabar = false});
+/// Con [soloAcabar], en la pantalla de licencia, no se consultan solicitudes, que necesitan licencia.
+class ConsultasConductor extends ConsumerStatefulWidget {
+  const new({
+    required this.alElegido,
+    required this.child,
+    super.key,
+    this.soloAcabar = false,
+  });
 
+  /// Le eligieron para este viaje. Se dice una vez y con la pantalla a la vista.
+  final ValueChanged<String> alElegido;
   final bool soloAcabar;
+  final Widget child;
 
   @override
-  ConsumerState<ViajesConductor> createState() => _ViajesConductorState();
+  ConsumerState<ConsultasConductor> createState() => _ConsultasState();
 }
 
-class _ViajesConductorState extends ConsumerState<ViajesConductor>
-    with AutomaticKeepAliveClientMixin, EnPrimerPlano {
+class _ConsultasState extends ConsumerState<ConsultasConductor>
+    with EnPrimerPlano {
   bool _aLaVista = true;
 
   ConductorControl get _control => ref.read(conductorProvider.notifier);
-
-  @override
-  bool get wantKeepAlive => true;
 
   @override
   void alCambiarPlano({required bool visible}) {
@@ -60,7 +65,7 @@ class _ViajesConductorState extends ConsumerState<ViajesConductor>
     scheduleMicrotask(() {
       if (!mounted) return;
       _actualizarLista();
-      _abrirElegido();
+      _siElegido();
     });
   }
 
@@ -72,254 +77,257 @@ class _ViajesConductorState extends ConsumerState<ViajesConductor>
     );
   }
 
-  void _abrirElegido() {
+  void _siElegido() {
     if (!_aLaVista) return;
     final id = _control.tomarElegido();
-    if (id != null) context.push(Rutas.viajeConductor(id)).ignore();
+    if (id != null) widget.alElegido(id);
   }
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
     ref
       ..listen(
         perfilProvider.select((p) => p.value?.disponible),
         (_, _) => _actualizarLista(),
       )
       ..listen(conductorProvider.select((e) => e.viajes), (_, _) {
-        _abrirElegido();
+        _siElegido();
       });
-    final estado = ref.watch(conductorProvider);
-    final ahora = ref.read(relojProvider)();
-    final p = Paleta.de(context);
-    final radio = BorderRadius.circular(Medidas.radioTarjeta);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (estado.noticia case final noticia?)
-          Padding(
-            padding: const EdgeInsets.only(top: Medidas.s, bottom: Medidas.s),
-            child: Tarjeta(
-              color: p.peligroSuave,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Nota(
-                      key: const Key('noticia-conductor'),
-                      texto: noticia,
-                      icono: Icons.info,
-                      error: true,
-                    ),
-                  ),
-                  BotonRedondo(
-                    icono: Icons.close,
-                    descripcion: 'Quitar el aviso',
-                    alPulsar: _control.olvidarNoticia,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        for (final v in estado.viajes ?? const <Viaje>[])
-          if (!widget.soloAcabar || !v.olvidado(ahora))
-            Padding(
-              padding: const EdgeInsets.only(top: Medidas.s, bottom: Medidas.s),
-              child: Semantics(
-                button: true,
-                child: Material(
-                  color: p.primarioSuave,
-                  borderRadius: radio,
-                  child: InkWell(
-                    key: Key('viaje-${v.id}'),
-                    borderRadius: radio,
-                    onTap: () =>
-                        context.push(Rutas.viajeConductor(v.id)).ignore(),
-                    child: Padding(
-                      padding: const EdgeInsets.all(Medidas.m),
-                      child: Row(
-                        children: [
-                          const IconoCirculo(icono: Icons.handshake),
-                          const SizedBox(width: Medidas.sm),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Viaje con ${primerNombre(v.nombre)}',
-                                  style: const TextStyle(
-                                    fontSize: Letra.cuerpo,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: Medidas.xxs),
-                                Text(
-                                  [
-                                    if (v.recogidaEn.isAfter(ahora))
-                                      cuandoTexto(context, v.recogidaEn, ahora),
-                                    v.referencia ??
-                                        v.destino ??
-                                        'Ver los datos',
-                                  ].join(' · '),
-                                  style: TextStyle(
-                                    fontSize: Letra.pequeno,
-                                    color: p.tenue,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Icon(Icons.chevron_right, color: p.tenue),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        if (estado.falloViajes && estado.viajes == null)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: Medidas.s),
-            child: Nota(
-              texto: 'No pudimos mirar si tienes viajes pendientes.',
-              icono: Icons.cloud_off,
-              error: true,
-            ),
-          ),
-      ],
-    );
+    return widget.child;
   }
 }
 
-/// Abajo en P10: las solicitudes cerca, con «Actualizar» y la oferta que ya se haya hecho.
-class SolicitudesConductor extends ConsumerWidget {
+/// En la pantalla de licencia: los viajes en marcha, para poder acabarlos.
+class ViajesConductor extends ConsumerWidget {
   const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = Paleta.de(context);
-    final disponible = ref.watch(
-      perfilProvider.select((x) => x.value?.disponible ?? false),
-    );
     final estado = ref.watch(conductorProvider);
-    final lista = estado.solicitudes ?? const <SolicitudCercana>[];
-    final sinOferta = lista.where((s) => s.oferta == null).length;
-    final primera = lista.where((s) => s.oferta == null).firstOrNull;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: Medidas.s,
-          runSpacing: Medidas.xs,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                'Solicitudes cerca',
-                style: Letra.titular(
-                  Letra.grande,
-                  color: p.texto,
-                  espaciado: 0,
-                ),
+    final ahora = ref.read(relojProvider)();
+    return ConsultasConductor(
+      soloAcabar: true,
+      alElegido: (id) => context.push(Rutas.viajeConductor(id)).ignore(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (estado.noticia case final noticia?)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Medidas.s),
+              child: NoticiaConductor(noticia),
+            ),
+          for (final v in estado.viajes ?? const <Viaje>[])
+            if (!v.olvidado(ahora))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Medidas.s),
+                child: FilaViaje(viaje: v),
               ),
+          if (estado.falloViajes && estado.viajes == null)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: Medidas.s),
+              child: SinSaberViajes(),
             ),
-            if (sinOferta > 0)
-              Etiqueta(
-                texto: sinOferta == 1 ? '1 nueva' : '$sinOferta nuevas',
-                tono: Tono.primario,
-              ),
-          ],
-        ),
-        const SizedBox(height: Medidas.sm),
-        if (!disponible)
-          const _Vacio(
-            icono: Icons.notifications_off,
-            texto: 'Activa «Disponible» para ver las solicitudes de clientes cerca.',
-          )
-        else ...[
-          if (estado.fallo case final fallo?) ...[
-            Nota(
-              key: const Key('fallo-solicitudes'),
-              texto: fallo.motivo == MotivoFallo.sinRed
-                  ? 'Sin conexión. Se vuelve a intentar cada minuto.'
-                  : fallo.mensaje,
-              icono: fallo.motivo == MotivoFallo.sinRed
-                  ? Icons.cloud_off
-                  : Icons.error,
-              error: true,
-            ),
-            const SizedBox(height: Medidas.sm),
-          ],
-          if (lista.isEmpty && estado.fallo == null)
-            _Vacio(
-              icono: Icons.notifications_none,
-              texto: estado.sinPosicion
-                  ? 'Buscando tu ubicación para ver las solicitudes de cerca…'
-                  : estado.solicitudes == null
-                  ? 'Buscando solicitudes…'
-                  : 'Aún no hay solicitudes cerca. Se mira cada minuto mientras tengas esto abierto.',
-            ),
-          if (lista.any((s) => s.recogida != null)) ...[
-            Boton(
-              key: const Key('ver-solicitudes-en-mapa'),
-              texto: 'Ver en el mapa',
-              tipo: TipoBoton.tonal,
-              icono: Icons.map,
-              alto: Medidas.altoToque,
-              alPulsar: () => context.push(Rutas.solicitudesMapa).ignore(),
-            ),
-            const SizedBox(height: Medidas.sm),
-          ],
-          for (final s in lista) ...[
-            TarjetaSolicitud(
-              key: Key('solicitud-${s.id}'),
-              solicitud: s,
-              principal: identical(s, primera),
-              alOfrecer: () => context.push(Rutas.ofertar(s.id)).ignore(),
-            ),
-            const SizedBox(height: Medidas.sm),
-          ],
-          const SizedBox(height: Medidas.s),
-          Boton(
-            key: const Key('boton-actualizar-solicitudes'),
-            texto: 'Actualizar',
-            tipo: TipoBoton.tonal,
-            icono: Icons.refresh,
-            alto: Medidas.altoToque,
-            cargando: estado.consultando,
-            alPulsar: () =>
-                unawaited(ref.read(conductorProvider.notifier).actualizar()),
-          ),
         ],
-      ],
+      ),
     );
   }
 }
 
-class _Vacio extends StatelessWidget {
-  const new({required this.icono, required this.texto});
+/// Algo que pasó sin tocar nada, hasta que se quita con la X.
+class NoticiaConductor extends ConsumerWidget {
+  const new(this.texto, {super.key});
 
-  final IconData icono;
   final String texto;
 
   @override
-  Widget build(BuildContext context) => Tarjeta(
-    child: Row(
-      children: [
-        IconoCirculo(icono: icono, tono: Tono.neutro),
-        const SizedBox(width: Medidas.sm),
-        Expanded(
-          child: Text(
-            texto,
-            style: TextStyle(
-              fontSize: Letra.cuerpo,
-              color: Paleta.de(context).tenue,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = Paleta.de(context);
+    return Tarjeta(
+      borde: p.peligro,
+      relleno: const EdgeInsets.fromLTRB(
+        Medidas.m,
+        Medidas.s,
+        Medidas.s,
+        Medidas.s,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              liveRegion: true,
+              child: Nota(
+                key: const Key('noticia-conductor'),
+                texto: texto,
+                icono: Icons.cancel,
+              ),
+            ),
+          ),
+          const SizedBox(width: Medidas.s),
+          BotonRedondo(
+            key: const Key('quitar-noticia'),
+            icono: Icons.close,
+            descripcion: 'Quitar el aviso',
+            alPulsar: ref.read(conductorProvider.notifier).olvidarNoticia,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SinSaberViajes extends StatelessWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Nota(
+    texto: 'No pudimos mirar si tienes viajes pendientes.',
+    icono: Icons.cloud_off,
+    error: true,
+  );
+}
+
+/// Un viaje conseguido, en una fila que lo abre.
+class FilaViaje extends ConsumerWidget {
+  const new({required this.viaje, super.key});
+
+  final Viaje viaje;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final v = viaje;
+    final ahora = ref.read(relojProvider)();
+    return FilaAbrir(
+      key: Key('viaje-${v.id}'),
+      icono: Icons.handshake,
+      titulo: 'Viaje con ${primerNombre(v.nombre)}',
+      detalle: [
+        if (v.recogidaEn.isAfter(ahora))
+          cuandoTexto(context, v.recogidaEn, ahora),
+        v.referencia ?? v.destino ?? 'Ver los datos',
+      ].join(' · '),
+      alPulsar: () => context.push(Rutas.viajeConductor(v.id)).ignore(),
+    );
+  }
+}
+
+/// Fila de 56 dp que lleva a otro sitio: icono, título, detalle y flecha.
+class FilaAbrir extends StatelessWidget {
+  const new({
+    required this.icono,
+    required this.titulo,
+    required this.detalle,
+    required this.alPulsar,
+    super.key,
+    this.tono = Tono.primario,
+  });
+
+  final IconData icono;
+  final String titulo;
+  final String detalle;
+  final VoidCallback alPulsar;
+  final Tono tono;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Semantics(
+      button: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Medidas.radioControl),
+          onTap: alPulsar,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Medidas.altoControl),
+            child: Row(
+              children: [
+                IconoCirculo(icono: icono, tono: tono),
+                const SizedBox(width: Medidas.sm),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        titulo,
+                        style: const TextStyle(
+                          fontSize: Letra.cuerpo,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: Medidas.xxs),
+                      Text(
+                        detalle,
+                        style: TextStyle(
+                          fontSize: Letra.pequeno,
+                          color: p.tenue,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right, color: p.tenue),
+              ],
             ),
           ),
         ),
-      ],
-    ),
+      ),
+    );
+  }
+}
+
+/// La última consulta falló: lo que se ve puede haber cambiado.
+class FalloSolicitudes extends StatelessWidget {
+  const new(this.fallo, {super.key});
+
+  final PedidoFallido fallo;
+
+  @override
+  Widget build(BuildContext context) => Nota(
+    key: const Key('fallo-solicitudes'),
+    texto: fallo.motivo == MotivoFallo.sinRed
+        ? 'Sin conexión: puede haber cambiado. Se vuelve a intentar cada minuto.'
+        : fallo.mensaje,
+    icono: fallo.motivo == MotivoFallo.sinRed ? Icons.cloud_off : Icons.error,
+    error: true,
+  );
+}
+
+/// Una pantalla sin nada que enseñar, o el final de algo: icono, qué pasa y qué hacer.
+class Vacio extends StatelessWidget {
+  const new({
+    required this.icono,
+    required this.titulo,
+    required this.texto,
+    super.key,
+    this.tono = Tono.neutro,
+  });
+
+  final IconData icono;
+  final String titulo;
+  final String texto;
+  final Tono tono;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      IconoCirculo(icono: icono, tono: tono, grande: true),
+      const SizedBox(height: Medidas.sm),
+      Text(
+        titulo,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
+      const SizedBox(height: Medidas.xs),
+      Text(
+        texto,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: Letra.cuerpo,
+          color: Paleta.de(context).tenue,
+        ),
+      ),
+    ],
   );
 }
 
@@ -348,7 +356,7 @@ class TarjetaSolicitud extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (s.paraTi) ...[
-            TeEligio(solicitud: s),
+            TeEligio(solicitud: s, corto: true),
             const SizedBox(height: Medidas.sm),
           ],
           Wrap(
@@ -404,9 +412,12 @@ class TarjetaSolicitud extends ConsumerWidget {
 
 /// «Te eligió a ti» y, mientras no haya ofrecido, cuánto le queda para verla él solo.
 class TeEligio extends ConsumerStatefulWidget {
-  const new({required this.solicitud, super.key});
+  const new({required this.solicitud, super.key, this.corto = false});
 
   final SolicitudCercana solicitud;
+
+  /// Todo en la etiqueta: «Te eligió a ti · 42 s».
+  final bool corto;
 
   @override
   ConsumerState<TeEligio> createState() => _TeEligioState();
@@ -452,6 +463,24 @@ class _TeEligioState extends ConsumerState<TeEligio> {
     final segundos = queda == null
         ? null
         : (queda.inMilliseconds / 1000).ceil();
+    final cuenta =
+        segundos != null && segundos > 0 && widget.solicitud.oferta == null;
+    if (widget.corto) {
+      return Semantics(
+        // Sin la cuenta: el lector la repetiría cada segundo.
+        liveRegion: true,
+        label: cuenta
+            ? 'Te eligió a ti. Por ahora solo tú la ves'
+            : 'Te eligió a ti',
+        excludeSemantics: true,
+        child: Etiqueta(
+          key: const Key('te-eligio'),
+          texto: cuenta ? 'Te eligió a ti · $segundos s' : 'Te eligió a ti',
+          icono: Icons.star,
+          tono: Tono.primario,
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
