@@ -6,7 +6,7 @@ solo se para cuando hace falta algo del usuario.
 Cada tarea es una rama `feat/…` o `chore/…` desde `develop`, con commits en español (Conventional Commits),
 que se fusiona en `develop`. `main` solo recibe versiones etiquetadas. Sin firmas de IA en git.
 
-Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfono · ✅ hecha y probada
+Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfono · ⏸️ en espera del usuario · ✅ hecha y probada
 
 ## Fase 0 · Cimientos ✅ (cerrada el 21-12-2026, probada en el teléfono)
 
@@ -129,6 +129,8 @@ D1 y D2 pueden ir ya; las pantallas empiezan cuando V2b dé por bueno el inicio 
 | D11 | «Tú» se mueve en el mapa con el GPS mientras se mira, sin gastar datos | P2 | 🏋️ | D4 | 🧪 |
 | D12 | Ficha: enseña teléfono y chapa, con un interruptor para cada uno en el perfil del conductor. Lo oculto ni se ve ni sirve para buscarle. Decisión del usuario, 22-12-2026 | P1 | 🏋️ | D3, D5 | 🧪 |
 | D13 | Abrir como conductor disponible por debajo de 30 KB: viajes, «Mi día» y solicitudes dentro de `abrir_app` | P1 | 🪶 | D2 | 🧪 |
+| D14 | Nombre con un solo apellido en la ficha pública (decidido el 23-12-2026). Servidor aplicado; la vista previa va con U2e | P1 | 🪶 | D12 | 🧪 |
+| 2.5 | La licencia reconoce el teléfono al reinstalar (decidido el 23-12-2026), y los datos de la app no se copian a Google ni a otro teléfono | P1 | 🪶 | 2.2 | 🧪 |
 | V2c | Comprobación en el Redmi: todo con red y en modo sin red, bytes al abrir (≤ 30 KB) y privacidad (nada de quien no activó su ficha) | P1 | 🏋️ | D1–D7 | ⬜ |
 
 ## Ola 2d · Ruta por las calles sin internet, optimizar y rediseño (ideas del usuario, aprobadas el 22-12-2026)
@@ -145,8 +147,13 @@ servidor, lo que se pinta en el mapa y el cálculo, **sin quitar funciones ya de
 | R5 | Cliente: camino hasta un lugar o un conductor, y el de quien viene a recogerle | P1 | 🏋️ | R3, D9, U2 | ⬜ |
 | O1 | Medir y aligerar lo que baja, lo que se pinta y lo que se calcula, sin quitar funciones. Primera ronda en [14](14-rutas-y-optimizacion.md#primera-ronda-o1-22-12-2026); falta medir en el Redmi | P1 | 🏋️ | D1–D13 | 🧪 |
 | O2 | Token de sesión más corto (gancho de Supabase Auth): unos 800 bytes menos por petición. Función y prueba SQL preparadas; **falta que el usuario decida activarlo**. Ver [09](09-ahorro-de-datos.md#token-más-corto-o2-preparado-y-sin-activar) | P1 | 🪶 | O1 | ⬜ |
-| U1 | Experiencia de usuario en todas las pantallas, tarea por tarea, en el lienzo. El mapa actual se queda como base; lengüetas solo donde ayuden. Pedido el 22-12-2026: tomar como referencia cómo se organiza y se usa Google Maps (no su marca) y que cada pantalla lleve todo lo de hoy y lo decidido en el plan. Lo aprueba el usuario antes de construir | P1 | 🏋️ | D1–D12 | 🔄 |
-| U2 | Construir el rediseño aprobado | P1 | 🏋️ | U1 | ⬜ |
+| U1 | Experiencia de usuario en todas las pantallas, tarea por tarea, en el lienzo. El mapa actual se queda como base; lengüetas solo donde ayuden. Pedido el 22-12-2026: tomar como referencia cómo se organiza y se usa Google Maps (no su marca) y que cada pantalla lleve todo lo de hoy y lo decidido en el plan. Lo aprueba el usuario antes de construir | P1 | 🏋️ | D1–D12 | ✅ Aprobado el 23-12-2026: inicio A (buscador arriba), elegir oferta A (de un toque), conductor B (el mapa primero) |
+| U2 | Construir el rediseño aprobado | P1 | 🏋️ | U1 | 🔄 |
+| U2a | Pedir, esperar y ofertas (`feat/u2-pedir`) | — | — | — | 🔄 |
+| U2b | Inicio del cliente, buscador, lugares y sin internet (`feat/u2-inicio`) | — | — | — | 🔄 |
+| U2c | Conductor: mapa primero, tu oferta, mi día y turno (`feat/u2-conductor`) | — | — | — | 🔄 |
+| U2d | Los dos viajes, con la ruta dentro (R3, R4 y R5) (`feat/u2-viaje`) | — | — | — | 🔄 |
+| U2e | Primera vez, perfil, licencia y conductores guardados (`feat/u2-perfil`) | — | — | — | 🔄 |
 | V2d | Comprobación en el Redmi: ruta en modo avión, bytes, fluidez del mapa, memoria y batería | P1 | 🏋️ | R1–R5, O1, U2 | ⬜ |
 
 ## Ola 3 · Viaje, avisos y funcionar con la pantalla apagada
@@ -156,7 +163,7 @@ servidor, lo que se pinta en el mapa y el cálculo, **sin quitar funciones ya de
 | 4.2 | Datos cruzados tras aceptar, llamar y SMS (P08) | P1 | 🏋️ | 4.1 | 🧪 |
 | B1 | Conductor disponible en segundo plano o con la pantalla apagada: servicio con notificación fija y permisos de Android. Ver [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2) | P1 | 🏋️ | A4 | 🧪 |
 | B2 | Sin internet, GPS y envíos en pausa; al volver, una lectura nueva y un solo envío (idea del usuario, 22-12-2026) | P1 | 🏋️ | B1 | 🧪 |
-| 7.1 | Avisos push. **Sube de la fase 7**: evitan consultar sin parar. Necesita Firebase, que crea el usuario | P1 | 🏋️ | 3.2 | ⬜ |
+| 7.1 | Avisos push. **Sube de la fase 7**: evitan consultar sin parar. Necesita Firebase, que crea el usuario. **Pendiente de revisar (el usuario, 23-12-2026):** cree que en Cuba Firebase necesita VPN. Antes de hacerla, comprobar desde Cuba, con datos móviles y sin VPN: (1) si llegan los avisos a un teléfono y (2) si se abre la consola. Si no llegan, plan B: avisos de la propia app, sin Google, solo mientras el conductor está «Disponible» o el cliente tiene un pedido abierto; medir antes datos y batería | P1 | 🏋️ | 3.2 | ⏸️ |
 | 4.3 | Archivo de viajes (P09). «Mis conductores» se adelanta: D6 (ola 2c) | P2 | 🏋️ | 4.1 | ⬜ |
 | 4.4 | Limpieza por plazos (`pg_cron`) | P3 | 🪶 | 3.1 | ⬜ |
 | V3 | Comprobación: viaje completo, pantalla apagada y cortes de red | P1 | 🏋️ | todo lo anterior | ⬜ |

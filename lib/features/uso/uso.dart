@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,22 +23,41 @@ class SupabaseUso implements Uso {
   final SupabaseClient _supabase;
   final Apertura? _apertura;
   static const _clave = 'instalacion_id';
+  static const _canal = MethodChannel('soliciviajemoto/telefono');
 
   /// Con mala conexión la llamada puede quedarse colgada: pasado esto cuenta como fallo.
   static const espera = Duration(seconds: 30);
 
-  /// Identificador aleatorio de esta instalación (se crea la primera vez; al reinstalar es otro).
+  /// Identificador de este teléfono para la licencia. Es el mismo al reinstalar (lo resume `CanalTelefono`); si Android no lo
+  /// da, uno al azar. El que ya estuviera guardado se conserva: cambiarlo soltaría la licencia.
   static Future<String> instalacionId() async {
     final prefs = await SharedPreferences.getInstance();
     final guardado = prefs.getString(_clave);
     if (guardado != null) return guardado;
+    final nuevo = await _resumenTelefono() ?? _alAzar();
+    // Dos a la vez en el primer arranque: vale el primero que se guardó.
+    final mientras = prefs.getString(_clave);
+    if (mientras != null) return mientras;
+    await prefs.setString(_clave, nuevo);
+    return nuevo;
+  }
+
+  static Future<String?> _resumenTelefono() async {
+    try {
+      return await _canal.invokeMethod<String>('resumen');
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  static String _alAzar() {
     final azar = Random.secure();
-    final nuevo = List.generate(
+    return List.generate(
       16,
       (_) => azar.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
-    await prefs.setString(_clave, nuevo);
-    return nuevo;
   }
 
   /// Los parámetros de `registrar_inicio` y `abrir_app`.

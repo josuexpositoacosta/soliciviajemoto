@@ -23,6 +23,8 @@ y al revés; y buscar conductores por nombre y por números. Tareas: [08](08-tar
 - El interruptor del conductor lo dice antes de activarse: qué se ve y que lo pueden encontrar por teléfono o chapa. Apagado de fábrica;
   al apagarlo desaparece de las consultas al momento, y de los teléfonos que lo guardaron, la próxima vez que se conecten.
 - **Posición siempre redondeada** a unos 100 m y solo mientras está «Disponible». Si no lo está, su ficha dice «No disponible ahora».
+- **Nombre con un solo apellido** (decidido el 23-12-2026): lo recorta el servidor (`nombre_publico`), y el segundo apellido
+  tampoco sirve para buscar. Quien ya viajó con el conductor lo ve entero.
 - El identificador de la ficha no es el de la cuenta.
 - Lo guardado en el teléfono del cliente se borra al salir de la cuenta.
 

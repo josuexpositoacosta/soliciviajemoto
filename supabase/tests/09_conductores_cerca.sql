@@ -124,7 +124,7 @@ declare r record;
 begin
   perform pg_temp.soy('c1');
   select * into strict r from public.fichas(array[pg_temp.ficha('a1'), 'no-existe', null]);
-  assert (r.nombre, r.tipo, r.marca, r.color, r.disponible) = ('Yunior Pérez Muñoz', 'moto', 'Suzuki', 'Roja', true), format('%s', r);
+  assert (r.nombre, r.tipo, r.marca, r.color, r.disponible) = ('Yunior Pérez', 'moto', 'Suzuki', 'Roja', true), format('%s', r);
   assert (select array_agg(k order by k) from jsonb_object_keys(to_jsonb(r)) k)
     = array['color', 'disponible', 'id', 'marca', 'nombre', 'tipo'], format('columnas: %s', to_jsonb(r));
   assert (select count(*) from public.fichas(null)) = 0 and (select count(*) from public.fichas('{}')) = 0, 'sin ids, nada';
@@ -149,14 +149,14 @@ update public.licencias set hasta = now() + interval '30 days' where usuario_id 
 delete from public.busquedas_conductor;
 set local role authenticated;
 
--- 4. Buscar por nombre: con faltas, sin tildes, en cualquier orden, solo en la ciudad y solo con ficha.
+-- 4. Buscar por nombre: con faltas, sin tildes, en cualquier orden, solo en la ciudad y solo con ficha. El segundo apellido no se enseña ni sirve para buscar.
 do $$
 declare caso text[];
 begin
   perform pg_temp.soy('c1');
   foreach caso slice 1 in array array[
-    ['Yunior', 'Yunior Pérez Muñoz'], ['yunier peres', 'Yunior Pérez Muñoz'], ['MUNOZ', 'Yunior Pérez Muñoz'],
-    ['perez yunior', 'Yunior Pérez Muñoz'], ['Junior', 'Yunior Pérez Muñoz'], ['nico', 'Ñico Saquito'],
+    ['Yunior', 'Yunior Pérez'], ['yunier peres', 'Yunior Pérez'], ['MUNOZ', 'nadie'],
+    ['perez yunior', 'Yunior Pérez'], ['Junior', 'Yunior Pérez'], ['nico', 'Ñico Saquito'],
     ['Juana', 'Juana Díaz'], ['Ana', 'nadie'], ['Oculto', 'nadie'], ['Lejos', 'nadie'], ['%%%', 'nadie']]
   loop
     assert pg_temp.busca(caso[1]) = caso[2], format('«%s»: %s', caso[1], pg_temp.busca(caso[1]));
@@ -175,7 +175,7 @@ declare t text;
 begin
   perform pg_temp.soy('c2');
   foreach t in array array['59110011', '5 911 0011', '+53 5911-0011', '0053 5 911 00 11', '5359110011', 'p911001', 'P 911-001'] loop
-    assert pg_temp.busca(t) = 'Yunior Pérez Muñoz', format('«%s»: %s', t, pg_temp.busca(t));
+    assert pg_temp.busca(t) = 'Yunior Pérez', format('«%s»: %s', t, pg_temp.busca(t));
   end loop;
   foreach t in array array['5911001', '9110011', '911001', 'P91100', '110011', '591100110', '59110015', 'P911005', '59999999', 'Yunior 5'] loop
     assert pg_temp.busca(t) = 'nadie', format('«%s» no debería encontrar: %s', t, pg_temp.busca(t));
