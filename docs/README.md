@@ -17,6 +17,7 @@ Todo lo que hay que saber del proyecto. Antes de tocar código, leer esto.
 | [11-mapa-de-cuba.md](11-mapa-de-cuba.md) | Mapa de Cuba dentro del APK: qué trae y cuánto ocupa |
 | [12-mapa-y-dia-a-dia.md](12-mapa-y-dia-a-dia.md) | Buscar lugares sin internet, tocar el mapa, cercanos, Mis lugares y el día del conductor |
 | [13-conductores-cerca.md](13-conductores-cerca.md) | Conductores cerca con y sin internet: ficha pública, distancia, búsqueda y «Mis conductores» |
+| [15-control-cobro-y-ayuda.md](15-control-cobro-y-ayuda.md) | App de control en Flutter, cobro por transferencia, versión mínima y ayuda «?» |
 | [diseno/](diseno/README.md) | Diseño de las 12 pantallas (`app.lienzo.json`) y sus reglas |
 | [diagrama-casos-de-uso.png](diagrama-casos-de-uso.png) | Diagrama UML original (de `APK Moto-Taxi.pdf`) |
 
@@ -24,6 +25,6 @@ Todo lo que hay que saber del proyecto. Antes de tocar código, leer esto.
 
 1. **Dos APK responsivas, en dos repositorios**, que comparten un mismo backend (Supabase).
 2. **SoliciViajeMoto (Flutter):** el cliente pide un transporte; los conductores **más cercanos de su misma ciudad** (por GPS) le ofrecen precio y él elige. Los viajes quedan **archivados** para volver a llamar a ese conductor otro día.
-3. **Admin (Angular + Ionic):** gestiona **licencias** (todos los usuarios, **una por teléfono**) y **supervisa quién usa** SoliciViajeMoto.
+3. **App de control (Flutter, antes Admin en Angular):** gestiona **licencias** (todos los usuarios, **una por teléfono**) y **supervisa quién usa** SoliciViajeMoto.
 4. **Modelo de negocio:** se entrega gratis, se mira quién la usa, se desactiva a quien no la usa y a quien la usa se le ofrece **suscripción de pago**.
 5. **Registro con la cuenta de Google** del teléfono. GitHub: cuenta **josuexpositoacosta**, repositorios **públicos** por ahora.

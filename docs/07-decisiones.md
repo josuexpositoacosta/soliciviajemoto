@@ -43,6 +43,9 @@
 - **Conductores cerca** (22-12-2026, decidido por el usuario): ficha pública solo si el conductor la activa; el pedido llega a todos y
   1 minuto antes al elegido; se busca por nombre, teléfono y chapa, y lo que sirve para buscarle se ve, salvo que lo oculte en su perfil. Ver [13](13-conductores-cerca.md).
 
+- **App de control en Flutter, cobro, versiones y ayuda** (23-12-2026, decidido por el usuario punto por punto): sustituye a la
+  de Angular y al comprobante subido a la app. Ver [15](15-control-cobro-y-ayuda.md).
+
 ## Provisionales (tomadas por Claude para no parar; se cambian sin tocar código)
 
 Valores propuestos que el admin puede cambiar en la tabla `ajustes` (fase 6) o que se cambian en una línea:

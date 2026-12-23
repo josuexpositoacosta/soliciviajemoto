@@ -1,5 +1,7 @@
 # 05 · APK Admin (Angular + Ionic)
 
+> **Desde el 23-12-2026** la app de control se hace en Flutter y el cobro cambia: manda [15](15-control-cobro-y-ayuda.md). Esto queda como referencia.
+
 Sirve para **gestionar las licencias** y **supervisar quién usa** SoliciViajeMoto.
 Entra con Google; solo cuentas con rol `admin`.
 

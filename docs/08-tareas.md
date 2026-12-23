@@ -164,27 +164,64 @@ servidor, lo que se pinta en el mapa y el cálculo, **sin quitar funciones ya de
 | B1 | Conductor disponible en segundo plano o con la pantalla apagada: servicio con notificación fija y permisos de Android. Ver [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2) | P1 | 🏋️ | A4 | 🧪 |
 | B2 | Sin internet, GPS y envíos en pausa; al volver, una lectura nueva y un solo envío (idea del usuario, 22-12-2026) | P1 | 🏋️ | B1 | 🧪 |
 | 7.1 | Avisos push. **Sube de la fase 7**: evitan consultar sin parar. Necesita Firebase, que crea el usuario. **Pendiente de revisar (el usuario, 23-12-2026):** cree que en Cuba Firebase necesita VPN. Antes de hacerla, comprobar desde Cuba, con datos móviles y sin VPN: (1) si llegan los avisos a un teléfono y (2) si se abre la consola. Si no llegan, plan B: avisos de la propia app, sin Google, solo mientras el conductor está «Disponible» o el cliente tiene un pedido abierto; medir antes datos y batería | P1 | 🏋️ | 3.2 | ⏸️ |
-| 4.3 | Archivo de viajes (P09). «Mis conductores» se adelanta: D6 (ola 2c) | P2 | 🏋️ | 4.1 | ⬜ |
+| 4.3 | Archivo de viajes (P09). «Mis conductores» se adelanta: D6 (ola 2c) | P2 | 🏋️ | 4.1 | 🔄 |
 | 4.4 | Limpieza por plazos (`pg_cron`) | P3 | 🪶 | 3.1 | ⬜ |
 | V3 | Comprobación: viaje completo, pantalla apagada y cortes de red | P1 | 🏋️ | todo lo anterior | ⬜ |
 
-## Ola 4 · Supervisión → **primera entrega gratuita**
+## Ola 4 · Antes de repartir (decidido el 23-12-2026)
+
+Reglas, ajustes y contratos de las olas 4 a 6: [15-control-cobro-y-ayuda.md](15-control-cobro-y-ayuda.md). Objetivo del usuario:
+**terminar lo antes posible**. Claude solo organiza y revisa; cada tarea la hace un subagente y se prueba en GitHub Actions.
+**Se puede repartir gratis al cerrar la ola 5**; el cobro (ola 6) no la frena.
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 5.1–5.2 | Admin: quién no la usa, desactivar en bloque | P2 | 🏋️ | 2.4 | ⬜ |
-| 5.3–5.4 | Admin: resumen, mapa y actividad | P3 | 🏋️ | 2.4 | ⬜ |
-| 7.4 | APK firmadas y ligeras (una por tipo de procesador). En Google Cloud, añadir la SHA-1 definitiva en los dos clientes Android; comprobar que la versión firmada de Admin no escribe el token de Google en el registro del teléfono | P2 | 🏋️ | V3 | ⬜ |
-| V4 | Comprobación de las dos APK firmadas | P2 | 🏋️ | todo lo anterior | ⬜ |
+| G1 | Base: ajustes, inicio del cobro, gratis hasta esa fecha, clientes sin caducidad y causa de la pausa | P1 | 🪶 | 4.3 | 🔄 |
+| G2 | Base: una prueba por conductor, «Por revisar» y teléfonos ya usados | P1 | 🪶 | G1 | ⬜ |
+| G3 | Base: contar las llamadas (`registrar_contactos`) | P1 | 🪶 | G1 | ⬜ |
+| G4 | Base: versión mínima y última dentro de `abrir_app` | P1 | 🪶 | G1 | ⬜ |
+| G5 | App: contar «Llamar» y «SMS», también sin red | P1 | 🏋️ | G3 | ⬜ |
+| G6 | App: sin cuenta atrás mientras es gratis; un mensaje y un botón por causa de pausa | P1 | 🏋️ | G1 | ⬜ |
+| G7 | App: aviso de versión, descarga reanudable y comprobada, y pasarla a otro teléfono | P1 | 🏋️ | G4 | ⬜ |
+| G8 | Clave de firma definitiva y APK ligeras (antes 7.4). El usuario guarda la copia de la clave y añade la SHA-1 en Google Cloud. **Antes de repartir**: cambiarla después obliga a desinstalar | P1 | 🏋️ | usuario | ⬜ |
+| H1 | Pieza común de la ayuda «?» y sus pasos como datos | P2 | 🏋️ | — | 🔄 |
+| H2 | Ayuda en todas las pantallas del cliente y del conductor; recorrido la primera vez | P2 | 🏋️ | H1, G6 | ⬜ |
+| V4 | Comprobación en Actions y en el teléfono | P1 | 🏋️ | todo lo anterior | ⬜ |
 
-## Ola 5 · Cobrar
+## Ola 5 · App de control → **primera entrega gratuita**
+
+Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** que la ola 4. Sustituye a 5.1–5.4 en Angular.
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 6.1–6.2 | Tablas de suscripción, pagos, tasas y ajustes; conversión de moneda | P3 | 🪶 | — | ⬜ |
-| 6.3 | Pago y comprobante en la app (P12), foto comprimida antes de subir | P3 | 🏋️ | 6.1, cuenta real | ⬜ |
-| 6.4–6.5 | Admin: aprobar pagos; avisos de caducidad | P3 | 🏋️ | 6.1 | ⬜ |
-| V5 | Comprobación del cobro completo | P3 | 🏋️ | todo lo anterior | ⬜ |
+| S1 | Proyecto base: tema, rutas, Actions, icono del escudo, entrar con Google solo con rol `admin` | P1 | 🏋️ | — | 🔄 |
+| S2 | Base: resumen, conductores con filtros y por páginas, ficha con su actividad | P1 | 🪶 | G3 | ⬜ |
+| S3 | Base: quién no la usa y desactivar en bloque, con deshacer (ya ensayado) | P2 | 🪶 | G1 | ⬜ |
+| S4 | Resumen, Conductores y ficha; activar, pausar, alargar y cambiar de teléfono | P1 | 🏋️ | S1, S2 | ⬜ |
+| S5 | Por revisar y Ajustes, con «Inicio del cobro» y versiones | P1 | 🏋️ | S1, G1, G2, G4 | ⬜ |
+| S6 | Quién no la usa: vista previa, desactivar y deshacer | P2 | 🏋️ | S3, S4 | ⬜ |
+| V5 | Comprobación en Actions y en el teléfono | P1 | 🏋️ | todo lo anterior | ⬜ |
+
+## Ola 6 · Cobrar
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| P1 | Base: tarifas, a quién se aplican, pagos esperados y mínimos | P2 | 🪶 | G1, G3 | ⬜ |
+| P2 | Base: contrastar el SMS con el pago esperado, confirmar y modo automático | P2 | 🪶 | P1 | ⬜ |
+| P3 | Control: tarifas; filtrar, seleccionar, ver a quién afecta y deshacer | P2 | 🏋️ | P1, S4 | ⬜ |
+| P4 | Control: leer los SMS de `PAGOxMOVIL`, pagos por confirmar, efectivo y a mano | P2 | 🏋️ | P2, S4 | ⬜ |
+| P5 | App: «Pagar mi plan», copiar la tarjeta, abrir Transfermóvil, pegar el SMS y WhatsApp | P2 | 🏋️ | P2, G6 | ⬜ |
+| P6 | Avisos antes de vencer y días de margen | P2 | 🏋️ | P1, G6 | ⬜ |
+| P7 | Comprobar el número por SMS, apagado hasta que el usuario lo active | P3 | 🏋️ | P4 | ⬜ |
+| V6 | Comprobación con una transferencia real pequeña entre dos personas | P2 | 🏋️ | P1–P6 | ⬜ |
+
+## Ola 7 · Cierre
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| H3 | Ayuda «?» en la app de control | P2 | 🏋️ | H1, S6, P4 | ⬜ |
+| H4 | Tres guías en PDF (cliente, conductor y control), por un subagente, con capturas reales y datos inventados | P2 | 🏋️ | H2, H3, V6 | ⬜ |
+| Z1 | Publicar en Apklis | P3 | 🪶 | G8, registro del usuario | ⏸️ |
 
 ## Fallos vistos en el Redmi (22-12-2026, como cliente) y en web
 
@@ -285,7 +322,10 @@ Mirar `ubicacion_en` del conductor en Supabase, sin anotar coordenadas. El servi
 | Qué | Para |
 |---|---|
 | Crear el proyecto de Firebase | 7.1 |
-| Precio, cuenta de cobro y contacto de soporte | 6.3 |
+| Guardar la copia de la clave de firma y añadir su SHA-1 en Google Cloud | G8 |
+| Precio, tarjeta y WhatsApp: los pone el usuario en Ajustes de la app de control, nunca en el chat ni en el repositorio | P1, P5 |
+| Una transferencia real pequeña entre dos personas | V6 |
+| Registrarse en Apklis (el usuario lo hará después) | Z1 |
 
 ## Estado de la PC (21-12-2026)
 
