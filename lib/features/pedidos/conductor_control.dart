@@ -43,8 +43,8 @@ class ConductorEstado {
 
 /// Reúne lo del conductor: solicitudes cerca, sus ofertas y sus viajes.
 ///
-/// Solo gasta datos con la app delante: el canal en vivo avisa de los viajes y de que un cliente le eligió, y las solicitudes se piden cada 60 s
-/// únicamente con la lista o el mapa a la vista y el conductor disponible.
+/// Solo gasta datos con la app delante: el canal en vivo avisa de los viajes y de que un cliente le eligió, y las
+/// solicitudes se piden cada 60 s únicamente con la lista o el mapa a la vista y el conductor disponible.
 class ConductorControl extends Notifier<ConductorEstado> {
   static const cadaCuanto = Duration(seconds: 60);
 
