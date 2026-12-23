@@ -71,7 +71,31 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - run: flutter build apk --release --no-pub --target-platform android-arm64
+      # Primero la de Google Play, para que la que se guarda al final sea la normal.
+      - name: La de Google Play no lleva el permiso de instalar
+        run: |
+          flutter build apk --release --no-pub --target-platform android-arm64 --android-project-arg play=true
+          tool/publicar/permiso.sh no build/app/outputs/flutter-apk/app-release.apk
+      - name: La normal sí lo lleva
+        run: |
+          flutter build apk --release --no-pub --target-platform android-arm64
+          tool/publicar/permiso.sh si build/app/outputs/flutter-apk/app-release.apk
+      - name: Con el certificado de depuración no se publica
+        env:
+          SVM_ALIAS: androiddebugkey
+        run: |
+          export SVM_ALMACEN="$RUNNER_TEMP/depuracion.jks" SVM_CLAVE="$RUNNER_TEMP/clave"
+          printf android > "$SVM_CLAVE"
+          # Una de usar y tirar, con el nombre que pone el SDK.
+          keytool -genkeypair -keystore "$SVM_ALMACEN" -alias "$SVM_ALIAS" -storepass:file "$SVM_CLAVE" -keyalg RSA \
+            -validity 1 -dname 'CN=Android Debug, O=Android, C=US'
+          touch "$RUNNER_TEMP/vacio.pmtiles"
+          publicar() {
+            tool/publicar/apk.sh "$@" build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/sale" "$RUNNER_TEMP/vacio.pmtiles" 2>&1 || true
+          }
+          publicar | tee /dev/stderr | grep -q 'es el certificado de depuración'
+          # Con --pruebas pasa de ahí y se queda en el mapa, que aquí no está.
+          publicar --pruebas | tee /dev/stderr | grep -q 'no es el mapa fijado'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apk-sin-mapa
