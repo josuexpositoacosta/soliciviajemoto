@@ -424,6 +424,16 @@ class GpsFalso implements Gps {
     return flujo?.stream ?? Stream.value(lectura);
   }
 
+  /// La primera posición, cuando [leer] no la dio: las que se ponen aquí.
+  final satelites = StreamController<LecturaGps>.broadcast();
+  int busquedas = 0;
+
+  @override
+  Stream<LecturaGps> buscar() {
+    busquedas++;
+    return satelites.stream;
+  }
+
   /// Lo que se mueve quien mira el mapa, y cuántas veces se ha encendido.
   final pasos = StreamController<LecturaGps>.broadcast();
   int seguimientos = 0;
@@ -788,6 +798,19 @@ void movil(WidgetTester tester, {double alto = 780, double ancho = 360}) {
 }
 
 /// Lo que hay guardado en el teléfono, para volver a arrancar con ello.
+/// Se sale de la app sin cerrarla. Hay que [volver]: el estado pasa a la prueba siguiente.
+void esconder(WidgetTester tester) => [
+  AppLifecycleState.inactive,
+  AppLifecycleState.hidden,
+  AppLifecycleState.paused,
+].forEach(tester.binding.handleAppLifecycleStateChanged);
+
+void volver(WidgetTester tester) => [
+  AppLifecycleState.hidden,
+  AppLifecycleState.inactive,
+  AppLifecycleState.resumed,
+].forEach(tester.binding.handleAppLifecycleStateChanged);
+
 Future<Map<String, Object>> guardado() async {
   final prefs = await SharedPreferences.getInstance();
   return {for (final k in prefs.getKeys()) k: prefs.get(k)!};

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/texto_lugares.dart';
@@ -8,14 +9,15 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/geocodificador_cuba.dart';
 
-/// Lo que se sabe de dónde anda el usuario sin GPS ni red: el punto que confirmó, su ciudad o, al menos, Cuba.
+/// Lo que se sabe de dónde anda el usuario sin GPS ni red: el punto que confirmó, dónde estaba la última vez, su
+/// ciudad o, al menos, Cuba.
 class SitioSabido {
   const new({required this.centro, required this.zoom, this.confirmado});
 
   final LatLng centro;
   final double zoom;
 
-  /// null si solo se sabe la ciudad, o nada.
+  /// null si no confirmó ninguno: el mapa se abre ahí, pero no se dice que esté.
   final PuntoConfirmado? confirmado;
 
   static const cuba = SitioSabido(
@@ -33,6 +35,7 @@ final sitioSabidoProvider = FutureProvider<SitioSabido>((ref) async {
     perfilProvider.select((p) => (p.value?.id, p.value?.ciudad)),
   );
   final buscador = ref.watch(buscadorLugaresProvider);
+  final copia = ref.watch(copiaLocalProvider);
   if (usuario == null || ciudad == null) return SitioSabido.cuba;
   final punto = await ref
       .read(correccionProvider.notifier)
@@ -42,6 +45,13 @@ final sitioSabidoProvider = FutureProvider<SitioSabido>((ref) async {
       centro: punto.punto,
       zoom: MapaCuba.zoomInicial,
       confirmado: punto,
+    );
+  }
+  final ultima = await copia.leer(usuario, ParteCopia.ultimaLectura);
+  if (ultima?['punto'] case [final num lat, final num lon]) {
+    return SitioSabido(
+      centro: LatLng(lat.toDouble(), lon.toDouble()),
+      zoom: MapaCuba.zoomInicial,
     );
   }
   final centro = await centroDeCiudad(buscador, ciudad);

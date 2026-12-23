@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
+import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
@@ -66,6 +67,9 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
   bool _confirmando = false;
   bool _centrando = false;
 
+  /// Tocó «Centrar» y se sigue buscando la posición; mover el mapa a mano lo olvida.
+  bool _esperaGps = false;
+
   /// Falta saber dónde empieza: el mapa se crea una vez, ya en su sitio.
   late bool _porSaber = widget.inicial == null;
 
@@ -121,26 +125,36 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
     if (_centrando || _confirmando) return;
     setState(() => _centrando = true);
     try {
-      final l = await ref.read(gpsProvider).leer(pedir: true);
-      if (!mounted || _confirmando) return;
-      _centro = l.punto;
-      _mapa.mover(l.punto, zoom: MapaCuba.zoomInicial);
-      setState(() {
-        _zoom = MapaCuba.zoomInicial;
-        _porSaber = false;
-      });
-      unawaited(_mirarAqui());
+      final l = await ref.read(busquedaGpsProvider.notifier).leer(pedir: true);
+      if (mounted) _ponerEn(l.punto);
     } on GpsNoDisponible catch (e) {
       if (!mounted) return;
+      _esperaGps = e.sinLectura;
+      final texto = e.sinLectura
+          ? '${EstadoBusqueda.titulo} ${ref.read(busquedaGpsProvider).consejo}'
+          : e.mensaje;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.mensaje)));
+          .showSnackBar(SnackBar(content: Text(texto)));
     } finally {
       if (mounted) setState(() => _centrando = false);
     }
   }
 
+  void _ponerEn(LatLng punto) {
+    if (_confirmando) return;
+    _esperaGps = false;
+    _centro = punto;
+    _mapa.mover(punto, zoom: MapaCuba.zoomInicial);
+    setState(() {
+      _zoom = MapaCuba.zoomInicial;
+      _porSaber = false;
+    });
+    unawaited(_mirarAqui());
+  }
+
   void _alMover(LatLng centro, {required bool conGesto}) {
     if (!conGesto) return;
+    _esperaGps = false;
     _centro = centro;
     _espera?.cancel();
     _espera = Timer(_pausa, _mirarAqui);
@@ -164,6 +178,9 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(busquedaGpsProvider, (_, b) {
+      if (b.encontrada case final l? when _esperaGps) _ponerEn(l.punto);
+    });
     final p = Paleta.de(context);
     final cerca = _cerca;
     final aqui = _aqui;

@@ -50,6 +50,7 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
 import 'package:soliciviajemoto/features/rutas/rutas.dart' show rutasProvider;
+import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
@@ -212,6 +213,11 @@ class _ClienteInicioState extends _Base
         setState(() => _elegido = null);
         unawaited(_actualizar());
       })
+      ..listen(busquedaGpsProvider, (_, b) {
+        if (b.encontrada case final l?) unawaited(_alEncontrar(l));
+        // El texto de «Buscando satélites…» cambia.
+        if (_errorGps != null) setState(() {});
+      })
       // Corrigió el punto sin cambiar de ciudad.
       ..listen(correccionProvider, (_, _) {
         _siguiendo = true;
@@ -356,6 +362,9 @@ class _ClienteInicioState extends _Base
               _pildoraProblema() ??
               (conPedido
                   ? _pildora(conductores)
+                  // Con la letra muy grande solo cabe una línea, y esta dice desde dónde se cuenta.
+                  : _apretado && _confirmado != null
+                  ? null
                   : AccesosRapidos(
                       cerca: _yo,
                       filtrando: !filtro.todo,
@@ -383,6 +392,13 @@ class _ClienteInicioState extends _Base
         ],
       ),
     );
+  }
+
+  /// El GPS no ha dicho nada, pero se le sigue escuchando.
+  EstadoBusqueda? get _busqueda {
+    if (!(_errorGps?.sinLectura ?? false)) return null;
+    final busqueda = ref.read(busquedaGpsProvider);
+    return busqueda.buscando ? busqueda : null;
   }
 
   Widget _pildoraPausa() => PildoraMapa(
@@ -413,12 +429,20 @@ class _ClienteInicioState extends _Base
       return PildoraMapa(
         key: const Key('pildora-problema'),
         texto: sinGps
-            ? 'Sin GPS'
+            ? _busqueda != null
+                  ? EstadoBusqueda.titulo
+                  : _errorGps!.sinPermiso
+                  ? 'Sin permiso de ubicación'
+                  : 'Sin GPS'
             : _fallo == Fallo.red
             ? _sinConexion().replaceFirst('Sin conexión', 'Sin red')
             : 'El servidor no responde',
-        icono: sinGps ? Icons.gps_off : Icons.cloud_off,
-        color: p.peligro,
+        icono: !sinGps
+            ? Icons.cloud_off
+            : _busqueda != null
+            ? Icons.satellite_alt
+            : Icons.gps_off,
+        color: sinGps && _busqueda != null ? p.primarioTexto : p.peligro,
         ayuda: 'Ver los detalles',
         alPulsar: _verDetalles,
       );
@@ -860,10 +884,12 @@ class _ClienteInicioState extends _Base
     List<ConductorCerca> conductores,
     FiltroCerca filtro,
   ) => switch (_sinSitio ? _errorGps : null) {
-    final error? => (
-      error.sinPermiso ? 'Sin permiso de ubicación' : 'Sin GPS',
-      error.mensaje,
+    _? when _busqueda != null => (EstadoBusqueda.titulo, _busqueda!.consejo),
+    final error? when error.sinPermiso => (
+      'Sin permiso de ubicación',
+      'Dalo para ver quién tienes cerca. También puedes pedir sin él.',
     ),
+    final error? => ('Sin GPS', error.mensaje),
     null => textosCerca(
       _contados(conductores),
       ahora: _ahora,
@@ -883,6 +909,7 @@ class _ClienteInicioState extends _Base
     bool conTitulo = true,
   }) {
     final errorGps = _errorGps;
+    final busqueda = _busqueda;
     final (titulo, detalle) = _textos(todos, conductores, filtro);
     final ampliado = conductores.isEmpty ? filtro.ampliado(todos) : null;
     return ResumenCerca(
@@ -890,20 +917,23 @@ class _ClienteInicioState extends _Base
       detalle: detalle,
       aviso: switch (_confirmado) {
         final punto? =>
-          'Contamos desde tu punto${punto.nombre == null ? '' : ', ${punto.nombre}'}. ${errorGps?.mensaje ?? ''}'
+          'Contamos desde tu punto${punto.nombre == null ? '' : ', ${punto.nombre}'}. ${busqueda == null ? errorGps?.mensaje ?? '' : '${EstadoBusqueda.titulo} ${busqueda.consejo}'}'
               .trim(),
         null when _gpsFlojo != null && errorGps == null => avisoGpsFlojo(
           _gpsFlojo!,
         ),
         null => null,
       },
-      arreglarGps: errorGps == null || !errorGps.seArreglaFuera
+      arreglarGps:
+          errorGps == null ||
+              busqueda != null ||
+              !(errorGps.seArreglaFuera || errorGps.sinLectura)
           ? null
           : (
               texto: errorGps.textoArreglo,
               alPulsar: () => unawaited(
                 errorGps.ajustes == AjustesGps.ninguno
-                    ? _actualizar(pedir: true)
+                    ? _actualizar(pedir: errorGps.sinPermiso)
                     : ref.read(gpsProvider).abrirAjustes(errorGps.ajustes),
               ),
             ),

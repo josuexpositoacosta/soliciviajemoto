@@ -30,6 +30,22 @@ final recogidasProvider = NotifierProvider<Recogidas, List<DateTime>>(
   Recogidas.new,
 );
 
+/// Cuándo llegó a recoger al cliente que lleva ahora, o null si no lleva a nadie. Lo pone el control del conductor.
+class ClienteABordo extends Notifier<DateTime?> {
+  @override
+  DateTime? build() {
+    ref.watch(usuarioConPerfilProvider);
+    return null;
+  }
+
+  // ignore: use_setters_to_change_properties
+  void poner(DateTime? desde) => state = desde;
+}
+
+final clienteABordoProvider = NotifierProvider<ClienteABordo, DateTime?>(
+  ClienteABordo.new,
+);
+
 /// Lo que el inicio enseña del turno.
 @immutable
 class EstadoTurno {
@@ -147,6 +163,7 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
     final sucesos = servicio.sucesos.listen(_alSuceder);
     final ciclo = AppLifecycleListener(
       onResume: _revisar,
+      onHide: _revisar,
       onDetach: _alCerrarPantalla,
     );
     // Se escucha en vez de recalcular: en segundo plano no hay pantallas que pidan el valor nuevo.
@@ -155,6 +172,7 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
       ..listen(perfilProvider, (_, _) => _revisarLuego())
       ..listen(licenciaProvider, (_, _) => _revisarLuego())
       ..listen(recogidasProvider, (_, _) => _revisarLuego())
+      ..listen(clienteABordoProvider, (_, _) => _revisarLuego())
       ..onDispose(() {
         unawaited(sucesos.cancel());
         ciclo.dispose();
@@ -241,6 +259,21 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
   /// Los cambios de otros proveedores pueden llegar mientras se pinta, y entonces no se puede cambiar el estado.
   void _revisarLuego() => scheduleMicrotask(_revisar);
 
+  bool get _aLaVista => switch (WidgetsBinding.instance.lifecycleState) {
+    null || AppLifecycleState.resumed || AppLifecycleState.inactive => true,
+    _ => false,
+  };
+
+  /// Un viaje más largo no lo hay: así, si nadie lo termina, el GPS no se queda encendido sin red.
+  static const _viajeLargo = Duration(hours: 4);
+
+  bool get _enViaje {
+    final aBordo = ref.read(clienteABordoProvider);
+    return Cadencia.segun(ref.read(recogidasProvider), _ahora) ==
+            Cadencia.recogida ||
+        aBordo != null && _ahora.difference(aBordo).abs() < _viajeLargo;
+  }
+
   /// Mira qué toca y lo hace. Se puede llamar siempre que cambie algo.
   void _revisar() {
     if (!ref.mounted || _dejando) return;
@@ -251,7 +284,8 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
     }
     if (!_enMarcha) _empezar();
     final turno = _turno!
-      ..cadencia = Cadencia.segun(ref.read(recogidasProvider), _ahora);
+      ..cadencia = Cadencia.segun(ref.read(recogidasProvider), _ahora)
+      ..gpsSinRed = _aLaVista || _enViaje;
     final paso = turno.paso();
     if (paso.parar) {
       unawaited(dejar());

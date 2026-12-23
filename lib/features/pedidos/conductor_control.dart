@@ -158,6 +158,9 @@ class ConductorControl extends Notifier<ConductorEstado> {
       ref.read(recogidasProvider.notifier).poner([
         for (final v in viajes) v.recogidaEn,
       ]);
+      ref
+          .read(clienteABordoProvider.notifier)
+          .poner([for (final v in viajes) ?v.llegadaEn].lastOrNull);
     }
     state = ConductorEstado(
       solicitudes: sinSolicitudes ? null : solicitudes ?? state.solicitudes,

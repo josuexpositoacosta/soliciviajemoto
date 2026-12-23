@@ -30,6 +30,7 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_mapa.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// El botón principal del conductor: se toca en marcha y con guantes.
@@ -63,6 +64,9 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
 
   /// Desde el toque hasta el final, también mientras se le pregunta algo: un segundo toque no cuenta.
   bool _ocupado = false;
+
+  /// Quiere ponerse disponible y falta la primera posición.
+  bool _esperaGps = false;
 
   /// Por qué no se pudo cambiar.
   String? _error;
@@ -145,20 +149,30 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     }
   }
 
-  Future<void> _aplicar({required bool disponible}) async {
-    setState(() => _cambiando = true);
+  Future<void> _aplicar({required bool disponible, LecturaGps? lectura}) async {
+    setState(() {
+      _cambiando = true;
+      _esperaGps = false;
+    });
     _avisar(null);
     final compartir = ref.read(compartirPosicionProvider.notifier);
     try {
       if (!disponible) return await compartir.dejar();
       // Antes de aparecer: permiso de GPS y una posición fresca, para que los clientes lo encuentren ya.
-      final l = await ref.read(gpsProvider).leer(pedir: true);
+      final l =
+          lectura ??
+          await ref.read(busquedaGpsProvider.notifier).leer(pedir: true);
       await compartir.enviarAhora(l.punto);
       await ref
           .read(perfilProvider.notifier)
           .cambiarDisponible(disponible: true);
     } on GpsNoDisponible catch (e) {
-      _avisar(e.mensaje, e);
+      if (e.sinLectura) {
+        // Se sigue buscando: en cuanto llegue, disponible.
+        if (mounted) setState(() => _esperaGps = true);
+      } else {
+        _avisar(e.mensaje, e);
+      }
     } on RegistroFallido catch (e) {
       _avisar(e.mensaje);
     } on Exception catch (e) {
@@ -180,6 +194,22 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       // Lo dice el turno, que lo prueba ahora.
     }
     if (mounted) ref.read(compartirPosicionProvider.notifier).probarGps();
+  }
+
+  Future<void> _alEncontrar(LecturaGps l) async {
+    if (!_esperaGps || _ocupado || !mounted) return;
+    _ocupado = true;
+    try {
+      await _aplicar(disponible: true, lectura: l);
+    } finally {
+      _ocupado = false;
+    }
+  }
+
+  void _dejarDeEsperar() {
+    // Antes: al parar se avisa a quien espera, y aquí ya nadie espera.
+    setState(() => _esperaGps = false);
+    ref.read(busquedaGpsProvider.notifier).parar();
   }
 
   void _cambiarVista({required bool enLista}) {
@@ -214,6 +244,15 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     // Solo si la pantalla está delante: es cuando se consulta.
     ref.listen(miradaProvider.select((m) => m.nuevas.length), (antes, ahora) {
       if (ahora > (antes ?? 0)) HapticFeedback.lightImpact().ignore();
+    });
+    ref.listen(busquedaGpsProvider, (_, b) {
+      if (b.encontrada case final l?) {
+        unawaited(_alEncontrar(l));
+      } else if (_esperaGps && !b.buscando) {
+        // Apagaron la ubicación a mitad.
+        setState(() => _esperaGps = false);
+        _avisar(sinPosicion.mensaje, sinPosicion);
+      }
     });
     return ConsultasConductor(alElegido: _alElegido, child: _pantalla());
   }
@@ -271,7 +310,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         ? null
         : _viaje(enMarcha, mirada, disponible: disponible, enLista: enLista);
     final sinLista = !disponible
-        ? _noDisponible()
+        ? (_esperaGps ? _buscando() : _noDisponible())
         : mirada.actual == null
         ? _sinSolicitudes(estado)
         : null;
@@ -384,6 +423,30 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       ],
     ],
   );
+
+  _Panel _buscando() {
+    final busqueda = ref.watch(busquedaGpsProvider);
+    return _Panel(
+      [
+        _Texto(
+          key: const Key('buscando-satelites'),
+          titulo: EstadoBusqueda.titulo,
+          texto:
+              '${busqueda.fase == FaseBusqueda.larga ? 'Aún no llega. Ponte al aire libre.' : busqueda.consejo} En cuanto llegue tu posición estarás disponible.',
+        ),
+      ],
+      [
+        Boton(
+          key: const Key('cancelar-busqueda'),
+          texto: 'Cancelar',
+          icono: Icons.close,
+          tipo: TipoBoton.tonal,
+          alto: _altoPrincipal,
+          alPulsar: _dejarDeEsperar,
+        ),
+      ],
+    );
+  }
 
   _Panel _noDisponible() => _Panel(
     const [

@@ -16,6 +16,7 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
     show EnlaceAccion, Nota, TonoNota;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/registro/paso.dart';
+import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/escribir_calle_pantalla.dart';
 import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
@@ -128,26 +129,10 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
       _gpsFalloAqui = false;
     });
     try {
-      final leida = await gps.leer(pedir: pedir);
-      if (!mounted || lectura != _lectura) return;
-      final usuario = ref.read(perfilProvider).value?.id;
-      final corregido = soloGps || usuario == null
-          ? null
-          : await ref
-                .read(correccionProvider.notifier)
-                .puntoPara(usuario, leida.punto, precision: leida.precision);
-      if (!mounted || lectura != _lectura) return;
-      _espera?.cancel();
-      setState(() {
-        _gps = leida;
-        _enGps = corregido == null;
-        _nombre = null;
-        _buscandoGps = false;
-        _lejos = false;
-        _centro = corregido ?? leida.punto;
-      });
-      _mapa.mover(_centro, zoom: 17);
-      unawaited(_buscarLugar(_centro));
+      final leida = await ref
+          .read(busquedaGpsProvider.notifier)
+          .leer(pedir: pedir);
+      await _conLectura(leida, lectura, soloGps: soloGps);
     } on GpsNoDisponible catch (e) {
       final sinPermiso = e.sinPermiso || !await gps.conPermiso();
       if (!mounted || lectura != _lectura) return;
@@ -162,6 +147,41 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     }
   }
 
+  Future<void> _conLectura(
+    LecturaGps leida,
+    int lectura, {
+    bool soloGps = false,
+  }) async {
+    if (!mounted || lectura != _lectura) return;
+    final usuario = ref.read(perfilProvider).value?.id;
+    final corregido = soloGps || usuario == null
+        ? null
+        : await ref
+              .read(correccionProvider.notifier)
+              .puntoPara(usuario, leida.punto, precision: leida.precision);
+    if (!mounted || lectura != _lectura) return;
+    _espera?.cancel();
+    setState(() {
+      _vista = _Vista.mapa;
+      _errorGps = null;
+      _gpsFalloAqui = false;
+      _gps = leida;
+      _enGps = corregido == null;
+      _nombre = null;
+      _buscandoGps = false;
+      _lejos = false;
+      _centro = corregido ?? leida.punto;
+    });
+    _mapa.mover(_centro, zoom: 17);
+    unawaited(_buscarLugar(_centro));
+  }
+
+  /// La posición que se siguió buscando ([BusquedaGps]) ya está. Si puso el punto a mano mientras tanto, manda ese.
+  void _alEncontrar(LecturaGps l) {
+    if (_buscandoGps || !(_errorGps?.sinLectura ?? false)) return;
+    unawaited(_conLectura(l, _lectura));
+  }
+
   /// El punto lo pone el usuario, sin esperar al GPS.
   void _aMano() {
     _lectura++;
@@ -169,6 +189,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     _enGps = false;
     _gpsFalloAqui = false;
     _nombre = null;
+    if (_errorGps?.sinLectura ?? false) _errorGps = null;
   }
 
   Future<void> _enElMapa() async {
@@ -307,12 +328,17 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   }
 
   @override
-  Widget build(BuildContext context) => switch (_vista) {
-    _Vista.comprobando => const Scaffold(body: SizedBox.expand()),
-    _Vista.explicar => _explicar(context),
-    _Vista.sinGps => _sinGps(context),
-    _Vista.mapa => _enMapa(context),
-  };
+  Widget build(BuildContext context) {
+    ref.listen(busquedaGpsProvider, (_, b) {
+      if (b.encontrada case final l?) _alEncontrar(l);
+    });
+    return switch (_vista) {
+      _Vista.comprobando => const Scaffold(body: SizedBox.expand()),
+      _Vista.explicar => _explicar(context),
+      _Vista.sinGps => _sinGps(context),
+      _Vista.mapa => _enMapa(context),
+    };
+  }
 
   bool get _conductor =>
       ref.watch(perfilProvider.select((v) => v.value?.rol)) == Rol.conductor;
@@ -430,7 +456,11 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   Widget _sinGps(BuildContext context) {
     final error = _errorGps;
     final ajustes = error?.ajustes ?? AjustesGps.ninguno;
-    final titulo = ajustes == AjustesGps.ubicacion
+    final busqueda = ref.watch(busquedaGpsProvider);
+    final buscando = busqueda.buscando && (error?.sinLectura ?? false);
+    final titulo = buscando
+        ? EstadoBusqueda.titulo
+        : ajustes == AjustesGps.ubicacion
         ? 'La ubicación está apagada'
         : _sinPermiso
         ? 'Sin permiso de ubicación'
@@ -469,7 +499,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
         const SizedBox(height: Medidas.s),
         if (error != null && !yaDicho) ...[
           Text(
-            error.mensaje,
+            buscando ? busqueda.consejo : error.mensaje,
             key: const Key('error-gps'),
             style: estilo(p.texto),
           ),
@@ -481,14 +511,15 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
         ),
         const SizedBox(height: Medidas.sm),
         if (ajustes != AjustesGps.ninguno) _enlaceAjustes(ajustes),
-        EnlaceAccion(
-          key: const Key('boton-reintentar-gps'),
-          texto: _sinPermiso && ajustes == AjustesGps.ninguno
-              ? 'Dar permiso'
-              : 'Reintentar',
-          icono: Icons.refresh,
-          alPulsar: () => _irAMiPosicion(pedir: true),
-        ),
+        if (!buscando)
+          EnlaceAccion(
+            key: const Key('boton-reintentar-gps'),
+            texto: _sinPermiso && ajustes == AjustesGps.ninguno
+                ? 'Dar permiso'
+                : 'Reintentar',
+            icono: Icons.refresh,
+            alPulsar: () => _irAMiPosicion(pedir: true),
+          ),
       ],
       pie: [
         _botonEscribir(tipo: TipoBoton.primario),

@@ -28,6 +28,7 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
 import 'package:soliciviajemoto/features/rutas/rutas.dart'
     show MarchaDeTransporte;
+import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
@@ -135,24 +136,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       _errorGps = null;
     });
     try {
-      final l = await ref.read(gpsProvider).leer(pedir: pedir);
+      final l = await ref.read(busquedaGpsProvider.notifier).leer(pedir: pedir);
       if (!mounted || lectura != _lectura) return;
-      // El punto que corrigió a mano en Inicio también manda aquí.
-      final usuario = ref.read(perfilProvider).value?.id;
-      final corregido = usuario == null
-          ? null
-          : await ref
-                .read(correccionProvider.notifier)
-                .puntoPara(usuario, l.punto, precision: l.precision);
-      if (!mounted || lectura != _lectura) return;
-      final punto = corregido ?? l.punto;
-      setState(() {
-        _localizando = false;
-        _precision = l.precision;
-        _enSuPunto = false;
-        _ponerRecogida(punto, enMapa: corregido != null);
-      });
-      unawaited(_buscarDireccion(punto));
+      await _conLectura(l, lectura);
     } on GpsNoDisponible catch (e) {
       final sitio = await ref.read(sitioSabidoProvider.future);
       if (!mounted || lectura != _lectura) return;
@@ -178,6 +164,32 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       });
       if (usar && _b.ciudad == null) unawaited(_buscarDireccion(suyo.punto));
     }
+  }
+
+  Future<void> _conLectura(LecturaGps l, int lectura) async {
+    // El punto que corrigió a mano en Inicio también manda aquí.
+    final usuario = ref.read(perfilProvider).value?.id;
+    final corregido = usuario == null
+        ? null
+        : await ref
+              .read(correccionProvider.notifier)
+              .puntoPara(usuario, l.punto, precision: l.precision);
+    if (!mounted || lectura != _lectura) return;
+    final punto = corregido ?? l.punto;
+    setState(() {
+      _localizando = false;
+      _errorGps = null;
+      _precision = l.precision;
+      _enSuPunto = false;
+      _ponerRecogida(punto, enMapa: corregido != null);
+    });
+    unawaited(_buscarDireccion(punto));
+  }
+
+  /// La posición que se siguió buscando ([BusquedaGps]) ya está. Lo elegido a mano mientras tanto no se toca.
+  void _alEncontrar(LecturaGps l) {
+    if (_localizando || !(_errorGps?.sinLectura ?? false)) return;
+    unawaited(_conLectura(l, ++_lectura));
   }
 
   void _ponerRecogida(LatLng punto, {required bool enMapa, Lugar? lugar}) {
@@ -377,6 +389,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   @override
   Widget build(BuildContext context) {
     // La consulta del inicio, si se repite sola, también dice que ya hay.
+    ref.listen(busquedaGpsProvider, (_, b) {
+      if (b.encontrada case final l?) _alEncontrar(l);
+    });
     ref.listen(cercaProvider.select((e) => e.value?.fallo), (_, fallo) {
       if (fallo != Fallo.red) _hayInternet();
     });
@@ -596,7 +611,10 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
 
   Widget _trayecto() {
     final p = Paleta.de(context);
-    final error = _errorCallado ? null : _errorGps;
+    final busqueda = ref.watch(busquedaGpsProvider);
+    // El GPS no contesta todavía, pero se le sigue escuchando.
+    final buscando = busqueda.buscando && (_errorGps?.sinLectura ?? false);
+    final error = _errorCallado || buscando ? null : _errorGps;
     final punto = _b.recogida;
     final recogida = _localizando
         ? 'Buscando tu posición…'
@@ -629,7 +647,14 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
               alPulsar: _corregirRecogida,
             ),
           ),
-          if (error != null) ...[
+          if (buscando) ...[
+            const SizedBox(height: Medidas.s),
+            Nota(
+              key: const Key('buscando-satelites'),
+              texto: '${EstadoBusqueda.titulo} ${busqueda.consejo}',
+              icono: Icons.satellite_alt,
+            ),
+          ] else if (error != null) ...[
             const SizedBox(height: Medidas.s),
             Nota(texto: error.mensaje, icono: Icons.gps_off, error: true),
             const SizedBox(height: Medidas.s),
