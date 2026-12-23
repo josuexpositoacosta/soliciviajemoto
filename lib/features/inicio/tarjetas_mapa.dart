@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
+import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart'
+    show primerNombre;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
+import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 /// Lo que se tocó en el mapa, con su botón de cerrar.
@@ -19,8 +26,10 @@ class _Cabeza extends StatelessWidget {
     required this.titulo,
     required this.detalle,
     required this.alCerrar,
+    this.claveDetalle = const Key('detalle-tarjeta'),
   });
 
+  final Key claveDetalle;
   final IconData icono;
   final Tono tono;
   final String titulo;
@@ -47,7 +56,7 @@ class _Cabeza extends StatelessWidget {
               const SizedBox(height: Medidas.xxs),
               Text(
                 detalle,
-                key: const Key('detalle-tarjeta'),
+                key: claveDetalle,
                 style: TextStyle(
                   fontSize: Letra.pequeno,
                   color: Paleta.de(context).tenue,
@@ -127,26 +136,24 @@ class TarjetaPunto extends StatelessWidget {
           alPulsar: alIr,
         ),
         const SizedBox(height: Medidas.s),
-        Wrap(
-          spacing: Medidas.s,
-          runSpacing: Medidas.s,
-          children: [
-            if (!conPedido)
-              ChipOpcion(
-                key: const Key('recogerme-aqui'),
-                texto: 'Recogerme aquí',
-                icono: Icons.hail,
-                seleccionado: false,
-                alPulsar: alRecoger,
-              ),
-            ChipOpcion(
-              key: const Key('guardar-punto'),
-              texto: 'Guardar',
-              icono: Icons.bookmark_add,
-              seleccionado: false,
-              alPulsar: alGuardar,
-            ),
-          ],
+        if (!conPedido) ...[
+          Boton(
+            key: const Key('recogerme-aqui'),
+            texto: 'Recogerme aquí',
+            icono: Icons.hail,
+            tipo: TipoBoton.tonal,
+            alto: Medidas.altoToque,
+            alPulsar: alRecoger,
+          ),
+          const SizedBox(height: Medidas.s),
+        ],
+        Boton(
+          key: const Key('guardar-punto'),
+          texto: 'Guardar este lugar',
+          icono: Icons.bookmark_add,
+          tipo: TipoBoton.tonal,
+          alto: Medidas.altoToque,
+          alPulsar: alGuardar,
         ),
       ],
     );
@@ -154,7 +161,7 @@ class TarjetaPunto extends StatelessWidget {
 }
 
 /// El conductor elegido. Sin ficha, solo qué transporte es y a cuánto está; con ella, quién es ([DatosConductor], lo mismo
-/// que él ve en su vista previa). Su teléfono y su chapa, si los enseña, van debajo del botón de pedir.
+/// que él ve en su vista previa). Lo que tarda va en grande: es lo que se compara.
 class TarjetaTransporte extends StatelessWidget {
   const new({
     required this.tipo,
@@ -179,22 +186,15 @@ class TarjetaTransporte extends StatelessWidget {
   /// Tiene ficha y no se puede enseñar todavía: por qué.
   final String? sinFicha;
 
-  String? get _donde {
-    final c = conductor;
-    if (c == null) return null;
-    final t = c.transporte;
-    return '${mayuscula(aUnos(t.distancia))}, unos ${t.minutos} min · ${haceVisto(c)}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final ficha = this.ficha;
-    final haceRato = conductor?.estado == EdadPosicion.haceRato;
+    final c = conductor;
     return Column(
       key: const Key('tarjeta-transporte'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (ficha != null) ...[
+        if (ficha != null)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -206,7 +206,8 @@ class TarjetaTransporte extends StatelessWidget {
                     tipo: ficha.tipo,
                     marca: ficha.marca,
                     color: ficha.color,
-                    disponible: disponible,
+                    // Con él en el mapa va en la línea de abajo, junto a cuándo se vio.
+                    disponible: c == null ? disponible : null,
                   ),
                 ),
               ),
@@ -218,34 +219,185 @@ class TarjetaTransporte extends StatelessWidget {
                 alPulsar: alCerrar,
               ),
             ],
-          ),
-          const SizedBox(height: Medidas.s),
-          Nota(
-            key: const Key('detalle-tarjeta'),
-            texto: _donde ?? 'Ahora no sale entre los conductores cerca de ti.',
-            icono: haceRato
-                ? Icons.schedule
-                : conductor == null
-                ? Icons.location_off
-                : Icons.near_me,
-          ),
-        ] else
+          )
+        else
           _Cabeza(
             icono: tipo.icono,
-            tono: haceRato || conductor == null ? Tono.neutro : Tono.exito,
+            tono: c == null || c.estado == EdadPosicion.haceRato
+                ? Tono.neutro
+                : Tono.exito,
             titulo: tipo.nombre,
-            detalle: _donde ?? 'Ya no sale en el mapa: pudo moverse o dejar de estar disponible.',
+            detalle: c == null
+                ? 'Ya no sale en el mapa: pudo moverse o dejar de estar disponible.'
+                : sinFicha ?? 'No enseña su nombre ni su chapa',
+            claveDetalle: sinFicha == null
+                ? const Key('detalle-tarjeta')
+                : const Key('sin-ficha'),
             alCerrar: alCerrar,
           ),
-        if (sinFicha case final motivo?) ...[
+        if (c != null) ...[
           const SizedBox(height: Medidas.s),
-          Nota(
-            key: const Key('sin-ficha'),
-            texto: motivo,
-            icono: Icons.person_search,
+          _Llegada(conductor: c, disponible: disponible ?? false),
+        ] else if (ficha != null) ...[
+          const SizedBox(height: Medidas.s),
+          const Nota(
+            key: Key('detalle-tarjeta'),
+            texto: 'Ahora no sale entre los conductores cerca de ti.',
+            icono: Icons.location_off,
           ),
         ],
       ],
     );
   }
+}
+
+/// «3 min» en grande, «a unos 600 m» y, debajo, cuándo se supo de él.
+class _Llegada extends StatelessWidget {
+  const new({required this.conductor, required this.disponible});
+
+  final ConductorCerca conductor;
+  final bool disponible;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final t = conductor.transporte;
+    final haceRato = conductor.estado == EdadPosicion.haceRato;
+    final visto = [
+      mayuscula(haceVisto(conductor)),
+      if (disponible) 'Disponible ahora',
+    ].join(' · ');
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: Medidas.s,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            children: [
+              Text(
+                '${t.minutos} min',
+                key: const Key('minutos-tarjeta'),
+                semanticsLabel: 'Unos ${t.minutos} minutos',
+                style: Letra.titular(
+                  Letra.titulo,
+                  color: haceRato ? p.tenue : p.primarioTexto,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: Medidas.xxs),
+                child: Text(
+                  aUnos(t.distancia),
+                  style: TextStyle(
+                    fontSize: Letra.cuerpo,
+                    fontWeight: FontWeight.w600,
+                    color: p.texto,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Medidas.xxs),
+          Text(
+            visto,
+            key: const Key('detalle-llegada'),
+            style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// La chapa y, si enseña su teléfono, SMS y Llamar. Los números se piden al abrir la tarjeta; mientras no lleguen no ocupa
+/// sitio, y si falla lo dice [NumerosDeFicha].
+class ContactoFicha extends ConsumerWidget {
+  const new({required this.ficha, super.key});
+
+  final Ficha ficha;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final valor = ref.watch(numerosFichaProvider(ficha.id));
+    if (valor.hasError) return NumerosDeFicha(ficha: ficha.id);
+    final telefono = valor.value?.telefono;
+    final chapa = valor.value?.chapa;
+    if (telefono == null && chapa == null) return const SizedBox.shrink();
+    return Row(
+      key: const Key('numeros-ficha'),
+      children: [
+        if (chapa != null)
+          Expanded(
+            flex: 3,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Chapa(chapa),
+            ),
+          ),
+        if (telefono != null)
+          Expanded(
+            flex: 4,
+            child: AccionesTelefono(
+              telefono: telefono,
+              nombre: primerNombre(ficha.nombre),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// SMS y Llamar, redondos y con su nombre: no necesitan internet.
+class AccionesTelefono extends ConsumerWidget {
+  const new({required this.telefono, required this.nombre, super.key});
+
+  final String telefono;
+  final String nombre;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final marcador = ref.read(telefonoProvider);
+    return FilaAcciones(
+      acciones: [
+        AccionRedonda(
+          clave: const Key('boton-sms'),
+          icono: Icons.sms,
+          texto: 'SMS',
+          descripcion: 'Enviar un SMS a $nombre',
+          alPulsar: () => abrirFuera(
+            context,
+            marcador.sms(telefono),
+            siNo: 'No se pudo abrir. Escribe tú al $telefono.',
+          ),
+        ),
+        AccionRedonda(
+          clave: const Key('boton-llamar'),
+          icono: Icons.call,
+          texto: 'Llamar',
+          descripcion: 'Llamar a $nombre',
+          tono: TonoRedondo.exito,
+          alPulsar: () => abrirFuera(
+            context,
+            marcador.llamar(telefono),
+            siNo: 'No se pudo abrir. Marca tú el $telefono.',
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// El teléfono escrito, para apuntarlo o copiarlo. Va más abajo: para llamar ya está el botón.
+class TelefonoFicha extends ConsumerWidget {
+  const new({required this.ficha, super.key});
+
+  final String ficha;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      switch (ref.watch(numerosFichaProvider(ficha)).value?.telefono) {
+        final telefono? => TelefonoEscrito(telefono),
+        null => const SizedBox.shrink(),
+      };
 }

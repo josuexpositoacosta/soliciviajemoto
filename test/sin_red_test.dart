@@ -49,6 +49,13 @@ Future<void> reabrir(
   );
 }
 
+/// La ciudad, en el perfil.
+Future<void> enCiudad(WidgetTester tester, String ciudad) async {
+  await tester.tap(find.byKey(const Key('destino-2')));
+  await tester.pumpAndSettle();
+  expect(find.text('En $ciudad · cambiar'), findsOneWidget);
+}
+
 Finder get inicio => find.text('¿A dónde vas?');
 
 void main() {
@@ -61,18 +68,18 @@ void main() {
       final perfil = PerfilFalso()..falloLeer = Exception('sin red');
       await reabrir(tester, perfil: perfil);
       expect(inicio, findsOneWidget);
-      expect(find.text('Santa Clara'), findsOneWidget);
+      await enCiudad(tester, 'Santa Clara');
 
       perfil
         ..falloLeer = null
         ..ciudad = 'Placetas';
       await tester.pump(PerfilControl.reintentos.first);
       await tester.pumpAndSettle();
-      expect(find.text('Placetas'), findsOneWidget);
+      await enCiudad(tester, 'Placetas');
 
       // La copia nueva sirve para la próxima vez.
       await reabrir(tester);
-      expect(find.text('Placetas'), findsOneWidget);
+      await enCiudad(tester, 'Placetas');
     });
 
     testWidgets('sin red y sin copia se queda en «Reintentar»', (tester) async {

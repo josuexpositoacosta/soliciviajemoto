@@ -18,6 +18,7 @@ Future<void> pedirAYunior(
     cercania: tres(),
     pedidos: pedidos,
     escalaTexto: escala,
+    mapaInicio: false,
   );
   await tocar(tester, 'cerca-0');
   expect(find.text('Pedir a Yunior'), findsOneWidget);
@@ -41,6 +42,7 @@ void main() {
           cercania: tres(),
           pedidos: PedidosFalso(),
           escalaTexto: escala,
+          mapaInicio: false,
         );
         await tocar(tester, 'cerca-0');
         expect(clave('pedir-a').hitTestable(), findsOneWidget);

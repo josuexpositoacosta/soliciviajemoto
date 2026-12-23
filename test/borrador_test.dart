@@ -109,7 +109,7 @@ void main() {
     movil(tester);
     final auth = AuthFalso(conSesion: AuthFalso.yunior);
     await arrancar(tester, auth);
-    await tocar(tester, 'boton-pedir');
+    await irAPedir(tester);
     await escribirDestino(tester, 'Terminal');
     await escribir(tester, 'campo-referencia', 'Portal verde');
     await tester.pump(const Duration(seconds: 1));
@@ -134,7 +134,7 @@ void main() {
     await reabrir(tester, pedidos);
     expect(sinEnviar(tester), isNull);
 
-    await tocar(tester, 'boton-pedir');
+    await irAPedir(tester);
     await escribirDestino(tester, 'Hospital');
     await tocar(tester, 'boton-volver');
     ProviderScope.containerOf(tester.element(find.byType(Navigator).first))

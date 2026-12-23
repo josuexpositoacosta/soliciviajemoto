@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
-import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/cerca/filtros_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
@@ -158,7 +157,7 @@ String lineaCerca(
   }
   return n == 0
       ? 'Nadie libre cerca'
-      : '$cuantos cerca · ${distanciaTexto(vista.transportes.first.distancia)}';
+      : '$n cerca · ${distanciaTexto(vista.transportes.first.distancia)}';
 }
 
 /// Tocar a un conductor no es pedírselo solo a él.
@@ -173,156 +172,109 @@ class NotaParaTodos extends StatelessWidget {
   );
 }
 
-/// Quién hay cerca, en texto, con «Actualizar» y el cambio entre mapa y lista.
+/// Quién hay cerca, en texto, y lo que hace falta para verlo.
 class ResumenCerca extends StatelessWidget {
   const new({
     required this.titulo,
     required this.detalle,
-    required this.icono,
-    required this.tono,
-    required this.cargando,
-    required this.mapaAbierto,
-    required this.alActualizar,
-    required this.alCambiarMapa,
     super.key,
     this.aviso,
-    this.claveCambio,
-    this.filtros,
     this.ampliar,
-    this.lista,
     this.alActivarGps,
   });
 
-  final String titulo;
+  /// null si el título y el detalle ya van encima.
+  final String? titulo;
   final String detalle;
-  final IconData icono;
-  final Tono tono;
-  final bool cargando;
-  final bool mapaAbierto;
-  final VoidCallback alActualizar;
-  final ValueChanged<bool> alCambiarMapa;
 
   /// Lo que hay que saber antes de fiarse de las distancias.
   final String? aviso;
 
-  /// Para llevar a la vista el cambio entre mapa y lista, con la lista debajo.
-  final GlobalKey? claveCambio;
-
-  /// La distancia y los tipos, si hay algo que filtrar.
-  final Widget? filtros;
-
   /// Cuando los filtros no dejan a nadie: qué se puede abrir, y abrirlo.
   final ({String texto, VoidCallback alPulsar})? ampliar;
-
-  /// Las filas, si se ve la lista.
-  final Widget? lista;
 
   /// Abre los ajustes de ubicación, si es lo que falta.
   final VoidCallback? alActivarGps;
 
   @override
-  Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    return Tarjeta(
-      borde: p.borde,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              IconoCirculo(icono: icono, tono: tono),
-              const SizedBox(width: Medidas.sm),
-              Expanded(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        titulo,
-                        key: const Key('titulo-cerca'),
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: Medidas.xs),
-                      Text(
-                        detalle,
-                        key: const Key('detalle-cerca'),
-                        style: TextStyle(
-                          fontSize: Letra.pequeno,
-                          color: p.tenue,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (aviso case final aviso?) ...[
-            const SizedBox(height: Medidas.sm),
-            Nota(
-              key: const Key('aviso-gps'),
-              texto: aviso,
-              icono: Icons.gps_not_fixed,
-            ),
-          ],
-          if (ampliar case final ampliar?) ...[
-            const SizedBox(height: Medidas.sm),
-            Boton(
-              key: const Key('ampliar-filtro'),
-              texto: ampliar.texto,
-              icono: Icons.zoom_out_map,
-              tipo: TipoBoton.tonal,
-              alPulsar: ampliar.alPulsar,
-            ),
-          ],
-          if (filtros case final filtros?) ...[
-            const SizedBox(height: Medidas.sm),
-            filtros,
-          ],
-          const SizedBox(height: Medidas.sm),
-          Wrap(
-            spacing: Medidas.s,
-            runSpacing: Medidas.s,
-            children: [
-              ChipOpcion(
-                key: const Key('boton-actualizar'),
-                texto: cargando ? 'Actualizando…' : 'Actualizar',
-                icono: Icons.refresh,
-                seleccionado: false,
-                alPulsar: cargando ? null : alActualizar,
-              ),
-              if (alActivarGps != null)
-                ChipOpcion(
-                  key: const Key('activar-gps'),
-                  texto: 'Abrir ajustes',
-                  icono: Icons.settings,
-                  seleccionado: false,
-                  alPulsar: alActivarGps,
-                ),
-            ],
-          ),
-          const SizedBox(height: Medidas.s),
-          KeyedSubtree(
-            key: claveCambio,
-            child: Segmentado<bool>(
-              key: const Key('mapa-o-lista'),
-              valor: mapaAbierto,
-              opciones: const [
-                (valor: true, texto: 'Mapa', icono: Icons.map),
-                (valor: false, texto: 'Lista', icono: Icons.list),
-              ],
-              alCambiar: alCambiarMapa,
-            ),
-          ),
-          if (lista case final lista?) ...[
-            const SizedBox(height: Medidas.sm),
-            lista,
-            const SizedBox(height: Medidas.sm),
-            const NotaParaTodos(),
-          ],
-        ],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (titulo case final titulo?) ...[
+        TituloCerca(titulo: titulo),
+        const SizedBox(height: Medidas.xxs),
+        DetalleCerca(detalle),
+      ],
+      if (aviso case final aviso?) ...[
+        const SizedBox(height: Medidas.sm),
+        Nota(
+          key: const Key('aviso-gps'),
+          texto: aviso,
+          icono: Icons.gps_not_fixed,
+          tono: TonoNota.aviso,
+        ),
+      ],
+      if (ampliar case final ampliar?) ...[
+        const SizedBox(height: Medidas.sm),
+        Boton(
+          key: const Key('ampliar-filtro'),
+          texto: ampliar.texto,
+          icono: Icons.zoom_out_map,
+          tipo: TipoBoton.tonal,
+          alPulsar: ampliar.alPulsar,
+        ),
+      ],
+      if (alActivarGps != null) ...[
+        const SizedBox(height: Medidas.sm),
+        Boton(
+          key: const Key('activar-gps'),
+          texto: 'Abrir ajustes',
+          icono: Icons.settings,
+          tipo: TipoBoton.tonal,
+          alPulsar: alActivarGps,
+        ),
+      ],
+    ],
+  );
+}
+
+/// «3 conductores libres cerca» y a cuánto está el más próximo.
+class TituloCerca extends StatelessWidget {
+  const new({required this.titulo, super.key});
+
+  final String titulo;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Text(
+      titulo,
+      key: const Key('titulo-cerca'),
+      style: Letra.titular(
+        Letra.grande,
+        color: Paleta.de(context).texto,
+        espaciado: 0,
       ),
-    );
-  }
+    ),
+  );
+}
+
+/// El más próximo y cuándo se miró.
+class DetalleCerca extends StatelessWidget {
+  const new(this.texto, {super.key});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Text(
+      texto,
+      key: const Key('detalle-cerca'),
+      style: TextStyle(
+        fontSize: Letra.pequeno,
+        color: Paleta.de(context).tenue,
+      ),
+    ),
+  );
 }

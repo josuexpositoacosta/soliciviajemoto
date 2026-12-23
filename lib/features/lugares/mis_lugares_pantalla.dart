@@ -22,10 +22,43 @@ class MisLugaresPantalla extends ConsumerWidget {
     WidgetRef ref, {
     LatLng? cerca,
   }) async {
-    final destino = await Navigator.of(context).push<DestinoViaje>(
-      MaterialPageRoute(builder: (_) => MisLugaresPantalla(cerca: cerca)),
-    );
+    final destino = await elegir(context, cerca: cerca);
     if (destino != null && context.mounted) pedirA(context, ref, destino);
+  }
+
+  /// Abre la lista y devuelve el que se toque.
+  static Future<DestinoViaje?> elegir(BuildContext context, {LatLng? cerca}) =>
+      Navigator.of(context).push<DestinoViaje>(
+        MaterialPageRoute(builder: (_) => MisLugaresPantalla(cerca: cerca)),
+      );
+
+  /// Lo que se puede hacer con un lugar.
+  Future<void> _menu(
+    BuildContext context,
+    WidgetRef ref,
+    LugarGuardado g,
+  ) async {
+    final que = await showModalBottomSheet<_Accion>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Paleta.de(context).superficie,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(Medidas.radioHoja),
+        ),
+      ),
+      builder: (_) => _MenuLugar(lugar: g),
+    );
+    if (que == null || !context.mounted) return;
+    switch (que) {
+      case _Accion.pedir:
+        Navigator.of(context).pop(g.destino);
+      case _Accion.cambiar:
+        await GuardarLugarPantalla.abrir(context, antes: g, cerca: cerca);
+      case _Accion.borrar:
+        await _borrar(context, ref, g);
+    }
   }
 
   Future<void> _borrar(
@@ -64,63 +97,36 @@ class MisLugaresPantalla extends ConsumerWidget {
       titulo: g.etiqueta,
       detalle: g.lugar.completo,
       alPulsar: () => ir(g.destino),
-      acciones: [
-        BotonRedondo(
-          key: Key('cambiar-${g.etiqueta}'),
-          icono: Icons.edit,
-          descripcion: 'Cambiar ${g.etiqueta}',
-          alPulsar: () =>
-              GuardarLugarPantalla.abrir(context, antes: g, cerca: cerca),
-        ),
-        const SizedBox(width: Medidas.s),
-        BotonRedondo(
-          key: Key('borrar-${g.etiqueta}'),
-          icono: Icons.delete,
-          descripcion: 'Borrar ${g.etiqueta}',
-          alPulsar: () => _borrar(context, ref, g),
-        ),
-      ],
+      accion: BotonRedondo(
+        key: Key('opciones-${g.etiqueta}'),
+        icono: Icons.more_vert,
+        descripcion: 'Opciones de ${g.etiqueta}',
+        alPulsar: () => _menu(context, ref, g),
+      ),
     );
     return PantallaConPie(
       cabecera: const Cabecera(titulo: 'Mis lugares'),
       cuerpo: [
-        const Nota(
-          texto: 'Toca un lugar para pedir un viaje allí. Solo están en este teléfono y se borran al salir de tu cuenta.',
-          icono: Icons.lock,
-        ),
-        const SizedBox(height: Medidas.m),
-        for (final clase in [ClaseLugar.casa, ClaseLugar.trabajo])
-          if (mios.de(clase) case final g?)
-            guardado(g)
-          else
-            _Fila(
-              key: Key('anadir-${clase.name}'),
-              icono: clase.icono,
-              titulo: 'Añadir ${clase.nombre.toLowerCase()}',
-              detalle: 'Para pedir un viaje allí con un toque.',
-              alPulsar: () => GuardarLugarPantalla.abrir(
-                context,
-                clase: clase,
-                cerca: cerca,
+        _tarjeta([
+          for (final clase in [ClaseLugar.casa, ClaseLugar.trabajo])
+            if (mios.de(clase) case final g?)
+              guardado(g)
+            else
+              _Fila(
+                key: Key('anadir-${clase.name}'),
+                icono: clase.icono,
+                titulo: 'Añadir ${clase.nombre.toLowerCase()}',
+                detalle: 'Para pedir un viaje allí con un toque.',
+                alPulsar: () => GuardarLugarPantalla.abrir(
+                  context,
+                  clase: clase,
+                  cerca: cerca,
+                ),
               ),
-            ),
-        for (final g in mios.otros) guardado(g),
-        if (mios.recientes.isNotEmpty) ...[
-          const SizedBox(height: Medidas.sm),
-          const EtiquetaGrupo('Últimos destinos'),
-          const SizedBox(height: Medidas.s),
-          for (final d in mios.recientes)
-            _Fila(icono: Icons.history, titulo: d.texto, alPulsar: () => ir(d)),
-          EnlaceAccion(
-            key: const Key('olvidar-recientes'),
-            texto: 'Borrar los últimos destinos',
-            icono: Icons.delete,
-            alPulsar: () => _olvidar(context, ref),
-          ),
-        ],
-      ],
-      pie: [
-        Boton(
+          for (final g in mios.otros) guardado(g),
+        ]),
+        const SizedBox(height: Medidas.s),
+        EnlaceAccion(
           key: const Key('boton-anadir-lugar'),
           texto: 'Añadir otro lugar',
           icono: Icons.add,
@@ -130,12 +136,53 @@ class MisLugaresPantalla extends ConsumerWidget {
             cerca: cerca,
           ),
         ),
+        if (mios.recientes.isNotEmpty) ...[
+          const SizedBox(height: Medidas.m),
+          const EtiquetaGrupo('Últimos destinos'),
+          const SizedBox(height: Medidas.s),
+          _tarjeta([
+            for (final d in mios.recientes)
+              _Fila(
+                icono: Icons.history,
+                titulo: d.texto,
+                alPulsar: () => ir(d),
+              ),
+          ]),
+          const SizedBox(height: Medidas.s),
+          EnlaceAccion(
+            key: const Key('olvidar-recientes'),
+            texto: 'Borrar los últimos destinos',
+            icono: Icons.delete,
+            alPulsar: () => _olvidar(context, ref),
+          ),
+        ],
+      ],
+      pie: const [
+        Nota(
+          texto: 'Solo en este teléfono. Se borran al salir de tu cuenta.',
+          icono: Icons.lock,
+        ),
       ],
     );
   }
 }
 
-/// Un lugar: la parte del texto se toca para ir; las acciones van al lado o, con letra grande, debajo.
+Widget _tarjeta(List<Widget> filas) => Tarjeta(
+  relleno: const EdgeInsets.symmetric(horizontal: Medidas.m),
+  child: Material(
+    type: MaterialType.transparency,
+    child: Column(
+      children: [
+        for (final (i, fila) in filas.indexed) ...[
+          if (i > 0) const Divider(height: 1),
+          fila,
+        ],
+      ],
+    ),
+  ),
+);
+
+/// Un lugar: la fila se toca para ir, y a la derecha van sus opciones.
 class _Fila extends StatelessWidget {
   const new({
     required this.icono,
@@ -143,43 +190,114 @@ class _Fila extends StatelessWidget {
     required this.alPulsar,
     super.key,
     this.detalle,
-    this.acciones = const [],
+    this.accion,
   });
 
   final IconData icono;
   final String titulo;
   final String? detalle;
   final VoidCallback alPulsar;
-  final List<Widget> acciones;
+  final Widget? accion;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: Medidas.s),
+    child: Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            button: true,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(Medidas.radioS),
+              onTap: alPulsar,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Medidas.altoToque),
+                child: Row(
+                  children: [
+                    IconoCirculo(icono: icono, tono: Tono.neutro),
+                    const SizedBox(width: Medidas.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            titulo,
+                            style: const TextStyle(
+                              fontSize: Letra.cuerpo,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (detalle case final detalle?) ...[
+                            const SizedBox(height: Medidas.xxs),
+                            Text(
+                              detalle,
+                              style: TextStyle(
+                                fontSize: Letra.pequeno,
+                                color: Paleta.de(context).tenue,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (accion case final accion?) ...[
+          const SizedBox(width: Medidas.s),
+          accion,
+        ],
+      ],
+    ),
+  );
+}
+
+enum _Accion { pedir, cambiar, borrar }
+
+/// Las opciones de un lugar, en una hoja.
+class _MenuLugar extends StatelessWidget {
+  const new({required this.lugar});
+
+  final LugarGuardado lugar;
 
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
-    final letraGrande = MediaQuery.textScalerOf(context).scale(10) > 15;
-    final texto = Semantics(
+    Widget opcion(
+      _Accion que,
+      IconData icono,
+      String titulo, {
+      required String clave,
+      String? detalle,
+      Color? color,
+    }) => Semantics(
       button: true,
       child: InkWell(
+        key: Key('$clave-${lugar.etiqueta}'),
         borderRadius: BorderRadius.circular(Medidas.radioS),
-        onTap: alPulsar,
+        onTap: () => Navigator.of(context).pop(que),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Medidas.altoToque),
+          constraints: const BoxConstraints(minHeight: Medidas.altoControl),
           child: Row(
             children: [
-              IconoCirculo(icono: icono, tono: Tono.neutro),
-              const SizedBox(width: Medidas.sm),
+              Icon(icono, color: color ?? p.texto),
+              const SizedBox(width: Medidas.m),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       titulo,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: Letra.cuerpo,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
+                        color: color ?? p.texto,
                       ),
                     ),
-                    if (detalle case final detalle?) ...[
-                      const SizedBox(height: Medidas.xxs),
+                    if (detalle != null)
                       Text(
                         detalle,
                         style: TextStyle(
@@ -187,7 +305,6 @@ class _Fila extends StatelessWidget {
                           color: p.tenue,
                         ),
                       ),
-                    ],
                   ],
                 ),
               ),
@@ -196,35 +313,59 @@ class _Fila extends StatelessWidget {
         ),
       ),
     );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Medidas.s),
-      child: Material(
-        color: p.superficie,
-        borderRadius: BorderRadius.circular(Medidas.radioTarjeta),
-        child: Padding(
-          padding: const EdgeInsets.all(Medidas.sm),
-          child: acciones.isEmpty
-              ? texto
-              : letraGrande
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    texto,
-                    const SizedBox(height: Medidas.s),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: acciones,
-                    ),
-                  ],
-                )
-              : Row(
-                  children: [
-                    Expanded(child: texto),
-                    const SizedBox(width: Medidas.s),
-                    ...acciones,
-                  ],
-                ),
-        ),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(Medidas.m),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              lugar.etiqueta,
+              style: Letra.titular(
+                Letra.subtitulo,
+                color: p.texto,
+                espaciado: 0,
+              ),
+            ),
+          ),
+          const SizedBox(height: Medidas.xxs),
+          Text(
+            lugar.lugar.completo,
+            style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+          ),
+          const SizedBox(height: Medidas.s),
+          opcion(
+            _Accion.pedir,
+            Icons.hail,
+            'Pedir viaje allí',
+            clave: 'pedir-a',
+          ),
+          opcion(
+            _Accion.cambiar,
+            Icons.edit,
+            lugar.clase == ClaseLugar.otro ? 'Cambiar' : 'Cambiar la dirección',
+            detalle: lugar.clase == ClaseLugar.otro ? 'Nombre y sitio' : null,
+            clave: 'cambiar',
+          ),
+          const Divider(height: Medidas.m),
+          opcion(
+            _Accion.borrar,
+            Icons.delete,
+            'Borrar este lugar',
+            color: p.peligro,
+            clave: 'borrar',
+          ),
+          const SizedBox(height: Medidas.s),
+          Boton(
+            key: const Key('cerrar-menu'),
+            texto: 'Cerrar',
+            tipo: TipoBoton.tonal,
+            alto: Medidas.altoToque,
+            alPulsar: () => Navigator.of(context).pop(),
+          ),
+        ],
       ),
     );
   }

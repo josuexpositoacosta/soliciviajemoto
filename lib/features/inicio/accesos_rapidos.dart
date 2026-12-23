@@ -2,112 +2,121 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
-import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
 import 'package:soliciviajemoto/features/lugares/guardar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
-import 'package:soliciviajemoto/features/lugares/mis_lugares_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
 
-/// Casa, Trabajo, los demás y lo último pedido, a un toque de Pedir.
+/// Debajo del buscador: Casa y Trabajo, a un toque de Pedir, y los filtros. Los demás lugares y los últimos destinos están
+/// en el buscador.
 class AccesosRapidos extends ConsumerWidget {
-  const new({super.key, this.cerca, this.enFila = false});
+  const new({
+    required this.filtrando,
+    required this.alFiltrar,
+    super.key,
+    this.cerca,
+  });
 
   final LatLng? cerca;
 
-  /// Todos en una fila que se desplaza, con textos cortos: sobre el mapa cada línea cuenta.
-  final bool enFila;
-
-  /// Aquí solo lo más usado: el resto está en «Mis lugares».
-  static const _maxOtros = 3;
-  static const _maxRecientes = 2;
+  /// Hay filtros puestos: el botón lo dice, porque pueden faltar conductores en el mapa.
+  final bool filtrando;
+  final VoidCallback alFiltrar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mios = ref.watch(misLugaresProvider).value ?? const MisLugares();
-    final ultimo = mios.recientes.firstOrNull;
-    final recientes = mios.recientes
-        .skip(1)
-        .where((r) => !mios.guardados.any((g) => g.lugar.punto == r.punto))
-        .take(_maxRecientes);
-    final lugares = ChipOpcion(
-      key: const Key('mis-lugares'),
-      texto: enFila ? 'Lugares' : 'Mis lugares',
-      descripcion: 'Mis lugares',
-      icono: Icons.bookmarks,
-      seleccionado: false,
-      alPulsar: () => MisLugaresPantalla.abrir(context, ref, cerca: cerca),
-    );
-    final accesos = [
-      for (final clase in [ClaseLugar.casa, ClaseLugar.trabajo])
-        if (mios.de(clase) case final g?)
-          _chip(context, ref, g)
-        else
-          ChipOpcion(
-            key: Key('acceso-anadir-${clase.name}'),
-            texto: enFila
-                ? clase.nombre
-                : 'Añadir ${clase.nombre.toLowerCase()}',
-            descripcion: 'Añadir ${clase.nombre.toLowerCase()}',
-            // Con un «+»: se distingue de la que ya está guardada.
-            icono: !enFila
-                ? Icons.add
-                : clase == ClaseLugar.casa
-                ? Icons.add_home
-                : Icons.add_business,
-            seleccionado: false,
-            alPulsar: () =>
-                GuardarLugarPantalla.abrir(context, clase: clase, cerca: cerca),
-          ),
-      // En la fila, donde se ve sin desplazarla: los lleva a todos.
-      if (enFila) lugares,
-      for (final g in mios.otros.take(_maxOtros)) _chip(context, ref, g),
-      if (ultimo != null)
-        ChipOpcion(
-          key: const Key('pedir-otra-vez'),
-          texto: 'Pedir otra vez: ${ultimo.texto}',
-          icono: Icons.replay,
-          seleccionado: false,
-          alPulsar: () => pedirA(context, ref, ultimo, otraVez: true),
-        ),
-      for (final r in recientes)
-        ChipOpcion(
-          texto: r.texto,
-          icono: Icons.history,
-          seleccionado: false,
-          alPulsar: () => pedirA(context, ref, r),
-        ),
-      if (!enFila) lugares,
-    ];
-    if (!enFila) {
-      return Wrap(spacing: Medidas.s, runSpacing: Medidas.s, children: accesos);
-    }
-    // Un sitio de nombre muy largo pasa a otra línea antes que ocupar más de una pantalla.
-    final maximo = MediaQuery.sizeOf(context).width - 2 * Medidas.m;
-    return SingleChildScrollView(
-      key: const Key('fila-accesos'),
-      scrollDirection: Axis.horizontal,
-      // Se ve pasar hasta el borde de la pantalla: así se nota que hay más.
-      clipBehavior: Clip.none,
-      child: Row(
-        children: [
-          for (final (i, acceso) in accesos.indexed) ...[
-            if (i > 0) const SizedBox(width: Medidas.s),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maximo),
-              child: acceso,
+    final p = Paleta.de(context);
+    return Row(
+      children: [
+        // Los nombres se desplazan si no caben; los filtros se ven siempre.
+        Flexible(
+          child: SingleChildScrollView(
+            key: const Key('fila-accesos'),
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(
+              children: [
+                for (final clase in [ClaseLugar.casa, ClaseLugar.trabajo]) ...[
+                  if (mios.de(clase) case final g?)
+                    PildoraMapa(
+                      key: Key('acceso-${g.etiqueta}'),
+                      texto: g.etiqueta,
+                      icono: clase.icono,
+                      color: p.primarioTexto,
+                      ayuda: 'Pedir un viaje allí',
+                      alPulsar: () => pedirA(context, ref, g.destino),
+                    )
+                  else
+                    PildoraMapa(
+                      key: Key('acceso-anadir-${clase.name}'),
+                      texto: clase == ClaseLugar.casa
+                          ? 'Añadir casa'
+                          : clase.nombre,
+                      descripcion: 'Añadir ${clase.nombre.toLowerCase()}',
+                      icono: Icons.add,
+                      color: p.primarioTexto,
+                      ayuda: 'Guardarlo para pedir con un toque',
+                      alPulsar: () => GuardarLugarPantalla.abrir(
+                        context,
+                        clase: clase,
+                        cerca: cerca,
+                      ),
+                    ),
+                  const SizedBox(width: Medidas.s),
+                ],
+              ],
             ),
-          ],
-        ],
+          ),
+        ),
+        _BotonFiltros(filtrando: filtrando, alPulsar: alFiltrar),
+      ],
+    );
+  }
+}
+
+class _BotonFiltros extends StatelessWidget {
+  const new({required this.filtrando, required this.alPulsar});
+
+  final bool filtrando;
+  final VoidCallback alPulsar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final texto = filtrando
+        ? 'Filtrar conductores. Hay filtros puestos'
+        : 'Filtrar conductores';
+    return Tooltip(
+      message: texto,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        label: texto,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: p.sombraElevada,
+          ),
+          child: Material(
+            color: filtrando ? Colores.primario : p.superficie,
+            shape: CircleBorder(side: BorderSide(color: p.borde)),
+            child: InkWell(
+              key: const Key('abrir-filtros'),
+              customBorder: const CircleBorder(),
+              onTap: alPulsar,
+              child: SizedBox.square(
+                dimension: Medidas.altoToque,
+                child: Icon(
+                  Icons.tune,
+                  size: 22,
+                  color: filtrando ? Colores.sobrePrimario : p.texto,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
-
-  Widget _chip(BuildContext context, WidgetRef ref, LugarGuardado g) =>
-      ChipOpcion(
-        key: Key('acceso-${g.etiqueta}'),
-        texto: g.etiqueta,
-        icono: g.clase.icono,
-        seleccionado: false,
-        alPulsar: () => pedirA(context, ref, g.destino),
-      );
 }

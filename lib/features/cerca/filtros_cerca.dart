@@ -43,30 +43,27 @@ class FiltrosCerca extends StatelessWidget {
         ),
         if (tipos.length > 1 || filtro.tipos.isNotEmpty) ...[
           const SizedBox(height: Medidas.s),
-          SingleChildScrollView(
+          Wrap(
             key: const Key('fila-tipos'),
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
+            spacing: Medidas.s,
+            runSpacing: Medidas.s,
+            children: [
+              ChipOpcion(
+                key: const Key('filtro-todos'),
+                texto: 'Todos',
+                icono: filtro.tipos.isEmpty ? Icons.check : Icons.commute,
+                seleccionado: filtro.tipos.isEmpty,
+                alPulsar: () => alCambiar(FiltroCerca(metros: filtro.metros)),
+              ),
+              for (final t in tipos)
                 ChipOpcion(
-                  key: const Key('filtro-todos'),
-                  texto: 'Todos',
-                  icono: filtro.tipos.isEmpty ? Icons.check : Icons.commute,
-                  seleccionado: filtro.tipos.isEmpty,
-                  alPulsar: () => alCambiar(FiltroCerca(metros: filtro.metros)),
+                  key: Key('filtro-${t.name}'),
+                  texto: t.nombre,
+                  icono: filtro.tipos.contains(t) ? Icons.check : t.icono,
+                  seleccionado: filtro.tipos.contains(t),
+                  alPulsar: () => alCambiar(filtro.con(alternar: t)),
                 ),
-                for (final t in tipos) ...[
-                  const SizedBox(width: Medidas.s),
-                  ChipOpcion(
-                    key: Key('filtro-${t.name}'),
-                    texto: t.nombre,
-                    icono: filtro.tipos.contains(t) ? Icons.check : t.icono,
-                    seleccionado: filtro.tipos.contains(t),
-                    alPulsar: () => alCambiar(filtro.con(alternar: t)),
-                  ),
-                ],
-              ],
-            ),
+            ],
           ),
         ],
       ],

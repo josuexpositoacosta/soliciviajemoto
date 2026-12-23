@@ -49,6 +49,11 @@ Future<void> abrir(
   escalaTexto: escala,
 );
 
+Future<void> irAMisLugares(WidgetTester tester) async {
+  await tocar(tester, 'buscar-inicio');
+  await tocar(tester, 'mis-lugares');
+}
+
 Future<void> anadirCasa(WidgetTester tester) async {
   await tocar(tester, 'acceso-anadir-casa');
   await tocar(tester, 'buscar-lugar');
@@ -86,7 +91,7 @@ void main() {
       movil(tester);
       final pedidos = PedidosFalso();
       await abrir(tester, pedidos: pedidos);
-      await tocar(tester, 'boton-pedir');
+      await irAPedir(tester);
       await tocar(tester, 'buscar-destino');
       await elegir(tester, hospital);
       expect(find.text('Hospital Viejo, Centro'), findsOneWidget);
@@ -120,15 +125,18 @@ void main() {
     await abrir(tester, memoria: memoria);
     expect(clave('acceso-Casa'), findsOneWidget);
 
-    await tocar(tester, 'mis-lugares');
+    await irAMisLugares(tester);
+    await tocar(tester, 'opciones-Casa');
     await tocar(tester, 'cambiar-Casa');
     await tester.enterText(clave('campo-direccion-lugar'), 'Maceo 9');
     await tocar(tester, 'boton-guardar-lugar');
     expect(find.text('Maceo 9'), findsOneWidget);
 
+    await tocar(tester, 'opciones-Casa');
     await tocar(tester, 'borrar-Casa');
     await tocar(tester, 'confirmar-no');
     expect(clave('lugar-Casa'), findsOneWidget);
+    await tocar(tester, 'opciones-Casa');
     await tocar(tester, 'borrar-Casa');
     await tocar(tester, 'confirmar-si');
     expect(clave('lugar-Casa'), findsNothing);
@@ -140,7 +148,7 @@ void main() {
   ) async {
     movil(tester);
     await abrir(tester);
-    await tocar(tester, 'mis-lugares');
+    await irAMisLugares(tester);
     await tocar(tester, 'boton-anadir-lugar');
     await tester.enterText(clave('campo-nombre-lugar'), 'casa');
     await tocar(tester, 'boton-guardar-lugar');
@@ -209,7 +217,9 @@ void main() {
         await abrir(tester, escala: escala);
         await anadirCasa(tester);
         expect(tester.takeException(), isNull);
-        await tocar(tester, 'mis-lugares');
+        await irAMisLugares(tester);
+        expect(tester.takeException(), isNull);
+        await tocar(tester, 'opciones-Casa');
         expect(tester.takeException(), isNull);
         expect(
           tester.getSize(clave('borrar-Casa')).height,

@@ -74,16 +74,21 @@ void main() {
       await abrir(tester, cercania: cercania);
       expect(titulo(tester), '3 conductores libres cerca');
       final fichas = cercania.fichasPedidas.length;
-
-      for (var i = 0; i < 3; i++) {
-        await tocar(tester, 'barra-menos');
+      Future<void> filtrar(List<String> toques) async {
+        await tocar(tester, 'filtro-distancia');
+        for (final t in toques) {
+          await tocar(tester, t);
+        }
+        await tocar(tester, 'ver-filtrados');
       }
-      expect(tester.widget<Text>(clave('valor-barra')).data, '2 km');
+
+      await filtrar(['barra-menos', 'barra-menos', 'barra-menos']);
+      expect(find.text('Hasta 2 km'), findsOneWidget);
       expect(titulo(tester), '2 conductores libres cerca');
-      await tocar(tester, 'filtro-bicitaxi');
+      await filtrar(['filtro-bicitaxi']);
       expect(titulo(tester), '1 conductor libre cerca');
       // Varios a la vez.
-      await tocar(tester, 'filtro-moto');
+      await filtrar(['filtro-moto']);
       expect(titulo(tester), '2 conductores libres cerca');
       expect(cercania.consultas, 1);
       expect(cercania.fichasPedidas, hasLength(fichas));
@@ -91,12 +96,10 @@ void main() {
       final memoria = await guardado();
       await tester.pumpWidget(const SizedBox());
       await abrir(tester, memoria: memoria);
-      expect(tester.widget<Text>(clave('valor-barra')).data, '2 km');
+      expect(find.text('Hasta 2 km'), findsOneWidget);
       expect(titulo(tester), '2 conductores libres cerca');
-      await tocar(tester, 'filtro-todos');
       // De 2 a 5 km: el carro está a 4.
-      await tocar(tester, 'barra-mas');
-      await tocar(tester, 'barra-mas');
+      await filtrar(['filtro-todos', 'barra-mas', 'barra-mas']);
       expect(titulo(tester), '3 conductores libres cerca');
     });
 
@@ -162,7 +165,7 @@ void main() {
         findsNothing,
       );
       await tocar(tester, 'cerrar-pista');
-      await tocar(tester, 'pildora-cerca');
+      await tocar(tester, 'abrir-filtros');
       await tocar(tester, 'filtro-moto');
       expect(marcador(TipoTransporte.bicitaxi), findsNothing);
       expect(marcador(TipoTransporte.moto), findsOneWidget);
@@ -245,13 +248,14 @@ void main() {
       // Los mismos datos que él ve en su vista previa.
       final d = tester.widget<DatosConductor>(find.byType(DatosConductor));
       expect(
-        (d.nombre, d.tipo, d.marca, d.color, d.disponible),
-        (yunior.nombre, yunior.tipo, yunior.marca, yunior.color, true),
+        (d.nombre, d.tipo, d.marca, d.color),
+        (yunior.nombre, yunior.tipo, yunior.marca, yunior.color),
       );
-      expect(find.textContaining('A unos 100 m, unos 1 min'), findsOneWidget);
+      expect(find.textContaining('Disponible ahora'), findsOneWidget);
+      expect(find.text('1 min'), findsOneWidget);
+      expect(find.text('a unos 100 m'), findsOneWidget);
 
       await tocar(tester, 'cerrar-tarjeta');
-      expect(mapa, findsNothing);
       expect(
         find.descendant(
           of: clave('fila-marcada'),
@@ -368,8 +372,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('visto hace rato (45 min)'), findsOneWidget);
-      expect(find.text('Disponible ahora'), findsNothing);
+      expect(find.textContaining('Visto hace rato (45 min)'), findsOneWidget);
+      expect(find.textContaining('Disponible ahora'), findsNothing);
     });
   });
 
@@ -484,7 +488,10 @@ void main() {
         addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
         await abrir(tester, escala: escala);
         expect(tester.takeException(), isNull);
+        await tocar(tester, 'filtro-distancia');
         await tocar(tester, 'barra-menos');
+        expect(tester.takeException(), isNull);
+        await tocar(tester, 'ver-filtrados');
         await tocar(tester, 'cerca-0');
         expect(tester.takeException(), isNull);
         expect(clave('tarjeta-transporte'), findsOneWidget);

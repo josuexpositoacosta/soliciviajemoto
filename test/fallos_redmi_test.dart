@@ -75,10 +75,12 @@ void main() {
         horizontal(tester, ancho: ancho);
         await arrancar(tester, sesion(), escalaTexto: escala);
         expect(tester.takeException(), isNull);
+        await cambiarInicio(tester, 'Lista');
+        expect(tester.takeException(), isNull);
         await cambiarInicio(tester, 'Mapa');
         expect(find.byType(FlutterMap), findsOneWidget);
         expect(tester.takeException(), isNull);
-        await tocar(tester, 'boton-pedir');
+        await irAPedir(tester);
         expect(tester.takeException(), isNull);
         await tocar(tester, 'boton-volver');
         await tocar(tester, 'destino-2');
@@ -242,9 +244,11 @@ void main() {
         movil(tester);
         final perfil = PerfilFalso()..ciudad = 'Santiago de Cuba';
         await arrancar(tester, sesion(), perfil: perfil, escalaTexto: escala);
+        // Está en el perfil: el mapa ya enseña por dónde anda.
+        await tocar(tester, 'destino-2');
         final texto = tester.renderObject<RenderParagraph>(
           find.descendant(
-            of: find.text('Santiago de Cuba'),
+            of: find.text('En Santiago de Cuba · cambiar'),
             matching: find.byType(RichText),
           ),
         );
@@ -291,8 +295,9 @@ void main() {
     testWidgets('en el inicio', (tester) async {
       movil(tester);
       await arrancar(tester, sesion(), cercania: CercaniaFalsa()..caido = true);
-      expect(find.text('El servidor no responde'), findsOneWidget);
-      expect(find.text('Sin conexión'), findsNothing);
+      // Sobre el mapa y en los detalles.
+      expect(find.text('El servidor no responde'), findsNWidgets(2));
+      expect(find.textContaining('Sin red'), findsNothing);
     });
 
     testWidgets('en la dirección', (tester) async {
@@ -474,7 +479,7 @@ void main() {
       movil(tester);
       final pedidos = PedidosFalso();
       await arrancar(tester, sesion(), pedidos: pedidos);
-      await tocar(tester, 'boton-pedir');
+      await irAPedir(tester);
       await escribirDestino(tester, 'Terminal');
       await tocar(tester, 'boton-pedir-ofertas');
       await tester.binding.handlePopRoute();

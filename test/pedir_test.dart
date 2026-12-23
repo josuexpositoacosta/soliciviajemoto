@@ -28,7 +28,7 @@ Future<void> abrirPedir(
     mapa: mapa,
     escalaTexto: escala,
   );
-  await tocar(tester, 'boton-pedir');
+  await irAPedir(tester);
 }
 
 Future<void> tocar(WidgetTester tester, String clave) async {
@@ -122,7 +122,7 @@ void main() {
 
     // Salir y volver a entrar tampoco lo pierde.
     await tocar(tester, 'boton-volver');
-    await tocar(tester, 'boton-pedir');
+    await irAPedir(tester);
     expect(find.text('Terminal'), findsOneWidget);
     await tocar(tester, 'boton-pedir-ofertas');
     await tocar(tester, 'boton-pedir-ofertas');
@@ -232,8 +232,8 @@ void main() {
     final geo = GeoFalso();
     final pedidos = PedidosFalso();
     await abrirPedir(tester, pedidos: pedidos, mapa: mapa, geo: geo);
+    // El del inicio, detrás; en Pedir no hay ninguno.
     expect(find.byType(FlutterMap), findsNothing);
-    expect(mapa.busquedas, 0);
 
     geo.lugar = const Lugar(ciudad: 'Santa Clara', direccion: 'Calle Maceo 9');
     await tocar(tester, 'buscar-destino');
@@ -316,7 +316,7 @@ void main() {
       cercania: CercaniaFalsa()..sinRed = true,
       red: red,
     );
-    await tocar(tester, 'boton-pedir');
+    await irAPedir(tester);
     await escribirDestino(tester, 'Terminal');
     expect(find.text('Esperando internet…'), findsOneWidget);
     await tocar(tester, 'boton-pedir-ofertas');

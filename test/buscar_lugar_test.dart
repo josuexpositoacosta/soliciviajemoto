@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
@@ -116,14 +117,43 @@ Future<void> _escribir(WidgetTester tester, String texto) async {
 
 /// C2 · El buscador «¿A dónde vas?».
 void main() {
+  testWidgets('los últimos destinos, también los escritos a mano', (
+    tester,
+  ) async {
+    const mios = MisLugares(
+      recientes: [
+        DestinoViaje(texto: 'Terminal'),
+        DestinoViaje(texto: 'Parque Vidal', punto: LatLng(20.02, -75.83)),
+      ],
+    );
+    final vuelta = await _abrir(
+      tester,
+      LugaresFalso(_lugares),
+      sugeridos: mios.sugeridos,
+    );
+    expect(find.text('Últimos destinos'), findsOneWidget);
+    expect(find.text('Parque Vidal'), findsOneWidget);
+    await tester.tap(find.text('Terminal'));
+    await tester.pumpAndSettle();
+    expect(vuelta.lugar!.nombre, 'Terminal');
+    expect(vuelta.lugar!.puntoConocido, isNull);
+  });
+
   testWidgets('se abre con el teclado, los sugeridos y los tipos de sitio', (
     tester,
   ) async {
     await _abrir(tester, LugaresFalso(_lugares), sugeridos: [_casa]);
     expect(tester.testTextInput.isVisible, isTrue);
     expect(find.text('Casa'), findsOneWidget);
+    expect(find.text('En el mapa'), findsOneWidget);
+    expect(find.text('Lugares'), findsOneWidget);
+    await tester.tap(find.text('Sitios cerca'));
+    await tester.pumpAndSettle();
     expect(find.text('Hospital'), findsOneWidget);
-    expect(find.text('Sitios cerca'), findsOneWidget);
+    // «Atrás» vuelve al buscador, no sale de él.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Casa'), findsOneWidget);
   });
 
   testWidgets('busca al escribir y devuelve lo elegido', (tester) async {
@@ -168,10 +198,12 @@ void main() {
   testWidgets('tocar un tipo de sitio lo busca', (tester) async {
     final buscador = LugaresFalso(_lugares);
     await _abrir(tester, buscador);
+    await tester.tap(find.byKey(const Key('sitios-cerca')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('tipo-hospital')));
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pump();
-    expect(buscador.busquedas, ['Hospital']);
+    expect(buscador.busquedas.last, 'Hospital');
     expect(find.text('Hospital Provincial Saturnino Lora'), findsOneWidget);
   });
 

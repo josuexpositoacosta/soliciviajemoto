@@ -37,10 +37,7 @@ const _altoPrincipal = 64.0;
 
 /// P10 · Inicio del conductor: «Disponible» y las solicitudes cerca, de una en una sobre el mapa o todas en lista.
 class ConductorInicio extends ConsumerStatefulWidget {
-  const new({super.key, this.alAbrirPerfil});
-
-  /// Sin uso desde que el avatar se quitó: el perfil está en su pestaña.
-  final VoidCallback? alAbrirPerfil;
+  const new({super.key});
 
   @override
   ConsumerState<ConductorInicio> createState() => _ConductorInicioState();

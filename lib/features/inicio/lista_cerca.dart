@@ -43,7 +43,7 @@ class _ListaCercaState extends State<ListaCerca> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (i, c) in todos.take(n).indexed) ...[
-          if (i > 0) const SizedBox(height: Medidas.s),
+          if (i > 0) const Divider(height: 1),
           if (i == marcada)
             KeyedSubtree(
               key: widget.claveElegido,
@@ -80,13 +80,10 @@ class _ListaCercaState extends State<ListaCerca> {
     final tenue = TextStyle(fontSize: Letra.pequeno, color: p.tenue);
     return Material(
       key: marcada ? const Key('fila-marcada') : null,
-      color: p.superficieAlta,
+      color: p.superficie,
       shape: RoundedRectangleBorder(
         borderRadius: radio,
-        side: BorderSide(
-          color: marcada ? p.acento : p.superficieAlta,
-          width: 2,
-        ),
+        side: marcada ? BorderSide(color: p.acento, width: 2) : BorderSide.none,
       ),
       child: Semantics(
         button: true,

@@ -2,22 +2,18 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:soliciviajemoto/core/router/rutas.dart';
-import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/barra.dart';
-import 'package:soliciviajemoto/core/ui/boton.dart';
-import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/conductor_inicio.dart';
+import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/perfil/perfil_pantalla.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 
-/// Inicio tras el alta: P05 (cliente) o P10 (conductor), Mis viajes y Perfil, con la barra inferior.
+/// Inicio tras el alta, con la barra inferior: P05, Conductores y Perfil (cliente) o P10, Mi día y Perfil (conductor).
 class InicioPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -89,13 +85,13 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
           sizing: StackFit.expand,
           children: [
             if (conductor)
-              ConductorInicio(alAbrirPerfil: abrirPerfil)
+              const ConductorInicio()
             else
               ClienteInicio(
                 alAbrirPerfil: abrirPerfil,
                 alMostrar: () => setState(() => _pestana = 0),
               ),
-            if (conductor) const _MisViajes() else const MisConductores(),
+            if (conductor) const MiDiaPantalla() else const MisConductores(),
             const PerfilPantalla(),
           ],
         ),
@@ -107,59 +103,12 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
               const Destino(Icons.notifications, 'Solicitudes')
             else
               const Destino(Icons.home, 'Inicio'),
-            const Destino(Icons.history, 'Mis viajes'),
+            if (conductor)
+              const Destino(Icons.today, 'Mi día')
+            else
+              const Destino(Icons.group, 'Conductores'),
             const Destino(Icons.person, 'Perfil'),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Mis viajes del conductor (se rellena en la fase 4 con el archivo).
-class _MisViajes extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    return SafeArea(
-      bottom: false,
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(Medidas.l),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-            child: Column(
-              children: [
-                const IconoCirculo(
-                  icono: Icons.history,
-                  tono: Tono.neutro,
-                  grande: true,
-                ),
-                const SizedBox(height: Medidas.m),
-                Text(
-                  'Tus viajes hechos',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: Medidas.s),
-                Text(
-                  'Los de hoy y los de esta semana, con lo que ganaste, están en «Mi día». Pronto verás aquí la lista completa.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
-                ),
-                const SizedBox(height: Medidas.l),
-                Boton(
-                  key: const Key('ir-a-mi-dia'),
-                  texto: 'Ver «Mi día»',
-                  icono: Icons.today,
-                  tipo: TipoBoton.tonal,
-                  alPulsar: () => context.push(Rutas.miDia).ignore(),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );

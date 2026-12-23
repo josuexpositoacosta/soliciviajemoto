@@ -79,9 +79,9 @@ void main() {
     await abrir(tester);
     await tester.tap(clave('cerrar-pista'));
     await tester.pumpAndSettle();
-    expect(find.text('3 conductores cerca · 100 m'), findsOneWidget);
+    expect(find.text('3 cerca · 100 m'), findsOneWidget);
     await andar(tester, lejos);
-    expect(find.text('3 conductores cerca · 100 m'), findsNothing);
+    expect(find.text('3 cerca · 100 m'), findsNothing);
     expect(cercania.consultas, 1);
   });
 

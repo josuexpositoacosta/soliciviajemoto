@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,12 +18,14 @@ import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/core/mapa/trazo.dart';
 import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/core/router/rutas.dart' as nav;
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
@@ -641,8 +644,8 @@ Future<void> arrancar(
   RutasFalsas? rutas,
   Map<String, Object> memoria = const {},
 
-  /// Cómo se dejó el mapa del inicio; null = nunca se tocó. Cerrado, para que las demás pruebas no dependan de él.
-  bool? mapaInicio = false,
+  /// Cómo se dejó el inicio del cliente: true, el mapa; false, la lista; null, nunca se tocó.
+  bool? mapaInicio = true,
   double escalaTexto = 1,
 }) async {
   SharedPreferences.setMockInitialValues({
@@ -706,16 +709,22 @@ void salirYVolver(WidgetTester tester) {
   ].forEach(tester.binding.handleAppLifecycleStateChanged);
 }
 
-/// «Mapa» o «Lista» en el inicio del cliente.
-Finder opcionInicio(String texto) => find.descendant(
-  of: find.byKey(const Key('mapa-o-lista')),
-  matching: find.widgetWithText(ChipOpcion, texto),
-);
+/// Lo que lleva a «Mapa» o a «Lista» en el inicio del cliente.
+Finder opcionInicio(String texto) =>
+    find.byKey(Key(texto == 'Mapa' ? 'cerrar-lista' : 'ver-lista'));
 
 Future<void> cambiarInicio(WidgetTester tester, String texto) async {
   await tester.ensureVisible(opcionInicio(texto));
   await tester.pumpAndSettle();
   await tester.tap(opcionInicio(texto));
+  await tester.pumpAndSettle();
+}
+
+/// Abre Pedir en blanco, sin pasar por el buscador.
+Future<void> irAPedir(WidgetTester tester) async {
+  GoRouter.of(tester.element(find.byType(InicioPantalla)))
+      .push(nav.Rutas.pedir)
+      .ignore();
   await tester.pumpAndSettle();
 }
 

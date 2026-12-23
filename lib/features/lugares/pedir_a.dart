@@ -32,14 +32,19 @@ void pedirCon(
     ..empezar()
     ..preferido = null;
   rellenar(b);
+  b.anotar();
   abrirPedido(context, ref);
 }
 
-/// «Pedir viaje aquí»: a todos, aunque antes se empezara un pedido para uno. Con un envío sin respuesta no se toca nada: el
+/// A todos, aunque antes se empezara un pedido para uno. Con un envío sin respuesta no se toca nada: el
 /// reintento tiene que ser el mismo pedido.
 void pedirATodos(BuildContext context, WidgetRef ref) {
   final b = ref.read(borradorProvider);
-  if (!b.hayEnvioSinRespuesta) b.preferido = null;
+  if (!b.hayEnvioSinRespuesta) {
+    b
+      ..preferido = null
+      ..anotar();
+  }
   abrirPedido(context, ref);
 }
 
@@ -75,7 +80,10 @@ Future<void> buscarYPedir(
     titulo: '¿A dónde vas?',
     cerca: cerca,
     sugeridos: mios.sugeridos,
+    paraViaje: true,
   );
   if (elegido == null || !context.mounted) return;
-  pedirA(context, ref, mios.destinoDe(elegido));
+  // Pudo añadir o cambiar un lugar mientras buscaba.
+  final ahora = ref.read(misLugaresProvider).value ?? mios;
+  pedirA(context, ref, ahora.destinoDe(elegido));
 }
