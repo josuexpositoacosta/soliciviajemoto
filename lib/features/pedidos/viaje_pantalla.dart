@@ -334,6 +334,15 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       alCompartir: () => compartirViaje(context, ref, viaje),
       alMas: _cerrando != null ? null : () => _masOpciones(viaje),
     );
+    final fila = viene == null
+        ? null
+        : FilaCamino(
+            camino.resumen,
+            alLlegar: 'muy cerca de la recogida',
+            sinCamino: metros < 100
+                ? 'Estaba muy cerca de la recogida'
+                : 'Estaba ${distanciaTexto(metros)} de la recogida',
+          );
     final apretada = hojaApretada(context);
     final aLaVista = [
       if (!apretada) pasos,
@@ -349,14 +358,8 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       ] else if (sinRed)
         NotaSinRed(conTelefono: telefono != null),
       if (llegada == null) ?detalleEnHoja(context, detalle, Icons.schedule),
-      if (viene != null)
-        FilaCamino(
-          camino.resumen,
-          alLlegar: 'muy cerca de la recogida',
-          sinCamino: metros < 100
-              ? 'Estaba muy cerca de la recogida'
-              : 'Estaba ${distanciaTexto(metros)} de la recogida',
-        ),
+      // Sin red ya no dice cuándo llega: antes van Llamar y SMS.
+      if (!sinRed) ?fila,
       if (apretada) ...[
         chapa,
         acciones,
@@ -424,6 +427,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
           recogidos: aLaVista.length,
           children: [
             ...aLaVista,
+            if (sinRed) ?fila,
             if (telefono == null)
               const Nota(
                 key: Key('sin-telefono'),

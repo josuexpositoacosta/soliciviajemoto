@@ -118,6 +118,12 @@ void main() {
     },
   );
 
+  test('llega al sitio aunque quede lejos de la última calle', () async {
+    await ir(_desde);
+    await ir(_hasta);
+    expect(camino.resumen.value!.llegado, isTrue);
+  });
+
   test('lo redondeado y sus textos', () {
     ResumenCamino r(double m, BaseCamino base) =>
         ResumenCamino(metros: m, minutos: 4, base: base);
@@ -168,9 +174,11 @@ void main() {
       for (final p in pasos) {
         ahora = ahora.add(const Duration(seconds: 5));
         final antes = viaje.calculos;
+        // La primera, exacta: con ruido el camino puede salir por otra calle que la del viaje, y ya sería un desvío.
+        final ruido = ultimo == null ? 0.0 : 0.0002;
         final desde = LatLng(
-          p.latitude + (azar.nextDouble() - 0.5) * 0.0002,
-          p.longitude + (azar.nextDouble() - 0.5) * 0.0002,
+          p.latitude + (azar.nextDouble() - 0.5) * ruido,
+          p.longitude + (azar.nextDouble() - 0.5) * ruido,
         );
         reloj.start();
         viaje.ir(

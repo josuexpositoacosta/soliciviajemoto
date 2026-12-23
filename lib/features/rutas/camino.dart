@@ -161,6 +161,7 @@ class Camino {
     );
     final ruta = seguidor.ruta;
     if (ruta.hayCamino) {
+      final lejos = _distancia(desde, _hasta!);
       _trazo.value = TrazoMapa(
         todo: ruta.linea,
         falta: [LatLng(a.lat, a.lon), ...ruta.linea.skip(a.indice)],
@@ -171,7 +172,8 @@ class Camino {
           a.segundos + segundosEnRecta(ruta.metrosAlAcabar, _tipo!.marcha),
         ),
         base: BaseCamino.calles,
-        llegado: a.llegado && _distancia(desde, _hasta!) <= _aqui,
+        // El sitio puede estar metido adentro, lejos de la última calle: estar en él también es llegar.
+        llegado: lejos <= _aqui / 2 || (a.llegado && lejos <= _aqui),
       );
     } else {
       _enRecta(BaseCamino.recta);
