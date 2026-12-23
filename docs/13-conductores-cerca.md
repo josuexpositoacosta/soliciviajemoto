@@ -41,11 +41,24 @@ y al revés; y buscar conductores por nombre y por números. Tareas: [08](08-tar
 - Nombre, marca y color se piden una vez por ficha y se guardan; en cada consulta solo viaja un identificador corto.
 - Abrir la app gasta hoy 33–34 KB en el Redmi y el tope es 30 KB: D2 tiene que bajarlo, no subirlo.
 
+## En el teléfono (D2)
+
+| Pieza (`lib/features/cerca/`) | Para |
+|---|---|
+| `Cerca.vistos(ahora, yo, filtro)` | Lista ya ordenada, con distancia desde donde está, edad y ficha. Sin red |
+| `FiltroCerca` y sus `paradas` | La barra y los tipos |
+| `EdadPosicion` | Normal, hace rato o fuera |
+| `cercaProvider`: `consultar(yo)`, `pedirFichas()` | Lo único que usa la red. `pedirFichas` lo llama la pantalla que las enseñe |
+| `EstadoCerca.sinConexionDesde` y `sinConexionTexto` | «Sin conexión desde las 18:40» |
+| `Cerca.buscar`, `buscarPorNombre`, `ClaseBusqueda`, `telefonoNormal` | Buscar entre lo guardado, también en «Mis conductores» |
+
+Una ficha se guarda 7 días y solo mientras su conductor salga en la última consulta: así desaparece quien la apagó.
+
 ## Qué se reutiliza
 
 | Pieza | Para |
 |---|---|
-| `CercaniaVista`, `MemoriaInicio` | Lo último visto; pasa a `CopiaLocal` con las fichas |
+| `CercaniaVista` | Lo que enseña el inicio hasta D4; sale de `Cerca` |
 | `TarjetaTransporte`, `ListaCerca`, `MapaCerca` | Se amplían; no hay otra lista ni otra tarjeta |
 | `MapaConHoja`, `ControlMapa` | Ir al conductor elegido |
 | `texto_lugares.dart` (letras que suenan igual) | Buscar nombres con faltas |
