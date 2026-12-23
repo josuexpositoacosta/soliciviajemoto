@@ -22,7 +22,7 @@ import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 
-/// D6 · «Mis conductores», en la pestaña «Mis viajes» del cliente. La consulta la pide quien abre la pestaña.
+/// D6 · «Mis conductores», en la pestaña «Conductores» del cliente. La consulta la pide quien abre la pestaña.
 class MisConductores extends ConsumerStatefulWidget {
   const new({super.key});
 

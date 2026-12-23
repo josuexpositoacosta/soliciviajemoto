@@ -248,7 +248,10 @@ void main() {
         await tocar(tester, 'destino-2');
         final texto = tester.renderObject<RenderParagraph>(
           find.descendant(
-            of: find.text('En Santiago de Cuba · cambiar'),
+            of: find.descendant(
+              of: find.byKey(const Key('boton-cambiar-ubicacion')),
+              matching: find.text('Santiago de Cuba'),
+            ),
             matching: find.byType(RichText),
           ),
         );

@@ -142,18 +142,18 @@ servidor, lo que se pinta en el mapa y el cálculo, **sin quitar funciones ya de
 |---|---|---|---|---|---|
 | R1 | Archivo de calles de Cuba para la app, y el programa que lo genera | P1 | 🏋️ | M1 | 🧪 |
 | R2 | Calcular el camino en el teléfono, en otro hilo: distancia, minutos, sentido de las calles | P1 | 🏋️ | R1 | 🧪 |
-| R3 | Pintar el camino y ver el avance con el GPS; al desviarse, recalcular | P1 | 🏋️ | R2, D11 | ⬜ |
-| R4 | Conductor: camino hasta el cliente y después hasta el destino | P1 | 🏋️ | R3, U2 | ⬜ |
-| R5 | Cliente: camino hasta un lugar o un conductor, y el de quien viene a recogerle | P1 | 🏋️ | R3, D9, U2 | ⬜ |
+| R3 | Pintar el camino y ver el avance con el GPS; al desviarse, recalcular | P1 | 🏋️ | R2, D11 | 🧪 |
+| R4 | Conductor: camino hasta el cliente y después hasta el destino | P1 | 🏋️ | R3, U2 | 🧪 |
+| R5 | Cliente: camino hasta un lugar o un conductor, y el de quien viene a recogerle | P1 | 🏋️ | R3, D9, U2 | 🔄 |
 | O1 | Medir y aligerar lo que baja, lo que se pinta y lo que se calcula, sin quitar funciones. Primera ronda en [14](14-rutas-y-optimizacion.md#primera-ronda-o1-22-12-2026); falta medir en el Redmi | P1 | 🏋️ | D1–D13 | 🧪 |
 | O2 | Token de sesión más corto (gancho de Supabase Auth): unos 800 bytes menos por petición. Función y prueba SQL preparadas; **falta que el usuario decida activarlo**. Ver [09](09-ahorro-de-datos.md#token-más-corto-o2-preparado-y-sin-activar) | P1 | 🪶 | O1 | ⬜ |
 | U1 | Experiencia de usuario en todas las pantallas, tarea por tarea, en el lienzo. El mapa actual se queda como base; lengüetas solo donde ayuden. Pedido el 22-12-2026: tomar como referencia cómo se organiza y se usa Google Maps (no su marca) y que cada pantalla lleve todo lo de hoy y lo decidido en el plan. Lo aprueba el usuario antes de construir | P1 | 🏋️ | D1–D12 | ✅ Aprobado el 23-12-2026: inicio A (buscador arriba), elegir oferta A (de un toque), conductor B (el mapa primero) |
 | U2 | Construir el rediseño aprobado | P1 | 🏋️ | U1 | 🔄 |
-| U2a | Pedir, esperar y ofertas (`feat/u2-pedir`) | — | — | — | 🔄 |
-| U2b | Inicio del cliente, buscador, lugares y sin internet (`feat/u2-inicio`) | — | — | — | 🔄 |
-| U2c | Conductor: mapa primero, tu oferta, mi día y turno (`feat/u2-conductor`) | — | — | — | 🔄 |
-| U2d | Los dos viajes, con la ruta dentro (R3, R4 y R5) (`feat/u2-viaje`) | — | — | — | 🔄 |
-| U2e | Primera vez, perfil, licencia y conductores guardados (`feat/u2-perfil`) | — | — | — | 🔄 |
+| U2a | Pedir, esperar y ofertas (`feat/u2-pedir`) | — | — | — | 🧪 |
+| U2b | Inicio del cliente, buscador, lugares y sin internet (`feat/u2-inicio`) | — | — | — | 🧪 |
+| U2c | Conductor: mapa primero, tu oferta, mi día y turno (`feat/u2-conductor`) | — | — | — | 🧪 |
+| U2d | Los dos viajes, con la ruta dentro (R3, R4 y R5) (`feat/u2-viaje`) | — | — | — | 🧪 |
+| U2e | Primera vez, perfil, licencia y conductores guardados (`feat/u2-perfil`) | — | — | — | 🧪 |
 | V2d | Comprobación en el Redmi: ruta en modo avión, bytes, fluidez del mapa, memoria y batería | P1 | 🏋️ | R1–R5, O1, U2 | ⬜ |
 
 ## Ola 3 · Viaje, avisos y funcionar con la pantalla apagada

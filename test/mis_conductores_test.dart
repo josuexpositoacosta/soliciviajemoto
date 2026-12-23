@@ -50,7 +50,7 @@ Future<void> esperar(WidgetTester tester, {int segundos = 6}) async {
   await tester.pumpAndSettle();
 }
 
-/// El cliente en su pestaña «Mis viajes».
+/// El cliente en su pestaña «Conductores».
 Future<void> abrir(
   WidgetTester tester,
   ConductoresFalso conductores, {

@@ -53,7 +53,13 @@ Future<void> reabrir(
 Future<void> enCiudad(WidgetTester tester, String ciudad) async {
   await tester.tap(find.byKey(const Key('destino-2')));
   await tester.pumpAndSettle();
-  expect(find.text('En $ciudad · cambiar'), findsOneWidget);
+  expect(
+    find.descendant(
+      of: find.byKey(const Key('boton-cambiar-ubicacion')),
+      matching: find.text(ciudad),
+    ),
+    findsOneWidget,
+  );
 }
 
 Finder get inicio => find.text('¿A dónde vas?');
