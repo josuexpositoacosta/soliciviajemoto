@@ -282,9 +282,13 @@ void main() {
       expect(nada, findsNothing);
       await tester.pump(const Duration(seconds: 11));
       expect(nada, findsWidgets);
+      // También a la vista, sin tocar nada, y sigue buscando.
+      expect(find.text('Sin señal aquí · sal afuera'), findsOneWidget);
+      expect(_anillo, findsOneWidget);
       gps.senales.add(SenalGps.conSatelites);
       await tester.pumpAndSettle();
       expect(nada, findsNothing);
+      expect(find.text('Ya vemos satélites…'), findsOneWidget);
       expect(
         find.textContaining('Ya vemos satélites, falta poco.'),
         findsWidgets,

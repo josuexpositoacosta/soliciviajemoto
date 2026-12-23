@@ -462,7 +462,7 @@ class _ClienteInicioState extends _Base
     if (busca || arreglar != null) {
       return PildoraMapa(
         key: const Key('pildora-problema'),
-        texto: busca ? EstadoBusqueda.buscandoTitulo : _tituloSinGps(arreglar!),
+        texto: busca ? _busqueda!.corto : _tituloSinGps(arreglar!),
         icono: busca ? Icons.satellite_alt : Icons.gps_off,
         color: busca ? p.primarioTexto : p.peligro,
         ayuda: 'Ver los detalles',

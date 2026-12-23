@@ -48,6 +48,13 @@ class EstadoBusqueda {
 
   String get titulo => apagada ? 'La ubicación está apagada' : buscandoTitulo;
 
+  /// Para la píldora sobre el mapa, mientras busca: lo que pasa, sin tener que tocar nada.
+  String get corto => switch (conSatelites) {
+    false => 'Sin señal aquí · sal afuera',
+    true => 'Ya vemos satélites…',
+    null => buscandoTitulo,
+  };
+
   /// Lo mismo para el conductor: sin GPS no puede trabajar, y elegir en el mapa no le sirve.
   String get consejoConductor => conSatelites == false
       ? 'Aquí no llega señal de satélites: sal al aire libre.'
