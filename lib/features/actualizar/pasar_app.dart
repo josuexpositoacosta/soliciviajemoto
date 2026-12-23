@@ -103,18 +103,23 @@ class _PasarAppPantallaState extends ConsumerState<PasarAppPantalla> {
   String? _error;
 
   Future<void> _pasar(ApkParaPasar cual) async {
-    var bien = false;
+    final r = await _pedir(cual);
+    if (mounted) setState(() => _error = _textoPase(r));
+  }
+
+  Future<Pase> _pedir(ApkParaPasar cual) async {
     try {
-      bien = await ref.read(telefonoActualizarProvider).pasar(cual);
+      return await ref.read(telefonoActualizarProvider).pasar(cual);
     } on Exception {
-      bien = false;
-    }
-    if (mounted) {
-      setState(
-        () => _error = bien ? null : 'No se pudo abrir el menú de compartir.',
-      );
+      return Pase.fallo;
     }
   }
+
+  static String? _textoPase(Pase r) => switch (r) {
+    Pase.abierto => null,
+    Pase.rechazada => 'La copia con el mapa no es la app original y se borró. No se ha pasado nada. Puedes pasarla sin el mapa.',
+    Pase.fallo => 'No se pudo abrir el menú de compartir.',
+  };
 
   Future<void> _armarYPasar(AppParaPasar a) async {
     setState(() {
@@ -122,6 +127,7 @@ class _PasarAppPantallaState extends ConsumerState<PasarAppPantalla> {
       _error = null;
     });
     String? error;
+    var recien = false;
     try {
       final resultado = a.conMapa!;
       final carpeta = CarpetaActualizar(a.carpeta!);
@@ -140,18 +146,40 @@ class _PasarAppPantallaState extends ConsumerState<PasarAppPantalla> {
             destino: hecha.path,
             esperado: resultado,
           );
+          recien = true;
         }
+      } else {
+        // Otra hora más antes de que la limpieza la borre.
+        hecha.setLastModifiedSync(DateTime.now());
       }
     } on Exception catch (e) {
       debugPrint('No se pudo armar la app con mapa: $e');
       error = 'No se pudo preparar con el mapa. Puedes pasarla sin él.';
     }
     if (!mounted) return;
+    if (error == null) {
+      // Android la comprueba entera cada vez: tarda unos segundos.
+      final r = await _pedir(ApkParaPasar.conMapa);
+      error = _textoPase(r);
+      if (r == Pase.rechazada && recien) {
+        // Volver a armarla con lo mismo daría lo mismo.
+        _tirar(a.parche!);
+      }
+      if (!mounted) return;
+    }
     setState(() {
       _armando = false;
       _error = error;
     });
-    if (error == null) await _pasar(ApkParaPasar.conMapa);
+  }
+
+  void _tirar(String parche) {
+    try {
+      File(parche).deleteSync();
+    } on FileSystemException catch (e) {
+      debugPrint('No se pudo borrar el añadido del mapa: $e');
+    }
+    if (mounted) ref.invalidate(appParaPasarProvider);
   }
 
   @override

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -15,6 +16,7 @@ import 'package:soliciviajemoto/features/actualizar/telefono_actualizar.dart';
 import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 
 import '../tool/publicar/crear_parche.dart';
+import '../tool/publicar/parches.dart' show esDeDepuracion, minSdkDe;
 import 'parche_test.dart' show alAzar, apk;
 
 class _Telefono implements TelefonoActualizar {
@@ -25,6 +27,10 @@ class _Telefono implements TelefonoActualizar {
   int libre = 1 << 40;
   bool propia = true;
   bool permiso = true;
+  int sdk = 24;
+
+  /// Si no es null, contesta cuando se complete.
+  Completer<void>? espera;
 
   /// Lo que dice Android de la APK armada; null = no es la nuestra.
   String? version = '0.4.0';
@@ -34,14 +40,18 @@ class _Telefono implements TelefonoActualizar {
   File get nueva => File('$carpeta/${TelefonoActualizar.apkNueva}');
 
   @override
-  Future<DatosInstalada?> datos() async => DatosInstalada(
-    apk: apk.path,
-    tamano: apk.lengthSync(),
-    carpeta: carpeta,
-    libre: libre,
-    propia: propia,
-    entera: true,
-  );
+  Future<DatosInstalada?> datos() async {
+    await espera?.future;
+    return DatosInstalada(
+      apk: apk.path,
+      tamano: apk.lengthSync(),
+      carpeta: carpeta,
+      libre: libre,
+      propia: propia,
+      entera: true,
+      sdk: sdk,
+    );
+  }
 
   @override
   Future<String> resumen() async {
@@ -67,7 +77,7 @@ class _Telefono implements TelefonoActualizar {
   Future<bool> abrirPermiso() async => true;
 
   @override
-  Future<bool> pasar(ApkParaPasar cual) async => true;
+  Future<Pase> pasar(ApkParaPasar cual) async => Pase.abierto;
 }
 
 /// «Baja» de una carpeta, sin red.
@@ -78,6 +88,9 @@ class _Descargas extends Descargador {
   late Indice elIndice;
   final bajados = <String>[];
   FalloDescarga? fallo;
+  FalloDescarga? falloArchivo;
+  int indices = 0;
+  final deCeros = <bool>[];
 
   /// Si no es null, la descarga se queda a medias hasta que la paren.
   bool colgada = false;
@@ -87,6 +100,7 @@ class _Descargas extends Descargador {
     Iterable<Uri> enlaces,
     bool Function(Indice) vale,
   ) async {
+    indices++;
     if (fallo case final f?) throw DescargaFallida(f);
     if (!vale(elIndice)) throw const DescargaFallida(FalloDescarga.enlaces);
     return elIndice;
@@ -99,7 +113,10 @@ class _Descargas extends Descargador {
     required File destino,
     void Function(int bajado)? avance,
     Future<void>? parar,
+    bool deCero = false,
   }) async {
+    if (falloArchivo case final f?) throw DescargaFallida(f);
+    if (!que.nombre.startsWith('m')) deCeros.add(deCero);
     final datos = publicado[que.nombre]!;
     destino.parent.createSync(recursive: true);
     if (colgada) {
@@ -129,27 +146,36 @@ class _Mapa extends ArchivoMapa {
 }
 
 class _Aviso extends AvisoVersionControl {
-  @override
-  Future<AvisoVersion?> build() async => AvisoVersion(
-    ultima: '0.4.0',
+  static AvisoVersion de(String ultima) => AvisoVersion(
+    ultima: ultima,
     enlaces: [Uri.parse('https://uno.test/indice.json')],
   );
-}
 
-class _Viaje extends Notifier<bool> {
   @override
-  bool build() => false;
-  void poner({required bool hay}) => state = hay;
+  Future<AvisoVersion?> build() async => de('0.4.0');
+  void poner(String ultima) => state = AsyncData(de(ultima));
 }
 
-final _viaje = NotifierProvider<_Viaje, bool>(_Viaje.new);
+class _Viaje extends Notifier<bool?> {
+  @override
+  bool? build() => false;
+  void poner({required bool? hay}) => state = hay;
+}
+
+final _viaje = NotifierProvider<_Viaje, bool?>(_Viaje.new);
 
 void main() {
+  // La limpieza oye cuándo se vuelve a la app.
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
   late Directory raiz;
   late _Telefono telefono;
   late _Descargas descargas;
   late _Mapa mapa;
   late ProviderContainer caja;
+
+  /// Lo que se sabrá del viaje al volver a mirar; null = sigue sin saberse.
+  bool? alMirar;
+  var miradas = 0;
 
   final codigo = alAzar(1, 80000);
   final vieja = apk({'lib/a.so': codigo});
@@ -166,6 +192,8 @@ void main() {
     final n = poner('n.apk', nueva).path;
     telefono = _Telefono('${raiz.path}/actualizar', base);
     mapa = _Mapa();
+    alMirar = null;
+    miradas = 0;
     final parche = crearParche(
       nuevo: n,
       salida: '${raiz.path}/p',
@@ -181,6 +209,7 @@ void main() {
           })
           ..elIndice = Indice(
             version: '0.4.0',
+            minSdk: 24,
             apk: Huella(nueva.length, '${sha256.convert(nueva)}'),
             completa: Bajable('e.svmp', entera),
             parches: [
@@ -204,6 +233,12 @@ void main() {
         avisoVersionProvider.overrideWith(_Aviso.new),
         versionInstaladaProvider.overrideWith((ref) => '0.3.0'),
         enViajeProvider.overrideWith((ref) => ref.watch(_viaje)),
+        mirarViajeProvider.overrideWith(
+          (ref) => () async {
+            miradas++;
+            ref.read(_viaje.notifier).poner(hay: alMirar);
+          },
+        ),
       ],
     );
     await caja.read(avisoVersionProvider.future);
@@ -234,7 +269,7 @@ void main() {
     expect(mapa.guardados, 1);
     expect(telefono.nueva.readAsBytesSync(), nueva);
     // El parche ya no hace falta; lo del mapa se guarda para pasar la app.
-    expect(quedan(), ['con-mapa-0.4.0.svmp', 'nueva.apk']);
+    expect(quedan(), ['con-mapa-0.4.0.svmp', 'nueva.apk', 'plan']);
 
     await control().instalar();
     expect(telefono.instaladas, 1);
@@ -385,11 +420,213 @@ void main() {
     ]) {
       c.archivo(n).writeAsBytesSync([1]);
     }
+    c.apuntarPlan('0.4.0');
     c.archivo('con-mapa.apk')
       ..writeAsBytesSync([1])
       ..setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 2)));
     await caja.read(limpiarActualizarProvider.future);
-    expect(quedan(), ['con-mapa-0.3.0.svmp', 'parche-0.4.0.svmp.bajando']);
+    expect(quedan(), [
+      'con-mapa-0.3.0.svmp',
+      'parche-0.4.0.svmp.bajando',
+      'plan',
+    ]);
+  });
+
+  /// Como al salir de la app y volver.
+  Future<void> volver() async {
+    [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(binding.handleAppLifecycleStateChanged);
+    await pumpEventQueue();
+  }
+
+  test(
+    'la limpieza va por la versión que se baja, no por la del aviso',
+    () async {
+      // El índice trae una más nueva que la del aviso.
+      final c = CarpetaActualizar(telefono.carpeta)..apuntarPlan('0.4.1');
+      for (final n in ['parche-0.4.1.svmp.bajando', 'parche-0.4.0.svmp']) {
+        c.archivo(n).writeAsBytesSync([1]);
+      }
+      await caja.read(limpiarActualizarProvider.future);
+      expect(quedan(), ['parche-0.4.1.svmp.bajando', 'plan']);
+
+      // Sale otra más nueva todavía: lo de aquella ya no sirve.
+      (caja.read(avisoVersionProvider.notifier) as _Aviso).poner('0.5.0');
+      await volver();
+      expect(quedan(), isEmpty);
+    },
+  );
+
+  test('mientras baja no se limpia nada', () async {
+    await caja.read(limpiarActualizarProvider.future);
+    await control().mirar();
+    descargas.colgada = true;
+    final bajando = control().bajar();
+    await pumpEventQueue();
+    final c = CarpetaActualizar(telefono.carpeta);
+    c.archivo('nueva.apk.parcial').writeAsBytesSync([1]);
+    await volver();
+    expect(quedan(), contains('nueva.apk.parcial'));
+    control().parar();
+    await bajando;
+    await volver();
+    expect(quedan(), ['parche-0.4.0.svmp.bajando', 'plan']);
+  });
+
+  test('la armada con el mapa se borra al volver pasada una hora', () async {
+    await caja.read(limpiarActualizarProvider.future);
+    Directory(telefono.carpeta).createSync();
+    final f = CarpetaActualizar(telefono.carpeta).archivo('con-mapa.apk')
+      ..writeAsBytesSync([1]);
+    await volver();
+    expect(f.existsSync(), isTrue);
+    f.setLastModifiedSync(DateTime.now().subtract(const Duration(minutes: 61)));
+    await volver();
+    expect(f.existsSync(), isFalse);
+  });
+
+  test('mirar dos veces a la vez es mirar una', () async {
+    final espera = telefono.espera = Completer<void>();
+    final una = control().mirar();
+    final otra = control().mirar();
+    espera.complete();
+    await una;
+    // La segunda no puede volver a «mirando» y pisar lo que venga después.
+    final bajando = control().bajar();
+    await Future.wait([otra, bajando, control().bajar()]);
+    expect(descargas.indices, 1);
+    expect(descargas.bajados, ['p.svmp', 'm.svmp']);
+    expect(estado().paso, PasoActualizar.lista);
+
+    await Future.wait([control().instalar(), control().instalar()]);
+    expect(telefono.instaladas, 1);
+  });
+
+  test('si no se puede seguir, dice el peso entero y espera', () async {
+    await control().mirar();
+    descargas.colgada = true;
+    final bajando = control().bajar();
+    await pumpEventQueue();
+    control().parar();
+    await bajando;
+    expect(estado().hecho, 100);
+
+    descargas
+      ..colgada = false
+      ..falloArchivo = FalloDescarga.noSigue;
+    await control().bajar();
+    expect(estado().paso, PasoActualizar.elegir);
+    expect(estado().fallo, FalloActualizar.deCero);
+    expect(estado().hecho, 0);
+    expect(quedan(), contains('parche-0.4.0.svmp.bajando'));
+
+    descargas.falloArchivo = null;
+    await control().bajar();
+    expect(descargas.deCeros, [false, true]);
+    expect(estado().paso, PasoActualizar.lista);
+  });
+
+  test('lo dañado se dice y no se repite solo', () async {
+    await control().mirar();
+    descargas.falloArchivo = FalloDescarga.danada;
+    await control().bajar();
+    expect(estado().paso, PasoActualizar.elegir);
+    expect(estado().fallo, FalloActualizar.danada);
+    expect(estado().hecho, 0);
+  });
+
+  test('si pide un Android más nuevo, lo dice sin bajar nada', () async {
+    telefono.sdk = 23;
+    await control().mirar();
+    expect(estado().paso, PasoActualizar.sinSaber);
+    expect(estado().fallo, FalloActualizar.android);
+    expect(descargas.bajados, isEmpty);
+  });
+
+  test('la que sale tiene que ser la anunciada', () async {
+    await control().mirar();
+    telefono.version = '0.3.5';
+    await control().bajar();
+    expect(estado().paso, PasoActualizar.sinSaber);
+    expect(estado().fallo, FalloActualizar.danada);
+    expect(quedan(), isEmpty);
+  });
+
+  test('si mientras baja sale otra más nueva, no ofrece la vieja', () async {
+    await control().mirar();
+    (caja.read(avisoVersionProvider.notifier) as _Aviso).poner('0.5.0');
+    await control().bajar();
+    expect(estado().paso, PasoActualizar.sinSaber);
+    expect(estado().fallo, FalloActualizar.vieja);
+    expect(quedan(), isEmpty);
+  });
+
+  test('sin saber si hay viaje no empieza nada, y vuelve a mirarlo', () async {
+    void noSeSabe() => caja.read(_viaje.notifier).poner(hay: null);
+    noSeSabe();
+    await control().mirar();
+    expect(estado().fallo, FalloActualizar.viajeSinSaber);
+    expect(descargas.indices, 0);
+    expect(miradas, 1);
+
+    // Al volver a la app se mira otra vez, y ahora sí se sabe.
+    alMirar = false;
+    await control().alVolver();
+    expect(estado().paso, PasoActualizar.elegir);
+
+    alMirar = null;
+    noSeSabe();
+    await control().bajar();
+    expect(estado().fallo, FalloActualizar.viajeSinSaber);
+    expect(descargas.bajados, isEmpty);
+
+    alMirar = false;
+    await control().bajar();
+    expect(estado().paso, PasoActualizar.lista);
+
+    alMirar = null;
+    noSeSabe();
+    await control().instalar();
+    expect(telefono.instaladas, 0);
+    expect(estado().fallo, FalloActualizar.viajeSinSaber);
+    alMirar = true;
+    await control().instalar();
+    expect(telefono.instaladas, 0);
+    expect(estado().fallo, FalloActualizar.viaje);
+  });
+
+  test('antes de abrir la página de descarga guarda el mapa', () async {
+    descargas.fallo = FalloDescarga.enlaces;
+    await control().mirar();
+    expect(await control().asegurarMapa(), isTrue);
+    expect(mapa.guardados, 1);
+    mapa.resultado = ResultadoCopia.sinEspacio;
+    expect(await control().asegurarMapa(), isFalse);
+    expect(estado().fallo, FalloActualizar.mapaSinEspacio);
+    expect(estado().paso, PasoActualizar.sinSaber);
+  });
+
+  test('al publicar se conoce el certificado de depuración y el Android', () {
+    expect(
+      esDeDepuracion(
+        'Signer #1 certificate DN: C=US, O=Android, CN=Android Debug\n',
+      ),
+      isTrue,
+    );
+    expect(
+      esDeDepuracion('Signer #1 certificate DN: CN=SoliciViajeMoto\n'),
+      isFalse,
+    );
+    const ficha = "package: name='x' versionCode='1'\n";
+    expect(minSdkDe("${ficha}sdkVersion:'24'\ntargetSdkVersion:'36'\n"), 24);
+    expect(minSdkDe("${ficha}minSdkVersion:'26'\n"), 26);
+    expect(minSdkDe("${ficha}targetSdkVersion:'36'\n"), isNull);
   });
 
   test('armar en otro hilo da lo mismo y avisa del avance', () async {

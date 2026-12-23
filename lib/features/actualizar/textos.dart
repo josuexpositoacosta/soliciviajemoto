@@ -50,6 +50,7 @@ String fechaTexto(DateTime dia) {
 
 String falloTexto(EstadoActualizar e) => switch (e.fallo!) {
   FalloActualizar.viaje => 'Tienes un viaje acordado. Actualiza cuando termine: lo bajado no se pierde.',
+  FalloActualizar.viajeSinSaber => 'Todavía no se sabe si tienes un viaje acordado, y actualizar podría cortarlo. Mira que haya conexión e inténtalo otra vez.',
   FalloActualizar.red =>
     'Sin conexión. Lo que ya bajaste está guardado: sigue cuando vuelva.',
   FalloActualizar.enlaces => 'Ahora mismo no se puede bajar. No es tu conexión: inténtalo dentro de un rato.',
@@ -61,6 +62,9 @@ String falloTexto(EstadoActualizar e) => switch (e.fallo!) {
   FalloActualizar.mapaSinEspacio => 'Falta espacio para guardar el mapa, y sin eso se perdería al actualizar. Libera unos 350 MB.',
   FalloActualizar.mapa => 'No se pudo guardar el mapa, y sin eso se perdería al actualizar. Cierra la app, ábrela y vuelve a intentarlo.',
   FalloActualizar.parche => 'La actualización pequeña no sirvió en este teléfono. Queda bajar la app entera, sin el mapa, que ya lo tienes.',
+  FalloActualizar.deCero => 'Ahora mismo no se puede seguir donde iba: habría que bajarla otra vez desde el principio. Si prefieres esperar, lo que llevas se guarda.',
+  FalloActualizar.android => 'La versión nueva necesita un Android más nuevo que el de este teléfono. No se ha bajado nada.',
+  FalloActualizar.vieja => 'Mientras se bajaba salió otra versión más nueva, y esta se borró. Inténtalo otra vez para ver cuánto pesa.',
   FalloActualizar.danada => 'Lo que se bajó no está bien y se borró. No se ha instalado nada. Inténtalo otra vez.',
   FalloActualizar.firma =>
     'Lo que se bajó no es la app original y se borró. No se ha instalado nada.',

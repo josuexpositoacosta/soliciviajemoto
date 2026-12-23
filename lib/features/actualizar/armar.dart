@@ -67,6 +67,23 @@ class CarpetaActualizar {
   /// Lo que falta para armar la APK con mapa de esta versión; se guarda para pasarla después, ya sin internet.
   File conMapa(String version) => archivo('con-mapa-$version.svmp');
 
+  File get _plan => archivo('plan');
+
+  /// La versión que se empezó a bajar, para saber al limpiar qué archivos hacen falta; null si ninguna. Llevan la del
+  /// índice, que puede ser más nueva que la del aviso.
+  String? get plan {
+    try {
+      return _plan.existsSync() ? _plan.readAsStringSync() : null;
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  void apuntarPlan(String version) {
+    Directory(ruta).createSync(recursive: true);
+    _plan.writeAsStringSync(version);
+  }
+
   int get ocupa => _archivos.fold(0, (n, f) => n + f.lengthSync());
 
   /// Borra todo menos lo que se llame como en [salvo] (o eso mismo a medio bajar).

@@ -23,6 +23,7 @@ class ParcheDesde {
 class Indice {
   const new({
     required this.version,
+    required this.minSdk,
     required this.apk,
     required this.completa,
     required this.parches,
@@ -39,9 +40,12 @@ class Indice {
       if (!RegExp(r'^[0-9][0-9A-Za-z.+-]{0,39}$').hasMatch(version)) {
         throw const FormatException('versión');
       }
+      final minSdk = m['min_sdk'] as int;
+      if (minSdk < 1) throw const FormatException('min_sdk');
       final conMapa = m['con_mapa'] as Map<String, dynamic>?;
       return Indice(
         version: version,
+        minSdk: minSdk,
         apk: _huella(m['apk'], maximoApk),
         completa: _bajable(m['completa']),
         parches: [
@@ -61,6 +65,9 @@ class Indice {
   }
 
   final String version;
+
+  /// El Android más viejo donde se puede instalar.
+  final int minSdk;
 
   /// La APK sin mapa que sale al final, venga de un parche o entera.
   final Huella apk;

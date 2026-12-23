@@ -9,16 +9,34 @@ Regla del usuario (23-12-2026). Avisos, niveles y el objeto `version`: [15](15-c
 2. Al tocarla se baja el **índice** (menos de 1 KB por parche) y se dice **cuánto pesa**. Nada más hasta tocar «Bajar».
 3. Se baja el **parche** hecho para la APK exacta que hay instalada, y con las dos cosas se arma la APK nueva, igual byte a byte a la
    publicada: su firma vale.
-4. Se comprueba el SHA-256, que sea esta app, con la misma firma y más nueva, y se abre el instalador de Android.
+4. Se comprueba el SHA-256, que sea esta app, con la misma firma, más nueva y de la versión anunciada, y se abre el instalador de Android.
 
 | Si… | Entonces |
 |---|---|
 | no hay parche para su versión, o falla | Ofrece la app entera **sin mapa**, comprimida, diciendo lo que pesa. Otro toque para bajarla |
 | se corta la descarga | Se guarda y sigue donde iba, también desde otro enlace |
+| ningún enlace sabe seguir lo que hay a medias | Para y dice lo que pesa entera. Lo bajado se guarda hasta que se toque «Bajar» |
+| lo bajado está mal | Lo borra, para y vuelve a decir lo que pesa. No lo baja de otro enlace por su cuenta |
+| el Android es más viejo que `min_sdk` | Lo dice y no baja nada |
+| mientras baja sale otra más nueva | Borra la que bajó y vuelve a mirar cuánto pesa la última |
 | falla un enlace | Prueba el siguiente. Si ninguno sirve, la página de descarga (Apklis), si está entre los enlaces |
 | no hay sitio | Lo dice **antes** de bajar, y cuánto liberar |
 | hay un viaje acordado | Ni avisa, ni baja, ni instala. Si sale mientras baja, se para sola y se guarda |
-| el mapa va dentro de la instalada | Antes de bajar nada se asegura de tener la copia de fuera ([11](11-mapa-de-cuba.md)). Si no cabe, **no actualiza** |
+| aún no se sabe si hay viaje | Vuelve a preguntarlo. Si sigue sin saberse, no empieza ni instala, y lo dice |
+| el mapa va dentro de la instalada | Antes de bajar nada se asegura de tener la copia de fuera ([11](11-mapa-de-cuba.md)). Si no cabe, **no actualiza**, ni abre la página de descarga |
+
+**Limpieza**: al arrancar y cada vez que se vuelve a la app, nunca mientras baja o arma. Guarda lo de la versión que se empezó a bajar (archivo
+`plan`), el añadido para pasar la instalada con el mapa y, durante una hora desde el último envío, la APK armada con él.
+
+### Abrir el instalador
+
+La APK se le da **al instalador del sistema**, por su nombre: una app que venga con el teléfono y tenga el permiso `INSTALL_PACKAGES`, que Android
+solo da a las suyas. Si no hay ninguna, no se abre nada. La otra forma era `PackageInstaller`, con una sesión propia:
+
+| | Instalador del sistema, por su nombre | Sesión de `PackageInstaller` |
+|---|---|---|
+| Xiaomi | El camino de siempre, el mismo que al abrir una APK desde los archivos | Se conocen fallos en otras apps con la «optimización de MIUI»; aquí no se ha medido |
+| Samsung y Android viejos (7 a 9) | Igual en todos | Igual, pero hay que atender los avisos de la sesión aunque la app se haya cerrado |
 
 ## Los enlaces de `version_enlaces`
 
@@ -65,17 +83,19 @@ esto nuevo». Los datos van con deflate, que ya trae Dart.
 Perfil → «Pasar la app a otro teléfono». Abre el menú de compartir de Android: Bluetooth y Quick Share no gastan internet.
 
 - Si la instalada lleva el mapa, se pasa tal cual, sin copiarla antes.
+- La armada se comprueba **en cada envío**: mismo paquete, misma firma y mismo código de versión que la instalada. Si no, se borra y no se pasa.
 - Si ya se actualizó, no lo lleva. Con la actualización se baja un añadido pequeño que la une con el mapa guardado y da **la APK con mapa
   publicada**, con su firma. Se arma en el teléfono y necesita unos 400 MB libres. Sin ese añadido, se pasa sin mapa y se dice.
 
 ## Publicar una versión
 
-No se ha publicado nada: lo hace el usuario, con la firma definitiva (G8).
+No se ha publicado nada: lo hace el usuario, con la firma definitiva (G8). Los dos programas **se niegan con el certificado de depuración**;
+para hacer pruebas, sin publicarlas, está `--pruebas`.
 
 1. Subir `version` en `pubspec.yaml`, **también el número tras el «+»**: sin eso Android no actualiza.
 2. Bajar la APK de Actions y prepararla: `tool/publicar/apk.sh app-release.apk CARPETA`. Deja la de sin mapa y la de con mapa, firmadas.
 3. `dart run tool/publicar/parches.dart --nueva … --con-mapa … --mapa … --salida CARPETA ANTERIORES…`, con las **dos** APK de cada versión
-   anterior: quien la instaló por primera vez tiene la del mapa. Deja los `.svmp` y `indice.json`, ya probados.
+   anterior: quien la instaló por primera vez tiene la del mapa. Deja los `.svmp` y `indice.json`, ya probados. El `min_sdk` del índice sale de la APK.
 4. Subir a la *release* los `.svmp`, `indice.json` y las dos APK, y **después** cambiar `version_ultima` y `version_enlaces` en la app de control.
 
 Hay que **guardar siempre las dos APK de cada versión publicada**: sin ellas no se pueden hacer parches para quien las tenga.
@@ -83,5 +103,5 @@ Hay que **guardar siempre las dos APK de cada versión publicada**: sin ellas no
 ## Google Play
 
 No admite el permiso de instalar aplicaciones en una app como esta. Ese permiso está solo en `android/app/src/actualizar/`, y se deja
-fuera al compilar: `flutter build appbundle --android-project-arg play=true`. La app mira si lo lleva: si no, manda a Google Play. Una copia repartida
+fuera al compilar: `flutter build appbundle --android-project-arg play=true`. La app mira si lo lleva: si no, manda a Google Play. Actions compila las dos y lo comprueba en cada una (`tool/publicar/permiso.sh`). Una copia repartida
 por Google Play tampoco se puede pasar a otro teléfono, porque va en trozos.

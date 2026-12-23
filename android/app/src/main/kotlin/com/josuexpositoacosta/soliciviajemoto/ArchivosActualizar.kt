@@ -27,7 +27,7 @@ class ArchivosActualizar : ContentProvider() {
         val archivo = when (cual) {
             NUEVA -> File(carpeta(contexto), NUEVA)
             INSTALADA -> File(contexto.applicationInfo.sourceDir)
-            CON_MAPA -> File(carpeta(contexto), "con-mapa.apk")
+            CON_MAPA -> File(carpeta(contexto), ARMADA)
             else -> null
         }
         return archivo?.takeIf { it.isFile } ?: throw FileNotFoundException("$uri")
@@ -69,6 +69,7 @@ class ArchivosActualizar : ContentProvider() {
     companion object {
         const val TIPO = "application/vnd.android.package-archive"
         const val NUEVA = "nueva.apk"
+        const val ARMADA = "con-mapa.apk"
 
         // El nombre con el que llegan al otro teléfono.
         const val INSTALADA = "SoliciViajeMoto.apk"

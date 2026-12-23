@@ -3,6 +3,8 @@
 //   dart run tool/publicar/parches.dart --nueva svm-0.4.0.apk --con-mapa svm-0.4.0-con-mapa.apk --mapa cuba.pmtiles
 //       --salida CARPETA svm-0.3.0.apk svm-0.3.0-con-mapa.apk svm-0.2.0.apk …
 //
+// Se niega si están firmadas con el certificado de depuración, que cambia de un ordenador a otro. Solo para hacer pruebas: --pruebas.
+//
 // No publica nada. Comprueba firmas y versiones, y arma cada parche como lo hará el teléfono antes de darlo por bueno. Con lo
 // mismo de entrada deja siempre lo mismo.
 import 'dart:convert';
@@ -19,11 +21,26 @@ typedef _Apk = ({
   int codigo,
   String version,
   String firma,
+  int minSdk,
+  bool depuracion,
 });
 
 Never _falla(String que) {
   stderr.writeln('parches: $que');
   exit(1);
+}
+
+/// [certificados]: lo que dice `apksigner verify --print-certs`. El de depuración lo pone solo el SDK de Android.
+bool esDeDepuracion(String certificados) =>
+    certificados.contains('CN=Android Debug');
+
+/// El Android más viejo que admite, según `aapt2 dump badging`; null si no lo dice.
+int? minSdkDe(String ficha) {
+  final m = RegExp(
+    "^(?:minSdkVersion|sdkVersion):'([0-9]+)'",
+    multiLine: true,
+  ).firstMatch(ficha);
+  return m == null ? null : int.parse(m[1]!);
 }
 
 String _herramienta(String nombre) {
@@ -42,27 +59,36 @@ String _correr(String nombre, List<String> con) {
 }
 
 _Apk _leer(String ruta) {
+  final ficha = _correr('aapt2', ['dump', 'badging', ruta]);
+  final certificados = _correr('apksigner', ['verify', '--print-certs', ruta]);
   final m = RegExp(
     "^package: name='([^']*)' versionCode='([0-9]+)' versionName='([^']*)'",
     multiLine: true,
-  ).firstMatch(_correr('aapt2', ['dump', 'badging', ruta]));
+  ).firstMatch(ficha);
   final f = RegExp('certificate SHA-256 digest: ([0-9a-f]{64})')
-      .allMatches(_correr('apksigner', ['verify', '--print-certs', ruta]));
+      .allMatches(certificados);
   if (m == null || f.isEmpty) _falla('$ruta no es una APK firmada');
+  final minSdk = minSdkDe(ficha);
+  if (minSdk == null) _falla('$ruta no dice qué Android necesita');
   return (
     ruta: ruta,
     paquete: m[1]!,
     codigo: int.parse(m[2]!),
     version: m[3]!,
     firma: ({for (final x in f) x[1]!}.toList()..sort()).join(','),
+    minSdk: minSdk,
+    depuracion: esDeDepuracion(certificados),
   );
 }
 
 void main(List<String> argumentos) {
   final opciones = <String, String>{};
   final anteriores = <String>[];
+  var pruebas = false;
   for (var i = 0; i < argumentos.length; i++) {
-    if (!argumentos[i].startsWith('--')) {
+    if (argumentos[i] == '--pruebas') {
+      pruebas = true;
+    } else if (!argumentos[i].startsWith('--')) {
       anteriores.add(argumentos[i]);
     } else if (i + 1 < argumentos.length) {
       opciones[argumentos[i].substring(2)] = argumentos[++i];
@@ -77,6 +103,11 @@ void main(List<String> argumentos) {
   final salida = Directory(pide('salida'))..createSync(recursive: true);
   if (conMapa.codigo != nueva.codigo || conMapa.firma != nueva.firma) {
     _falla('la de mapa no es la misma versión o no lleva la misma firma');
+  }
+  if (nueva.depuracion && !pruebas) {
+    _falla(
+      'están firmadas con el certificado de depuración: usa la clave definitiva (o --pruebas, sin publicarlas)',
+    );
   }
 
   final prueba = '${salida.path}/prueba.apk';
@@ -127,6 +158,7 @@ void main(List<String> argumentos) {
     '${jsonEncode({
       'formato': 1,
       'version': v,
+      'min_sdk': nueva.minSdk,
       'apk': ficha(nueva.ruta),
       'completa': completa,
       'parches': parches,

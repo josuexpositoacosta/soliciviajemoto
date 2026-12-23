@@ -12,6 +12,7 @@ class DatosInstalada {
     required this.libre,
     required this.propia,
     required this.entera,
+    required this.sdk,
   });
 
   /// La APK instalada, que Android deja leer. De ella salen los parches.
@@ -27,6 +28,9 @@ class DatosInstalada {
 
   /// Está en una sola APK. Google Play la reparte en trozos: así no se puede pasar a otro.
   final bool entera;
+
+  /// La versión de Android, por su número interno (24 = Android 7).
+  final int sdk;
 }
 
 /// Cómo contesta Android al pedirle que instale.
@@ -42,6 +46,15 @@ enum Instalacion {
 }
 
 enum ApkParaPasar { instalada, conMapa }
+
+/// Cómo acabó el pedirle a Android que la comparta.
+enum Pase {
+  abierto,
+
+  /// La armada con el mapa no es esta misma versión con la misma firma: se borra y no se comparte.
+  rechazada,
+  fallo,
+}
 
 abstract class TelefonoActualizar {
   static const apkNueva = 'nueva.apk';
@@ -62,8 +75,8 @@ abstract class TelefonoActualizar {
   /// Los ajustes de Android donde se da el permiso.
   Future<bool> abrirPermiso();
 
-  /// El menú de compartir, con la app dentro.
-  Future<bool> pasar(ApkParaPasar cual);
+  /// El menú de compartir, con la app dentro. La armada se comprueba cada vez.
+  Future<Pase> pasar(ApkParaPasar cual);
 }
 
 /// `CanalActualizar.kt`. Los nombres de archivo son fijos allí: desde aquí no se le dice ninguna ruta.
@@ -85,6 +98,7 @@ class TelefonoActualizarAndroid implements TelefonoActualizar {
             libre: d['libre']! as int,
             propia: d['propia']! as bool,
             entera: d['entera']! as bool,
+            sdk: d['sdk']! as int,
           );
   }
 
@@ -107,10 +121,12 @@ class TelefonoActualizarAndroid implements TelefonoActualizar {
   Future<bool> abrirPermiso() => _si('abrirPermiso');
 
   @override
-  Future<bool> pasar(ApkParaPasar cual) => _si('pasar', cual.name);
+  Future<Pase> pasar(ApkParaPasar cual) async => Pase.values.byName(
+    (await _canal.invokeMethod<String>('pasar', cual.name))!,
+  );
 
-  static Future<bool> _si(String metodo, [Object? dato]) async =>
-      await _canal.invokeMethod<bool>(metodo, dato) ?? false;
+  static Future<bool> _si(String metodo) async =>
+      await _canal.invokeMethod<bool>(metodo) ?? false;
 }
 
 final telefonoActualizarProvider = Provider<TelefonoActualizar>(
