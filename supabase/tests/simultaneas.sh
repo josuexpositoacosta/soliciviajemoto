@@ -283,6 +283,28 @@ igual "mismo número a la vez" "1 1" "$(sql -c "select (select count(*) from tel
   (select count(*) from revisiones where tipo = 'telefono_repetido'
    and usuario_id in ('00000000-0000-0000-0000-0000000008c3', '00000000-0000-0000-0000-0000000008c4'))")"
 
+# 11c. La app de control: alargar dos veces a la vez cuenta una, y quien abre la app durante la desactivación en bloque se salva.
+control() {
+  sql -v VERBOSITY=verbose 2>&1 <<SQL
+begin;
+set local role authenticated;
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000008c2", "role": "authenticated", "app_metadata": {"rol": "admin"}}';
+$1;
+select pg_sleep(${2:-0});
+commit;
+SQL
+}
+a1="'00000000-0000-0000-0000-0000000008a1'"
+sql -c "update ajustes set cobro_desde = now()"
+alargar="select public.control_alargar($a1, '$(sql -c "select actualizado_en from licencias where usuario_id = $a1")', 10) ->> 'vence'"
+a_la_vez "control \"$alargar\" 1" "control \"$alargar\""
+igual "alargar dos veces a la vez" "bien error PT409 1 1" "$r1 $r2 $codigo$esperando $(sql -c "select count(*) from licencias_cambios where usuario_id = $a1")"
+sql -c "update ajustes set cobro_desde = null; delete from solicitudes; delete from contactos; delete from eventos_uso; delete from dispositivos;
+  update perfiles set creado_en = now() - interval '60 days', ubicacion_en = null, disponible = false"
+a_la_vez "como a1 \"select public.registrar_inicio('telefono-a1')\" 1" \
+  "control \"select resultado from public.control_desactivar_en_bloque(gen_random_uuid(), array[$a1]::uuid[], 'sin7', 'No la usa')\""
+igual "abrir la app mientras se desactiva" "bien bien 1 usada" "$r1 $r2 $esperando $(head -1 "$DIR/2")"
+
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
 sql -c "delete from solicitudes; delete from realtime.messages"
 sql <<'SQL'
@@ -301,5 +323,51 @@ igual "operaciones con los avisos caídos" \
   "bien bien bien bien asignada a1 bien cancelada conductor a1 bien bien bien retirada,aceptada,aceptada cancelada cliente a1" \
   "$r $(sql -c "select string_agg(estado::text, ',' order by id desc) from ofertas where id <> '$(id f3)'"),$(sql -c \
   "select estado from ofertas where id = '$(id f3)'") $(sql -c "select concat_ws(' ', estado, cancelada_por, right(conductor_id::text, 2)) from solicitudes where id = '$(id c2)'")"
+
+# 13. La app de control con muchos datos: 5.000 conductores, 5.000 clientes y 100.000 pedidos. Enseña lo que tarda y lo que baja.
+sql <<'SQL'
+alter table solicitudes disable trigger user; alter table perfiles disable trigger user; alter table licencias disable trigger user;
+create function pg_temp.u(n bigint) returns uuid language sql immutable as $$ select ('00000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid $$;
+insert into auth.users (id) select pg_temp.u(n) from generate_series(1, 10000) n;
+insert into perfiles (id, nombre, rol, ciudad, telefono, telefono_visible, creado_en)
+select pg_temp.u(n), 'Persona Número ' || n, case when n <= 5000 then 'conductor' else 'cliente' end::rol_usuario, 'Ciudad ' || n % 20,
+       '+53 5 ' || lpad(n::text, 7, '0'), true, now() - interval '300 days' from generate_series(1, 10000) n;
+insert into vehiculos (conductor_id, tipo, marca, chapa, color)
+select pg_temp.u(n), 'moto', 'Suzuki', 'P' || lpad(n::text, 6, '0'), 'Roja' from generate_series(1, 5000) n;
+insert into dispositivos (usuario_id, instalacion_id, modelo, version_app, ultimo_acceso)
+select pg_temp.u(n), 'telefono-' || n, 'Redmi', '0.' || n % 5 || '.0', now() - make_interval(hours => (n % 1500)::int) from generate_series(1, 10000) n;
+insert into licencias (usuario_id, dispositivo_id, desde, conductor_desde, hasta)
+select d.usuario_id, d.id, now() - interval '300 days', now() - interval '300 days', now() from dispositivos d where d.instalacion_id like 'telefono-%'
+on conflict do nothing;
+insert into eventos_uso (usuario_id, tipo, momento)
+select pg_temp.u(1 + n % 10000), 'inicio', now() - make_interval(mins => (n * 2)::int) from generate_series(1, 200000) n;
+insert into solicitudes (id, cliente_id, origen, ciudad, estado, creada_en, recogida_en, cerrada_en, conductor_id)
+select gen_random_uuid(), pg_temp.u(5001 + n % 5000), '-79.96 22.4', 'Ciudad', 'completada', t, t, t, pg_temp.u(1 + (n * 7) % 5000)
+from (select n, now() - make_interval(mins => (n * 5)::int) as t from generate_series(1, 100000) n) x;
+insert into contactos (id, cliente_id, conductor_id, medio, en, dia)
+select gen_random_uuid(), pg_temp.u(5001 + n % 5000), pg_temp.u(1 + (n * 3) % 5000), 'llamada', t, t::date
+from (select n, now() - make_interval(mins => (n * 5)::int) as t from generate_series(1, 100000) n) x on conflict do nothing;
+analyze;
+SQL
+# medir NOMBRE LLAMADA: milisegundos y bytes. Avisa si pasa de 3 s: la petición de la app se corta a los 8.
+medir() {
+  local r ms
+  r=$(sql <<SQL
+set request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000008c2", "role": "authenticated", "app_metadata": {"rol": "admin"}}';
+select clock_timestamp() as t \gset
+select octet_length(($2)::text) as bytes \gset
+select round(extract(epoch from clock_timestamp() - :'t') * 1000) || ' ' || :bytes;
+SQL
+)
+  ms=${r% *}
+  echo "  $1: $ms ms, ${r#* } bytes"
+  [ "$ms" -lt 3000 ] || { echo "✘ $1 tarda demasiado"; fallos=$((fallos + 1)); }
+}
+medir "resumen" "public.control_resumen()"
+medir "conductores" "public.control_conductores()"
+medir "conductores por uso" "public.control_conductores('{}', 'uso')"
+medir "conductores con todo" "public.control_conductores('{\"texto\": \"persona\", \"estado\": \"prueba\", \"min_viajes\": 1, \"min_llamadas\": 1}', 'uso_asc', 3)"
+medir "sin usar 7 días" "public.control_conductores('{\"rol\": \"todos\", \"uso\": \"sin7\"}', 'ultimo_uso_asc')"
+medir "ficha" "public.control_ficha('00000000-0000-0000-0001-000000000007')"
 
 [ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }
