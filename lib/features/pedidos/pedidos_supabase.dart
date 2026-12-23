@@ -40,32 +40,33 @@ PedidoFallido falloDe(Object error) {
   );
 }
 
+/// Con mala conexión, mejor avisar y reintentar que esperar sin fin.
+const esperaServidor = Duration(seconds: 20);
+
+/// [operacion] con el tope de espera; lo que falle sale como [PedidoFallido].
+Future<T> conFallo<T>(Future<T> Function() operacion) async {
+  try {
+    return await operacion().timeout(esperaServidor);
+  } on Exception catch (e) {
+    throw falloDe(e);
+  }
+}
+
 class SupabasePedidos implements PedidosRepositorio {
   new(this._supabase);
 
   final SupabaseClient _supabase;
 
-  /// Con mala conexión, mejor avisar y reintentar que esperar sin fin.
-  static const espera = Duration(seconds: 20);
-
-  Future<T> _hacer<T>(Future<T> Function() operacion) async {
-    try {
-      return await operacion().timeout(espera);
-    } on Exception catch (e) {
-      throw falloDe(e);
-    }
-  }
-
   Future<List<Map<String, dynamic>>> _filas(
     String funcion, [
     Map<String, dynamic>? datos,
-  ]) => _hacer(() async {
+  ]) => conFallo(() async {
     final filas = await _supabase.rpc<List<dynamic>>(funcion, params: datos);
     return filas.cast<Map<String, dynamic>>();
   });
 
   Future<void> _sinRespuesta(String funcion, Map<String, dynamic> datos) =>
-      _hacer(() => _supabase.rpc<void>(funcion, params: datos));
+      conFallo(() => _supabase.rpc<void>(funcion, params: datos));
 
   @override
   Future<PedidoCreado> pedirViaje(NuevoPedido p) async => PedidoCreado.desde(
@@ -96,7 +97,7 @@ class SupabasePedidos implements PedidosRepositorio {
   }
 
   @override
-  Future<Solicitud?> solicitudEnCurso() => _hacer(() async {
+  Future<Solicitud?> solicitudEnCurso() => conFallo(() async {
     // Un viaje asignado hace más de 12 h quedó olvidado: ya no se enseña.
     final hace12h = DateTime.now()
         .toUtc()
@@ -115,7 +116,7 @@ class SupabasePedidos implements PedidosRepositorio {
   });
 
   @override
-  Future<Solicitud?> solicitud(String id) => _hacer(() async {
+  Future<Solicitud?> solicitud(String id) => conFallo(() async {
     final fila = await _supabase
         .from('solicitudes')
         .select(Solicitud.columnas)
@@ -183,7 +184,7 @@ class SupabasePedidos implements PedidosRepositorio {
       _sinRespuesta('cancelar_viaje', {'p_id': solicitudId});
 
   @override
-  Future<DateTime> yaLlegue(String solicitudId) => _hacer(() async {
+  Future<DateTime> yaLlegue(String solicitudId) => conFallo(() async {
     final hora = await _supabase.rpc<String>(
       'ya_llegue',
       params: {'p_id': solicitudId},

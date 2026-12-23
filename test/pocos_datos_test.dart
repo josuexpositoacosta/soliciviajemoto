@@ -134,6 +134,8 @@ void main() {
       expect(perfil.intentosPosicion, 1);
       await tester.tap(find.byKey(const Key('destino-2')));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('boton-salir')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('boton-salir')));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(minutes: 30));

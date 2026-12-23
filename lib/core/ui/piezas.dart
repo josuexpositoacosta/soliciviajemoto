@@ -439,6 +439,88 @@ class Casilla extends StatelessWidget {
   }
 }
 
+/// Ajuste que se enciende y se apaga: se toca la fila entera. El [detalle] dice qué pasa ahora mismo.
+class FilaInterruptor extends StatelessWidget {
+  const new({
+    required this.titulo,
+    required this.detalle,
+    required this.valor,
+    required this.alCambiar,
+    super.key,
+    this.cambiando = false,
+  });
+
+  final String titulo;
+  final String detalle;
+  final bool valor;
+  final bool cambiando;
+  final ValueChanged<bool> alCambiar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final radio = BorderRadius.circular(Medidas.radioTarjeta);
+    return MergeSemantics(
+      child: Material(
+        color: p.superficie,
+        borderRadius: radio,
+        child: InkWell(
+          borderRadius: radio,
+          // El lector ya tiene el interruptor.
+          excludeFromSemantics: true,
+          onTap: cambiando ? null : () => alCambiar(!valor),
+          child: Padding(
+            padding: const EdgeInsets.all(Medidas.m),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        titulo,
+                        style: const TextStyle(
+                          fontSize: Letra.cuerpo,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: Medidas.xxs),
+                      Text(
+                        detalle,
+                        style: TextStyle(
+                          fontSize: Letra.pequeno,
+                          color: p.tenue,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: Medidas.sm),
+                if (cambiando)
+                  const SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Padding(
+                      padding: EdgeInsets.all(Medidas.sm),
+                      child: CircularProgressIndicator(strokeWidth: 3),
+                    ),
+                  )
+                else
+                  Switch(
+                    value: valor,
+                    onChanged: alCambiar,
+                    activeThumbColor: Colores.blanco,
+                    activeTrackColor: p.exito,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Tarjeta del diseño (superficie, radio 20, relleno 16).
 class Tarjeta extends StatelessWidget {
   const new({

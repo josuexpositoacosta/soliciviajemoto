@@ -106,6 +106,8 @@ void main() {
     await conSesion(tester, perfil: perfil);
     await tester.tap(find.byKey(const Key('destino-2')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('boton-salir')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('boton-salir')));
     await tester.pumpAndSettle();
     expect(perfil.disponible, isFalse);

@@ -413,7 +413,7 @@ void main() {
     movil(tester);
     await arrancar(tester, sesion());
     await tocar(tester, 'destino-1');
-    expect(find.text('Aún no tienes viajes'), findsOneWidget);
+    expect(find.text('Mis conductores'), findsOneWidget);
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
     expect(find.text('¿A dónde vas?'), findsOneWidget);

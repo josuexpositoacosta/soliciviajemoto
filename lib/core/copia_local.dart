@@ -12,6 +12,12 @@ enum ParteCopia {
   viajes,
   dia,
 
+  /// «Mis conductores», con sus teléfonos: para llamar sin red.
+  conductores,
+
+  /// Si el conductor tiene su ficha pública activa y deja que le guarden.
+  visibilidad,
+
   /// Mis lugares: solo están aquí, el servidor no los tiene.
   lugares,
 }
@@ -26,6 +32,12 @@ enum Marca {
 
   /// Ya se le explicó para qué es la notificación fija.
   notificacionExplicada,
+
+  /// Apagó su ficha pública, o no se sabe si llegó a activarse: hay que decirle al servidor que la apague.
+  fichaPorApagar,
+
+  /// Lo mismo con «Que me guarden mis clientes».
+  guardarmePorApagar,
 }
 
 /// Copia en el teléfono de los datos del usuario con sesión. Nunca guarda tokens ni contraseñas.
