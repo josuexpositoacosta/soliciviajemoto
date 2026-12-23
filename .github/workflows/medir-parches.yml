@@ -51,7 +51,7 @@ jobs:
           D
           mkdir -p ~/p && dart compile exe tool/publicar/medir.dart -o ~/p/medir >/dev/null
           printf android > ~/p/clave
-          export SVM_ALMACEN=~/.android/debug.keystore SVM_ALIAS=androiddebugkey SVM_CLAVE=~/p/clave
+          export SVM_ALMACEN=$(find ~ /home/runner -name debug.keystore 2>/dev/null | head -1) SVM_ALIAS=androiddebugkey SVM_CLAVE=~/p/clave
           cd ~/m
           for s in */; do s=${s%/}; "$GITHUB_WORKSPACE"/tool/publicar/apk.sh $s/app-release.apk $s/lista "$mapa" >/dev/null; ls -l $s/app-release.apk $s/lista; done
           uno() { # nombre nueva salida bases…
