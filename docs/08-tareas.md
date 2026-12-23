@@ -115,7 +115,7 @@ D1 y D2 pueden ir ya; las pantallas empiezan cuando V2b dé por bueno el inicio 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| D1 | Base: ficha pública (la activa cada conductor), búsqueda por nombre, teléfono o chapa, conductor preferido en `pedir_viaje` y «Mis conductores» | P1 | 🪶 | L2 | 🔄 |
+| D1 | Base: ficha pública (la activa cada conductor), búsqueda por nombre, teléfono o chapa, conductor preferido en `pedir_viaje` y «Mis conductores» | P1 | 🪶 | L2 | 🧪 |
 | D2 | Teléfono: guardar fichas y posiciones, edades de cada dato, distancia recalculada sin red y filtro por distancia y tipo | P1 | 🪶 | D1 | ⬜ |
 | D3 | Conductor: activar su ficha pública, con lo que enseña y cómo lo encuentran | P1 | 🏋️ | D1 | ⬜ |
 | D4 | Cliente: barra de distancia, tipos, «Sin conexión desde…», tarjeta con ficha; lista y mapa enlazados en los dos sentidos | P1 | 🏋️ | D2, C3 | ⬜ |

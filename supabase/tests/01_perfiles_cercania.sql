@@ -29,12 +29,12 @@ insert into public.perfiles (id, nombre, rol, ciudad, ubicacion, ubicacion_en, d
   ('00000000-0000-0000-0000-00000000a006', 'GPS viejo',   'conductor', 'Madrid',   'SRID=4326;POINT(-3.7073 40.4155)', now() - interval '31 minutes', false);
 
 -- Para estar disponible hace falta teléfono visible y transporte (migración de registro): se dan y luego se activan.
-update public.perfiles set telefono = '+34 600 000 000', telefono_visible = true where rol = 'conductor';
+update public.perfiles set telefono = '+34 600 000 000', telefono_visible = true where rol = 'conductor' and id::text like '00000000-0000-0000-0000-00000000a00_';
 insert into public.vehiculos (conductor_id, tipo, marca, chapa, color)
-select id, 'moto', 'Suzuki GN 125', 'M' || right(id::text, 4), 'Roja' from public.perfiles where rol = 'conductor';
+select id, 'moto', 'Suzuki GN 125', 'M' || right(id::text, 4), 'Roja' from public.perfiles where rol = 'conductor' and id::text like '00000000-0000-0000-0000-00000000a00_';
 -- Y licencia activa (migración de licencias).
 insert into public.licencias (usuario_id, hasta)
-select id, now() + interval '30 days' from public.perfiles where rol = 'conductor';
+select id, now() + interval '30 days' from public.perfiles where rol = 'conductor' and id::text like '00000000-0000-0000-0000-00000000a00_';
 update public.perfiles set disponible = true
 where id in ('00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-00000000a002',
              '00000000-0000-0000-0000-00000000a003', '00000000-0000-0000-0000-00000000a005',
@@ -124,7 +124,7 @@ do $$
 declare n integer;
 begin
   -- Solo los de prueba: la base de desarrollo ya tiene usuarios reales.
-  select count(*) into n from public.perfiles where id::text like '00000000-0000-0000-0000-%';
+  select count(*) into n from public.perfiles where id::text ~ '^00000000-0000-0000-0000-00000000[ac]00[1-6]$';
   assert n = 7, format('admin: debería ver los 7 perfiles de prueba, ve %s', n);
 end $$;
 
