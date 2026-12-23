@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soliciviajemoto/features/cerca/cerca.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 /// Lo que el inicio del cliente recuerda en el teléfono. Si no se puede leer o guardar, se sigue sin ello.
 class MemoriaInicio {
@@ -7,6 +9,8 @@ class MemoriaInicio {
 
   static const _claveMapa = 'inicio_mapa_abierto';
   static const _clavePista = 'inicio_pista_mapa';
+  static const _claveMetros = 'cerca_metros';
+  static const _claveTipos = 'cerca_tipos';
 
   /// Abierto mientras no se cierre: el mapa va en la app y no gasta datos. Quien lo cerró lo sigue viendo cerrado.
   Future<bool> mapaAbierto() async {
@@ -22,6 +26,36 @@ class MemoriaInicio {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_claveMapa, abierto);
+    } on Exception {
+      // Solo se pierde la preferencia.
+    }
+  }
+
+  /// Hasta dónde y qué tipos de transporte quiso ver la última vez.
+  Future<FiltroCerca> filtro() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final metros = prefs.getInt(_claveMetros);
+      final tipos = TipoTransporte.values.asNameMap();
+      return FiltroCerca(
+        metros: FiltroCerca.paradas.contains(metros) ? metros! : Cerca.radio,
+        tipos: {
+          for (final t in prefs.getStringList(_claveTipos) ?? const <String>[])
+            ?tipos[t],
+        },
+      );
+    } on Object {
+      return const FiltroCerca();
+    }
+  }
+
+  Future<void> guardarFiltro(FiltroCerca filtro) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_claveMetros, filtro.metros);
+      await prefs.setStringList(_claveTipos, [
+        for (final t in filtro.tipos) t.name,
+      ]);
     } on Exception {
       // Solo se pierde la preferencia.
     }

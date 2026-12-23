@@ -51,7 +51,6 @@ y al revés; y buscar conductores por nombre y por números. Tareas: [08](08-tar
 | `cercaProvider`: `consultar(yo)`, `pedirFichas()` | Lo único que usa la red. `pedirFichas` lo llama la pantalla que las enseñe |
 | `EstadoCerca.sinConexionDesde` y `sinConexionTexto` | «Sin conexión desde las 18:40» |
 | `Cerca.buscar`, `buscarPorNombre`, `ClaseBusqueda`, `telefonoNormal` | Buscar entre lo guardado, también en «Mis conductores» |
-| `verEnMapaProvider` | «Ver en el mapa» desde otra pantalla: deja el identificador de la ficha y el inicio lo recoge con `tomar()` |
 
 Una ficha se guarda 7 días y solo mientras su conductor salga en la última consulta: así desaparece quien la apagó.
 
@@ -70,7 +69,7 @@ La chapa no está en el teléfono: sin red solo se encuentra por nombre, o por e
 
 | Pieza | Para |
 |---|---|
-| `CercaniaVista` | Lo que enseña el inicio hasta D4; sale de `Cerca` |
+| `CercaniaVista` | Los que se enseñan, para contarlos en el resumen |
 | `TarjetaTransporte`, `ListaCerca`, `MapaCerca` | Se amplían; no hay otra lista ni otra tarjeta |
 | `MapaConHoja`, `ControlMapa` | Ir al conductor elegido |
 | `texto_lugares.dart` (letras que suenan igual) | Buscar nombres con faltas |
@@ -78,7 +77,22 @@ La chapa no está en el teléfono: sin red solo se encuentra por nombre, o por e
 | `DatosConductor` | Cómo ven los clientes a un conductor: vista previa, «Mis conductores» y la tarjeta de D4 |
 | `pedir_viaje`, `solicitudes_cercanas` | Conductor preferido |
 
-**Nuevo:** la barra de distancia, como pieza común de `lib/core/ui/`, y las fichas.
+**Nuevo:** la barra de distancia, como pieza común de `lib/core/ui/` (`BarraPasos`), y las fichas.
+
+## Pantalla del cliente (D4)
+
+- Los filtros van en la hoja, nunca sobre el mapa. Filtran lo guardado, sin red, y se recuerdan en el teléfono.
+- Tocar una fila lleva al mapa con su tarjeta; cerrarla vuelve a la lista con la fila marcada. Tocar en el mapa marca su fila.
+- Fichas: en la lista se piden las que falten; en el mapa, solo la del elegido. Al abrir con el mapa, ninguna.
+- `avisoRedProvider` (`CanalRed.kt`) avisa de que volvió internet: una sola consulta, y solo si la última falló por la red.
+- Desde otra pantalla: `ref.read(conductorElegidoProvider.notifier).abrir(ficha)`. El inicio enseña su tarjeta.
+
+## Pedir a uno (D7, lado del cliente)
+
+- «Pedir a Yunior» sale con ficha y visto hace 30 min como mucho. Si no, el botón normal, a todos.
+- Antes de pedir se dice que después lo ven todos, y se puede cambiar a todos.
+- Reintentar manda la misma ficha con el mismo id. Cambiar de conductor es otro pedido: se cancela el anterior.
+- La cuenta usa el reloj del teléfono y nunca pasa de un minuto. En la copia del pedido solo queda el primer nombre.
 
 ## Añadir más después
 

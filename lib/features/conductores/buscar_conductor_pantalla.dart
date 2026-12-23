@@ -12,8 +12,8 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/buscar_guardados.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/cerca/cerca_control.dart';
+import 'package:soliciviajemoto/features/cerca/conductor_elegido.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
-import 'package:soliciviajemoto/features/cerca/ver_en_mapa.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
@@ -101,8 +101,9 @@ class _BuscarConductorPantallaState
     });
   }
 
-  void _verEnMapa(String ficha) {
-    ref.read(verEnMapaProvider.notifier).pedir(ficha);
+  /// Su tarjeta está en el inicio, con el mapa y «Pedir a…».
+  void _abrir(Ficha ficha) {
+    ref.read(conductorElegidoProvider.notifier).abrir(ficha);
     context.go(Rutas.inicio);
   }
 
@@ -315,6 +316,7 @@ class _BuscarConductorPantallaState
           (mios.reciente(ahora) ? g.disponible : null),
       mio: g,
       cerca: vistos[g.ficha],
+      ficha: servidor[g.ficha] ?? vistos[g.ficha]?.ficha,
     );
     _Hallado deFicha(Ficha f) => switch (miosPorFicha[f.id]) {
       final g? => deMio(g),
@@ -327,6 +329,7 @@ class _BuscarConductorPantallaState
         // La ficha guardada no dice si está disponible ahora.
         disponible: servidor[f.id]?.disponible,
         cerca: vistos[f.id],
+        ficha: f,
       ),
     };
 
@@ -402,14 +405,18 @@ class _BuscarConductorPantallaState
                 texto: 'Está entre los de cerca, visto ${haceTexto(c.edad)}.',
                 icono: Icons.near_me,
               ),
+            ],
+            // Lejos y sin estar disponible no hay nada más que enseñar.
+            if (h.ficha case final ficha?
+                when h.cerca != null || (h.disponible ?? false)) ...[
               const SizedBox(height: Medidas.sm),
               Boton(
                 key: const Key('ver-en-mapa'),
-                texto: 'Ver en el mapa',
+                texto: h.cerca != null ? 'Ver en el mapa' : 'Pedirle un viaje',
                 tipo: TipoBoton.tonal,
-                icono: Icons.map,
+                icono: h.cerca != null ? Icons.map : Icons.hail,
                 alto: Medidas.altoToque,
-                alPulsar: () => _verEnMapa(c.transporte.ficha!),
+                alPulsar: () => _abrir(ficha),
               ),
             ],
           ],
@@ -430,6 +437,7 @@ class _Hallado {
     this.disponible,
     this.mio,
     this.cerca,
+    this.ficha,
   });
 
   /// El id de lo guardado si está en «Mis conductores»; si no, el de su ficha.
@@ -443,6 +451,9 @@ class _Hallado {
   final bool? disponible;
   final ConductorGuardado? mio;
   final ConductorCerca? cerca;
+
+  /// Para abrir su tarjeta; null si no la tiene activa o no se ha traído.
+  final Ficha? ficha;
 }
 
 class _Titulo extends StatelessWidget {

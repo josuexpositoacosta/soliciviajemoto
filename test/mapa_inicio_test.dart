@@ -267,7 +267,6 @@ void main() {
           ..transportes = const [TransporteEnMapa(lejos, 7000)],
       );
       await tocar(tester, 'cerca-0');
-      await tocar(tester, 'ver-en-mapa');
       final camara = tester.widget<FlutterMap>(mapa).mapController!.camera;
       mismoPunto(camara.center, lejos);
       expect(camara.zoom, 16);
@@ -277,20 +276,14 @@ void main() {
       movil(tester);
       final cercania = alLado();
       await abrir(tester, enMapa: false, cercania: cercania);
-      expect(find.text('Moto'), findsOneWidget);
+      expect(
+        find.descendant(of: clave('cerca-0'), matching: find.text('Moto')),
+        findsOneWidget,
+      );
       expect(find.text('A unos 300 m · visto hace 20 min'), findsOneWidget);
-      expect(clave('detalle-fila'), findsNothing);
+      expect(clave('fila-marcada'), findsNothing);
 
       await tocar(tester, 'cerca-1');
-      expect(clave('detalle-fila'), findsOneWidget);
-      await tocar(tester, 'cerca-0');
-      expect(clave('detalle-fila'), findsOneWidget, reason: 'solo una abierta');
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(clave('detalle-fila'), findsNothing);
-
-      await tocar(tester, 'cerca-1');
-      await tocar(tester, 'ver-en-mapa');
       expect(clave('tarjeta-transporte'), findsOneWidget);
       expect(clave('transporte-elegido'), findsOneWidget);
       expect(cercania.consultas, 1);
@@ -329,12 +322,12 @@ void main() {
         (tester) async {
           movil(tester, ancho: ancho, alto: alto);
           await abrir(tester, enMapa: false, escala: escala);
-          await tocar(tester, 'cerca-1');
-          expect(tester.takeException(), isNull);
           expect(
             tester.getSize(clave('cerca-1')).height,
             greaterThanOrEqualTo(48),
           );
+          await tocar(tester, 'cerca-1');
+          expect(tester.takeException(), isNull);
         },
       );
     }

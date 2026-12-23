@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
-import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/cerca/cerca.dart';
+import 'package:soliciviajemoto/features/cerca/ficha.dart';
+import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
@@ -150,34 +152,106 @@ class TarjetaPunto extends StatelessWidget {
   }
 }
 
-/// El transporte que se tocó en el mapa: qué es y a cuánto está. Ni quién es ni dónde exactamente.
+/// El conductor elegido. Sin ficha, solo qué transporte es y a cuánto está; con ella, quién es ([DatosConductor], lo mismo
+/// que él ve en su vista previa). Nunca su teléfono ni su chapa.
 class TarjetaTransporte extends StatelessWidget {
   const new({
-    required this.transporte,
-    required this.edad,
+    required this.conductor,
+    required this.ficha,
+    required this.disponible,
     required this.alCerrar,
     super.key,
+    this.primero = false,
+    this.sinFicha,
   });
 
-  final TransporteEnMapa transporte;
-  final Duration edad;
+  /// null si no se sabe dónde está (se encontró en el buscador).
+  final ConductorCerca? conductor;
+  final Ficha? ficha;
+
+  /// null = no se sabe si lo sigue estando.
+  final bool? disponible;
   final VoidCallback alCerrar;
 
+  /// Se le puede pedir a él antes que a los demás.
+  final bool primero;
+
+  /// Tiene ficha y no se puede enseñar todavía: por qué.
+  final String? sinFicha;
+
+  String? get _donde {
+    final c = conductor;
+    if (c == null) return null;
+    final t = c.transporte;
+    return '${mayuscula(aUnos(t.distancia))}, unos ${t.minutos} min · ${haceVisto(c)}';
+  }
+
   @override
-  Widget build(BuildContext context) => Column(
-    key: const Key('tarjeta-transporte'),
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _Cabeza(
-        icono: transporte.tipo.icono,
-        tono: Tono.exito,
-        titulo: transporte.tipo.nombre,
-        detalle:
-            '${mayuscula(aUnos(transporte.distancia))}, unos ${transporte.minutos} min · ${haceVisto(transporte, edad)}',
-        alCerrar: alCerrar,
-      ),
-      const SizedBox(height: Medidas.s),
-      const NotaParaTodos(),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final ficha = this.ficha;
+    final tipo = conductor?.transporte.tipo;
+    final haceRato = conductor?.estado == EdadPosicion.haceRato;
+    return Column(
+      key: const Key('tarjeta-transporte'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (ficha != null) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: DatosConductor(
+                    nombre: ficha.nombre,
+                    tipo: ficha.tipo,
+                    marca: ficha.marca,
+                    color: ficha.color,
+                    disponible: disponible,
+                  ),
+                ),
+              ),
+              const SizedBox(width: Medidas.s),
+              BotonRedondo(
+                key: const Key('cerrar-tarjeta'),
+                icono: Icons.close,
+                descripcion: 'Cerrar',
+                alPulsar: alCerrar,
+              ),
+            ],
+          ),
+          const SizedBox(height: Medidas.s),
+          Nota(
+            key: const Key('detalle-tarjeta'),
+            texto: _donde ?? 'Ahora no sale entre los conductores cerca de ti.',
+            icono: haceRato
+                ? Icons.schedule
+                : conductor == null
+                ? Icons.location_off
+                : Icons.near_me,
+          ),
+        ] else if (tipo != null)
+          _Cabeza(
+            icono: tipo.icono,
+            tono: haceRato ? Tono.neutro : Tono.exito,
+            titulo: tipo.nombre,
+            detalle: _donde!,
+            alCerrar: alCerrar,
+          ),
+        if (sinFicha case final motivo?) ...[
+          const SizedBox(height: Medidas.s),
+          Nota(
+            key: const Key('sin-ficha'),
+            texto: motivo,
+            icono: Icons.person_search,
+          ),
+        ],
+        const SizedBox(height: Medidas.s),
+        if (primero && ficha != null)
+          NotaPrimero(nombre: ficha.nombre)
+        else
+          const NotaParaTodos(),
+      ],
+    );
+  }
 }

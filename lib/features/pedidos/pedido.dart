@@ -34,6 +34,7 @@ class NuevoPedido {
     this.hora,
     this.tipo,
     this.nota,
+    this.ficha,
   });
 
   final String id;
@@ -49,6 +50,9 @@ class NuevoPedido {
   /// null = cualquiera.
   final TipoTransporte? tipo;
   final String? nota;
+
+  /// La ficha del conductor que debe verlo primero; null = todos a la vez.
+  final String? ficha;
 }
 
 /// Lo que devuelve `pedir_viaje`.
@@ -57,17 +61,53 @@ class PedidoCreado {
     required this.id,
     required this.caducaEn,
     required this.conductoresCerca,
+    this.preferenteHasta,
   });
 
   factory desde(Map<String, dynamic> f) => PedidoCreado(
     id: f['id'] as String,
     caducaEn: _horaFija(f['caduca_en']),
     conductoresCerca: _entero(f['conductores_cerca']) ?? 0,
+    preferenteHasta: _hora(f['preferente_hasta']),
   );
 
   final String id;
   final DateTime caducaEn;
   final int conductoresCerca;
+
+  /// Hasta cuándo lo ve solo el conductor elegido. null = salió para todos: no se eligió a nadie o no podía recibirlo.
+  final DateTime? preferenteHasta;
+}
+
+/// El conductor al que se le pidió primero.
+class Preferente {
+  const new({required this.nombre, this.hasta});
+
+  factory desde(Map<String, dynamic> f) =>
+      Preferente(nombre: f['nombre'] as String, hasta: _hora(f['hasta']));
+
+  /// Lo que dura su ventaja (lo fija el servidor).
+  static const ventaja = Duration(minutes: 1);
+
+  final String nombre;
+
+  /// Hasta cuándo es el único que lo ve, según el reloj del teléfono. null = no podía recibirlo y salió para todos.
+  final DateTime? hasta;
+
+  /// Lo que le queda. Con el reloj mal puesto, nunca más de [ventaja].
+  Duration falta(DateTime ahora) {
+    final f = hasta?.difference(ahora) ?? Duration.zero;
+    return f.isNegative
+        ? Duration.zero
+        : f > ventaja
+        ? ventaja
+        : f;
+  }
+
+  Map<String, dynamic> aMapa() => {
+    'nombre': nombre,
+    'hasta': ?hasta?.toUtc().toIso8601String(),
+  };
 }
 
 /// Una solicitud propia del cliente (fila de `solicitudes`).

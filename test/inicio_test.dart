@@ -57,7 +57,7 @@ void main() {
   testWidgets('cliente: sin red lo dice', (tester) async {
     movil(tester);
     await conSesion(tester, cercania: CercaniaFalsa()..sinRed = true);
-    expect(find.text('Sin conexión'), findsOneWidget);
+    expect(find.textContaining('Sin conexión desde'), findsOneWidget);
     expect(find.textContaining('No podemos ver quién hay cerca'), findsOne);
   });
 

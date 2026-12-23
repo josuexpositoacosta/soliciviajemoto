@@ -98,13 +98,40 @@ void main() {
       );
     });
 
-    test('el inicio de ahora enseña lo mismo que antes', () {
-      int salen(List<double> m) =>
-          cerca([for (final x in m) a(x)]).comoSiempre().transportes.length;
-      expect(salen([100, 200, 300, 4000]), 3, reason: 'tres a 2 km');
-      expect(salen([100, 200, 4000, 9000]), 3, reason: 'tres a 5 km');
-      expect(salen([100, 9000]), 2);
-      expect(salen([for (var i = 0; i < 30; i++) 100]), 20);
+    test('ampliar abre lo justo: antes la distancia que los tipos', () {
+      final todos = cerca([a(900, tipo: TipoTransporte.bicitaxi), a(4000)])
+          .todos(ahora: hora);
+      FiltroCerca? ampliado(
+        int metros, [
+        Set<TipoTransporte> tipos = const {},
+      ]) => FiltroCerca(metros: metros, tipos: tipos).ampliado(todos);
+      expect(ampliado(1000), isNull, reason: 'ya sale uno');
+      expect(ampliado(500)!.metros, 1000);
+      final moto = ampliado(500, {TipoTransporte.moto})!;
+      expect(moto.metros, 5000);
+      expect(moto.tipos, {TipoTransporte.moto});
+      expect(ampliado(1000, {TipoTransporte.auto})!.tipos, isEmpty);
+      expect(const FiltroCerca(metros: 500).ampliado(const []), isNull);
+    });
+
+    test('el elegido se reconoce después de otra consulta', () {
+      final c = cerca([a(300, ficha: 'f1'), a(900), a(900)]);
+      final vistos = c.todos(ahora: hora);
+      final conFicha = ElegidoCerca.de(vistos.first, c);
+      // Dos iguales en el mismo sitio.
+      final segundo = ElegidoCerca.de(vistos.last, c);
+      expect(c.donde(segundo), 2);
+      final otra = c.con(
+        transportes: [
+          a(900),
+          a(500, ficha: 'f1'),
+        ],
+        hora: hora.add(const Duration(minutes: 1)),
+        desdePunto: yo,
+      );
+      expect(otra.donde(conFicha), 1, reason: 'se movió');
+      expect(otra.donde(segundo), 0);
+      expect(otra.donde(ElegidoCerca.deFicha(ficha('f9', 'Ana'))), isNull);
     });
 
     test('va y vuelve del teléfono con sus fichas', () {

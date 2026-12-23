@@ -43,13 +43,47 @@ class FiltroCerca {
   /// Vacío = todos.
   final Set<TipoTransporte> tipos;
 
+  /// Con otra distancia o con el tipo puesto o quitado.
+  FiltroCerca con({int? metros, TipoTransporte? alternar}) => FiltroCerca(
+    metros: metros ?? this.metros,
+    tipos: alternar == null
+        ? tipos
+        : tipos.contains(alternar)
+        ? tipos.difference({alternar})
+        : {...tipos, alternar},
+  );
+
+  /// Lo mínimo que hay que abrir este filtro para que salga alguno de [todos]: primero más lejos y, si no basta, cualquier
+  /// tipo. null si ya sale alguien o no hay a quién enseñar.
+  FiltroCerca? ampliado(List<ConductorCerca> todos) {
+    bool sirve(FiltroCerca f) =>
+        todos.any((c) => f.deja(c.transporte.tipo, c.distancia));
+    if (sirve(this)) return null;
+    for (final tipos in [this.tipos, const <TipoTransporte>{}]) {
+      for (final m in paradas) {
+        if (m < metros) continue;
+        final f = FiltroCerca(metros: m, tipos: tipos);
+        if (sirve(f)) return f;
+      }
+    }
+    return null;
+  }
+
   bool deja(TipoTransporte tipo, double distancia) =>
       distancia <= metros && (tipos.isEmpty || tipos.contains(tipo));
 }
 
 /// Un conductor de lo guardado, visto ahora y desde donde está el cliente.
 class ConductorCerca {
-  const new({required this.transporte, required this.edad, this.ficha});
+  const new({
+    required this.indice,
+    required this.transporte,
+    required this.edad,
+    this.ficha,
+  });
+
+  /// Su sitio en [Cerca.transportes]. Dos sin ficha pueden estar en el mismo punto: solo esto los distingue.
+  final int indice;
 
   /// Con la distancia desde donde está el cliente ahora.
   final TransporteEnMapa transporte;
@@ -62,6 +96,36 @@ class ConductorCerca {
 
   double get distancia => transporte.distancia;
   EdadPosicion get estado => EdadPosicion.de(edad);
+}
+
+/// A quién eligió el cliente, para reconocerlo también después de otra consulta.
+class ElegidoCerca {
+  new de(ConductorCerca c, Cerca cerca)
+    : indice = c.indice,
+      hora = cerca.hora,
+      punto = c.transporte.punto,
+      tipo = c.transporte.tipo,
+      ficha = c.transporte.ficha,
+      datos = c.ficha;
+
+  /// Uno que se encontró fuera del mapa (el buscador).
+  new deFicha(Ficha this.datos)
+    : indice = null,
+      hora = null,
+      punto = null,
+      tipo = datos.tipo,
+      ficha = datos.id;
+
+  final int? indice;
+  final DateTime? hora;
+  final LatLng? punto;
+  final TipoTransporte tipo;
+
+  /// El identificador de su ficha.
+  final String? ficha;
+
+  /// La ficha, si ya se conocía al elegirlo.
+  final Ficha? datos;
 }
 
 /// Los transportes cerca tal como los enseña el inicio, y cuándo se consultaron.
@@ -165,6 +229,7 @@ class Cerca {
           (
             orden: i,
             c: ConductorCerca(
+              indice: i,
               transporte: t,
               edad: hace + Duration(minutes: t.haceMin),
               ficha: fichas[t.ficha]?.ficha,
@@ -187,35 +252,37 @@ class Cerca {
     LatLng? yo,
   }) => buscarPorNombre(
     texto,
-    vistos(
-      ahora: ahora,
-      yo: yo,
-      filtro: const FiltroCerca(metros: FiltroCerca.sinTope),
-    ).where((c) => c.ficha != null),
+    todos(ahora: ahora, yo: yo).where((c) => c.ficha != null),
     (c) => c.ficha!.nombre,
   );
 
-  /// Como lo daba el servidor sin radio: a 2, 5 o 10 km según haya tres, y 20 como mucho.
-  CercaniaVista comoSiempre({LatLng? yo}) {
-    final todos = _medidos(yo);
-    int hasta(int m) => todos.where((t) => t.distancia <= m).length;
-    final m = hasta(2000) >= 3
-        ? 2000
-        : hasta(5000) >= 3
-        ? 5000
-        : radio;
-    return CercaniaVista(
-      transportes: todos.where((t) => t.distancia <= m).take(20).toList(),
-      hora: hora,
-      ciudad: ciudad,
-    );
+  /// Lo mismo que [vistos] sin mirar la distancia ni el tipo.
+  List<ConductorCerca> todos({required DateTime ahora, LatLng? yo}) => vistos(
+    ahora: ahora,
+    yo: yo,
+    filtro: const FiltroCerca(metros: FiltroCerca.sinTope),
+  );
+
+  /// Dónde está ahora el [elegido] entre los [transportes]; null si ya no sale.
+  int? donde(ElegidoCerca elegido) {
+    // La misma consulta: es él, aunque haya otro igual en el mismo sitio.
+    if (elegido.hora == hora) return elegido.indice;
+    final i = elegido.ficha != null
+        ? transportes.indexWhere((t) => t.ficha == elegido.ficha)
+        : transportes.indexWhere(
+            (t) => t.punto == elegido.punto && t.tipo == elegido.tipo,
+          );
+    return i < 0 ? null : i;
   }
 
   /// Las fichas que hay que pedir: las de estos conductores que no están en el teléfono o caducaron.
   List<String> fichasQueFaltan(DateTime ahora) => {
     for (final t in transportes)
-      if (t.ficha case final id? when fichas[id]?.caducada(ahora) ?? true) id,
+      if (t.ficha case final id? when faltaFicha(id, ahora)) id,
   }.take(maxFichas).toList();
+
+  bool faltaFicha(String id, DateTime ahora) =>
+      fichas[id]?.caducada(ahora) ?? true;
 
   /// Una consulta nueva. De las fichas de antes solo quedan las de quien sale en ella: de las demás no se sabe si siguen
   /// activas, y quien la apagó tiene que desaparecer del teléfono en cuanto hay conexión.

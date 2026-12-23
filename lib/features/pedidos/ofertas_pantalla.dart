@@ -160,6 +160,15 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
           ),
           const SizedBox(height: Medidas.s),
           CuentaAtras(caduca: enCurso.caduca),
+          if (enCurso.preferente case final preferente?) ...[
+            const SizedBox(height: Medidas.s),
+            AvisoPreferente(
+              // Otro pedido, otra cuenta.
+              key: ValueKey(s.id),
+              preferente: preferente,
+              alAcabar: () => setState(() {}),
+            ),
+          ],
         ],
       ),
     );
@@ -185,7 +194,7 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
             const SizedBox(height: Medidas.sm),
           ],
           if (ofertas.isEmpty)
-            _vacio(estado, enCurso.conductoresCerca)
+            _vacio(estado, enCurso)
           else ...[
             for (final o in ofertas) ...[
               TarjetaOferta(
@@ -295,12 +304,22 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
           tono: Tono.neutro,
         );
 
-  Widget _vacio(OfertasEstado e, int? cerca) {
+  Widget _vacio(OfertasEstado e, EnCurso enCurso) {
     final p = Paleta.de(context);
+    final cerca = enCurso.conductoresCerca;
+    final preferente = enCurso.preferente;
+    final soloEl =
+        preferente != null &&
+        preferente.falta(ref.read(relojProvider)()) > Duration.zero;
     final (titulo, detalle) = e.sinRed
         ? (
             'No podemos ver tus ofertas',
             'Tu pedido sigue abierto. Se vuelve a intentar cada 20 s; no hace falta que hagas nada.',
+          )
+        : soloEl
+        ? (
+            'Esperando a ${primerNombre(preferente.nombre)}',
+            'Nadie más lo ve todavía. En un momento lo verán también los demás conductores cercanos.',
           )
         : cerca == 0
         ? (
@@ -337,6 +356,104 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
             style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// «Yunior lo ve primero · 45 s» y, al acabar, que ya lo ven todos.
+class AvisoPreferente extends ConsumerStatefulWidget {
+  const new({required this.preferente, required this.alAcabar, super.key});
+
+  final Preferente preferente;
+
+  /// Se acabó su minuto con la pantalla delante.
+  final VoidCallback alAcabar;
+
+  @override
+  ConsumerState<AvisoPreferente> createState() => _AvisoPreferenteState();
+}
+
+class _AvisoPreferenteState extends ConsumerState<AvisoPreferente> {
+  Timer? _reloj;
+
+  Duration get _falta => widget.preferente.falta(ref.read(relojProvider)());
+
+  @override
+  void initState() {
+    super.initState();
+    if (_falta == Duration.zero) return;
+    _reloj = Timer.periodic(const Duration(seconds: 1), (reloj) {
+      setState(() {});
+      if (_falta > Duration.zero) return;
+      reloj.cancel();
+      widget.alAcabar();
+    });
+  }
+
+  @override
+  void dispose() {
+    _reloj?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final nombre = primerNombre(widget.preferente.nombre);
+    final falta = _falta;
+    final segundos = (falta.inMilliseconds / 1000).ceil();
+    final corre = falta > Duration.zero;
+    final (texto, icono) = widget.preferente.hasta == null
+        ? (
+            '$nombre no podía recibirlo ahora: tu pedido salió para todos los conductores cercanos.',
+            Icons.campaign,
+          )
+        : corre
+        ? ('$nombre lo ve primero', Icons.timer)
+        : (
+            '$nombre lo vio primero. Ya lo ven todos los conductores cercanos.',
+            Icons.campaign,
+          );
+    return Semantics(
+      key: const Key('aviso-preferente'),
+      // Se dice al cambiar de fase, no a cada segundo.
+      liveRegion: true,
+      label: corre ? '$texto, durante un minuto' : texto,
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Medidas.sm,
+          vertical: Medidas.s,
+        ),
+        decoration: BoxDecoration(
+          color: corre ? p.primarioSuave : p.superficieAlta,
+          borderRadius: BorderRadius.circular(Medidas.radioControl),
+        ),
+        child: Row(
+          children: [
+            Icon(icono, size: 20, color: corre ? p.primarioTexto : p.tenue),
+            const SizedBox(width: Medidas.s),
+            Expanded(
+              child: Text(
+                texto,
+                style: TextStyle(
+                  fontSize: Letra.pequeno,
+                  fontWeight: FontWeight.w600,
+                  color: p.texto,
+                ),
+              ),
+            ),
+            if (corre) ...[
+              const SizedBox(width: Medidas.s),
+              Text(
+                '$segundos s',
+                key: const Key('cuenta-preferente'),
+                style: Letra.titular(Letra.grande, color: p.primarioTexto),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

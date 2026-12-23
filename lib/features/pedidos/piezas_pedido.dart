@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart';
 
 /// Aviso de una línea o varias con icono: lo que falló o lo que conviene saber.
 class Nota extends StatelessWidget {
@@ -39,6 +40,22 @@ class Nota extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Qué pasa al pedirle a uno: lo ve antes, pero después lo ven todos. Se dice siempre antes de pedir.
+class NotaPrimero extends StatelessWidget {
+  const new({required this.nombre, super.key});
+
+  final String nombre;
+
+  @override
+  Widget build(BuildContext context) => Nota(
+    key: const Key('lo-ve-primero'),
+    texto:
+        '${primerNombre(nombre)} lo ve 1 minuto antes. Después lo ven todos los conductores cercanos: te mandan su precio y '
+        'tú eliges.',
+    icono: Icons.timer,
+  );
 }
 
 /// Etiqueta de un grupo de opciones, igual que la de un campo.

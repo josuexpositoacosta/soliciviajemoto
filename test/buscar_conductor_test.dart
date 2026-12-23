@@ -1,12 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
-import 'package:soliciviajemoto/features/cerca/ver_en_mapa.dart';
 import 'package:soliciviajemoto/features/conductores/buscar_conductor_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
@@ -113,8 +111,8 @@ void main() {
     expect(conductores.veces('buscar'), 0);
   });
 
-  testWidgets('de un cercano no se sabe el teléfono, y «Ver en el mapa» lo '
-      'deja pedido al inicio', (tester) async {
+  testWidgets('de un cercano no se sabe el teléfono, y «Ver en el mapa» '
+      'abre su tarjeta en el inicio', (tester) async {
     movil(tester);
     await abrir(tester);
     await escribir(tester, 'rosa');
@@ -125,23 +123,50 @@ void main() {
     await tester.ensureVisible(en('f-rosa', 'ver-en-mapa'));
     await tester.pumpAndSettle();
     await tester.tap(en('f-rosa', 'ver-en-mapa'));
-    // Antes de que el inicio lo recoja.
-    final contenedor = ProviderScope.containerOf(
-      tester.element(find.byType(BuscarConductorPantalla)),
-    );
-    expect(contenedor.read(verEnMapaProvider), 'f-rosa');
     await tester.pumpAndSettle();
     expect(find.byType(BuscarConductorPantalla), findsNothing);
     expect(find.byType(InicioPantalla), findsOneWidget);
+    expect(find.byKey(const Key('pedir-a')).hitTestable(), findsOneWidget);
+    expect(find.text('Pedir a Rosa'), findsOneWidget);
   });
 
-  test('lo pedido para el mapa se recoge una sola vez', () {
-    final c = ProviderContainer();
-    addTearDown(c.dispose);
-    final control = c.read(verEnMapaProvider.notifier)..pedir('f-rosa');
-    expect(control.tomar(), 'f-rosa');
-    expect(control.tomar(), isNull);
-  });
+  testWidgets(
+    'desde el inicio: uno lejano y disponible también se puede pedir',
+    (tester) async {
+      movil(tester);
+      final conductores = ConductoresFalso()
+        ..encontrados = [
+          const Ficha(
+            id: 'f-lejos',
+            nombre: 'Berta Lima',
+            tipo: TipoTransporte.moto,
+            disponible: true,
+          ),
+          lejana,
+        ];
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        cercania: cercania(),
+        conductores: conductores,
+      );
+      final entrada = find.byKey(const Key('inicio-buscar-conductor'));
+      await tester.ensureVisible(entrada);
+      await tester.pumpAndSettle();
+      await tester.tap(entrada);
+      await tester.pumpAndSettle();
+      await escribir(tester, 'berta');
+      await tocar(tester, 'boton-buscar');
+      // De quien no está disponible no hay nada que hacer.
+      expect(en('f-lejana', 'ver-en-mapa'), findsNothing);
+      final boton = en('f-lejos', 'ver-en-mapa');
+      await tester.ensureVisible(boton);
+      await tester.pumpAndSettle();
+      await tester.tap(boton);
+      await tester.pumpAndSettle();
+      expect(find.text('Pedir a Berta'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'el servidor solo con «Buscar» o la tecla; lo suyo va aparte y se '

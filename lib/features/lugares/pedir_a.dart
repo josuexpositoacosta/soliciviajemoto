@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
@@ -27,9 +28,28 @@ void pedirCon(
   void Function(Borrador borrador) rellenar,
 ) {
   if (irAlAbierto(context, ref)) return;
-  rellenar(ref.read(borradorProvider));
+  final b = ref.read(borradorProvider)
+    ..empezar()
+    ..preferido = null;
+  rellenar(b);
   abrirPedido(context, ref);
 }
+
+/// «Pedir viaje aquí»: a todos, aunque antes se empezara un pedido para uno. Con un envío sin respuesta no se toca nada: el
+/// reintento tiene que ser el mismo pedido.
+void pedirATodos(BuildContext context, WidgetRef ref) {
+  final b = ref.read(borradorProvider);
+  if (!b.hayEnvioSinRespuesta) b.preferido = null;
+  abrirPedido(context, ref);
+}
+
+/// «Pedir a Yunior»: él lo ve primero y, un minuto después, todos.
+void pedirAConductor(BuildContext context, WidgetRef ref, Ficha ficha) =>
+    pedirCon(context, ref, (b) {
+      b.preferido = ficha;
+      // Pidiendo otro transporte no le llegaría.
+      if (b.tipo != ficha.tipo) b.tipo = null;
+    });
 
 /// Pedir a un destino. [otraVez]: también en el mismo tipo de transporte.
 void pedirA(

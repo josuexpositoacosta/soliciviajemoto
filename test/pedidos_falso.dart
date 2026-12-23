@@ -32,6 +32,10 @@ class PedidosFalso implements PedidosRepositorio {
   final aceptadas = <String, String>{};
   int conductoresCerca = 4;
 
+  /// Las fichas de quienes pueden recibir un pedido ahora, y hasta cuándo tiene ventaja cada pedido.
+  Set<String> puedenRecibir = {};
+  final preferentes = <String, DateTime>{};
+
   // Conductor.
   List<SolicitudCercana> cercanas = const [];
   final ofertasEnviadas = <String, NuevaOferta>{};
@@ -80,11 +84,15 @@ class PedidosFalso implements PedidosRepositorio {
         tipo: p.tipo,
         nota: p.nota,
       );
+      if (puedenRecibir.contains(p.ficha)) {
+        preferentes[p.id] = reloj().add(const Duration(minutes: 1));
+      }
     }
     return PedidoCreado(
       id: p.id,
       caducaEn: solicitudes[p.id]!.caducaEn,
       conductoresCerca: conductoresCerca,
+      preferenteHasta: preferentes[p.id],
     );
   });
 

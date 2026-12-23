@@ -13,6 +13,7 @@ import 'package:soliciviajemoto/app.dart';
 import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
+import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
@@ -239,6 +240,18 @@ class CercaniaFalsa implements Cercania {
     if (caido) throw const PostgrestException(message: 'boom', code: '500');
     return transportes;
   }
+}
+
+/// La red vuelve cuando la prueba lo dice.
+class AvisoRedFalso implements AvisoRed {
+  final _avisos = StreamController<void>.broadcast();
+
+  bool get escuchando => _avisos.hasListener;
+
+  void avisar() => _avisos.add(null);
+
+  @override
+  Stream<void> get vuelve => _avisos.stream;
 }
 
 /// Uso falso: cuenta los arranques registrados.
@@ -515,6 +528,7 @@ Future<void> arrancar(
   TelefonoFalso? telefono,
   ServicioTurnoFalso? servicio,
   ConductoresFalso? conductores,
+  AvisoRedFalso? red,
   Map<String, Object> memoria = const {},
 
   /// Cómo se dejó el mapa del inicio; null = nunca se tocó. Cerrado, para que las demás pruebas no dependan de él.
@@ -543,6 +557,7 @@ Future<void> arrancar(
         relojProvider.overrideWithValue(tester.binding.clock.now),
         cercaniaProvider.overrideWithValue(cercania ?? CercaniaFalsa()),
         buscadorLugaresProvider.overrideWithValue(lugares ?? LugaresFalsos()),
+        if (red != null) avisoRedProvider.overrideWithValue(red),
         if (servicio != null) servicioTurnoProvider.overrideWithValue(servicio),
         usoProvider.overrideWithValue(uso ?? UsoFalso()),
         licenciaRepositorioProvider.overrideWithValue(

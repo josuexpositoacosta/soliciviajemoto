@@ -6,6 +6,7 @@ import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
+import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
@@ -42,7 +43,8 @@ class EstadoCerca {
 class CercaControl extends AsyncNotifier<EstadoCerca> {
   static const plazo = Duration(seconds: 20);
 
-  bool _pidiendoFichas = false;
+  /// Las que ya se están pidiendo.
+  final _fichasEnCamino = <String>{};
 
   String? _ciudad(Ref r) => r.read(perfilProvider).value?.ciudad;
 
@@ -113,44 +115,66 @@ class CercaControl extends AsyncNotifier<EstadoCerca> {
     _poner(id, nuevo);
   }
 
-  /// Trae las fichas que faltan de los guardados. Aparte de [consultar] a propósito: solo se piden cuando la pantalla las
-  /// enseña, y lo que falta suele ser nada. Si falla, se sigue con tipo y distancia.
-  Future<void> pedirFichas() async {
+  /// Trae las fichas que faltan de los guardados, o solo la [id]. Aparte de [consultar] a propósito: solo se piden cuando la
+  /// pantalla las enseña, y lo que falta suele ser nada. false si no se pudo: se sigue con tipo y distancia.
+  Future<bool> pedirFichas({String? id}) async {
     final r = ref;
-    final id = r.read(usuarioConPerfilProvider);
+    final usuario = r.read(usuarioConPerfilProvider);
     await future;
-    if (_pidiendoFichas || id == null || !r.mounted) return;
-    final faltan =
-        state.value?.guardado?.fichasQueFaltan(r.read(relojProvider)()) ??
-        const [];
-    if (faltan.isEmpty) return;
-    _pidiendoFichas = true;
+    if (usuario == null || !r.mounted) return true;
+    final faltan = [
+      for (final f
+          in state.value?.guardado?.fichasQueFaltan(r.read(relojProvider)()) ??
+              const <String>[])
+        if ((id == null || f == id) && !_fichasEnCamino.contains(f)) f,
+    ];
+    if (faltan.isEmpty) return true;
+    _fichasEnCamino.addAll(faltan);
     try {
       final llegadas = await r
           .read(cercaniaProvider)
           .fichas(faltan)
           .timeout(plazo);
-      if (!r.mounted || r.read(usuarioConPerfilProvider) != id) return;
-      final e = state.value;
-      final guardado = e?.guardado;
-      if (e == null || guardado == null) return;
-      _poner(
-        id,
-        EstadoCerca(
-          guardado: guardado.conFichas(
-            faltan,
-            llegadas,
-            r.read(relojProvider)(),
-          ),
-          fallo: e.fallo,
-          sinConexionDesde: e.sinConexionDesde,
-        ),
-      );
+      if (r.mounted && r.read(usuarioConPerfilProvider) == usuario) {
+        _anotar(usuario, faltan, llegadas);
+      }
+      return true;
     } on Exception {
       // Se piden la próxima vez.
+      return false;
     } finally {
-      _pidiendoFichas = false;
+      _fichasEnCamino.removeAll(faltan);
     }
+  }
+
+  /// Una ficha que ya se tiene por otro lado (el buscador): si es de uno de los guardados, no hay que pedirla.
+  void recordarFicha(Ficha ficha) {
+    final usuario = ref.read(usuarioConPerfilProvider);
+    final guardado = state.value?.guardado;
+    if (usuario == null ||
+        guardado == null ||
+        !guardado.transportes.any((t) => t.ficha == ficha.id)) {
+      return;
+    }
+    _anotar(usuario, const [], [ficha]);
+  }
+
+  void _anotar(String usuario, List<String> pedidas, List<Ficha> llegadas) {
+    final e = state.value;
+    final guardado = e?.guardado;
+    if (e == null || guardado == null) return;
+    _poner(
+      usuario,
+      EstadoCerca(
+        guardado: guardado.conFichas(
+          pedidas,
+          llegadas,
+          ref.read(relojProvider)(),
+        ),
+        fallo: e.fallo,
+        sinConexionDesde: e.sinConexionDesde,
+      ),
+    );
   }
 
   void _poner(String id, EstadoCerca nuevo) {

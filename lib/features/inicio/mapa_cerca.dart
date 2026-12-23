@@ -4,15 +4,14 @@ import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
-import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 
 /// Mapa del inicio del cliente: él, los transportes libres y el punto que toque. Solo se construye si se ve.
 class MapaCerca extends StatefulWidget {
   const new({
     required this.yo,
-    required this.transportes,
-    required this.edad,
+    required this.conductores,
     required this.control,
     required this.alTocar,
     required this.alElegir,
@@ -24,19 +23,16 @@ class MapaCerca extends StatefulWidget {
 
   /// null mientras no hay GPS: no se enseña un sitio que no es el suyo.
   final LatLng? yo;
-  final List<TransporteEnMapa> transportes;
-
-  /// Cuánto hace que se consultaron.
-  final Duration edad;
+  final List<ConductorCerca> conductores;
   final ControlMapa control;
 
   /// Tocó el mapa fuera de los marcadores.
   final ValueChanged<LatLng> alTocar;
-  final ValueChanged<TransporteEnMapa> alElegir;
+  final ValueChanged<ConductorCerca> alElegir;
 
   /// El punto que tocó, con su pin.
   final LatLng? punto;
-  final TransporteEnMapa? elegido;
+  final ConductorCerca? elegido;
 
   /// No se pudo saber dónde está (si no, se está buscando).
   final bool sinGps;
@@ -64,10 +60,12 @@ class _MapaCercaState extends State<MapaCerca> {
     });
   }
 
-  /// Los que no se ven hace rato van atenuados: puede que ya no estén ahí.
-  MarcadorMapa _marcador(TransporteEnMapa t) {
-    final visto = vistoTexto(t, widget.edad);
-    final elegido = identical(t, widget.elegido);
+  /// Los que no se ven hace rato van atenuados y con un reloj: puede que ya no estén ahí.
+  MarcadorMapa _marcador(ConductorCerca c) {
+    final t = c.transporte;
+    final visto = c.edad > cercaAhora ? haceVisto(c) : null;
+    final elegido = c.indice == widget.elegido?.indice;
+    final haceRato = c.estado == EdadPosicion.haceRato;
     final marcador = MarcadorTransporte(icono: t.tipo.icono);
     return MarcadorMapa(
       punto: t.punto,
@@ -77,14 +75,27 @@ class _MapaCercaState extends State<MapaCerca> {
         container: true,
         button: true,
         selected: elegido,
-        label: [t.tipo.nombre, aUnos(t.distancia), ?visto].join(', '),
+        label: [
+          ?c.ficha?.nombre,
+          t.tipo.nombre,
+          aUnos(t.distancia),
+          ?visto,
+        ].join(', '),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => widget.alElegir(t),
+          onTap: () => widget.alElegir(c),
           child: Center(
             child: elegido
                 ? _Anillo(child: marcador)
-                : Opacity(opacity: visto == null ? 1 : 0.55, child: marcador),
+                : haceRato
+                ? Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Opacity(opacity: 0.55, child: marcador),
+                      const Positioned(right: -4, top: -4, child: _Reloj()),
+                    ],
+                  )
+                : marcador,
           ),
         ),
       ),
@@ -94,24 +105,27 @@ class _MapaCercaState extends State<MapaCerca> {
   @override
   Widget build(BuildContext context) {
     final yo = widget.yo;
-    if (yo == null) return _SinSitio(sinGps: widget.sinGps);
+    // Sin GPS se puede ver a quien se eligió, pero no a uno mismo.
+    final centro = yo ?? widget.elegido?.transporte.punto;
+    if (centro == null) return _SinSitio(sinGps: widget.sinGps);
     return MapaCuba(
-      centro: yo,
+      centro: centro,
       control: widget.control,
       atribucion: false,
       marcadoresTocables: true,
       alTocar: widget.alTocar,
       marcadores: [
-        for (final t in widget.transportes)
-          if (!identical(t, widget.elegido)) _marcador(t),
+        for (final c in widget.conductores)
+          if (c.indice != widget.elegido?.indice) _marcador(c),
         // El elegido, por encima de los demás.
-        if (widget.elegido case final t?) _marcador(t),
+        if (widget.elegido case final c?) _marcador(c),
         // Tocar aquí es tocar lo que hay debajo.
-        MarcadorMapa(
-          punto: yo,
-          tamano: const Size(72, 112),
-          hijo: const IgnorePointer(child: _Tu()),
-        ),
+        if (yo != null)
+          MarcadorMapa(
+            punto: yo,
+            tamano: const Size(72, 112),
+            hijo: const IgnorePointer(child: _Tu()),
+          ),
         if (widget.punto case final punto?)
           MarcadorMapa(
             punto: punto,
@@ -126,6 +140,21 @@ class _MapaCercaState extends State<MapaCerca> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// La marca de «hace rato» de un marcador.
+class _Reloj extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Container(
+      padding: const EdgeInsets.all(1),
+      decoration: BoxDecoration(color: p.superficie, shape: BoxShape.circle),
+      child: Icon(Icons.schedule, size: 16, color: p.texto),
     );
   }
 }
