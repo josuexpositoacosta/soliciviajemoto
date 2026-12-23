@@ -264,6 +264,57 @@ void main() {
     expect(find.text('Soy conductor'), findsOneWidget);
   });
 
+  testWidgets('el transporte a medias se conserva al salir y volver', (
+    tester,
+  ) async {
+    movil(tester);
+    await nuevo(tester);
+    await tocar(tester, 'opcion-conductor');
+    await tocar(tester, 'tipo-auto');
+    await escribir(tester, 'campo-marca', 'Lada 2107');
+    await escribir(tester, 'campo-telefono', '+53 5 123 4567');
+    await tocar(tester, 'color-Azul');
+    await tocar(tester, 'boton-volver');
+    await tocar(tester, 'opcion-conductor');
+    expect(find.text('Lada 2107'), findsWidgets);
+    expect(find.text('+53 5 123 4567'), findsWidgets);
+    await escribir(tester, 'campo-chapa', 'p123456');
+    await tocar(tester, 'casilla-telefono');
+    await tocar(tester, 'boton-guardar-transporte');
+    // Guardado, ya no hay nada a medias.
+    expect(await guardado(), isNot(contains('copia.transporte')));
+  });
+
+  testWidgets('la tecla del teclado pasa de marca a chapa y a teléfono', (
+    tester,
+  ) async {
+    movil(tester);
+    await nuevo(tester);
+    await tocar(tester, 'opcion-conductor');
+    bool enfocado(String clave) => tester
+        .state<EditableTextState>(
+          find.descendant(
+            of: find.byKey(Key(clave)),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .widget
+        .focusNode
+        .hasFocus;
+    await tester.showKeyboard(find.byKey(const Key('campo-marca')));
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    expect(enfocado('campo-chapa'), isTrue);
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    expect(enfocado('campo-telefono'), isTrue);
+    final telefono = tester.widget<TextField>(
+      find.byKey(const Key('campo-telefono')),
+    );
+    expect(telefono.textInputAction, TextInputAction.done);
+    expect(telefono.autofillHints, [AutofillHints.telephoneNumber]);
+  });
+
   testWidgets('si falla al guardar lo dice y se queda', (tester) async {
     movil(tester);
     final perfil = PerfilFalso(
