@@ -53,4 +53,55 @@ void main() {
       expect((separados() - antes).distance, lessThan(1));
     },
   );
+
+  group('F23 · en pausa', () {
+    void foco(WidgetTester tester) => [
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ].forEach(tester.binding.handleAppLifecycleStateChanged);
+
+    testWidgets('bajar los avisos no consulta; volver a la app, sí', (
+      tester,
+    ) async {
+      movil(tester);
+      final cercania = tres();
+      final red = AvisoRedFalso();
+      await abrir(tester, enMapa: true, cercania: cercania, red: red);
+      await pasan(tester, 6);
+      expect(clave('mapa-en-pausa'), findsOneWidget);
+      final antes = cercania.consultas;
+
+      foco(tester);
+      red.avisar();
+      await tester.pumpAndSettle();
+      expect(cercania.consultas, antes);
+      expect(clave('mapa-en-pausa'), findsOneWidget);
+
+      plano(tester, delante: false);
+      await tester.pump();
+      plano(tester, delante: true);
+      await tester.pumpAndSettle();
+      expect(cercania.consultas, antes + 1);
+      expect(clave('mapa-en-pausa'), findsNothing);
+      // Y la siguiente vez que baja los avisos ya no cuenta como volver.
+      await pasan(tester, 6);
+      final otra = cercania.consultas;
+      foco(tester);
+      await tester.pumpAndSettle();
+      expect(cercania.consultas, otra);
+    });
+
+    testWidgets('sin red, encender los datos desde los avisos sí consulta', (
+      tester,
+    ) async {
+      movil(tester);
+      final cercania = tres()..sinRed = true;
+      await abrir(tester, enMapa: true, cercania: cercania);
+      final antes = cercania.consultas;
+      cercania.sinRed = false;
+      foco(tester);
+      await tester.pumpAndSettle();
+      expect(cercania.consultas, antes + 1);
+    });
+  });
 }

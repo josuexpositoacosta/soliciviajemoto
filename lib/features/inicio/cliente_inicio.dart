@@ -107,6 +107,9 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   /// La app se ve; la notificación desplegada o la pantalla partida también cuentan.
   bool _delante = true;
 
+  /// La app se escondió de verdad desde la última vez que tuvo el foco.
+  bool _salio = false;
+
   /// El GPS, mientras «Tú» se mueve en el mapa.
   StreamSubscription<LecturaGps>? _pasos;
 
@@ -156,7 +159,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   void initState() {
     super.initState();
     _ciclo = AppLifecycleListener(
-      onResume: _alVolver,
+      onResume: _alTenerFoco,
       onShow: _alMostrar,
       onHide: _alEsconder,
     );
@@ -238,6 +241,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
 
   void _alEsconder() {
     _delante = false;
+    _salio = true;
     _espera.dejar();
     _ajustarVivo();
   }
@@ -350,6 +354,14 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     await _consultar(yo, ciudad);
     if (mounted) _ultimoIntento = _ahora;
     return true;
+  }
+
+  /// El foco también se pierde un momento al bajar los avisos o al salir un cuadro: eso no es volver a la app y no
+  /// consulta, salvo si falta algo que se enciende justo ahí (los datos o la ubicación).
+  void _alTenerFoco() {
+    final salio = _salio;
+    _salio = false;
+    if (salio || _errorGps != null || _fallo == Fallo.red) _alVolver();
   }
 
   void _alVolver() {
