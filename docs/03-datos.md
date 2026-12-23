@@ -8,9 +8,12 @@
 | `vehiculos` | `conductor_id` (uno por conductor), `tipo` (moto · motocarro · bicitaxi · auto · furgoneta · otro), `marca`, `chapa` (en mayúsculas; opcional en bicitaxi y otro), `color`, `plazas` |
 | `solicitudes` | `id`, `cliente_id`, `origen` (Point), `punto_referencia`, `hora_recogida`, `destino` (Point, opcional), `destino_texto`, `ciudad`, `estado` (abierta · asignada · caducada · cancelada · completada), `oferta_aceptada_id`, `conductor_id`, `creada_en`, `caduca_en` (= creada + 30 min), `archivada_en` |
 | `ofertas` | `id`, `solicitud_id`, `conductor_id`, `precio`, `distancia_m`, `estado` (enviada · aceptada · rechazada · retirada), `creada_en` |
-| `licencias` | `id`, `usuario_id` (**único**), `dispositivo_id` (**único**: una licencia = un teléfono), `tipo` (prueba · suscripción), `estado` (activa · desactivada · caducada), `desde`, `hasta`, `motivo_desactivacion`, `notas` |
+| `licencias` | `id`, `usuario_id` (**único**), `dispositivo_id` (**único**: una licencia = un teléfono), `tipo` (prueba · suscripción), `estado` (activa · desactivada · caducada), `desde`, `hasta`, `conductor_desde`, `sin_prueba`, `causa`, `motivo_desactivacion`, `notas` |
 | `suscripciones` | `id`, `licencia_id`, `plan`, `precio`, `moneda`, `desde`, `hasta`, `estado`, `referencia_pago` |
 | `dispositivos` | `id`, `usuario_id`, `instalacion_id`, `modelo`, `version_app`, `token_push`, `primer_acceso`, `ultimo_acceso` |
+| `ajustes`, `ajustes_cambios` | Una fila con lo que se cambia desde la app de control, y quién y cuándo lo cambió |
+| `telefonos_usados`, `revisiones` | Resumen con clave de los números con los que ya entró un conductor, y lo que hay «Por revisar» |
+| `contactos` | Toques en «Llamar» o «SMS»: `cliente_id`, `conductor_id`, `medio`, `en`, `dia`. Uno por cliente, conductor y día |
 | `eventos_uso` | `id`, `usuario_id`, `dispositivo_id`, `tipo` (inicio · solicitud · oferta · aceptación · llamada…), `ubicacion`, `momento` |
 
 `licencias`, `suscripciones`, `dispositivos` y `eventos_uso` alimentan la APK Admin.
@@ -54,7 +57,8 @@ hace cuántos minutos se vio, sin id de cuenta ni nombre. Contrato completo al f
 - **Aceptar:** al aceptar una oferta, el resto pasan solas a `rechazada` y la solicitud a `asignada` (en una sola transacción).
 - **Datos cruzados:** solo entonces cada parte ve los datos de la otra (nombre, teléfono, chapa, color, marca; hora y punto de recogida).
 - **Archivo:** las solicitudes **no se borran**; al terminar o caducar se archivan. El cliente conserva acceso a los datos y al **teléfono** de los conductores con los que tuvo un viaje asignado, para llamarlos otro día.
-- **Una licencia, un teléfono:** al entrar desde otro teléfono, la licencia no se traslada sola; el admin la cambia de dispositivo (o el usuario pide el cambio).
+- **Licencias, cobro y versión:** las reglas y sus funciones están en [15](15-control-cobro-y-ayuda.md#contrato-con-el-servidor).
+- **Una licencia, un teléfono** (solo conductores)**:** al entrar desde otro teléfono, la licencia no se traslada sola; el admin la cambia de dispositivo (o el usuario pide el cambio).
 
 ## Transporte y última ubicación (ola 1)
 
@@ -164,7 +168,8 @@ La app guarda en el teléfono la lista (sin contactos) y después pide solo lo n
 ## Abrir la app
 
 `abrir_app(p_instalacion_id, p_modelo, p_version_app)`, para los dos: registra el arranque (`registrar_inicio`) y devuelve un objeto con
-`perfil`, `licencia` (como `verificar_licencia`) y, si es cliente, `solicitud` (su pedido en curso). Lo vacío no sale. Al conductor le
+`perfil`, `licencia` (como `verificar_licencia`) y, si es cliente, `solicitud` (su pedido en curso). Lo vacío no sale. Si hay
+algo que decir añade `version` y, en `licencia`, la causa de la pausa y los avisos de pago ([15](15-control-cobro-y-ayuda.md)). Al conductor le
 añade en `perfil` `guardable` y `fichas_publicas.id`. Sin perfil todavía devuelve `{"perfil": null}` y no registra nada. Lee con las
 políticas del usuario: no da acceso a nada que no tuviera. **Si se añade una columna al perfil o a la solicitud en la app, va también aquí.**
 
