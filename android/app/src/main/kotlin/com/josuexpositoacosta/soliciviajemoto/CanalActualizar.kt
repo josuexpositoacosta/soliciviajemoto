@@ -2,6 +2,7 @@ package com.josuexpositoacosta.soliciviajemoto
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
@@ -35,8 +36,8 @@ class CanalActualizar(private val contexto: Context, motor: FlutterEngine) {
                     "datos" -> respuesta.success(datos())
                     "tienePermiso" -> respuesta.success(tienePermiso())
                     "abrirPermiso" -> respuesta.success(abrirPermiso())
-                    "pasar" -> respuesta.success(pasar(llamada.arguments == "conMapa"))
                     // Leen la APK entera: fuera del hilo de la pantalla.
+                    "pasar" -> aparte(respuesta) { pasar(llamada.arguments == "conMapa") }
                     "resumen" -> aparte(respuesta) { resumen(File(contexto.applicationInfo.sourceDir)) }
                     "comprobar" -> aparte(respuesta) { comprobada()?.versionName }
                     "instalar" -> aparte(respuesta) { instalar() }
@@ -70,6 +71,7 @@ class CanalActualizar(private val contexto: Context, motor: FlutterEngine) {
             "propia" to
                 (instalada.requestedPermissions?.contains(Manifest.permission.REQUEST_INSTALL_PACKAGES) == true),
             "entera" to app.splitSourceDirs.isNullOrEmpty(),
+            "sdk" to Build.VERSION.SDK_INT,
         )
     }
 
@@ -90,13 +92,16 @@ class CanalActualizar(private val contexto: Context, motor: FlutterEngine) {
      * La APK nueva si es esta app, con la misma firma y más nueva; si no, null. Android lo vuelve a mirar al instalar: esto
      * evita ofrecer algo que no es nuestro.
      */
-    private fun comprobada(): PackageInfo? {
-        if (!nueva.isFile) return null
-        val ella = paquetes.getPackageArchiveInfo(nueva.path, conFirmas) ?: return null
+    private fun comprobada(): PackageInfo? = estaApp(nueva) { suyo, mio -> suyo > mio }
+
+    /** Lo que dice Android de [archivo] si es esta app, con la misma firma y un código de versión que [vale]; si no, null. */
+    private fun estaApp(archivo: File, vale: (suyo: Long, mio: Long) -> Boolean): PackageInfo? {
+        if (!archivo.isFile) return null
+        val ella = paquetes.getPackageArchiveInfo(archivo.path, conFirmas) ?: return null
         val yo = paquetes.getPackageInfo(contexto.packageName, conFirmas)
         val suya = firmas(ella)
         val bien = ella.packageName == yo.packageName && suya.isNotEmpty() && suya == firmas(yo) &&
-            codigo(ella) > codigo(yo)
+            vale(codigo(ella), codigo(yo))
         return if (bien) ella else null
     }
 
@@ -145,10 +150,34 @@ class CanalActualizar(private val contexto: Context, motor: FlutterEngine) {
                 ArchivosActualizar.TIPO,
             )
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        ver.component = instalador(ver) ?: return "fallo"
         return if (abrir(ver)) "abierto" else "fallo"
     }
 
-    private fun pasar(conMapa: Boolean): Boolean {
+    /**
+     * El instalador del sistema: viene con el teléfono y tiene el permiso de instalar, que Android no da a ninguna otra. Así
+     * la APK no llega a otra app que también diga que abre ese tipo de archivo. Por qué no `PackageInstaller`: docs/16.
+     */
+    @Suppress("DEPRECATION")
+    private fun instalador(ver: Intent): ComponentName? =
+        paquetes.queryIntentActivities(ver, PackageManager.MATCH_SYSTEM_ONLY)
+            .map { it.activityInfo }
+            .firstOrNull {
+                paquetes.checkPermission(Manifest.permission.INSTALL_PACKAGES, it.packageName) ==
+                    PackageManager.PERMISSION_GRANTED
+            }
+            ?.let { ComponentName(it.packageName, it.name) }
+
+    /** La armada con el mapa se comprueba en cada envío: solo sale si es la misma versión de esta app, con su firma. */
+    private fun pasar(conMapa: Boolean): String {
+        if (conMapa) {
+            val armada = File(ArchivosActualizar.carpeta(contexto), ArchivosActualizar.ARMADA)
+            if (!armada.isFile) return "fallo"
+            if (estaApp(armada) { suyo, mio -> suyo == mio } == null) {
+                armada.delete()
+                return "rechazada"
+            }
+        }
         val uri = ArchivosActualizar.uri(
             contexto,
             if (conMapa) ArchivosActualizar.CON_MAPA else ArchivosActualizar.INSTALADA,
@@ -157,7 +186,7 @@ class CanalActualizar(private val contexto: Context, motor: FlutterEngine) {
             .setType(ArchivosActualizar.TIPO)
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        return abrir(Intent.createChooser(enviar, null))
+        return if (abrir(Intent.createChooser(enviar, null))) "abierto" else "fallo"
     }
 
     // Con el contexto de la app (el motor puede vivir más que la pantalla) hace falta una tarea nueva.

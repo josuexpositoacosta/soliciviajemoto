@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
@@ -216,20 +217,60 @@ final nivelVersionProvider = Provider<NivelVersion?>((ref) {
 });
 
 /// Hay un viaje acordado sin acabar: no se avisa ni se actualiza (docs/15, regla 1). Lee lo que ya tiene en marcha el
-/// inicio, que siempre está debajo: no pide nada nuevo.
-final enViajeProvider = Provider.autoDispose<bool>((ref) {
+/// inicio, que siempre está debajo: no pide nada nuevo. null: todavía no se sabe, y entonces ni se baja ni se instala.
+final enViajeProvider = Provider.autoDispose<bool?>((ref) {
   final ahora = ref.watch(relojProvider)();
-  return switch (ref.watch(perfilProvider.select((p) => p.value?.rol))) {
-    Rol.conductor =>
-      ref
-              .watch(conductorProvider.select((c) => c.viajes))
-              ?.any((v) => !v.olvidado(ahora)) ??
-          false,
-    Rol.cliente =>
-      ref.watch(pedidoEnCursoProvider).value?.viajeEnMarcha(ahora) ?? false,
-    null => false,
-  };
+  final (rol, sabido) = ref.watch(
+    perfilProvider.select((p) => (p.value?.rol, _contesto(p))),
+  );
+  switch (rol) {
+    case Rol.conductor:
+      return ref
+          .watch(conductorProvider.select((c) => c.viajes))
+          ?.any((v) => !v.olvidado(ahora));
+    case Rol.cliente:
+      final pedido = ref.watch(pedidoEnCursoProvider);
+      final e = pedido.value;
+      if (e == null) return _contesto(pedido) ? false : null;
+      if (e.viajeEnMarcha(ahora)) return true;
+      // Un pedido abierto guardado en el teléfono: mientras tanto pudo aceptarlo alguien.
+      return e.abierta && e.pendiente ? null : false;
+    case null:
+      return sabido ? false : null;
+  }
 });
+
+/// Ya se sabe, aunque sea que no hay nada.
+bool _contesto(AsyncValue<Object?> v) =>
+    v.value != null || v.hasValue && !v.isLoading && !v.hasError;
+
+/// Vuelve a preguntar lo que le falte a [enViajeProvider]. No lanza: si no se pudo, sigue sin saberse.
+final mirarViajeProvider = Provider<Future<void> Function()>(
+  (ref) => () async {
+    try {
+      await _mirarViaje(ref).timeout(const Duration(seconds: 20));
+    } on Exception catch (e) {
+      debugPrint('No se pudo saber si hay un viaje: $e');
+    }
+  },
+);
+
+Future<void> _mirarViaje(Ref ref) async {
+  switch ((await ref.read(perfilProvider.future))?.rol) {
+    case Rol.conductor:
+      await ref.read(conductorProvider.notifier).consultarViajes();
+    case Rol.cliente:
+      if (ref.read(pedidoEnCursoProvider).hasError) {
+        ref.invalidate(pedidoEnCursoProvider);
+      }
+      final e = await ref.read(pedidoEnCursoProvider.future);
+      if (e != null && e.pendiente && e.abierta) {
+        await ref.read(pedidoEnCursoProvider.notifier).recomprobar();
+      }
+    case null:
+      break;
+  }
+}
 
 /// «Ahora no»: hasta que se vuelva a abrir la app.
 class AvisoCallado extends Notifier<bool> {

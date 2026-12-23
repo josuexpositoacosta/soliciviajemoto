@@ -14,6 +14,12 @@ enum FalloDescarga {
 
   /// Hay red, pero ningún enlace tiene lo que se busca.
   enlaces,
+
+  /// Hay algo a medias y ningún enlace sabe seguirlo. Se guarda: empezar de nuevo gasta datos y lo decide la persona.
+  noSigue,
+
+  /// Lo bajado no era lo anunciado. Se borró; bajarlo otra vez también lo decide la persona.
+  danada,
   sinEspacio,
 
   /// Se paró a propósito. Lo bajado se queda.
@@ -34,6 +40,16 @@ class _NoVale implements Exception {
   const new();
 }
 
+/// Este enlace no sabe seguir donde iba.
+class _NoSigue extends _NoVale {
+  const new();
+}
+
+/// Este enlace manda más de lo anunciado.
+class _Sobra implements Exception {
+  const new();
+}
+
 /// Baja de varios enlaces, por orden: si uno falla, el siguiente. Solo https, también al redirigir, y nunca más bytes de
 /// los anunciados. Lo que baja no se da por bueno hasta comprobar su SHA-256.
 class Descargador {
@@ -43,6 +59,9 @@ class Descargador {
 
   /// Sin recibir nada en este tiempo, la conexión se da por perdida.
   final Duration quieta;
+
+  /// Los que ya dieron un archivo que no era: se dejan para el final.
+  final _malos = <Uri>{};
 
   static const _maximoSaltos = 5;
 
@@ -124,37 +143,75 @@ class Descargador {
 
   /// Baja [que], que está junto a cada índice de [indices], a [destino]. Sigue lo que hubiera a medias, sea de este enlace
   /// o de otro: es el mismo archivo. Al completarse [parar] se corta al momento.
+  ///
+  /// Nunca baja dos veces lo mismo por su cuenta: si no se puede seguir, o lo bajado está mal, lanza
+  /// [FalloDescarga.noSigue] o [FalloDescarga.danada]. Con [deCero] se tira lo que hubiera a medias.
   Future<void> archivo({
     required Iterable<Uri> indices,
     required Bajable que,
     required File destino,
     void Function(int bajado)? avance,
     Future<void>? parar,
+    bool deCero = false,
   }) async {
-    if (destino.existsSync() && await _bueno(destino, que.huella)) return;
+    final total = que.huella.tamano;
     final parcial = File('${destino.path}.bajando');
     destino.parent.createSync(recursive: true);
+    int aMedias() => parcial.existsSync() ? parcial.lengthSync() : 0;
+    var noSigue = false;
+    var habia = 0;
     try {
-      await _probar(indices, (indice) async {
-        var hay = parcial.existsSync() ? parcial.lengthSync() : 0;
-        if (hay > que.huella.tamano) hay = 0;
-        if (hay < que.huella.tamano) {
-          await _bajar(
-            indice.resolve(que.nombre),
-            que,
-            parcial,
-            hay,
-            avance,
-            parar,
-          );
+      if (destino.existsSync()) {
+        if (await _bueno(destino, que.huella)) return;
+        // Midiendo lo justo, a la persona se le dijo que ya no faltaba nada.
+        final contado = destino.lengthSync() == total;
+        destino.deleteSync();
+        if (contado) throw const DescargaFallida(FalloDescarga.danada);
+      }
+      habia = aMedias();
+      if (habia > 0 && (deCero || habia > total)) {
+        parcial.deleteSync();
+        habia = 0;
+      }
+      final orden = [
+        ...indices.where((e) => !_malos.contains(e)),
+        ...indices.where(_malos.contains),
+      ];
+      await _probar(orden, (indice) async {
+        final hay = aMedias();
+        var bien = true;
+        try {
+          if (hay < total) {
+            await _bajar(
+              indice.resolve(que.nombre),
+              que,
+              parcial,
+              hay,
+              avance,
+              parar,
+            );
+          }
+        } on _NoSigue {
+          noSigue = true;
+          rethrow;
+        } on _Sobra {
+          bien = false;
         }
-        if (!await _bueno(parcial, que.huella)) {
-          // Puede venir mal de lo que ya había: el siguiente empieza de cero.
+        if (!bien || !await _bueno(parcial, que.huella)) {
           parcial.deleteSync();
-          throw const _NoVale();
+          if (hay < total) _malos.add(indice);
+          throw const DescargaFallida(FalloDescarga.danada);
         }
         parcial.renameSync(destino.path);
       });
+    } on DescargaFallida catch (e) {
+      // Si algo se avanzó, alguno sabe seguir: es la red.
+      if (noSigue &&
+          aMedias() <= habia &&
+          (e.fallo == FalloDescarga.red || e.fallo == FalloDescarga.enlaces)) {
+        throw const DescargaFallida(FalloDescarga.noSigue);
+      }
+      rethrow;
     } on FileSystemException catch (e) {
       if (e.osError?.errorCode case 28 || 122) {
         throw const DescargaFallida(FalloDescarga.sinEspacio);
@@ -173,30 +230,30 @@ class Descargador {
   ) async {
     final total = que.huella.tamano;
     final r = await _pedir(uri, desde: hay, parar: parar);
-    var desde = hay;
-    if (r.statusCode == 200) {
-      // No sabe seguir: manda todo.
-      desde = 0;
-    } else if (r.statusCode != 206 ||
-        !_sigue(r.headers['content-range'], hay, total)) {
+    final vale = hay == 0
+        ? r.statusCode == 200
+        : r.statusCode == 206 && _sigue(r.headers['content-range'], hay, total);
+    if (!vale) {
       _soltar(r);
-      // Que lo que hay a medias no estropee también el siguiente intento.
-      if (r.statusCode == 416 && parcial.existsSync()) parcial.deleteSync();
+      // Tiene el archivo, pero mandaría otra vez lo que ya se bajó.
+      if (hay > 0 && const [200, 206, 416].contains(r.statusCode)) {
+        throw const _NoSigue();
+      }
       throw const _NoVale();
     }
     final largo = r.contentLength;
-    if (largo != null && largo != total - desde) {
+    if (largo != null && largo != total - hay) {
       _soltar(r);
       throw const _NoVale();
     }
     final salida = parcial.openSync(
-      mode: desde == 0 ? FileMode.write : FileMode.append,
+      mode: hay == 0 ? FileMode.write : FileMode.append,
     );
-    var bajado = desde;
+    var bajado = hay;
     try {
       avance?.call(bajado);
       await for (final t in r.stream.timeout(quieta)) {
-        if (bajado + t.length > total) throw const _NoVale();
+        if (bajado + t.length > total) throw const _Sobra();
         salida.writeFromSync(t);
         bajado += t.length;
         avance?.call(bajado);

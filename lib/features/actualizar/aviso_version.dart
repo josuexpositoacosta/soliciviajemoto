@@ -21,7 +21,7 @@ class AvisoVersionTira extends ConsumerWidget {
     final aviso = ref.watch(avisoVersionProvider).value;
     if (nivel == null || aviso == null) return const SizedBox.shrink();
     if (nivel != NivelVersion.obligatoria && ref.watch(avisoCalladoProvider) ||
-        ref.watch(enViajeProvider)) {
+        (ref.watch(enViajeProvider) ?? false)) {
       return const SizedBox.shrink();
     }
     final p = Paleta.de(context);

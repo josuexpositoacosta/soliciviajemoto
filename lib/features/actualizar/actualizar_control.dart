@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
 import 'package:soliciviajemoto/features/actualizar/armar.dart';
@@ -32,6 +32,9 @@ enum PasoActualizar {
 
 enum FalloActualizar {
   viaje,
+
+  /// Aún no se sabe si hay un viaje: no se empieza nada.
+  viajeSinSaber,
   red,
   enlaces,
   parada,
@@ -43,7 +46,16 @@ enum FalloActualizar {
 
   /// El parche no sirvió: queda bajarla entera.
   parche,
+
+  /// Ningún enlace sabe seguir lo que hay a medias: el próximo toque empieza de cero.
+  deCero,
   danada,
+
+  /// Este Android es más viejo de lo que pide la versión nueva.
+  android,
+
+  /// Mientras se bajaba salió otra más nueva.
+  vieja,
   firma,
   permiso,
   instalador,
@@ -103,6 +115,10 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
   bool _sinParche = false;
   Completer<void>? _parar;
 
+  /// Lo que ya está en marcha: volver a pedirlo no hace otro a la vez.
+  Future<void>? _mirando;
+  bool _instalando = false;
+
   TelefonoActualizar get _telefono => ref.read(telefonoActualizarProvider);
 
   @override
@@ -110,9 +126,27 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
 
   /// Al abrir la pantalla: baja el índice, que es menos de 1 KB por parche.
   Future<void> mirar() async {
-    if (state.trabajando) return;
+    if (state.trabajando || _instalando) return;
+    await (_mirando ??= _mirarUna().whenComplete(() => _mirando = null));
+  }
+
+  Future<void> _mirarUna() async {
     state = const EstadoActualizar(PasoActualizar.mirando);
     state = await _mirar();
+  }
+
+  /// Por qué no se puede empezar ahora; null si se puede. Si no se sabe si hay viaje, se vuelve a mirar.
+  Future<FalloActualizar?> _impide() async {
+    var hay = ref.read(enViajeProvider);
+    if (hay == null) {
+      await ref.read(mirarViajeProvider)();
+      hay = ref.read(enViajeProvider);
+    }
+    return switch (hay) {
+      true => FalloActualizar.viaje,
+      false => null,
+      null => FalloActualizar.viajeSinSaber,
+    };
   }
 
   Future<EstadoActualizar> _mirar() async {
@@ -134,7 +168,7 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
         }
         nueva.deleteSync();
       }
-      if (ref.read(enViajeProvider)) return sinSaber(FalloActualizar.viaje);
+      if (await _impide() case final f?) return sinSaber(f);
       final i = await ref
           .read(descargadorProvider)
           .indice(
@@ -142,6 +176,7 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
             // Un enlace que aún tiene la versión de antes no sirve.
             (i) => (compararVersiones(i.version, aviso.ultima) ?? -1) >= 0,
           );
+      if (i.minSdk > datos.sdk) return sinSaber(FalloActualizar.android);
       return _elegir(await _planear(i, datos, carpeta), carpeta);
     } on DescargaFallida catch (e) {
       return sinSaber(
@@ -188,9 +223,12 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
 
   static int _bajado(CarpetaActualizar c, PlanActualizar p) {
     final entero = _archivoDe(c, p);
-    if (entero.existsSync()) return entero.lengthSync();
+    // Lo que no mide lo que debe no cuenta: se bajará de nuevo.
+    final total = p.principal.huella.tamano;
+    if (entero.existsSync()) return entero.lengthSync() == total ? total : 0;
     final parcial = File('${entero.path}.bajando');
-    return parcial.existsSync() ? parcial.lengthSync() : 0;
+    final hay = parcial.existsSync() ? parcial.lengthSync() : 0;
+    return hay > total ? 0 : hay;
   }
 
   EstadoActualizar _elegir(
@@ -208,7 +246,7 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
   Future<void> bajar() async {
     final plan = state.plan;
     if (plan == null || state.paso != PasoActualizar.elegir) return;
-    if (ref.read(enViajeProvider)) return _fallar(FalloActualizar.viaje);
+    final deCero = state.fallo == FalloActualizar.deCero;
     state = EstadoActualizar(
       PasoActualizar.bajando,
       plan: plan,
@@ -218,13 +256,22 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
     var porViaje = false;
     // Con la caja y no con `ref`: si se sale de la pantalla nadie mira este control, y sus avisos se quedarían en pausa.
     final viaje = ref.container.listen(enViajeProvider, (_, hay) {
-      if (!hay || parar.isCompleted) return;
+      if (hay != true || parar.isCompleted) return;
       porViaje = true;
       parar.complete();
     });
     try {
-      state = await _bajar(plan, parar.future);
+      state = await _bajar(plan, parar.future, deCero: deCero);
     } on DescargaFallida catch (e) {
+      if (e.fallo == FalloDescarga.noSigue) {
+        // Sin contar lo que hay: el siguiente toque lo baja todo, y eso es lo que hay que decir.
+        state = EstadoActualizar(
+          PasoActualizar.elegir,
+          plan: plan,
+          fallo: FalloActualizar.deCero,
+        );
+        return;
+      }
       final datos = await _telefono.datos();
       state = _elegir(
         plan,
@@ -232,6 +279,8 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
         switch (e.fallo) {
           FalloDescarga.red => FalloActualizar.red,
           FalloDescarga.enlaces => FalloActualizar.enlaces,
+          FalloDescarga.noSigue => FalloActualizar.deCero,
+          FalloDescarga.danada => FalloActualizar.danada,
           FalloDescarga.sinEspacio => FalloActualizar.sinEspacio,
           FalloDescarga.parada =>
             porViaje ? FalloActualizar.viaje : FalloActualizar.parada,
@@ -239,7 +288,11 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
       );
     } on Exception catch (e) {
       debugPrint('No se pudo preparar la versión nueva: $e');
-      _fallar(FalloActualizar.danada);
+      state = EstadoActualizar(
+        PasoActualizar.elegir,
+        plan: plan,
+        fallo: FalloActualizar.danada,
+      );
     } finally {
       viaje.close();
       _parar = null;
@@ -248,19 +301,11 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
 
   Future<EstadoActualizar> _bajar(
     PlanActualizar plan,
-    Future<void> parar,
-  ) async {
-    // La nueva viene sin mapa: antes tiene que estar a salvo el que lleva dentro la instalada.
-    switch (await ref.read(archivoMapaProvider).guardar()) {
-      case ResultadoCopia.yaEstaba ||
-          ResultadoCopia.copiado ||
-          ResultadoCopia.sinMapa:
-        break;
-      case ResultadoCopia.sinEspacio:
-        return _con(plan, FalloActualizar.mapaSinEspacio);
-      case ResultadoCopia.fallida:
-        return _con(plan, FalloActualizar.mapa);
-    }
+    Future<void> parar, {
+    required bool deCero,
+  }) async {
+    if (await _impide() case final f?) return _con(plan, f);
+    if (await _guardarMapa() case final f?) return _con(plan, f);
     final datos = (await _telefono.datos())!;
     final carpeta = CarpetaActualizar(datos.carpeta);
     // La APK armada y la que Android copia al instalar.
@@ -269,6 +314,7 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
     if (datos.libre < hace) {
       return _con(plan, FalloActualizar.sinEspacio, hace - datos.libre);
     }
+    carpeta.apuntarPlan(plan.version);
 
     final descargador = ref.read(descargadorProvider);
     final indices = ref.read(avisoVersionProvider).value?.indices ?? const [];
@@ -278,6 +324,7 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
       que: plan.principal,
       destino: archivo,
       parar: parar,
+      deCero: deCero,
       avance: (n) => _avanzar(PasoActualizar.bajando, plan, n, plan.total),
     );
     if (plan.conMapa case final extra?) {
@@ -287,6 +334,8 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
           que: extra,
           destino: carpeta.conMapa(plan.version),
           parar: parar,
+          // Son 1 o 2 KB y su peso entero ya va en lo que se dijo.
+          deCero: true,
         );
       } on DescargaFallida {
         // Solo sirve para pasar la app con el mapa.
@@ -318,14 +367,45 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
           : otra;
     }
     archivo.deleteSync();
-    if (await _telefono.comprobar() == null) {
-      carpeta.limpiar();
-      return const EstadoActualizar(
-        PasoActualizar.sinSaber,
-        fallo: FalloActualizar.firma,
+    final sale = await _telefono.comprobar();
+    // El aviso pudo cambiar mientras se bajaba.
+    final ultima = ref.read(avisoVersionProvider).value?.ultima;
+    final FalloActualizar fallo;
+    if (sale == null) {
+      fallo = FalloActualizar.firma;
+    } else if (sale != plan.version) {
+      fallo = FalloActualizar.danada;
+    } else if (ultima != null && (compararVersiones(sale, ultima) ?? -1) < 0) {
+      fallo = FalloActualizar.vieja;
+    } else {
+      return const EstadoActualizar(PasoActualizar.lista);
+    }
+    carpeta.limpiar();
+    return EstadoActualizar(PasoActualizar.sinSaber, fallo: fallo);
+  }
+
+  /// La nueva viene sin mapa: antes tiene que estar a salvo el que lleva dentro la instalada. null si lo está.
+  Future<FalloActualizar?> _guardarMapa() async =>
+      switch (await ref.read(archivoMapaProvider).guardar()) {
+        ResultadoCopia.yaEstaba ||
+        ResultadoCopia.copiado ||
+        ResultadoCopia.sinMapa => null,
+        ResultadoCopia.sinEspacio => FalloActualizar.mapaSinEspacio,
+        ResultadoCopia.fallida => FalloActualizar.mapa,
+      };
+
+  /// Antes de mandar a la persona a actualizarse por otro lado. Si no se pudo guardar el mapa, lo dice y devuelve false.
+  Future<bool> asegurarMapa() async {
+    final fallo = await _guardarMapa();
+    if (fallo != null && !state.trabajando) {
+      state = EstadoActualizar(
+        state.paso,
+        plan: state.plan,
+        hecho: state.hecho,
+        fallo: fallo,
       );
     }
-    return const EstadoActualizar(PasoActualizar.lista);
+    return fallo == null;
   }
 
   EstadoActualizar _con(
@@ -362,8 +442,17 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
 
   /// Android vuelve a preguntar: aquí solo se abre.
   Future<void> instalar() async {
-    if (state.paso != PasoActualizar.lista) return;
-    if (ref.read(enViajeProvider)) return _fallar(FalloActualizar.viaje);
+    if (state.paso != PasoActualizar.lista || _instalando) return;
+    _instalando = true;
+    try {
+      await _instalar();
+    } finally {
+      _instalando = false;
+    }
+  }
+
+  Future<void> _instalar() async {
+    if (await _impide() case final f?) return _fallar(f);
     Instalacion r;
     try {
       r = await _telefono.instalar();
@@ -392,8 +481,9 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
     if (!await _telefono.abrirPermiso()) _fallar(FalloActualizar.instalador);
   }
 
-  /// Al volver de los ajustes, si dio el permiso, se sigue sin otro toque.
+  /// Al volver de los ajustes, si dio el permiso, se sigue sin otro toque. Y si faltaba saber si hay un viaje, se mira.
   Future<void> alVolver() async {
+    if (state.fallo == FalloActualizar.viajeSinSaber) return mirar();
     if (state.fallo == FalloActualizar.permiso &&
         await _telefono.tienePermiso()) {
       await instalar();
@@ -406,33 +496,55 @@ final actualizarProvider =
       ActualizarControl.new,
     );
 
-/// Una vez por arranque: borra lo que quedó de actualizaciones ya hechas. Se guarda lo de la que falte por instalar y lo
-/// que sirve para pasar esta versión con el mapa.
-final limpiarActualizarProvider = FutureProvider<void>((ref) async {
+/// Al arrancar y al volver a la app: borra lo que quedó de actualizaciones ya hechas. Se guarda lo de la que falte por
+/// instalar y lo que sirve para pasar esta versión con el mapa.
+final limpiarActualizarProvider = FutureProvider<void>((ref) {
+  final ciclo = AppLifecycleListener(onResume: () => _limpiar(ref).ignore());
+  ref.onDispose(ciclo.dispose);
+  return _limpiar(ref);
+}, retry: (_, _) => null);
+
+Future<void> _limpiar(Ref ref) async {
   try {
     final aviso = await ref.read(avisoVersionProvider.future);
+    if (!ref.mounted) return;
     final instalada = await ref.read(versionInstaladaProvider.future);
+    if (!ref.mounted) return;
     final datos = await ref.read(telefonoActualizarProvider).datos();
-    if (datos == null) return;
-    final falta =
-        aviso != null && (compararVersiones(instalada, aviso.ultima) ?? 0) < 0;
+    if (datos == null || !ref.mounted) return;
+    // Bajando o armando, esos archivos se están usando. Desde aquí no se espera a nada: no puede empezar a mitad.
+    if (ref.read(actualizarProvider).trabajando) return;
     final carpeta = CarpetaActualizar(datos.carpeta);
-    final pasada = carpeta.archivo(TelefonoActualizar.apkConMapa);
+    final plan = carpeta.plan;
+    final falta =
+        plan != null &&
+        (compararVersiones(plan, instalada) ?? -1) > 0 &&
+        (aviso == null || (compararVersiones(plan, aviso.ultima) ?? -1) >= 0);
+    // Otra app puede estar todavía leyéndola, o armándose.
+    bool reciente(String nombre) {
+      final f = carpeta.archivo(nombre);
+      return f.existsSync() &&
+          DateTime.now().difference(f.lastModifiedSync()) <
+              const Duration(hours: 1);
+    }
+
     carpeta.limpiar(
       salvo: {
         'con-mapa-$instalada.svmp',
         if (falta) ...{
+          'plan',
           TelefonoActualizar.apkNueva,
           for (final que in ['parche', 'completa', 'con-mapa'])
-            '$que-${aviso.ultima}.svmp',
+            '$que-$plan.svmp',
         },
-        // Otra app puede estar todavía leyéndola.
-        if (pasada.existsSync() &&
-            DateTime.now().difference(pasada.lastModifiedSync()).inHours < 1)
+        for (final n in [
           TelefonoActualizar.apkConMapa,
+          '${TelefonoActualizar.apkConMapa}.parcial',
+        ])
+          if (reciente(n)) n,
       },
     );
   } on Exception catch (e) {
     debugPrint('Sin limpiar la actualización: $e');
   }
-}, retry: (_, _) => null);
+}
