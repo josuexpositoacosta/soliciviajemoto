@@ -1,0 +1,28 @@
+name: Flutter
+description: El Flutter de .fvmrc y los paquetes de pubspec.lock, guardados entre pasadas.
+runs:
+  using: composite
+  steps:
+    - id: version
+      shell: bash
+      run: echo "flutter=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+    - id: flutter
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/flutter
+        key: flutter-${{ runner.os }}-${{ steps.version.outputs.flutter }}
+    - if: steps.flutter.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ steps.version.outputs.flutter }}
+      run: |
+        git clone -q --depth 1 -b "$VERSION" https://github.com/flutter/flutter.git ~/flutter
+        ~/flutter/bin/flutter precache --android --no-ios --no-web --no-linux --no-macos --no-windows
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.pub-cache
+        key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+    - shell: bash
+      run: |
+        echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+        ~/flutter/bin/flutter pub get --enforce-lockfile
