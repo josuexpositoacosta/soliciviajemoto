@@ -161,6 +161,7 @@ class TarjetaTransporte extends StatelessWidget {
     required this.disponible,
     required this.alCerrar,
     super.key,
+    this.primero = false,
     this.sinFicha,
   });
 
@@ -171,6 +172,9 @@ class TarjetaTransporte extends StatelessWidget {
   /// null = no se sabe si lo sigue estando.
   final bool? disponible;
   final VoidCallback alCerrar;
+
+  /// Se le puede pedir a él antes que a los demás.
+  final bool primero;
 
   /// Tiene ficha y no se puede enseñar todavía: por qué.
   final String? sinFicha;
@@ -243,7 +247,10 @@ class TarjetaTransporte extends StatelessWidget {
           ),
         ],
         const SizedBox(height: Medidas.s),
-        const NotaParaTodos(),
+        if (primero && ficha != null)
+          NotaPrimero(nombre: ficha.nombre)
+        else
+          const NotaParaTodos(),
       ],
     );
   }

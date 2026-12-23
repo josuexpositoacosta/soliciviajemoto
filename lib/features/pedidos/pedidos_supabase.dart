@@ -101,6 +101,7 @@ class SupabasePedidos implements PedidosRepositorio {
       'p_hora': p.hora?.toUtc().toIso8601String(),
       'p_tipo': p.tipo?.name,
       'p_nota': p.nota,
+      'p_ficha': ?p.ficha,
     })).first,
   );
 

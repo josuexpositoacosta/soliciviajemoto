@@ -23,6 +23,7 @@ class EnCurso {
     required this.caduca,
     this.viaje,
     this.conductoresCerca,
+    this.preferente,
     this.pendiente = false,
     this.fallo,
   });
@@ -33,6 +34,10 @@ class EnCurso {
     caduca: DateTime.parse(f['caduca'] as String).toLocal(),
     viaje: switch (f['viaje']) {
       final Map<String, dynamic> v => Viaje.desde(v),
+      _ => null,
+    },
+    preferente: switch (f['preferente']) {
+      final Map<String, dynamic> p => Preferente.desde(p),
       _ => null,
     },
     pendiente: true,
@@ -48,6 +53,9 @@ class EnCurso {
 
   /// Solo se sabe al pedir.
   final int? conductoresCerca;
+
+  /// Si se le pidió primero a uno.
+  final Preferente? preferente;
 
   /// Sale de la copia del teléfono y el servidor aún no lo ha confirmado.
   final bool pendiente;
@@ -68,6 +76,7 @@ class EnCurso {
     'solicitud': solicitud.aMapa(),
     'caduca': caduca.toUtc().toIso8601String(),
     if (asignada) 'viaje': ?viaje?.aMapa(),
+    if (abierta) 'preferente': ?preferente?.aMapa(),
   };
 
   EnCurso sinComprobar(MotivoFallo motivo) => EnCurso(
@@ -75,6 +84,7 @@ class EnCurso {
     caduca: caduca,
     viaje: viaje,
     conductoresCerca: conductoresCerca,
+    preferente: preferente,
     pendiente: true,
     fallo: motivo,
   );
@@ -85,6 +95,7 @@ class EnCurso {
     caduca: caduca,
     viaje: viaje ?? this.viaje,
     conductoresCerca: conductoresCerca,
+    preferente: preferente,
   );
 }
 

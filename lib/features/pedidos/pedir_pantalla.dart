@@ -11,6 +11,8 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/cerca/ficha.dart';
+import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
@@ -278,6 +280,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (_b.preferido case final f?) ...[_preferido(f), hueco],
               _recogida(),
               hueco,
               Campo(
@@ -373,11 +376,47 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
         error: true,
       );
     }
+    if (_b.preferido case final f?) {
+      final tipo = _b.tipo;
+      return tipo != null && tipo != f.tipo
+          ? Nota(
+              key: const Key('otro-transporte'),
+              texto:
+                  '${primerNombre(f.nombre)} no lleva ${tipo.nombre.toLowerCase()}: así tu pedido sale para todos a la vez.',
+              icono: Icons.info,
+            )
+          : NotaPrimero(nombre: f.nombre);
+    }
     return const Nota(
       texto: 'Los conductores cercanos te mandan su precio. Si no eliges a nadie en 30 min, caduca.',
       icono: Icons.timer,
     );
   }
+
+  /// A quién se le pide primero, y cómo dejar de hacerlo.
+  Widget _preferido(Ficha f) => Tarjeta(
+    key: const Key('pides-a'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const EtiquetaGrupo('Le pides primero a'),
+        const SizedBox(height: Medidas.s),
+        DatosConductor(
+          nombre: f.nombre,
+          tipo: f.tipo,
+          marca: f.marca,
+          color: f.color,
+        ),
+        const SizedBox(height: Medidas.xs),
+        EnlaceAccion(
+          key: const Key('pedir-a-todos'),
+          texto: 'Mejor a todos a la vez',
+          icono: Icons.campaign,
+          alPulsar: () => setState(() => _b.preferido = null),
+        ),
+      ],
+    ),
+  );
 
   Widget _recogida() {
     final error = _errorGps;

@@ -35,6 +35,8 @@ import 'package:soliciviajemoto/features/lugares/guardar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart'
+    show primerNombre;
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
     show EnlaceAccion;
@@ -584,7 +586,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       key: const Key('boton-pedir'),
       texto: conPedido ? 'Ir a tu pedido' : 'Pedir viaje aquí',
       icono: conPedido ? Icons.sell : Icons.hail,
-      alPulsar: () => abrirPedido(context, ref),
+      alPulsar: () => pedirATodos(context, ref),
     );
     final todos = _todos();
     final elegido = _elegidoDe(todos);
@@ -683,7 +685,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
                 ],
               )
             : elegido != null || (_elegido?.indice == null && ficha != null)
-            ? _hojaElegido(elegido, ficha, pedir)
+            ? _hojaElegido(elegido, ficha, pedir, conPedido: conPedido)
             : Hoja(
                 separacion: Medidas.s,
                 // Con la letra muy grande, los dos juntos se comerían más de medio mapa: recogida, solo el principal.
@@ -746,8 +748,13 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     );
   }
 
-  /// La tarjeta del elegido.
-  Widget _hojaElegido(ConductorCerca? c, Ficha? ficha, Widget pedir) {
+  /// La tarjeta del elegido. Con ficha y visto hace poco se le puede pedir a él antes que a los demás.
+  Widget _hojaElegido(
+    ConductorCerca? c,
+    Ficha? ficha,
+    Widget pedir, {
+    required bool conPedido,
+  }) {
     final cerca = _cerca;
     // Los que da el servidor están disponibles, pero eso solo vale recién consultado.
     final disponible = c == null
@@ -758,6 +765,10 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
               c.estado == EdadPosicion.reciente
         ? true
         : null;
+    final primero =
+        !conPedido &&
+        ficha != null &&
+        (c == null ? ficha.disponible : c.estado == EdadPosicion.reciente);
     return Hoja(
       separacion: Medidas.sm,
       recogidos: 2,
@@ -766,6 +777,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
           conductor: c,
           ficha: ficha,
           disponible: disponible,
+          primero: primero,
           sinFicha: ficha != null || c?.transporte.ficha == null
               ? null
               : _fallo == Fallo.red
@@ -775,7 +787,15 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
               : 'Cargando quién es…',
           alCerrar: _cerrarTarjeta,
         ),
-        pedir,
+        if (primero)
+          Boton(
+            key: const Key('pedir-a'),
+            texto: 'Pedir a ${primerNombre(ficha.nombre)}',
+            icono: Icons.hail,
+            alPulsar: () => pedirAConductor(context, ref, ficha),
+          )
+        else
+          pedir,
         if (c != null)
           EnlaceAccion(
             key: const Key('ver-en-lista'),

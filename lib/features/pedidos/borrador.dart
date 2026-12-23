@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/features/cerca/ficha.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -44,6 +46,9 @@ class Borrador {
   TipoTransporte? tipo;
   String nota = '';
 
+  /// A quién se le pide primero; null = a todos a la vez.
+  Ficha? preferido;
+
   String? _id;
 
   /// El último envío, si se quedó sin respuesta: el servidor pudo guardarlo.
@@ -73,6 +78,7 @@ class Borrador {
     hora = null;
     tipo = null;
     nota = '';
+    preferido = null;
     _reemplaza = null;
     _enviado = false;
   }
@@ -157,6 +163,7 @@ class Borrador {
     hora: hora,
     tipo: tipo,
     nota: _texto(nota),
+    ficha: preferido?.id,
   );
 
   /// La ciudad no cuenta: puede llegar después, y es la del mismo punto.
@@ -167,7 +174,8 @@ class Borrador {
       a.destinoPunto == b.destinoPunto &&
       a.hora == b.hora &&
       a.tipo == b.tipo &&
-      a.nota == b.nota;
+      a.nota == b.nota &&
+      a.ficha == b.ficha;
 
   /// Manda el pedido. `yaHabia` = el cliente ya tenía otro abierto y se devuelve ese. Lanza [PedidoFallido]; tras un
   /// fallo de red, volver a llamar reintenta con el mismo id.
@@ -182,6 +190,7 @@ class Borrador {
       }
     }
     final pedido = _pedido(_id ??= _nuevoId(), ciudadPerfil);
+    final elegido = preferido;
     final reintento = _sinRespuesta != null;
     try {
       final creado = await _repositorio.pedirViaje(pedido);
@@ -201,6 +210,15 @@ class Borrador {
           ),
           caduca: reintento ? creado.caducaEn : _ahora().add(duracionPedido),
           conductoresCerca: creado.conductoresCerca,
+          preferente: elegido == null
+              ? null
+              : Preferente(
+                  nombre: primerNombre(elegido.nombre),
+                  // Como lo que tarda en caducar: recién pedido se cuenta con el reloj del teléfono.
+                  hasta: creado.preferenteHasta == null || reintento
+                      ? creado.preferenteHasta
+                      : _ahora().add(Preferente.ventaja),
+                ),
         ),
         yaHabia: false,
       );

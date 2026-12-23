@@ -76,6 +76,13 @@ Una ficha se guarda 7 días y solo mientras su conductor salga en la última con
 - `avisoRedProvider` (`CanalRed.kt`) avisa de que volvió internet: una sola consulta, y solo si la última falló por la red.
 - Desde otra pantalla: `ref.read(conductorElegidoProvider.notifier).abrir(ficha)`. El inicio enseña su tarjeta.
 
+## Pedir a uno (D7, lado del cliente)
+
+- «Pedir a Yunior» sale con ficha y visto hace 30 min como mucho. Si no, el botón normal, a todos.
+- Antes de pedir se dice que después lo ven todos, y se puede cambiar a todos.
+- Reintentar manda la misma ficha con el mismo id. Cambiar de conductor es otro pedido: se cancela el anterior.
+- La cuenta usa el reloj del teléfono y nunca pasa de un minuto. En la copia del pedido solo queda el primer nombre.
+
 ## Añadir más después
 
 Otro dato en la ficha: una columna y una línea de la tarjeta. Otro filtro (precio, valoración): un botón más junto a los tipos.
