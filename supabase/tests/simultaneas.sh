@@ -355,7 +355,7 @@ medir() {
   local r ms
   r=$(sql <<SQL
 set request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000008c2", "role": "authenticated", "app_metadata": {"rol": "admin"}}';
-${3:-}
+set jit = off; -- como en la nube
 select clock_timestamp() as t \gset
 select octet_length(($2)::text) as bytes \gset
 select round(extract(epoch from clock_timestamp() - :'t') * 1000) || ' ' || :bytes;
@@ -366,7 +366,6 @@ SQL
   [ "$ms" -lt 3000 ] || { echo "✘ $1 tarda demasiado"; fallos=$((fallos + 1)); }
 }
 medir "resumen" "public.control_resumen()"
-medir "resumen sin jit" "public.control_resumen()" "set jit = off;"
 medir "conductores" "public.control_conductores()"
 medir "conductores por uso" "public.control_conductores('{}', 'uso')"
 medir "conductores con todo" "public.control_conductores('{\"texto\": \"persona\", \"estado\": \"prueba\", \"min_viajes\": 1, \"min_llamadas\": 1}', 'uso_asc', 3)"
