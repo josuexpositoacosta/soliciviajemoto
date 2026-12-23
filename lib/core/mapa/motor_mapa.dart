@@ -6,6 +6,18 @@ import 'package:latlong2/latlong.dart';
 import 'package:maplibre/maplibre.dart' as ml;
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 
+/// Un sitio con icono de los que dibuja el mapa: un hospital, una terminal, un parque…
+@immutable
+class SitioDibujado {
+  const new({required this.nombre, required this.punto});
+
+  final String nombre;
+  final LatLng punto;
+}
+
+/// Al tocar el mapa. Si se tocó un sitio con icono, o su nombre, [sitio] dice cuál.
+typedef AlTocarMapa = void Function(LatLng punto, {SitioDibujado? sitio});
+
 /// Lo que necesita un motor para dibujar el mapa.
 @immutable
 class DatosMotor {
@@ -31,7 +43,7 @@ class DatosMotor {
   final List<MarcadorMapa> marcadores;
   final bool marcadoresTocables;
   final void Function(void Function(LatLng punto, double zoom) mover) alCrear;
-  final void Function(LatLng punto) alTocar;
+  final AlTocarMapa alTocar;
   final void Function(LatLng centro, double zoom, {required bool conGesto})
   alMover;
   final VoidCallback alParar;
@@ -42,10 +54,63 @@ typedef MotorMapa = Widget Function(DatosMotor datos);
 
 final motorMapaProvider = Provider<MotorMapa>((ref) => _MapLibre.new);
 
-class _MapLibre extends StatelessWidget {
+/// El sitio más próximo a [punto] de los que hay dibujados donde se tocó, o null si ninguno tiene nombre.
+@visibleForTesting
+SitioDibujado? sitioTocado(List<ml.RenderedFeature> dibujados, LatLng punto) {
+  SitioDibujado? mejor;
+  var menos = double.infinity;
+  for (final s in dibujados) {
+    final p = s.properties;
+    // «corto» es el que se escribe en el mapa; el entero solo va si es otro.
+    final nombre = p['name:es'] ?? p['name'] ?? p['corto'];
+    final sitio = s.geometry;
+    if (nombre is! String || sitio is! ml.Point) continue;
+    final donde = LatLng(sitio.position.y, sitio.position.x);
+    final metros = const Distance(roundResult: false)(punto, donde);
+    if (metros >= menos) continue;
+    menos = metros;
+    mejor = SitioDibujado(nombre: nombre, punto: donde);
+  }
+  return mejor;
+}
+
+class _MapLibre extends StatefulWidget {
   const new(this.d);
 
   final DatosMotor d;
+
+  @override
+  State<_MapLibre> createState() => _MapLibreState();
+}
+
+class _MapLibreState extends State<_MapLibre> {
+  ml.MapController? _mapa;
+
+  DatosMotor get d => widget.d;
+
+  /// Las capas de sitios de tool/mapa/estilo.mjs.
+  static const _capasSitios = ['referencias', 'pois'];
+
+  Future<void> _tocar(ml.MapEventClick e) async {
+    final punto = _punto(e.point);
+    SitioDibujado? sitio;
+    try {
+      // Un dedo no acierta en un icono de 20: vale lo que haya en 40 alrededor.
+      final dibujados = await _mapa
+          ?.queryRenderedFeatures(
+            ml.QueryGeometry.rect(
+              Rect.fromCircle(center: e.screenPoint, radius: 20),
+            ),
+            layerIds: _capasSitios,
+          )
+          .timeout(const Duration(milliseconds: 500));
+      sitio = sitioTocado(dibujados ?? const [], punto);
+    } on Object catch (error) {
+      // Sin saber qué sitio es, vale el punto.
+      debugPrint('Mapa: $error');
+    }
+    if (mounted) d.alTocar(punto, sitio: sitio);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,17 +129,20 @@ class _MapLibre extends StatelessWidget {
         movements: const ml.MapMovements(rotate: false, pitch: false),
         loadColor: d.fondo,
       ),
-      onMapCreated: (mapa) => d.alCrear(
-        (punto, zoom) => unawaited(
-          mapa.moveCamera(
-            ml.CameraUpdate.position(
-              center: _geo(punto),
-              zoom: _aMapLibre(zoom),
+      onMapCreated: (mapa) {
+        _mapa = mapa;
+        d.alCrear(
+          (punto, zoom) => unawaited(
+            mapa.moveCamera(
+              ml.CameraUpdate.position(
+                center: _geo(punto),
+                zoom: _aMapLibre(zoom),
+              ),
             ),
           ),
-        ),
-      ),
-      onClick: (e) => d.alTocar(_punto(e.point)),
+        );
+      },
+      onClick: (e) => unawaited(_tocar(e)),
       onCameraMove: (e) => d.alMover(
         _punto(e.camera.center),
         e.camera.zoom + 1,
