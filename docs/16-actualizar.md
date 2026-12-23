@@ -44,7 +44,21 @@ esto nuevo». Los datos van con deflate, que ya trae Dart.
 - Lo bajado no es de fiar: solo https, también al redirigir; tamaños máximos, nombres sin rutas, descompresión según se necesita y
   todo comprobado antes de usarlo.
 
-MEDIDAS
+### Medido (Actions, 23-12-2026, con APK de verdad; todas salieron idénticas)
+
+| De → a | Parche | zstd sobre la APK entera |
+|---|---|---|
+| 8d012b8 → 6c8321a (icono y botón nuevos; antes medido 2,5 MB) | **1,5 MB** | 1,9 MB |
+| 1e6fa1c → f76717d (un arreglo) | **0,74 MB** | 1,2 MB |
+| 8d012b8 → f76717d (un día entero de cambios) | **1,7 MB** | 2,1 MB |
+| La misma, partiendo de la que lleva el mapa | **1,7 MB** | — |
+| Añadido para poder pasarla con el mapa | **1,5 KB** | — |
+| Entera, sin partir de nada | **25,4 MB** | — |
+
+- **Memoria al armar: menos de 10 MB más**, también con el mapa. Tarda 0,7 s en Actions (2,6 s la de 187 MB); en un teléfono será más: falta medirlo.
+- Publicar sin comprimir por dentro ahorra hasta un 22 % de parche. A cambio la APK ocupa 50 MB en vez de 46.
+- Un cambio de Flutter o de MapLibre, o del índice de calles, pesará más: falta medirlo.
+- Espacio libre para actualizar: el parche, dos veces la APK y 50 MB; unos 150 MB en total.
 
 ## Pasarla a otro teléfono
 

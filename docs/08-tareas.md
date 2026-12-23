@@ -184,7 +184,7 @@ Reglas, ajustes y contratos de las olas 4 a 6: [15-control-cobro-y-ayuda.md](15-
 | G9 | Base: correcciones de la revisión: versión según el teléfono de la licencia, tope por cliente en las llamadas, margen mínimo de 1 día, fecha con zona, mes ya decidido y limpieza del registro de tareas | P1 | 🪶 | G4 | 🔄 |
 | G5 | App: contar «Llamar» y «SMS», también sin red | P1 | 🏋️ | G3 | 🔄 |
 | G6 | App: sin cuenta atrás mientras es gratis; un mensaje y un botón por causa de pausa | P1 | 🏋️ | G1 | 🔄 |
-| G7 | App: aviso de versión y actualización que baja **solo lo que cambió** (regla del usuario), reanudable y comprobada; pasarla a otro teléfono. Incluye el programa que prepara los parches al publicar | P1 | 🏋️ | G4 | 🔄 |
+| G7 | App: aviso de versión y actualización que baja **solo lo que cambió** (regla del usuario), reanudable y comprobada; pasarla a otro teléfono. Incluye el programa que prepara los parches al publicar. Ver [16](16-actualizar.md) | P1 | 🏋️ | G4 | 🧪 |
 | T1 | Base: «Precio a acordar» en la oferta, tarifa orientativa en la ficha y permisos generales o por conductor | P2 | 🪶 | G4 | ⬜ |
 | T2 | App: elegir precio o «a acordar», aviso al cliente antes de aceptar, apuntar lo cobrado, y tarifa en la ficha con su interruptor | P2 | 🏋️ | T1 | ⬜ |
 | G8 | Clave de firma definitiva y APK ligeras (antes 7.4). El usuario guarda la copia de la clave y añade la SHA-1 en Google Cloud. **Antes de repartir**: cambiarla después obliga a desinstalar | P1 | 🏋️ | usuario | ⬜ |
