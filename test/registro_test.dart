@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
+import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/registro/transporte_pantalla.dart';
 
+import 'conductores_falso.dart' show ConductoresFalso;
 import 'falsos.dart';
+import 'inicio_test.dart' show conductor;
 
 /// Arranca con sesión y el registro sin completar: debe abrir P02.
 Future<PerfilFalso> nuevo(WidgetTester tester, {double escala = 1}) async {
@@ -88,8 +93,23 @@ void main() {
     expect(find.text('Elige tu tipo de transporte.'), findsOneWidget);
 
     await rellenarTransporte(tester);
+    // F25 · La misma pieza que ven los clientes: iniciales, y ni chapa ni teléfono hasta que le elijan.
+    final resumen = find.byKey(const Key('resumen-transporte'));
     expect(
-      find.text('Yunior · Moto · Suzuki GN 125 · rojo · P123456'),
+      tester.widget<DatosConductor>(resumen),
+      isA<DatosConductor>()
+          .having((d) => d.nombre, 'nombre', AuthFalso.yunior.nombre)
+          .having((d) => d.tipo, 'tipo', TipoTransporte.moto)
+          .having((d) => d.marca, 'marca', 'Suzuki GN 125')
+          .having((d) => d.color, 'color', 'Rojo'),
+    );
+    final previa = find.ancestor(of: resumen, matching: find.byType(Tarjeta));
+    expect(
+      find.descendant(of: previa, matching: find.byType(NumerosVista)),
+      findsNothing,
+    );
+    expect(
+      find.text('Tu chapa y tu teléfono los ve quien viaja contigo.'),
       findsOneWidget,
     );
 
@@ -110,6 +130,29 @@ void main() {
     expect(perfil.vehiculo?.plazas, 1);
     expect(find.text('No disponible'), findsOneWidget);
   });
+
+  testWidgets(
+    'F25 · con su ficha activa, la vista previa enseña lo que él enseña',
+    (tester) async {
+      movil(tester);
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        perfil: conductor(),
+        conductores: ConductoresFalso()
+          ..ficha = true
+          ..telefono = false,
+      );
+      await tocar(tester, 'destino-2');
+      await tocar(tester, 'boton-datos-conductor');
+      final numeros = tester.widget<NumerosVista>(find.byType(NumerosVista));
+      expect((numeros.chapa, numeros.telefono), ('P123456', null));
+      expect(
+        find.text('Tu teléfono lo ve quien viaja contigo.'),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('conductor: «Otro» color pide escribirlo', (tester) async {
     movil(tester);

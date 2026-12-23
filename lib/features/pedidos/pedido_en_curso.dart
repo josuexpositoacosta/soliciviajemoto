@@ -76,6 +76,11 @@ class EnCurso {
 
   bool get asignada => solicitud.estado == EstadoSolicitud.asignada;
 
+  /// Tiene un viaje acordado que aún no se ha olvidado. Sin los datos del viaje, su hora sale de lo que pidió.
+  bool viajeEnMarcha(DateTime ahora) =>
+      asignada &&
+      !viajeOlvidado(viaje?.recogidaEn ?? solicitud.hora ?? caduca, ahora);
+
   /// Cuándo dijo el conductor que llegó; null si aún no.
   DateTime? get llegadaEn => solicitud.llegadaEn ?? viaje?.llegadaEn;
 
@@ -326,8 +331,12 @@ void abrirPedido(BuildContext context, WidgetRef ref) {
 
 /// En el inicio del cliente: vuelve a las ofertas al reabrir la app con un pedido abierto, y deja una tarjeta para
 /// entrar en el pedido o en el viaje. Sin nada en curso no ocupa sitio.
+///
+/// Con [soloViaje], en la pantalla de licencia, enseña solo un viaje acordado: para las ofertas hace falta licencia.
 class AvisoPedidoEnCurso extends ConsumerStatefulWidget {
-  const new({super.key});
+  const new({super.key, this.soloViaje = false});
+
+  final bool soloViaje;
 
   @override
   ConsumerState<AvisoPedidoEnCurso> createState() => _AvisoPedidoEnCursoState();
@@ -358,7 +367,8 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
   }
 
   void _volver() {
-    if (!mounted || ref.read(pedidoEnCursoProvider).value == null) return;
+    if (!mounted || widget.soloViaje) return;
+    if (ref.read(pedidoEnCursoProvider).value == null) return;
     // Solo si el inicio está a la vista: no se interrumpe a quien ya está en otra pantalla.
     final aLaVista = ModalRoute.of(context)?.isCurrent ?? true;
     final abrir = ref.read(pedidoEnCursoProvider.notifier).tomarPorAbrir();
@@ -373,6 +383,9 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
     );
     final enCurso = ref.watch(pedidoEnCursoProvider).value;
     if (enCurso == null || !(enCurso.abierta || enCurso.asignada)) {
+      return const SizedBox.shrink();
+    }
+    if (widget.soloViaje && !enCurso.viajeEnMarcha(ref.read(relojProvider)())) {
       return const SizedBox.shrink();
     }
     final p = Paleta.de(context);

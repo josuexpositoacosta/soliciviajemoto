@@ -240,6 +240,12 @@ class LicenciaControl extends AsyncNotifier<Licencia?> {
   }
 }
 
+/// Lo que deja hacer la licencia, según lo último que se sabe de ella.
+extension LicenciaSabida on AsyncValue<Licencia?> {
+  /// Se puede empezar algo nuevo. Sin respuesta (cargando o sin red) no se bloquea: el servidor ya lo impide.
+  bool get vale => value?.valida ?? true;
+}
+
 final licenciaProvider = AsyncNotifierProvider<LicenciaControl, Licencia?>(
   LicenciaControl.new,
   retry: (_, _) => null,
