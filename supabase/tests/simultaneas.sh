@@ -295,7 +295,7 @@ commit;
 SQL
 }
 a1="'00000000-0000-0000-0000-0000000008a1'"
-sql -c "update ajustes set cobro_desde = now()"
+sql -c "update ajustes set cobro_desde = now(); update licencias set conductor_desde = desde where usuario_id = $a1"
 alargar="select public.control_alargar($a1, '$(sql -c "select actualizado_en from licencias where usuario_id = $a1")', 10) ->> 'vence'"
 a_la_vez "control \"$alargar\" 1" "control \"$alargar\""
 igual "alargar dos veces a la vez" "bien error PT409 1 1" "$r1 $r2 $codigo$esperando $(sql -c "select count(*) from licencias_cambios where usuario_id = $a1")"
@@ -304,6 +304,7 @@ sql -c "update ajustes set cobro_desde = null; delete from solicitudes; delete f
 a_la_vez "como a1 \"select public.registrar_inicio('telefono-a1')\" 1" \
   "control \"select resultado from public.control_desactivar_en_bloque(gen_random_uuid(), array[$a1]::uuid[], 'sin7', 'No la usa')\""
 igual "abrir la app mientras se desactiva" "bien bien 1 usada" "$r1 $r2 $esperando $(head -1 "$DIR/2")"
+sql -c "update perfiles set ubicacion_en = now(), disponible = rol = 'conductor'"
 
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
 sql -c "delete from solicitudes; delete from realtime.messages"
@@ -354,6 +355,7 @@ medir() {
   local r ms
   r=$(sql <<SQL
 set request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000008c2", "role": "authenticated", "app_metadata": {"rol": "admin"}}';
+${3:-}
 select clock_timestamp() as t \gset
 select octet_length(($2)::text) as bytes \gset
 select round(extract(epoch from clock_timestamp() - :'t') * 1000) || ' ' || :bytes;
@@ -364,6 +366,7 @@ SQL
   [ "$ms" -lt 3000 ] || { echo "✘ $1 tarda demasiado"; fallos=$((fallos + 1)); }
 }
 medir "resumen" "public.control_resumen()"
+medir "resumen sin jit" "public.control_resumen()" "set jit = off;"
 medir "conductores" "public.control_conductores()"
 medir "conductores por uso" "public.control_conductores('{}', 'uso')"
 medir "conductores con todo" "public.control_conductores('{\"texto\": \"persona\", \"estado\": \"prueba\", \"min_viajes\": 1, \"min_llamadas\": 1}', 'uso_asc', 3)"
