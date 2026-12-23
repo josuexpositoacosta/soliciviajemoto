@@ -168,6 +168,39 @@ Como **conductor disponible** se midieron 31,4–35,7 KB, con cinco peticiones: 
 `enviar_posicion` va aparte porque espera al GPS y no debe retrasar la apertura. No hay más peticiones repetidas: el canal en vivo
 se abre una vez y la licencia y el perfil ya salían de `abrir_app`.
 
+### Token más corto (O2, preparado y sin activar)
+
+El token de sesión es la mayor parte de cada petición, y casi la mitad son datos de Google repetidos (nombre, foto y correo) que nadie
+lee de ahí. Calculado con un token inventado de la misma forma, para un nombre y un correo corrientes:
+
+| | Hoy | Con `token_corto` |
+|---|---|---|
+| Token | 1.400 bytes (1.307 con nombre y foto cortos, 1.600 con largos) | 603 (588–626) |
+| Petición entera, sin el cuerpo | unos 1.870 | unos 1.070: un 43 % menos |
+| Abrir como cliente, 2 peticiones | | 1,6 KB menos |
+| Abrir como conductor, 2 peticiones y el canal en vivo | | 2,4 KB menos |
+
+Es un cálculo, no una medida en el Redmi. El token de un administrador queda en unos 640 bytes.
+
+- **Quién usaba lo que se quita:** nadie. El nombre y la foto salen del usuario que devuelve el servidor al entrar y al renovar, que se guarda
+  aparte del token; la app Admin hace igual. La base solo mira quién es (`auth.uid()`) y `app_metadata.rol` (`es_admin()`), que se queda.
+- **Función:** `token_corto`, en `20261223020000_token_corto.sql`. Aplicar la migración no cambia nada: hay que activar el gancho.
+- **Activar:** en el panel de Supabase, Authentication > Hooks > Custom Access Token, tipo Postgres, esquema `public`, función
+  `token_corto`. Está en el plan gratis. Las sesiones abiertas siguen y reciben el token corto al renovarse, en una hora como mucho.
+- **Si la función falla o tarda más de 2 s**, nadie puede entrar ni renovar su sesión, tampoco en la app Admin. Quien ya estaba dentro no se
+  sale: sigue hasta que caduca su token y después ve «Sin conexión» hasta que se arregle.
+- **Volver atrás:** desactivar el gancho en el mismo sitio; vale para los tokens siguientes. La función se borra **después**, nunca antes.
+- **Reglas:** no borrar ni renombrar la función con el gancho puesto. Si un permiso nuevo va en `app_metadata`, hay que añadirlo a la función.
+  Al activarlo, ponerlo también en `supabase/config.toml` (`[auth.hook.custom_access_token]`): si no, subir ese archivo podría quitarlo.
+
+Documentación oficial, consultada el 22-12-2026:
+[Custom Access Token](https://supabase.com/docs/guides/auth/auth-hooks/custom-access-token-hook),
+[ganchos, planes y límites](https://supabase.com/docs/guides/auth/auth-hooks) y
+[campos del token](https://supabase.com/docs/guides/auth/jwt-fields).
+
+**Otra mejora por decidir:** la clave pública de la app es de las antiguas (208 bytes) y también va en cada petición. Las nuevas
+(`sb_publishable_…`) son de unos 46: unos 160 bytes menos por petición. Se crean en el panel; sin probar.
+
 ## Sin conexión
 
 - Perfil, licencia, viajes y teléfonos de «Mis conductores» se guardan en el teléfono y se abren sin red.
