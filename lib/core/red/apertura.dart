@@ -1,5 +1,3 @@
-import 'dart:async';
-
 /// Lo que hace falta al abrir la app.
 enum ParteApertura { perfil, registro, licencia, solicitud }
 

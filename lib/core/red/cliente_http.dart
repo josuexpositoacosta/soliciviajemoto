@@ -34,14 +34,16 @@ class ClientePocosDatos extends http.BaseClient {
   int _enVuelo = 0;
   Completer<void>? _alguna;
 
-  /// Hasta que no haya ninguna en vuelo, o se acabe la [paciencia].
-  Future<void> _esperarTurno() async {
+  /// Espera a que no haya ninguna en vuelo, o a que se acabe la [paciencia], y ocupa el sitio en el mismo paso: si no, las
+  /// que esperan saldrían todas a la vez. Devuelve cómo soltarlo.
+  Future<void Function()> _turno() async {
     final reloj = Stopwatch()..start();
     while (_enVuelo > 0) {
       final queda = paciencia - reloj.elapsed;
-      if (queda <= Duration.zero) return;
+      if (queda <= Duration.zero) break;
       await (_alguna ??= Completer()).future.timeout(queda, onTimeout: () {});
     }
+    return _ocupar();
   }
 
   /// Cuenta una llamada en vuelo; lo que devuelve la da por terminada, y repetirlo no hace nada.
@@ -77,9 +79,8 @@ class ClientePocosDatos extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
-    await _esperarTurno();
+    final soltar = await _turno();
     final cliente = _cliente;
-    final soltar = _ocupar();
     try {
       final r = await cliente.send(request).timeout(plazo);
       // La conexión no queda libre hasta leer la respuesta entera.
