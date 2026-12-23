@@ -182,7 +182,7 @@ Reglas, ajustes y contratos de las olas 4 a 6: [15-control-cobro-y-ayuda.md](15-
 | G4 | Base: versión mínima y última dentro de `abrir_app` | P1 | 🪶 | G1 | ⬜ |
 | G5 | App: contar «Llamar» y «SMS», también sin red | P1 | 🏋️ | G3 | ⬜ |
 | G6 | App: sin cuenta atrás mientras es gratis; un mensaje y un botón por causa de pausa | P1 | 🏋️ | G1 | ⬜ |
-| G7 | App: aviso de versión, descarga reanudable y comprobada, y pasarla a otro teléfono | P1 | 🏋️ | G4 | ⬜ |
+| G7 | App: aviso de versión y actualización que baja **solo lo que cambió** (regla del usuario), reanudable y comprobada; pasarla a otro teléfono. Incluye el programa que prepara los parches al publicar | P1 | 🏋️ | G4 | ⬜ |
 | G8 | Clave de firma definitiva y APK ligeras (antes 7.4). El usuario guarda la copia de la clave y añade la SHA-1 en Google Cloud. **Antes de repartir**: cambiarla después obliga a desinstalar | P1 | 🏋️ | usuario | ⬜ |
 | H1 | Pieza común de la ayuda «?» y sus pasos como datos | P2 | 🏋️ | — | 🔄 |
 | H2 | Ayuda en todas las pantallas del cliente y del conductor; recorrido la primera vez | P2 | 🏋️ | H1, G6 | ⬜ |

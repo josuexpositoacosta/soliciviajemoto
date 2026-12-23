@@ -45,6 +45,17 @@ Un cambio vale desde ese momento y **nunca acorta** lo que alguien ya tenía. To
    SMS que recibió quien cobra.
 7. Las funciones de control solo las usa el rol `admin`, comprobado en el servidor.
 
+8. **Al actualizar se baja solo lo que cambió**, no la app entera (regla del usuario, 23-12-2026). Ver «Actualizar».
+
+## Actualizar
+
+1. La app baja un **parche** entre la versión instalada y la nueva, y con él arma en el teléfono la APK completa. Android instala siempre
+   una APK completa: lo que se ahorra es la descarga.
+2. Antes de instalar comprueba el resumen SHA-256 y que lleve la misma firma. Si no cuadra, no instala.
+3. Se publican parches desde las últimas versiones. Si no hay para la instalada, o falla, baja la app **sin el mapa**, avisando antes de
+   cuánto pesa. El mapa solo se vuelve a bajar si cambia, y aparte.
+4. La descarga se reanuda donde se cortó, y la APK armada se puede pasar a otro teléfono.
+
 ## Contar el uso
 
 Cuentan los viajes acordados y las **llamadas**: cada toque en «Llamar» o «SMS» de un cliente a un conductor. No se sabe si contestó. Se
