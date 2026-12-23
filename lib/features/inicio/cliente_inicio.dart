@@ -446,9 +446,14 @@ class _ClienteInicioState extends _Base
 
   /// Tocó «Sí» aquí o en el pedido.
   Future<void> _releerPunto() async {
-    final sabido = await ref.read(sitioSabidoProvider.future);
+    final usuario = ref.read(perfilProvider).value?.id;
+    if (usuario == null) return;
+    // Solo el punto: el sitio entero se quedaría cargando sin nadie que lo escuche.
+    final punto = await ref
+        .read(correccionProvider.notifier)
+        .confirmado(usuario, _ciudad);
     if (mounted && _confirmado != null) {
-      setState(() => _confirmado = sabido.confirmado ?? _confirmado);
+      setState(() => _confirmado = punto ?? _confirmado);
     }
   }
 
