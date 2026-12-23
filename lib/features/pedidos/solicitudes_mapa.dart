@@ -38,6 +38,7 @@ class SolicitudesMapa extends StatefulWidget {
     this.minimo,
     this.viaje,
     this.alActualizar,
+    this.ayuda,
   });
 
   final Widget fijo;
@@ -62,6 +63,9 @@ class SolicitudesMapa extends StatefulWidget {
 
   /// null = sin botón sobre el mapa.
   final VoidCallback? alActualizar;
+
+  /// El «?», con los botones de abajo: ahí no quita alto al mapa ni a lo fijo.
+  final Widget? ayuda;
 
   @override
   State<SolicitudesMapa> createState() => _SolicitudesMapaState();
@@ -196,6 +200,10 @@ class _SolicitudesMapaState extends State<SolicitudesMapa> {
                   child: AtribucionOsm(),
                 ),
               ),
+              if (widget.ayuda case final ayuda?) ...[
+                const SizedBox(width: Medidas.s),
+                ayuda,
+              ],
               if (widget.alActualizar case final actualizar?) ...[
                 const SizedBox(width: Medidas.s),
                 BotonRedondo(

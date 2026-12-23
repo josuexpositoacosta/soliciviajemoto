@@ -321,30 +321,23 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         ? _sinSolicitudes(estado)
         : null;
 
-    final interruptor = Row(
-      children: [
-        Expanded(
-          child: _Disponible(
-            disponible: disponible,
-            cambiando: _cambiando,
-            aviso: turno.aviso,
-            precision: turno.precision,
-            sobreMapa: !enLista,
-            alApagar: () => _cambiar(disponible: false),
-          ),
-        ),
-        const SizedBox(width: Medidas.s),
-        BotonAyuda(
-          guia: guiaInicioConductor,
-          // Ni a medio ponerse disponible (se piden permisos) ni sin saber aún si tiene un viaje.
-          puedeSola: () =>
-              !_ocupado &&
-              !_cambiando &&
-              !_esperaGps &&
-              (estado.viajes != null || estado.falloViajes),
-          enViaje: () => mounted && _hayViaje(ref.read(conductorProvider)),
-        ),
-      ],
+    final interruptor = _Disponible(
+      disponible: disponible,
+      cambiando: _cambiando,
+      aviso: turno.aviso,
+      precision: turno.precision,
+      sobreMapa: !enLista,
+      alApagar: () => _cambiar(disponible: false),
+    );
+    final ayuda = BotonAyuda(
+      guia: guiaInicioConductor,
+      // Ni a medio ponerse disponible (se piden permisos) ni sin saber aún si tiene un viaje.
+      puedeSola: () =>
+          !_ocupado &&
+          !_cambiando &&
+          !_esperaGps &&
+          (estado.viajes != null || estado.falloViajes),
+      enViaje: () => mounted && _hayViaje(ref.read(conductorProvider)),
     );
     final aviso = _aviso(
       estado,
@@ -358,8 +351,15 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       return ColoredBox(color: Paleta.de(context).manzana);
     }
     if (enLista) {
+      // Sin mapa no hay botones abajo: el «?» va junto al interruptor.
       return _lista(
-        interruptor,
+        Row(
+          children: [
+            Expanded(child: interruptor),
+            const SizedBox(width: Medidas.s),
+            ayuda,
+          ],
+        ),
         aviso,
         avisos,
         [?pregunta, ?suyo],
@@ -376,6 +376,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         : pregunta ?? suyo ?? sinLista ?? _solicitud(mirada, estado);
     return SolicitudesMapa(
       fijo: interruptor,
+      ayuda: ayuda,
       aviso: aviso,
       viaje: enMarcha,
       antes: avisos,
