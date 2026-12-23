@@ -5,13 +5,13 @@
 
 En el lienzo, cada fila es una tarea: «Antes» es lo de hoy redibujado, «Ahora» cambia y «Hoy» ya existe y se conserva.
 
-## Por dónde va (22 de diciembre de 2026)
+## Por dónde va (23 de diciembre de 2026)
 
 - **Hecho:** los once puntos de la segunda vuelta, la organización tipo Google Maps y el cruce con el inventario: 117
   pantallas propuestas, revisadas en claro y oscuro, y también con la letra al 140 %.
-- **A medias:** el prototipo que se toca no usa aún las pantallas nuevas ni `app-v3.flujo.json`. Falta mirar en claro y
-  oscuro los últimos retoques de `n-cargar`, `n-cerca`, `n-lugares`, `n-ofertar-enviada` y `n-oferta-tarde`; al 140 %
-  están vistos.
+- **Prototipo que se toca:** ya usa las 117 pantallas y `app-v3.flujo.json`, en claro y oscuro y con la letra normal y al
+  140 %. Se tocaron todos los botones en automático (1.472 toques, ninguno roto). Vistos también los últimos retoques de
+  `n-cargar`, `n-cerca`, `n-lugares`, `n-ofertar-enviada` y `n-oferta-tarde`.
 - **Sin empezar:** las tres decisiones, que son del usuario; probarlo en el móvil con una persona; construirlo.
 
 ## Organización
