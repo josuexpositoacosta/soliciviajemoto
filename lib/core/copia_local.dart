@@ -30,6 +30,9 @@ enum ParteCopia {
   /// Si el conductor tiene su ficha pública activa y deja que le guarden.
   visibilidad,
 
+  /// Lo que el servidor deja hacer al conductor.
+  opciones,
+
   /// Mis lugares: solo están aquí, el servidor no los tiene.
   lugares,
 
@@ -80,6 +83,9 @@ enum Marca {
 
   /// Y con enseñar su chapa.
   chapaPorOcultar,
+
+  /// Y con enseñar su tarifa.
+  tarifaPorOcultar,
 }
 
 /// Copia en el teléfono de los datos del usuario con sesión. Nunca guarda tokens ni contraseñas.

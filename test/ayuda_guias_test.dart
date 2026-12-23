@@ -51,6 +51,7 @@ const conAyuda = <String, Map<String, GuiaAyuda>>{
   },
   'ViajeConductorPantalla': {'guiaViajeConductor': guiaViajeConductor},
   'MiDiaPantalla': {'guiaMiDia': guiaMiDia},
+  'TarifaPantalla': {'guiaTarifa': guiaTarifa},
   'MiLicenciaPantalla': {'guiaPlan': guiaPlan},
   'VistaFicha': {'guiaFicha': guiaFicha},
   'LicenciaPantalla': {'guiaPausa': guiaPausa},
@@ -68,6 +69,7 @@ const sinAyuda = <String, String>{
 /// Dónde se ponen las partes que no están en el archivo de su pantalla.
 const piezas = [
   'lib/core/ui/barra.dart',
+  'lib/features/archivo/apuntar_cobrado.dart',
   'lib/features/archivo/lista_viajes.dart',
   'lib/features/archivo/pestana_conductores.dart',
   'lib/features/cerca/filtros_cerca.dart',

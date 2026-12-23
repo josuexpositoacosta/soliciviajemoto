@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 /// Un conductor de «Mis conductores».
@@ -69,12 +70,47 @@ enum Permiso {
   chapa(Marca.chapaPorOcultar),
 
   /// Estar en «Mis conductores» de sus clientes.
-  guardarme(Marca.guardarmePorApagar);
+  guardarme(Marca.guardarmePorApagar),
+
+  /// Enseñar su tarifa orientativa en la ficha.
+  tarifa(Marca.tarifaPorOcultar);
 
   const new(this.porApagar);
 
   /// Puesta: hay que decirle al servidor que lo apague.
   final Marca porApagar;
+}
+
+/// Tarifa orientativa de un conductor, por viaje o por kilómetro. No obliga: cada viaje se acuerda en la oferta.
+@immutable
+class Tarifa {
+  const new({required this.importe, required this.moneda, required this.porKm});
+
+  /// null si no viene entera. `por`: «viaje» o «km».
+  static Tarifa? desde(Object? f) => switch (f) {
+    {
+      'importe': final num importe,
+      'moneda': final String moneda,
+      'por': final String por,
+    } =>
+      Tarifa(importe: importe.toDouble(), moneda: moneda, porKm: por == 'km'),
+    _ => null,
+  };
+
+  final double importe;
+  final String moneda;
+  final bool porKm;
+
+  String get por => porKm ? 'km' : 'viaje';
+
+  /// «250 CUP por km».
+  String get texto => '${precioTexto(importe)} $moneda por $por';
+
+  Map<String, dynamic> aMapa() => {
+    'importe': importe,
+    'moneda': moneda,
+    'por': por,
+  };
 }
 
 /// Un permiso está encendido o no. [telefono] y [chapa] se conservan con la ficha apagada, pero solo cuentan con ella activa.
@@ -85,6 +121,8 @@ class Permisos {
     required this.telefono,
     required this.chapa,
     required this.guardarme,
+    this.verTarifa = true,
+    this.tarifa,
   });
 
   factory desde(Map<String, dynamic> f) => Permisos(
@@ -92,6 +130,9 @@ class Permisos {
     telefono: f['telefono'] as bool,
     chapa: f['chapa'] as bool,
     guardarme: f['guardarme'] as bool,
+    // Las copias de versiones anteriores no la traen.
+    verTarifa: f['ver_tarifa'] as bool? ?? true,
+    tarifa: Tarifa.desde(f['tarifa']),
   );
 
   final bool ficha;
@@ -99,11 +140,18 @@ class Permisos {
   final bool chapa;
   final bool guardarme;
 
+  /// Si la ficha enseña la [tarifa].
+  final bool verTarifa;
+
+  /// La que tiene puesta, se enseñe o no.
+  final Tarifa? tarifa;
+
   bool de(Permiso p) => switch (p) {
     Permiso.ficha => ficha,
     Permiso.telefono => telefono,
     Permiso.chapa => chapa,
     Permiso.guardarme => guardarme,
+    Permiso.tarifa => verTarifa,
   };
 
   Permisos con(Permiso p, {required bool si}) => Permisos(
@@ -111,6 +159,17 @@ class Permisos {
     telefono: p == Permiso.telefono ? si : telefono,
     chapa: p == Permiso.chapa ? si : chapa,
     guardarme: p == Permiso.guardarme ? si : guardarme,
+    verTarifa: p == Permiso.tarifa ? si : verTarifa,
+    tarifa: tarifa,
+  );
+
+  Permisos conTarifa(Tarifa? nueva) => Permisos(
+    ficha: ficha,
+    telefono: telefono,
+    chapa: chapa,
+    guardarme: guardarme,
+    verTarifa: verTarifa,
+    tarifa: nueva,
   );
 
   Map<String, dynamic> aMapa() => {
@@ -118,21 +177,25 @@ class Permisos {
     'telefono': telefono,
     'chapa': chapa,
     'guardarme': guardarme,
+    'ver_tarifa': verTarifa,
+    'tarifa': ?tarifa?.aMapa(),
   };
 }
 
 /// Los números que un conductor enseña en su ficha; null = lo oculta o no lo tiene. No se guardan en el teléfono.
 @immutable
 class NumerosFicha {
-  const new({this.telefono, this.chapa});
+  const new({this.telefono, this.chapa, this.tarifa});
 
   factory desde(Map<String, dynamic> f) => NumerosFicha(
     telefono: f['telefono'] as String?,
     chapa: f['chapa'] as String?,
+    tarifa: Tarifa.desde(f['tarifa']),
   );
 
   final String? telefono;
   final String? chapa;
+  final Tarifa? tarifa;
 }
 
 /// «Mis conductores», buscar conductores y los permisos del conductor. Todo lanza `PedidoFallido`; repetir cualquiera no hace daño.
@@ -149,11 +212,14 @@ abstract class ConductoresRepositorio {
   /// Cada llamada gasta una de las 30 por hora: solo al pulsar «Buscar». `yaNoSePuede` = no quedan.
   Future<List<Ficha>> buscar(String texto);
 
-  /// Teléfono y chapa de una ficha, si los enseña. Solo al abrirla: 30 fichas distintas por hora. `yaNoSePuede` = no quedan.
+  /// Teléfono, chapa y tarifa de una ficha, si los enseña. Solo al abrirla: 30 fichas distintas por hora. `yaNoSePuede` = no quedan.
   Future<NumerosFicha> numeros(String ficha);
 
   /// Los del conductor con sesión.
   Future<Permisos> permisos();
+
+  /// null la quita.
+  Future<void> ponerTarifa(Tarifa? tarifa);
 
   /// Al activar la ficha, [viendo] es lo que enseñaba la vista previa: el servidor enseña justo eso.
   Future<void> permitir(Permiso permiso, {required bool si, Permisos? viendo});

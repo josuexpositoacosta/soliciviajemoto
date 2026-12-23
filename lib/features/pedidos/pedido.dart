@@ -17,6 +17,15 @@ int? _entero(Object? v) => (v as num?)?.toInt();
 DateTime? _hora(Object? v) =>
     v == null ? null : DateTime.parse(v as String).toLocal();
 DateTime _horaFija(Object? v) => DateTime.parse(v! as String).toLocal();
+
+/// «A acordar» llega sin precio ni moneda. A una app anterior el servidor le manda 0 «A ACORDAR», y así pudo quedar
+/// guardado en el teléfono.
+double? precioLeido(Object? v) => switch (_decimal(v)) {
+  final d? when d > 0 => d,
+  _ => null,
+};
+String? monedaLeida(Object? v) => v == 'A ACORDAR' ? null : v as String?;
+
 TipoTransporte? _tipo(Object? v) =>
     v == null ? null : TipoTransporte.desde(v as String);
 LatLng? _punto(Object? lat, Object? lon) =>
@@ -280,8 +289,8 @@ class SolicitudCercana {
         : MiOferta(
             id: f['oferta_id'] as String,
             estado: EstadoOferta.values.byName(f['oferta_estado'] as String),
-            precio: _decimal(f['precio'])!,
-            moneda: f['moneda'] as String,
+            precio: precioLeido(f['precio']),
+            moneda: monedaLeida(f['moneda']),
             llegaMin: _entero(f['llega_min']),
           ),
     recogida: _punto(f['lat'], f['lon']),
@@ -352,8 +361,10 @@ class MiOferta {
 
   final String id;
   final EstadoOferta estado;
-  final double precio;
-  final String moneda;
+
+  /// null, con [moneda]: a acordar.
+  final double? precio;
+  final String? moneda;
   final int? llegaMin;
 }
 
@@ -369,10 +380,12 @@ class NuevaOferta {
 
   final String id;
   final String solicitudId;
-  final double precio;
+
+  /// null, con [moneda]: a acordar.
+  final double? precio;
 
   /// Tres letras, p. ej. CUP.
-  final String moneda;
+  final String? moneda;
   final int? llegaMin;
 }
 
@@ -392,8 +405,8 @@ class Oferta {
 
   factory desde(Map<String, dynamic> f) => Oferta(
     id: f['id'] as String,
-    precio: _decimal(f['precio'])!,
-    moneda: f['moneda'] as String,
+    precio: precioLeido(f['precio']),
+    moneda: monedaLeida(f['moneda']),
     llegaMin: _entero(f['llega_min']),
     distancia: _entero(f['distancia_m']) ?? 0,
     nombre: (f['nombre'] as String?) ?? '',
@@ -403,8 +416,10 @@ class Oferta {
   );
 
   final String id;
-  final double precio;
-  final String moneda;
+
+  /// null, con [moneda]: a acordar.
+  final double? precio;
+  final String? moneda;
   final int? llegaMin;
 
   /// Metros, redondeados a 100 por privacidad.
@@ -449,8 +464,8 @@ class Viaje {
     marca: f['marca'] as String?,
     color: f['color'] as String?,
     chapa: f['chapa'] as String?,
-    precio: _decimal(f['precio'])!,
-    moneda: f['moneda'] as String,
+    precio: precioLeido(f['precio']),
+    moneda: monedaLeida(f['moneda']),
     llegaMin: _entero(f['llega_min']),
     recogidaEn: _horaFija(f['recogida_en']),
     recogida: _punto(f['lat'], f['lon'])!,
@@ -475,8 +490,10 @@ class Viaje {
   final String? marca;
   final String? color;
   final String? chapa;
-  final double precio;
-  final String moneda;
+
+  /// null, con [moneda]: a acordar.
+  final double? precio;
+  final String? moneda;
   final int? llegaMin;
   final DateTime recogidaEn;
   final LatLng recogida;
@@ -531,14 +548,15 @@ class Ganado {
   });
 
   factory desde(Map<String, dynamic> f) => Ganado(
-    moneda: f['moneda'] as String,
+    moneda: monedaLeida(f['moneda']),
     viajesHoy: _entero(f['viajes_hoy'])!,
     hoy: _decimal(f['ganado_hoy'])!,
     viajesSemana: _entero(f['viajes_semana'])!,
     semana: _decimal(f['ganado_semana'])!,
   );
 
-  final String moneda;
+  /// null: los viajes a acordar sin importe apuntado. Cuentan, pero no suman.
+  final String? moneda;
   final int viajesHoy;
   final double hoy;
   final int viajesSemana;
@@ -557,3 +575,24 @@ class Ganado {
 /// Un viaje con esta hora de recogida ya no se da por en curso. El mismo límite que `abrir_app()` en el servidor.
 bool viajeOlvidado(DateTime recogida, DateTime ahora) =>
     !recogida.isAfter(ahora.subtract(const Duration(hours: 12)));
+
+/// Lo que el servidor deja hacer a este conductor. Viene dentro de `abrir_app`, y solo con lo que NO puede.
+class OpcionesConductor {
+  const new({this.aAcordar = true, this.tarifa = true});
+
+  factory desde(Map<String, dynamic>? f) => OpcionesConductor(
+    aAcordar: f?['precio_a_acordar'] != false,
+    tarifa: f?['tarifa_en_ficha'] != false,
+  );
+
+  /// Puede ofertar «a acordar».
+  final bool aAcordar;
+
+  /// Puede poner su tarifa orientativa en la ficha.
+  final bool tarifa;
+
+  Map<String, dynamic> aMapa() => {
+    'precio_a_acordar': aAcordar,
+    'tarifa_en_ficha': tarifa,
+  };
+}

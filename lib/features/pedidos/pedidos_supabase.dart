@@ -24,6 +24,7 @@ PedidoFallido falloDe(Object error) {
           mensaje.contains('violates check')
               ? 'Revisa los datos: alguno no es correcto.'
               : mensaje,
+          faltaPrecio: error.details == 'falta_precio',
         );
       case '42501' || 'PGRST301' || 'PGRST302' || 'PGRST303' || '401':
         return const PedidoFallido(
@@ -91,6 +92,7 @@ class SupabasePedidos implements PedidosRepositorio {
         ParteApertura.solicitudes,
       ],
       'retirar_oferta' => const [ParteApertura.solicitudes],
+      'apuntar_cobrado' => const [ParteApertura.dia],
       _ => const <ParteApertura>[],
     };
     for (final p in viejas) {
@@ -278,6 +280,33 @@ class SupabasePedidos implements PedidosRepositorio {
           in junto == null ? await _filas('mi_dia') : _lista(junto.datos))
         Ganado.desde(f),
     ];
+  }
+
+  @override
+  Future<void> apuntarCobrado(
+    String solicitudId,
+    double importe,
+    String moneda,
+  ) => _sinRespuesta('apuntar_cobrado', {
+    'p_id': solicitudId,
+    'p_importe': importe,
+    'p_moneda': moneda,
+  });
+
+  @override
+  Future<OpcionesConductor?> opcionesAlAbrir() async {
+    try {
+      final r = await _apertura
+          ?.tomar(ParteApertura.permisos, _yo)
+          .timeout(esperaServidor);
+      // Sin nada dentro: puede todo.
+      return r == null
+          ? null
+          : OpcionesConductor.desde(r.datos as Map<String, dynamic>?);
+    } on Exception {
+      // Vale lo guardado; el servidor manda igualmente.
+      return null;
+    }
   }
 
   @override

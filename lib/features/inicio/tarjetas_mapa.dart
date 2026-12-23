@@ -430,7 +430,10 @@ class ContactoFicha extends ConsumerWidget {
     if (valor.hasError) return NumerosDeFicha(ficha: ficha.id);
     final telefono = valor.value?.telefono;
     final chapa = valor.value?.chapa;
-    if (telefono == null && chapa == null) return const SizedBox.shrink();
+    final tarifa = valor.value?.tarifa;
+    if (telefono == null && chapa == null) {
+      return tarifa == null ? const SizedBox.shrink() : TarifaVista(tarifa);
+    }
     final fila = Row(
       key: const Key('numeros-ficha'),
       children: [
@@ -454,13 +457,19 @@ class ContactoFicha extends ConsumerWidget {
           ),
       ],
     );
-    if (telefono == null) return fila;
+    if (telefono == null && tarifa == null) return fila;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         fila,
-        const SizedBox(height: Medidas.s),
-        const NotaToques(),
+        if (tarifa != null) ...[
+          const SizedBox(height: Medidas.s),
+          TarifaVista(tarifa),
+        ],
+        if (telefono != null) ...[
+          const SizedBox(height: Medidas.s),
+          const NotaToques(),
+        ],
       ],
     );
   }

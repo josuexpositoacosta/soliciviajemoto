@@ -155,3 +155,10 @@ String aLasTexto(DateTime hora, {required bool de24}) {
   final esLaUna = hora.hour == 1 || (!de24 && hora.hour == 13);
   return 'a ${esLaUna ? 'la' : 'las'} ${horaTexto(hora, de24: de24)}';
 }
+
+/// Cuando no se fijó el precio: el conductor y el cliente lo hablan entre ellos.
+const precioAAcordar = 'Precio a acordar';
+
+/// «150 CUP», o «Precio a acordar» sin precio.
+String importeTexto(double? precio, String? moneda) =>
+    precio == null ? precioAAcordar : '${precioTexto(precio)} $moneda';

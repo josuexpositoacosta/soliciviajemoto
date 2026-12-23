@@ -1250,9 +1250,17 @@ class _TeEligieron extends ConsumerWidget {
               ),
               const SizedBox(height: Medidas.sm),
               Text(
-                '${precioTexto(v.precio)} ${v.moneda}',
-                style: Letra.titular(Letra.display, color: p.primarioTexto),
+                importeTexto(v.precio, v.moneda),
+                style: Letra.titular(
+                  v.precio == null ? Letra.titulo : Letra.display,
+                  color: p.primarioTexto,
+                ),
               ),
+              if (v.precio == null)
+                Text(
+                  'Acuérdalo con $nombre antes de que suba.',
+                  style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
+                ),
               if (v.recogidaEn.isAfter(ahora)) ...[
                 const SizedBox(height: Medidas.sm),
                 Nota(

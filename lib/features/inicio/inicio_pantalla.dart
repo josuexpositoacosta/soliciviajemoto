@@ -6,6 +6,7 @@ import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/features/actualizar/aviso_version.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/archivo/pestana_conductores.dart';
+import 'package:soliciviajemoto/features/conductores/opciones.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/conductor_inicio.dart';
@@ -69,7 +70,12 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
     ref.watch(inicioRegistradoProvider);
     final conductor = rol == Rol.conductor;
     // Si apagó su ficha sin red, hay que mandarlo aunque no abra el perfil.
-    if (conductor) ref.listen(visibilidadProvider, (_, _) {});
+    if (conductor) {
+      ref
+        ..listen(visibilidadProvider, (_, _) {})
+        // Lo que puede hacer llegó al abrir: se recoge antes de que caduque.
+        ..listen(opcionesProvider, (_, _) {});
+    }
     ref.listen(
       perfilProvider.select((p) => p.value?.rol),
       (_, _) => _ponerAlDia(),

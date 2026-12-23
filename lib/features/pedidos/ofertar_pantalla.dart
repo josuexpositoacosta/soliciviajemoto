@@ -17,8 +17,10 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/conductores/opciones.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
+import 'package:soliciviajemoto/features/pedidos/hoja_moneda.dart';
 import 'package:soliciviajemoto/features/pedidos/memoria_oferta.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -73,6 +75,12 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
       .solicitud(widget.solicitudId);
   final _precio = TextEditingController();
   String _moneda = 'CUP';
+
+  /// Eligió «Precio a acordar» en vez de poner uno.
+  bool _aAcordar = false;
+
+  /// El servidor dijo que este cliente necesita un precio.
+  bool _sinAcordar = false;
   List<double> _rapidos = const [];
   int? _llega;
   bool _enviando = false;
@@ -97,7 +105,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
     if (s == null) return;
     final pendiente = _control.sinRespuesta(s.id);
     if (pendiente != null) {
-      _poner(pendiente.precio, pendiente.moneda);
+      _cargar(pendiente.precio, pendiente.moneda);
       _llega = pendiente.llegaMin;
     } else if (s.oferta case final oferta?) {
       _ponerOferta(oferta);
@@ -121,6 +129,16 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
     setState(() => _poner(m.precio, m.moneda));
   }
 
+  /// Lo de una oferta ya hecha. Sin precio, el campo se queda con el de la última vez, por si ahora quiere ponerlo.
+  void _cargar(double? precio, String? moneda) {
+    _aAcordar = precio == null;
+    if (precio == null) {
+      unawaited(_recordar());
+    } else {
+      _poner(precio, moneda ?? _moneda);
+    }
+  }
+
   void _poner(double? precio, String moneda) {
     _precio.text = precio == null ? '' : _paraCampo(precio);
     _moneda = moneda;
@@ -128,7 +146,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
   }
 
   void _ponerOferta(MiOferta oferta) {
-    _poner(oferta.precio, oferta.moneda);
+    _cargar(oferta.precio, oferta.moneda);
     _llega = oferta.llegaMin;
   }
 
@@ -151,13 +169,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
   );
 
   Future<void> _elegirMoneda() async {
-    FocusScope.of(context).unfocus();
-    final moneda = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _HojaMoneda(moneda: _moneda),
-    );
+    final moneda = await elegirMoneda(context, _moneda);
     if (moneda == null || !mounted) return;
     setState(() {
       _tocada = true;
@@ -174,7 +186,17 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
 
   void _salir() => context.canPop() ? context.pop() : context.go(Rutas.inicio);
 
-  Future<void> _enviar(double precio) async {
+  void _acordar({required bool si}) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _tocada = true;
+      _fallo = null;
+      _aAcordar = si;
+    });
+  }
+
+  /// [precio] null: a acordar.
+  Future<void> _enviar(double? precio) async {
     if (_enviando || _retirando) return;
     FocusScope.of(context).unfocus();
     setState(() {
@@ -182,7 +204,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
       _fallo = null;
     });
     final memoria = ref.read(memoriaOfertaProvider);
-    final moneda = _moneda;
+    final moneda = precio == null ? null : _moneda;
     try {
       await _control.ofertar(
         widget.solicitudId,
@@ -190,7 +212,9 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
         moneda: moneda,
         llegaMin: _llega,
       );
-      unawaited(memoria.guardar(moneda, precio));
+      if (precio != null && moneda != null) {
+        unawaited(memoria.guardar(moneda, precio));
+      }
       if (!mounted) return;
       final s = ref.read(conductorProvider).solicitud(widget.solicitudId);
       // Sin la solicitud en la lista no se puede enseñar enviada, y dejar el formulario invitaría a mandar otra.
@@ -201,6 +225,11 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
       });
     } on PedidoFallido catch (e) {
       if (e.motivo == MotivoFallo.noExiste) _cerrada = e.mensaje;
+      // Lo escrito se queda: solo falta el precio.
+      if (e.faltaPrecio) {
+        _aAcordar = false;
+        _sinAcordar = true;
+      }
       _fallar(e);
     } finally {
       if (mounted) setState(() => _enviando = false);
@@ -345,10 +374,19 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
                 const EtiquetaGrupo('Tu precio'),
                 const SizedBox(height: Medidas.xs),
                 Text(
-                  '${precioTexto(oferta.precio)} ${oferta.moneda}',
+                  importeTexto(oferta.precio, oferta.moneda),
                   textAlign: TextAlign.center,
-                  style: Letra.titular(Letra.display, color: p.primarioTexto),
+                  style: Letra.titular(
+                    oferta.precio == null ? Letra.titulo : Letra.display,
+                    color: p.primarioTexto,
+                  ),
                 ),
+                if (oferta.precio == null)
+                  Text(
+                    'Acuérdalo con el cliente antes de que suba.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+                  ),
                 if (llega != null) ...[
                   const SizedBox(height: Medidas.xs),
                   Text(
@@ -397,7 +435,10 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
     if (_fallo case final fallo?) ...[
       Nota(
         key: const Key('error-ofertar'),
-        texto: fallo.dudoso
+        texto: fallo.faltaPrecio
+            ? 'Este cliente necesita que le pongas un precio. No se envió nada: escríbelo y envía.'
+                  '${_solicitud?.oferta?.estado == EstadoOferta.enviada ? ' Tu oferta anterior sigue.' : ''}'
+            : fallo.dudoso
             ? '${fallo.mensaje} Repetirlo no manda dos ofertas.'
             : fallo.mensaje,
         icono: fallo.motivo == MotivoFallo.sinRed
@@ -416,17 +457,25 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
   }) {
     final p = Paleta.de(context);
     final enviada = oferta?.estado == EstadoOferta.enviada;
-    final precio = leerPrecio(_precio.text);
-    final noVale = _precio.text.isNotEmpty && precio == null;
+    final puedeAcordar =
+        ref.watch(opcionesProvider.select((o) => o.aAcordar)) && !_sinAcordar;
+    final acordar = _aAcordar && puedeAcordar;
+    final precio = acordar ? null : leerPrecio(_precio.text);
+    final noVale = !acordar && _precio.text.isNotEmpty && precio == null;
+    final listo = acordar || precio != null;
     final sinCambios =
         enviada &&
         !pendiente &&
         oferta!.precio == precio &&
-        oferta.moneda == _moneda &&
+        oferta.moneda == (acordar ? null : _moneda) &&
         oferta.llegaMin == _llega;
     final teclado = MediaQuery.viewInsetsOf(context).bottom > 0;
     final reintentar = _fallo?.dudoso ?? false;
-    final cuanto = precio == null ? '' : '${precioTexto(precio)} $_moneda';
+    final cuanto = acordar
+        ? 'a acordar'
+        : precio == null
+        ? ''
+        : '${precioTexto(precio)} $_moneda';
     return PantallaConPie(
       cabecera: const Cabecera(
         titulo: 'Tu oferta',
@@ -445,69 +494,89 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
                 ),
                 const SizedBox(height: Medidas.s),
               ],
-              Tarjeta(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        BotonRedondo(
-                          key: const Key('precio-menos'),
-                          icono: Icons.remove,
-                          descripcion: 'Bajar 10',
-                          grande: true,
-                          alPulsar: precio == null ? null : () => _sumar(-10),
-                        ),
-                        const SizedBox(width: Medidas.sm),
-                        Expanded(child: _campoPrecio(p)),
-                        const SizedBox(width: Medidas.sm),
-                        BotonRedondo(
-                          key: const Key('precio-mas'),
-                          icono: Icons.add,
-                          descripcion: 'Subir 10',
-                          grande: true,
-                          alPulsar: () => _sumar(10),
-                        ),
-                      ],
-                    ),
-                    if (noVale || _precio.text.isEmpty)
-                      Text(
-                        noVale
-                            ? 'Escribe un precio entre 0,01 y 10 000 000.'
-                            : 'Toca la cifra para escribir tu precio.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: Letra.pequeno,
-                          color: noVale ? p.peligro : p.tenue,
-                        ),
-                      ),
-                    const SizedBox(height: Medidas.sm),
-                    Wrap(
-                      key: const Key('precios-rapidos'),
-                      alignment: WrapAlignment.center,
-                      spacing: Medidas.s,
-                      runSpacing: Medidas.s,
-                      children: [
-                        for (final (i, r) in _rapidos.indexed)
-                          ChipOpcion(
-                            key: Key('precio-rapido-$i'),
-                            texto: precioTexto(r),
-                            descripcion: '${precioTexto(r)} $_moneda',
-                            seleccionado: precio == r,
-                            alPulsar: () => _escribir(r),
+              if (acordar)
+                _tarjetaAcordar(p)
+              else ...[
+                Tarjeta(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          BotonRedondo(
+                            key: const Key('precio-menos'),
+                            icono: Icons.remove,
+                            descripcion: 'Bajar 10',
+                            grande: true,
+                            alPulsar: precio == null ? null : () => _sumar(-10),
                           ),
-                        ChipOpcion(
-                          key: const Key('moneda'),
-                          texto: _moneda,
-                          descripcion: 'Moneda: $_moneda. Cambiar',
-                          seleccionado: false,
-                          alPulsar: _elegirMoneda,
+                          const SizedBox(width: Medidas.sm),
+                          Expanded(child: _campoPrecio(p)),
+                          const SizedBox(width: Medidas.sm),
+                          BotonRedondo(
+                            key: const Key('precio-mas'),
+                            icono: Icons.add,
+                            descripcion: 'Subir 10',
+                            grande: true,
+                            alPulsar: () => _sumar(10),
+                          ),
+                        ],
+                      ),
+                      if (noVale || _precio.text.isEmpty)
+                        Text(
+                          noVale
+                              ? 'Escribe un precio entre 0,01 y 10 000 000.'
+                              : 'Toca la cifra para escribir tu precio.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: Letra.pequeno,
+                            color: noVale ? p.peligro : p.tenue,
+                          ),
                         ),
-                      ],
-                    ),
-                  ],
+                      const SizedBox(height: Medidas.sm),
+                      Wrap(
+                        key: const Key('precios-rapidos'),
+                        alignment: WrapAlignment.center,
+                        spacing: Medidas.s,
+                        runSpacing: Medidas.s,
+                        children: [
+                          for (final (i, r) in _rapidos.indexed)
+                            ChipOpcion(
+                              key: Key('precio-rapido-$i'),
+                              texto: precioTexto(r),
+                              descripcion: '${precioTexto(r)} $_moneda',
+                              seleccionado: precio == r,
+                              alPulsar: () => _escribir(r),
+                            ),
+                          ChipOpcion(
+                            key: const Key('moneda'),
+                            texto: _moneda,
+                            descripcion: 'Moneda: $_moneda. Cambiar',
+                            seleccionado: false,
+                            alPulsar: _elegirMoneda,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+                const SizedBox(height: Medidas.s),
+                if (puedeAcordar)
+                  Boton(
+                    key: const Key('a-acordar'),
+                    texto: 'Dejar el precio a acordar',
+                    icono: Icons.handshake,
+                    tipo: TipoBoton.tonal,
+                    alto: Medidas.altoToque,
+                    alPulsar: () => _acordar(si: true),
+                  )
+                else if (_sinAcordar)
+                  Text(
+                    'Este cliente necesita un precio.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+                  ),
+              ],
               // Para más tarde ya hay una hora: los minutos no dicen nada.
               if (s.hora == null) ...[
                 const SizedBox(height: Medidas.sm),
@@ -549,7 +618,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
         if (!teclado) ..._error(),
         Boton(
           key: const Key('boton-enviar-oferta'),
-          texto: precio == null
+          texto: !listo
               ? 'Escribe tu precio'
               : _enviando
               ? 'Enviando $cuanto…'
@@ -558,25 +627,61 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
               : reintentar
               ? 'Reintentar · $cuanto'
               : enviada
-              ? 'Cambiar a $cuanto'
+              ? acordar
+                    ? 'Cambiar a precio a acordar'
+                    : 'Cambiar a $cuanto'
               : 'Enviar oferta · $cuanto',
           icono: reintentar ? Icons.refresh : null,
           alto: _altoPrincipal,
           cargando: _enviando,
-          alPulsar: precio == null || sinCambios || _retirando
+          alPulsar: !listo || sinCambios || _retirando
               ? null
               : () => _enviar(precio),
         ),
         if (!teclado && _fallo == null) ...[
           const SizedBox(height: Medidas.sm),
-          const Nota(
-            texto: 'Verá tu nombre, tu transporte y el precio. Tu teléfono, solo si te elige.',
+          Nota(
+            texto:
+                'Verá tu nombre, tu transporte y ${acordar ? '«Precio a acordar»' : 'el precio'}. Tu teléfono, solo si te elige.',
             icono: Icons.lock,
           ),
         ],
       ],
     );
   }
+
+  /// En vez de la cifra, cuando deja el precio para hablarlo.
+  Widget _tarjetaAcordar(Paleta p) => Tarjeta(
+    key: const Key('tarjeta-a-acordar'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            precioAAcordar,
+            textAlign: TextAlign.center,
+            style: Letra.titular(Letra.titulo, color: p.primarioTexto),
+          ),
+        ),
+        const SizedBox(height: Medidas.xs),
+        Text(
+          'El cliente verá esas palabras. Lo hablan antes de que suba.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
+        ),
+        const SizedBox(height: Medidas.sm),
+        Boton(
+          key: const Key('poner-precio'),
+          texto: 'Poner un precio',
+          icono: Icons.edit,
+          tipo: TipoBoton.tonal,
+          alto: Medidas.altoToque,
+          alPulsar: () => _acordar(si: false),
+        ),
+      ],
+    ),
+  );
 
   /// La cifra grande se escribe tal cual. Es tan grande que con la letra al 200 % no necesita crecer lo mismo.
   Widget _campoPrecio(Paleta p) {
@@ -614,93 +719,6 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
             hintStyle: Letra.titular(Letra.precio, color: p.tenue),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// «¿En qué moneda?»: las de siempre u otra de tres letras. Devuelve la elegida; cerrarla deja la que había.
-class _HojaMoneda extends StatefulWidget {
-  const new({required this.moneda});
-
-  final String moneda;
-
-  @override
-  State<_HojaMoneda> createState() => _HojaMonedaState();
-}
-
-class _HojaMonedaState extends State<_HojaMoneda> {
-  static const _monedas = ['CUP', 'USD', 'EUR', 'MLC'];
-
-  late String _moneda = widget.moneda;
-  late bool _otra = !_monedas.contains(widget.moneda);
-  late final _escrita = TextEditingController(text: _otra ? widget.moneda : '');
-
-  @override
-  void dispose() {
-    _escrita.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final moneda = _otra ? _escrita.text.trim().toUpperCase() : _moneda;
-    final vale = RegExp(r'^[A-Z]{3}$').hasMatch(moneda);
-    return SingleChildScrollView(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Hoja(
-        separacion: Medidas.sm,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              '¿En qué moneda?',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
-          Wrap(
-            spacing: Medidas.s,
-            runSpacing: Medidas.s,
-            children: [
-              for (final m in _monedas)
-                ChipOpcion(
-                  key: Key('moneda-$m'),
-                  texto: m,
-                  seleccionado: !_otra && _moneda == m,
-                  alPulsar: () => setState(() {
-                    _otra = false;
-                    _moneda = m;
-                  }),
-                ),
-              ChipOpcion(
-                key: const Key('moneda-otra'),
-                texto: 'Otra',
-                seleccionado: _otra,
-                alPulsar: () => setState(() => _otra = true),
-              ),
-            ],
-          ),
-          if (_otra)
-            Campo(
-              claveCampo: const Key('campo-moneda'),
-              etiqueta: 'Moneda (tres letras)',
-              controlador: _escrita,
-              icono: Icons.payments,
-              pista: 'CAD',
-              mayusculas: TextCapitalization.characters,
-              error: _escrita.text.isNotEmpty && !vale
-                  ? 'Son tres letras, por ejemplo CAD.'
-                  : null,
-              alCambiar: (_) => setState(() {}),
-            ),
-          Boton(
-            key: const Key('moneda-lista'),
-            texto: 'Listo',
-            icono: Icons.check,
-            alPulsar: vale ? () => Navigator.of(context).pop(moneda) : null,
-          ),
-          SizedBox(height: MediaQuery.paddingOf(context).bottom),
-        ],
       ),
     );
   }

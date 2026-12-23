@@ -444,10 +444,12 @@ class PersonaViaje extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
+    final importe = importeTexto(viaje.precio, viaje.moneda);
     final precio = Text(
-      '${precioTexto(viaje.precio)} ${viaje.moneda}',
-      semanticsLabel:
-          'Precio acordado: ${precioTexto(viaje.precio)} ${viaje.moneda}',
+      importe,
+      semanticsLabel: viaje.precio == null
+          ? importe
+          : 'Precio acordado: $importe',
       textAlign: TextAlign.end,
       style: Letra.titular(Letra.grande, color: p.primarioTexto, espaciado: 0),
     );
@@ -833,8 +835,11 @@ class ViajeTerminado extends StatelessWidget {
     super.key,
     this.detalle,
     this.viaje,
+    this.sinPrecio,
   });
 
+  /// En un viaje a acordar, en vez del precio.
+  final Widget? sinPrecio;
   final String etiquetaPrecio;
   final String? detalle;
   final Viaje? viaje;
@@ -873,7 +878,15 @@ class ViajeTerminado extends StatelessWidget {
             style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
           ),
         ],
-        if (viaje case final v?) ...[
+        if (viaje case final v? when v.precio == null) ...[
+          const SizedBox(height: Medidas.sm),
+          sinPrecio ??
+              const Nota(
+                key: Key('precio-terminado'),
+                texto: 'Fue a precio a acordar entre ustedes.',
+                icono: Icons.handshake,
+              ),
+        ] else if (viaje case final v?) ...[
           const SizedBox(height: Medidas.sm),
           Tarjeta(
             color: p.superficieAlta,
@@ -886,7 +899,7 @@ class ViajeTerminado extends StatelessWidget {
                     style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
                   ),
                   Text(
-                    '${precioTexto(v.precio)} ${v.moneda}',
+                    importeTexto(v.precio, v.moneda),
                     key: const Key('precio-terminado'),
                     textAlign: TextAlign.center,
                     style: Letra.titular(Letra.display, color: p.primarioTexto),
