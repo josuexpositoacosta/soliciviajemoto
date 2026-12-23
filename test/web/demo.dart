@@ -13,6 +13,7 @@ import 'package:soliciviajemoto/app.dart';
 import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
 import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
@@ -22,6 +23,7 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 
+import '../conductores_falso.dart';
 import '../falsos.dart';
 import '../pedidos_falso.dart';
 
@@ -33,6 +35,7 @@ class Escenario {
   final gps = GpsFalso();
   final geo = GeoFalso();
   final cercania = CercaniaFalsa();
+  final conductores = ConductoresFalso()..lista = [yunior, dayana];
 }
 
 /// Valores de `?escenario=`. Si se añade uno, añadir también su recorrido en tool/comprobar_web.mjs.
@@ -84,6 +87,7 @@ final Map<String, void Function(Escenario)> escenarios = {
   'cliente-sin-red': (e) {
     e.cercania.sinRed = true;
     e.geo.sinRed = true;
+    e.conductores.sinConexion = true;
   },
   'sin-gps': (e) => e.gps.fallo = const GpsNoDisponible(
     'La ubicación del teléfono está apagada.',
@@ -122,6 +126,7 @@ void main() {
         usoProvider.overrideWithValue(UsoFalso()),
         licenciaRepositorioProvider.overrideWithValue(e.licencia),
         pedidosRepositorioProvider.overrideWithValue(PedidosFalso()),
+        conductoresRepositorioProvider.overrideWithValue(e.conductores),
         avisosPedidosProvider.overrideWithValue(AvisosFalsos()),
         telefonoProvider.overrideWithValue(TelefonoFalso()),
       ],

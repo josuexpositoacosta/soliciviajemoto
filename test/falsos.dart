@@ -16,6 +16,7 @@ import 'package:soliciviajemoto/core/mapa/motor_mapa.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
@@ -28,6 +29,7 @@ import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
+import 'conductores_falso.dart';
 import 'pedidos_falso.dart';
 
 /// Sesión falsa: entra y sale sin Google ni red.
@@ -494,6 +496,7 @@ Future<void> arrancar(
   AvisosFalsos? avisos,
   TelefonoFalso? telefono,
   ServicioTurnoFalso? servicio,
+  ConductoresFalso? conductores,
   Map<String, Object> memoria = const {},
 
   /// Cómo se dejó el mapa del inicio; null = nunca se tocó. Cerrado, para que las demás pruebas no dependan de él.
@@ -529,6 +532,9 @@ Future<void> arrancar(
         ),
         pedidosRepositorioProvider.overrideWithValue(
           (pedidos ?? PedidosFalso())..reloj = tester.binding.clock.now,
+        ),
+        conductoresRepositorioProvider.overrideWithValue(
+          conductores ?? ConductoresFalso(),
         ),
         avisosPedidosProvider.overrideWithValue(avisos ?? AvisosFalsos()),
         telefonoProvider.overrideWithValue(telefono ?? TelefonoFalso()),

@@ -1,0 +1,98 @@
+import 'dart:async';
+
+import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
+
+import 'pedidos_falso.dart' show sinRed;
+
+const yunior = ConductorGuardado(
+  id: 'g1',
+  nombre: 'Yunior Pérez Muñoz',
+  tipo: TipoTransporte.moto,
+  marca: 'Suzuki GN 125',
+  color: 'Roja',
+  telefono: '+53 5 123 4567',
+  ficha: 'abcDEF123_-x',
+  disponible: true,
+);
+
+/// Sin ficha activa ni permiso para el teléfono.
+const dayana = ConductorGuardado(
+  id: 'g2',
+  nombre: 'Dayana Díaz',
+  tipo: TipoTransporte.bicitaxi,
+  marca: 'Azul con techo',
+  color: 'Azul',
+);
+
+/// «Mis conductores» y los permisos del conductor, en memoria.
+class ConductoresFalso implements ConductoresRepositorio {
+  /// Cada llamada, en orden: «quitar g1», «ficha true»…
+  final llamadas = <String>[];
+
+  List<ConductorGuardado> lista = const [];
+  bool ficha = false;
+  bool guardable = true;
+
+  /// Todo falla hasta que se ponga a false.
+  bool sinConexion = false;
+
+  /// Lo siguiente falla con esto, una vez.
+  PedidoFallido? fallo;
+
+  /// El servidor lo hace, pero la respuesta se pierde.
+  bool seGuardaPeroFalla = false;
+
+  /// Si no es null, las operaciones esperan a que se complete.
+  Completer<void>? freno;
+
+  int veces(String funcion) =>
+      llamadas.where((l) => l.split(' ').first == funcion).length;
+
+  Future<T> _hacer<T>(String llamada, T Function() hecho) async {
+    llamadas.add(llamada);
+    await freno?.future;
+    final f = sinConexion ? sinRed : fallo;
+    fallo = null;
+    if (f != null) {
+      if (seGuardaPeroFalla) hecho();
+      throw f;
+    }
+    return hecho();
+  }
+
+  @override
+  Future<List<ConductorGuardado>> misConductores() =>
+      _hacer('lista', () => [...lista]);
+
+  @override
+  Future<String> guardar(String solicitudId) =>
+      _hacer('guardar $solicitudId', () {
+        if (!lista.any((c) => c.id == yunior.id)) lista = [yunior, ...lista];
+        return yunior.id;
+      });
+
+  @override
+  Future<void> quitar(String id) => _hacer('quitar $id', () {
+    lista = [
+      for (final c in lista)
+        if (c.id != id) c,
+    ];
+  });
+
+  @override
+  Future<Permisos> permisos() =>
+      _hacer('permisos', () => Permisos(ficha: ficha, guardarme: guardable));
+
+  @override
+  Future<void> permitir(Permiso permiso, {required bool si}) =>
+      _hacer('${permiso.name} $si', () {
+        switch (permiso) {
+          case Permiso.ficha:
+            ficha = si;
+          case Permiso.guardarme:
+            guardable = si;
+        }
+      });
+}

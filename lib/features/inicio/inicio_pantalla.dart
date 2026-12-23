@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,10 @@ import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
+import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
+import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
+import 'package:soliciviajemoto/features/conductores/visibilidad_vista.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/inicio/conductor_inicio.dart';
@@ -26,6 +32,41 @@ class InicioPantalla extends ConsumerStatefulWidget {
 
 class _InicioPantallaState extends ConsumerState<InicioPantalla> {
   int _pestana = 0;
+  late final AppLifecycleListener _ciclo;
+
+  @override
+  void initState() {
+    super.initState();
+    _ciclo = AppLifecycleListener(
+      onResume: () {
+        if (ref.read(perfilProvider).value?.rol == Rol.conductor) {
+          ref.read(visibilidadProvider.notifier).alVolver();
+        }
+        _ponerAlDia();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _ciclo.dispose();
+    super.dispose();
+  }
+
+  void _ir(int pestana) {
+    setState(() => _pestana = pestana);
+    _ponerAlDia();
+  }
+
+  /// Lo que se ve en la pestaña abierta se consulta al abrirla, no en bucle.
+  void _ponerAlDia() {
+    final rol = ref.read(perfilProvider).value?.rol;
+    if (_pestana == 1 && rol == Rol.cliente) {
+      unawaited(ref.read(misConductoresProvider.notifier).abrir());
+    } else if (_pestana == 2 && rol == Rol.conductor) {
+      unawaited(ref.read(visibilidadProvider.notifier).abrir());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +74,13 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
     // Evento «inicio» para la app Admin, una vez por arranque.
     ref.watch(inicioRegistradoProvider);
     final conductor = rol == Rol.conductor;
-    void abrirPerfil() => setState(() => _pestana = 2);
+    // Si apagó su ficha sin red, hay que mandarlo aunque no abra el perfil.
+    if (conductor) ref.listen(visibilidadProvider, (_, _) {});
+    ref.listen(
+      perfilProvider.select((p) => p.value?.rol),
+      (_, _) => _ponerAlDia(),
+    );
+    void abrirPerfil() => _ir(2);
     // «Atrás» vuelve a la primera pestaña; desde ella, sale de la app.
     return PopScope(
       canPop: _pestana == 0,
@@ -50,13 +97,13 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
               ConductorInicio(alAbrirPerfil: abrirPerfil)
             else
               ClienteInicio(alAbrirPerfil: abrirPerfil),
-            const _MisViajes(),
+            if (conductor) const _MisViajes() else const MisConductores(),
             const _Perfil(),
           ],
         ),
         bottomNavigationBar: BarraInferior(
           elegido: _pestana,
-          alElegir: (i) => setState(() => _pestana = i),
+          alElegir: _ir,
           destinos: [
             if (conductor)
               const Destino(Icons.notifications, 'Solicitudes')
@@ -71,7 +118,7 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
   }
 }
 
-/// Mis viajes (se rellena en la fase 4 con el archivo y «Mis conductores»).
+/// Mis viajes del conductor (se rellena en la fase 4 con el archivo).
 class _MisViajes extends StatelessWidget {
   const new();
 
@@ -100,7 +147,7 @@ class _MisViajes extends StatelessWidget {
                 ),
                 const SizedBox(height: Medidas.s),
                 Text(
-                  'Aquí verás tus viajes y podrás volver a llamar a los conductores con los que viajaste.',
+                  'Aquí verás los viajes que hagas. Lo que ganas está en «Mi día», en la primera pestaña.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
                 ),
@@ -170,97 +217,106 @@ class _PerfilState extends ConsumerState<_Perfil> {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(Medidas.m),
-            children: [
-              Center(child: Avatar(iniciales: usuario.iniciales, grande: true)),
-              const SizedBox(height: Medidas.sm),
-              Text(
-                'Hola, ${usuario.nombre.split(' ').first}',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: Medidas.xs),
-              // El correo no tiene espacios donde partirse: se encoge si no cabe.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  usuario.email,
-                  style: TextStyle(fontSize: Letra.mini, color: p.tenue),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Avatar(iniciales: usuario.iniciales, grande: true),
                 ),
-              ),
-              const SizedBox(height: Medidas.sm),
-              Center(
-                child: Etiqueta(
-                  texto: conductor
-                      ? 'Registrado como conductor'
-                      : 'Registrado como cliente',
-                  icono: Icons.check_circle,
+                const SizedBox(height: Medidas.sm),
+                Text(
+                  'Hola, ${usuario.nombre.split(' ').first}',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-              ),
-              const SizedBox(height: Medidas.l),
-              Boton(
-                key: const Key('boton-cambiar-ubicacion'),
-                texto: 'En ${perfil?.ciudad ?? '…'} · cambiar',
-                tipo: TipoBoton.tonal,
-                icono: Icons.location_on,
-                alPulsar: () => context.push(Rutas.ubicacion),
-              ),
-              const SizedBox(height: Medidas.s),
-              if (!conductor) ...[
+                const SizedBox(height: Medidas.xs),
+                // El correo no tiene espacios donde partirse: se encoge si no cabe.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    usuario.email,
+                    style: TextStyle(fontSize: Letra.mini, color: p.tenue),
+                  ),
+                ),
+                const SizedBox(height: Medidas.sm),
+                Center(
+                  child: Etiqueta(
+                    texto: conductor
+                        ? 'Registrado como conductor'
+                        : 'Registrado como cliente',
+                    icono: Icons.check_circle,
+                  ),
+                ),
+                const SizedBox(height: Medidas.l),
                 Boton(
-                  key: const Key('boton-mis-lugares'),
-                  texto: 'Mis lugares',
+                  key: const Key('boton-cambiar-ubicacion'),
+                  texto: 'En ${perfil?.ciudad ?? '…'} · cambiar',
                   tipo: TipoBoton.tonal,
-                  icono: Icons.bookmarks,
-                  alPulsar: () => MisLugaresPantalla.abrir(context, ref),
+                  icono: Icons.location_on,
+                  alPulsar: () => context.push(Rutas.ubicacion),
                 ),
                 const SizedBox(height: Medidas.s),
-              ],
-              if (conductor) ...[
+                if (!conductor) ...[
+                  Boton(
+                    key: const Key('boton-mis-lugares'),
+                    texto: 'Mis lugares',
+                    tipo: TipoBoton.tonal,
+                    icono: Icons.bookmarks,
+                    alPulsar: () => MisLugaresPantalla.abrir(context, ref),
+                  ),
+                  const SizedBox(height: Medidas.s),
+                ],
+                if (conductor) ...[
+                  Boton(
+                    key: const Key('boton-datos-conductor'),
+                    texto: 'Mi transporte y mi teléfono',
+                    tipo: TipoBoton.tonal,
+                    icono: Icons.edit,
+                    alPulsar: () => context.push(Rutas.conductor),
+                  ),
+                  const SizedBox(height: Medidas.l),
+                  const VisibilidadConductor(),
+                  const SizedBox(height: Medidas.l),
+                ],
                 Boton(
-                  key: const Key('boton-datos-conductor'),
-                  texto: 'Mi transporte y mi teléfono',
+                  key: const Key('boton-cambiar-tipo'),
+                  texto: conductor ? 'Pasar a cliente' : 'Pasar a conductor',
                   tipo: TipoBoton.tonal,
-                  icono: Icons.edit,
-                  alPulsar: () => context.push(Rutas.conductor),
+                  icono: conductor ? Icons.hail : Icons.commute,
+                  cargando: _cambiando,
+                  alPulsar: conductor ? _aCliente : _aConductor,
                 ),
+                if (_error case final error?) ...[
+                  const SizedBox(height: Medidas.s),
+                  Nota(
+                    key: const Key('error-cambiar-tipo'),
+                    texto: error,
+                    icono: Icons.error,
+                    error: true,
+                  ),
+                ],
                 const SizedBox(height: Medidas.s),
-              ],
-              Boton(
-                key: const Key('boton-cambiar-tipo'),
-                texto: conductor ? 'Pasar a cliente' : 'Pasar a conductor',
-                tipo: TipoBoton.tonal,
-                icono: conductor ? Icons.hail : Icons.commute,
-                cargando: _cambiando,
-                alPulsar: conductor ? _aCliente : _aConductor,
-              ),
-              if (_error case final error?) ...[
-                const SizedBox(height: Medidas.s),
-                Nota(
-                  key: const Key('error-cambiar-tipo'),
-                  texto: error,
-                  icono: Icons.error,
-                  error: true,
+                Boton(
+                  key: const Key('boton-salir'),
+                  texto: 'Salir',
+                  tipo: TipoBoton.tonal,
+                  icono: Icons.logout,
+                  alPulsar: () async {
+                    // Al salir deja de estar disponible: nadie debe encontrar a quien no tiene la app abierta.
+                    // Sin red, el servidor se entera la próxima vez que entre; mientras, su posición se queda vieja (docs/09).
+                    final auth = ref.read(authRepositorioProvider);
+                    if (perfil?.disponible ?? false) {
+                      await ref
+                          .read(compartirPosicionProvider.notifier)
+                          .dejar();
+                    }
+                    await auth.salir();
+                  },
                 ),
               ],
-              const SizedBox(height: Medidas.s),
-              Boton(
-                key: const Key('boton-salir'),
-                texto: 'Salir',
-                tipo: TipoBoton.tonal,
-                icono: Icons.logout,
-                alPulsar: () async {
-                  // Al salir deja de estar disponible: nadie debe encontrar a quien no tiene la app abierta.
-                  // Sin red, el servidor se entera la próxima vez que entre; mientras, su posición se queda vieja (docs/09).
-                  final auth = ref.read(authRepositorioProvider);
-                  if (perfil?.disponible ?? false) {
-                    await ref.read(compartirPosicionProvider.notifier).dejar();
-                  }
-                  await auth.salir();
-                },
-              ),
-            ],
+            ),
           ),
         ),
       ),

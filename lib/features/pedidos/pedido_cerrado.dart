@@ -6,6 +6,7 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/conductores/guardar_conductor.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
@@ -43,6 +44,7 @@ class PedidoCerrado extends ConsumerWidget {
       ),
     };
     final p = Paleta.de(context);
+    final viaje = ref.watch(pedidoEnCursoProvider).value?.viaje;
     return PantallaConPie(
       cuerpo: [
         const SizedBox(height: Medidas.xxl),
@@ -66,6 +68,13 @@ class PedidoCerrado extends ConsumerWidget {
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
         ),
+        if (solicitud.estado == EstadoSolicitud.completada) ...[
+          const SizedBox(height: Medidas.l),
+          GuardarConductor(
+            solicitud: solicitud.id,
+            viaje: viaje?.id == solicitud.id ? viaje : null,
+          ),
+        ],
       ],
       pie: [
         Boton(

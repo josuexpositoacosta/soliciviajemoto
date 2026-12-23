@@ -6,6 +6,8 @@ import 'package:soliciviajemoto/app.dart';
 import 'package:soliciviajemoto/core/config/supabase_config.dart';
 import 'package:soliciviajemoto/core/red/cliente_http.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
+import 'package:soliciviajemoto/features/conductores/conductores_supabase.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
@@ -49,6 +51,9 @@ Future<void> main() async {
         ),
         pedidosRepositorioProvider.overrideWithValue(
           SupabasePedidos(Supabase.instance.client),
+        ),
+        conductoresRepositorioProvider.overrideWithValue(
+          SupabaseConductores(Supabase.instance.client),
         ),
         avisosPedidosProvider.overrideWithValue(
           SupabaseAvisosPedidos(Supabase.instance.client),

@@ -92,7 +92,7 @@ const RECORRIDOS = {
     await p.foto('pedir');
     await p.tocar(/^Cerrar/);
     await p.tocar(/^Mis viajes$/);
-    await p.ver(/Aún no tienes viajes/);
+    await p.ver(/Yunior Pérez Muñoz/);
     await p.foto('mis-viajes');
     await p.tocar(/^Perfil$/);
     await p.ver(/Registrado como cliente/);
@@ -112,6 +112,7 @@ const RECORRIDOS = {
     await p.foto('disponible');
     await p.tocar(/^Tu perfil/);
     await p.ver(/Registrado como conductor/);
+    await p.ver(/Que me guarden mis clientes/);
     await p.foto('perfil');
     await p.tocar(/^Solicitudes$/);
     await p.bajar();
