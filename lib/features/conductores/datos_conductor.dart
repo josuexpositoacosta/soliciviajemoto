@@ -4,8 +4,8 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
-/// Un conductor como lo ven los clientes: nombre, transporte, marca, color y si está disponible. Nunca su teléfono ni su
-/// chapa. La vista previa de la ficha pública usa esta misma pieza: lo que enseña es lo que se ve.
+/// Un conductor como lo ven los clientes: nombre, transporte, marca, color y si está disponible. Su teléfono y su chapa, si
+/// los enseña, van aparte y solo al abrir su ficha (`NumerosVista`). La vista previa usa las mismas dos piezas.
 class DatosConductor extends StatelessWidget {
   const new({
     required this.nombre,

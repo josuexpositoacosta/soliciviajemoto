@@ -38,6 +38,11 @@ class ConductoresFalso implements ConductoresRepositorio {
   List<Ficha> encontrados = const [];
   bool ficha = false;
   bool guardable = true;
+  bool telefono = true;
+  bool chapa = true;
+
+  /// Lo que enseña cada ficha, por su identificador.
+  final numerosDe = <String, NumerosFicha>{};
 
   /// Todo falla hasta que se ponga a false.
   bool sinConexion = false;
@@ -90,17 +95,39 @@ class ConductoresFalso implements ConductoresRepositorio {
       _hacer('buscar $texto', () => encontrados);
 
   @override
-  Future<Permisos> permisos() =>
-      _hacer('permisos', () => Permisos(ficha: ficha, guardarme: guardable));
+  Future<Permisos> permisos() => _hacer(
+    'permisos',
+    () => Permisos(
+      ficha: ficha,
+      telefono: telefono,
+      chapa: chapa,
+      guardarme: guardable,
+    ),
+  );
 
   @override
-  Future<void> permitir(Permiso permiso, {required bool si}) =>
-      _hacer('${permiso.name} $si', () {
-        switch (permiso) {
-          case Permiso.ficha:
-            ficha = si;
-          case Permiso.guardarme:
-            guardable = si;
+  Future<NumerosFicha> numeros(String ficha) =>
+      _hacer('numeros $ficha', () => numerosDe[ficha] ?? const NumerosFicha());
+
+  @override
+  Future<void> permitir(
+    Permiso permiso, {
+    required bool si,
+    Permisos? viendo,
+  }) => _hacer('${permiso.name} $si', () {
+    switch (permiso) {
+      case Permiso.ficha:
+        ficha = si;
+        if (si) {
+          telefono = viendo?.telefono ?? false;
+          chapa = viendo?.chapa ?? false;
         }
-      });
+      case Permiso.telefono:
+        telefono = si;
+      case Permiso.chapa:
+        chapa = si;
+      case Permiso.guardarme:
+        guardable = si;
+    }
+  });
 }

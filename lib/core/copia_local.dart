@@ -44,6 +44,12 @@ enum Marca {
 
   /// Lo mismo con «Que me guarden mis clientes».
   guardarmePorApagar,
+
+  /// Lo mismo con enseñar su teléfono en la ficha.
+  telefonoPorOcultar,
+
+  /// Y con enseñar su chapa.
+  chapaPorOcultar,
 }
 
 /// Copia en el teléfono de los datos del usuario con sesión. Nunca guarda tokens ni contraseñas.

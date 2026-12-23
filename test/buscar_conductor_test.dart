@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/buscar_conductor_pantalla.dart';
+import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -195,6 +196,77 @@ void main() {
     },
   );
 
+  testWidgets('los números, de uno en uno y al tocar; no se guardan', (
+    tester,
+  ) async {
+    movil(tester);
+    final telefono = TelefonoFalso();
+    final conductores = await abrir(tester, telefono: telefono)
+      ..encontrados = [fichaYunior, lejana]
+      ..numerosDe['f-lejana'] = const NumerosFicha(
+        telefono: '+53 5 999 0000',
+        chapa: 'P777777',
+      )
+      ..numerosDe[fichaYunior.id] = const NumerosFicha(
+        telefono: '+53 5 123 4567',
+        chapa: 'P123456',
+      );
+    await escribir(tester, 'yuni');
+    await tocar(tester, 'boton-buscar');
+    expect(conductores.veces('numeros'), 0);
+    Future<void> ver(String clave) async {
+      await tester.ensureVisible(en(clave, 'ver-numeros'));
+      await tester.pumpAndSettle();
+      await tester.tap(en(clave, 'ver-numeros'));
+      await tester.pumpAndSettle();
+    }
+
+    await ver('f-lejana');
+    expect(conductores.llamadas.last, 'numeros f-lejana');
+    expect(find.text('P777777'), findsOneWidget);
+    await tester.ensureVisible(en('f-lejana', 'boton-llamar'));
+    await tester.pumpAndSettle();
+    await tester.tap(en('f-lejana', 'boton-llamar'));
+    await tester.pumpAndSettle();
+    expect(telefono.llamadas, ['tel +53 5 999 0000']);
+    // El de «Mis conductores» ya enseñaba su teléfono: no sale dos veces.
+    await ver('g1');
+    expect(en('g1', 'boton-llamar'), findsOneWidget);
+    expect(find.text('P123456'), findsOneWidget);
+    expect(conductores.veces('numeros'), 2);
+    final todo = '${await guardado()}';
+    for (final t in ['999 0000', 'P777777', 'P123456']) {
+      expect(todo, isNot(contains(t)), reason: t);
+    }
+  });
+
+  testWidgets('si no enseña ninguno, o falla, lo dice', (tester) async {
+    movil(tester);
+    final conductores = await abrir(tester)
+      ..encontrados = [lejana];
+    await escribir(tester, 'yunieski');
+    await tocar(tester, 'boton-buscar');
+    conductores.fallo = sinRed;
+    await tocar(tester, 'ver-numeros');
+    await tocar(tester, 'reintentar-numeros');
+    expect(find.byKey(const Key('sin-numeros')), findsOneWidget);
+    expect(conductores.veces('numeros'), 2);
+  });
+
+  testWidgets('el tope por hora se explica', (tester) async {
+    movil(tester);
+    final conductores = await abrir(tester)
+      ..encontrados = [lejana];
+    await escribir(tester, 'yunieski');
+    await tocar(tester, 'boton-buscar');
+    conductores.fallo = const PedidoFallido(
+      MotivoFallo.yaNoSePuede,
+      'Has abierto muchas fichas: espera un rato',
+    );
+    await tocar(tester, 'ver-numeros');
+    expect(find.byKey(const Key('numeros-tope')), findsOneWidget);
+  });
+
   testWidgets('la respuesta de lo que ya no está escrito no se enseña', (
     tester,
   ) async {
@@ -274,7 +346,7 @@ void main() {
     await tocar(tester, 'boton-buscar');
     expect(find.text('No aparece'), findsOneWidget);
     expect(
-      find.textContaining('no use la app o que no haya activado su ficha'),
+      find.textContaining('no haya activado su ficha o que oculte ese número'),
       findsOneWidget,
     );
     expect('${await guardado()}', isNot(contains('59876543')));

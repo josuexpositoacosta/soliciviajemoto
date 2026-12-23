@@ -148,7 +148,8 @@ Por eso se ahorra **quitando peticiones y conexiones**, no columnas:
 - **Una conexión mientras baste**: la segunda solo se abre si la primera lleva 1,5 s ocupada.
 - **La conexión se guarda 90 s sin usarse**, más que el minuto entre dos consultas del mapa: con 60 s se abriría otra cada vez.
 - **La posición del cliente** solo se manda al abrir si se alejó 300 m o pasó un día: al pedir va siempre la de ese momento.
-- **Las fichas** se piden cuando una pantalla las enseña, y solo las que faltan.
+- **Las fichas** se piden cuando una pantalla las enseña, y solo las que faltan. Sus números, al abrir una: dos peticiones la primera
+  vez y una si se repite en la hora; en memoria duran 10 min y nunca se guardan.
 
 Con esto se espera bajar de 6 peticiones y 2 conexiones a 2 y 1: unos 15–20 KB. **Es una estimación**, sin medir en el Redmi. Si la
 sesión caducó (dura una hora), renovarla añade otra petición.

@@ -1,6 +1,7 @@
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
-/// Lo que enseña de sí un conductor que activó su ficha pública. Ni teléfono ni chapa: eso, solo tras aceptar un viaje.
+/// Lo que enseña de sí un conductor que activó su ficha pública. Su teléfono y su chapa no van
+/// aquí, porque esto se guarda en el teléfono: se piden al abrirla (`numerosFichaProvider`).
 class Ficha {
   const new({
     required this.id,

@@ -32,8 +32,8 @@ bool encendido(WidgetTester tester, String clave) =>
     tester.widget<FilaInterruptor>(find.byKey(Key(clave))).valor;
 
 void main() {
-  testWidgets('apagada de fábrica; antes de activarla enseña cómo se verá y no '
-      'enseña los números', (tester) async {
+  testWidgets('apagada de fábrica; antes de activarla enseña cómo se verá, con '
+      'los números', (tester) async {
     movil(tester);
     final conductores = ConductoresFalso();
     await abrir(tester, conductores);
@@ -56,12 +56,18 @@ void main() {
       ),
       findsOneWidget,
     );
+    for (final t in ['P123456', '123 4567']) {
+      expect(
+        find.descendant(of: previa, matching: find.textContaining(t)),
+        findsOneWidget,
+        reason: t,
+      );
+    }
     expect(
-      find.textContaining('por tu teléfono o tu chapa, si ya los saben'),
+      find.textContaining('tu nombre, tu teléfono y tu chapa'),
       findsOneWidget,
     );
-    expect(find.textContaining('P123456'), findsNothing);
-    expect(find.textContaining('123 4567'), findsNothing);
+    expect(find.byKey(const Key('aviso-llamadas')), findsOneWidget);
 
     await tocar(tester, 'cerrar-ficha');
     expect(conductores.llamadas, ['permisos']);
@@ -87,6 +93,79 @@ void main() {
     await abrir(tester, ConductoresFalso(), perfil: perfil);
     await tocar(tester, 'interruptor-ficha');
     expect(find.textContaining('chapa'), findsNothing);
+  });
+
+  testWidgets('la vista previa cambia al tocar los interruptores, y se activa '
+      'justo lo que enseña', (tester) async {
+    movil(tester);
+    final conductores = ConductoresFalso();
+    await abrir(tester, conductores);
+    await tocar(tester, 'interruptor-ficha');
+    Finder previa(String t) => find.descendant(
+      of: find.byKey(const Key('previa-ficha')),
+      matching: find.textContaining(t),
+    );
+    await tocar(tester, 'interruptor-previa-telefono');
+    expect(previa('123 4567'), findsNothing);
+    expect(previa('P123456'), findsOneWidget);
+    expect(find.textContaining('tu nombre y tu chapa'), findsOneWidget);
+    expect(find.byKey(const Key('aviso-llamadas')), findsNothing);
+    await tocar(tester, 'activar-ficha');
+    expect((conductores.telefono, conductores.chapa), (false, true));
+    // En el perfil, lo mismo; y encenderlo ahí vale para la ficha.
+    expect(encendido(tester, 'interruptor-telefono'), isFalse);
+    expect(encendido(tester, 'interruptor-chapa'), isTrue);
+    await tocar(tester, 'interruptor-telefono');
+    expect(conductores.telefono, isTrue);
+
+    // Se conservan al apagarla y encenderla.
+    await tocar(tester, 'interruptor-chapa');
+    await tocar(tester, 'interruptor-ficha');
+    expect(find.byKey(const Key('interruptor-telefono')), findsNothing);
+    await tocar(tester, 'interruptor-ficha');
+    expect(previa('123 4567'), findsOneWidget);
+    expect(previa('P123456'), findsNothing);
+  });
+
+  testWidgets('ocultar un número sin red vale al momento y se manda solo; '
+      'enseñarlo necesita red', (tester) async {
+    movil(tester);
+    final conductores = ConductoresFalso()..ficha = true;
+    await abrir(tester, conductores);
+    conductores.sinConexion = true;
+    await tocar(tester, 'interruptor-telefono');
+    expect(encendido(tester, 'interruptor-telefono'), isFalse);
+    expect(find.byKey(const Key('telefono-por-apagar')), findsOneWidget);
+    // Aún no se puede decir que nadie lo vea.
+    expect(find.textContaining('Oculto: solo lo ve'), findsNothing);
+    expect((await guardado()).keys, contains('marca.telefonoPorOcultar'));
+    await tocar(tester, 'interruptor-telefono');
+    expect(find.byKey(const Key('fallo-telefono')), findsOneWidget);
+    expect(encendido(tester, 'interruptor-telefono'), isFalse);
+
+    conductores.sinConexion = false;
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(conductores.telefono, isFalse);
+    expect(conductores.chapa, isTrue);
+    expect(find.byKey(const Key('telefono-por-apagar')), findsNothing);
+    expect(find.textContaining('Oculto: solo lo ve'), findsOneWidget);
+  });
+
+  testWidgets('no dice que nadie le tiene guardado hasta que el servidor lo '
+      'sabe', (tester) async {
+    movil(tester);
+    final conductores = ConductoresFalso();
+    await abrir(tester, conductores);
+    conductores.sinConexion = true;
+    await tocar(tester, 'interruptor-guardarme');
+    expect(find.textContaining('Nadie te tiene guardado'), findsNothing);
+    expect(find.textContaining('Saldrás de todas sus listas'), findsOneWidget);
+    expect(find.byKey(const Key('guardarme-por-apagar')), findsOneWidget);
+    conductores.sinConexion = false;
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Nadie te tiene guardado'), findsOneWidget);
   });
 
   testWidgets('se apaga con un toque', (tester) async {
@@ -250,6 +329,15 @@ void main() {
           expect(tester.takeException(), isNull);
           await tocar(tester, 'activar-ficha');
           conductores.sinConexion = true;
+          for (final c in ['interruptor-telefono', 'interruptor-chapa']) {
+            expect(
+              tester.getSize(find.byKey(Key(c))).height,
+              greaterThanOrEqualTo(48),
+              reason: c,
+            );
+            await tocar(tester, c);
+          }
+          expect(tester.takeException(), isNull);
           await tocar(tester, 'interruptor-ficha');
           await tocar(tester, 'interruptor-guardarme');
           expect(tester.takeException(), isNull);

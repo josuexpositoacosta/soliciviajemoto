@@ -68,7 +68,7 @@ El aviso `pedido` renueva la lista al momento si está a la vista; si no, al vol
 
 `BuscarConductorPantalla` (`Rutas.buscarConductor`). Junta lo de «Mis conductores», los cercanos y el servidor: nadie sale dos veces.
 Al abrirla se piden las fichas que falten de los cercanos; al servidor se busca solo con «Buscar» (30 por hora). Lo escrito no se guarda.
-La chapa no está en el teléfono: sin red solo se encuentra por nombre, o por el teléfono entero de uno guardado.
+Los números de cada ficha se piden con un toque, no con la lista. La chapa no está en el teléfono: sin red solo se encuentra por nombre, o por el teléfono entero de uno guardado.
 
 ## Qué se reutiliza
 
@@ -80,6 +80,7 @@ La chapa no está en el teléfono: sin red solo se encuentra por nombre, o por e
 | `texto_lugares.dart` (letras que suenan igual) | Buscar nombres con faltas |
 | `Telefono` | Llamar y SMS |
 | `DatosConductor` | Cómo ven los clientes a un conductor: vista previa, «Mis conductores» y la tarjeta de D4 |
+| `NumerosVista`, `NumerosDeFicha` | Chapa y teléfono con Llamar y SMS: la misma pieza en la vista previa y en la ficha abierta |
 | `pedir_viaje`, `solicitudes_cercanas` | Conductor preferido |
 
 **Nuevo:** la barra de distancia, como pieza común de `lib/core/ui/` (`BarraPasos`), y las fichas.

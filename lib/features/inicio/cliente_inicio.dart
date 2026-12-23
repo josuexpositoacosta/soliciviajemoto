@@ -24,6 +24,7 @@ import 'package:soliciviajemoto/features/cerca/conductor_elegido.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/cerca/filtro_control.dart';
 import 'package:soliciviajemoto/features/cerca/filtros_cerca.dart';
+import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
 import 'package:soliciviajemoto/features/inicio/accesos_rapidos.dart';
 import 'package:soliciviajemoto/features/inicio/barra_buscar.dart';
 import 'package:soliciviajemoto/features/inicio/lista_cerca.dart';
@@ -953,6 +954,8 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
           )
         else
           pedir,
+        // Debajo del botón: al llegar no mueve lo que se iba a tocar.
+        if (ficha != null) NumerosDeFicha(ficha: ficha.id),
         if (c != null)
           EnlaceAccion(
             key: const Key('ver-en-lista'),

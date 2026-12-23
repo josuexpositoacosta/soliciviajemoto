@@ -160,11 +160,14 @@ políticas del usuario: no da acceso a nada que no tuviera. **Si se añade una c
 
 ## Conductores cerca (ola 2c)
 
-Reglas y decisiones: [13](13-conductores-cerca.md). Ninguna de estas funciones devuelve la chapa ni el id de una cuenta.
+Reglas y decisiones: [13](13-conductores-cerca.md). Ninguna de estas funciones devuelve el id de una cuenta; teléfono y chapa,
+solo `numeros_de_ficha` (y el teléfono, `mis_conductores`).
 
 | Función | Quién | Qué hace |
 |---|---|---|
-| `activar_ficha(p_activa)` | Conductor | Activa su ficha pública (devuelve el identificador) o la apaga (vacío). Para leer si la tiene: `fichas_publicas`, donde solo ve la suya; se puede pedir junto al perfil con `fichas_publicas(id)` |
+| `ensenar_en_ficha(p_telefono, p_chapa)` | Conductor | Enseña u oculta cada número en su ficha; lo vacío no cambia. Se leen en `perfiles.ficha_telefono` y `ficha_chapa` |
+| `numeros_de_ficha(p_id)` | Los dos | `{contada, telefono, chapa}` de UNA ficha, solo lo que enseñe. Con `contada: false` hay que llamar otra vez. 30 fichas por hora |
+| `activar_ficha(p_activa, p_telefono, p_chapa)` | Conductor | Activa su ficha pública enseñando lo que se diga (sin decirlo, los dos ocultos) (devuelve el identificador) o la apaga (vacío). Para leer si la tiene: `fichas_publicas`, donde solo ve la suya; se puede pedir junto al perfil con `fichas_publicas(id)` |
 | `transportes_en_mapa(…, p_radio)` | Los dos | Con `p_radio` (metros, hasta 10 000), todos los que haya dentro, máximo 60, para filtrar en el teléfono. Sin él, como siempre: 2 → 5 → 10 km y 20. `ficha`, vacía si no la activó |
 | `fichas(p_ids)` | Los dos | `id`, `nombre`, `tipo`, `marca`, `color`, `disponible` de hasta 60 fichas. **La que no sale ya no vale: hay que borrarla del teléfono** |
 | `buscar_conductor(p_texto)` | Los dos | Lista de hasta 10 con las mismas columnas que `fichas`. De 3 a 60 letras; 30 búsquedas por hora |
@@ -185,6 +188,12 @@ Reglas y decisiones: [13](13-conductores-cerca.md). Ninguna de estas funciones d
 - **Ventaja de 1 min:** se fija al crear el pedido; repetir el envío no la alarga ni cambia al elegido, aunque lleve otra ficha. Mientras
   dura, los demás no la ven ni pueden ofertar (`PT404`). El elegido recibe el aviso `pedido`, porque su lista se consulta cada 60 s.
   Lo que le queda se manda en segundos (`ventaja_s`), no como hora: el reloj del teléfono puede ir mal.
+- **Teléfono y chapa en la ficha (D12):** encendidos de fábrica y se conservan al apagarla; quien ya la tenía activa al llegar el cambio los
+  tiene ocultos, y la app anterior también activa con los dos ocultos, porque es lo que promete. Lo oculto no sale ni encuentra: la misma
+  respuesta y el mismo trabajo que si no existiera. No cambia lo que se ve al aceptar ni «Mis conductores».
+- **Dos llamadas para los números:** la primera solo apunta la ficha en el tope; la segunda, con eso ya guardado, los da. En una sola se
+  podría deshacer la cuenta con un filtro que falle según el dato, y sacar los de todos. Durante una hora, la misma ficha no vuelve a
+  contar. Cuenta aunque la ficha no exista. Qué fichas abrió cada uno se borra cada hora.
 - **Teléfono en «Mis conductores»:** solo mientras `telefono_visible`. Lo guardado se borra con cualquiera de las dos cuentas.
 
 Bytes por conductor (22-12-2026, medidos en local con PostgREST 13 y datos inventados; «comprimido», con gzip):

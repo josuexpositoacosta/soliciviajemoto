@@ -17,6 +17,7 @@ import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
+import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
@@ -49,6 +50,9 @@ class _BuscarConductorPantallaState
   /// Lo que contestó el servidor sobre el texto de ahora; null = no se le ha preguntado.
   List<Ficha>? _delServidor;
   PedidoFallido? _fallo;
+
+  /// Fichas de las que se pidieron los números.
+  final _abiertas = <String>{};
 
   String get _texto => _campo.text.trim();
   ClaseBusqueda get _clase => ClaseBusqueda.de(_texto);
@@ -194,12 +198,12 @@ class _BuscarConductorPantallaState
     if (_texto.isEmpty) {
       return const [
         Nota(
-          texto: 'Por nombre se busca en tu ciudad. Si ya sabes su teléfono o su chapa, escríbelos enteros y se busca en todas.',
+          texto: 'Por nombre se busca en tu ciudad; por teléfono o por chapa, en todas. Los números, escríbelos enteros.',
           icono: Icons.info,
         ),
         SizedBox(height: Medidas.s),
         Nota(
-          texto: 'Solo aparecen los que activaron su ficha pública. Verás su nombre y su transporte; el teléfono y la chapa, cuando aceptes su oferta.',
+          texto: 'Solo aparecen los que activaron su ficha pública, y por lo que enseñan en ella. Si uno oculta su teléfono o su chapa, por ahí no aparece.',
           icono: Icons.badge,
         ),
       ];
@@ -405,7 +409,26 @@ class _BuscarConductorPantallaState
                 icono: Icons.near_me,
               ),
             ],
-            // Lejos y sin estar disponible no hay nada más que enseñar.
+            // De uno en uno y con un toque: cada ficha gasta datos y cuenta para el tope por hora.
+            if (h.ficha case final ficha?) ...[
+              const SizedBox(height: Medidas.sm),
+              if (_abiertas.contains(ficha.id))
+                NumerosDeFicha(
+                  ficha: ficha.id,
+                  conTelefono: h.mio?.telefono == null,
+                  pedidos: true,
+                )
+              else
+                EnlaceAccion(
+                  key: const Key('ver-numeros'),
+                  texto: h.mio?.telefono == null
+                      ? 'Ver su teléfono y su chapa'
+                      : 'Ver su chapa',
+                  icono: Icons.badge,
+                  alPulsar: () => setState(() => _abiertas.add(ficha.id)),
+                ),
+            ],
+            // Lejos y sin estar disponible no se le puede pedir.
             if (h.ficha case final ficha?
                 when h.cerca != null || (h.disponible ?? false)) ...[
               const SizedBox(height: Medidas.sm),
@@ -471,7 +494,7 @@ class _Titulo extends StatelessWidget {
   );
 }
 
-/// Lo mismo si no existe que si no activó su ficha: no se puede averiguar de quién es un número.
+/// Lo mismo si no existe que si no activó su ficha o lo oculta: no se puede averiguar de quién es un número.
 class _NoAparece extends StatelessWidget {
   const new({required this.numero});
 
@@ -499,7 +522,7 @@ class _NoAparece extends StatelessWidget {
           const SizedBox(height: Medidas.s),
           Text(
             '${numero ? 'Revisa que el número esté entero y bien escrito.' : 'Prueba con otra forma de escribirlo o con el apellido.'} '
-            'También puede ser que no use la app o que no haya activado su ficha.',
+            'También puede ser que no use la app, que no haya activado su ficha${numero ? ' o que oculte ese número' : ''}.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: Letra.cuerpo,

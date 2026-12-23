@@ -41,6 +41,22 @@ class SupabaseConductores implements ConductoresRepositorio {
   });
 
   @override
+  Future<NumerosFicha> numeros(String ficha) => conFallo(() async {
+    // La primera llamada solo la apunta en el tope; la segunda la enseña (docs/03-datos.md).
+    for (var i = 0; i < 2; i++) {
+      final numeros = await _supabase.rpc<Map<String, dynamic>>(
+        'numeros_de_ficha',
+        params: {'p_id': ficha},
+      );
+      if (numeros['contada'] == true) return NumerosFicha.desde(numeros);
+    }
+    throw const PedidoFallido(
+      MotivoFallo.servidor,
+      'El servidor no pudo responder. Inténtalo de nuevo en un momento.',
+    );
+  });
+
+  @override
   Future<Permisos> permisos() => conFallo(() async {
     final id = _supabase.auth.currentUser?.id;
     if (id == null) {
@@ -51,22 +67,43 @@ class SupabaseConductores implements ConductoresRepositorio {
     }
     final fila = await _supabase
         .from('perfiles')
-        .select('guardable, fichas_publicas(id)')
+        .select('guardable, ficha_telefono, ficha_chapa, fichas_publicas(id)')
         .eq('id', id)
         .single();
     return Permisos(
       // Tener fila es tenerla activa.
       ficha: fila['fichas_publicas'] != null,
+      telefono: fila['ficha_telefono'] as bool,
+      chapa: fila['ficha_chapa'] as bool,
       guardarme: fila['guardable'] as bool,
     );
   });
 
   @override
-  Future<void> permitir(Permiso permiso, {required bool si}) => conFallo(
+  Future<void> permitir(
+    Permiso permiso, {
+    required bool si,
+    Permisos? viendo,
+  }) => conFallo(
     () => switch (permiso) {
       Permiso.ficha => _supabase.rpc<dynamic>(
         'activar_ficha',
-        params: {'p_activa': si},
+        params: {
+          'p_activa': si,
+          // Sin decirlo, los dos ocultos.
+          if (si) ...{
+            'p_telefono': viendo?.telefono ?? false,
+            'p_chapa': viendo?.chapa ?? false,
+          },
+        },
+      ),
+      Permiso.telefono => _supabase.rpc<dynamic>(
+        'ensenar_en_ficha',
+        params: {'p_telefono': si},
+      ),
+      Permiso.chapa => _supabase.rpc<dynamic>(
+        'ensenar_en_ficha',
+        params: {'p_chapa': si},
       ),
       Permiso.guardarme => _supabase.rpc<dynamic>(
         'permitir_guardarme',

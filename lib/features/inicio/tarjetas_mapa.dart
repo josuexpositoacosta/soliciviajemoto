@@ -154,7 +154,7 @@ class TarjetaPunto extends StatelessWidget {
 }
 
 /// El conductor elegido. Sin ficha, solo qué transporte es y a cuánto está; con ella, quién es ([DatosConductor], lo mismo
-/// que él ve en su vista previa). Nunca su teléfono ni su chapa.
+/// que él ve en su vista previa). Su teléfono y su chapa, si los enseña, van debajo del botón de pedir.
 class TarjetaTransporte extends StatelessWidget {
   const new({
     required this.tipo,

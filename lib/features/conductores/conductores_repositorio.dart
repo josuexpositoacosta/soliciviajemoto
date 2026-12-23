@@ -62,6 +62,12 @@ enum Permiso {
   /// Enseñar su ficha pública y que lo encuentren.
   ficha(Marca.fichaPorApagar),
 
+  /// Enseñar su teléfono en la ficha, y que lo encuentren por él.
+  telefono(Marca.telefonoPorOcultar),
+
+  /// Lo mismo con su chapa.
+  chapa(Marca.chapaPorOcultar),
+
   /// Estar en «Mis conductores» de sus clientes.
   guardarme(Marca.guardarmePorApagar);
 
@@ -71,28 +77,62 @@ enum Permiso {
   final Marca porApagar;
 }
 
-/// Un permiso está encendido o no.
+/// Un permiso está encendido o no. [telefono] y [chapa] se conservan con la ficha apagada, pero solo cuentan con ella activa.
 @immutable
 class Permisos {
-  const new({required this.ficha, required this.guardarme});
+  const new({
+    required this.ficha,
+    required this.telefono,
+    required this.chapa,
+    required this.guardarme,
+  });
 
-  factory desde(Map<String, dynamic> f) =>
-      Permisos(ficha: f['ficha'] as bool, guardarme: f['guardarme'] as bool);
+  factory desde(Map<String, dynamic> f) => Permisos(
+    ficha: f['ficha'] as bool,
+    telefono: f['telefono'] as bool,
+    chapa: f['chapa'] as bool,
+    guardarme: f['guardarme'] as bool,
+  );
 
   final bool ficha;
+  final bool telefono;
+  final bool chapa;
   final bool guardarme;
 
   bool de(Permiso p) => switch (p) {
     Permiso.ficha => ficha,
+    Permiso.telefono => telefono,
+    Permiso.chapa => chapa,
     Permiso.guardarme => guardarme,
   };
 
   Permisos con(Permiso p, {required bool si}) => Permisos(
     ficha: p == Permiso.ficha ? si : ficha,
+    telefono: p == Permiso.telefono ? si : telefono,
+    chapa: p == Permiso.chapa ? si : chapa,
     guardarme: p == Permiso.guardarme ? si : guardarme,
   );
 
-  Map<String, dynamic> aMapa() => {'ficha': ficha, 'guardarme': guardarme};
+  Map<String, dynamic> aMapa() => {
+    'ficha': ficha,
+    'telefono': telefono,
+    'chapa': chapa,
+    'guardarme': guardarme,
+  };
+}
+
+/// Los números que un conductor enseña en su ficha; null = lo oculta o no lo tiene. No se guardan en el teléfono.
+@immutable
+class NumerosFicha {
+  const new({this.telefono, this.chapa});
+
+  factory desde(Map<String, dynamic> f) => NumerosFicha(
+    telefono: f['telefono'] as String?,
+    chapa: f['chapa'] as String?,
+  );
+
+  final String? telefono;
+  final String? chapa;
 }
 
 /// «Mis conductores», buscar conductores y los permisos del conductor. Todo lanza `PedidoFallido`; repetir cualquiera no hace daño.
@@ -109,10 +149,14 @@ abstract class ConductoresRepositorio {
   /// Cada llamada gasta una de las 30 por hora: solo al pulsar «Buscar». `yaNoSePuede` = no quedan.
   Future<List<Ficha>> buscar(String texto);
 
+  /// Teléfono y chapa de una ficha, si los enseña. Solo al abrirla: 30 fichas distintas por hora. `yaNoSePuede` = no quedan.
+  Future<NumerosFicha> numeros(String ficha);
+
   /// Los del conductor con sesión.
   Future<Permisos> permisos();
 
-  Future<void> permitir(Permiso permiso, {required bool si});
+  /// Al activar la ficha, [viendo] es lo que enseñaba la vista previa: el servidor enseña justo eso.
+  Future<void> permitir(Permiso permiso, {required bool si, Permisos? viendo});
 }
 
 final conductoresRepositorioProvider = Provider<ConductoresRepositorio>(

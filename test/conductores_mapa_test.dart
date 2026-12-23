@@ -7,11 +7,13 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/barra_pasos.dart';
 import 'package:soliciviajemoto/features/cerca/conductor_elegido.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
+import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
+import 'conductores_falso.dart' hide yunior;
 import 'falsos.dart';
 import 'pedir_test.dart' show tocar;
 
@@ -47,6 +49,7 @@ Future<void> abrir(
   AvisoRedFalso? red,
   Map<String, Object> memoria = const {},
   double escala = 1,
+  ConductoresFalso? conductores,
 }) => arrancar(
   tester,
   AuthFalso(conSesion: AuthFalso.yunior),
@@ -55,6 +58,7 @@ Future<void> abrir(
   red: red,
   memoria: memoria,
   escalaTexto: escala,
+  conductores: conductores,
 );
 
 String titulo(WidgetTester tester) =>
@@ -257,6 +261,47 @@ void main() {
       );
       // Lo que prefiere ver al abrir no cambió por tocar una fila.
       expect((await guardado())['inicio_mapa_abierto'], isFalse);
+    });
+
+    testWidgets('al abrirla se piden sus números, y solo los suyos', (
+      tester,
+    ) async {
+      movil(tester);
+      final conductores = ConductoresFalso()
+        ..numerosDe['f1'] = const NumerosFicha(
+          telefono: '+53 5 123 4567',
+          chapa: 'P123456',
+        );
+      await abrir(tester, conductores: conductores);
+      expect(conductores.veces('numeros'), 0);
+      await tocar(tester, 'cerca-0');
+      expect(conductores.llamadas.where((l) => l.startsWith('numeros')), [
+        'numeros f1',
+      ]);
+      expect(find.text('P123456'), findsOneWidget);
+      expect(clave('boton-llamar'), findsOneWidget);
+      // Volver a abrirla enseguida no gasta.
+      await tocar(tester, 'cerrar-tarjeta');
+      await tocar(tester, 'cerca-0');
+      expect(conductores.llamadas.where((l) => l.startsWith('numeros')), [
+        'numeros f1',
+      ]);
+      expect('${await guardado()}', isNot(contains('P123456')));
+    });
+
+    testWidgets('sin números o sin red no deja huecos ni rompe la tarjeta', (
+      tester,
+    ) async {
+      movil(tester);
+      final conductores = ConductoresFalso()..sinConexion = true;
+      await abrir(tester, conductores: conductores);
+      await tocar(tester, 'cerca-0');
+      expect(clave('numeros-ficha'), findsNothing);
+      expect(clave('pedir-a'), findsOneWidget);
+      conductores.sinConexion = false;
+      await tocar(tester, 'reintentar-numeros');
+      expect(clave('reintentar-numeros'), findsNothing);
+      expect(clave('numeros-ficha'), findsNothing);
     });
 
     testWidgets('tocar un marcador marca su fila', (tester) async {
