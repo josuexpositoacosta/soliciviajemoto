@@ -27,6 +27,7 @@ import 'package:soliciviajemoto/features/cerca/filtro_control.dart';
 import 'package:soliciviajemoto/features/cerca/filtros_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/accesos_rapidos.dart';
 import 'package:soliciviajemoto/features/inicio/barra_buscar.dart';
+import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/hojas_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/lista_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
@@ -47,7 +48,6 @@ import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
     show EnlaceAccion, Nota, NotaPrimero;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
-import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
 import 'package:soliciviajemoto/features/rutas/rutas.dart' show rutasProvider;
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';

@@ -87,7 +87,7 @@ class Camino {
   /// nuevo empieza su cuenta.
   static const entreCalculos = Duration(seconds: 15);
 
-  /// Lo que puede moverse a donde va [quien] sin rehacer el camino.
+  /// Lo que puede moverse el sitio al que viene alguien sin rehacer el camino.
   static const margenHasta = 60.0;
 
   /// Al final del camino, pero más lejos que esto del sitio, no ha llegado: la calle acaba antes.

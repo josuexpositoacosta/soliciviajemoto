@@ -145,12 +145,7 @@ void main() {
     expect(camino.resumen.value!.porCalles, isTrue);
     expect(camino.trazo.value!.todo, isNot(same(antes.todo)));
     // Otro conductor es otro camino, aunque uno siga en el mismo sitio.
-    await ir(
-      const LatLng(22.4200, -79.9500),
-      hasta: _hasta,
-      precision: 50,
-      quien: 'dayana',
-    );
+    await ir(const LatLng(22.4200, -79.9500), precision: 50, quien: 'dayana');
     expect(rutas.pedidas, hasLength(3));
   });
 
