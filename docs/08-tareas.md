@@ -130,6 +130,23 @@ D1 y D2 pueden ir ya; las pantallas empiezan cuando V2b dé por bueno el inicio 
 | D13 | Abrir como conductor disponible por debajo de 30 KB: viajes, «Mi día» y solicitudes dentro de `abrir_app` | P1 | 🪶 | D2 | 🧪 |
 | V2c | Comprobación en el Redmi: todo con red y en modo sin red, bytes al abrir (≤ 30 KB) y privacidad (nada de quien no activó su ficha) | P1 | 🏋️ | D1–D7 | ⬜ |
 
+## Ola 2d · Ruta por las calles sin internet, optimizar y rediseño (ideas del usuario, aprobadas el 22-12-2026)
+
+Reglas, topes y reparto: [14-rutas-y-optimizacion.md](14-rutas-y-optimizacion.md). Condición del usuario: cuidar lo que baja del
+servidor, lo que se pinta en el mapa y el cálculo, **sin quitar funciones ya decididas**: se investiga cómo hacerlas más ligeras.
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| R1 | Archivo de calles de Cuba para la app, y el programa que lo genera | P1 | 🏋️ | M1 | 🔄 |
+| R2 | Calcular el camino en el teléfono, en otro hilo: distancia, minutos, sentido de las calles | P1 | 🏋️ | R1 | 🔄 |
+| R3 | Pintar el camino y ver el avance con el GPS; al desviarse, recalcular | P1 | 🏋️ | R2, D11 | ⬜ |
+| R4 | Conductor: camino hasta el cliente y después hasta el destino | P1 | 🏋️ | R3, U2 | ⬜ |
+| R5 | Cliente: camino hasta un lugar o un conductor, y el de quien viene a recogerle | P1 | 🏋️ | R3, D9, U2 | ⬜ |
+| O1 | Medir y aligerar lo que baja, lo que se pinta y lo que se calcula, sin quitar funciones | P1 | 🏋️ | D1–D13 | 🔄 |
+| U1 | Rediseño en el lienzo: mapa casi entero, iconos pequeños y lengüetas. Lo aprueba el usuario antes de construir | P1 | 🏋️ | D1–D12 | 🔄 |
+| U2 | Construir el rediseño aprobado | P1 | 🏋️ | U1 | ⬜ |
+| V2d | Comprobación en el Redmi: ruta en modo avión, bytes, fluidez del mapa, memoria y batería | P1 | 🏋️ | R1–R5, O1, U2 | ⬜ |
+
 ## Ola 3 · Viaje, avisos y funcionar con la pantalla apagada
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
