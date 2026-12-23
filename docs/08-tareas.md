@@ -129,6 +129,8 @@ D1 y D2 pueden ir ya; las pantallas empiezan cuando V2b dé por bueno el inicio 
 | D11 | «Tú» se mueve en el mapa con el GPS mientras se mira, sin gastar datos | P2 | 🏋️ | D4 | 🧪 |
 | D12 | Ficha: enseña teléfono y chapa, con un interruptor para cada uno en el perfil del conductor. Lo oculto ni se ve ni sirve para buscarle. Decisión del usuario, 22-12-2026 | P1 | 🏋️ | D3, D5 | 🧪 |
 | D13 | Abrir como conductor disponible por debajo de 30 KB: viajes, «Mi día» y solicitudes dentro de `abrir_app` | P1 | 🪶 | D2 | 🧪 |
+| D14 | Nombre con un solo apellido en la ficha pública (decidido el 23-12-2026). Servidor aplicado; la vista previa va con U2e | P1 | 🪶 | D12 | 🧪 |
+| 2.5 | La licencia reconoce el teléfono al reinstalar (decidido el 23-12-2026), y los datos de la app no se copian a Google ni a otro teléfono | P1 | 🪶 | 2.2 | 🧪 |
 | V2c | Comprobación en el Redmi: todo con red y en modo sin red, bytes al abrir (≤ 30 KB) y privacidad (nada de quien no activó su ficha) | P1 | 🏋️ | D1–D7 | ⬜ |
 
 ## Ola 2d · Ruta por las calles sin internet, optimizar y rediseño (ideas del usuario, aprobadas el 22-12-2026)
