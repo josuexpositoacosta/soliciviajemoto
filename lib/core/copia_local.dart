@@ -36,6 +36,12 @@ enum ParteCopia {
   /// Dónde estaba el cliente la última vez que hubo GPS, para abrir ahí el mapa.
   ultimaLectura,
 
+  /// La última ciudad que dijo el GPS y dónde: cerca de ahí no se vuelve a mirar.
+  ciudadVista,
+
+  /// Cambió de ciudad o de punto sin red: hay que decírselo al servidor.
+  ubicacionPorSubir,
+
   /// La última posición del cliente que se mandó.
   posicion,
 

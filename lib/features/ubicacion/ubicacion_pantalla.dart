@@ -16,6 +16,7 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
     show EnlaceAccion, Nota, TonoNota;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/registro/paso.dart';
+import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart';
 import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/escribir_calle_pantalla.dart';
@@ -23,6 +24,15 @@ import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// Lo que se ve de P04.
+/// Por dónde empieza [UbicacionPantalla].
+enum ModoUbicacion {
+  gps,
+
+  /// Sin GPS: escribir la ciudad o la calle, o señalarla en el mapa.
+  elegir,
+  mapa,
+}
+
 enum _Vista {
   /// Mirando si ya hay permiso: un instante.
   comprobando,
@@ -40,7 +50,9 @@ enum _Vista {
 /// P04 · Dónde está el usuario. El permiso se explica antes de pedirlo y, sin él, se puede escribir la calle o señalarla en
 /// el mapa. El pin se queda en el centro y se mueve el mapa, que va en el teléfono y no gasta datos.
 class UbicacionPantalla extends ConsumerStatefulWidget {
-  const new({super.key});
+  const new({super.key, this.modo = ModoUbicacion.gps});
+
+  final ModoUbicacion modo;
 
   @override
   ConsumerState<UbicacionPantalla> createState() => _UbicacionPantallaState();
@@ -84,8 +96,17 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   @override
   void initState() {
     super.initState();
+    quitarAvisoAnterior(context);
     _ciclo = AppLifecycleListener(onResume: () => unawaited(_alVolver()));
-    unawaited(_empezar());
+    switch (widget.modo) {
+      case ModoUbicacion.gps:
+        unawaited(_empezar());
+      case ModoUbicacion.elegir:
+        _vista = _Vista.sinGps;
+      case ModoUbicacion.mapa:
+        _vista = _Vista.mapa;
+        unawaited(Future.microtask(_enElMapa));
+    }
   }
 
   @override
@@ -458,8 +479,10 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     final ajustes = error?.ajustes ?? AjustesGps.ninguno;
     final busqueda = ref.watch(busquedaGpsProvider);
     final buscando = busqueda.buscando && (error?.sinLectura ?? false);
-    final titulo = buscando
-        ? EstadoBusqueda.titulo
+    final titulo = error == null
+        ? '¿Dónde estás?'
+        : buscando
+        ? busqueda.titulo
         : ajustes == AjustesGps.ubicacion
         ? 'La ubicación está apagada'
         : _sinPermiso
@@ -506,7 +529,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
           const SizedBox(height: Medidas.s),
         ],
         Text(
-          'Puedes seguir: escribe tu calle o tu barrio y lo marcamos en el mapa. ${_conductor ? 'Para recibir solicitudes sí hará falta el GPS.' : 'Al pedir, eliges tú dónde te recogen.'}',
+          '${error == null ? 'E' : 'Puedes seguir: e'}scribe tu ciudad, tu calle o tu barrio y lo marcamos en el mapa. ${_conductor ? 'Para recibir solicitudes sí hará falta el GPS.' : 'Al pedir, eliges tú dónde te recogen.'}',
           style: estilo(p.tenue),
         ),
         const SizedBox(height: Medidas.sm),
@@ -514,7 +537,9 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
         if (!buscando)
           EnlaceAccion(
             key: const Key('boton-reintentar-gps'),
-            texto: _sinPermiso && ajustes == AjustesGps.ninguno
+            texto: error == null
+                ? 'Buscar con el GPS'
+                : _sinPermiso && ajustes == AjustesGps.ninguno
                 ? 'Dar permiso'
                 : 'Reintentar',
             icono: Icons.refresh,
@@ -583,13 +608,13 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
               ),
             ),
             const SizedBox(width: Medidas.s),
-            BotonRedondo(
+            BotonUbicarse(
               key: const Key('boton-mi-ubicacion'),
-              icono: Icons.my_location,
+              ubicado: _enGps,
               descripcion: 'Ir a mi ubicación',
-              tono: TonoRedondo.vidrio,
               alPulsar: _buscandoGps
-                  ? null
+                  ? () =>
+                        explicarBusqueda(context, ref.read(busquedaGpsProvider))
                   : () => _irAMiPosicion(soloGps: true, pedir: true),
             ),
           ],

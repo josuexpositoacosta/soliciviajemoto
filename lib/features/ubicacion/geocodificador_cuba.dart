@@ -24,6 +24,10 @@ class GeocodificadorCuba implements Geocodificador {
       return aqui;
     }
   }
+
+  @override
+  Future<String?> ciudadSinRed(LatLng punto) async =>
+      lugarSinRed(await _situacion(punto))?.ciudad;
 }
 
 /// Lo que dice el índice, o null si su ciudad no es seguro que se llame igual en Nominatim.

@@ -462,6 +462,8 @@ void main() {
         final pedidos = PedidosFalso()
           ..cercanas = [cercana('s1')]
           ..asignarme('s1');
+        // Sin posición, el botón de centrar gira.
+        sinAnimaciones(tester);
         await conductor(tester, pedidos, disponible: false);
         await tocar(tester, 'viaje-s1');
         expect(find.text('Ana Torres'), findsOneWidget);

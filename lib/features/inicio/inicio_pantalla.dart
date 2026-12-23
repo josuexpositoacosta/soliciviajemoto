@@ -11,6 +11,8 @@ import 'package:soliciviajemoto/features/inicio/conductor_inicio.dart';
 import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/perfil/perfil_pantalla.dart';
+import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart';
+import 'package:soliciviajemoto/features/ubicacion/ciudad_gps.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 
 /// Inicio tras el alta, con la barra inferior: P05, Conductores y Perfil (cliente) o P10, Mi día y Perfil (conductor).
@@ -71,6 +73,10 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
       perfilProvider.select((p) => p.value?.rol),
       (_, _) => _ponerAlDia(),
     );
+    // Aquí y no en el inicio de cada uno: puede llegar con otra pestaña o el pedido delante.
+    ref.listen(ciudadGpsProvider, (_, nueva) {
+      if (nueva != null) avisarGps(context, 'Estás en ${nueva.ciudad}.');
+    });
     void abrirPerfil() => _ir(2);
     // «Atrás» vuelve a la primera pestaña; desde ella, sale de la app.
     return PopScope(

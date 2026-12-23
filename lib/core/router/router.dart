@@ -173,7 +173,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Rutas.ubicacion,
-        builder: (context, state) => const UbicacionPantalla(),
+        builder: (context, state) => UbicacionPantalla(
+          modo: switch (state.extra) {
+            final ModoUbicacion m => m,
+            _ => ModoUbicacion.gps,
+          },
+        ),
       ),
       GoRoute(
         path: Rutas.inicio,

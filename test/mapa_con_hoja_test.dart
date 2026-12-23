@@ -233,7 +233,7 @@ void main() {
         escalaTexto: 1.4,
         cercania: CercaniaFalsa()..caido = true,
       );
-      await tester.tap(find.byKey(const Key('pildora-problema')));
+      await tester.tap(find.byKey(const Key('pildora-red')));
       await tester.pumpAndSettle();
       final detalles = tester.getRect(find.byType(ResumenCerca));
       expect(detalles.top, greaterThanOrEqualTo(borde(tester)));
@@ -352,7 +352,7 @@ void main() {
         ),
       );
       expect(mapa, findsOneWidget);
-      expect(find.text('Sin GPS'), findsWidgets);
+      expect(find.text('La ubicación está apagada'), findsWidgets);
       expect(find.text('Tú'), findsNothing);
     });
   });

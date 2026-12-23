@@ -125,7 +125,7 @@ Requisito del usuario (23-12-2026): el GPS debe funcionar «sin datos ni wifi, n
   Al seguir al conductor o a «Tú» manda Google; si se calla 30 s más de lo que toca, se enciende también el directo.
 - **Primera vez sin ayuda de internet:** el teléfono baja del propio satélite dónde está cada uno. Son unos 30 s seguidos con
   buena señal, y minutos si se corta o hay techo. Por eso `BusquedaGps` no apaga a los 20 s:
-  - la pantalla sigue con lo que tenga (punto confirmado, elegir en el mapa) y dice «Buscando satélites…»;
+  - la pantalla sigue con lo que tenga (punto confirmado, elegir en el mapa) y dice «Buscando tu ubicación…»;
   - hay **una sola escucha** para toda la app, y la posición se aplica sola al llegar, sin pisar lo elegido a mano;
   - a los 3 min solo cambia el consejo (aire libre o elegir en el mapa): se sigue buscando;
   - se apaga al llegar la posición, al salir de la app, al cerrar la sesión o con «Cancelar» (conductor). Al volver a la app, sigue.
@@ -136,6 +136,30 @@ Requisito del usuario (23-12-2026): el GPS debe funcionar «sin datos ni wifi, n
   próxima vez el mapa abre ahí. Nada espera a internet.
 - **Sin posición:** el mapa abre en el punto que confirmó el usuario («Tu punto», no «Tú»), si no donde estuvo la última vez, si no en
   su ciudad y, si no, en Cuba. Se guarda por usuario y se borra al salir de la cuenta.
+
+### Que se vea que busca, y no confundir «Tu punto» con el GPS (23-12-2026)
+
+- **Botón de ubicarse** (`BotonUbicarse`): anillo de carga desde el primer segundo, haya red o no y con cualquier tarjeta
+  abierta. Va en su propia capa: al girar no repinta el mapa. Tocarlo lee el GPS otra vez; no gasta datos.
+- **Señal de los satélites** (`SenalGps`, canal `gps/senal`): `GnssStatus` y el aviso de Android de que se enciende o se apaga la
+  ubicación. Solo se escucha mientras se busca, no enciende el GPS y no gasta datos. Con 1 min sin ver ninguno se dice que ahí no
+  llega la señal. Apagar la ubicación a mitad ya no acaba la búsqueda: Android guarda la petición y sigue al encenderla.
+- **Un punto confirmado vale 3 h** (`PuntoConfirmado.vale`) sin preguntar: es menos de lo que se tarda en llegar a otra provincia
+  lejana, y en la misma mañana no se repite la pregunta. Después, el inicio pregunta «¿Sigues en…?» y el pedido no sale con esa
+  recogida sin confirmarla. Contestar «Sí» no consulta nada.
+- **La ciudad la dice el GPS** (`CiudadGps`), porque clientes y conductores se emparejan por ella. Sale del índice del teléfono, sin
+  datos; solo donde no la sabe (el campo) se pregunta a Nominatim (alrededor de 1 KB), una vez cada 3 km y, si falla, no antes de
+  10 min. El turno del conductor nunca pregunta, y con un cliente no la cambia. Cambiarla es una escritura del perfil y una consulta
+  de cercanos, ya en la nueva. Sin red queda en el teléfono y se sube al volver (`EsperaRed`).
+- **«Estoy aquí»** (al tocar el mapa) usa ese mismo punto confirmado y vale sin internet: la calle y la ciudad salen del teléfono.
+  Con red cuesta una consulta de cercanos y, si cambia la ciudad, una escritura del perfil; «Deshacer» cuesta lo mismo. Solo sale
+  sin GPS o con uno flojo, y nunca con un pedido abierto, un viaje acordado ni en la parte del conductor.
+- **«Tu pedido» empieza en la posición del inicio** si tiene menos de 5 min, y la afina por detrás.
+- **Datos de ayuda de los satélites: descartado.** Se miró pedirlos con `LocationManager.sendExtraCommand` (`force_psds_injection`,
+  `force_time_injection`) cuando hay red, para que la primera posición sin ella llegue antes. La referencia de Android solo dice que
+  «manda órdenes a un proveedor»: esas no están documentadas, y en el código de Android 14 dependen de que el chip las admita y no
+  dicen si sirvieron. Además, Android ya baja esos datos solo cuando el chip los pide y hay red. No es seguro que ayude, y sería
+  gasto sin poder comprobarlo.
 
 ## Mapa y pantallas
 

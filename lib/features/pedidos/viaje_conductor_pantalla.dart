@@ -61,6 +61,10 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
     reloj: ref.read(relojProvider),
   );
   final _tu = ValueNotifier<MarcadorMapa?>(null);
+
+  /// El GPS está encendido y aún no se sabe dónde está.
+  final _buscaTu = ValueNotifier<bool>(false);
+  bool _escuchando = false;
   LecturaGps? _yo;
   StreamSubscription<LecturaGps>? _pasos;
 
@@ -111,13 +115,21 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
   @override
   void alCambiarPlano({required bool visible}) {
     unawaited(_pasos?.cancel());
+    _escuchando = visible;
     // No pide permiso: si no lo hay, vale la posición del turno.
     _pasos = !visible
         ? null
         : ref
               .read(gpsProvider)
               .moverse(cada: _cadaPaso, metros: _metrosPaso)
-              .listen(_moverme, onError: (Object _) {});
+              .listen(
+                _moverme,
+                onError: (Object _) {
+                  _escuchando = false;
+                  _ir();
+                },
+              );
+    _ir();
   }
 
   void _moverme(LecturaGps lectura) {
@@ -132,6 +144,7 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
     if (yo != null && _tu.value?.punto != yo.punto) {
       _tu.value = marcadorTu(yo.punto);
     }
+    _buscaTu.value = _escuchando && yo == null;
     final v = ref.read(conductorProvider).viaje(widget.solicitudId);
     final tipo = _tipo;
     if (v == null || tipo == null) return;
@@ -148,6 +161,7 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
     unawaited(_pasos?.cancel());
     _camino.cerrar();
     _tu.dispose();
+    _buscaTu.dispose();
     super.dispose();
   }
 
@@ -360,6 +374,7 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
         puntos: [if (llego && destino != null) destino else v.recogida],
         encuadre: llego,
         movil: _tu,
+        buscando: _buscaTu,
         trazo: _camino.trazo,
         alVolver: _volver,
         estado: tarjetaViaje(

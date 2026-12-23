@@ -30,7 +30,9 @@ class SitioSabido {
 }
 
 final sitioSabidoProvider = FutureProvider<SitioSabido>((ref) async {
-  ref.watch(correccionProvider);
+  ref
+    ..watch(correccionProvider)
+    ..watch(puntoRenovadoProvider);
   final (usuario, ciudad) = ref.watch(
     perfilProvider.select((p) => (p.value?.id, p.value?.ciudad)),
   );

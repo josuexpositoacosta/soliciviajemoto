@@ -1,6 +1,10 @@
 package com.josuexpositoacosta.soliciviajemoto
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.location.GnssStatus
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -39,6 +43,7 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
     private val movimiento = Lecturas()
     private val busca = Lecturas()
     private val satelites = Satelites()
+    private val senal = Senal()
     private val reloj = Handler(Looper.getMainLooper())
     private var leyendo: CancellationTokenSource? = null
 
@@ -49,6 +54,7 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
         EventChannel(mensajero, "soliciviajemoto/gps/movimiento").setStreamHandler(movimiento)
         EventChannel(mensajero, "soliciviajemoto/gps/busca").setStreamHandler(busca)
         EventChannel(mensajero, "soliciviajemoto/gps/satelites").setStreamHandler(satelites)
+        EventChannel(mensajero, "soliciviajemoto/gps/senal").setStreamHandler(senal)
         motor.addEngineLifecycleListener(
             object : FlutterEngine.EngineLifecycleListener {
                 override fun onPreEngineRestart() = callarTodo()
@@ -223,7 +229,61 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
         }
     }
 
+    /**
+     * Mientras se busca: si la ubicación está encendida y si llega algún satélite. No enciende el GPS, solo escucha al que ya
+     * lo está. Los nombres son los de `SenalGps` en Dart, y solo se dicen al cambiar.
+     */
+    private inner class Senal : EventChannel.StreamHandler {
+        private val gestor = contexto.getSystemService(LocationManager::class.java)
+        private var estado: GnssStatus.Callback? = null
+        private var ajuste: BroadcastReceiver? = null
+        private var ultima: String? = null
+
+        override fun onListen(argumentos: Any?, sucesos: EventChannel.EventSink) {
+            callar()
+            fun decir(que: String) {
+                if (que != ultima) sucesos.success(que)
+                ultima = que
+            }
+            val nuevo = object : GnssStatus.Callback() {
+                override fun onStarted() = decir("sinSatelites")
+
+                override fun onSatelliteStatusChanged(vistos: GnssStatus) = decir(
+                    if ((0 until vistos.satelliteCount).any { vistos.getCn0DbHz(it) > 0f }) {
+                        "conSatelites"
+                    } else {
+                        "sinSatelites"
+                    },
+                )
+            }
+            val receptor = object : BroadcastReceiver() {
+                override fun onReceive(contexto: Context?, aviso: Intent?) =
+                    decir(if (encendida()) "encendida" else "apagada")
+            }
+            decir(if (encendida()) "encendida" else "apagada")
+            contexto.registerReceiver(receptor, IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION))
+            ajuste = receptor
+            try {
+                gestor.registerGnssStatusCallback(nuevo, reloj)
+                estado = nuevo
+            } catch (_: SecurityException) {
+                // Sin el permiso preciso no se sabe de los satélites.
+            }
+        }
+
+        override fun onCancel(argumentos: Any?) = callar()
+
+        fun callar() {
+            estado?.let { gestor.unregisterGnssStatusCallback(it) }
+            estado = null
+            ajuste?.let { contexto.unregisterReceiver(it) }
+            ajuste = null
+            ultima = null
+        }
+    }
+
     private fun callarTodo() {
+        senal.callar()
         turno.callar()
         movimiento.callar()
         busca.callar()

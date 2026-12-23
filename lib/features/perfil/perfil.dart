@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
+import 'package:soliciviajemoto/core/red/aviso_red.dart';
+import 'package:soliciviajemoto/core/red/espera_red.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
@@ -60,14 +63,20 @@ class Perfil {
     'disponible': disponible,
   };
 
+  Perfil conCiudad(String ciudad) =>
+      Perfil.desde({...aMapa(), 'ciudad': ciudad});
+
   Perfil sinDisponible() => Perfil.desde({...aMapa(), 'disponible': false});
 }
 
 /// No se pudo guardar el registro; [mensaje] se enseña tal cual.
 class RegistroFallido implements Exception {
-  const new(this.mensaje);
+  const new(this.mensaje, {this.sinRed = false});
 
   final String mensaje;
+
+  /// No llegó a tener respuesta: vale la pena repetirlo cuando vuelva internet.
+  final bool sinRed;
 
   @override
   String toString() => mensaje;
@@ -92,7 +101,8 @@ RegistroFallido registroFallido(Exception e) {
         );
     }
   }
-  return RegistroFallido(Fallo.de(e).mensaje);
+  final fallo = Fallo.de(e);
+  return RegistroFallido(fallo.mensaje, sinRed: fallo == Fallo.red);
 }
 
 /// Leer y guardar el perfil propio. En las pruebas se sustituye por uno falso.
@@ -289,6 +299,10 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
   /// Cambios hechos aquí: una lectura empezada antes de uno ya no vale.
   int _cambios = 0;
 
+  /// Dónde está, según el teléfono, sin que el servidor lo sepa todavía. Mientras, la ciudad es esta.
+  ({LatLng punto, String ciudad})? _porSubir;
+  EsperaRed? _espera;
+
   CopiaLocal get _copia => ref.read(copiaLocalProvider);
 
   @override
@@ -299,6 +313,11 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
       usuarioProvider.select((u) => (u.hasValue, u.value)),
     );
     final repo = r.watch(perfilRepositorioProvider);
+    _porSubir = null;
+    r.onDispose(() {
+      _espera?.dejar();
+      _espera = null;
+    });
     if (usuario == null) {
       if (sabido) await _copia.borrar();
       return null;
@@ -306,6 +325,8 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
     final guardado = await _leerCopia(usuario.id);
     if (!r.mounted) return null;
     if (guardado != null) {
+      _porSubir = await _leerPorSubir(usuario.id);
+      if (!r.mounted) return null;
       unawaited(Future(() => _ponerAlDia(r, repo, usuario, 0)));
       return guardado;
     }
@@ -334,7 +355,8 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
       final perfil = await _cumplirApagado(
         copia,
         repo,
-        await repo.leer(usuario),
+        // Primero lo suyo: si no, volvería la ciudad de antes.
+        await _subirUbicacion(repo) ?? await repo.leer(usuario),
       );
       if (!r.mounted || antes != _cambios) return;
       final igual = mapEquals(perfil.aMapa(), state.value?.aMapa());
@@ -377,7 +399,12 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
   void _guardarCopia(Perfil perfil) =>
       unawaited(_copia.guardar(perfil.id, ParteCopia.perfil, perfil.aMapa()));
 
-  void _poner(Perfil perfil) {
+  void _poner(Perfil nuevo) {
+    // Lo que diga el servidor de la ciudad no vale hasta que sepa la de ahora.
+    final perfil = switch (_porSubir) {
+      final p? => nuevo.conCiudad(p.ciudad),
+      null => nuevo,
+    };
     _cambios++;
     state = AsyncData(perfil);
     _guardarCopia(perfil);
@@ -441,6 +468,8 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
         await copia.marcado(id, Marca.apagadoPendiente);
     if (pendiente) await copia.desmarcar(Marca.apagadoPendiente);
     try {
+      // En la ciudad de antes no lo vería nadie de esta.
+      if (disponible) await _subirUbicacion(repo);
       final perfil = await repo.cambiarDisponible(disponible: disponible);
       if (ref.mounted) _poner(perfil);
     } on Object {
@@ -478,12 +507,85 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
     }
   }
 
-  /// Guarda la ubicación confirmada; lanza [RegistroFallido].
+  /// Guarda la ubicación confirmada; lanza [RegistroFallido]. Sin red queda en el teléfono y se sube al volver, salvo en el
+  /// alta: sin ciudad en el servidor no se puede seguir.
   Future<void> guardarUbicacion(LatLng punto, String ciudad) async {
-    final perfil = await ref
-        .read(perfilRepositorioProvider)
-        .guardarUbicacion(punto, ciudad);
-    if (ref.mounted) _poner(perfil);
+    final conCiudad = state.value?.ciudad != null;
+    try {
+      final perfil = await ref
+          .read(perfilRepositorioProvider)
+          .guardarUbicacion(punto, ciudad);
+      if (!ref.mounted) return;
+      await _olvidarPorSubir();
+      if (ref.mounted) _poner(perfil);
+    } on RegistroFallido catch (e) {
+      if (!e.sinRed || !conCiudad || !ref.mounted) rethrow;
+      _dejarPorSubir(punto, ciudad);
+      _esperarRed();
+    }
+  }
+
+  /// El GPS lo encontró en otra ciudad: aquí cambia ya, y el servidor se entera en cuanto se pueda.
+  void mudarse(LatLng punto, String ciudad) {
+    _dejarPorSubir(punto, ciudad);
+    unawaited(_reintentarSubir());
+  }
+
+  void _dejarPorSubir(LatLng punto, String ciudad) {
+    final perfil = state.value;
+    if (perfil == null) return;
+    _porSubir = (punto: punto, ciudad: ciudad);
+    unawaited(
+      _copia.guardar(perfil.id, ParteCopia.ubicacionPorSubir, {
+        'punto': [punto.latitude, punto.longitude],
+        'ciudad': ciudad,
+      }),
+    );
+    _poner(perfil);
+  }
+
+  Future<void> _olvidarPorSubir() async {
+    _porSubir = null;
+    _espera?.dejar();
+    await _copia.quitar(ParteCopia.ubicacionPorSubir);
+  }
+
+  /// null si no había nada por subir. Lanza [RegistroFallido].
+  Future<Perfil?> _subirUbicacion(PerfilRepositorio repo) async {
+    final p = _porSubir;
+    if (p == null) return null;
+    final perfil = await repo.guardarUbicacion(p.punto, p.ciudad);
+    // Mientras tanto pudo cambiar otra vez.
+    if (_porSubir == p) await _olvidarPorSubir();
+    return perfil;
+  }
+
+  Future<void> _reintentarSubir() async {
+    final r = ref;
+    if (!r.mounted) return;
+    try {
+      final perfil = await _subirUbicacion(r.read(perfilRepositorioProvider));
+      if (perfil != null && r.mounted) _poner(perfil);
+    } on Exception {
+      if (r.mounted) _esperarRed();
+    }
+  }
+
+  void _esperarRed() => (_espera ??= EsperaRed(
+    vuelve: () => ref.read(avisoRedProvider).vuelve,
+    ahora: ref.read(relojProvider),
+    intentar: () => unawaited(_reintentarSubir()),
+  )).falto();
+
+  Future<({LatLng punto, String ciudad})?> _leerPorSubir(String id) async {
+    final datos = await _copia.leer(id, ParteCopia.ubicacionPorSubir);
+    return switch (datos) {
+      {'punto': [final num lat, final num lon], 'ciudad': final String c} => (
+        punto: LatLng(lat.toDouble(), lon.toDouble()),
+        ciudad: c,
+      ),
+      _ => null,
+    };
   }
 }
 

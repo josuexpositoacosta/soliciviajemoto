@@ -27,6 +27,12 @@ class PuntoConfirmado {
   final String? nombre;
   final String? ciudad;
 
+  /// Pasado esto ya no se da por hecho que siga ahí: se le pregunta. Es menos de lo que se tarda en llegar a otra provincia, y
+  /// en la misma mañana no se repite.
+  static const vale = Duration(hours: 3);
+
+  bool viejo(DateTime ahora) => ahora.difference(en).abs() > vale;
+
   /// Cabe en una línea sobre el mapa.
   String get corto {
     final nombre = this.nombre?.split(',').first.trim();
@@ -57,8 +63,8 @@ class CorreccionUbicacion extends Notifier<int> {
   Future<void> confirmar({
     required String usuario,
     required LatLng punto,
-    required String nombre,
-    required String ciudad,
+    required String? nombre,
+    required String? ciudad,
   }) => _guardar(
     usuario,
     PuntoConfirmado(
@@ -72,6 +78,20 @@ class CorreccionUbicacion extends Notifier<int> {
   Future<void> _guardar(String usuario, PuntoConfirmado punto) => ref
       .read(copiaLocalProvider)
       .guardar(usuario, ParteCopia.punto, punto.aMapa());
+
+  /// Dijo que sigue ahí. No avisa: no hay nada que volver a consultar.
+  Future<void> renovar(String usuario, PuntoConfirmado punto) async {
+    await _guardar(
+      usuario,
+      PuntoConfirmado(
+        punto: punto.punto,
+        en: ref.read(relojProvider)(),
+        nombre: punto.nombre,
+        ciudad: punto.ciudad,
+      ),
+    );
+    if (ref.mounted) ref.read(puntoRenovadoProvider.notifier).avisar();
+  }
 
   /// Deja [antes]: el que se acaba de confirmar no llegó al servidor.
   Future<void> deshacer(String usuario, PuntoConfirmado? antes) => antes == null
@@ -101,6 +121,51 @@ class CorreccionUbicacion extends Notifier<int> {
     } on Object {
       return null;
     }
+  }
+
+  /// Lo que hay guardado, para volver a ello con [volver].
+  Future<({PuntoConfirmado? punto, String? corregido})> foto(
+    String usuario,
+    String? ciudad,
+  ) async {
+    final datos = await ref
+        .read(copiaLocalProvider)
+        .leer(usuario, ParteCopia.punto);
+    String? corregido;
+    try {
+      corregido = (await SharedPreferences.getInstance()).getString(_clave);
+    } on Exception {
+      // Como si no hubiera.
+    }
+    return (
+      punto: datos == null ? null : await confirmado(usuario, ciudad),
+      corregido: corregido,
+    );
+  }
+
+  Future<void> volver(
+    String usuario,
+    ({PuntoConfirmado? punto, String? corregido}) foto,
+  ) async {
+    await deshacer(usuario, foto.punto);
+    final corregido = foto.corregido;
+    if (corregido == null) return await borrar();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_clave, corregido);
+    } on Exception {
+      // Solo se pierde la corrección.
+    }
+  }
+
+  /// Se supo después de qué ciudad es el punto: sigue siendo el mismo.
+  Future<void> ponerCiudad(String usuario, LatLng punto, String ciudad) async {
+    final p = await confirmado(usuario, null);
+    if (p == null || p.punto != punto) return;
+    await _guardar(
+      usuario,
+      PuntoConfirmado(punto: punto, en: p.en, nombre: p.nombre, ciudad: ciudad),
+    );
   }
 
   /// [gps]: dónde decía el GPS que estaba. Sin GPS se toma el propio punto.
@@ -162,6 +227,18 @@ class CorreccionUbicacion extends Notifier<int> {
     return LatLng(lat.toDouble(), lon.toDouble());
   }
 }
+
+/// Cambia cada vez que se renueva el punto, para volver a leerlo.
+class PuntoRenovado extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void avisar() => state++;
+}
+
+final puntoRenovadoProvider = NotifierProvider<PuntoRenovado, int>(
+  PuntoRenovado.new,
+);
 
 final correccionProvider = NotifierProvider<CorreccionUbicacion, int>(
   CorreccionUbicacion.new,

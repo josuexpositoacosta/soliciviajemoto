@@ -38,6 +38,12 @@ class ControlHoja {
     await WidgetsBinding.instance.endOfFrame;
     return _de?._huecoRecogida;
   }
+
+  /// Lo que ocupa la hoja recogida, cuando acaba de medir lo que enseña ahora.
+  Future<double?> alto() async {
+    await hueco();
+    return _de?._alturas.recogida;
+  }
 }
 
 /// Contenido de la hoja inferior: esquinas de 28 dp arriba, asa y sombra hacia arriba. Dentro de [MapaConHoja] el fondo y

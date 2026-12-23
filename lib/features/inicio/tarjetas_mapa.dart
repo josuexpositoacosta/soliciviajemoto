@@ -91,7 +91,19 @@ class TarjetaPunto extends StatelessWidget {
     required this.alGuardar,
     required this.alCerrar,
     super.key,
+    this.desdePunto = false,
+    this.alEstar,
+    this.sinGps = false,
   });
+
+  /// «Estoy aquí»; null = no hace falta decirlo.
+  final VoidCallback? alEstar;
+
+  /// Nadie sabe dónde está: decirlo es lo que más falta hace después de ir.
+  final bool sinGps;
+
+  /// Se mide desde el punto que confirmó, no desde donde está.
+  final bool desdePunto;
 
   /// null mientras se busca cómo se llama.
   final LugarMapa? lugar;
@@ -126,8 +138,8 @@ class TarjetaPunto extends StatelessWidget {
             detalle: metros == null
                 ? 'Sin tu ubicación no sabemos a qué distancia está.'
                 : r != null && r.porCalles
-                ? '${caminoTexto(r)} en moto'
-                : '${lineaRecta(metros)} de ti, en línea recta',
+                ? '${caminoTexto(r)} en moto${desdePunto ? ', desde tu punto' : ''}'
+                : '${lineaRecta(metros)} ${desdePunto ? 'desde tu punto' : 'de ti'}, en línea recta',
             alCerrar: alCerrar,
           ),
         ),
@@ -147,25 +159,71 @@ class TarjetaPunto extends StatelessWidget {
           alPulsar: alIr,
         ),
         const SizedBox(height: Medidas.s),
-        if (!conPedido) ...[
+        if (alEstar case final estar?) ...[
+          if (sinGps) ...[
+            Boton(
+              key: const Key('estoy-aqui'),
+              texto: 'Estoy aquí',
+              icono: Icons.person_pin_circle,
+              tipo: TipoBoton.tonal,
+              alto: Medidas.altoToque,
+              alPulsar: estar,
+            ),
+            const SizedBox(height: Medidas.s),
+          ],
+          // Con cuatro, los otros van en fila: la tarjeta no puede tapar el punto que se tocó.
+          Wrap(
+            spacing: Medidas.s,
+            runSpacing: Medidas.xs,
+            children: [
+              if (!sinGps)
+                ChipOpcion(
+                  key: const Key('estoy-aqui'),
+                  texto: 'Estoy aquí',
+                  icono: Icons.person_pin_circle,
+                  seleccionado: false,
+                  alPulsar: estar,
+                ),
+              ChipOpcion(
+                key: const Key('recogerme-aqui'),
+                texto: 'Solo recogerme',
+                descripcion:
+                    'Solo recogerme aquí en este pedido, sin decir que estoy',
+                icono: Icons.hail,
+                seleccionado: false,
+                alPulsar: alRecoger,
+              ),
+              ChipOpcion(
+                key: const Key('guardar-punto'),
+                texto: 'Guardar',
+                descripcion: 'Guardar este lugar',
+                icono: Icons.bookmark_add,
+                seleccionado: false,
+                alPulsar: alGuardar,
+              ),
+            ],
+          ),
+        ] else ...[
+          if (!conPedido) ...[
+            Boton(
+              key: const Key('recogerme-aqui'),
+              texto: 'Recogerme aquí',
+              icono: Icons.hail,
+              tipo: TipoBoton.tonal,
+              alto: Medidas.altoToque,
+              alPulsar: alRecoger,
+            ),
+            const SizedBox(height: Medidas.s),
+          ],
           Boton(
-            key: const Key('recogerme-aqui'),
-            texto: 'Recogerme aquí',
-            icono: Icons.hail,
+            key: const Key('guardar-punto'),
+            texto: 'Guardar este lugar',
+            icono: Icons.bookmark_add,
             tipo: TipoBoton.tonal,
             alto: Medidas.altoToque,
-            alPulsar: alRecoger,
+            alPulsar: alGuardar,
           ),
-          const SizedBox(height: Medidas.s),
         ],
-        Boton(
-          key: const Key('guardar-punto'),
-          texto: 'Guardar este lugar',
-          icono: Icons.bookmark_add,
-          tipo: TipoBoton.tonal,
-          alto: Medidas.altoToque,
-          alPulsar: alGuardar,
-        ),
       ],
     );
   }
@@ -183,7 +241,11 @@ class TarjetaTransporte extends StatelessWidget {
     required this.alCerrar,
     super.key,
     this.sinFicha,
+    this.desdePunto = false,
   });
+
+  /// Va al punto que confirmó, no a donde está.
+  final bool desdePunto;
 
   final TipoTransporte tipo;
 
@@ -258,6 +320,7 @@ class TarjetaTransporte extends StatelessWidget {
               conductor: c,
               camino: r != null && r.porCalles ? r : null,
               disponible: disponible ?? false,
+              desdePunto: desdePunto,
             ),
           ),
         ] else if (ficha != null) ...[
@@ -279,7 +342,10 @@ class _Llegada extends StatelessWidget {
     required this.conductor,
     required this.camino,
     required this.disponible,
+    required this.desdePunto,
   });
+
+  final bool desdePunto;
 
   final ConductorCerca conductor;
 
@@ -319,9 +385,15 @@ class _Llegada extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: Medidas.xxs),
                 child: Text(
                   // Su posición es aproximada: por las calles, también de 100 en 100.
-                  camino == null
-                      ? '${aUnos(t.distancia)} en línea recta'
-                      : aUnos((camino.metros / 100).round() * 100),
+                  [
+                    aUnos(
+                      camino == null
+                          ? t.distancia
+                          : (camino.metros / 100).round() * 100,
+                    ),
+                    if (desdePunto) 'de tu punto',
+                    if (camino == null) 'en línea recta',
+                  ].join(' '),
                   style: TextStyle(
                     fontSize: Letra.cuerpo,
                     fontWeight: FontWeight.w600,

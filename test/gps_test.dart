@@ -257,6 +257,47 @@ void main() {
     expect(encendidos, isEmpty);
   });
 
+  test('apagar la ubicación a mitad no acaba la búsqueda', () async {
+    lectura = null;
+    geolocator.encendida = false;
+    final primera = gps.buscar().first;
+    await pumpEventQueue();
+    for (final c in [satelites, busca]) {
+      encendidos[c]!.error(code: 'apagada');
+    }
+    await pumpEventQueue();
+    expect(encendidos, hasLength(2));
+    encendidos[satelites]!.success(posicion);
+    expect((await primera).punto.latitude, 22.6);
+  });
+
+  test('la señal: todo lo que manda Android tiene su nombre', () async {
+    const senal = EventChannel('soliciviajemoto/gps/senal');
+    mensajero.setMockStreamHandler(
+      senal,
+      MockStreamHandler.inline(
+        onListen: (_, sucesos) {
+          for (final s in [
+            'encendida',
+            'sinSatelites',
+            'conSatelites',
+            'apagada',
+          ]) {
+            sucesos.success(s);
+          }
+          sucesos.endOfStream();
+        },
+      ),
+    );
+    addTearDown(() => mensajero.setMockStreamHandler(senal, null));
+    expect(await gps.senal().toList(), [
+      SenalGps.encendida,
+      SenalGps.sinSatelites,
+      SenalGps.conSatelites,
+      SenalGps.apagada,
+    ]);
+  });
+
   test('seguir: pide el intervalo y da cada lectura', () async {
     Object? pedido;
     mensajero.setMockStreamHandler(
