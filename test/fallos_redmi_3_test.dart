@@ -26,9 +26,9 @@ void main() {
         cercania: tres()
           // El segundo, 90 m al norte del primero.
           ..transportes = const [
-            TransporteEnMapa(LatLng(22.4080, -79.9655), 200, haceMin: 2),
+            TransporteEnMapa(LatLng(22.4067, -79.9670), 200, haceMin: 2),
             TransporteEnMapa(
-              LatLng(22.4088, -79.9655),
+              LatLng(22.4075, -79.9670),
               300,
               tipo: TipoTransporte.bicitaxi,
               haceMin: 7,
@@ -40,21 +40,32 @@ void main() {
       final anillo = clave('transporte-elegido');
       Rect letrero(String t) =>
           tester.getRect(find.descendant(of: mapa, matching: find.text(t)));
-      Offset separados() => tester.getCenter(bici) - tester.getCenter(moto);
-      final antes = separados();
+      // Cada icono sigue justo en su punto del mapa, con el zoom que haya.
+      void enSuSitio() {
+        final camara = tester.widget<FlutterMap>(mapa).mapController!.camera;
+        for (final (icono, punto) in const [
+          (TipoTransporte.moto, LatLng(22.4067, -79.9670)),
+          (TipoTransporte.bicitaxi, LatLng(22.4075, -79.9670)),
+        ]) {
+          final sitio =
+              tester.getTopLeft(mapa) + camara.latLngToScreenOffset(punto);
+          final falta = tester.getCenter(marcador(icono)) - sitio;
+          expect(falta.distance, lessThan(1));
+        }
+      }
 
       await tester.tap(moto);
       await tester.pumpAndSettle();
       expect(letrero('hace 7 min').overlaps(tester.getRect(anillo)), isFalse);
       expect(letrero('hace 7 min').overlaps(letrero('hace 2 min')), isFalse);
-      expect((separados() - antes).distance, lessThan(1));
+      enSuSitio();
 
       // Al revés: el letrero del elegido tampoco tapa al otro.
       await tester.tap(bici);
       await tester.pumpAndSettle();
       expect(letrero('hace 2 min').overlaps(tester.getRect(anillo)), isFalse);
       expect(letrero('hace 7 min').overlaps(tester.getRect(moto)), isFalse);
-      expect((separados() - antes).distance, lessThan(1));
+      enSuSitio();
     },
   );
 
