@@ -21,6 +21,7 @@ import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart' as nav;
 import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
@@ -381,6 +382,18 @@ class LicenciaFalsa implements LicenciaRepositorio {
   }
 }
 
+/// Lo que trae `abrir_app` sobre versiones. [aviso] null: nada que decir; [seSabe] false: esta vez no se pudo preguntar.
+class VersionFalsa implements VersionRepositorio {
+  new([this.aviso, this.seSabe = true]);
+
+  AvisoVersion? aviso;
+  bool seSabe;
+
+  @override
+  Future<({AvisoVersion? datos})?> leer(String usuario) async =>
+      seSabe ? (datos: aviso) : null;
+}
+
 /// GPS falso: da [lectura] o lanza [fallo].
 class GpsFalso implements Gps {
   new({this.fallo});
@@ -724,6 +737,9 @@ Future<void> arrancar(
   ArchivoFalso? archivo,
   AvisoRedFalso? red,
   RutasFalsas? rutas,
+
+  /// Lo que dice el servidor de la versión nueva. La instalada es la 0.1.0.
+  VersionFalsa? version,
   Map<String, Object> memoria = const {},
 
   /// Cómo se dejó el inicio del cliente: true, el mapa; false, la lista; null, nunca se tocó.
@@ -762,6 +778,8 @@ Future<void> arrancar(
         cercaniaProvider.overrideWithValue(cercania ?? CercaniaFalsa()),
         buscadorLugaresProvider.overrideWithValue(lugares ?? LugaresFalsos()),
         rutasProvider.overrideWithValue(rutas ?? RutasFalsas()),
+        versionRepositorioProvider.overrideWithValue(version ?? VersionFalsa()),
+        versionInstaladaProvider.overrideWith((ref) => '0.1.0'),
         if (red != null) avisoRedProvider.overrideWithValue(red),
         if (servicio != null) servicioTurnoProvider.overrideWithValue(servicio),
         usoProvider.overrideWithValue(uso ?? UsoFalso()),

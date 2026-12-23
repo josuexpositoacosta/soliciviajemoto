@@ -4,7 +4,6 @@
 /// docs/16-actualizar.md.
 library;
 
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -72,7 +71,7 @@ class CabeceraParche {
 
   static const _marca = 'SVMPAR1\n';
   static const maximoBases = 2;
-  static const maximoPasos = 8 * 1024 * 1024;
+  static const int maximoPasos = 8 * 1024 * 1024;
 
   static int _largo(int bases) => 8 + 1 + (bases + 1) * 40 + 4 * 8;
   int get largo => _largo(bases.length);

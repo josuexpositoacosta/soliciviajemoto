@@ -97,7 +97,7 @@ class EstadoActualizar {
 /// datos lo toca la persona, y nada con un viaje acordado. La descarga sigue si se sale de la pantalla.
 class ActualizarControl extends Notifier<EstadoActualizar> {
   /// Que quede sitio para que Android trabaje.
-  static const margen = 50 * 1024 * 1024;
+  static const int margen = 50 * 1024 * 1024;
 
   /// El parche de esta versión ya falló.
   bool _sinParche = false;

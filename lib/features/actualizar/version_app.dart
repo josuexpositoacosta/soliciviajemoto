@@ -160,8 +160,8 @@ class AvisoVersionControl extends AsyncNotifier<AvisoVersion?> {
         .read(copiaLocalProvider)
         .leer(id, ParteCopia.version);
     if (ref.mounted) {
-      // Después de contestar con lo guardado: con mala red, el servidor puede tardar.
-      unawaited(Future(() => _preguntar(id, registrado)));
+      // Primero se contesta con lo guardado: con mala red, el servidor puede tardar.
+      unawaited(_preguntar(id, registrado));
     }
     return AvisoVersion.desde(guardado);
   }
@@ -169,6 +169,8 @@ class AvisoVersionControl extends AsyncNotifier<AvisoVersion?> {
   Future<void> _preguntar(String id, Future<void> registrado) async {
     final ({AvisoVersion? datos})? r;
     try {
+      // Que lo guardado no pise lo que se sepa aquí.
+      await future;
       await registrado;
       if (!ref.mounted) return;
       r = await ref.read(versionRepositorioProvider).leer(id);

@@ -72,8 +72,8 @@ class Indice {
   /// Lo poco que falta para armar la APK con mapa desde la nueva y el mapa del teléfono, y así pasarla a otro.
   final Bajable? conMapa;
 
-  static const maximoBytes = 64 * 1024;
-  static const maximoApk = 400 * 1024 * 1024;
+  static const int maximoBytes = 64 * 1024;
+  static const int maximoApk = 400 * 1024 * 1024;
   static const _maximoParches = 50;
 
   static Huella _huella(Object? dato, int maximo) {
