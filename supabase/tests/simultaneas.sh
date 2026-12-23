@@ -26,6 +26,7 @@ create table auth.users (id uuid primary key, email text, raw_user_meta_data jso
 create function auth.jwt() returns jsonb language sql stable as
   $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
 create function auth.uid() returns uuid language sql stable as $$ select (auth.jwt() ->> 'sub')::uuid $$;
+create extension pg_trgm with schema extensions;
 create domain extensions.geography as text;
 create domain extensions.geometry as text;
 create function extensions.st_makepoint(float8, float8) returns text language sql immutable as $$ select $1 || ' ' || $2 $$;
@@ -227,6 +228,43 @@ preparar; aceptar c1 f1 >/dev/null
 como a1 "select public.terminar_viaje('$(id c1)')" >/dev/null
 igual "termina el conductor" "completada a1 · viaje=1 · ofertas=2 viaje=1" \
   "$(estado) · $(avisos conductor a1) · $(avisos cliente c1)"
+
+# 10e. Pedir a un conductor concreto dos veces a la vez: un pedido, un minuto y un solo aviso para él; el otro, ninguno.
+sql -c "delete from solicitudes; delete from realtime.messages"
+ficha=$(como a1 "select public.activar_ficha(true)" | sed -n 1p)
+pedir_a() { como "$1" "select preferente_hasta from public.pedir_viaje('$(id "$2")', 22.4, -79.96, 'Pedilandia', p_ficha => '$ficha')" "${3:-0}"; }
+a_la_vez "pedir_a c1 c1 3" "pedir_a c1 c1"
+igual "mismo pedido a un conductor, a la vez" "bien bien 1 iguales 1 · pedido=1 · ninguno" \
+  "$r1 $r2 $esperando $([ -n "$(head -1 "$DIR/1")" ] && [ "$(head -1 "$DIR/1")" = "$(head -1 "$DIR/2")" ] && echo iguales) $(sql -c \
+  'select count(*) from pedidos_preferidos') · $(avisos conductor a1) · $(avisos conductor a2)"
+igual "los demás no ofertan en ese minuto" "PT404" "$(ofertar a2 f2 c1 | grep -oE 'PT404')"
+
+# 10f. Activar la ficha dos veces a la vez: la misma para las dos.
+como a2 "select public.activar_ficha(false)" >/dev/null
+a_la_vez "como a2 'select public.activar_ficha(true)' 3" "como a2 'select public.activar_ficha(true)'"
+igual "misma ficha a la vez" "bien bien 1 iguales" \
+  "$r1 $r2 $esperando $([ -n "$(head -1 "$DIR/1")" ] && [ "$(head -1 "$DIR/1")" = "$(head -1 "$DIR/2")" ] && echo iguales)"
+
+# 10g. El tope de búsquedas no se pasa buscando a la vez: con 25 gastadas, de 12 simultáneas entran 5.
+buscar() { como "$1" "select public.buscar_conductor('P999999')" "${2:-0}"; }
+sql -c "insert into busquedas_conductor select id, array_fill(now(), array[25]) from perfiles where id::text like '%c1'"
+: >"$DIR/busquedas"
+for _ in $(seq 12); do buscar c1 >>"$DIR/busquedas" 2>&1 & done
+wait
+igual "12 búsquedas a la vez con 5 libres" "7 rechazadas, 30 apuntadas" \
+  "$(grep -c PT409 "$DIR/busquedas") rechazadas, $(sql -c "select cardinality(momentos) from busquedas_conductor") apuntadas"
+
+# 10h. Guardar a un conductor mientras él se quita de todos: gane quien gane, no queda guardado.
+preparar; aceptar c1 f1 >/dev/null; como c1 "select public.terminar_viaje('$(id c1)')" >/dev/null
+a_la_vez "como c1 \"select public.guardar_conductor('$(id c1)')\" 3" "como a1 'select public.permitir_guardarme(false)'"
+igual "guardar y, a la vez, no dejarse" "bien bien 1 0" "$r1 $r2 $esperando $(sql -c 'select count(*) from conductores_guardados')"
+como a1 'select public.permitir_guardarme(true)' >/dev/null
+a_la_vez "como a1 'select public.permitir_guardarme(false)' 3" "como c1 \"select public.guardar_conductor('$(id c1)')\""
+igual "no dejarse y, a la vez, guardar" "bien error PT409 1 0" "$r1 $r2 $codigo$esperando $(sql -c 'select count(*) from conductores_guardados')"
+como a1 'select public.permitir_guardarme(true)' >/dev/null
+a_la_vez "como c1 \"select public.guardar_conductor('$(id c1)')\" 3" "como c1 \"select public.guardar_conductor('$(id c1)')\""
+igual "guardar dos veces a la vez" "bien bien 1" "$r1 $r2 $(sql -c 'select count(*) from conductores_guardados')"
+preparar; aceptar c1 f1 >/dev/null
 
 # 11. Avisos: con las políticas reales, cada uno lee solo su canal y nadie envía.
 leer() { como "$1" "set local realtime.topic = '$2:00000000-0000-0000-0000-0000000008$3'; select count(*) > 0 from realtime.messages where topic = realtime.topic()" | head -1; }
