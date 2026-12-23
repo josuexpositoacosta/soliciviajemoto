@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/features/pedidos/canal_persistente.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -41,9 +42,10 @@ PedidoFallido falloDe(Object error) {
 }
 
 class SupabasePedidos implements PedidosRepositorio {
-  new(this._supabase);
+  new(this._supabase, [this._apertura]);
 
   final SupabaseClient _supabase;
+  final Apertura? _apertura;
 
   /// Con mala conexión, mejor avisar y reintentar que esperar sin fin.
   static const espera = Duration(seconds: 20);
@@ -60,12 +62,29 @@ class SupabasePedidos implements PedidosRepositorio {
     String funcion, [
     Map<String, dynamic>? datos,
   ]) => _hacer(() async {
+    _alLlamar(funcion);
     final filas = await _supabase.rpc<List<dynamic>>(funcion, params: datos);
     return filas.cast<Map<String, dynamic>>();
   });
 
   Future<void> _sinRespuesta(String funcion, Map<String, dynamic> datos) =>
-      _hacer(() => _supabase.rpc<void>(funcion, params: datos));
+      _hacer(() {
+        _alLlamar(funcion);
+        return _supabase.rpc<void>(funcion, params: datos);
+      });
+
+  /// Lo que cambia el pedido en curso deja viejo el que llegó al abrir la app.
+  void _alLlamar(String funcion) {
+    if (const {
+      'pedir_viaje',
+      'aceptar_oferta',
+      'cancelar_solicitud',
+      'cancelar_viaje',
+      'terminar_viaje',
+    }.contains(funcion)) {
+      _apertura?.olvidar(ParteApertura.solicitud);
+    }
+  }
 
   @override
   Future<PedidoCreado> pedirViaje(NuevoPedido p) async => PedidoCreado.desde(
@@ -97,6 +116,11 @@ class SupabasePedidos implements PedidosRepositorio {
 
   @override
   Future<Solicitud?> solicitudEnCurso() => _hacer(() async {
+    final junta = await _apertura?.tomar(ParteApertura.solicitud, _yo);
+    if (junta != null) {
+      final datos = junta.datos;
+      return datos == null ? null : Solicitud.desde(datos);
+    }
     // Un viaje asignado hace más de 12 h quedó olvidado: ya no se enseña.
     final hace12h = DateTime.now()
         .toUtc()

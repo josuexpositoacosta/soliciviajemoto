@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -16,9 +17,10 @@ abstract class Uso {
 }
 
 class SupabaseUso implements Uso {
-  new(this._supabase);
+  new(this._supabase, [this._apertura]);
 
   final SupabaseClient _supabase;
+  final Apertura? _apertura;
   static const _clave = 'instalacion_id';
 
   /// Con mala conexión la llamada puede quedarse colgada: pasado esto cuenta como fallo.
@@ -38,8 +40,8 @@ class SupabaseUso implements Uso {
     return nuevo;
   }
 
-  @override
-  Future<void> registrarInicio() async {
+  /// Los parámetros de `registrar_inicio` y `abrir_app`.
+  static Future<Map<String, dynamic>> telefono() async {
     String? modelo;
     try {
       final a = await DeviceInfoPlugin().androidInfo;
@@ -47,16 +49,22 @@ class SupabaseUso implements Uso {
     } on Exception {
       modelo = null;
     }
-    final version = (await PackageInfo.fromPlatform()).version;
+    return {
+      'p_instalacion_id': await instalacionId(),
+      'p_modelo': modelo,
+      'p_version_app': (await PackageInfo.fromPlatform()).version,
+    };
+  }
+
+  @override
+  Future<void> registrarInicio() async {
+    final id = _supabase.auth.currentUser?.id;
+    if (id != null) {
+      final hecho = await _apertura?.tomar(ParteApertura.registro, id);
+      if (hecho != null) return;
+    }
     await _supabase
-        .rpc<dynamic>(
-          'registrar_inicio',
-          params: {
-            'p_instalacion_id': await instalacionId(),
-            'p_modelo': modelo,
-            'p_version_app': version,
-          },
-        )
+        .rpc<dynamic>('registrar_inicio', params: await telefono())
         .timeout(espera);
   }
 }

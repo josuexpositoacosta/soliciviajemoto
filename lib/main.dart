@@ -12,6 +12,7 @@ import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_supabase.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/uso/abrir_app.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -26,32 +27,30 @@ Future<void> main() async {
     serverClientId: SupabaseConfig.googleWebClientId,
   );
 
+  final supabase = Supabase.instance.client;
+  final apertura = aperturaSupabase(supabase);
+
   runApp(
     ProviderScope(
       overrides: [
         authRepositorioProvider.overrideWithValue(
-          SupabaseAuthRepositorio(
-            Supabase.instance.client,
-            GoogleSignIn.instance,
-          ),
+          SupabaseAuthRepositorio(supabase, GoogleSignIn.instance),
         ),
         perfilRepositorioProvider.overrideWithValue(
-          SupabasePerfilRepositorio(Supabase.instance.client),
+          SupabasePerfilRepositorio(supabase, apertura),
         ),
-        cercaniaProvider.overrideWithValue(
-          SupabaseCercania(Supabase.instance.client),
-        ),
+        cercaniaProvider.overrideWithValue(SupabaseCercania(supabase)),
         if (!kIsWeb)
           servicioTurnoProvider.overrideWithValue(ServicioTurnoAndroid()),
-        usoProvider.overrideWithValue(SupabaseUso(Supabase.instance.client)),
+        usoProvider.overrideWithValue(SupabaseUso(supabase, apertura)),
         licenciaRepositorioProvider.overrideWithValue(
-          SupabaseLicenciaRepositorio(Supabase.instance.client),
+          SupabaseLicenciaRepositorio(supabase, apertura),
         ),
         pedidosRepositorioProvider.overrideWithValue(
-          SupabasePedidos(Supabase.instance.client),
+          SupabasePedidos(supabase, apertura),
         ),
         avisosPedidosProvider.overrideWithValue(
-          SupabaseAvisosPedidos(Supabase.instance.client),
+          SupabaseAvisosPedidos(supabase),
         ),
       ],
       child: const SoliciViajeMotoApp(),
