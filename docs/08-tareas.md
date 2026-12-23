@@ -211,7 +211,9 @@ Segunda vuelta (`abba089`). Arreglados en el código y **pendientes de repetir e
 | F20 | En horizontal, el botón del panel pisa «400 m» y «© OpenStreetMap» tapa «Tú» | El botón va entre lo de arriba y lo de abajo; la atribución cambia de lado |
 | F21 | Mapa: el icono del conductor elegido tapa la hora de otro que está a menos de 100 m | Junto al elegido (500 m), quien queda al norte lleva el letrero encima; si el más próximo queda al sur, lo lleva encima el elegido. Los iconos no se mueven. Sin repetir en el Redmi; prueba en `test/fallos_redmi_3_test.dart`, como F22 y F23 |
 | F22 | Al abrir, el conductor más próximo queda cortado en el borde del mapa | Una vez, al abrir, el mapa se aleja lo justo para que se vea entero, con «Tú» en el centro. Con lo guardado no espera a la red. Si haría falta un zoom menor que 13, solo «Tú». Sin repetir en el Redmi |
-| F23 | En pausa sale una consulta suelta sin haber vuelto a la app | Bajar los avisos o cerrar un cuadro ya no cuenta como volver, salvo que falte la red o la ubicación. Causa sacada del código, sin confirmar en el Redmi |
+| F23 | En pausa sale una consulta suelta sin haber vuelto a la app | Bajar los avisos o cerrar un cuadro ya no cuenta como volver, salvo que falte la red o la ubicación. Causa confirmada en el Redmi el 22-12-2026; falta probar el arreglo |
+| F24 | Si la licencia deja de valer con un viaje acordado, la app salta a la pantalla de licencia y se pierden la chapa, el teléfono y «Terminar» | Con un viaje en curso se puede acabar; lo nuevo (pedir, ofertar) sigue necesitando licencia |
+| F25 | «Así te verán los clientes» (alta del conductor) enseña la foto y la chapa: los clientes ven iniciales, y la chapa solo si él la enseña o al elegirle | Que la vista previa sea la de verdad |
 
 ## Pendiente de probar en el Redmi
 
