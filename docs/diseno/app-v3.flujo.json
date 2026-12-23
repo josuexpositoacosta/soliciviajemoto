@@ -1,0 +1,3066 @@
+{
+ "_": "Mapa de toques de app-v3.lienzo.json, para el prototipo. a = id de la pantalla; «atras» vuelve; «mismo» se queda y cambia algo ahí; «sistema» abre algo del teléfono. En una barra o un selector, a es una lista, de izquierda a derecha.",
+ "llega_sola": {
+  "n-inicio-primera": "en vez de n-inicio, la primera vez",
+  "n-inicio-borrador": "en vez de n-inicio, con un pedido a medias",
+  "n-inicio-nadie": "en vez de n-inicio, sin nadie en la distancia elegida",
+  "n-inicio-pausa": "en vez de n-inicio, a los 5 min sin tocar",
+  "n-gps": "en vez de n-inicio, con más de 50 m de error",
+  "n-sinred": "en vez de n-inicio, sin internet",
+  "n-curso": "en vez de n-inicio, con un pedido abierto",
+  "n-cargar": "al abrir, si no carga el perfil",
+  "n-pedir-fallo": "tras n-pedir-enviando, si falla",
+  "n-pedir-sinred": "en vez de n-pedir, sin internet",
+  "n-espera-larga": "tras n-espera, a los minutos sin ofertas",
+  "n-ofertas": "tras n-espera, al llegar ofertas",
+  "n-espera-sinred": "en vez de n-espera, sin internet",
+  "n-caducado": "tras n-espera, a los 30 min",
+  "n-elegir-fallo": "tras n-elegir-enviando, si no contesta",
+  "n-guardados-vacio": "en vez de n-guardados, sin ninguno",
+  "n-guardados-sugerido": "en vez de n-guardados, si no se guardó al último",
+  "n-llego": "tras n-viaje, cuando el conductor avisa",
+  "n-viaje-sinred": "en vez de n-viaje, sin internet",
+  "n-viaje-tarde": "en vez de n-viaje, si es para más tarde",
+  "n-viaje-cancelado": "tras n-viaje, si cancela el conductor",
+  "n-llegue-confirmar": "tras «Ya llegué», a más de 500 m",
+  "n-llegue-fallo": "tras n-llegue-enviando, si falla",
+  "n-cond-elegido": "tras n-ofertar-enviada o n-cond, al ser elegido",
+  "n-cond-nueva": "en n-cond, al llegar una",
+  "n-cond-vacio": "en vez de n-cond, sin solicitudes",
+  "n-cond-viaje": "en vez de n-cond, con un viaje en curso",
+  "n-cond-aviso": "al ponerse disponible la primera vez; después, directo a n-cond",
+  "n-cond-sigues": "en n-cond, a las 12 h",
+  "n-cond-bateria": "al volver, si Android cerró la app",
+  "n-cond-sinred": "en vez de n-cond, sin internet",
+  "n-cond-noticia": "en n-cond, si el cliente cancela",
+  "n-ofertar-fallo": "tras n-ofertar-enviando, si falla",
+  "n-oferta-tarde": "en vez de n-ofertar, si ya se cerró",
+  "n-entrada-fallo": "tras n-entrada, si falla",
+  "n-permiso-no": "tras n-permiso, si niega el permiso",
+  "n-transporte-error": "tras Continuar, con datos mal",
+  "n-telefono-pendiente": "tras apagar el teléfono sin internet",
+  "n-licencia-fin": "al abrir, con la prueba terminada"
+ },
+ "pantallas": {
+  "n-inicio": {
+   "n-inicio-mapa": {
+    "nombre": "Mapa",
+    "a": "n-inicio-punto"
+   },
+   "n-inicio-conductor-1": {
+    "nombre": "Conductor 1",
+    "a": "n-conductor"
+   },
+   "n-inicio-conductor-2": {
+    "nombre": "Conductor 2",
+    "a": "n-conductor"
+   },
+   "n-inicio-conductor-3": {
+    "nombre": "Conductor 3",
+    "a": "n-ficha-sin"
+   },
+   "n-inicio-buscar": {
+    "nombre": "Buscar",
+    "a": "n-buscar"
+   },
+   "n-inicio-tu-perfil": {
+    "nombre": "Tu perfil",
+    "a": "n-perfil-cliente"
+   },
+   "n-inicio-casa": {
+    "nombre": "Casa",
+    "a": "n-pedir"
+   },
+   "n-inicio-trabajo": {
+    "nombre": "Trabajo",
+    "a": "n-pedir"
+   },
+   "n-inicio-filtrar-conductores": {
+    "nombre": "Filtrar conductores",
+    "a": "n-filtros"
+   },
+   "n-inicio-pildora": {
+    "nombre": "Píldora",
+    "a": "n-cerca"
+   },
+   "n-inicio-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-inicio-otra-vez": {
+    "nombre": "Otra vez",
+    "a": "n-pedir"
+   },
+   "n-inicio-pedir-viaje": {
+    "nombre": "Pedir viaje",
+    "a": "n-buscar"
+   },
+   "n-inicio-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-pedir": {
+   "n-pedir-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-pedir-corregir-la-recogida-en-el": {
+    "nombre": "Corregir la recogida en el mapa",
+    "a": "n-punto"
+   },
+   "n-pedir-cambiar-el-destino": {
+    "nombre": "Cambiar el destino",
+    "a": "n-buscar"
+   },
+   "n-pedir-referencia": {
+    "nombre": "Referencia",
+    "a": "mismo"
+   },
+   "n-pedir-cuando": {
+    "nombre": "Cuándo",
+    "a": "n-cuando"
+   },
+   "n-pedir-en-que": {
+    "nombre": "En qué",
+    "a": "n-en-que"
+   },
+   "n-pedir-nota": {
+    "nombre": "Nota",
+    "a": "n-nota"
+   },
+   "n-pedir-pedir-ofertas": {
+    "nombre": "Pedir ofertas",
+    "a": "n-pedir-enviando"
+   }
+  },
+  "n-cuando": {
+   "n-cuando-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-cuando-cuando": {
+    "nombre": "Cuándo",
+    "a": [
+     "mismo",
+     "mismo"
+    ]
+   },
+   "n-cuando-hoy": {
+    "nombre": "Hoy",
+    "a": "mismo"
+   },
+   "n-cuando-manana": {
+    "nombre": "Mañana",
+    "a": "mismo"
+   },
+   "n-cuando-jueves": {
+    "nombre": "Jueves",
+    "a": "mismo"
+   },
+   "n-cuando-viernes": {
+    "nombre": "Viernes",
+    "a": "mismo"
+   },
+   "n-cuando-hora": {
+    "nombre": "Hora",
+    "a": "sistema"
+   },
+   "n-cuando-listo": {
+    "nombre": "Listo",
+    "a": "n-pedir"
+   }
+  },
+  "n-espera": {
+   "n-espera-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-espera-volver-al-inicio": {
+    "nombre": "Volver al inicio",
+    "a": "n-curso"
+   },
+   "n-espera-cancelar-pedido": {
+    "nombre": "Cancelar pedido",
+    "a": "n-cancelar-pedido"
+   }
+  },
+  "n-ofertas": {
+   "n-ofertas-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-ofertas-mas-opciones": {
+    "nombre": "Más opciones",
+    "a": "n-ofertas-mas"
+   },
+   "n-ofertas-ordenar": {
+    "nombre": "Ordenar",
+    "a": [
+     "n-ofertas",
+     "n-ofertas-antes"
+    ]
+   },
+   "n-ofertas-oferta-nueva": {
+    "nombre": "Oferta nueva",
+    "a": "mismo"
+   },
+   "n-ofertas-oferta-1": {
+    "nombre": "Oferta 1",
+    "a": "n-elegir-enviando"
+   },
+   "n-ofertas-oferta-2": {
+    "nombre": "Oferta 2",
+    "a": "n-elegir-enviando"
+   }
+  },
+  "n-conductor": {
+   "n-conductor-conductor-1": {
+    "nombre": "Conductor 1",
+    "a": "n-conductor"
+   },
+   "n-conductor-yunior": {
+    "nombre": "Yunior",
+    "a": "mismo"
+   },
+   "n-conductor-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-conductor-cerrar": {
+    "nombre": "Cerrar",
+    "a": "atras"
+   },
+   "n-conductor-enviar-sms": {
+    "nombre": "Enviar SMS",
+    "a": "sistema"
+   },
+   "n-conductor-llamar": {
+    "nombre": "Llamar",
+    "a": "sistema"
+   },
+   "n-conductor-pedir-a-yunior": {
+    "nombre": "Pedir a Yunior",
+    "a": "n-pedir-a"
+   },
+   "n-conductor-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-pedir-a": {
+   "n-pedir-a-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-pedir-a-pedir-a-todos": {
+    "nombre": "Pedir a todos",
+    "a": "n-pedir"
+   },
+   "n-pedir-a-corregir-la-recogida-en-el": {
+    "nombre": "Corregir la recogida en el mapa",
+    "a": "n-punto"
+   },
+   "n-pedir-a-cambiar-el-destino": {
+    "nombre": "Cambiar el destino",
+    "a": "n-buscar"
+   },
+   "n-pedir-a-referencia": {
+    "nombre": "Referencia",
+    "a": "mismo"
+   },
+   "n-pedir-a-cuando": {
+    "nombre": "Cuándo",
+    "a": "n-cuando"
+   },
+   "n-pedir-a-en-que": {
+    "nombre": "En qué",
+    "a": "n-en-que"
+   },
+   "n-pedir-a-nota": {
+    "nombre": "Nota",
+    "a": "n-nota"
+   },
+   "n-pedir-a-pedir-a-yunior": {
+    "nombre": "Pedir a Yunior",
+    "a": "n-espera-preferente"
+   }
+  },
+  "n-guardados": {
+   "n-guardados-buscar-conductor": {
+    "nombre": "Buscar conductor",
+    "a": "n-buscar-conductor"
+   },
+   "n-guardados-mas-opciones-de-yunior": {
+    "nombre": "Más opciones de Yunior",
+    "a": "n-guardados-menu"
+   },
+   "n-guardados-pedir-a-yunior": {
+    "nombre": "Pedir a Yunior",
+    "a": "n-pedir-a"
+   },
+   "n-guardados-sms-a-yunior": {
+    "nombre": "SMS a Yunior",
+    "a": "sistema"
+   },
+   "n-guardados-llamar-a-yunior": {
+    "nombre": "Llamar a Yunior",
+    "a": "sistema"
+   },
+   "n-guardados-mas-opciones-de-marcos": {
+    "nombre": "Más opciones de Marcos",
+    "a": "n-guardados-menu"
+   },
+   "n-guardados-llamar-a-marcos": {
+    "nombre": "Llamar a Marcos",
+    "a": "sistema"
+   },
+   "n-guardados-sms-a-marcos": {
+    "nombre": "SMS a Marcos",
+    "a": "sistema"
+   },
+   "n-guardados-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-guardados-vacio": {
+   "n-guardados-vacio-buscar-conductor": {
+    "nombre": "Buscar conductor",
+    "a": "n-buscar-conductor"
+   },
+   "n-guardados-vacio-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-encontrado": {
+   "n-encontrado-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-encontrado-buscar": {
+    "nombre": "Buscar",
+    "a": "n-encontrado-nada"
+   },
+   "n-encontrado-pedir-a-yunior": {
+    "nombre": "Pedir a Yunior",
+    "a": "n-pedir-a"
+   },
+   "n-encontrado-ver-en-el-mapa": {
+    "nombre": "Ver en el mapa",
+    "a": "n-conductor"
+   },
+   "n-encontrado-telefono-y-chapa": {
+    "nombre": "Teléfono y chapa",
+    "a": "n-encontrado-numeros"
+   }
+  },
+  "n-viaje": {
+   "n-viaje-yunior": {
+    "nombre": "Yunior",
+    "a": "mismo"
+   },
+   "n-viaje-volver": {
+    "nombre": "Volver",
+    "a": "atras"
+   },
+   "n-viaje-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-viaje-llamar": {
+    "nombre": "Llamar",
+    "a": "sistema"
+   },
+   "n-viaje-sms": {
+    "nombre": "SMS",
+    "a": "sistema"
+   },
+   "n-viaje-compartir-mi-viaje": {
+    "nombre": "Compartir mi viaje",
+    "a": "n-compartir"
+   },
+   "n-viaje-mas-opciones": {
+    "nombre": "Más opciones",
+    "a": "n-viaje-mas"
+   }
+  },
+  "n-llego": {
+   "n-llego-yunior": {
+    "nombre": "Yunior",
+    "a": "mismo"
+   },
+   "n-llego-volver": {
+    "nombre": "Volver",
+    "a": "atras"
+   },
+   "n-llego-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-llego-llamar": {
+    "nombre": "Llamar",
+    "a": "sistema"
+   },
+   "n-llego-sms": {
+    "nombre": "SMS",
+    "a": "sistema"
+   },
+   "n-llego-compartir-mi-viaje": {
+    "nombre": "Compartir mi viaje",
+    "a": "n-compartir"
+   },
+   "n-llego-mas-opciones": {
+    "nombre": "Más opciones",
+    "a": "n-viaje-mas"
+   }
+  },
+  "n-viaje-conductor": {
+   "n-viaje-conductor-volver": {
+    "nombre": "Volver",
+    "a": "atras"
+   },
+   "n-viaje-conductor-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-viaje-conductor-ya-llegue": {
+    "nombre": "Ya llegué",
+    "a": "n-llegue-enviando"
+   },
+   "n-viaje-conductor-llamar": {
+    "nombre": "Llamar",
+    "a": "sistema"
+   },
+   "n-viaje-conductor-sms": {
+    "nombre": "SMS",
+    "a": "sistema"
+   },
+   "n-viaje-conductor-mas-opciones": {
+    "nombre": "Más opciones",
+    "a": "n-viaje-conductor-mas"
+   }
+  },
+  "n-cond": {
+   "n-cond-disponible": {
+    "nombre": "Disponible",
+    "a": "n-cond-no"
+   },
+   "n-cond-interruptor": {
+    "nombre": "Interruptor",
+    "a": "n-cond-no"
+   },
+   "n-cond-actualizar": {
+    "nombre": "Actualizar",
+    "a": "mismo"
+   },
+   "n-cond-vista": {
+    "nombre": "Vista",
+    "a": [
+     "n-cond",
+     "n-cond-mapa"
+    ]
+   },
+   "n-cond-ofrecer-precio": {
+    "nombre": "Ofrecer precio",
+    "a": "n-ofertar"
+   },
+   "n-cond-ofrecer-precio-2": {
+    "nombre": "Ofrecer precio",
+    "a": "n-ofertar"
+   },
+   "n-cond-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-cond-vacio": {
+   "n-cond-vacio-disponible": {
+    "nombre": "Disponible",
+    "a": "n-cond-no"
+   },
+   "n-cond-vacio-interruptor": {
+    "nombre": "Interruptor",
+    "a": "n-cond-no"
+   },
+   "n-cond-vacio-actualizar": {
+    "nombre": "Actualizar",
+    "a": "mismo"
+   },
+   "n-cond-vacio-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-cond-no": {
+   "n-cond-no-disponible": {
+    "nombre": "Disponible",
+    "a": "mismo"
+   },
+   "n-cond-no-ponerme-disponible": {
+    "nombre": "Ponerme disponible",
+    "a": "n-cond-aviso"
+   },
+   "n-cond-no-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-ofertar": {
+   "n-ofertar-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-ofertar-bajar-10": {
+    "nombre": "Bajar 10",
+    "a": "mismo"
+   },
+   "n-ofertar-subir-10": {
+    "nombre": "Subir 10",
+    "a": "mismo"
+   },
+   "n-ofertar-menos": {
+    "nombre": "Menos",
+    "a": "mismo"
+   },
+   "n-ofertar-ultimo": {
+    "nombre": "Último",
+    "a": "mismo"
+   },
+   "n-ofertar-mas": {
+    "nombre": "Más",
+    "a": "mismo"
+   },
+   "n-ofertar-moneda": {
+    "nombre": "Moneda",
+    "a": "n-ofertar-otra-moneda"
+   },
+   "n-ofertar-3": {
+    "nombre": "3",
+    "a": "mismo"
+   },
+   "n-ofertar-5": {
+    "nombre": "5",
+    "a": "mismo"
+   },
+   "n-ofertar-10": {
+    "nombre": "10",
+    "a": "mismo"
+   },
+   "n-ofertar-15": {
+    "nombre": "15",
+    "a": "mismo"
+   },
+   "n-ofertar-enviar-oferta": {
+    "nombre": "Enviar oferta",
+    "a": "n-ofertar-enviando"
+   }
+  },
+  "n-midia": {
+   "n-midia-actualizar": {
+    "nombre": "Actualizar",
+    "a": "mismo"
+   },
+   "n-midia-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-tipo": {
+   "n-tipo-necesito-viajes": {
+    "nombre": "Necesito viajes",
+    "a": "n-permiso"
+   },
+   "n-tipo-soy-conductor": {
+    "nombre": "Soy conductor",
+    "a": "n-transporte"
+   }
+  },
+  "n-permiso": {
+   "n-permiso-usar-mi-ubicacion": {
+    "nombre": "Usar mi ubicación",
+    "a": "n-ubicacion-buscando"
+   },
+   "n-permiso-escribir-mi-calle": {
+    "nombre": "Escribir mi calle",
+    "a": "n-escribir-calle"
+   }
+  },
+  "n-permiso-no": {
+   "n-permiso-no-dar-permiso-en-los-ajustes": {
+    "nombre": "Dar permiso en los ajustes",
+    "a": "sistema"
+   },
+   "n-permiso-no-escribir-mi-calle": {
+    "nombre": "Escribir mi calle",
+    "a": "n-escribir-calle"
+   },
+   "n-permiso-no-elegir-en-el-mapa": {
+    "nombre": "Elegir en el mapa",
+    "a": "n-punto"
+   }
+  },
+  "n-transporte": {
+   "n-transporte-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-transporte-moto": {
+    "nombre": "Moto",
+    "a": "mismo"
+   },
+   "n-transporte-motocarro": {
+    "nombre": "Motocarro",
+    "a": "mismo"
+   },
+   "n-transporte-auto": {
+    "nombre": "Auto",
+    "a": "mismo"
+   },
+   "n-transporte-mas": {
+    "nombre": "Más",
+    "a": "mismo"
+   },
+   "n-transporte-marca": {
+    "nombre": "Marca",
+    "a": "mismo"
+   },
+   "n-transporte-chapa": {
+    "nombre": "Chapa",
+    "a": "mismo"
+   },
+   "n-transporte-telefono": {
+    "nombre": "Teléfono",
+    "a": "mismo"
+   },
+   "n-transporte-uno-menos": {
+    "nombre": "Uno menos",
+    "a": "mismo"
+   },
+   "n-transporte-uno-mas": {
+    "nombre": "Uno más",
+    "a": "mismo"
+   },
+   "n-transporte-continuar": {
+    "nombre": "Continuar",
+    "a": "n-transporte-2"
+   }
+  },
+  "n-perfil": {
+   "n-perfil-ficha-publica": {
+    "nombre": "Ficha pública",
+    "a": "n-perfil-apagada"
+   },
+   "n-perfil-telefono": {
+    "nombre": "Teléfono",
+    "a": "mismo"
+   },
+   "n-perfil-chapa": {
+    "nombre": "Chapa",
+    "a": "mismo"
+   },
+   "n-perfil-guardarme": {
+    "nombre": "Guardarme",
+    "a": "mismo"
+   },
+   "n-perfil-ver-mi-ficha": {
+    "nombre": "Ver mi ficha",
+    "a": "n-ficha"
+   },
+   "n-perfil-transporte": {
+    "nombre": "Transporte",
+    "a": "n-transporte"
+   },
+   "n-perfil-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-perfil-apagada": {
+   "n-perfil-apagada-ficha-publica": {
+    "nombre": "Ficha pública",
+    "a": "n-ficha"
+   },
+   "n-perfil-apagada-guardarme": {
+    "nombre": "Guardarme",
+    "a": "mismo"
+   },
+   "n-perfil-apagada-transporte": {
+    "nombre": "Transporte",
+    "a": "n-transporte"
+   },
+   "n-perfil-apagada-ciudad": {
+    "nombre": "Ciudad",
+    "a": "n-ubicacion"
+   },
+   "n-perfil-apagada-licencia": {
+    "nombre": "Licencia",
+    "a": "n-licencia"
+   },
+   "n-perfil-apagada-tipo": {
+    "nombre": "Tipo",
+    "a": "n-pasar-cliente"
+   },
+   "n-perfil-apagada-salir": {
+    "nombre": "Salir",
+    "a": "n-salir"
+   },
+   "n-perfil-apagada-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-perfil-cliente": {
+   "n-perfil-cliente-lugares": {
+    "nombre": "Lugares",
+    "a": "n-lugares"
+   },
+   "n-perfil-cliente-ciudad": {
+    "nombre": "Ciudad",
+    "a": "n-ubicacion"
+   },
+   "n-perfil-cliente-licencia": {
+    "nombre": "Licencia",
+    "a": "n-licencia"
+   },
+   "n-perfil-cliente-tipo": {
+    "nombre": "Tipo",
+    "a": "n-transporte"
+   },
+   "n-perfil-cliente-salir": {
+    "nombre": "Salir",
+    "a": "n-salir"
+   },
+   "n-perfil-cliente-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-sinred": {
+   "n-sinred-conductor-1": {
+    "nombre": "Conductor 1",
+    "a": "n-conductor"
+   },
+   "n-sinred-conductor-2": {
+    "nombre": "Conductor 2",
+    "a": "n-conductor"
+   },
+   "n-sinred-buscar": {
+    "nombre": "Buscar",
+    "a": "n-buscar"
+   },
+   "n-sinred-tu-perfil": {
+    "nombre": "Tu perfil",
+    "a": "n-perfil-cliente"
+   },
+   "n-sinred-pildora": {
+    "nombre": "Píldora",
+    "a": "mismo"
+   },
+   "n-sinred-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-sinred-sms-a-yunior": {
+    "nombre": "SMS a Yunior",
+    "a": "sistema"
+   },
+   "n-sinred-llamar-a-yunior": {
+    "nombre": "Llamar a Yunior",
+    "a": "sistema"
+   },
+   "n-sinred-sms-a-marcos": {
+    "nombre": "SMS a Marcos",
+    "a": "sistema"
+   },
+   "n-sinred-llamar-a-marcos": {
+    "nombre": "Llamar a Marcos",
+    "a": "sistema"
+   },
+   "n-sinred-preparar-un-viaje": {
+    "nombre": "Preparar un viaje",
+    "a": "n-buscar"
+   },
+   "n-sinred-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-pedir-sinred": {
+   "n-pedir-sinred-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-pedir-sinred-corregir-la-recogida-en-el": {
+    "nombre": "Corregir la recogida en el mapa",
+    "a": "n-punto"
+   },
+   "n-pedir-sinred-cambiar-el-destino": {
+    "nombre": "Cambiar el destino",
+    "a": "n-buscar"
+   },
+   "n-pedir-sinred-referencia": {
+    "nombre": "Referencia",
+    "a": "mismo"
+   },
+   "n-pedir-sinred-cuando": {
+    "nombre": "Cuándo",
+    "a": "n-cuando"
+   },
+   "n-pedir-sinred-en-que": {
+    "nombre": "En qué",
+    "a": "n-en-que"
+   },
+   "n-pedir-sinred-nota": {
+    "nombre": "Nota",
+    "a": "n-nota"
+   },
+   "n-pedir-sinred-pedir-ofertas": {
+    "nombre": "Pedir ofertas",
+    "a": "mismo"
+   },
+   "n-pedir-sinred-llamar-a-un-conductor": {
+    "nombre": "Llamar a un conductor",
+    "a": "n-guardados"
+   }
+  },
+  "n-gps": {
+   "n-gps-conductor-1": {
+    "nombre": "Conductor 1",
+    "a": "n-conductor"
+   },
+   "n-gps-buscar": {
+    "nombre": "Buscar",
+    "a": "n-buscar"
+   },
+   "n-gps-tu-perfil": {
+    "nombre": "Tu perfil",
+    "a": "n-perfil-cliente"
+   },
+   "n-gps-pildora": {
+    "nombre": "Píldora",
+    "a": "n-punto"
+   },
+   "n-gps-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-gps-otra-vez": {
+    "nombre": "Otra vez",
+    "a": "n-pedir"
+   },
+   "n-gps-pedir-viaje": {
+    "nombre": "Pedir viaje",
+    "a": "n-buscar"
+   },
+   "n-gps-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-curso": {
+   "n-curso-conductor-1": {
+    "nombre": "Conductor 1",
+    "a": "n-conductor"
+   },
+   "n-curso-conductor-2": {
+    "nombre": "Conductor 2",
+    "a": "n-conductor"
+   },
+   "n-curso-conductor-3": {
+    "nombre": "Conductor 3",
+    "a": "n-ficha-sin"
+   },
+   "n-curso-pildora": {
+    "nombre": "Píldora",
+    "a": "n-cerca"
+   },
+   "n-curso-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-curso-ver-las-ofertas": {
+    "nombre": "Ver las ofertas",
+    "a": "n-ofertas"
+   },
+   "n-curso-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-cargar": {
+   "n-cargar-reintentar": {
+    "nombre": "Reintentar",
+    "a": "n-inicio"
+   },
+   "n-cargar-llamar-a-un-conductor": {
+    "nombre": "Llamar a un conductor",
+    "a": "n-guardados"
+   },
+   "n-cargar-salir": {
+    "nombre": "Salir",
+    "a": "n-salir"
+   }
+  },
+  "d1-a": {
+   "d1-a-mapa": {
+    "nombre": "Mapa",
+    "a": "n-inicio-punto"
+   },
+   "d1-a-conductor-1": {
+    "nombre": "Conductor 1",
+    "a": "n-conductor"
+   },
+   "d1-a-conductor-2": {
+    "nombre": "Conductor 2",
+    "a": "n-conductor"
+   },
+   "d1-a-conductor-3": {
+    "nombre": "Conductor 3",
+    "a": "n-ficha-sin"
+   },
+   "d1-a-buscar": {
+    "nombre": "Buscar",
+    "a": "n-buscar"
+   },
+   "d1-a-tu-perfil": {
+    "nombre": "Tu perfil",
+    "a": "n-perfil-cliente"
+   },
+   "d1-a-casa": {
+    "nombre": "Casa",
+    "a": "n-pedir"
+   },
+   "d1-a-trabajo": {
+    "nombre": "Trabajo",
+    "a": "n-pedir"
+   },
+   "d1-a-filtrar-conductores": {
+    "nombre": "Filtrar conductores",
+    "a": "n-filtros"
+   },
+   "d1-a-pildora": {
+    "nombre": "Píldora",
+    "a": "n-cerca"
+   },
+   "d1-a-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "d1-a-otra-vez": {
+    "nombre": "Otra vez",
+    "a": "n-pedir"
+   },
+   "d1-a-pedir-viaje": {
+    "nombre": "Pedir viaje",
+    "a": "n-buscar"
+   },
+   "d1-a-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "d1-b": {
+   "d1-b-mapa": {
+    "nombre": "Mapa",
+    "a": "n-inicio-punto"
+   },
+   "d1-b-conductor-1": {
+    "nombre": "Conductor 1",
+    "a": "n-conductor"
+   },
+   "d1-b-conductor-2": {
+    "nombre": "Conductor 2",
+    "a": "n-conductor"
+   },
+   "d1-b-conductor-3": {
+    "nombre": "Conductor 3",
+    "a": "n-ficha-sin"
+   },
+   "d1-b-pildora": {
+    "nombre": "Píldora",
+    "a": "n-cerca"
+   },
+   "d1-b-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "d1-b-buscar": {
+    "nombre": "Buscar",
+    "a": "n-buscar"
+   },
+   "d1-b-pedir-viaje-aqui": {
+    "nombre": "Pedir viaje aquí",
+    "a": "n-pedir"
+   },
+   "d1-b-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "d1-c": {
+   "d1-c-mapa": {
+    "nombre": "Mapa",
+    "a": "n-inicio-punto"
+   },
+   "d1-c-conductor-1": {
+    "nombre": "Conductor 1",
+    "a": "n-conductor"
+   },
+   "d1-c-conductor-2": {
+    "nombre": "Conductor 2",
+    "a": "n-conductor"
+   },
+   "d1-c-conductor-3": {
+    "nombre": "Conductor 3",
+    "a": "n-ficha-sin"
+   },
+   "d1-c-otra-vez": {
+    "nombre": "Otra vez",
+    "a": "n-pedir"
+   },
+   "d1-c-lugares": {
+    "nombre": "Lugares",
+    "a": "n-lugares"
+   },
+   "d1-c-cerca": {
+    "nombre": "Cerca",
+    "a": "n-cerca"
+   },
+   "d1-c-pildora": {
+    "nombre": "Píldora",
+    "a": "n-cerca"
+   },
+   "d1-c-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "d1-c-pedir-viaje": {
+    "nombre": "Pedir viaje",
+    "a": "n-buscar"
+   },
+   "d1-c-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "d2-a": {
+   "d2-a-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "d2-a-mas-opciones": {
+    "nombre": "Más opciones",
+    "a": "n-ofertas-mas"
+   },
+   "d2-a-ordenar": {
+    "nombre": "Ordenar",
+    "a": [
+     "n-ofertas",
+     "n-ofertas-antes"
+    ]
+   },
+   "d2-a-oferta-nueva": {
+    "nombre": "Oferta nueva",
+    "a": "mismo"
+   },
+   "d2-a-oferta-1": {
+    "nombre": "Oferta 1",
+    "a": "n-elegir-enviando"
+   },
+   "d2-a-oferta-2": {
+    "nombre": "Oferta 2",
+    "a": "n-elegir-enviando"
+   }
+  },
+  "d2-b": {
+   "d2-b-si-con-yunior": {
+    "nombre": "Sí, con Yunior",
+    "a": "n-elegir-enviando"
+   },
+   "d2-b-volver": {
+    "nombre": "Volver",
+    "a": "d2-a"
+   }
+  },
+  "d3-a": {
+   "d3-a-disponible": {
+    "nombre": "Disponible",
+    "a": "n-cond-no"
+   },
+   "d3-a-interruptor": {
+    "nombre": "Interruptor",
+    "a": "n-cond-no"
+   },
+   "d3-a-actualizar": {
+    "nombre": "Actualizar",
+    "a": "mismo"
+   },
+   "d3-a-vista": {
+    "nombre": "Vista",
+    "a": [
+     "n-cond",
+     "n-cond-mapa"
+    ]
+   },
+   "d3-a-ofrecer-precio": {
+    "nombre": "Ofrecer precio",
+    "a": "n-ofertar"
+   },
+   "d3-a-ofrecer-precio-2": {
+    "nombre": "Ofrecer precio",
+    "a": "n-ofertar"
+   },
+   "d3-a-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "d3-b": {
+   "d3-b-disponible": {
+    "nombre": "Disponible",
+    "a": "mismo"
+   },
+   "d3-b-interruptor": {
+    "nombre": "Interruptor",
+    "a": "mismo"
+   },
+   "d3-b-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "d3-b-anterior": {
+    "nombre": "Anterior",
+    "a": "mismo"
+   },
+   "d3-b-siguiente": {
+    "nombre": "Siguiente",
+    "a": "mismo"
+   },
+   "d3-b-ofrecer-precio": {
+    "nombre": "Ofrecer precio",
+    "a": "n-ofertar"
+   },
+   "d3-b-ver-la-lista": {
+    "nombre": "Ver la lista",
+    "a": "n-cond"
+   },
+   "d3-b-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-buscar": {
+   "n-buscar-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-buscar-buscar": {
+    "nombre": "Buscar",
+    "a": "n-buscar-texto"
+   },
+   "n-buscar-casa": {
+    "nombre": "Casa",
+    "a": "n-pedir"
+   },
+   "n-buscar-trabajo": {
+    "nombre": "Trabajo",
+    "a": "n-pedir"
+   },
+   "n-buscar-elegir-en-el-mapa": {
+    "nombre": "Elegir en el mapa",
+    "a": "n-punto"
+   },
+   "n-buscar-mis-lugares": {
+    "nombre": "Mis lugares",
+    "a": "n-lugares"
+   },
+   "n-buscar-sitios-cerca": {
+    "nombre": "Sitios cerca",
+    "a": "n-buscar-sitios"
+   },
+   "n-buscar-hospital": {
+    "nombre": "Hospital",
+    "a": "n-pedir"
+   },
+   "n-buscar-terminal": {
+    "nombre": "Terminal",
+    "a": "n-pedir"
+   },
+   "n-buscar-parque": {
+    "nombre": "Parque",
+    "a": "n-pedir"
+   }
+  },
+  "n-buscar-texto": {
+   "n-buscar-texto-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-buscar-texto-buscar": {
+    "nombre": "Buscar",
+    "a": "n-buscar-nada"
+   },
+   "n-buscar-texto-resultado-1": {
+    "nombre": "Resultado 1",
+    "a": "n-pedir"
+   },
+   "n-buscar-texto-resultado-2": {
+    "nombre": "Resultado 2",
+    "a": "n-pedir"
+   },
+   "n-buscar-texto-usar-lo-que-escribi": {
+    "nombre": "Usar lo que escribí",
+    "a": "n-pedir"
+   },
+   "n-buscar-texto-buscarlo-en-el-mapa": {
+    "nombre": "Buscarlo en el mapa",
+    "a": "n-punto"
+   }
+  },
+  "n-buscar-nada": {
+   "n-buscar-nada-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-buscar-nada-buscar": {
+    "nombre": "Buscar",
+    "a": "mismo"
+   },
+   "n-buscar-nada-usar-lo-que-escribi": {
+    "nombre": "Usar lo que escribí",
+    "a": "n-pedir"
+   },
+   "n-buscar-nada-buscarlo-en-el-mapa": {
+    "nombre": "Buscarlo en el mapa",
+    "a": "n-punto"
+   }
+  },
+  "n-punto": {
+   "n-punto-volver": {
+    "nombre": "Volver",
+    "a": "atras"
+   },
+   "n-punto-pildora": {
+    "nombre": "Píldora",
+    "a": "mismo"
+   },
+   "n-punto-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-punto-usar-este-punto": {
+    "nombre": "Usar este punto",
+    "a": "n-pedir"
+   }
+  },
+  "n-en-que": {
+   "n-en-que-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-en-que-cualquiera": {
+    "nombre": "Cualquiera",
+    "a": "mismo"
+   },
+   "n-en-que-moto": {
+    "nombre": "Moto",
+    "a": "mismo"
+   },
+   "n-en-que-motocarro": {
+    "nombre": "Motocarro",
+    "a": "mismo"
+   },
+   "n-en-que-auto": {
+    "nombre": "Auto",
+    "a": "mismo"
+   },
+   "n-en-que-bicitaxi": {
+    "nombre": "Bicitaxi",
+    "a": "mismo"
+   },
+   "n-en-que-otro": {
+    "nombre": "Otro",
+    "a": "mismo"
+   },
+   "n-en-que-listo": {
+    "nombre": "Listo",
+    "a": "n-pedir"
+   }
+  },
+  "n-nota": {
+   "n-nota-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-nota-nota": {
+    "nombre": "Nota",
+    "a": "mismo"
+   },
+   "n-nota-listo": {
+    "nombre": "Listo",
+    "a": "n-pedir"
+   }
+  },
+  "n-inicio-primera": {
+   "n-inicio-primera-mapa": {
+    "nombre": "Mapa",
+    "a": "n-inicio-punto"
+   },
+   "n-inicio-primera-conductor-1": {
+    "nombre": "Conductor 1",
+    "a": "n-conductor"
+   },
+   "n-inicio-primera-conductor-2": {
+    "nombre": "Conductor 2",
+    "a": "n-conductor"
+   },
+   "n-inicio-primera-conductor-3": {
+    "nombre": "Conductor 3",
+    "a": "n-ficha-sin"
+   },
+   "n-inicio-primera-buscar": {
+    "nombre": "Buscar",
+    "a": "n-buscar"
+   },
+   "n-inicio-primera-tu-perfil": {
+    "nombre": "Tu perfil",
+    "a": "n-perfil-cliente"
+   },
+   "n-inicio-primera-anadir-casa": {
+    "nombre": "Añadir casa",
+    "a": "n-lugar-nuevo"
+   },
+   "n-inicio-primera-trabajo": {
+    "nombre": "Trabajo",
+    "a": "n-lugar-nuevo"
+   },
+   "n-inicio-primera-pildora": {
+    "nombre": "Píldora",
+    "a": "n-cerca"
+   },
+   "n-inicio-primera-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-inicio-primera-pedir-viaje": {
+    "nombre": "Pedir viaje",
+    "a": "n-buscar"
+   },
+   "n-inicio-primera-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-inicio-borrador": {
+   "n-inicio-borrador-conductor-1": {
+    "nombre": "Conductor 1",
+    "a": "n-conductor"
+   },
+   "n-inicio-borrador-conductor-2": {
+    "nombre": "Conductor 2",
+    "a": "n-conductor"
+   },
+   "n-inicio-borrador-conductor-3": {
+    "nombre": "Conductor 3",
+    "a": "n-ficha-sin"
+   },
+   "n-inicio-borrador-buscar": {
+    "nombre": "Buscar",
+    "a": "n-buscar"
+   },
+   "n-inicio-borrador-tu-perfil": {
+    "nombre": "Tu perfil",
+    "a": "n-perfil-cliente"
+   },
+   "n-inicio-borrador-casa": {
+    "nombre": "Casa",
+    "a": "n-pedir"
+   },
+   "n-inicio-borrador-trabajo": {
+    "nombre": "Trabajo",
+    "a": "n-pedir"
+   },
+   "n-inicio-borrador-filtrar-conductores": {
+    "nombre": "Filtrar conductores",
+    "a": "n-filtros"
+   },
+   "n-inicio-borrador-pildora": {
+    "nombre": "Píldora",
+    "a": "n-cerca"
+   },
+   "n-inicio-borrador-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-inicio-borrador-borrar-el-borrador": {
+    "nombre": "Borrar el borrador",
+    "a": "n-inicio"
+   },
+   "n-inicio-borrador-seguir-con-el-pedido": {
+    "nombre": "Seguir con el pedido",
+    "a": "n-pedir"
+   },
+   "n-inicio-borrador-pedir-otro-viaje": {
+    "nombre": "Pedir otro viaje",
+    "a": "n-buscar"
+   },
+   "n-inicio-borrador-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-pedir-enviando": {
+   "n-pedir-enviando-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-pedir-enviando-corregir-la-recogida-en-el": {
+    "nombre": "Corregir la recogida en el mapa",
+    "a": "n-punto"
+   },
+   "n-pedir-enviando-cambiar-el-destino": {
+    "nombre": "Cambiar el destino",
+    "a": "n-buscar"
+   },
+   "n-pedir-enviando-referencia": {
+    "nombre": "Referencia",
+    "a": "mismo"
+   },
+   "n-pedir-enviando-cuando": {
+    "nombre": "Cuándo",
+    "a": "n-cuando"
+   },
+   "n-pedir-enviando-en-que": {
+    "nombre": "En qué",
+    "a": "n-en-que"
+   },
+   "n-pedir-enviando-nota": {
+    "nombre": "Nota",
+    "a": "n-nota"
+   },
+   "n-pedir-enviando-pedir-ofertas": {
+    "nombre": "Pedir ofertas",
+    "a": "n-espera"
+   }
+  },
+  "n-pedir-fallo": {
+   "n-pedir-fallo-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-pedir-fallo-corregir-la-recogida-en-el": {
+    "nombre": "Corregir la recogida en el mapa",
+    "a": "n-punto"
+   },
+   "n-pedir-fallo-cambiar-el-destino": {
+    "nombre": "Cambiar el destino",
+    "a": "n-buscar"
+   },
+   "n-pedir-fallo-referencia": {
+    "nombre": "Referencia",
+    "a": "mismo"
+   },
+   "n-pedir-fallo-cuando": {
+    "nombre": "Cuándo",
+    "a": "n-cuando"
+   },
+   "n-pedir-fallo-en-que": {
+    "nombre": "En qué",
+    "a": "n-en-que"
+   },
+   "n-pedir-fallo-nota": {
+    "nombre": "Nota",
+    "a": "n-nota"
+   },
+   "n-pedir-fallo-reintentar": {
+    "nombre": "Reintentar",
+    "a": "n-pedir-enviando"
+   }
+  },
+  "n-espera-larga": {
+   "n-espera-larga-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-espera-larga-llamar-a-un-guardado": {
+    "nombre": "Llamar a un guardado",
+    "a": "n-guardados"
+   },
+   "n-espera-larga-cambiar-el-pedido": {
+    "nombre": "Cambiar el pedido",
+    "a": "n-pedir"
+   },
+   "n-espera-larga-volver-al-inicio": {
+    "nombre": "Volver al inicio",
+    "a": "n-curso"
+   },
+   "n-espera-larga-cancelar-pedido": {
+    "nombre": "Cancelar pedido",
+    "a": "n-cancelar-pedido"
+   }
+  },
+  "n-ofertas-antes": {
+   "n-ofertas-antes-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-ofertas-antes-mas-opciones": {
+    "nombre": "Más opciones",
+    "a": "n-ofertas-mas"
+   },
+   "n-ofertas-antes-ordenar": {
+    "nombre": "Ordenar",
+    "a": [
+     "n-ofertas",
+     "n-ofertas-antes"
+    ]
+   },
+   "n-ofertas-antes-oferta-2": {
+    "nombre": "Oferta 2",
+    "a": "n-elegir-enviando"
+   },
+   "n-ofertas-antes-oferta-1": {
+    "nombre": "Oferta 1",
+    "a": "n-elegir-enviando"
+   }
+  },
+  "n-ofertas-mas": {
+   "n-ofertas-mas-cambiar-el-pedido": {
+    "nombre": "Cambiar el pedido",
+    "a": "n-pedir"
+   },
+   "n-ofertas-mas-rechazar-las-ofertas": {
+    "nombre": "Rechazar las ofertas",
+    "a": "n-espera"
+   },
+   "n-ofertas-mas-cancelar-el-pedido": {
+    "nombre": "Cancelar el pedido",
+    "a": "n-cancelar-pedido"
+   },
+   "n-ofertas-mas-cerrar": {
+    "nombre": "Cerrar",
+    "a": "atras"
+   }
+  },
+  "n-elegir-enviando": {
+   "n-elegir-enviando-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-elegir-enviando-mas-opciones": {
+    "nombre": "Más opciones",
+    "a": "mismo"
+   },
+   "n-elegir-enviando-ordenar": {
+    "nombre": "Ordenar",
+    "a": [
+     "n-ofertas",
+     "n-ofertas-antes"
+    ]
+   },
+   "n-elegir-enviando-oferta-1": {
+    "nombre": "Oferta 1",
+    "a": "n-viaje"
+   },
+   "n-elegir-enviando-oferta-2": {
+    "nombre": "Oferta 2",
+    "a": "mismo"
+   }
+  },
+  "n-elegir-fallo": {
+   "n-elegir-fallo-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-elegir-fallo-mas-opciones": {
+    "nombre": "Más opciones",
+    "a": "n-ofertas-mas"
+   },
+   "n-elegir-fallo-ordenar": {
+    "nombre": "Ordenar",
+    "a": [
+     "n-ofertas",
+     "n-ofertas-antes"
+    ]
+   },
+   "n-elegir-fallo-oferta-1": {
+    "nombre": "Oferta 1",
+    "a": "n-elegir-enviando"
+   },
+   "n-elegir-fallo-oferta-2": {
+    "nombre": "Oferta 2",
+    "a": "n-elegir-enviando"
+   }
+  },
+  "n-cancelar-pedido": {
+   "n-cancelar-pedido-si-cancelar": {
+    "nombre": "Sí, cancelar",
+    "a": "n-inicio"
+   },
+   "n-cancelar-pedido-dejarlo-abierto": {
+    "nombre": "Dejarlo abierto",
+    "a": "atras"
+   }
+  },
+  "n-caducado": {
+   "n-caducado-volver-a-pedir": {
+    "nombre": "Volver a pedir",
+    "a": "n-pedir"
+   },
+   "n-caducado-ir-al-inicio": {
+    "nombre": "Ir al inicio",
+    "a": "n-inicio"
+   }
+  },
+  "n-cerca": {
+   "n-cerca-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-cerca-actualizar": {
+    "nombre": "Actualizar",
+    "a": "mismo"
+   },
+   "n-cerca-distancia": {
+    "nombre": "Distancia",
+    "a": "n-filtros"
+   },
+   "n-cerca-tipos": {
+    "nombre": "Tipos",
+    "a": "n-filtros"
+   },
+   "n-cerca-yunior": {
+    "nombre": "Yunior",
+    "a": "n-conductor"
+   },
+   "n-cerca-marcos": {
+    "nombre": "Marcos",
+    "a": "n-conductor"
+   },
+   "n-cerca-sin-ficha": {
+    "nombre": "Sin ficha",
+    "a": "n-ficha-sin"
+   },
+   "n-cerca-pedir-viaje": {
+    "nombre": "Pedir viaje",
+    "a": "n-buscar"
+   },
+   "n-cerca-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-buscar-conductor": {
+   "n-buscar-conductor-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-buscar-conductor-buscar": {
+    "nombre": "Buscar",
+    "a": "n-encontrado"
+   },
+   "n-buscar-conductor-yunior": {
+    "nombre": "Yunior",
+    "a": "n-encontrado-numeros"
+   },
+   "n-buscar-conductor-marcos": {
+    "nombre": "Marcos",
+    "a": "n-encontrado-numeros"
+   }
+  },
+  "n-encontrado-nada": {
+   "n-encontrado-nada-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-encontrado-nada-buscar": {
+    "nombre": "Buscar",
+    "a": "mismo"
+   },
+   "n-encontrado-nada-pedir-viaje": {
+    "nombre": "Pedir viaje",
+    "a": "n-buscar"
+   }
+  },
+  "n-encontrado-numeros": {
+   "n-encontrado-numeros-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-encontrado-numeros-pedir-a-yunior": {
+    "nombre": "Pedir a Yunior",
+    "a": "n-pedir-a"
+   },
+   "n-encontrado-numeros-sms-a-yunior": {
+    "nombre": "SMS a Yunior",
+    "a": "sistema"
+   },
+   "n-encontrado-numeros-llamar-a-yunior": {
+    "nombre": "Llamar a Yunior",
+    "a": "sistema"
+   }
+  },
+  "n-guardados-menu": {
+   "n-guardados-menu-llamar": {
+    "nombre": "Llamar",
+    "a": "sistema"
+   },
+   "n-guardados-menu-sms": {
+    "nombre": "SMS",
+    "a": "sistema"
+   },
+   "n-guardados-menu-quitar-de-mis-conductores": {
+    "nombre": "Quitar de mis conductores",
+    "a": "n-guardados-deshacer"
+   },
+   "n-guardados-menu-cerrar": {
+    "nombre": "Cerrar",
+    "a": "atras"
+   }
+  },
+  "n-guardados-deshacer": {
+   "n-guardados-deshacer-buscar-conductor": {
+    "nombre": "Buscar conductor",
+    "a": "n-buscar-conductor"
+   },
+   "n-guardados-deshacer-mas-opciones-de-yunior": {
+    "nombre": "Más opciones de Yunior",
+    "a": "n-guardados-menu"
+   },
+   "n-guardados-deshacer-pedir-a-yunior": {
+    "nombre": "Pedir a Yunior",
+    "a": "n-pedir-a"
+   },
+   "n-guardados-deshacer-sms-a-yunior": {
+    "nombre": "SMS a Yunior",
+    "a": "sistema"
+   },
+   "n-guardados-deshacer-llamar-a-yunior": {
+    "nombre": "Llamar a Yunior",
+    "a": "sistema"
+   },
+   "n-guardados-deshacer-deshacer": {
+    "nombre": "Deshacer",
+    "a": "n-guardados"
+   },
+   "n-guardados-deshacer-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-viaje-mas": {
+   "n-viaje-mas-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-viaje-mas-terminar-viaje": {
+    "nombre": "Terminar viaje",
+    "a": "n-terminar"
+   },
+   "n-viaje-mas-abrir-en-otra-app": {
+    "nombre": "Abrir en otra app",
+    "a": "sistema"
+   },
+   "n-viaje-mas-cancelar-el-viaje": {
+    "nombre": "Cancelar el viaje",
+    "a": "n-viaje-cancelar"
+   },
+   "n-viaje-mas-cerrar": {
+    "nombre": "Cerrar",
+    "a": "atras"
+   }
+  },
+  "n-viaje-cancelar": {
+   "n-viaje-cancelar-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-viaje-cancelar-si-cancelar": {
+    "nombre": "Sí, cancelar",
+    "a": "n-inicio"
+   },
+   "n-viaje-cancelar-seguir-con-el-viaje": {
+    "nombre": "Seguir con el viaje",
+    "a": "atras"
+   }
+  },
+  "n-terminar": {
+   "n-terminar-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-terminar-si-terminado": {
+    "nombre": "Sí, terminado",
+    "a": "n-terminado"
+   },
+   "n-terminar-todavia-no": {
+    "nombre": "Todavía no",
+    "a": "atras"
+   }
+  },
+  "n-terminado": {
+   "n-terminado-guardar-2": {
+    "nombre": "Guardar",
+    "a": "n-terminado-guardado"
+   },
+   "n-terminado-ir-al-inicio": {
+    "nombre": "Ir al inicio",
+    "a": "n-inicio"
+   },
+   "n-terminado-volver-a-pedir": {
+    "nombre": "Volver a pedir",
+    "a": "n-pedir"
+   }
+  },
+  "n-terminado-guardado": {
+   "n-terminado-guardado-ir-al-inicio": {
+    "nombre": "Ir al inicio",
+    "a": "n-inicio"
+   },
+   "n-terminado-guardado-volver-a-pedir": {
+    "nombre": "Volver a pedir",
+    "a": "n-pedir"
+   }
+  },
+  "n-compartir": {
+   "n-compartir-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-compartir-elegir-a-quien": {
+    "nombre": "Elegir a quién",
+    "a": "sistema"
+   },
+   "n-compartir-volver": {
+    "nombre": "Volver",
+    "a": "atras"
+   }
+  },
+  "n-llegue-confirmar": {
+   "n-llegue-confirmar-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-llegue-confirmar-si-ya-llegue": {
+    "nombre": "Sí, ya llegué",
+    "a": "n-llegue-enviando"
+   },
+   "n-llegue-confirmar-todavia-no": {
+    "nombre": "Todavía no",
+    "a": "atras"
+   }
+  },
+  "n-llegue-enviando": {
+   "n-llegue-enviando-volver": {
+    "nombre": "Volver",
+    "a": "atras"
+   },
+   "n-llegue-enviando-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-llegue-enviando-ya-llegue": {
+    "nombre": "Ya llegué",
+    "a": "n-viaje-conductor-destino"
+   },
+   "n-llegue-enviando-llamar": {
+    "nombre": "Llamar",
+    "a": "sistema"
+   },
+   "n-llegue-enviando-sms": {
+    "nombre": "SMS",
+    "a": "sistema"
+   },
+   "n-llegue-enviando-mas-opciones": {
+    "nombre": "Más opciones",
+    "a": "n-viaje-conductor-mas"
+   }
+  },
+  "n-llegue-fallo": {
+   "n-llegue-fallo-volver": {
+    "nombre": "Volver",
+    "a": "atras"
+   },
+   "n-llegue-fallo-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-llegue-fallo-reintentar": {
+    "nombre": "Reintentar",
+    "a": "n-llegue-enviando"
+   },
+   "n-llegue-fallo-llamar": {
+    "nombre": "Llamar",
+    "a": "sistema"
+   },
+   "n-llegue-fallo-sms": {
+    "nombre": "SMS",
+    "a": "sistema"
+   },
+   "n-llegue-fallo-mas-opciones": {
+    "nombre": "Más opciones",
+    "a": "n-viaje-conductor-mas"
+   }
+  },
+  "n-viaje-conductor-destino": {
+   "n-viaje-conductor-destino-volver": {
+    "nombre": "Volver",
+    "a": "atras"
+   },
+   "n-viaje-conductor-destino-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-viaje-conductor-destino-terminar-viaje": {
+    "nombre": "Terminar viaje",
+    "a": "n-terminar-conductor"
+   },
+   "n-viaje-conductor-destino-llamar": {
+    "nombre": "Llamar",
+    "a": "sistema"
+   },
+   "n-viaje-conductor-destino-sms": {
+    "nombre": "SMS",
+    "a": "sistema"
+   },
+   "n-viaje-conductor-destino-mas-opciones": {
+    "nombre": "Más opciones",
+    "a": "n-viaje-conductor-mas"
+   }
+  },
+  "n-viaje-conductor-mas": {
+   "n-viaje-conductor-mas-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-viaje-conductor-mas-terminar-viaje": {
+    "nombre": "Terminar viaje",
+    "a": "n-terminar-conductor"
+   },
+   "n-viaje-conductor-mas-abrir-en-otra-app": {
+    "nombre": "Abrir en otra app",
+    "a": "sistema"
+   },
+   "n-viaje-conductor-mas-cancelar-el-viaje": {
+    "nombre": "Cancelar el viaje",
+    "a": "n-viaje-cancelar-conductor"
+   },
+   "n-viaje-conductor-mas-cerrar": {
+    "nombre": "Cerrar",
+    "a": "atras"
+   }
+  },
+  "n-terminado-conductor": {
+   "n-terminado-conductor-ver-solicitudes": {
+    "nombre": "Ver solicitudes",
+    "a": "n-cond"
+   },
+   "n-terminado-conductor-mi-dia": {
+    "nombre": "Mi día",
+    "a": "n-midia"
+   }
+  },
+  "n-cond-nueva": {
+   "n-cond-nueva-disponible": {
+    "nombre": "Disponible",
+    "a": "mismo"
+   },
+   "n-cond-nueva-interruptor": {
+    "nombre": "Interruptor",
+    "a": "mismo"
+   },
+   "n-cond-nueva-solicitud-nueva": {
+    "nombre": "Solicitud nueva",
+    "a": "n-cond"
+   },
+   "n-cond-nueva-vista": {
+    "nombre": "Vista",
+    "a": [
+     "n-cond",
+     "n-cond-mapa"
+    ]
+   },
+   "n-cond-nueva-ofrecer-precio": {
+    "nombre": "Ofrecer precio",
+    "a": "n-ofertar"
+   },
+   "n-cond-nueva-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-cond-elegido": {
+   "n-cond-elegido-ver-el-viaje": {
+    "nombre": "Ver el viaje",
+    "a": "n-viaje-conductor"
+   },
+   "n-cond-elegido-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-cond-mapa": {
+   "n-cond-mapa-vista": {
+    "nombre": "Vista",
+    "a": [
+     "n-cond",
+     "n-cond-mapa"
+    ]
+   },
+   "n-cond-mapa-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-cond-mapa-anterior": {
+    "nombre": "Anterior",
+    "a": "mismo"
+   },
+   "n-cond-mapa-siguiente": {
+    "nombre": "Siguiente",
+    "a": "mismo"
+   },
+   "n-cond-mapa-ofrecer-precio": {
+    "nombre": "Ofrecer precio",
+    "a": "n-ofertar"
+   },
+   "n-cond-mapa-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-ofertar-otra-moneda": {
+   "n-ofertar-otra-moneda-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-ofertar-otra-moneda-cup": {
+    "nombre": "CUP",
+    "a": "mismo"
+   },
+   "n-ofertar-otra-moneda-usd": {
+    "nombre": "USD",
+    "a": "mismo"
+   },
+   "n-ofertar-otra-moneda-eur": {
+    "nombre": "EUR",
+    "a": "mismo"
+   },
+   "n-ofertar-otra-moneda-mlc": {
+    "nombre": "MLC",
+    "a": "mismo"
+   },
+   "n-ofertar-otra-moneda-otra": {
+    "nombre": "Otra",
+    "a": "mismo"
+   },
+   "n-ofertar-otra-moneda-listo": {
+    "nombre": "Listo",
+    "a": "n-ofertar"
+   }
+  },
+  "n-ofertar-enviando": {
+   "n-ofertar-enviando-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-ofertar-enviando-bajar-10": {
+    "nombre": "Bajar 10",
+    "a": "mismo"
+   },
+   "n-ofertar-enviando-subir-10": {
+    "nombre": "Subir 10",
+    "a": "mismo"
+   },
+   "n-ofertar-enviando-enviar-oferta": {
+    "nombre": "Enviar oferta",
+    "a": "n-ofertar-enviada"
+   }
+  },
+  "n-ofertar-fallo": {
+   "n-ofertar-fallo-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-ofertar-fallo-bajar-10": {
+    "nombre": "Bajar 10",
+    "a": "mismo"
+   },
+   "n-ofertar-fallo-subir-10": {
+    "nombre": "Subir 10",
+    "a": "mismo"
+   },
+   "n-ofertar-fallo-reintentar": {
+    "nombre": "Reintentar",
+    "a": "n-ofertar-enviando"
+   }
+  },
+  "n-ofertar-enviada": {
+   "n-ofertar-enviada-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-ofertar-enviada-ver-otras-solicitudes": {
+    "nombre": "Ver otras solicitudes",
+    "a": "n-cond"
+   },
+   "n-ofertar-enviada-cambiar-el-precio": {
+    "nombre": "Cambiar el precio",
+    "a": "n-ofertar"
+   },
+   "n-ofertar-enviada-retirar-mi-oferta": {
+    "nombre": "Retirar mi oferta",
+    "a": "n-ofertar-retirar"
+   }
+  },
+  "n-ofertar-retirar": {
+   "n-ofertar-retirar-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-ofertar-retirar-retirar": {
+    "nombre": "Retirar",
+    "a": "n-cond"
+   },
+   "n-ofertar-retirar-dejarla": {
+    "nombre": "Dejarla",
+    "a": "atras"
+   }
+  },
+  "n-entrada": {
+   "n-entrada-conductor": {
+    "nombre": "Conductor",
+    "a": "mismo"
+   },
+   "n-entrada-continuar-con-google": {
+    "nombre": "Continuar con Google",
+    "a": "n-tipo"
+   }
+  },
+  "n-entrada-fallo": {
+   "n-entrada-fallo-conductor": {
+    "nombre": "Conductor",
+    "a": "mismo"
+   },
+   "n-entrada-fallo-continuar-con-google": {
+    "nombre": "Continuar con Google",
+    "a": "n-tipo"
+   }
+  },
+  "n-ubicacion": {
+   "n-ubicacion-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-ubicacion-confirmar-ubicacion": {
+    "nombre": "Confirmar ubicación",
+    "a": "n-inicio-primera"
+   },
+   "n-ubicacion-escribir-mi-calle": {
+    "nombre": "Escribir mi calle",
+    "a": "n-escribir-calle"
+   }
+  },
+  "n-ubicacion-buscando": {
+   "n-ubicacion-buscando-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-ubicacion-buscando-confirmar-ubicacion": {
+    "nombre": "Confirmar ubicación",
+    "a": "n-ubicacion"
+   },
+   "n-ubicacion-buscando-escribir-mi-calle": {
+    "nombre": "Escribir mi calle",
+    "a": "n-escribir-calle"
+   }
+  },
+  "n-escribir-calle": {
+   "n-escribir-calle-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-escribir-calle-buscar": {
+    "nombre": "Buscar",
+    "a": "mismo"
+   },
+   "n-escribir-calle-resultado-1": {
+    "nombre": "Resultado 1",
+    "a": "n-ubicacion"
+   },
+   "n-escribir-calle-resultado-2": {
+    "nombre": "Resultado 2",
+    "a": "n-ubicacion"
+   },
+   "n-escribir-calle-buscarlo-en-el-mapa": {
+    "nombre": "Buscarlo en el mapa",
+    "a": "n-punto"
+   }
+  },
+  "n-transporte-error": {
+   "n-transporte-error-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-transporte-error-chapa": {
+    "nombre": "Chapa",
+    "a": "mismo"
+   },
+   "n-transporte-error-telefono": {
+    "nombre": "Teléfono",
+    "a": "mismo"
+   },
+   "n-transporte-error-continuar": {
+    "nombre": "Continuar",
+    "a": "n-transporte-2"
+   }
+  },
+  "n-ficha": {
+   "n-ficha-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-ficha-cerrar": {
+    "nombre": "Cerrar",
+    "a": "atras"
+   }
+  },
+  "n-lugares": {
+   "n-lugares-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-lugares-casa": {
+    "nombre": "Casa",
+    "a": "n-pedir"
+   },
+   "n-lugares-opciones-de-casa": {
+    "nombre": "Opciones de Casa",
+    "a": "n-lugar-menu"
+   },
+   "n-lugares-trabajo": {
+    "nombre": "Trabajo",
+    "a": "n-pedir"
+   },
+   "n-lugares-opciones-de-trabajo": {
+    "nombre": "Opciones de Trabajo",
+    "a": "n-lugar-menu"
+   },
+   "n-lugares-casa-de-mama": {
+    "nombre": "Casa de mamá",
+    "a": "n-pedir"
+   },
+   "n-lugares-opciones-de-casa-de-mama": {
+    "nombre": "Opciones de Casa de mamá",
+    "a": "n-lugar-menu"
+   },
+   "n-lugares-anadir-otro-lugar": {
+    "nombre": "Añadir otro lugar",
+    "a": "n-lugar-nuevo"
+   },
+   "n-lugares-borrar-los-ultimos-destino": {
+    "nombre": "Borrar los últimos destinos",
+    "a": "mismo"
+   }
+  },
+  "n-lugar-nuevo": {
+   "n-lugar-nuevo-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-lugar-nuevo-buscarlo-por-su-nombre": {
+    "nombre": "Buscarlo por su nombre",
+    "a": "n-buscar"
+   },
+   "n-lugar-nuevo-marcarlo-en-el-mapa": {
+    "nombre": "Marcarlo en el mapa",
+    "a": "n-punto"
+   },
+   "n-lugar-nuevo-direccion": {
+    "nombre": "Dirección",
+    "a": "mismo"
+   },
+   "n-lugar-nuevo-guardar": {
+    "nombre": "Guardar",
+    "a": "n-lugares"
+   }
+  },
+  "n-licencia": {
+   "n-licencia-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-licencia-volver-a-comprobar": {
+    "nombre": "Volver a comprobar",
+    "a": "mismo"
+   }
+  },
+  "n-salir": {
+   "n-salir-salir": {
+    "nombre": "Salir",
+    "a": "n-entrada"
+   },
+   "n-salir-quedarme": {
+    "nombre": "Quedarme",
+    "a": "atras"
+   }
+  },
+  "n-telefono-pendiente": {
+   "n-telefono-pendiente-ficha-publica": {
+    "nombre": "Ficha pública",
+    "a": "mismo"
+   },
+   "n-telefono-pendiente-telefono": {
+    "nombre": "Teléfono",
+    "a": "mismo"
+   },
+   "n-telefono-pendiente-chapa": {
+    "nombre": "Chapa",
+    "a": "mismo"
+   },
+   "n-telefono-pendiente-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-inicio-punto": {
+   "n-inicio-punto-buscar": {
+    "nombre": "Buscar",
+    "a": "n-buscar"
+   },
+   "n-inicio-punto-tu-perfil": {
+    "nombre": "Tu perfil",
+    "a": "n-perfil-cliente"
+   },
+   "n-inicio-punto-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-inicio-punto-cerrar": {
+    "nombre": "Cerrar",
+    "a": "atras"
+   },
+   "n-inicio-punto-ir-aqui": {
+    "nombre": "Ir aquí",
+    "a": "n-pedir"
+   },
+   "n-inicio-punto-recogerme-aqui": {
+    "nombre": "Recogerme aquí",
+    "a": "n-pedir"
+   },
+   "n-inicio-punto-guardar": {
+    "nombre": "Guardar",
+    "a": "n-lugar-nuevo"
+   },
+   "n-inicio-punto-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-inicio-nadie": {
+   "n-inicio-nadie-buscar": {
+    "nombre": "Buscar",
+    "a": "n-buscar"
+   },
+   "n-inicio-nadie-tu-perfil": {
+    "nombre": "Tu perfil",
+    "a": "n-perfil-cliente"
+   },
+   "n-inicio-nadie-casa": {
+    "nombre": "Casa",
+    "a": "n-pedir"
+   },
+   "n-inicio-nadie-trabajo": {
+    "nombre": "Trabajo",
+    "a": "n-pedir"
+   },
+   "n-inicio-nadie-filtrar-conductores": {
+    "nombre": "Filtrar conductores",
+    "a": "n-filtros"
+   },
+   "n-inicio-nadie-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-inicio-nadie-ver-hasta-5-km": {
+    "nombre": "Ver hasta 5 km",
+    "a": "n-inicio"
+   },
+   "n-inicio-nadie-pedir-viaje": {
+    "nombre": "Pedir viaje",
+    "a": "n-buscar"
+   },
+   "n-inicio-nadie-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-inicio-pausa": {
+   "n-inicio-pausa-conductor-1": {
+    "nombre": "Conductor 1",
+    "a": "n-conductor"
+   },
+   "n-inicio-pausa-buscar": {
+    "nombre": "Buscar",
+    "a": "n-buscar"
+   },
+   "n-inicio-pausa-tu-perfil": {
+    "nombre": "Tu perfil",
+    "a": "n-perfil-cliente"
+   },
+   "n-inicio-pausa-pildora": {
+    "nombre": "Píldora",
+    "a": "n-inicio"
+   },
+   "n-inicio-pausa-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-inicio-pausa-prueba": {
+    "nombre": "Prueba",
+    "a": "n-licencia"
+   },
+   "n-inicio-pausa-pedir-viaje": {
+    "nombre": "Pedir viaje",
+    "a": "n-buscar"
+   },
+   "n-inicio-pausa-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-filtros": {
+   "n-filtros-conductor-1": {
+    "nombre": "Conductor 1",
+    "a": "n-conductor"
+   },
+   "n-filtros-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-filtros-cerrar": {
+    "nombre": "Cerrar",
+    "a": "atras"
+   },
+   "n-filtros-mas-cerca": {
+    "nombre": "Más cerca",
+    "a": "mismo"
+   },
+   "n-filtros-mas-lejos": {
+    "nombre": "Más lejos",
+    "a": "mismo"
+   },
+   "n-filtros-todos": {
+    "nombre": "Todos",
+    "a": "mismo"
+   },
+   "n-filtros-moto": {
+    "nombre": "Moto",
+    "a": "mismo"
+   },
+   "n-filtros-motocarro": {
+    "nombre": "Motocarro",
+    "a": "mismo"
+   },
+   "n-filtros-auto": {
+    "nombre": "Auto",
+    "a": "mismo"
+   },
+   "n-filtros-bicitaxi": {
+    "nombre": "Bicitaxi",
+    "a": "mismo"
+   },
+   "n-filtros-ver": {
+    "nombre": "Ver",
+    "a": "n-cerca"
+   }
+  },
+  "n-buscar-sitios": {
+   "n-buscar-sitios-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-buscar-sitios-hospital": {
+    "nombre": "Hospital",
+    "a": "mismo"
+   },
+   "n-buscar-sitios-policlinico": {
+    "nombre": "Policlínico",
+    "a": "mismo"
+   },
+   "n-buscar-sitios-farmacia": {
+    "nombre": "Farmacia",
+    "a": "mismo"
+   },
+   "n-buscar-sitios-parada": {
+    "nombre": "Parada",
+    "a": "mismo"
+   },
+   "n-buscar-sitios-comida": {
+    "nombre": "Comida",
+    "a": "mismo"
+   },
+   "n-buscar-sitios-hotel": {
+    "nombre": "Hotel",
+    "a": "mismo"
+   },
+   "n-buscar-sitios-tienda": {
+    "nombre": "Tienda",
+    "a": "mismo"
+   },
+   "n-buscar-sitios-parque": {
+    "nombre": "Parque",
+    "a": "mismo"
+   },
+   "n-buscar-sitios-escuela": {
+    "nombre": "Escuela",
+    "a": "mismo"
+   },
+   "n-buscar-sitios-gasolinera": {
+    "nombre": "Gasolinera",
+    "a": "mismo"
+   },
+   "n-buscar-sitios-iglesia": {
+    "nombre": "Iglesia",
+    "a": "mismo"
+   },
+   "n-buscar-sitios-resultado-1": {
+    "nombre": "Resultado 1",
+    "a": "n-pedir"
+   },
+   "n-buscar-sitios-resultado-2": {
+    "nombre": "Resultado 2",
+    "a": "n-pedir"
+   }
+  },
+  "n-cond-viaje": {
+   "n-cond-viaje-disponible": {
+    "nombre": "Disponible",
+    "a": "mismo"
+   },
+   "n-cond-viaje-interruptor": {
+    "nombre": "Interruptor",
+    "a": "mismo"
+   },
+   "n-cond-viaje-volver-al-viaje": {
+    "nombre": "Volver al viaje",
+    "a": "n-viaje-conductor"
+   },
+   "n-cond-viaje-ofrecer-precio": {
+    "nombre": "Ofrecer precio",
+    "a": "n-ofertar"
+   },
+   "n-cond-viaje-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-cond-aviso": {
+   "n-cond-aviso-continuar": {
+    "nombre": "Continuar",
+    "a": "n-cond"
+   },
+   "n-cond-aviso-seguir-sin-el-aviso": {
+    "nombre": "Seguir sin el aviso",
+    "a": "n-cond"
+   }
+  },
+  "n-cond-sigues": {
+   "n-cond-sigues-disponible": {
+    "nombre": "Disponible",
+    "a": "mismo"
+   },
+   "n-cond-sigues-interruptor": {
+    "nombre": "Interruptor",
+    "a": "mismo"
+   },
+   "n-cond-sigues-sigo-trabajando": {
+    "nombre": "Sigo trabajando",
+    "a": "n-cond"
+   },
+   "n-cond-sigues-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-cond-sinred": {
+   "n-cond-sinred-disponible": {
+    "nombre": "Disponible",
+    "a": "mismo"
+   },
+   "n-cond-sinred-interruptor": {
+    "nombre": "Interruptor",
+    "a": "mismo"
+   },
+   "n-cond-sinred-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-pasar-cliente": {
+   "n-pasar-cliente-pasar-a-cliente": {
+    "nombre": "Pasar a cliente",
+    "a": "n-inicio"
+   },
+   "n-pasar-cliente-seguir-de-conductor": {
+    "nombre": "Seguir de conductor",
+    "a": "atras"
+   }
+  },
+  "n-licencia-fin": {
+   "n-licencia-fin-volver-a-comprobar": {
+    "nombre": "Volver a comprobar",
+    "a": "mismo"
+   },
+   "n-licencia-fin-llamar-a-un-guardado": {
+    "nombre": "Llamar a un guardado",
+    "a": "n-guardados"
+   },
+   "n-licencia-fin-salir": {
+    "nombre": "Salir",
+    "a": "n-salir"
+   }
+  },
+  "n-espera-preferente": {
+   "n-espera-preferente-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-espera-preferente-volver-al-inicio": {
+    "nombre": "Volver al inicio",
+    "a": "n-curso"
+   },
+   "n-espera-preferente-cancelar-pedido": {
+    "nombre": "Cancelar pedido",
+    "a": "n-cancelar-pedido"
+   }
+  },
+  "n-espera-sinred": {
+   "n-espera-sinred-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-espera-sinred-llamar-a-un-guardado": {
+    "nombre": "Llamar a un guardado",
+    "a": "n-guardados"
+   },
+   "n-espera-sinred-volver-al-inicio": {
+    "nombre": "Volver al inicio",
+    "a": "n-curso"
+   }
+  },
+  "n-guardados-sugerido": {
+   "n-guardados-sugerido-ahora-no": {
+    "nombre": "Ahora no",
+    "a": "n-guardados"
+   },
+   "n-guardados-sugerido-guardar": {
+    "nombre": "Guardar",
+    "a": "n-guardados"
+   },
+   "n-guardados-sugerido-buscar-conductor": {
+    "nombre": "Buscar conductor",
+    "a": "n-buscar-conductor"
+   },
+   "n-guardados-sugerido-mas-opciones-de-marcos": {
+    "nombre": "Más opciones de Marcos",
+    "a": "n-guardados-menu"
+   },
+   "n-guardados-sugerido-llamar-a-marcos": {
+    "nombre": "Llamar a Marcos",
+    "a": "sistema"
+   },
+   "n-guardados-sugerido-sms-a-marcos": {
+    "nombre": "SMS a Marcos",
+    "a": "sistema"
+   },
+   "n-guardados-sugerido-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-viaje-tarde": {
+   "n-viaje-tarde-volver": {
+    "nombre": "Volver",
+    "a": "atras"
+   },
+   "n-viaje-tarde-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-viaje-tarde-llamar": {
+    "nombre": "Llamar",
+    "a": "sistema"
+   },
+   "n-viaje-tarde-sms": {
+    "nombre": "SMS",
+    "a": "sistema"
+   },
+   "n-viaje-tarde-compartir-mi-viaje": {
+    "nombre": "Compartir mi viaje",
+    "a": "n-compartir"
+   },
+   "n-viaje-tarde-mas-opciones": {
+    "nombre": "Más opciones",
+    "a": "n-viaje-mas"
+   }
+  },
+  "n-cond-noticia": {
+   "n-cond-noticia-disponible": {
+    "nombre": "Disponible",
+    "a": "mismo"
+   },
+   "n-cond-noticia-interruptor": {
+    "nombre": "Interruptor",
+    "a": "mismo"
+   },
+   "n-cond-noticia-quitar-el-aviso": {
+    "nombre": "Quitar el aviso",
+    "a": "mismo"
+   },
+   "n-cond-noticia-ofrecer-precio": {
+    "nombre": "Ofrecer precio",
+    "a": "n-ofertar"
+   },
+   "n-cond-noticia-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-transporte-2": {
+   "n-transporte-2-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-transporte-2-rojo": {
+    "nombre": "Rojo",
+    "a": "mismo"
+   },
+   "n-transporte-2-negro": {
+    "nombre": "Negro",
+    "a": "mismo"
+   },
+   "n-transporte-2-azul": {
+    "nombre": "Azul",
+    "a": "mismo"
+   },
+   "n-transporte-2-blanco": {
+    "nombre": "Blanco",
+    "a": "mismo"
+   },
+   "n-transporte-2-gris": {
+    "nombre": "Gris",
+    "a": "mismo"
+   },
+   "n-transporte-2-otro": {
+    "nombre": "Otro",
+    "a": "mismo"
+   },
+   "n-transporte-2-uno-menos": {
+    "nombre": "Uno menos",
+    "a": "mismo"
+   },
+   "n-transporte-2-uno-mas": {
+    "nombre": "Uno más",
+    "a": "mismo"
+   },
+   "n-transporte-2-continuar": {
+    "nombre": "Continuar",
+    "a": "n-permiso"
+   }
+  },
+  "n-ficha-sin": {
+   "n-ficha-sin-elegido": {
+    "nombre": "Elegido",
+    "a": "mismo"
+   },
+   "n-ficha-sin-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-ficha-sin-cerrar": {
+    "nombre": "Cerrar",
+    "a": "atras"
+   },
+   "n-ficha-sin-pedir-viaje": {
+    "nombre": "Pedir viaje",
+    "a": "n-buscar"
+   },
+   "n-ficha-sin-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-inicio",
+     "n-guardados",
+     "n-perfil-cliente"
+    ]
+   }
+  },
+  "n-viaje-sinred": {
+   "n-viaje-sinred-yunior": {
+    "nombre": "Yunior",
+    "a": "mismo"
+   },
+   "n-viaje-sinred-volver": {
+    "nombre": "Volver",
+    "a": "atras"
+   },
+   "n-viaje-sinred-centrar": {
+    "nombre": "Centrar",
+    "a": "mismo"
+   },
+   "n-viaje-sinred-llamar": {
+    "nombre": "Llamar",
+    "a": "sistema"
+   },
+   "n-viaje-sinred-sms": {
+    "nombre": "SMS",
+    "a": "sistema"
+   },
+   "n-viaje-sinred-compartir-mi-viaje": {
+    "nombre": "Compartir mi viaje",
+    "a": "n-compartir"
+   },
+   "n-viaje-sinred-mas-opciones": {
+    "nombre": "Más opciones",
+    "a": "n-viaje-mas"
+   }
+  },
+  "n-viaje-cancelado": {
+   "n-viaje-cancelado-volver-a-pedir": {
+    "nombre": "Volver a pedir",
+    "a": "n-pedir"
+   },
+   "n-viaje-cancelado-ir-al-inicio": {
+    "nombre": "Ir al inicio",
+    "a": "n-inicio"
+   }
+  },
+  "n-cond-bateria": {
+   "n-cond-bateria-disponible": {
+    "nombre": "Disponible",
+    "a": "mismo"
+   },
+   "n-cond-bateria-interruptor": {
+    "nombre": "Interruptor",
+    "a": "mismo"
+   },
+   "n-cond-bateria-abrir-ajustes": {
+    "nombre": "Abrir ajustes",
+    "a": "sistema"
+   },
+   "n-cond-bateria-ahora-no": {
+    "nombre": "Ahora no",
+    "a": "n-cond"
+   },
+   "n-cond-bateria-barra-inferior": {
+    "nombre": "Barra inferior",
+    "a": [
+     "n-cond",
+     "n-midia",
+     "n-perfil"
+    ]
+   }
+  },
+  "n-oferta-tarde": {
+   "n-oferta-tarde-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-oferta-tarde-ver-otras-solicitudes": {
+    "nombre": "Ver otras solicitudes",
+    "a": "n-cond"
+   }
+  },
+  "n-lugar-menu": {
+   "n-lugar-menu-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-lugar-menu-pedir-viaje": {
+    "nombre": "Pedir viaje",
+    "a": "n-pedir"
+   },
+   "n-lugar-menu-cambiar": {
+    "nombre": "Cambiar",
+    "a": "n-lugar-nuevo"
+   },
+   "n-lugar-menu-borrar-este-lugar": {
+    "nombre": "Borrar este lugar",
+    "a": "n-lugares"
+   },
+   "n-lugar-menu-cerrar": {
+    "nombre": "Cerrar",
+    "a": "atras"
+   }
+  },
+  "n-terminar-conductor": {
+   "n-terminar-conductor-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-terminar-conductor-si-terminado": {
+    "nombre": "Sí, terminado",
+    "a": "n-terminado-conductor"
+   },
+   "n-terminar-conductor-todavia-no": {
+    "nombre": "Todavía no",
+    "a": "atras"
+   }
+  },
+  "n-viaje-cancelar-conductor": {
+   "n-viaje-cancelar-conductor-cabecera": {
+    "nombre": "Cabecera",
+    "a": "atras"
+   },
+   "n-viaje-cancelar-conductor-si-cancelar": {
+    "nombre": "Sí, cancelar",
+    "a": "n-cond"
+   },
+   "n-viaje-cancelar-conductor-seguir-con-el-viaje": {
+    "nombre": "Seguir con el viaje",
+    "a": "atras"
+   }
+  }
+ }
+}
