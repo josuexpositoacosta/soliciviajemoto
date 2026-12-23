@@ -166,55 +166,58 @@ class _MapaCercaState extends State<MapaCerca>
       tamano: conHora
           ? Size(96, (elegido ? 60 : Medidas.altoToque) + 2 * _Hace.alto)
           : Size.square(elegido ? 60 : Medidas.altoToque),
-      hijo: _deslizar(
-        c,
-        Semantics(
-          // Cada uno se lee por separado, no todos seguidos.
-          container: true,
-          button: true,
-          selected: elegido,
-          label: [
-            ?c.ficha?.nombre,
-            t.tipo.nombre,
-            aUnos(t.distancia),
-            haceVisto(c),
-          ].join(', '),
-          excludeSemantics: true,
-          onTap: () => widget.alElegir(c),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Solo se toca el icono: lo de alrededor es mapa u otro conductor.
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => widget.alElegir(c),
-                child: SizedBox.square(
-                  dimension: elegido ? 60 : Medidas.altoToque,
-                  child: Center(
-                    child: elegido
-                        ? _Anillo(child: marcador)
-                        : haceRato
-                        ? Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Opacity(opacity: 0.55, child: marcador),
-                              const Positioned(
-                                right: -4,
-                                top: -4,
-                                child: _Reloj(),
-                              ),
-                            ],
-                          )
-                        : marcador,
+      // En su propia capa: al mover el mapa se recoloca lo ya dibujado, y al deslizarse uno no se repintan los demás.
+      hijo: RepaintBoundary(
+        child: _deslizar(
+          c,
+          Semantics(
+            // Cada uno se lee por separado, no todos seguidos.
+            container: true,
+            button: true,
+            selected: elegido,
+            label: [
+              ?c.ficha?.nombre,
+              t.tipo.nombre,
+              aUnos(t.distancia),
+              haceVisto(c),
+            ].join(', '),
+            excludeSemantics: true,
+            onTap: () => widget.alElegir(c),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Solo se toca el icono: lo de alrededor es mapa u otro conductor.
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => widget.alElegir(c),
+                  child: SizedBox.square(
+                    dimension: elegido ? 60 : Medidas.altoToque,
+                    child: Center(
+                      child: elegido
+                          ? _Anillo(child: marcador)
+                          : haceRato
+                          ? Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Opacity(opacity: 0.55, child: marcador),
+                                const Positioned(
+                                  right: -4,
+                                  top: -4,
+                                  child: _Reloj(),
+                                ),
+                              ],
+                            )
+                          : marcador,
+                    ),
                   ),
                 ),
-              ),
-              if (conHora)
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: _Hace(haceTexto(c.edad), tenue: haceRato),
-                ),
-            ],
+                if (conHora)
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: _Hace(haceTexto(c.edad), tenue: haceRato),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

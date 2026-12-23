@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show debugOnProfilePaint;
+import 'package:flutter_map/flutter_map.dart' show FlutterMap;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
-import 'conductores_mapa_test.dart' show tres;
+import 'conductores_mapa_test.dart' show mapa, tres;
 import 'falsos.dart';
-import 'mapa_vivo_test.dart' show minuto;
+import 'mapa_vivo_test.dart' show marcador, minuto;
 import 'pedir_test.dart' show tocar;
 
 /// Cuántas veces se reconstruye un widget de tipo [T] mientras dura [que].
@@ -100,8 +103,35 @@ void main() {
       gps.pasos.add(LecturaGps(gps.lectura.punto, 30));
       await tester.pumpAndSettle();
     });
-    final mapa = tester.widget<MapaCerca>(find.byType(MapaCerca));
-    expect(mapa.precision, 30, reason: 'el mapa sí se reconstruyó');
+    final visto = tester.widget<MapaCerca>(find.byType(MapaCerca));
+    expect(visto.precision, 30, reason: 'el mapa sí se reconstruyó');
     expect(marcadores, 0);
+  });
+
+  testWidgets('al mover el mapa, los conductores se recolocan sin repintarse', (
+    tester,
+  ) async {
+    await abrir(tester);
+    final moto = marcador(TipoTransporte.moto);
+    final antes = tester.getCenter(moto);
+    final dibujo = tester.renderObject(moto);
+    var pintados = 0;
+    debugOnProfilePaint = (o) {
+      if (identical(o, dibujo)) pintados++;
+    };
+    try {
+      final control = tester.widget<FlutterMap>(mapa).mapController!;
+      for (var i = 1; i <= 5; i++) {
+        control.move(
+          LatLng(gps.lectura.punto.latitude + i * 0.0001, -79.9647),
+          control.camera.zoom,
+        );
+        await tester.pump();
+      }
+    } finally {
+      debugOnProfilePaint = null;
+    }
+    expect(tester.getCenter(moto), isNot(antes));
+    expect(pintados, 0);
   });
 }
