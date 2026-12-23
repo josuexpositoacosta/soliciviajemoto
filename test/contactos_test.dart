@@ -8,6 +8,7 @@ import 'package:soliciviajemoto/features/uso/contactos.dart';
 
 import 'conductores_falso.dart' show yunior;
 import 'falsos.dart';
+import 'pedidos_falso.dart' show TelefonoFalso;
 import 'pedir_test.dart' show tocar;
 
 void main() {

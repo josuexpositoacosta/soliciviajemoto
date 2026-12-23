@@ -286,3 +286,19 @@ Documentación oficial, consultada el 22-12-2026:
 | Conductor disponible 8 h | ≤ 1,5 MB |
 
 Son metas, no medidas. Se comprueban con el contador de datos por aplicación de Android.
+
+## Contar «Llamar» y «SMS»
+
+Los toques se apuntan en el teléfono y van detrás de la primera respuesta del servidor que llega, cuando la red queda libre: por la
+misma conexión, sin abrir otra. Sin toques pendientes, abrir la app es igual que antes.
+
+Medido en las pruebas (GitHub Actions, 23-12-2026, sin cifrado, con un token de 1.400 bytes y la clave de 208), lo que **sube** de más:
+
+| Toques pendientes | Petición `registrar_contactos` |
+|---|---|
+| 0 | Ninguna |
+| 1 | unos 1,96 KB (1.849 de cabeceras + 115 de cuerpo) |
+| 10 | unos 2,85 KB |
+| 50 | unos 6,8 KB |
+
+Baja la respuesta vacía: alrededor de 1 KB de cabeceras (sin medir aquí; lo de arriba, «Qué se gasta al abrir la app»).
