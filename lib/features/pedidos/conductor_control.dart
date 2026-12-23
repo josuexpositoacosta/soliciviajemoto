@@ -416,8 +416,8 @@ class ConductorControl extends Notifier<ConductorEstado> {
   /// Envía o cambia la oferta. Lanza [PedidoFallido]; repetir lo mismo tras un corte usa el mismo id.
   Future<void> ofertar(
     String solicitudId, {
-    required double precio,
-    required String moneda,
+    required double? precio,
+    required String? moneda,
     int? llegaMin,
   }) async {
     final previa = _sinRespuesta[solicitudId];

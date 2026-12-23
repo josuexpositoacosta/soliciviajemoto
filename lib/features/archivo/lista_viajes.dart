@@ -33,8 +33,11 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
   _ => ('Sin cerrar', Icons.help, Tono.acento),
 };
 
-String? precioViaje(ViajePasado v) =>
-    v.precio == null ? null : '${precioTexto(v.precio!)}\u00A0${v.moneda}';
+String? precioViaje(ViajePasado v) => v.precio != null
+    ? '${precioTexto(v.precio!)}\u00A0${v.moneda}'
+    : v.aAcordar
+    ? 'A acordar'
+    : null;
 
 String cuandoViaje(BuildContext context, ViajePasado v, DateTime ahora) =>
     '${fechaPasadaTexto(v.fecha, ahora)}, '
@@ -249,6 +252,17 @@ class _Fila extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: Etiqueta(texto: estado, icono: icono, tono: tono),
                   ),
+                  if (viaje.sePuedeApuntar(ahora)) ...[
+                    const SizedBox(height: Medidas.s),
+                    Text(
+                      'Toca para apuntar lo que cobraste',
+                      style: TextStyle(
+                        fontSize: Letra.pequeno,
+                        fontWeight: FontWeight.w700,
+                        color: p.primarioTexto,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

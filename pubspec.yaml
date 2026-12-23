@@ -1,7 +1,7 @@
 name: soliciviajemoto
 description: "App de mototaxi: el cliente pide y los motoristas más cercanos ofertan precio"
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.13.1

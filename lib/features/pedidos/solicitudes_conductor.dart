@@ -573,7 +573,8 @@ class EtiquetaOferta extends StatelessWidget {
       EstadoOferta.retirada => ('retirada', Icons.block, Tono.peligro),
     };
     return Etiqueta(
-      texto: '${precioTexto(oferta.precio)} ${oferta.moneda} · $texto',
+      texto:
+          '${oferta.precio == null ? 'A acordar' : importeTexto(oferta.precio, oferta.moneda)} · $texto',
       icono: icono,
       tono: tono,
     );

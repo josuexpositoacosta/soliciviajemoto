@@ -311,7 +311,10 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
     final ocupado = estado.accion != null;
     return [
       SizedBox(key: _claveLista),
-      if (vistas.length > 1 && !estado.variasMonedas) ...[
+      // Sin ningún precio no hay «más barata» que elegir.
+      if (vistas.length > 1 &&
+          !estado.variasMonedas &&
+          vistas.any((o) => o.precio != null)) ...[
         Segmentado<Orden>(
           valor: orden,
           opciones: const [
@@ -332,14 +335,12 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
           oferta: o,
           mejor: i == 0,
           sigue: estado.sigue(o),
-          etiqueta: vistas.length < 2
-              ? null
-              : orden == Orden.barata
-              ? 'Más barata'
-              : 'Llega antes',
+          etiqueta: _etiqueta(vistas, o, orden),
           cargando: estado.ofertaElegida == o.id,
           reintentar: estado.reintentar == o.id,
-          alElegir: ocupado ? null : () => unawaited(_control.aceptar(o)),
+          alElegir: ocupado
+              ? null
+              : () => unawaited(_elegir(o, repetir: estado.reintentar == o.id)),
         ),
       ],
       // Debajo: al acabar su minuto se quita, y encima movería las ofertas.
@@ -348,6 +349,40 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
         _preferente(enCurso),
       ],
     ];
+  }
+
+  /// En qué es la mejor la primera; null si no hay con qué comparar.
+  static String? _etiqueta(List<Oferta> vistas, Oferta o, Orden orden) {
+    if (vistas.length < 2) return null;
+    if (orden == Orden.barata) {
+      final conPrecio = vistas.where((x) => x.precio != null).length;
+      if (conPrecio > 1) return 'Más barata';
+      // Todas a acordar, o con varias monedas: no es «más barata».
+      if (conPrecio == 1) return null;
+    }
+    final min = o.llegaMin;
+    return min != null && vistas.every((x) => (x.llegaMin ?? 999) >= min)
+        ? 'Llega antes'
+        : null;
+  }
+
+  /// Sin precio fijado se avisa antes de elegir; repetir lo ya pedido no vuelve a preguntar.
+  Future<void> _elegir(Oferta o, {required bool repetir}) async {
+    if (o.precio == null && !repetir) {
+      final nombre = primerNombre(o.nombre);
+      final si = await confirmar(
+        context,
+        titulo: 'Acuerda el precio con el conductor antes de subir',
+        detalle:
+            '$nombre no ha puesto precio. Al elegirlo verás su teléfono, con el botón «Llamar».',
+        si: 'Elegir a $nombre',
+        no: 'Ver las ofertas',
+        icono: Icons.handshake,
+        peligro: false,
+      );
+      if (!si || !mounted) return;
+    }
+    await _control.aceptar(o);
   }
 
   /// Lo nuevo sale aquí abajo y no encima de la lista: ahí la empujaría, y elegir es de un toque.
@@ -814,27 +849,36 @@ class TarjetaOferta extends StatelessWidget {
             spacing: Medidas.sm,
             runSpacing: Medidas.xs,
             children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text.rich(
-                  TextSpan(
-                    text: precioTexto(o.precio),
-                    style: Letra.titular(Letra.display, color: p.primarioTexto),
-                    children: [
-                      TextSpan(
-                        text: ' ${o.moneda}',
-                        style: TextStyle(
-                          fontFamily: Letra.texto,
-                          fontSize: Letra.pequeno,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0,
-                          color: p.tenue,
-                        ),
+              if (o.precio == null)
+                Text(
+                  precioAAcordar,
+                  style: Letra.titular(Letra.titulo, color: p.primarioTexto),
+                )
+              else
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text.rich(
+                    TextSpan(
+                      text: precioTexto(o.precio!),
+                      style: Letra.titular(
+                        Letra.display,
+                        color: p.primarioTexto,
                       ),
-                    ],
+                      children: [
+                        TextSpan(
+                          text: ' ${o.moneda}',
+                          style: TextStyle(
+                            fontFamily: Letra.texto,
+                            fontSize: Letra.pequeno,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0,
+                            color: p.tenue,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [

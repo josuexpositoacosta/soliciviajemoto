@@ -6,6 +6,7 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/archivo/apuntar_cobrado.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_viajes.dart';
 import 'package:soliciviajemoto/features/archivo/lista_viajes.dart';
@@ -28,7 +29,15 @@ class ViajePasadoPantalla extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = Paleta.de(context);
-    final v = viaje;
+    // Lo apuntado cambia la fila de la lista: se enseña la de ahora.
+    final v =
+        ref.watch(
+          archivoProvider.select(
+            (e) => e.lista?.where((x) => x.id == viaje.id).firstOrNull,
+          ),
+        ) ??
+        viaje;
+    final ahora = ref.read(relojProvider)();
     final (estado, icono, tono) = estadoViaje(v);
     final precio = precioViaje(v);
     final nombre = v.nombre;
@@ -46,7 +55,7 @@ class ViajePasadoPantalla extends ConsumerWidget {
                     padding: const EdgeInsets.all(Medidas.m),
                     children: [
                       Text(
-                        cuandoViaje(context, v, ref.read(relojProvider)()),
+                        cuandoViaje(context, v, ahora),
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: Medidas.s),
@@ -74,7 +83,11 @@ class ViajePasadoPantalla extends ConsumerWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      v.soyConductor
+                                      v.aAcordar
+                                          ? v.precio == null
+                                                ? 'Precio'
+                                                : 'Lo que cobraste'
+                                          : v.soyConductor
                                           ? 'Precio acordado'
                                           : v.estado ==
                                                 EstadoSolicitud.completada
@@ -99,6 +112,10 @@ class ViajePasadoPantalla extends ConsumerWidget {
                           ],
                         ),
                       ),
+                      if (v.sePuedeApuntar(ahora)) ...[
+                        const SizedBox(height: Medidas.sm),
+                        ApuntarCobrado(solicitudId: v.id),
+                      ],
                       const SizedBox(height: Medidas.m),
                       EtiquetaGrupo(v.soyConductor ? 'Cliente' : 'Conductor'),
                       const SizedBox(height: Medidas.s),

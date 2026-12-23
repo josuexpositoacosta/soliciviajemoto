@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/archivo/apuntar_cobrado.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart' show MarcadorMapa;
 import 'package:soliciviajemoto/core/reloj.dart';
@@ -363,12 +364,29 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
         : v.referencia ?? 'No dio referencia de la recogida';
     final enHoja = detalleEnHoja(context, donde, Icons.place);
     final boton = _principal(v, principal, nombre);
+    final acordar = v.precio != null
+        ? null
+        : Nota(
+            key: const Key('acordar-precio'),
+            texto: 'Acuerda el precio con $nombre antes de que suba.',
+            icono: Icons.handshake,
+            tono: TonoNota.aviso,
+          );
     final aLaVista = hojaApretada(context)
-        ? [boton, ...avisos, ?enHoja, ?fila, acciones, persona, pasos]
+        ? [boton, ...avisos, ?enHoja, ?fila, acciones, ?acordar, persona, pasos]
         // Si algo falló, lo que importa es repetirlo o llamar.
         : _fallo != null
-        ? [pasos, ...avisos, boton, acciones, ?enHoja, ?fila, persona]
-        : [pasos, ...avisos, ?enHoja, ?fila, persona, boton, acciones];
+        ? [pasos, ...avisos, boton, acciones, ?enHoja, ?fila, persona, ?acordar]
+        : [
+            pasos,
+            ...avisos,
+            ?enHoja,
+            ?fila,
+            persona,
+            ?acordar,
+            boton,
+            acciones,
+          ];
     return Scaffold(
       body: MapaViaje(
         puntos: [if (llego && destino != null) destino else v.recogida],
@@ -476,13 +494,15 @@ class _Terminado extends ConsumerWidget {
           viaje: viaje,
           detalle: 'Con ${viaje.nombre}',
           etiquetaPrecio: 'Te paga',
+          sinPrecio: ApuntarCobrado(solicitudId: viaje.id),
         ),
         if (hoy != null && hoy.viajes > 0) ...[
           const SizedBox(height: Medidas.sm),
           Nota(
             key: const Key('hoy-llevas'),
-            texto:
-                'Hoy llevas ${viajesTexto(hoy.viajes)} y ${hoy.cantidades.join(' + ')}.',
+            texto: hoy.cantidades.isEmpty
+                ? 'Hoy llevas ${viajesTexto(hoy.viajes)}.'
+                : 'Hoy llevas ${viajesTexto(hoy.viajes)} y ${hoy.cantidades.join(' + ')}.',
             icono: Icons.account_balance_wallet,
           ),
         ],

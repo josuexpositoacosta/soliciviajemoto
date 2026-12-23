@@ -203,6 +203,19 @@ class VisibilidadControl extends Notifier<VisibilidadEstado> {
     }
   }
 
+  /// Pone o, con null, quita la tarifa orientativa. Lanza [PedidoFallido]; repetirlo no hace daño.
+  Future<void> ponerTarifa(Tarifa? tarifa) async {
+    final r = ref;
+    final usuario = r.read(usuarioConPerfilProvider);
+    if (usuario == null) return;
+    _cambios++;
+    await r.read(conductoresRepositorioProvider).ponerTarifa(tarifa);
+    if (!r.mounted) return;
+    _cambios++;
+    state = state.con(permisos: state.permisos?.conTarifa(tarifa));
+    _guardarCopia(usuario);
+  }
+
   /// Al momento, también sin red. Nunca falla.
   Future<void> apagar(Permiso p) async {
     final r = ref;

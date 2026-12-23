@@ -137,20 +137,29 @@ class OfertasEstado {
 }
 
 bool _variasMonedas(List<Oferta> ofertas) =>
-    ofertas.map((o) => o.moneda).toSet().length > 1;
+    ofertas.map((o) => o.moneda).nonNulls.toSet().length > 1;
 
-/// De mejor a peor según [orden]. Dos monedas no se pueden comparar: entonces, siempre la que llega antes.
+/// De mejor a peor según [orden]. Dos monedas no se pueden comparar: entonces, siempre la que llega antes. Las «a
+/// acordar» van detrás de las que tienen precio, salvo si el cliente pidió ver primero quién llega antes.
 List<Oferta> ordenarOfertas(
   List<Oferta> ofertas, [
   Orden orden = Orden.barata,
 ]) {
   final porPrecio = orden == Orden.barata && !_variasMonedas(ofertas);
-  int precio(Oferta a, Oferta b) => a.moneda == b.moneda
-      ? a.precio.compareTo(b.precio)
-      : a.moneda.compareTo(b.moneda);
+  int precio(Oferta a, Oferta b) => switch ((a.precio, b.precio)) {
+    (final x?, final y?) when a.moneda == b.moneda => x.compareTo(y),
+    (_?, _?) => a.moneda!.compareTo(b.moneda!),
+    _ => 0,
+  };
+  final conPrecioDelante = orden == Orden.barata;
+  int sinPrecio(Oferta o) => o.precio == null ? 1 : 0;
   int minutos(Oferta a, Oferta b) =>
       (a.llegaMin ?? 999).compareTo(b.llegaMin ?? 999);
   int comparar(Oferta a, Oferta b) {
+    if (conPrecioDelante) {
+      final falta = sinPrecio(a).compareTo(sinPrecio(b));
+      if (falta != 0) return falta;
+    }
     final primero = porPrecio ? precio(a, b) : minutos(a, b);
     if (primero != 0) return primero;
     final segundo = porPrecio ? minutos(a, b) : precio(a, b);
@@ -337,11 +346,16 @@ class OfertasControl extends Notifier<OfertasEstado> {
   /// El inicio enseña lo último que se vio.
   void _apuntar(String id) {
     final ofertas = state.ofertas ?? const <Oferta>[];
-    final comparables = ofertas.isNotEmpty && !_variasMonedas(ofertas);
+    final conPrecio = [
+      for (final o in ofertas)
+        if (o.precio != null) o,
+    ];
+    final comparables = conPrecio.isNotEmpty && !_variasMonedas(conPrecio);
+    final barata = comparables ? ordenarOfertas(conPrecio).first : null;
     _enCurso.apuntarOfertas(id, (
       cuantas: ofertas.length,
-      desde: comparables ? ordenarOfertas(ofertas).first.precio : null,
-      moneda: comparables ? ofertas.first.moneda : null,
+      desde: barata?.precio,
+      moneda: barata?.moneda,
     ));
   }
 

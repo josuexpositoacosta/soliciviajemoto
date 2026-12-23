@@ -51,14 +51,18 @@ class MiDiaEstado {
 
 /// Los viajes de hoy o de la semana y lo ganado en cada moneda. Las monedas no se suman entre sí.
 class Periodo {
-  new(List<(int, double, String)> filas)
+  new(List<(int, double, String?)> filas)
     : viajes = filas.fold(0, (n, f) => n + f.$1),
+      sinImporte = filas.fold(0, (n, f) => f.$3 == null ? n + f.$1 : n),
       cantidades = [
         for (final (n, cuanto, moneda) in filas)
-          if (n > 0) '${precioTexto(cuanto)}\u00A0$moneda',
+          if (n > 0 && moneda != null) '${precioTexto(cuanto)}\u00A0$moneda',
       ];
 
   final int viajes;
+
+  /// Los que no tienen importe: a acordar y sin apuntar.
+  final int sinImporte;
   final List<String> cantidades;
 }
 
@@ -152,6 +156,7 @@ class MiDiaPantalla extends ConsumerWidget {
     final ahora = ref.read(relojProvider)();
     final hora = estado.hora;
     final fallo = estado.fallo;
+    final faltaApuntar = (estado.semana(ahora)?.sinImporte ?? 0) > 0;
     final actualizar = estado.cargando
         ? const SizedBox.square(
             dimension: Medidas.altoToque,
@@ -248,7 +253,8 @@ class MiDiaPantalla extends ConsumerWidget {
                             'Actualizado ${pasadoTexto(hora, ahora).toLowerCase()} '
                                     '${aLasTexto(hora, de24: MediaQuery.alwaysUse24HourFormatOf(context))}.'
                                 .replaceFirst('..', '.'),
-                          'Son los precios acordados de los viajes terminados. La semana empieza el lunes.',
+                          'Son los precios acordados o apuntados de los viajes terminados. La semana empieza el lunes.',
+                          if (faltaApuntar) 'Para apuntar lo que cobraste, toca el viaje en «Viajes pasados» (hasta 7 días).',
                         ].join(' '),
                         style: TextStyle(
                           fontSize: Letra.pequeno,
@@ -319,6 +325,16 @@ class _Resumen extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              if (periodo.sinImporte > 0) ...[
+                const SizedBox(height: Medidas.xs),
+                Text(
+                  periodo.sinImporte == 1
+                      ? '1 viaje a precio a acordar: no suma dinero hasta que apuntes lo que cobraste.'
+                      : '${periodo.sinImporte} viajes a precio a acordar: no suman dinero hasta que apuntes lo que '
+                            'cobraste.',
+                  style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+                ),
+              ],
             ],
           ],
         ),

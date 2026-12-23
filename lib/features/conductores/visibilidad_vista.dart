@@ -10,6 +10,8 @@ import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dar
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/nombre_publico.dart';
 import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
+import 'package:soliciviajemoto/features/conductores/opciones.dart';
+import 'package:soliciviajemoto/features/conductores/tarifa_pantalla.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
@@ -18,13 +20,19 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 /// Lo que ven de él los clientes ahora mismo. Lo apagado sin que el servidor lo sepa todavía se ve, y se dice.
 @immutable
 class LoQueVen {
-  const new({required this.ficha, required this.telefono, required this.chapa});
+  const new({
+    required this.ficha,
+    required this.telefono,
+    required this.chapa,
+    this.tarifa = false,
+  });
 
   /// [telefono] y [chapa]: si los tiene puestos y se pueden enseñar.
   factory de(
     VisibilidadEstado estado, {
     required bool telefono,
     required bool chapa,
+    bool tarifa = false,
   }) {
     bool seVe(Permiso p) =>
         (estado.permisos?.de(p) ?? false) || estado.porApagar.contains(p);
@@ -33,12 +41,14 @@ class LoQueVen {
       ficha: ficha,
       telefono: ficha && telefono && seVe(Permiso.telefono),
       chapa: ficha && chapa && seVe(Permiso.chapa),
+      tarifa: ficha && tarifa && seVe(Permiso.tarifa),
     );
   }
 
   final bool ficha;
   final bool telefono;
   final bool chapa;
+  final bool tarifa;
 
   String get texto {
     if (!ficha)
@@ -48,6 +58,7 @@ class LoQueVen {
       'tu transporte',
       if (telefono) 'tu teléfono',
       if (chapa) 'tu chapa',
+      if (tarifa) 'tu tarifa',
     ];
     final ultima = cosas.removeLast();
     return 'Ahora ven ${cosas.join(', ')} y $ultima.';
@@ -71,6 +82,7 @@ class VisibilidadConductor extends ConsumerWidget {
       if (ven.telefono && e.pendiente(Permiso.telefono))
         'Tu teléfono aún se ve.',
       if (ven.chapa && e.pendiente(Permiso.chapa)) 'Tu chapa aún se ve.',
+      if (ven.tarifa && e.pendiente(Permiso.tarifa)) 'Tu tarifa aún se ve.',
       if (e.pendiente(Permiso.guardarme)) 'Aún estás en sus listas.',
     ];
     return cosas.isEmpty
@@ -91,7 +103,15 @@ class VisibilidadConductor extends ConsumerWidget {
     final fallo = estado.fallo;
     // Su transporte no lleva chapa: no se habla de ella. Mientras no se sepa, sí.
     final conChapa = vehiculo == null || vehiculo.chapa != null;
-    final ven = LoQueVen.de(estado, telefono: telefono, chapa: conChapa);
+    // Apagada desde la app de control, ni se enseña ni se ofrece.
+    final conTarifa = ref.watch(opcionesProvider.select((o) => o.tarifa));
+    final tarifa = conTarifa ? permisos?.tarifa : null;
+    final ven = LoQueVen.de(
+      estado,
+      telefono: telefono,
+      chapa: conChapa,
+      tarifa: tarifa != null,
+    );
     final pendiente = _aunSeVe(estado, ven);
     return Tarjeta(
       key: const Key('visibilidad'),
@@ -182,6 +202,22 @@ class VisibilidadConductor extends ConsumerWidget {
                   clave: 'chapa',
                   estado: estado,
                 ),
+            ],
+            if (conTarifa) ...[
+              if (permisos.ficha && tarifa != null)
+                _InterruptorNumero(
+                  permiso: Permiso.tarifa,
+                  clave: 'tarifa',
+                  estado: estado,
+                ),
+              EnlaceAccion(
+                key: const Key('poner-tarifa'),
+                texto: tarifa == null
+                    ? 'Poner mi tarifa orientativa'
+                    : 'Mi tarifa: ${tarifa.texto}. Cambiar',
+                icono: Icons.sell,
+                alPulsar: () => TarifaPantalla.abrir(context),
+              ),
             ],
             _Interruptor(
               permiso: Permiso.guardarme,
@@ -290,7 +326,19 @@ class _InterruptorState extends ConsumerState<_Interruptor> {
   }
 }
 
-/// Teléfono o chapa en la ficha. El mismo texto en el perfil y en la vista previa.
+/// «Enseñar mi tarifa», el mismo del perfil, para la pantalla de la tarifa.
+class InterruptorTarifa extends ConsumerWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _InterruptorNumero(
+    permiso: Permiso.tarifa,
+    clave: 'pantalla-tarifa',
+    estado: ref.watch(visibilidadProvider),
+  );
+}
+
+/// Teléfono, chapa o tarifa en la ficha. El mismo texto en el perfil y en la vista previa.
 class _InterruptorNumero extends StatelessWidget {
   const new({required this.permiso, required this.clave, required this.estado});
 
@@ -300,17 +348,29 @@ class _InterruptorNumero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final telefono = permiso == Permiso.telefono;
+    final (titulo, encendido, apagado) = switch (permiso) {
+      Permiso.telefono => (
+        'Enseñar mi teléfono',
+        'Se ve en tu ficha y te buscan por él',
+        'Oculto: solo quien te elige',
+      ),
+      Permiso.tarifa => (
+        'Enseñar mi tarifa',
+        'Se ve en tu ficha',
+        'Oculta: no se ve en tu ficha',
+      ),
+      _ => (
+        'Enseñar mi chapa',
+        'Se ve en tu ficha y te buscan por ella',
+        'Oculta: solo quien te elige',
+      ),
+    };
     return _Interruptor(
       permiso: permiso,
       clave: clave,
-      titulo: telefono ? 'Enseñar mi teléfono' : 'Enseñar mi chapa',
-      encendido: telefono
-          ? 'Se ve en tu ficha y te buscan por él'
-          : 'Se ve en tu ficha y te buscan por ella',
-      apagado: telefono
-          ? 'Oculto: solo quien te elige'
-          : 'Oculta: solo quien te elige',
+      titulo: titulo,
+      encendido: encendido,
+      apagado: apagado,
       estado: estado,
     );
   }
@@ -346,6 +406,10 @@ class _VistaFichaState extends ConsumerState<VistaFicha> {
   }
 
   List<Widget> _previa(Vehiculo v, Perfil perfil, VisibilidadEstado estado) {
+    final suTarifa = ref.watch(opcionesProvider.select((o) => o.tarifa))
+        ? estado.permisos?.tarifa
+        : null;
+    final tarifa = (estado.permisos?.verTarifa ?? false) ? suTarifa : null;
     final suTelefono = perfil.telefonoVisible ? perfil.telefono : null;
     final permisos = estado.permisos;
     final telefono = (permisos?.telefono ?? false) ? suTelefono : null;
@@ -380,11 +444,12 @@ class _VistaFichaState extends ConsumerState<VistaFicha> {
               color: v.color,
               disponible: perfil.disponible,
             ),
-            if (telefono != null || chapa != null) ...[
+            if (telefono != null || chapa != null || tarifa != null) ...[
               const SizedBox(height: Medidas.sm),
               NumerosVista(
                 telefono: telefono,
                 chapa: chapa,
+                tarifa: tarifa,
                 soloVer: true,
                 origen: null,
               ),
@@ -409,7 +474,7 @@ class _VistaFichaState extends ConsumerState<VistaFicha> {
         ),
       ],
       const SizedBox(height: Medidas.m),
-      if (suTelefono != null || v.chapa != null)
+      if (suTelefono != null || v.chapa != null || suTarifa != null)
         Tarjeta(
           relleno: const EdgeInsets.symmetric(
             horizontal: Medidas.m,
@@ -428,6 +493,12 @@ class _VistaFichaState extends ConsumerState<VistaFicha> {
                 _InterruptorNumero(
                   permiso: Permiso.chapa,
                   clave: 'previa-chapa',
+                  estado: estado,
+                ),
+              if (suTarifa != null)
+                _InterruptorNumero(
+                  permiso: Permiso.tarifa,
+                  clave: 'previa-tarifa',
                   estado: estado,
                 ),
             ],

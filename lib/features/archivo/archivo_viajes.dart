@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
@@ -67,12 +68,16 @@ class ArchivoControl extends Notifier<ArchivoEstado> {
 
   bool _pidiendo = false;
   DateTime? _consultado;
+
+  /// Lo apuntado en esta sesión: una consulta que salió antes no puede borrarlo.
+  final _apuntados = <String, (double, String)>{};
   Future<void> _copiaLeida = Future.value();
 
   @override
   ArchivoEstado build() {
     _pidiendo = false;
     _consultado = null;
+    _apuntados.clear();
     final id = ref.watch(usuarioConPerfilProvider);
     _copiaLeida = id == null ? Future.value() : _leerCopia(ref, id);
     return const ArchivoEstado();
@@ -103,6 +108,32 @@ class ArchivoControl extends Notifier<ArchivoEstado> {
     } on Object {
       // Guardada por otra versión de la app.
     }
+  }
+
+  List<ViajePasado> _conApuntados(List<ViajePasado> lista) => [
+    for (final v in lista)
+      if (_apuntados[v.id] case (final importe, final moneda))
+        v.cobrado(importe, moneda)
+      else
+        v,
+  ];
+
+  /// Apunta lo cobrado en un viaje a acordar. Esa fila no se vuelve a bajar: se cambia la copia. Lanza [PedidoFallido].
+  Future<void> apuntarCobrado(String id, double importe, String moneda) async {
+    final r = ref;
+    final usuario = r.read(usuarioConPerfilProvider);
+    await r
+        .read(pedidosRepositorioProvider)
+        .apuntarCobrado(id, importe, moneda);
+    if (!r.mounted || usuario == null) return;
+    await _copiaLeida;
+    if (!r.mounted) return;
+    _apuntados[id] = (importe, moneda);
+    if (state.lista case final lista?) {
+      state = state.con(lista: _conApuntados(lista));
+      if (state.hora != null) _guardar(usuario);
+    }
+    unawaited(r.read(miDiaProvider.notifier).actualizar());
   }
 
   void _guardar(String usuario) {
@@ -147,13 +178,15 @@ class ArchivoControl extends Notifier<ArchivoEstado> {
       final solo = antes.isEmpty || nueva.mas;
       final ids = {for (final v in nueva.viajes) v.id};
       state = state.con(
-        lista: solo
-            ? nueva.viajes
-            : _vigentes([
-                ...nueva.viajes,
-                for (final v in antes)
-                  if (!ids.contains(v.id)) v,
-              ]),
+        lista: _conApuntados(
+          solo
+              ? nueva.viajes
+              : _vigentes([
+                  ...nueva.viajes,
+                  for (final v in antes)
+                    if (!ids.contains(v.id)) v,
+                ]),
+        ),
         mas: solo ? nueva.mas : state.mas,
         hora: ahora,
         cargando: false,

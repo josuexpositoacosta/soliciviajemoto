@@ -26,7 +26,10 @@ enum MotivoFallo {
 
 /// Una operación de pedidos no salió; [mensaje] se enseña tal cual.
 class PedidoFallido implements Exception {
-  const new(this.motivo, this.mensaje);
+  const new(this.motivo, this.mensaje, {this.faltaPrecio = false});
+
+  /// La oferta «a acordar» no vale para esta solicitud: hay que ponerle un precio.
+  final bool faltaPrecio;
 
   final MotivoFallo motivo;
   final String mensaje;
@@ -92,6 +95,16 @@ abstract class PedidosRepositorio {
 
   /// Lo ganado hoy y esta semana, por moneda. Vacío si no ha terminado viajes.
   Future<List<Ganado>> miDia();
+
+  /// Lo cobrado en un viaje a acordar ya terminado: una vez, en 7 días. Repetirlo igual no hace nada.
+  Future<void> apuntarCobrado(
+    String solicitudId,
+    double importe,
+    String moneda,
+  );
+
+  /// Lo que trajo la apertura sobre lo que puede hacer; null si no hay o ya se dio. No pide nada aparte.
+  Future<OpcionesConductor?> opcionesAlAbrir();
 
   // ── Los dos ──
 
