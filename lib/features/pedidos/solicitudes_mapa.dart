@@ -29,7 +29,9 @@ class SolicitudesMapa extends StatefulWidget {
     required this.pie,
     super.key,
     this.aviso,
+    this.antes = const [],
     this.recogidos,
+    this.minimo,
     this.viaje,
     this.alActualizar,
   });
@@ -38,10 +40,17 @@ class SolicitudesMapa extends StatefulWidget {
 
   /// Lo que haya que decir sobre el mapa, bajo [fijo] y tan a la vista como él.
   final Widget? aviso;
+
+  /// Va delante de [contenido] en la hoja. Si así no quedara mapa, detrás.
+  final List<Widget> antes;
   final List<Widget> contenido;
 
   /// Cuántos de [contenido] se ven con la hoja recogida; null = todos.
   final int? recogidos;
+
+  /// Con poco sitio, cuántos de [contenido] se ven como poco con la hoja recogida: los demás, al subirla, para que los puntos
+  /// del mapa queden a la vista. null = la hoja no cede.
+  final int? minimo;
   final List<Widget> pie;
 
   /// El viaje en marcha: el mapa es suyo y no salen las solicitudes.
@@ -69,6 +78,51 @@ class _SolicitudesMapaState extends State<SolicitudesMapa> {
   /// Lo que miden [SolicitudesMapa.fijo] y el aviso. Hasta dibujarlos, más o menos.
   double _fijo = 96;
   double _aviso = 0;
+  double _abajo = Medidas.altoToque;
+
+  /// Lo que mide cada trozo de la hoja, por su sitio.
+  final _trozos = <Key, double>{};
+
+  /// El mapa libre que hace falta para que quepan los marcadores sin pisarse.
+  static const _mapaMinimo = 112.0;
+
+  /// De la hoja, lo que no es contenido: el asa (28 arriba y 20 que sobresalen) y el margen de abajo.
+  static const _marcoHoja = 48.0 + Medidas.sm;
+  static const double _separacion = Medidas.s;
+
+  List<Widget> _medidos(String de, List<Widget> hijos) => [
+    for (final (i, hijo) in hijos.indexed)
+      _Alto(
+        key: ValueKey('$de$i'),
+        alMedir: (alto) {
+          if (mounted) setState(() => _trozos[ValueKey('$de$i')] = alto);
+        },
+        child: hijo,
+      ),
+  ];
+
+  /// Los trozos de la hoja, en orden, y cuántos se ven recogida para que quepan en [sitio]. Lo demás, al subirla.
+  (List<Widget>, int) _repartir(double sitio) {
+    final antes = _medidos('antes', widget.antes);
+    final contenido = _medidos('contenido', widget.contenido);
+    final cuantos = widget.recogidos ?? contenido.length;
+    final minimo = widget.minimo;
+    double alto(Iterable<Widget> hijos) =>
+        hijos.fold(0, (a, w) => a + (_trozos[w.key] ?? 0) + _separacion);
+    final caben =
+        alto(antes) + alto(contenido.take(cuantos)) - _separacion <= sitio;
+    if (minimo == null || caben) {
+      return ([...antes, ...contenido], antes.length + cuantos);
+    }
+    var n = cuantos;
+    while (n > minimo && alto(contenido.take(n)) - _separacion > sitio) {
+      n--;
+    }
+    return (
+      [...contenido.take(cuantos), ...antes, ...contenido.skip(cuantos)],
+      n,
+    );
+  }
 
   @override
   void dispose() {
@@ -101,14 +155,20 @@ class _SolicitudesMapaState extends State<SolicitudesMapa> {
             ),
             child: widget.aviso,
           );
-    final recogidos = widget.recogidos ?? widget.contenido.length;
-    Widget mapa({required bool holgado}) => MapaConHoja(
+    Widget mapa({
+      required bool holgado,
+      required double arriba,
+      required List<Widget> trozos,
+      required int recogidos,
+    }) => MapaConHoja(
       control: _hoja,
       mapa: _Mapa(
         key: _mapa,
         control: _control,
         hoja: _hoja,
         viaje: widget.viaje,
+        // Tumbado, el aviso va dentro y no se mide aquí.
+        tapado: alLado ? (widget.aviso == null ? 0 : 1) : arriba.round(),
       ),
       arriba: alLado
           ? Column(
@@ -117,46 +177,51 @@ class _SolicitudesMapaState extends State<SolicitudesMapa> {
             )
           // En vertical van fuera, encima de todo: aquí solo cuenta lo que ocupan.
           : SizedBox(height: holgado ? _altoAviso : 0),
-      abajo: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Medidas.m),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            const Expanded(
-              child: Align(
-                alignment: Alignment.bottomLeft,
-                child: AtribucionOsm(),
+      abajo: _Alto(
+        alMedir: (alto) {
+          if (mounted) setState(() => _abajo = alto);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Medidas.m),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const Expanded(
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: AtribucionOsm(),
+                ),
               ),
-            ),
-            if (widget.alActualizar case final actualizar?) ...[
-              const SizedBox(width: Medidas.s),
+              if (widget.alActualizar case final actualizar?) ...[
+                const SizedBox(width: Medidas.s),
+                BotonRedondo(
+                  key: const Key('boton-actualizar-solicitudes'),
+                  icono: Icons.refresh,
+                  descripcion: 'Actualizar las solicitudes',
+                  tono: TonoRedondo.vidrio,
+                  alPulsar: actualizar,
+                ),
+              ],
+              const SizedBox(width: Medidas.sm),
               BotonRedondo(
-                key: const Key('boton-actualizar-solicitudes'),
-                icono: Icons.refresh,
-                descripcion: 'Actualizar las solicitudes',
+                key: const Key('boton-centrar'),
+                icono: Icons.my_location,
+                descripcion: 'Centrar el mapa',
                 tono: TonoRedondo.vidrio,
-                alPulsar: actualizar,
+                alPulsar: () => _mapa.currentState?.centrar(),
               ),
             ],
-            const SizedBox(width: Medidas.sm),
-            BotonRedondo(
-              key: const Key('boton-centrar'),
-              icono: Icons.my_location,
-              descripcion: 'Centrar el mapa',
-              tono: TonoRedondo.vidrio,
-              alPulsar: () => _mapa.currentState?.centrar(),
-            ),
-          ],
+          ),
         ),
       ),
       hoja: Hoja(
         recogidos: recogidos,
-        separacion: Medidas.sm,
+        separacion: _separacion,
         children: [
           if (dentro) widget.fijo,
-          ...widget.contenido.take(recogidos),
+          ...trozos.take(recogidos),
           if (alLado) ...widget.pie,
-          ...widget.contenido.skip(recogidos),
+          ...trozos.skip(recogidos),
         ],
       ),
     );
@@ -168,6 +233,16 @@ class _SolicitudesMapaState extends State<SolicitudesMapa> {
               final holgado = caja.maxHeight >= _sobraAlto;
               final arriba =
                   _fijo + math.max(0, _aviso - (holgado ? _altoAviso : 0));
+              final (trozos, recogidos) = _repartir(
+                alLado
+                    ? double.infinity
+                    : caja.maxHeight -
+                          _marcoHoja -
+                          _abajo -
+                          arriba -
+                          _mapaMinimo -
+                          (holgado ? _altoAviso : 0),
+              );
               return Stack(
                 children: [
                   Positioned.fill(
@@ -178,7 +253,12 @@ class _SolicitudesMapaState extends State<SolicitudesMapa> {
                           : medios.copyWith(
                               padding: medios.padding.copyWith(top: arriba),
                             ),
-                      child: mapa(holgado: holgado),
+                      child: mapa(
+                        holgado: holgado,
+                        arriba: arriba,
+                        trozos: trozos,
+                        recogidos: recogidos,
+                      ),
                     ),
                   ),
                   if (!alLado)
@@ -245,6 +325,7 @@ class _Mapa extends ConsumerStatefulWidget {
     required this.control,
     required this.hoja,
     required this.viaje,
+    required this.tapado,
     super.key,
   });
 
@@ -252,30 +333,76 @@ class _Mapa extends ConsumerStatefulWidget {
   final ControlHoja hoja;
   final Viaje? viaje;
 
+  /// Lo que quitan de mapa la tarjeta y el aviso. Al cambiar se vuelve a encuadrar, si él no ha movido el mapa.
+  final int tapado;
+
   @override
   ConsumerState<_Mapa> createState() => _MapaState();
 }
 
 class _MapaState extends ConsumerState<_Mapa> {
   List<LatLng> _puntos = const [];
+
+  /// El que lleva el pin, que ocupa por encima de su punto y no alrededor.
+  LatLng? _pin;
+
+  /// Dónde se dejó el mapa la última vez.
+  ({LatLng centro, double zoom})? _puesto;
   Object? _encuadre;
+  int? _tapado;
 
   /// Los marcadores de la última vez, por todo lo que se ve de ellos: Flutter no reconstruye un widget que es el mismo.
   Map<Object, MarcadorMapa> _hechos = const {};
 
   /// Que se vea lo que importa en el hueco que deja la hoja.
   Future<void> centrar() async {
+    // Dos veces: primero se miden los trozos de la hoja y luego la hoja que queda con ellos.
+    await widget.hoja.hueco();
+    if (!mounted) return;
     final hueco = await widget.hoja.hueco();
     if (!mounted || _puntos.isEmpty) return;
-    final v = encuadrar(_puntos, _dentro(hueco ?? _aOjo()));
+    final v = _puesto = _encajar(hueco ?? _aOjo());
     widget.control.mover(v.centro, zoom: v.zoom);
   }
 
-  /// El margen deja sitio a los marcadores: medio de alto por cada lado.
-  Size _dentro(Size hueco) => Size(
-    (hueco.width - 96).clamp(48, double.infinity),
-    (hueco.height - 56).clamp(48, double.infinity),
-  );
+  bool get _loMovio {
+    final (puesto, centro, zoom) = (
+      _puesto,
+      widget.control.centro,
+      widget.control.zoom,
+    );
+    if (puesto == null || centro == null || zoom == null) return false;
+    return (zoom - puesto.zoom).abs() > 0.02 ||
+        enPantalla(puesto.centro, centro, zoom).distance > 3;
+  }
+
+  /// Todos los marcadores enteros en [hueco]: los redondos ocupan alrededor de su punto y el pin, por encima.
+  ({LatLng centro, double zoom}) _encajar(Size hueco) {
+    const redondo = 28.0;
+    const alto = 40.0;
+    if (_puntos.isEmpty) return encuadrar(_puntos, hueco);
+    final norte = _puntos.map((p) => p.latitude).reduce(math.max);
+    final sur = _puntos.map((p) => p.latitude).reduce(math.min);
+    final arriba = _pin?.latitude == norte ? alto : redondo;
+    // Si hay otro igual de abajo, manda el que más ocupa.
+    final abajo =
+        _puntos.where((p) => p.latitude == sur).every((p) => p == _pin)
+        ? 4.0
+        : redondo;
+    final v = encuadrar(
+      _puntos,
+      Size(
+        math.max(48, hueco.width - 96),
+        math.max(16, hueco.height - arriba - abajo),
+      ),
+    );
+    // El centro sube la mitad de lo que falta arriba.
+    final metros = (arriba - abajo) / 2 / pixeles(1, v.centro, v.zoom);
+    return (
+      centro: LatLng(v.centro.latitude + metros / 111320, v.centro.longitude),
+      zoom: v.zoom,
+    );
+  }
 
   /// Antes de que la hoja se mida.
   Size _aOjo() {
@@ -309,15 +436,18 @@ class _MapaState extends ConsumerState<_Mapa> {
     ];
     // Un refresco o una solicitud nueva no mueven el mapa; pasar a otra, sí.
     final encuadre = (viaje?.id ?? actual?.id, yo == null);
-    if (encuadre != _encuadre) {
+    final otro = encuadre != _encuadre;
+    if (otro || (_tapado != widget.tapado && !_loMovio)) {
       _encuadre = encuadre;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(centrar());
       });
     }
+    _tapado = widget.tapado;
+    _pin = viaje?.destinoPunto ?? actual?.destinoPunto;
     _puntos = puntos;
     if (tapado) return ColoredBox(color: Paleta.de(context).manzana);
-    final inicio = encuadrar(puntos, _dentro(_aOjo()));
+    final inicio = _encajar(_aOjo());
     return MapaCuba(
       centro: inicio.centro,
       zoom: inicio.zoom,
@@ -464,7 +594,7 @@ class _Marcador extends StatelessWidget {
 
 /// Avisa, después de dibujar, cada vez que cambia el alto de [child].
 class _Alto extends SingleChildRenderObjectWidget {
-  const new({required this.alMedir, required super.child});
+  const new({required this.alMedir, required super.child, super.key});
 
   final ValueChanged<double> alMedir;
 

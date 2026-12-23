@@ -48,11 +48,14 @@ class ConductorInicio extends ConsumerStatefulWidget {
 
 /// Lo que va en la hoja del mapa, o en la lista: qué pasa y, en [pie], qué se puede hacer.
 class _Panel {
-  const new(this.contenido, this.pie, {this.recogidos});
+  const new(this.contenido, this.pie, {this.recogidos, this.minimo});
 
   final List<Widget> contenido;
   final List<Widget> pie;
   final int? recogidos;
+
+  /// Lo que se ve siempre, aunque el teléfono sea bajo y la letra grande.
+  final int? minimo;
 }
 
 class _ConductorInicioState extends ConsumerState<ConductorInicio> {
@@ -291,10 +294,10 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       fijo: interruptor,
       aviso: aviso,
       viaje: enMarcha,
-      contenido: [...avisos, ...panel.contenido],
-      recogidos: panel.recogidos == null
-          ? null
-          : avisos.length + panel.recogidos!,
+      antes: avisos,
+      contenido: panel.contenido,
+      recogidos: panel.recogidos,
+      minimo: panel.minimo,
       pie: panel.pie,
       alActualizar: panel.recogidos == null
           ? null
@@ -437,10 +440,9 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
                 icono: Icons.schedule,
               ),
             ],
-            const SizedBox(height: Medidas.sm),
-            PasosViaje(paso: v.llegadaEn == null ? 0 : 1),
           ],
         ),
+        PasosViaje(paso: v.llegadaEn == null ? 0 : 1),
       ],
       [
         Boton(
@@ -470,6 +472,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
           ),
         if (!enLista && !disponible && _error != null) _notaError(),
       ],
+      minimo: 1,
     );
   }
 
@@ -519,15 +522,20 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
 
   _Panel _solicitud(Mirada mirada, ConductorEstado estado) {
     final s = mirada.actual!;
+    final ficha = _ficha(s, mirada);
+    final previos = [
+      if (mirada.perdida)
+        const Nota(
+          key: Key('ya-no-esta'),
+          texto: 'La que mirabas ya no está. Esta es otra.',
+          icono: Icons.info,
+        ),
+      if (_etiquetas(s) case final etiquetas?) etiquetas,
+    ];
     return _Panel(
       [
-        if (mirada.perdida)
-          const Nota(
-            key: Key('ya-no-esta'),
-            texto: 'La que mirabas ya no está. Esta es otra.',
-            icono: Icons.info,
-          ),
-        _Ficha(solicitud: s, mirada: mirada),
+        ...previos,
+        ...ficha,
         if (estado.fallo case final fallo?) FalloSolicitudes(fallo),
         const Nota(
           texto: 'Las distancias son en línea recta. El punto exacto lo verás si te eligen.',
@@ -560,8 +568,99 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
           ],
         ),
       ],
-      recogidos: mirada.perdida ? 2 : 1,
+      recogidos: previos.length + ficha.length,
+      // La distancia, con las flechas.
+      minimo: previos.length + 1,
     );
+  }
+
+  /// «Ahora» es lo normal: solo se dice al lado de algo más, para no gastar hoja.
+  Widget? _etiquetas(SolicitudCercana s) =>
+      !s.paraTi && s.hora == null && s.oferta == null
+      ? null
+      : Wrap(
+          spacing: Medidas.s,
+          runSpacing: Medidas.xs,
+          children: [
+            if (s.paraTi)
+              TeEligio(key: ValueKey(s.id), solicitud: s, corto: true),
+            Etiqueta(
+              texto: cuandoTexto(context, s.hora, ref.read(relojProvider)()),
+              icono: s.hora == null ? Icons.bolt : Icons.schedule,
+              tono: Tono.acento,
+            ),
+            if (s.oferta case final o?)
+              EtiquetaOferta(key: Key('mi-oferta-${s.id}'), oferta: o),
+          ],
+        );
+
+  /// La solicitud que mira, a trozos: con poco sitio se ven los primeros y los demás, al subir la hoja.
+  List<Widget> _ficha(SolicitudCercana s, Mirada mirada) {
+    final p = Paleta.de(context);
+    final cuantas = mirada.lista.length;
+    return [
+      Wrap(
+        key: Key('ficha-${s.id}'),
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Medidas.s,
+        children: [
+          Text(
+            distanciaTexto(s.distancia),
+            semanticsLabel: 'Recogida ${distanciaTexto(s.distancia)} de ti',
+            style: Letra.titular(Letra.titulo, color: p.primarioTexto),
+          ),
+          // Pasar de una a otra sin acertar en el mapa: también con lector de pantalla.
+          if (cuantas > 1)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                BotonRedondo(
+                  key: const Key('solicitud-anterior'),
+                  icono: Icons.chevron_left,
+                  descripcion: 'Solicitud anterior',
+                  alPulsar: () => ref.read(miradaProvider.notifier).pasar(-1),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Medidas.s),
+                  child: Text(
+                    '${mirada.indice + 1} de $cuantas',
+                    style: const TextStyle(
+                      fontSize: Letra.pequeno,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                BotonRedondo(
+                  key: const Key('solicitud-siguiente'),
+                  icono: Icons.chevron_right,
+                  descripcion: 'Solicitud siguiente',
+                  alPulsar: () => ref.read(miradaProvider.notifier).pasar(1),
+                ),
+              ],
+            ),
+        ],
+      ),
+      Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // La raya que une las dos paradas.
+          if (s.destino != null)
+            Positioned(
+              left: 9,
+              top: 22,
+              bottom: -Medidas.s,
+              width: 2,
+              child: ColoredBox(color: p.borde),
+            ),
+          Ruta(recogida: s.referencia ?? 'El cliente no dio referencia'),
+        ],
+      ),
+      if (s.destino case final destino?) _Destino(destino),
+      if (s.recogida != null) LargoViaje(solicitud: s),
+      if (s.nota case final nota?)
+        Nota(texto: nota, icono: Icons.sticky_note_2),
+    ];
   }
 
   /// La otra vista: todas a la vez, para comparar. El mapa no se monta.
@@ -739,97 +838,43 @@ class _Texto extends StatelessWidget {
   );
 }
 
-/// La solicitud que mira, en la hoja del mapa.
-class _Ficha extends ConsumerWidget {
-  const new({required this.solicitud, required this.mirada});
+/// El destino como en [Ruta], en un trozo aparte.
+class _Destino extends StatelessWidget {
+  const new(this.destino);
 
-  final SolicitudCercana solicitud;
-  final Mirada mirada;
+  final String destino;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final p = Paleta.de(context);
-    final s = solicitud;
-    final cuantas = mirada.lista.length;
-    return Column(
-      key: Key('ficha-${s.id}'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // «Ahora» es lo normal: solo se dice al lado de algo más, para no gastar hoja.
-        if (s.paraTi || s.hora != null || s.oferta != null) ...[
-          Wrap(
-            spacing: Medidas.s,
-            runSpacing: Medidas.xs,
-            children: [
-              if (s.paraTi) TeEligio(solicitud: s, corto: true),
-              Etiqueta(
-                texto: cuandoTexto(context, s.hora, ref.read(relojProvider)()),
-                icono: s.hora == null ? Icons.bolt : Icons.schedule,
-                tono: Tono.acento,
-              ),
-              if (s.oferta case final o?)
-                EtiquetaOferta(key: Key('mi-oferta-${s.id}'), oferta: o),
-            ],
-          ),
-          const SizedBox(height: Medidas.s),
-        ],
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: Medidas.s,
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Icon(Icons.location_on, color: Colores.primario, size: 20),
+      const SizedBox(width: Medidas.sm),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              distanciaTexto(s.distancia),
-              semanticsLabel: 'Recogida ${distanciaTexto(s.distancia)} de ti',
-              style: Letra.titular(Letra.titulo, color: p.primarioTexto),
-            ),
-            // Pasar de una a otra sin acertar en el mapa: también con lector de pantalla.
-            if (cuantas > 1)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  BotonRedondo(
-                    key: const Key('solicitud-anterior'),
-                    icono: Icons.chevron_left,
-                    descripcion: 'Solicitud anterior',
-                    alPulsar: () => ref.read(miradaProvider.notifier).pasar(-1),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Medidas.s),
-                    child: Text(
-                      '${mirada.indice + 1} de $cuantas',
-                      style: const TextStyle(
-                        fontSize: Letra.pequeno,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  BotonRedondo(
-                    key: const Key('solicitud-siguiente'),
-                    icono: Icons.chevron_right,
-                    descripcion: 'Solicitud siguiente',
-                    alPulsar: () => ref.read(miradaProvider.notifier).pasar(1),
-                  ),
-                ],
+              'Destino',
+              style: TextStyle(
+                fontSize: Letra.mini,
+                fontWeight: FontWeight.w600,
+                color: Paleta.de(context).tenue,
               ),
+            ),
+            const SizedBox(height: Medidas.xxs),
+            Text(
+              destino,
+              style: const TextStyle(
+                fontSize: Letra.cuerpo,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
-        const SizedBox(height: Medidas.s),
-        Ruta(
-          recogida: s.referencia ?? 'El cliente no dio referencia',
-          destino: s.destino,
-        ),
-        if (s.recogida != null) ...[
-          const SizedBox(height: Medidas.s),
-          LargoViaje(solicitud: s),
-        ],
-        if (s.nota case final nota?) ...[
-          const SizedBox(height: Medidas.s),
-          Nota(texto: nota, icono: Icons.sticky_note_2),
-        ],
-      ],
-    );
-  }
+      ),
+    ],
+  );
 }
 
 /// «Nueva a 400 m · ver». No cambia lo que se está mirando hasta tocarlo.
