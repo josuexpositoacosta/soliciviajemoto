@@ -114,7 +114,13 @@ class MapaCuba extends ConsumerStatefulWidget {
 
 class _MapaCubaState extends ConsumerState<MapaCuba> {
   late ControlMapa _control = widget.control ?? ControlMapa();
-  late LatLng _inicio;
+
+  /// Con qué se creó el motor. No cambia: MapLibre volvería a mandar todas sus opciones al código nativo en cada
+  /// reconstrucción.
+  late final ({LatLng centro, double zoom}) _arranque = (
+    centro: _control._centro!,
+    zoom: _control._zoom!,
+  );
   String? _mapa;
   bool _buscando = true;
   bool _fuera = false;
@@ -128,8 +134,7 @@ class _MapaCubaState extends ConsumerState<MapaCuba> {
     _control
       .._centro ??= widget.centro
       .._zoom ??= widget.zoom;
-    _inicio = _control._centro!;
-    _fuera = !MapaCuba.cubre(_inicio);
+    _fuera = !MapaCuba.cubre(_control._centro!);
     unawaited(_buscar());
   }
 
@@ -177,7 +182,26 @@ class _MapaCubaState extends ConsumerState<MapaCuba> {
   /// El motor tarda en estar listo: si mientras tanto se pidió otro sitio, se va ahora.
   void _alCrear(void Function(LatLng, double) mover) {
     _control._mover = mover;
-    if (_control._centro != _inicio) mover(_control._centro!, _control._zoom!);
+    final (centro, zoom) = (_control._centro!, _control._zoom!);
+    if (centro != _arranque.centro || zoom != _arranque.zoom) {
+      mover(centro, zoom);
+    }
+  }
+
+  /// El último estilo hecho y con qué. Son 24 KB de texto: ni rehacerlo ni compararlo en cada reconstrucción.
+  ({String plantilla, String mapa, double letra, String estilo})? _hecho;
+
+  String _estilo(String plantilla, String mapa, double letra) {
+    final h = _hecho;
+    if (h != null &&
+        identical(h.plantilla, plantilla) &&
+        h.mapa == mapa &&
+        h.letra == letra) {
+      return h.estilo;
+    }
+    final estilo = prepararEstilo(plantilla, mapa: mapa, letra: letra);
+    _hecho = (plantilla: plantilla, mapa: mapa, letra: letra, estilo: estilo);
+    return estilo;
   }
 
   void _alMover(LatLng centro, double zoom, {required bool conGesto}) {
@@ -201,14 +225,14 @@ class _MapaCubaState extends ConsumerState<MapaCuba> {
         children: [
           ref.watch(motorMapaProvider)(
             DatosMotor(
-              estilo: prepararEstilo(
+              estilo: _estilo(
                 plantilla,
-                mapa: mapa,
-                letra: MediaQuery.textScalerOf(context).scale(100) / 100,
+                mapa,
+                MediaQuery.textScalerOf(context).scale(100) / 100,
               ),
               fondo: p.manzana,
-              centro: _control._centro!,
-              zoom: _control._zoom!,
+              centro: _arranque.centro,
+              zoom: _arranque.zoom,
               marcadores: widget.marcadores,
               marcadoresTocables: widget.marcadoresTocables,
               alCrear: _alCrear,
