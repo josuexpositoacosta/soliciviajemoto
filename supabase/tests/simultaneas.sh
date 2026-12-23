@@ -306,6 +306,93 @@ a_la_vez "como a1 \"select public.registrar_inicio('telefono-a1')\" 1" \
 igual "abrir la app mientras se desactiva" "bien bien 1 usada" "$r1 $r2 $esperando $(head -1 "$DIR/2")"
 sql -c "update perfiles set ubicacion_en = now(), disponible = rol = 'conductor'"
 
+# 11d. Pagos. a1 y a2 en pausa por no pagar, con teléfonos distintos y una tarifa de 500 cada 30 días. Todo inventado.
+sql >/dev/null <<'SQL'
+update perfiles set telefono = '+53 5 800 000' || right(id::text, 1) where rol = 'conductor' and id::text like '%a_';
+update ajustes set cobro_desde = now() - interval '60 days', minimo_nuevo = 0, minimo_mes = 0;
+update privado.datos_cobro set tarjeta = '0000111122223333';
+insert into tarifas (id, nombre, importe, cada_dias, general) values ('80000000-0000-0000-0000-0000000000e1', 'Normal', 500, 30, true),
+  ('80000000-0000-0000-0000-0000000000e2', 'Otra', 300, 30, false);
+SQL
+sin_pagos() {
+  sql -c "update ajustes set pago_automatico = $1; delete from pagos; delete from avisos_pago; delete from pagos_esperados;
+    update licencias set tipo = 'prueba', estado = 'activa', causa = null, sin_prueba = false, desde = now() - interval '50 days',
+      conductor_desde = now() - interval '50 days', hasta = now() - interval '10 days'
+    where usuario_id in (select id from perfiles where rol = 'conductor'); delete from licencias_cambios"
+}
+# sms N [TELÉFONO]: un mensaje · llega LOTE: lo manda la app de control
+sms() {
+  echo "{\"id\": \"81000000-0000-0000-0000-00000000000$1\", \"numero\": \"FALSO0000000$1\", \"importe\": 500, \"fecha\": \"$(TZ=America/Havana date +%F)\", \"cuenta\": \"3333\"${2:+, \"telefono\": \"$2\"}}"
+}
+llega() { control "select public.control_recibir_sms('[$1]')" "${2:-0}"; }
+pago() { echo "'81000000-0000-0000-0000-00000000000$1'"; }
+# días que le quedan a cada uno, y cómo está cada pago
+dias() { sql -c "select string_agg(right(usuario_id::text, 2) || '=' || round(extract(epoch from hasta - now()) / 86400), ' ' order by usuario_id)
+  from licencias where usuario_id::text like '%8a_'"; }
+pagos() { sql -c "select coalesce(string_agg(concat_ws(' ', right(numero, 1), estado, right(usuario_id::text, 2)), ', ' order by numero), 'ninguno') from pagos"; }
+
+sin_pagos false; llega "$(sms 1 58000001)" >/dev/null
+confirma="control \"select public.control_confirmar_pago($(pago 1), $a1)\""
+a_la_vez "$confirma 1" "$confirma"
+igual "confirmar dos veces a la vez" "bien bien 1 · a1=30 a2=-10 · 1" "$r1 $r2 $esperando · $(dias) · $(sql -c "select count(*) from pagos_cambios")"
+deshace="control \"select public.control_deshacer_pago($(pago 1), 'Sin querer')\""
+a_la_vez "$deshace 1" "$deshace"
+igual "deshacer dos veces a la vez" "bien bien 1 · a1=-10 a2=-10 · 2" "$r1 $r2 $esperando · $(dias) · $(sql -c "select count(*) from pagos_cambios")"
+a_la_vez "$confirma 1" "control \"select public.control_rechazar_pago($(pago 1), 'No es')\""
+igual "confirmar y, a la vez, rechazar" "bien error PT409 1 · a1=30 a2=-10" "$r1 $r2 $codigo$esperando · $(dias)"
+
+sin_pagos true
+a_la_vez "llega '$(sms 1 58000001)' 1" "llega '$(sms 1 58000001)'"
+igual "el mismo SMS a la vez" "bien bien 1 · 1 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(pagos) · $(dias)"
+
+# El SMS no trae teléfono: solo se unen si uno ve al otro, llegue antes el que llegue.
+sin_pagos true
+a_la_vez "llega '$(sms 1)' 1" "como a1 \"select public.avisar_pago('FALSO00000001')\""
+igual "SMS y, a la vez, aviso" "bien bien 1 · 1 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(pagos) · $(dias)"
+sin_pagos true
+a_la_vez "como a1 \"select public.avisar_pago('FALSO00000001')\" 1" "llega '$(sms 1)'"
+igual "aviso y, a la vez, SMS" "bien bien 1 · 1 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(pagos) · $(dias)"
+
+# El mismo número, dicho por dos: antes de llegar el SMS no es de ninguno; si ya había llegado, del primero, y al otro se le rechaza.
+sin_pagos true
+a_la_vez "como a1 \"select public.avisar_pago('FALSO00000001')\" 1" "como a2 \"select public.avisar_pago('FALSO00000001')\""
+llega "$(sms 1)" >/dev/null
+igual "un número de dos y luego el SMS" "bien bien 1 · 1 por_revisar · a1=-10 a2=-10" "$r1 $r2 $esperando · $(pagos) · $(dias)"
+sin_pagos true; llega "$(sms 1)" >/dev/null
+a_la_vez "como a1 \"select public.avisar_pago('FALSO00000001')\" 1" "como a2 \"select public.avisar_pago('FALSO00000001')\""
+igual "el SMS y luego dos a la vez" "bien bien 1 · 1 confirmado a1 · a1=30 a2=-10 · 1" "$r1 $r2 $esperando · $(pagos) · $(dias) · $(grep -c rechazado "$DIR/2")"
+
+# Mismo importe de dos personas, en dos teléfonos de control a la vez: cada uno, el suyo. Dos del mismo: el segundo se mira.
+sin_pagos true
+a_la_vez "llega '$(sms 1 58000001)' 1" "llega '$(sms 2 58000002)'"
+igual "mismo importe de dos personas" "bien bien 1 · 1 confirmado a1, 2 confirmado a2 · a1=30 a2=30" "$r1 $r2 $esperando · $(pagos) · $(dias)"
+sin_pagos true
+a_la_vez "llega '$(sms 1 58000001)' 1" "llega '$(sms 2 58000001)'"
+igual "dos pagos del mismo a la vez" "bien bien 1 · 1 confirmado a1, 2 por_revisar a1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(pagos) · $(dias)"
+
+efectivo="control \"select public.control_registrar_pago($(pago 9), $a1, 'efectivo', 500, 'En mano')\""
+sin_pagos false
+a_la_vez "$efectivo 1" "$efectivo"
+igual "efectivo dos veces a la vez" "bien bien 1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(dias)"
+
+# El tope de números no se pasa avisando a la vez.
+sin_pagos false
+: >"$DIR/avisos"
+for n in 1 2 3 4 5 6 7 8; do como a1 "select public.avisar_pago('FALSO0000000$n')" >>"$DIR/avisos" 2>&1 & done
+wait
+igual "8 números a la vez" "3 rechazados, 5 apuntados" "$(grep -c PT409 "$DIR/avisos") rechazados, $(sql -c "select count(*) from avisos_pago") apuntados"
+
+# Una tarifa a varios, dos toques; y mientras entra un pago, que sigue valiendo lo que debía.
+sin_pagos true
+asigna="control \"select public.control_asignar_tarifa($(pago 8), '80000000-0000-0000-0000-0000000000e2', 2, array['$(echo "$a1" | tr -d "'")', '00000000-0000-0000-0000-0000000008a2']::uuid[])\""
+a_la_vez "$asigna 1" "$asigna"
+igual "poner una tarifa dos veces a la vez" "bien bien 1 · 1 2" "$r1 $r2 $esperando · $(sql -c "select (select count(*) from asignaciones_tarifa) || ' ' || (select count(*) from asignaciones_tarifa_usuarios)")"
+sin_pagos true; sql -c "update licencias set tarifa_id = null; delete from asignaciones_tarifa"
+a_la_vez "$asigna 1" "llega '$(sms 1 58000001)'"
+igual "poner una tarifa y, a la vez, cobrar" "bien bien 1 · 1 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(pagos) · $(dias)"
+sin_pagos false
+sql -c "update ajustes set cobro_desde = null; update licencias set tarifa_id = null; delete from asignaciones_tarifa; delete from pagos_esperados; delete from pagos"
+
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
 sql -c "delete from solicitudes; delete from realtime.messages"
 sql <<'SQL'
@@ -348,6 +435,11 @@ from (select n, now() - make_interval(mins => (n * 5)::int) as t from generate_s
 insert into contactos (id, cliente_id, conductor_id, medio, en, dia)
 select gen_random_uuid(), pg_temp.u(5001 + n % 5000), pg_temp.u(1 + (n * 3) % 5000), 'llamada', t, t::date
 from (select n, now() - make_interval(mins => (n * 5)::int) as t from generate_series(1, 100000) n) x on conflict do nothing;
+insert into pagos (id, medio, estado, importe, moneda, numero, telefono, cuenta, fecha, usuario_id, recibido_en, resuelto_en)
+select gen_random_uuid(), 'transferencia', case when n <= 300 then 'por_revisar' else 'confirmado' end, 500, 'CUP', 'FALSO' || lpad(n::text, 8, '0'), '50000000',
+       '3333', now()::date, pg_temp.u(1 + n % 5000), now() - make_interval(mins => n::int), case when n > 300 then now() - make_interval(mins => n::int) end
+from generate_series(1, 60000) n;
+update ajustes set cobro_desde = now() - interval '200 days';
 analyze;
 SQL
 # medir NOMBRE LLAMADA: milisegundos y bytes. Avisa si pasa de 3 s: la petición de la app se corta a los 8.
@@ -370,6 +462,13 @@ medir "conductores" "public.control_conductores()"
 medir "conductores por uso" "public.control_conductores('{}', 'uso')"
 medir "conductores con todo" "public.control_conductores('{\"texto\": \"persona\", \"estado\": \"prueba\", \"min_viajes\": 1, \"min_llamadas\": 1}', 'uso_asc', 3)"
 medir "sin usar 7 días" "public.control_conductores('{\"rol\": \"todos\", \"uso\": \"sin7\"}', 'ultimo_uso_asc')"
+medir "conductores del mes" "public.control_conductores('{\"rol\": \"todos\", \"periodo\": \"mes\"}', 'uso')"
+medir "clientes con pedidos" "public.control_conductores('{\"rol\": \"cliente\", \"periodo\": \"mes\", \"min_pedidos\": 1}')"
+medir "tarifa a 250, vista previa" "public.control_vista_previa_tarifa(null, null, '{\"ciudad\": \"ciudad 7\"}')"
+medir "pagos por revisar" "public.control_pagos('por_revisar')"
+medir "pagos confirmados" "public.control_pagos('confirmado', 5)"
+medir "50 SMS" "public.control_recibir_sms((select jsonb_agg(jsonb_build_object('id', gen_random_uuid(), 'numero', 'NUEVO' || lpad(n::text, 8, '0'), 'importe', 500,
+  'fecha', now()::date, 'cuenta', '3333', 'telefono', '5' || lpad(n::text, 7, '0'))) from generate_series(1, 50) n))"
 medir "ficha" "public.control_ficha('00000000-0000-0000-0001-000000000007')"
 
 [ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }
