@@ -7,17 +7,18 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_viajes.dart';
 import 'package:soliciviajemoto/features/archivo/lista_viajes.dart';
+import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
 
 /// La pestaña «Conductores» del cliente: «Mis conductores» y sus viajes pasados.
-class PestanaConductores extends StatefulWidget {
+class PestanaConductores extends ConsumerStatefulWidget {
   const new({super.key});
 
   @override
-  State<PestanaConductores> createState() => _PestanaConductoresState();
+  ConsumerState<PestanaConductores> createState() => _PestanaConductoresState();
 }
 
-class _PestanaConductoresState extends State<PestanaConductores> {
+class _PestanaConductoresState extends ConsumerState<PestanaConductores> {
   bool _viajes = false;
 
   @override
@@ -41,7 +42,13 @@ class _PestanaConductoresState extends State<PestanaConductores> {
                 (valor: true, texto: 'Viajes', icono: null),
               ],
               valor: _viajes,
-              alCambiar: (v) => setState(() => _viajes = v),
+              alCambiar: (v) {
+                setState(() => _viajes = v);
+                // Pudo guardar a uno desde un viaje.
+                if (!v) {
+                  unawaited(ref.read(misConductoresProvider.notifier).abrir());
+                }
+              },
             ),
           ),
         ),

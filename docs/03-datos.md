@@ -152,6 +152,15 @@ después; nunca una posición de hace más de 30 min. Los 45 min son los de `Cad
 otros clientes y no viene hacia este. `realtime.messages` guarda los avisos unos días: se borra el anterior de cada cliente, así que no
 queda el recorrido.
 
+## Archivo de viajes (4.3)
+
+| Función | Quién | Devuelve |
+|---|---|---|
+| `mis_viajes(p_antes, p_antes_id, p_desde)` | Los dos | `{viajes, mas}`: 10 viajes propios con conductor, de los últimos 12 meses, el último primero. Sin teléfono ni chapa. `p_antes*`: la página siguiente; `p_desde`: solo lo nuevo |
+| `viaje_contacto(p_id)` | Los dos | `telefono`, `tipo`, `marca`, `color`, `chapa`, `guardable`, `guardado`, al abrir un viaje terminado o sin cerrar. El cliente ve teléfono y chapa solo si el conductor los enseña hoy; el conductor no recibe el teléfono de un viaje terminado. Cancelado: nada |
+
+La app guarda en el teléfono la lista (sin contactos) y después pide solo lo nuevo. Cada página pesa unos 3 KB.
+
 ## Abrir la app
 
 `abrir_app(p_instalacion_id, p_modelo, p_version_app)`, para los dos: registra el arranque (`registrar_inicio`) y devuelve un objeto con

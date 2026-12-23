@@ -70,6 +70,15 @@ Future<void> _verViajes(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Vuelve al principio: lo que queda lejos no está construido.
+Future<void> _arriba(WidgetTester tester) async {
+  await tester.drag(
+    find.byKey(const Key('lista-viajes')),
+    const Offset(0, 5000),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
   test('las fechas del archivo llevan mes, y año si es otro', () {
     final ahora = DateTime(2026, 12, 23, 10);
@@ -122,6 +131,7 @@ void main() {
 
     final marca = archivo.viajes.first.archivado;
     archivo.viajes = [pasado(0), ...archivo.viajes];
+    await _arriba(tester);
     await tocar(tester, 'actualizar-viajes');
     expect(archivo.llamadas.last, 'viajes desde $marca');
     expect(find.byKey(const Key('viaje-pasado-v0')), findsOneWidget);
@@ -211,7 +221,11 @@ void main() {
       expect(tester.takeException(), isNull);
       await tocar(tester, 'viaje-pasado-v1');
       expect(tester.takeException(), isNull);
-      await tester.ensureVisible(find.byKey(const Key('viaje-pedir-otra-vez')));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('viaje-pedir-otra-vez')),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(tester.takeException(), isNull);
     });
   }
