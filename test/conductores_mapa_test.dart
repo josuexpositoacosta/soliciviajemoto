@@ -308,6 +308,8 @@ void main() {
         find.descendant(of: mapa, matching: find.byIcon(Icons.schedule)),
         findsNothing,
       );
+      // Con red se pondría al día sola.
+      cercania.sinRed = true;
       await tester.pump(const Duration(minutes: 45));
       await tester.pumpAndSettle();
       expect(

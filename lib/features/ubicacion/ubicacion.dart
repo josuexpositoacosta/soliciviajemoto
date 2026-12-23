@@ -47,6 +47,10 @@ abstract class Gps {
   /// decir «sigo aquí». Leer el GPS no gasta datos: cuándo se envía lo decide `Turno`.
   Stream<LecturaGps> seguir({required Duration cada});
 
+  /// Una posición al alejarse [metros], como mucho cada [cada]: para ver moverse a quien mira el mapa. No pide permiso nunca
+  /// (solo se usa cuando ya se leyó una vez) ni choca con [seguir], que es del servicio del conductor.
+  Stream<LecturaGps> moverse({required Duration cada, required int metros});
+
   Future<void> abrirAjustes(AjustesGps cuales);
 }
 
@@ -59,13 +63,17 @@ class GeolocatorGps implements Gps {
   static const _canal = MethodChannel('soliciviajemoto/gps');
   static const _lecturas = EventChannel('soliciviajemoto/gps/lecturas');
 
+  /// Aparte del anterior: en un canal, quien escucha el último calla al otro.
+  static const _movimiento = EventChannel('soliciviajemoto/gps/movimiento');
+
   /// Lo que se espera una lectura nueva.
   static const _plazo = Duration(seconds: 20);
 
   /// Una posición guardada más vieja ya no dice dónde está (el mismo límite que en docs/09).
   static const _reciente = Duration(minutes: 30);
 
-  Future<void> _permiso() async {
+  /// Con [pedir] en false no enseña ningún cuadro: sin permiso, falla.
+  Future<void> _permiso({bool pedir = true}) async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw const GpsNoDisponible(
         'La ubicación del teléfono está apagada.',
@@ -73,7 +81,7 @@ class GeolocatorGps implements Gps {
       );
     }
     var permiso = await Geolocator.checkPermission();
-    if (permiso == LocationPermission.denied) {
+    if (pedir && permiso == LocationPermission.denied) {
       permiso = await Geolocator.requestPermission();
     }
     if (permiso == LocationPermission.deniedForever) {
@@ -182,6 +190,27 @@ class GeolocatorGps implements Gps {
         locationSettings: AndroidSettings(
           forceLocationManager: true,
           intervalDuration: cada,
+        ),
+      ).map(_lectura);
+    }
+  }
+
+  @override
+  Stream<LecturaGps> moverse({
+    required Duration cada,
+    required int metros,
+  }) async* {
+    await _permiso(pedir: false);
+    if (await _conGoogle()) {
+      yield* _movimiento
+          .receiveBroadcastStream([cada.inMilliseconds, metros])
+          .map(_deCanal);
+    } else {
+      yield* Geolocator.getPositionStream(
+        locationSettings: AndroidSettings(
+          forceLocationManager: true,
+          intervalDuration: cada,
+          distanceFilter: metros,
         ),
       ).map(_lectura);
     }

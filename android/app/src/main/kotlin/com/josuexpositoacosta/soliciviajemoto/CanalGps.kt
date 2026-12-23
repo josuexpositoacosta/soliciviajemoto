@@ -26,21 +26,21 @@ import io.flutter.plugin.common.MethodChannel
  *
  * El permiso lo pide Dart antes. Las coordenadas nunca van al registro.
  */
-class CanalGps(private val contexto: Context, motor: FlutterEngine) :
-    MethodChannel.MethodCallHandler,
-    EventChannel.StreamHandler {
+class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChannel.MethodCallHandler {
     private val cliente = LocationServices.getFusedLocationProviderClient(contexto)
-    private var oyente: LocationCallback? = null
+    private val turno = Lecturas()
+    private val movimiento = Lecturas()
 
     init {
         val mensajero = motor.dartExecutor.binaryMessenger
         MethodChannel(mensajero, "soliciviajemoto/gps").setMethodCallHandler(this)
-        EventChannel(mensajero, "soliciviajemoto/gps/lecturas").setStreamHandler(this)
+        EventChannel(mensajero, "soliciviajemoto/gps/lecturas").setStreamHandler(turno)
+        EventChannel(mensajero, "soliciviajemoto/gps/movimiento").setStreamHandler(movimiento)
         motor.addEngineLifecycleListener(
             object : FlutterEngine.EngineLifecycleListener {
-                override fun onPreEngineRestart() = callar()
+                override fun onPreEngineRestart() = callarTodo()
 
-                override fun onEngineWillDestroy() = callar()
+                override fun onEngineWillDestroy() = callarTodo()
             },
         )
     }
@@ -72,38 +72,56 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) :
         }
     }
 
-    override fun onListen(argumentos: Any?, sucesos: EventChannel.EventSink) {
-        callar()
-        val ms = (argumentos as Number).toLong()
-        val pedido = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, ms)
-            .setMinUpdateIntervalMillis(ms / 2)
-            .build()
-        val nuevo = object : LocationCallback() {
-            override fun onLocationResult(lectura: LocationResult) {
-                if (oyente === this) lectura.lastLocation?.let { sucesos.success(datos(it)) }
-            }
+    /**
+     * Un canal de lecturas: solo hay una a la vez, y la última que escucha calla a la anterior. El servicio del conductor y el
+     * mapa del cliente tienen cada uno el suyo.
+     *
+     * Dart manda cada cuántos ms, o [ms, metros]: con metros, solo avisa al alejarse eso.
+     */
+    private inner class Lecturas : EventChannel.StreamHandler {
+        private var oyente: LocationCallback? = null
 
-            override fun onLocationAvailability(estado: LocationAvailability) {
-                // «No disponible» también sale bajo techo: solo es un fallo si apagaron la ubicación.
-                if (oyente === this && !estado.isLocationAvailable && !encendida()) {
-                    sucesos.error(APAGADA, null, null)
+        override fun onListen(argumentos: Any?, sucesos: EventChannel.EventSink) {
+            callar()
+            val lista = argumentos as? List<*>
+            val ms = ((if (lista == null) argumentos else lista[0]) as Number).toLong()
+            val metros = (lista?.get(1) as Number?)?.toFloat() ?: 0f
+            val pedido = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, ms)
+                .setMinUpdateIntervalMillis(ms / 2)
+                .setMinUpdateDistanceMeters(metros)
+                .build()
+            val nuevo = object : LocationCallback() {
+                override fun onLocationResult(lectura: LocationResult) {
+                    if (oyente === this) lectura.lastLocation?.let { sucesos.success(datos(it)) }
+                }
+
+                override fun onLocationAvailability(estado: LocationAvailability) {
+                    // «No disponible» también sale bajo techo: solo es un fallo si apagaron la ubicación.
+                    if (oyente === this && !estado.isLocationAvailable && !encendida()) {
+                        sucesos.error(APAGADA, null, null)
+                    }
                 }
             }
+            oyente = nuevo
+            try {
+                cliente.requestLocationUpdates(pedido, nuevo, Looper.getMainLooper())
+                    .addOnFailureListener { if (oyente === nuevo) sucesos.error(FALLO, null, null) }
+            } catch (_: SecurityException) {
+                sucesos.error(SIN_PERMISO, null, null)
+            }
         }
-        oyente = nuevo
-        try {
-            cliente.requestLocationUpdates(pedido, nuevo, Looper.getMainLooper())
-                .addOnFailureListener { if (oyente === nuevo) sucesos.error(FALLO, null, null) }
-        } catch (_: SecurityException) {
-            sucesos.error(SIN_PERMISO, null, null)
+
+        override fun onCancel(argumentos: Any?) = callar()
+
+        fun callar() {
+            oyente?.let { cliente.removeLocationUpdates(it) }
+            oyente = null
         }
     }
 
-    override fun onCancel(argumentos: Any?) = callar()
-
-    private fun callar() {
-        oyente?.let { cliente.removeLocationUpdates(it) }
-        oyente = null
+    private fun callarTodo() {
+        turno.callar()
+        movimiento.callar()
     }
 
     private fun encendida(): Boolean {

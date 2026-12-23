@@ -30,6 +30,7 @@ import 'package:soliciviajemoto/features/inicio/lista_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/memoria_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/posicion_enviada.dart';
+import 'package:soliciviajemoto/features/inicio/refresco_mapa.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/tarjetas_mapa.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
@@ -49,8 +50,8 @@ import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 /// P05 · Inicio del cliente: el mapa con quién hay cerca y, en la hoja, a dónde va y pedir viaje. El mapa va en la app y
 /// no gasta datos; quien prefiera la lista se queda con ella. Tocar el mapa es elegir un punto.
 ///
-/// Consulta al abrir, al volver a la app, al tocar «Actualizar» y, si falló por la red, una vez cuando vuelve: nunca sola
-/// cada cierto tiempo. La distancia y los tipos filtran lo ya consultado.
+/// Consulta al abrir, al volver a la app, al tocar «Actualizar» y, si falló por la red, una vez cuando vuelve. Además, solo con
+/// el mapa a la vista, una vez por minuto ([RefrescoMapa]). La distancia y los tipos filtran lo ya consultado.
 class ClienteInicio extends ConsumerStatefulWidget {
   const new({required this.alAbrirPerfil, this.alMostrar, super.key});
 
@@ -70,6 +71,11 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   /// Con una red que va y viene, lo que se deja entre un intento solo y otro.
   static const _entreIntentos = Duration(seconds: 20);
 
+  /// Para mover «Tú»: menos no se nota en el mapa, y así el GPS descansa.
+  static const _cadaPaso = Duration(seconds: 10);
+  static const _metrosPaso = 15;
+  static const _precisionMinima = 100.0;
+
   late final AppLifecycleListener _ciclo;
   late final Timer _minutero;
   LatLng? _yo;
@@ -81,6 +87,27 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   bool? _mapaAbierto;
   final _mapa = ControlMapa();
   final _hoja = ControlHoja();
+
+  /// El mapa va detrás de «Tú»: hasta que el usuario lo mueve o se le enseña otra cosa.
+  bool _siguiendo = true;
+
+  /// La app se ve; la notificación desplegada o la pantalla partida también cuentan.
+  bool _delante = true;
+
+  /// El GPS, mientras «Tú» se mueve en el mapa.
+  StreamSubscription<LecturaGps>? _pasos;
+
+  /// Se cortó (apagaron la ubicación): no se vuelve a probar hasta la próxima lectura buena.
+  bool _pasosFallo = false;
+  late final _refresco = RefrescoMapa(
+    ahora: ref.read(relojProvider),
+    consultar: _refrescar,
+    alCambiar: () {
+      if (!mounted) return;
+      setState(() {});
+      _seguirme();
+    },
+  );
   final _claveCerca = GlobalKey();
   bool _verPista = false;
 
@@ -111,7 +138,11 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   @override
   void initState() {
     super.initState();
-    _ciclo = AppLifecycleListener(onResume: _alVolver, onHide: _dejarDeVigilar);
+    _ciclo = AppLifecycleListener(
+      onResume: _alVolver,
+      onShow: _alMostrar,
+      onHide: _alEsconder,
+    );
     // Solo repinta «hace N min»; no pide nada.
     _minutero = Timer.periodic(
       const Duration(minutes: 1),
@@ -131,12 +162,15 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       unawaited(Future.microtask(_alVolver));
     }
     if (_visible) unawaited(Future.microtask(_abrirDeFuera));
+    _ajustarVivo();
   }
 
   @override
   void dispose() {
     _ciclo.dispose();
     _minutero.cancel();
+    _refresco.cerrar();
+    unawaited(_pasos?.cancel());
     _dejarDeVigilar();
     super.dispose();
   }
@@ -168,12 +202,80 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
   }
 
   /// La ficha del elegido, si se tiene.
-  Ficha? _fichaDe(ConductorCerca? c) => c == null ? _elegido?.datos : c.ficha;
+  /// La de quien ya no sale no se guarda: pudo apagarla.
+  Ficha? _fichaDe(ConductorCerca? c) => c != null
+      ? c.ficha
+      : _elegido?.indice == null
+      ? _elegido?.datos
+      : null;
 
-  /// Hay una tarjeta de conductor que enseñar.
-  bool get _hayElegido =>
-      _elegido != null &&
-      (_elegido!.indice == null || _elegidoDe(_todos()) != null);
+  void _alMostrar() {
+    _delante = true;
+    _ajustarVivo();
+    setState(() {});
+  }
+
+  void _alEsconder() {
+    _delante = false;
+    _dejarDeVigilar();
+    _ajustarVivo();
+  }
+
+  /// Lo que solo trabaja con el mapa a la vista. Hay que llamarlo siempre que cambie algo de esto.
+  void _ajustarVivo() {
+    _refresco.mirar(si: _mapaALaVista);
+    _seguirme();
+  }
+
+  bool get _mapaALaVista => _visible && _delante && (_mapaAbierto ?? false);
+
+  /// Enciende o apaga el GPS de «Tú». Solo después de una lectura buena: así nunca es quien pide el permiso.
+  void _seguirme() {
+    final si =
+        _mapaALaVista &&
+        !_refresco.pausado &&
+        !_pasosFallo &&
+        _yo != null &&
+        _errorGps == null;
+    if (si == (_pasos != null)) return;
+    if (!si) {
+      unawaited(_pasos?.cancel());
+      _pasos = null;
+      return;
+    }
+    _pasos = ref
+        .read(gpsProvider)
+        .moverse(cada: _cadaPaso, metros: _metrosPaso)
+        .listen(
+          _moverme,
+          onError: (Object _) {
+            _pasosFallo = true;
+            _seguirme();
+          },
+        );
+  }
+
+  /// «Tú» se mueve; al servidor no va nada. El punto corregido a mano manda igual que al pedir: «Tú» se queda en él hasta
+  /// que el teléfono se aleja, y entonces la corrección se olvida.
+  Future<void> _moverme(LecturaGps l) async {
+    final usuario = ref.read(perfilProvider).value?.id;
+    // Una lectura mala daría un salto, y podría borrar la corrección sin haberse movido.
+    if (usuario == null || l.precision > _precisionMinima) return;
+    final corregido = await ref
+        .read(correccionProvider.notifier)
+        .puntoPara(usuario, l.punto);
+    if (mounted && _pasos != null) _ponerYo(corregido ?? l.punto);
+  }
+
+  /// La consulta de cada minuto: desde donde se sabe que está, sin leer el GPS ni enseñar que se está actualizando.
+  Future<bool> _refrescar() async {
+    final yo = _yo;
+    final ciudad = _ciudad;
+    if (_cargando || yo == null || ciudad == null) return false;
+    await _consultar(yo, ciudad);
+    if (mounted) _ultimoIntento = _ahora;
+    return true;
+  }
 
   void _alVolver() {
     if (!mounted) return;
@@ -205,6 +307,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       _mapaAbierto ??= abierto;
       _verPista = !pistaVista;
     });
+    _ajustarVivo();
     // Si la consulta aún no terminó, las pide ella: antes se pedirían las de quien ya no está.
     if (!_cargando) unawaited(_pedirFichas());
   }
@@ -251,7 +354,8 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
           .puntoPara(usuario, l.punto);
       if (!mounted) return;
       final punto = corregido ?? l.punto;
-      setState(() => _yo = punto);
+      _pasosFallo = false;
+      _ponerYo(punto);
       // El corregido ya se guardó al confirmarlo: el GPS no lo pisa.
       if (corregido == null && !_posicionGuardada) {
         unawaited(_guardarPosicion(punto, usuario));
@@ -263,15 +367,26 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       if (mounted) {
         _ultimoIntento = ref.read(relojProvider)();
         setState(() => _cargando = false);
+        _refresco.programar();
+        _seguirme();
         // Cambió de ciudad mientras tanto: ese resultado ya no vale.
         if (_ciudad != ciudad) unawaited(_actualizar());
       }
     }
   }
 
+  void _ponerYo(LatLng punto) {
+    if (punto == _yo) return;
+    setState(() => _yo = punto);
+    // Con algo elegido, moverlo lo sacaría de la vista.
+    if (_siguiendo && _punto == null && _elegido == null) _mapa.mover(punto);
+  }
+
   Future<void> _consultar(LatLng yo, String ciudad) async {
     await ref.read(cercaProvider.notifier).consultar(yo);
-    if (!mounted || _ciudad != ciudad) return;
+    if (!mounted) return;
+    _refresco.consultado(sinRed: _fallo == Fallo.red);
+    if (_ciudad != ciudad) return;
     setState(() {});
     if (_fallo == Fallo.red) {
       _vigilarRed();
@@ -344,7 +459,10 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       _deLista = false;
       _punto = null;
       _lugar = null;
+      // Era el marcado de la lista, pero ya no está en ella.
+      if (_elegidoDe(_todos()) == null) _elegido = null;
     });
+    _ajustarVivo();
     if (abierto) {
       _centrarMapa();
     } else {
@@ -361,6 +479,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     final elegido = _elegido;
     final centro = _elegidoDe(_todos())?.transporte.punto ?? _yo;
     if (centro == null) return;
+    _siguiendo = elegido == null;
     _mapa.mover(centro, zoom: MapaCuba.zoomInicial);
     if (elegido != null) unawaited(_verElegido(elegido));
   }
@@ -376,6 +495,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       _mapaAbierto = true;
       _deLista = deLista;
     });
+    _ajustarVivo();
     if (deLista) {
       _centrarMapa();
     } else {
@@ -391,6 +511,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       _mapaAbierto = false;
       _deLista = false;
     });
+    _ajustarVivo();
     _mostrarFila();
     unawaited(_pedirFichas());
   }
@@ -420,6 +541,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       _deLista = false;
     });
     // La tarjeta puede tapar donde tocó: se lleva al centro del hueco libre.
+    _siguiendo = false;
     _mapa.mover(punto);
     _hoja.ir(AlturaHoja.recogida);
     _quitarPista();
@@ -446,6 +568,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     if (!mounted || _elegido != elegido || !(_mapaAbierto ?? false)) return;
     final t = _elegidoDe(_todos())?.transporte;
     if (t == null) return;
+    _siguiendo = false;
     final yo = _yo;
     if (yo != null && hueco != null) {
       final v = encuadrar(
@@ -540,11 +663,16 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     canPop:
         !_visible ||
         !(_mapaAbierto ?? false) ||
-        (_punto == null && !_hayElegido),
+        (_punto == null && _elegido == null),
     onPopInvokedWithResult: (salio, _) {
       if (!salio && _visible) _cerrarTarjeta();
     },
-    child: _contenido(context),
+    // Cualquier toque cuenta, también sobre el mapa o la hoja.
+    child: Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => _refresco.tocar(),
+      child: _contenido(context),
+    ),
   );
 
   Widget _contenido(BuildContext context) {
@@ -557,11 +685,15 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
     final filtro = ref.watch(filtroCercaProvider);
     ref.listen(perfilProvider.select((p) => p.value?.ciudad), (_, ciudad) {
       if (ciudad == null) return;
+      _siguiendo = true;
       setState(() => _elegido = null);
       unawaited(_actualizar());
     });
     // Corrigió el punto sin cambiar de ciudad.
-    ref.listen(correccionProvider, (_, _) => unawaited(_actualizar()));
+    ref.listen(correccionProvider, (_, _) {
+      _siguiendo = true;
+      unawaited(_actualizar());
+    });
     final usuario = ref.watch(usuarioProvider).value;
     final ciudad = ref.watch(perfilProvider).value?.ciudad ?? '';
     final nombre = usuario?.nombre.trim().split(RegExp(r'\s+')).first ?? '';
@@ -631,6 +763,9 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
           elegido: elegido,
           alTocar: _tocarMapa,
           alElegir: _elegir,
+          alMover: (_, {required conGesto}) {
+            if (conGesto) _siguiendo = false;
+          },
         ),
         arriba: Padding(
           padding: const EdgeInsets.all(Medidas.m),
@@ -640,7 +775,16 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
               arriba,
               const SizedBox(height: Medidas.s),
               // Una sola línea sobre el mapa. La primera vez es la pista; al tocar el mapa o quitarla, quién hay cerca.
-              if (_verPista && yo != null)
+              if (_refresco.pausado)
+                PildoraMapa(
+                  key: const Key('mapa-en-pausa'),
+                  texto: 'En pausa · toca para actualizar',
+                  icono: Icons.pause_circle,
+                  ayuda: 'Volver a actualizar los conductores',
+                  // Con el dedo ya se reanudó al apoyarlo; esto es para el lector de pantalla.
+                  alPulsar: _refresco.tocar,
+                )
+              else if (_verPista && yo != null)
                 PildoraMapa(
                   key: const Key('cerrar-pista'),
                   texto: 'Toca el mapa para elegir un punto',
@@ -672,7 +816,10 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
         abajo: PieMapa(
           alCentrar: yo == null
               ? null
-              : () => _mapa.mover(yo, zoom: MapaCuba.zoomInicial),
+              : () {
+                  _siguiendo = true;
+                  _mapa.mover(yo, zoom: MapaCuba.zoomInicial);
+                },
         ),
         // Una sola tarjeta a la vez: la de lo que se tocó sustituye a lo demás.
         hoja: punto != null
@@ -690,7 +837,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
                   ),
                 ],
               )
-            : elegido != null || (_elegido?.indice == null && ficha != null)
+            : _elegido != null
             ? _hojaElegido(elegido, ficha, pedir, conPedido: conPedido)
             : Hoja(
                 separacion: Medidas.s,
@@ -783,6 +930,7 @@ class _ClienteInicioState extends ConsumerState<ClienteInicio> {
       recogidos: 2,
       children: [
         TarjetaTransporte(
+          tipo: c?.transporte.tipo ?? _elegido!.tipo,
           conductor: c,
           ficha: ficha,
           disponible: disponible,

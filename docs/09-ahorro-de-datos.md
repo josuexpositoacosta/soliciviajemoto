@@ -122,7 +122,7 @@ internet; notificaciones negadas; quitar la app de recientes; y gasto de baterí
 2. El mapa va dentro del APK ([11](11-mapa-de-cuba.md)): abrirlo y moverlo no gasta datos.
 3. Confirmar la ubicación funciona con GPS y texto; el mapa solo para corregir el punto.
 4. Sin consultas repetidas: los transportes cercanos se piden al abrir, al volver a la app, al tocar «Actualizar» y, si falló por la red, una
-   vez cuando vuelve. Filtrar por distancia o tipo no pide nada.
+   vez cuando vuelve. Con el mapa a la vista, además, una por minuto, hasta 5 min sin tocar la pantalla. Con la lista, nunca. Filtrar por distancia o tipo no pide nada.
 5. Conexión en vivo (Realtime) solo con la pantalla de ofertas o de solicitudes delante. Con la app cerrada, aviso push.
    Por eso «Te eligió a ti» solo llega con la app delante: en segundo plano el canal está cerrado, y hasta el push (7.1) el
    conductor no se entera de su minuto.
@@ -146,6 +146,7 @@ Por eso se ahorra **quitando peticiones y conexiones**, no columnas:
 - **`abrir_app`**: una llamada en vez de cuatro (arranque, perfil, licencia y pedido en curso). Si el servidor no la tiene, la app
   hace las cuatro de siempre. Lo reparte `Apertura` (`lib/core/red/apertura.dart`).
 - **Una conexión mientras baste**: la segunda solo se abre si la primera lleva 1,5 s ocupada.
+- **La conexión se guarda 90 s sin usarse**, más que el minuto entre dos consultas del mapa: con 60 s se abriría otra cada vez.
 - **La posición del cliente** solo se manda al abrir si se alejó 300 m o pasó un día: al pedir va siempre la de ese momento.
 - **Las fichas** se piden cuando una pantalla las enseña, y solo las que faltan.
 

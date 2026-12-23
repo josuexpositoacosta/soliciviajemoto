@@ -106,8 +106,16 @@ La chapa no está en el teléfono: sin red solo se encuentra por nombre, o por e
 - **Viaje aceptado (D9):** la posición de su conductor la ve solo ese cliente, desde que acepta hasta que el viaje termina o se
   cancela. Siempre con cuándo se actualizó. Sin red, lo último visto y su hora.
 - **Cercanos (D10):** una consulta por minuto, solo con el mapa delante y la app a la vista. A los 5 min sin tocar la pantalla se para y lo
-  dice; un toque lo reanuda. Previsión sin medir: 4–5 KB por consulta. Antes de aceptar, la posición sigue redondeada a unos 100 m.
-- **«Tú» (D11):** GPS solo mientras el mapa está a la vista. No manda nada al servidor.
+  dice; un toque lo reanuda. Previsión sin medir: 3–4 KB por consulta, si aprovecha la conexión abierta. Antes de aceptar, la posición
+  sigue redondeada a unos 100 m. Sin red no se insiste.
+  - Se desliza solo quien tiene ficha: a los demás no se les puede seguir de una consulta a otra, y cambian de sitio sin animación.
+  - El refresco no mueve el mapa ni cierra la tarjeta. Si su conductor ya no sale, la tarjeta lo dice y quita su nombre: pudo apagar su ficha.
+- **«Tú» (D11):** GPS solo mientras el mapa está a la vista y sin pausa: al alejarse 15 m, como mucho cada 10 s. No manda nada al
+  servidor por moverse; las distancias se recalculan en el teléfono. La consulta de cada minuto sale desde la posición nueva.
+  - El mapa va detrás de «Tú» hasta que el usuario lo mueve o elige algo; «Centrar» lo vuelve a poner detrás.
+  - El punto corregido a mano manda hasta alejarse 300 m, igual que al pedir: si no, «Tú» y la recogida serían sitios distintos. Se ignoran
+    las lecturas con más de 100 m de error, para que una mala no borre la corrección.
+  - No enseña ningún cuadro: no pide permiso ni pasa por los ajustes de Google. Su canal es distinto del que usa el conductor.
 
 ## Añadir más después
 
