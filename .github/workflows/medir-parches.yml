@@ -72,3 +72,21 @@ jobs:
           uno 'sin mapa + mapa -> con mapa' ${b%.apk}-con-mapa.apk $b "$mapa"
           uno 'entera' $b
           echo "gzip $(gzip -9c $b | wc -c) zstd $(zstd -19 -c $b | wc -c)"
+      - name: Publicar de principio a fin y versión de Google Play
+        if: ${{ !cancelled() }}
+        run: |
+          mapa=$(ls ~/.cache/soliciviajemoto/cuba-*.pmtiles)
+          B=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)
+          mkdir -p ~/p; printf android > ~/p/clave
+          export SVM_ALMACEN=$(find ~ -name debug.keystore 2>/dev/null | head -1) SVM_ALIAS=androiddebugkey SVM_CLAVE=~/p/clave
+          sale=build/app/outputs/flutter-apk/app-release.apk
+          ${B}aapt2 dump permissions $sale | grep INSTALL
+          tool/publicar/apk.sh $sale ~/p/v1 "$mapa"
+          flutter build apk --release --no-pub --target-platform android-arm64 --build-name 0.2.0 --build-number 2
+          tool/publicar/apk.sh $sale ~/p/v2 "$mapa"
+          dart run tool/publicar/parches.dart --nueva ~/p/v2/svm-0.2.0.apk --con-mapa ~/p/v2/svm-0.2.0-con-mapa.apk --mapa "$mapa" --salida ~/p/subir ~/p/v1/*.apk
+          ls -l ~/p/subir; cat ~/p/subir/indice.json
+          ! dart run tool/publicar/parches.dart --nueva ~/p/v1/svm-0.1.0.apk --con-mapa ~/p/v1/svm-0.1.0-con-mapa.apk --mapa "$mapa" --salida ~/p/mal ~/p/v2/svm-0.2.0.apk
+          flutter build apk --release --no-pub --target-platform android-arm64 --android-project-arg play=true
+          if ${B}aapt2 dump permissions $sale | grep INSTALL_PACKAGES; then echo 'la de Google Play lleva el permiso'; exit 1; fi
+          echo 'Google Play: sin el permiso'

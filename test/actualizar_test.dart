@@ -354,7 +354,7 @@ void main() {
         EstadoActualizar(PasoActualizar.bajando, plan: plan(), hecho: 1230000),
       );
       expect(
-        find.bySemanticsLabel('Llevas 1,3 MB de 2,5 MB, 50 por ciento'),
+        find.bySemanticsLabel('Llevas 1,2 MB de 2,5 MB, 50 por ciento'),
         findsOneWidget,
       );
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));

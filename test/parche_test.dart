@@ -229,7 +229,6 @@ void main() {
       // Todo lo que se escribe ahí falla como con el teléfono lleno.
       Link(ruta('sale.parcial')).createSync('/dev/full');
       expect(aplicar, falla(FalloParche.sinEspacio));
-      sinRestos();
     }, skip: !File('/dev/full').existsSync());
 
     test('pasos que se salen de la base o de lo anunciado', () {

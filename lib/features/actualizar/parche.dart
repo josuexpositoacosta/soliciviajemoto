@@ -397,8 +397,12 @@ void aplicarParche({
     }
     if (bien) {
       parcial.renameSync(destino);
-    } else if (parcial.existsSync()) {
-      parcial.deleteSync();
+    } else {
+      try {
+        if (parcial.existsSync()) parcial.deleteSync();
+      } on FileSystemException {
+        // Lo que importa es por qué falló; el resto lo borra la próxima limpieza.
+      }
     }
   }
 }

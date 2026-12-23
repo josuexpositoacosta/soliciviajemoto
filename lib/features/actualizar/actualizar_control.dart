@@ -216,7 +216,8 @@ class ActualizarControl extends Notifier<EstadoActualizar> {
     );
     final parar = _parar = Completer();
     var porViaje = false;
-    final viaje = ref.listen(enViajeProvider, (_, hay) {
+    // Con la caja y no con `ref`: si se sale de la pantalla nadie mira este control, y sus avisos se quedarían en pausa.
+    final viaje = ref.container.listen(enViajeProvider, (_, hay) {
       if (!hay || parar.isCompleted) return;
       porViaje = true;
       parar.complete();
