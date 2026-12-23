@@ -248,4 +248,39 @@ void main() {
       },
     );
   }
+
+  testWidgets('«Mi prueba», desde el perfil, dice los días y comprueba', (
+    tester,
+  ) async {
+    movil(tester);
+    final licencia = LicenciaFalsa();
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      licencia: licencia,
+    );
+    Future<void> tocar(String clave) async {
+      final f = find.byKey(Key(clave));
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await tocar('destino-2');
+    final antes = licencia.consultas;
+    await tocar('boton-mi-licencia');
+    // Abrirla no pregunta nada.
+    expect(licencia.consultas, antes);
+    expect(find.text('Te quedan 23 días de prueba'), findsOneWidget);
+    licencia.licencia = const Licencia(
+      estado: EstadoLicencia.activa,
+      tipo: TipoLicencia.prueba,
+      dias: 1,
+    );
+    await tocar('boton-comprobar-licencia');
+    expect(licencia.consultas, antes + 1);
+    expect(find.text('Te queda 1 día de prueba'), findsOneWidget);
+    expect(find.text('Comprobado ahora mismo.'), findsOneWidget);
+  });
 }

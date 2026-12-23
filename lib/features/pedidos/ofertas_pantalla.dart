@@ -10,6 +10,7 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
+import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
@@ -80,16 +81,18 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
       cuerpo: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FilaOpcion(
+          FilaAccion(
             key: const Key('cambiar-pedido'),
+            suelta: true,
             icono: Icons.edit,
             titulo: 'Cambiar el pedido',
             detalle: 'Se cierra este y se abre otro igual',
             alPulsar: () => Navigator.of(context).pop(_Opcion.cambiar),
           ),
           if (ids.isNotEmpty)
-            FilaOpcion(
+            FilaAccion(
               key: const Key('boton-rechazar'),
+              suelta: true,
               icono: Icons.thumb_down,
               titulo: ids.length == 1
                   ? 'Rechazar esta oferta'
@@ -440,8 +443,9 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
         !estado.sinRed &&
         !_soloEl(enCurso) &&
         minutos >= _esperaLarga.inMinutes;
-    final llamar = FilaOpcion(
+    final llamar = FilaAccion(
       key: const Key('llamar-guardado'),
+      suelta: true,
       icono: Icons.call,
       tono: Tono.exito,
       titulo: 'Llamar a un guardado',
@@ -479,8 +483,9 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (guardados) ...[llamar, const Divider(height: 1)],
-                FilaOpcion(
+                FilaAccion(
                   key: const Key('cambiar-pedido'),
+                  suelta: true,
                   icono: Icons.edit,
                   titulo: 'Cambiar el pedido',
                   detalle: 'Otro transporte u otra hora',

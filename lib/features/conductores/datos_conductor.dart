@@ -14,6 +14,7 @@ class DatosConductor extends StatelessWidget {
     this.marca,
     this.color,
     this.disponible,
+    this.alFinal,
   });
 
   final String nombre;
@@ -23,6 +24,9 @@ class DatosConductor extends StatelessWidget {
 
   /// null = no se sabe, y no se dice nada.
   final bool? disponible;
+
+  /// Botón a la derecha del nombre («Más opciones»).
+  final Widget? alFinal;
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +80,10 @@ class DatosConductor extends StatelessWidget {
             ],
           ),
         ),
+        if (alFinal case final alFinal?) ...[
+          const SizedBox(width: Medidas.s),
+          alFinal,
+        ],
       ],
     );
   }

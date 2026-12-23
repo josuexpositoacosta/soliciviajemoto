@@ -29,6 +29,9 @@ enum ParteCopia {
 
   /// La última posición del cliente que se mandó.
   posicion,
+
+  /// Con quién fue el último viaje del cliente, por si quiere guardarlo más tarde. Sin su teléfono ni su chapa.
+  ultimoViaje,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.

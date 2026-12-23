@@ -3,14 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
-import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
-import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart' show Nota;
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
+    show Nota, TonoNota;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/registro/paso.dart';
 
-/// P02 · ¿Cómo vas a usar la app? Cliente termina aquí; conductor sigue a su transporte (P03).
+/// P02 · ¿Cómo vas a usar la app? Tocar ya continúa: el cliente termina aquí; el conductor sigue a su transporte (P03).
 class TipoPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -19,24 +20,17 @@ class TipoPantalla extends ConsumerStatefulWidget {
 }
 
 class _TipoPantallaState extends ConsumerState<TipoPantalla> {
-  Rol? _rol;
   bool _guardando = false;
   String? _error;
 
-  Future<void> _continuar() async {
-    final rol = _rol;
-    if (rol == null) return;
-    if (rol == Rol.conductor) {
-      await context.push(Rutas.registroTransporte);
-      return;
-    }
+  Future<void> _cliente() async {
     setState(() {
       _guardando = true;
       _error = null;
     });
     try {
       await ref.read(perfilProvider.notifier).completar(rol: Rol.cliente);
-      // El router lleva al inicio al quedar el registro completo.
+      // El router sigue al quedar el registro completo.
     } on RegistroFallido catch (e) {
       if (mounted) setState(() => _error = e.mensaje);
     } finally {
@@ -44,24 +38,19 @@ class _TipoPantallaState extends ConsumerState<TipoPantalla> {
     }
   }
 
+  void _conductor() {
+    setState(() => _error = null);
+    context.push(Rutas.registroTransporte).ignore();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final p = Paleta.de(context);
     final usuario = ref.watch(usuarioProvider).value;
     final nombre = usuario?.nombre.trim().split(RegExp(r'\s+')).first ?? '';
     return PantallaConPie(
       cuerpo: [
-        const ProgresoPasos(paso: 1),
+        const PasoRegistro(paso: 1),
         const SizedBox(height: Medidas.m),
-        Text(
-          'Paso 1 de 3',
-          style: TextStyle(
-            fontSize: Letra.mini,
-            fontWeight: FontWeight.w600,
-            color: p.tenue,
-          ),
-        ),
-        const SizedBox(height: Medidas.s),
         Semantics(
           header: true,
           child: Text(
@@ -71,132 +60,120 @@ class _TipoPantallaState extends ConsumerState<TipoPantalla> {
             style: Theme.of(context).textTheme.headlineSmall,
           ),
         ),
-        const SizedBox(height: Medidas.l),
+        const SizedBox(height: Medidas.m),
         _Opcion(
           key: const Key('opcion-cliente'),
           icono: Icons.hail,
           tono: Tono.primario,
           titulo: 'Necesito viajes',
-          descripcion: 'Pido transporte, recibo ofertas y elijo la mejor.',
-          seleccionada: _rol == Rol.cliente,
-          alPulsar: () => setState(() => _rol = Rol.cliente),
+          descripcion: 'Pido y elijo precio. Queda 1 paso.',
+          cargando: _guardando,
+          alPulsar: _guardando ? null : _cliente,
         ),
-        const SizedBox(height: Medidas.sm),
+        if (_error case final error?) ...[
+          const SizedBox(height: Medidas.s),
+          Nota(
+            key: const Key('error-registro'),
+            texto: '$error Toca otra vez «Necesito viajes» para reintentar.',
+            icono: Icons.error,
+            tono: TonoNota.error,
+          ),
+        ],
+        const SizedBox(height: Medidas.m),
         _Opcion(
           key: const Key('opcion-conductor'),
           icono: Icons.commute,
           tono: Tono.acento,
           titulo: 'Soy conductor',
-          descripcion: 'Moto, auto, bicitaxi… Recibo solicitudes cerca y ofrezco mi precio.',
-          seleccionada: _rol == Rol.conductor,
-          alPulsar: () => setState(() => _rol = Rol.conductor),
+          descripcion: 'Moto, auto, bicitaxi… Pongo mi precio. Quedan 2 pasos.',
+          alPulsar: _guardando ? null : _conductor,
         ),
         const SizedBox(height: Medidas.m),
-        Text(
-          'Puedes cambiarlo cuando quieras en tu perfil.',
-          style: TextStyle(fontSize: Letra.mini, color: p.tenue),
+        const Nota(
+          texto: 'Puedes cambiarlo cuando quieras en tu perfil.',
+          icono: Icons.info,
         ),
       ],
-      pie: [
-        if (_error case final error?) ...[
-          Nota(
-            key: const Key('error-registro'),
-            texto: error,
-            icono: Icons.error,
-            error: true,
-          ),
-          const SizedBox(height: Medidas.s),
-        ],
-        Boton(
-          key: const Key('boton-continuar'),
-          texto: 'Continuar',
-          icono: Icons.arrow_forward,
-          cargando: _guardando,
-          alPulsar: _rol == null ? null : _continuar,
-        ),
-      ],
+      pie: const [],
     );
   }
 }
 
-/// Tarjeta de elección grande: toda ella se toca; marcada = borde amarillo y brillo.
+/// Tarjeta de elección: toda ella se toca.
 class _Opcion extends StatelessWidget {
   const new({
     required this.icono,
     required this.tono,
     required this.titulo,
     required this.descripcion,
-    required this.seleccionada,
     required this.alPulsar,
     super.key,
+    this.cargando = false,
   });
 
   final IconData icono;
   final Tono tono;
   final String titulo;
   final String descripcion;
-  final bool seleccionada;
-  final VoidCallback alPulsar;
+  final bool cargando;
+  final VoidCallback? alPulsar;
 
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
     final radio = BorderRadius.circular(Medidas.radioTarjeta);
     return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: seleccionada,
+      container: true,
       button: true,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        decoration: BoxDecoration(
+      enabled: alPulsar != null,
+      child: Material(
+        color: p.superficie,
+        shape: RoundedRectangleBorder(
           borderRadius: radio,
-          border: Border.all(
-            color: seleccionada ? Colores.primario : p.borde,
-            width: seleccionada ? 2 : 1,
-          ),
-          boxShadow: seleccionada ? Paleta.brillo : null,
+          side: BorderSide(color: p.borde),
         ),
-        child: Material(
-          color: p.superficie,
+        child: InkWell(
           borderRadius: radio,
-          child: InkWell(
-            borderRadius: radio,
-            onTap: alPulsar,
-            child: Padding(
-              padding: const EdgeInsets.all(Medidas.m),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+          onTap: alPulsar,
+          child: Padding(
+            padding: const EdgeInsets.all(Medidas.m),
+            child: Row(
+              children: [
+                IconoCirculo(icono: icono, tono: tono, grande: true),
+                const SizedBox(width: Medidas.sm),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IconoCirculo(icono: icono, tono: tono, grande: true),
-                      const Spacer(),
-                      Icon(
-                        seleccionada
-                            ? Icons.check_circle
-                            : Icons.radio_button_unchecked,
-                        color: seleccionada ? Colores.primario : p.tenue,
-                        size: 26,
+                      Text(
+                        titulo,
+                        style: const TextStyle(
+                          fontSize: Letra.grande,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: Medidas.xs),
+                      Text(
+                        descripcion,
+                        style: TextStyle(
+                          fontSize: Letra.cuerpo,
+                          fontWeight: FontWeight.w500,
+                          color: p.tenue,
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: Medidas.sm),
-                  Text(
-                    titulo,
-                    style: Letra.titular(
-                      Letra.grande,
-                      color: p.texto,
-                      espaciado: 0,
-                    ),
-                  ),
-                  const SizedBox(height: Medidas.xs),
-                  Text(
-                    descripcion,
-                    style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: Medidas.s),
+                if (cargando)
+                  const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 3),
+                  )
+                else
+                  Icon(Icons.chevron_right, color: p.tenue),
+              ],
             ),
           ),
         ),

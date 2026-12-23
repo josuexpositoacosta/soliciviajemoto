@@ -16,10 +16,37 @@ Finder en(String conductor, String clave) => find.descendant(
   matching: find.byKey(Key(clave)),
 );
 
+/// La lista solo construye lo que está cerca de verse.
+Future<void> bajarA(WidgetTester tester, Finder f) async {
+  if (f.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      f,
+      60,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('mis-conductores')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+  }
+}
+
 Future<void> tocarEn(WidgetTester tester, String conductor, String c) async {
+  await bajarA(tester, en(conductor, c));
   await tester.ensureVisible(en(conductor, c));
   await tester.pumpAndSettle();
   await tester.tap(en(conductor, c));
+  await tester.pumpAndSettle();
+}
+
+/// «Quitar», en el menú de su tarjeta. Aún se puede deshacer.
+Future<void> quitar(WidgetTester tester, String conductor) async {
+  await tocarEn(tester, conductor, 'menu-conductor');
+  await tocar(tester, 'quitar-conductor');
+}
+
+/// Pasa el tiempo de deshacer.
+Future<void> esperar(WidgetTester tester, {int segundos = 6}) async {
+  await tester.pump(Duration(seconds: segundos));
   await tester.pumpAndSettle();
 }
 
@@ -83,9 +110,9 @@ void main() {
     );
     expect(conductores.llamadas, isEmpty);
     await tocar(tester, 'destino-1');
-    expect(find.text('Aún no has guardado conductores'), findsOneWidget);
+    expect(find.text('Aún no tienes ninguno'), findsOneWidget);
     expect(
-      find.textContaining('toca «Guardar en Mis conductores»'),
+      find.textContaining('Al terminar un viaje podrás guardar'),
       findsOneWidget,
     );
     await tocar(tester, 'destino-0');
@@ -161,33 +188,148 @@ void main() {
     await abrir(tester, conductores);
     expect(find.byKey(const Key('fallo-mis-conductores')), findsOneWidget);
     // No se sabe si tiene: no se dice que esté vacía.
-    expect(find.text('Aún no has guardado conductores'), findsNothing);
+    expect(find.text('Aún no tienes ninguno'), findsNothing);
     conductores.sinConexion = false;
     await tocar(tester, 'reintentar-mis-conductores');
     expect(find.text('Yunior Pérez Muñoz'), findsOneWidget);
   });
 
-  testWidgets('quitar pregunta; si falla sigue ahí, y al final no queda nada', (
+  testWidgets('quitar se puede deshacer, y hasta entonces no se envía nada', (
     tester,
   ) async {
     movil(tester);
     final conductores = ConductoresFalso()..lista = [yunior, dayana];
     await abrir(tester, conductores);
-    await tocarEn(tester, 'g1', 'quitar-conductor');
-    await tocar(tester, 'confirmar-no');
+    await quitar(tester, 'g1');
+    expect(find.text('Quitaste a Yunior'), findsOneWidget);
+    await esperar(tester, segundos: 5);
+    await tocar(tester, 'deshacer');
+    await esperar(tester, segundos: 60);
     expect(conductores.veces('quitar'), 0);
+    expect(find.text('Yunior Pérez Muñoz'), findsOneWidget);
 
+    await quitar(tester, 'g1');
+    await quitar(tester, 'g2');
+    expect(find.text('Deshacer'), findsNWidgets(2));
+    await esperar(tester);
+    expect(conductores.veces('quitar'), 2);
+    expect(find.text('Aún no tienes ninguno'), findsOneWidget);
+  });
+
+  testWidgets('si falla vuelve a la lista, y al final no queda nada', (
+    tester,
+  ) async {
+    movil(tester);
+    final conductores = ConductoresFalso()..lista = [yunior, dayana];
+    await abrir(tester, conductores);
     conductores.fallo = sinRed;
-    await tocarEn(tester, 'g1', 'quitar-conductor');
-    await tocar(tester, 'confirmar-si');
+    await quitar(tester, 'g1');
+    await esperar(tester);
     expect(find.byKey(const Key('fallo-quitar')), findsOneWidget);
     expect(find.text('Yunior Pérez Muñoz'), findsOneWidget);
 
-    await tocarEn(tester, 'g1', 'quitar-conductor');
-    await tocar(tester, 'confirmar-si');
+    await quitar(tester, 'g1');
+    await esperar(tester);
     expect(find.text('Yunior Pérez Muñoz'), findsNothing);
     expect(find.text('Dayana Díaz'), findsOneWidget);
     expect('${(await guardado())[clave]}', isNot(contains('123 4567')));
+  });
+
+  testWidgets('al ir a otra pestaña se quita igual; con la app escondida la '
+      'cuenta espera, y si se cierra sigue guardado', (tester) async {
+    movil(tester);
+    final conductores = ConductoresFalso()..lista = [yunior, dayana];
+    await abrir(tester, conductores);
+    await quitar(tester, 'g2');
+    await tocar(tester, 'destino-0');
+    await esperar(tester);
+    expect(conductores.llamadas.last, 'quitar g2');
+
+    await tocar(tester, 'destino-1');
+    await quitar(tester, 'g1');
+    for (final e in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(e);
+    }
+    await tester.pump(const Duration(minutes: 5));
+    expect(conductores.veces('quitar'), 1);
+    // Android la cierra: nada enviado y la copia intacta.
+    expect('${(await guardado())[clave]}', contains('Yunior'));
+    for (final e in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(e);
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Deshacer'), findsOneWidget);
+    await esperar(tester);
+    expect(conductores.veces('quitar'), 2);
+  });
+
+  testWidgets('con el lector de pantalla hay más tiempo para deshacer', (
+    tester,
+  ) async {
+    movil(tester);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final conductores = ConductoresFalso()..lista = [yunior];
+    await abrir(tester, conductores);
+    await quitar(tester, 'g1');
+    await esperar(tester, segundos: 15);
+    expect(conductores.veces('quitar'), 0);
+    await esperar(tester);
+    expect(conductores.veces('quitar'), 1);
+  });
+
+  testWidgets('a uno disponible se le pide desde su tarjeta', (tester) async {
+    movil(tester);
+    await abrir(tester, ConductoresFalso()..lista = [yunior, dayana]);
+    expect(en('g2', 'pedirle'), findsNothing);
+    await tocarEn(tester, 'g1', 'pedirle');
+    expect(find.byKey(const Key('lo-ve-primero')), findsOneWidget);
+  });
+
+  testWidgets('el del último viaje se puede guardar más tarde', (tester) async {
+    movil(tester);
+    final conductores = ConductoresFalso();
+    await terminado(tester, conductores);
+    await tocar(tester, 'boton-al-inicio');
+    expect('${await guardado()}', isNot(contains('123 4567')));
+    // También otro día, con la app cerrada en medio.
+    await abrir(tester, conductores, memoria: await guardado());
+    expect(find.byKey(const Key('sugerido')), findsOneWidget);
+    expect(find.text('Tu último viaje, hoy'), findsOneWidget);
+    conductores.fallo = sinRed;
+    await tocar(tester, 'guardar-sugerido');
+    expect(find.byKey(const Key('fallo-guardar-sugerido')), findsOneWidget);
+    await tocar(tester, 'guardar-sugerido');
+    expect(find.byKey(const Key('sugerido')), findsNothing);
+    expect(find.byKey(const Key('conductor-g1')), findsOneWidget);
+    expect((await guardado()).keys, isNot(contains('copia.ultimoViaje')));
+  });
+
+  testWidgets('si no se quiere guardar no se vuelve a proponer, y si ya se '
+      'guardó al terminar, tampoco', (tester) async {
+    movil(tester);
+    await terminado(tester, ConductoresFalso());
+    await tocar(tester, 'boton-al-inicio');
+    await tocar(tester, 'destino-1');
+    await tocar(tester, 'no-guardar');
+    expect(find.byKey(const Key('sugerido')), findsNothing);
+    expect((await guardado()).keys, isNot(contains('copia.ultimoViaje')));
+
+    await tester.pumpWidget(const SizedBox());
+    await terminado(tester, ConductoresFalso());
+    await tocar(tester, 'boton-guardar-conductor');
+    await tocar(tester, 'boton-al-inicio');
+    await tocar(tester, 'destino-1');
+    expect(find.byKey(const Key('sugerido')), findsNothing);
   });
 
   testWidgets('al salir de la cuenta se borra, y la de otro no se enseña', (
@@ -310,7 +452,8 @@ void main() {
         await tester.pump(const Duration(minutes: 2));
         await tocar(tester, 'destino-0');
         await tocar(tester, 'destino-1');
-        for (final c in ['boton-llamar', 'boton-sms', 'quitar-conductor']) {
+        for (final c in ['menu-conductor', 'boton-sms', 'boton-llamar']) {
+          await bajarA(tester, en('g1', c));
           expect(
             tester.getSize(en('g1', c)).height,
             greaterThanOrEqualTo(48),
@@ -318,8 +461,14 @@ void main() {
           );
         }
         conductores.sinConexion = true;
-        await tocarEn(tester, 'g1', 'quitar-conductor');
-        await tocar(tester, 'confirmar-si');
+        await quitar(tester, 'g1');
+        expect(tester.takeException(), isNull);
+        await bajarA(tester, find.byKey(const Key('deshacer')));
+        expect(
+          tester.getSize(find.byKey(const Key('deshacer'))).height,
+          greaterThanOrEqualTo(48),
+        );
+        await esperar(tester);
         expect(tester.takeException(), isNull);
         await tester.scrollUntilVisible(
           find.textContaining('Actualizado:'),

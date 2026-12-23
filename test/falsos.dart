@@ -89,13 +89,16 @@ class PerfilFalso implements PerfilRepositorio {
 
   bool registroCompleto;
   Exception? falloLeer;
-  final RegistroFallido? falloGuardar;
+  RegistroFallido? falloGuardar;
   Rol rol = Rol.cliente;
   String? telefono;
   bool telefonoVisible = false;
   Vehiculo? vehiculo;
   int guardados = 0;
   int lecturas = 0;
+
+  /// Si no es null, guardar el registro espera a que se complete.
+  Completer<void>? freno;
 
   /// Con ciudad, la ubicación ya está confirmada; null = falta el paso 3.
   String? ciudad = 'Santa Clara';
@@ -137,6 +140,7 @@ class PerfilFalso implements PerfilRepositorio {
     bool telefonoVisible = false,
     Vehiculo? vehiculo,
   }) async {
+    await freno?.future;
     if (falloGuardar != null) throw falloGuardar!;
     guardados++;
     this.rol = rol;
@@ -371,8 +375,16 @@ class GpsFalso implements Gps {
   int aperturas = 0;
   final ajustesAbiertos = <AjustesGps>[];
 
+  /// Si ya se dio el permiso; [leer] es quien lo pide.
+  bool permiso = true;
+  int lecturas = 0;
+
+  @override
+  Future<bool> conPermiso() async => permiso;
+
   @override
   Future<LecturaGps> leer() async {
+    lecturas++;
     if (fallo != null) throw fallo!;
     return lectura;
   }

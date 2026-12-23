@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,10 +7,16 @@ import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/cerca/ficha.dart';
+import 'package:soliciviajemoto/features/conductores/acciones_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
+import 'package:soliciviajemoto/features/conductores/ultimo_viaje.dart';
+import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
@@ -27,12 +35,27 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
   late final AppLifecycleListener _ciclo;
   bool _visible = false;
 
+  /// Con la pantalla tapada también tiene que enterarse de que un viaje terminó: `ref` se para al taparla.
+  late final ProviderSubscription<UltimoViaje?> _memoria;
+
   @override
   void initState() {
     super.initState();
+    _memoria = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).listen(ultimoViajeProvider, (_, _) {});
     _ciclo = AppLifecycleListener(
-      onShow: () => _control.mirar(si: _visible),
-      onHide: () => _control.mirar(si: false),
+      onShow: () {
+        _control
+          ..mirar(si: _visible)
+          ..volver();
+      },
+      onHide: () {
+        _control
+          ..mirar(si: false)
+          ..esconder();
+      },
     );
   }
 
@@ -47,18 +70,39 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
   @override
   void dispose() {
     _ciclo.dispose();
+    _memoria.close();
     _control.mirar(si: false);
     super.dispose();
   }
 
+  Widget _buscar(String texto, {TipoBoton tipo = TipoBoton.tonal}) => Boton(
+    key: const Key('buscar-conductor'),
+    texto: texto,
+    tipo: tipo,
+    icono: Icons.search,
+    alPulsar: () => context.push(Rutas.buscarConductor).ignore(),
+  );
+
   @override
   Widget build(BuildContext context) {
     final estado = ref.watch(misConductoresProvider);
+    final ultimo = ref.watch(ultimoViajeProvider);
     final ahora = ref.read(relojProvider)();
     final lista = estado.lista;
     final fallo = estado.fallo;
     final hora = estado.hora;
     final sinRed = fallo?.motivo == MotivoFallo.sinRed;
+    final vacia = lista?.isEmpty ?? false;
+    final sugerido =
+        ultimo != null &&
+            lista != null &&
+            !ultimo.caducado(ahora) &&
+            // Sin preguntar no se sabe si es él; con el mismo nombre y transporte, se da por guardado.
+            !lista.any(
+              (c) => c.nombre == ultimo.nombre && c.tipo == ultimo.tipo,
+            )
+        ? ultimo
+        : null;
     return SafeArea(
       bottom: false,
       child: Center(
@@ -72,19 +116,18 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
                 header: true,
                 child: Text(
                   'Mis conductores',
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ),
               const SizedBox(height: Medidas.sm),
-              Boton(
-                key: const Key('buscar-conductor'),
-                texto: 'Buscar conductor',
-                tipo: TipoBoton.tonal,
-                icono: Icons.search,
-                alto: Medidas.altoToque,
-                alPulsar: () => context.push(Rutas.buscarConductor).ignore(),
-              ),
-              const SizedBox(height: Medidas.m),
+              if (sugerido != null) ...[
+                _Sugerido(key: ValueKey(sugerido.solicitud), viaje: sugerido),
+                const SizedBox(height: Medidas.sm),
+              ],
+              if (!vacia) ...[
+                _buscar('Buscar conductor'),
+                const SizedBox(height: Medidas.sm),
+              ],
               if (fallo != null) ...[
                 Nota(
                   key: const Key('fallo-mis-conductores'),
@@ -96,7 +139,7 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
                       ? 'Sin conexión: esto es lo guardado en tu teléfono. Llamar y SMS funcionan sin internet.'
                       : 'No se pudo consultar: esto es lo guardado en tu teléfono. Llamar y SMS funcionan igual.',
                   icono: sinRed ? Icons.cloud_off : Icons.error,
-                  error: true,
+                  tono: TonoNota.aviso,
                 ),
                 const SizedBox(height: Medidas.s),
                 Align(
@@ -120,15 +163,28 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
                     padding: EdgeInsets.all(Medidas.xl),
                     child: Center(child: CircularProgressIndicator()),
                   ),
-              ] else if (lista.isEmpty)
-                const _Vacio()
-              else ...[
+              ] else if (vacia) ...[
+                const MensajeCentrado(
+                  icono: Icons.bookmark_add,
+                  titulo: 'Aún no tienes ninguno',
+                  detalle: 'Al terminar un viaje podrás guardar al conductor. Si enseña su teléfono, le llamas aunque no haya internet.',
+                ),
+                _buscar('Buscar un conductor', tipo: TipoBoton.primario),
+              ] else ...[
                 for (final c in lista) ...[
-                  _Conductor(
-                    key: Key('conductor-${c.id}'),
-                    conductor: c,
-                    reciente: estado.reciente(ahora),
-                  ),
+                  if (estado.quitando[c.id] case final quitando?)
+                    _Quitado(
+                      key: Key('quitado-${c.id}'),
+                      conductor: c,
+                      enviando: quitando == Quitando.enviando,
+                    )
+                  else
+                    _Conductor(
+                      key: Key('conductor-${c.id}'),
+                      conductor: c,
+                      disponible: estado.reciente(ahora) ? c.disponible : null,
+                      fallo: estado.sinQuitar[c.id],
+                    ),
                   const SizedBox(height: Medidas.sm),
                 ],
                 if (hora != null)
@@ -147,145 +203,302 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
   }
 }
 
-/// Los guardados en el teléfono, sin consultar ni cambiar nada: para la pantalla de licencia.
-class ConductoresSoloVer extends ConsumerWidget {
-  const new({super.key});
+/// Los guardados en el teléfono con sus números, para llamarles cuando no se puede hacer nada más: sin consultar, sin pedir
+/// viaje y sin quitar a nadie.
+class ConductoresSoloVer extends StatelessWidget {
+  const new({required this.lista, super.key});
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final lista = ref.watch(misConductoresProvider.select((e) => e.lista));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            'Mis conductores',
-            style: Theme.of(context).textTheme.titleLarge,
+  final List<ConductorGuardado> lista;
+
+  static void abrir(BuildContext context, List<ConductorGuardado> lista) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) => SingleChildScrollView(
+          child: Hoja(
+            children: [
+              ConductoresSoloVer(lista: lista),
+              Boton(
+                texto: 'Cerrar',
+                tipo: TipoBoton.tonal,
+                alPulsar: () => Navigator.of(context).pop(),
+              ),
+              SizedBox(height: MediaQuery.paddingOf(context).bottom),
+            ],
           ),
         ),
-        for (final c in lista ?? const <ConductorGuardado>[]) ...[
-          const SizedBox(height: Medidas.sm),
-          Tarjeta(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                DatosConductor(
-                  nombre: c.nombre,
-                  tipo: c.tipo,
-                  marca: c.marca,
-                  color: c.color,
-                ),
-                if (c.telefono case final telefono?) ...[
-                  const SizedBox(height: Medidas.s),
-                  TelefonoEscrito(telefono),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Cómo se llena la lista.
-class _Vacio extends StatelessWidget {
-  const new();
+      ).ignore();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: Medidas.l),
-    child: Column(
-      children: [
-        const IconoCirculo(
-          icono: Icons.bookmark_add,
-          tono: Tono.neutro,
-          grande: true,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(
+          'Mis conductores',
+          style: Theme.of(context).textTheme.titleLarge,
         ),
-        const SizedBox(height: Medidas.m),
-        Text(
-          'Aún no has guardado conductores',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: Medidas.s),
-        Text(
-          'Cuando termine un viaje, toca «Guardar en Mis conductores». Aquí tendrás su transporte y, si lo permite, su '
-          'teléfono para llamarle aunque no tengas internet.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: Letra.cuerpo,
-            color: Paleta.de(context).tenue,
+      ),
+      for (final c in lista) ...[
+        const SizedBox(height: Medidas.sm),
+        Tarjeta(
+          // La del botón «Llamar» es la más alta: que se distinga.
+          color: Paleta.de(context).fondo,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DatosConductor(
+                nombre: c.nombre,
+                tipo: c.tipo,
+                marca: c.marca,
+                color: c.color,
+              ),
+              const SizedBox(height: Medidas.s),
+              if (c.telefono case final telefono?) ...[
+                TelefonoEscrito(telefono),
+                const SizedBox(height: Medidas.s),
+                Contacto(telefono: telefono, principal: false),
+              ] else
+                const _SinTelefono(),
+            ],
           ),
         ),
       ],
-    ),
+    ],
   );
 }
 
-class _Conductor extends ConsumerStatefulWidget {
-  const new({required this.conductor, required this.reciente, super.key});
-
-  final ConductorGuardado conductor;
-
-  /// Recién consultado: si está disponible todavía vale.
-  final bool reciente;
+class _SinTelefono extends StatelessWidget {
+  const new();
 
   @override
-  ConsumerState<_Conductor> createState() => _ConductorState();
+  Widget build(BuildContext context) => const Nota(
+    texto: 'No tiene el teléfono visible.',
+    icono: Icons.phone_disabled,
+  );
 }
 
-class _ConductorState extends ConsumerState<_Conductor> {
-  bool _quitando = false;
+/// El conductor del último viaje, por si no se guardó al terminarlo.
+class _Sugerido extends ConsumerStatefulWidget {
+  const new({required this.viaje, super.key});
+
+  final UltimoViaje viaje;
+
+  @override
+  ConsumerState<_Sugerido> createState() => _SugeridoState();
+}
+
+class _SugeridoState extends ConsumerState<_Sugerido> {
+  bool _guardando = false;
   PedidoFallido? _fallo;
 
-  Future<void> _quitar() async {
-    final c = widget.conductor;
-    final si = await confirmar(
-      context,
-      titulo: '¿Quitar a ${primerNombre(c.nombre)}?',
-      detalle: 'Sale de tu lista y su teléfono se borra de este móvil. Para guardarlo otra vez tendrás que volver a viajar juntos.',
-      si: 'Quitar',
-      no: 'Dejarlo',
-    );
-    if (!si || !mounted || _quitando) return;
+  Future<void> _guardar() async {
+    final control = ref.read(misConductoresProvider.notifier);
     setState(() {
-      _quitando = true;
+      _guardando = true;
       _fallo = null;
     });
     try {
-      await ref.read(misConductoresProvider.notifier).quitar(c);
+      // Al quedar guardado esta tarjeta desaparece.
+      await control.guardar(widget.viaje.solicitud, null);
+      unawaited(control.actualizar());
     } on PedidoFallido catch (e) {
       if (mounted) setState(() => _fallo = e);
     } finally {
-      if (mounted) setState(() => _quitando = false);
+      if (mounted) setState(() => _guardando = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    // El servidor ha contestado después: ya hay red y se puede volver a probar.
-    ref.listen(misConductoresProvider.select((e) => e.hora), (_, _) {
-      if (_fallo?.motivo == MotivoFallo.sinRed) setState(() => _fallo = null);
-    });
-    final c = widget.conductor;
-    final quitar = _quitando
-        ? const SizedBox(
-            width: 56,
-            height: 56,
-            child: Padding(
-              padding: EdgeInsets.all(Medidas.m),
-              child: CircularProgressIndicator(strokeWidth: 3),
+    final v = widget.viaje;
+    final cuando = pasadoTexto(v.cuando, ref.read(relojProvider)());
+    final fallo = _fallo;
+    return Tarjeta(
+      key: const Key('sugerido'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Avatar(iniciales: inicialesDe(v.nombre)),
+              const SizedBox(width: Medidas.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      v.nombre,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Text(
+                      'Tu último viaje, ${cuando.toLowerCase()}',
+                      style: TextStyle(
+                        fontSize: Letra.pequeno,
+                        color: Paleta.de(context).tenue,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              BotonRedondo(
+                key: const Key('no-guardar'),
+                icono: Icons.close,
+                descripcion: 'No guardar a ${primerNombre(v.nombre)}',
+                alPulsar: () =>
+                    ref.read(ultimoViajeProvider.notifier).olvidar(v.solicitud),
+              ),
+            ],
+          ),
+          if (fallo != null) ...[
+            const SizedBox(height: Medidas.s),
+            Nota(
+              key: const Key('fallo-guardar-sugerido'),
+              texto: fallo.mensaje,
+              icono: Icons.error,
+              tono: TonoNota.error,
             ),
-          )
-        : BotonRedondo(
-            key: const Key('quitar-conductor'),
-            icono: Icons.delete,
-            descripcion: 'Quitar a ${primerNombre(c.nombre)}',
-            grande: true,
-            alPulsar: _quitar,
-          );
+          ],
+          // Prefiere que no le guarden, borró su cuenta…: insistir no sirve.
+          if (!(fallo?.cambioDeEstado ?? false)) ...[
+            const SizedBox(height: Medidas.sm),
+            Boton(
+              key: const Key('guardar-sugerido'),
+              texto: fallo == null ? 'Guardar conductor' : 'Reintentar',
+              icono: fallo == null ? Icons.bookmark_add : Icons.refresh,
+              alto: Medidas.altoToque,
+              cargando: _guardando,
+              alPulsar: _guardar,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// «Quitaste a Marcos · Deshacer», en el sitio de su tarjeta.
+class _Quitado extends ConsumerWidget {
+  const new({required this.conductor, required this.enviando, super.key});
+
+  final ConductorGuardado conductor;
+  final bool enviando;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = Paleta.de(context);
+    final quien = primerNombre(conductor.nombre);
+    return Tarjeta(
+      borde: p.borde,
+      relleno: const EdgeInsets.fromLTRB(
+        Medidas.m,
+        Medidas.s,
+        Medidas.s,
+        Medidas.s,
+      ),
+      // Con letra grande el botón baja debajo del texto en vez de partirse.
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Medidas.s,
+        runSpacing: Medidas.s,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Medidas.s),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                enviando ? 'Quitando a $quien…' : 'Quitaste a $quien',
+                style: const TextStyle(
+                  fontSize: Letra.cuerpo,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          if (enviando)
+            const Padding(
+              padding: EdgeInsets.all(Medidas.sm),
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 3),
+              ),
+            )
+          else
+            IntrinsicWidth(
+              child: Boton(
+                key: const Key('deshacer'),
+                texto: 'Deshacer',
+                tipo: TipoBoton.tonal,
+                alto: Medidas.altoToque,
+                alPulsar: () => ref
+                    .read(misConductoresProvider.notifier)
+                    .deshacer(conductor.id),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Conductor extends ConsumerWidget {
+  const new({
+    required this.conductor,
+    required this.disponible,
+    required this.fallo,
+    super.key,
+  });
+
+  final ConductorGuardado conductor;
+
+  /// null = no se sabe, o se supo hace rato.
+  final bool? disponible;
+
+  /// Por qué no se pudo quitar.
+  final PedidoFallido? fallo;
+
+  /// Para pedirle hace falta su ficha: es lo que dice al servidor quién es.
+  Ficha? get _ficha => switch ((conductor.ficha, conductor.tipo)) {
+    (final id?, final tipo?) when disponible ?? false => Ficha(
+      id: id,
+      nombre: conductor.nombre,
+      tipo: tipo,
+      marca: conductor.marca,
+      color: conductor.color,
+      disponible: true,
+    ),
+    _ => null,
+  };
+
+  void _quitar(BuildContext context, WidgetRef ref) => ref
+      .read(misConductoresProvider.notifier)
+      .quitar(
+        conductor,
+        plazo: MediaQuery.accessibleNavigationOf(context)
+            ? MisConductoresControl.paraDeshacerLector
+            : MisConductoresControl.paraDeshacer,
+      );
+
+  Future<void> _menu(BuildContext context, WidgetRef ref) async {
+    final quitar = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => SingleChildScrollView(child: _Menu(conductor: conductor)),
+    );
+    if ((quitar ?? false) && context.mounted) _quitar(context, ref);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = conductor;
+    final ficha = _ficha;
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -298,36 +511,98 @@ class _ConductorState extends ConsumerState<_Conductor> {
               tipo: c.tipo,
               marca: c.marca,
               color: c.color,
-              disponible: widget.reciente ? c.disponible : null,
+              disponible: disponible,
+              alFinal: BotonRedondo(
+                key: const Key('menu-conductor'),
+                icono: Icons.more_vert,
+                descripcion: 'Más opciones de ${primerNombre(c.nombre)}',
+                alPulsar: () => unawaited(_menu(context, ref)),
+              ),
             ),
             const SizedBox(height: Medidas.sm),
-            if (c.telefono case final telefono?)
-              Contacto(telefono: telefono, principal: false, otro: quitar)
-            else
-              Row(
-                children: [
-                  const Expanded(
-                    child: Nota(
-                      texto: 'No tiene el teléfono visible.',
-                      icono: Icons.phone_disabled,
-                    ),
-                  ),
-                  const SizedBox(width: Medidas.sm),
-                  quitar,
-                ],
-              ),
-            if (_fallo case final fallo?) ...[
+            if (ficha != null)
+              PedirleYMas(
+                nombre: c.nombre,
+                telefono: c.telefono,
+                alPedir: () => pedirAConductor(context, ref, ficha),
+              )
+            else if (c.telefono case final telefono?)
+              Contacto(telefono: telefono, principal: false),
+            if (c.telefono == null) ...[
+              if (ficha != null) const SizedBox(height: Medidas.s),
+              const _SinTelefono(),
+            ],
+            if (fallo case final fallo?) ...[
               const SizedBox(height: Medidas.s),
               Nota(
                 key: const Key('fallo-quitar'),
                 texto: 'No se pudo quitar. ${fallo.mensaje}',
                 icono: Icons.error,
-                error: true,
+                tono: TonoNota.error,
               ),
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Lo que se puede hacer con uno. Devuelve true si se toca «Quitar».
+class _Menu extends ConsumerWidget {
+  const new({required this.conductor});
+
+  final ConductorGuardado conductor;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = conductor;
+    return Hoja(
+      separacion: Medidas.s,
+      children: [
+        DatosConductor(
+          nombre: c.nombre,
+          tipo: c.tipo,
+          marca: c.marca,
+          color: c.color,
+        ),
+        if (c.telefono case final telefono?) ...[
+          TelefonoEscrito(telefono),
+          FilaAccion(
+            key: const Key('menu-llamar'),
+            suelta: true,
+            icono: Icons.call,
+            tono: Tono.exito,
+            titulo: 'Llamar',
+            detalle: 'Funciona sin internet',
+            alPulsar: () => llamarA(context, ref, telefono),
+          ),
+          FilaAccion(
+            key: const Key('menu-sms'),
+            suelta: true,
+            icono: Icons.sms,
+            titulo: 'Enviar SMS',
+            detalle: 'Desde tu teléfono',
+            alPulsar: () => enviarSmsA(context, ref, telefono),
+          ),
+        ] else
+          const _SinTelefono(),
+        Boton(
+          key: const Key('quitar-conductor'),
+          texto: 'Quitar de mis conductores',
+          tipo: TipoBoton.peligro,
+          icono: Icons.person_remove,
+          alto: Medidas.altoToque,
+          alPulsar: () => Navigator.of(context).pop(true),
+        ),
+        Boton(
+          texto: 'Cerrar',
+          tipo: TipoBoton.tonal,
+          alto: Medidas.altoToque,
+          alPulsar: () => Navigator.of(context).pop(false),
+        ),
+        SizedBox(height: MediaQuery.paddingOf(context).bottom),
+      ],
     );
   }
 }

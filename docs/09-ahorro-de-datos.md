@@ -120,7 +120,8 @@ internet; notificaciones negadas; quitar la app de recientes; y gasto de baterí
    algo de batería mientras se dibuja (sin medir en el Redmi). «Lista» deja solo las filas y la app lo recuerda:
    quien ya había cerrado el mapa lo sigue viendo cerrado. Mapa y lista salen de la misma consulta.
 2. El mapa va dentro del APK ([11](11-mapa-de-cuba.md)): abrirlo y moverlo no gasta datos.
-3. Confirmar la ubicación funciona con GPS y texto; el mapa solo para corregir el punto.
+3. Confirmar la ubicación enseña el punto en el mapa del teléfono y se puede escribir la calle: ninguna de las dos cosas gasta
+   datos. Solo saber la ciudad pide una consulta pequeña, y no se hace con el mapa alejado.
 4. Sin consultas repetidas: los transportes cercanos se piden al abrir, al volver a la app, al tocar «Actualizar» y, si falló por la red, una
    vez cuando vuelve. Con el mapa a la vista, además, una por minuto, hasta 5 min sin tocar la pantalla. Con la lista, nunca. Filtrar por distancia o tipo no pide nada.
 5. Conexión en vivo (Realtime) solo con la pantalla de ofertas o de solicitudes delante. Con la app cerrada, aviso push.

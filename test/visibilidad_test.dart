@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 import 'conductores_falso.dart';
@@ -39,6 +40,10 @@ void main() {
     await abrir(tester, conductores);
     expect(encendido(tester, 'interruptor-ficha'), isFalse);
     expect(encendido(tester, 'interruptor-guardarme'), isTrue);
+    expect(
+      find.text('Solo tu transporte y tu distancia, hasta que te eligen.'),
+      findsOneWidget,
+    );
 
     await tocar(tester, 'interruptor-ficha');
     final previa = find.byKey(const Key('previa-ficha'));
@@ -80,6 +85,37 @@ void main() {
     await tocar(tester, 'ver-ficha');
     expect(previa, findsOneWidget);
     expect(find.byKey(const Key('activar-ficha')), findsNothing);
+  });
+
+  testWidgets('la vista previa lleva un solo apellido, como la ficha', (
+    tester,
+  ) async {
+    movil(tester);
+    await tester.pumpWidget(const SizedBox());
+    await arrancar(
+      tester,
+      AuthFalso(
+        conSesion: const Usuario(
+          id: 'u1',
+          nombre: 'Yunior Pérez Muñoz',
+          email: 'yunior@prueba.test',
+        ),
+      ),
+      perfil: conductor(),
+      conductores: ConductoresFalso(),
+    );
+    await tocar(tester, 'destino-2');
+    // En su perfil, entero.
+    expect(find.text('Yunior Pérez Muñoz'), findsOneWidget);
+    await tocar(tester, 'interruptor-ficha');
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('previa-ficha')),
+        matching: find.text('Yunior Pérez'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('un-apellido')), findsOneWidget);
   });
 
   testWidgets('sin chapa no se habla de ella', (tester) async {
@@ -135,9 +171,14 @@ void main() {
     conductores.sinConexion = true;
     await tocar(tester, 'interruptor-telefono');
     expect(encendido(tester, 'interruptor-telefono'), isFalse);
-    expect(find.byKey(const Key('telefono-por-apagar')), findsOneWidget);
+    expect(find.byKey(const Key('aun-se-ve')), findsOneWidget);
     // Aún no se puede decir que nadie lo vea.
-    expect(find.textContaining('Oculto: solo lo ve'), findsNothing);
+    expect(find.textContaining('Tu teléfono aún se ve.'), findsOneWidget);
+    expect(
+      find.text('Ahora ven tu nombre, tu transporte, tu teléfono y tu chapa.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Oculto: solo quien te elige'), findsNothing);
     expect((await guardado()).keys, contains('marca.telefonoPorOcultar'));
     await tocar(tester, 'interruptor-telefono');
     expect(find.byKey(const Key('fallo-telefono')), findsOneWidget);
@@ -148,8 +189,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(conductores.telefono, isFalse);
     expect(conductores.chapa, isTrue);
-    expect(find.byKey(const Key('telefono-por-apagar')), findsNothing);
-    expect(find.textContaining('Oculto: solo lo ve'), findsOneWidget);
+    expect(
+      find.text('Ahora ven tu nombre, tu transporte y tu chapa.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('aun-se-ve')), findsNothing);
+    expect(find.textContaining('Oculto: solo quien te elige'), findsOneWidget);
   });
 
   testWidgets('no dice que nadie le tiene guardado hasta que el servidor lo '
@@ -160,8 +205,8 @@ void main() {
     conductores.sinConexion = true;
     await tocar(tester, 'interruptor-guardarme');
     expect(find.textContaining('Nadie te tiene guardado'), findsNothing);
-    expect(find.textContaining('Saldrás de todas sus listas'), findsOneWidget);
-    expect(find.byKey(const Key('guardarme-por-apagar')), findsOneWidget);
+    expect(find.textContaining('Aún estás en sus listas'), findsOneWidget);
+    expect(find.byKey(const Key('aun-se-ve')), findsOneWidget);
     conductores.sinConexion = false;
     await tester.pump(const Duration(minutes: 1));
     await tester.pumpAndSettle();
@@ -175,7 +220,7 @@ void main() {
     await tocar(tester, 'interruptor-ficha');
     expect(conductores.ficha, isFalse);
     expect(encendido(tester, 'interruptor-ficha'), isFalse);
-    expect(find.byKey(const Key('ficha-por-apagar')), findsNothing);
+    expect(find.byKey(const Key('aun-se-ve')), findsNothing);
   });
 
   testWidgets('sin red se apaga al momento, lo avisa y se manda solo', (
@@ -187,14 +232,14 @@ void main() {
     conductores.sinConexion = true;
     await tocar(tester, 'interruptor-ficha');
     expect(encendido(tester, 'interruptor-ficha'), isFalse);
-    expect(find.byKey(const Key('ficha-por-apagar')), findsOneWidget);
+    expect(find.byKey(const Key('aun-se-ve')), findsOneWidget);
     expect(conductores.ficha, isTrue);
 
     conductores.sinConexion = false;
     await tester.pump(const Duration(minutes: 1));
     await tester.pumpAndSettle();
     expect(conductores.ficha, isFalse);
-    expect(find.byKey(const Key('ficha-por-apagar')), findsNothing);
+    expect(find.byKey(const Key('aun-se-ve')), findsNothing);
     final veces = conductores.veces('ficha');
     await tester.pump(const Duration(hours: 1));
     expect(conductores.veces('ficha'), veces);

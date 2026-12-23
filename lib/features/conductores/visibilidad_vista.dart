@@ -2,162 +2,216 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
-import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
+import 'package:soliciviajemoto/features/conductores/nombre_publico.dart';
 import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
-/// D3 y D12 · En el perfil del conductor: su ficha pública, si enseña teléfono y chapa, y si le pueden guardar. Encender la
-/// ficha enseña antes cómo se verá; apagar es siempre un toque.
-class VisibilidadConductor extends ConsumerStatefulWidget {
-  const new({super.key});
+/// Lo que ven de él los clientes ahora mismo. Lo apagado sin que el servidor lo sepa todavía se ve, y se dice.
+@immutable
+class LoQueVen {
+  const new({required this.ficha, required this.telefono, required this.chapa});
 
-  @override
-  ConsumerState<VisibilidadConductor> createState() =>
-      _VisibilidadConductorState();
+  /// [telefono] y [chapa]: si los tiene puestos y se pueden enseñar.
+  factory de(
+    VisibilidadEstado estado, {
+    required bool telefono,
+    required bool chapa,
+  }) {
+    bool seVe(Permiso p) =>
+        (estado.permisos?.de(p) ?? false) || estado.porApagar.contains(p);
+    final ficha = seVe(Permiso.ficha);
+    return LoQueVen(
+      ficha: ficha,
+      telefono: ficha && telefono && seVe(Permiso.telefono),
+      chapa: ficha && chapa && seVe(Permiso.chapa),
+    );
+  }
+
+  final bool ficha;
+  final bool telefono;
+  final bool chapa;
+
+  String get texto {
+    if (!ficha)
+      return 'Solo tu transporte y tu distancia, hasta que te eligen.';
+    final cosas = [
+      'tu nombre',
+      'tu transporte',
+      if (telefono) 'tu teléfono',
+      if (chapa) 'tu chapa',
+    ];
+    final ultima = cosas.removeLast();
+    return 'Ahora ven ${cosas.join(', ')} y $ultima.';
+  }
 }
 
-class _VisibilidadConductorState extends ConsumerState<VisibilidadConductor> {
-  /// Su transporte no lleva chapa: no se habla de ella. Sale de la copia del teléfono, sin pedir nada.
-  bool _sinChapa = false;
+/// D3 y D12 · Lo primero del perfil del conductor: qué ven de él ahora mismo y los interruptores que lo cambian. Encender
+/// la ficha enseña antes cómo se verá; apagar es siempre un toque.
+class VisibilidadConductor extends ConsumerWidget {
+  const new({super.key});
 
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_mirarChapa());
-  }
-
-  Future<void> _mirarChapa() async {
-    final usuario = ref.read(usuarioConPerfilProvider);
-    if (usuario == null) return;
-    final datos = await ref
-        .read(copiaLocalProvider)
-        .leer(usuario, ParteCopia.vehiculo);
-    if (!mounted || datos == null) return;
-    setState(() => _sinChapa = datos['chapa'] == null);
-  }
-
-  Future<void> _verFicha() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const _HojaFicha(),
-    );
-    // La vista previa trajo los datos de su transporte.
-    if (mounted) await _mirarChapa();
-  }
-
-  void _cambiarFicha(bool si) {
-    if (si) return unawaited(_verFicha());
+  void _cambiarFicha(BuildContext context, WidgetRef ref, bool si) {
+    if (si) return VistaFicha.abrir(context);
     unawaited(ref.read(visibilidadProvider.notifier).apagar(Permiso.ficha));
   }
 
+  /// Lo apagado que aún se ve porque no ha llegado al servidor.
+  static String _aunSeVe(VisibilidadEstado e, LoQueVen ven) {
+    final cosas = [
+      if (e.pendiente(Permiso.ficha)) 'Tu ficha aún se ve.',
+      if (ven.telefono && e.pendiente(Permiso.telefono))
+        'Tu teléfono aún se ve.',
+      if (ven.chapa && e.pendiente(Permiso.chapa)) 'Tu chapa aún se ve.',
+      if (e.pendiente(Permiso.guardarme)) 'Aún estás en sus listas.',
+    ];
+    return cosas.isEmpty
+        ? ''
+        : '${cosas.join(' ')} Se cambiará solo al volver la conexión.';
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final estado = ref.watch(visibilidadProvider);
+    final vehiculo = ref.watch(vehiculoGuardadoProvider).value;
+    final telefono = ref.watch(
+      perfilProvider.select(
+        (p) => (p.value?.telefonoVisible ?? false) && p.value?.telefono != null,
+      ),
+    );
     final permisos = estado.permisos;
     final fallo = estado.fallo;
-    return Column(
+    // Su transporte no lleva chapa: no se habla de ella. Mientras no se sepa, sí.
+    final conChapa = vehiculo == null || vehiculo.chapa != null;
+    final ven = LoQueVen.de(estado, telefono: telefono, chapa: conChapa);
+    final pendiente = _aunSeVe(estado, ven);
+    return Tarjeta(
       key: const Key('visibilidad'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const EtiquetaGrupo('Cómo te ven los clientes'),
-        const SizedBox(height: Medidas.s),
-        if (fallo != null) ...[
-          Nota(
-            key: const Key('fallo-visibilidad'),
-            texto: permisos == null
-                ? fallo.mensaje
-                : '${fallo.mensaje} Esto es lo último que se sabe.',
-            icono: fallo.motivo == MotivoFallo.sinRed
-                ? Icons.cloud_off
-                : Icons.error,
-            error: true,
-          ),
-          const SizedBox(height: Medidas.s),
-        ],
-        if (permisos == null)
-          if (fallo == null)
-            const Nota(
-              texto: 'Mirando cómo tienes tu ficha…',
-              icono: Icons.hourglass_empty,
-            )
-          else
-            Align(
-              alignment: Alignment.centerLeft,
-              child: ChipOpcion(
-                key: const Key('reintentar-visibilidad'),
-                texto: 'Reintentar',
-                icono: Icons.refresh,
-                seleccionado: false,
-                alPulsar: ref.read(visibilidadProvider.notifier).actualizar,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: const Text(
+              'Lo que ven los clientes',
+              style: TextStyle(
+                fontSize: Letra.grande,
+                fontWeight: FontWeight.w700,
               ),
-            )
-        else ...[
-          FilaInterruptor(
-            key: const Key('interruptor-ficha'),
-            titulo: 'Ficha pública',
-            detalle: permisos.ficha
-                ? 'Encendida: te encuentran por lo que enseñas en ella.'
-                : estado.porApagar.contains(Permiso.ficha)
-                ? 'Se apagará en cuanto llegue al servidor.'
-                : 'Apagada: solo se ve qué transporte llevas y a qué distancia estás.',
-            valor: permisos.ficha,
-            cambiando: estado.encendiendo == Permiso.ficha,
-            alCambiar: _cambiarFicha,
+            ),
           ),
-          if (estado.pendiente(Permiso.ficha))
-            const _PorApagar(key: Key('ficha-por-apagar')),
           const SizedBox(height: Medidas.s),
-          if (permisos.ficha) ...[
-            _InterruptorNumero(
-              permiso: Permiso.telefono,
-              clave: 'telefono',
-              estado: estado,
+          if (fallo != null) ...[
+            Nota(
+              key: const Key('fallo-visibilidad'),
+              texto: permisos == null
+                  ? fallo.mensaje
+                  : '${fallo.mensaje} Esto es lo último que se sabe.',
+              icono: fallo.motivo == MotivoFallo.sinRed
+                  ? Icons.cloud_off
+                  : Icons.error,
+              tono: TonoNota.error,
             ),
             const SizedBox(height: Medidas.s),
-            if (!_sinChapa) ...[
-              _InterruptorNumero(
-                permiso: Permiso.chapa,
-                clave: 'chapa',
-                estado: estado,
-              ),
-              const SizedBox(height: Medidas.s),
-            ],
-            EnlaceAccion(
-              key: const Key('ver-ficha'),
-              texto: 'Ver mi ficha',
-              icono: Icons.visibility,
-              alPulsar: _verFicha,
-            ),
           ],
-          _Interruptor(
-            permiso: Permiso.guardarme,
-            clave: 'guardarme',
-            titulo: 'Que me guarden mis clientes',
-            encendido: 'Quien ya viajó contigo puede guardarte para llamarte otro día. Si lo apagas, sales de todas sus listas.',
-            apagado: 'Nadie te tiene guardado. Si lo enciendes, tendrán que guardarte de nuevo.',
-            apagando:
-                'Saldrás de todas sus listas en cuanto llegue al servidor.',
-            estado: estado,
-          ),
+          if (permisos == null)
+            if (fallo == null)
+              const Nota(
+                texto: 'Mirando cómo tienes tu ficha…',
+                icono: Icons.hourglass_empty,
+              )
+            else
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ChipOpcion(
+                  key: const Key('reintentar-visibilidad'),
+                  texto: 'Reintentar',
+                  icono: Icons.refresh,
+                  seleccionado: false,
+                  alPulsar: ref.read(visibilidadProvider.notifier).actualizar,
+                ),
+              )
+          else ...[
+            Nota(
+              key: const Key('lo-que-ven'),
+              texto: ven.texto,
+              icono: ven.ficha ? Icons.visibility : Icons.visibility_off,
+              tono: ven.ficha ? TonoNota.exito : TonoNota.aviso,
+            ),
+            if (pendiente.isNotEmpty) ...[
+              const SizedBox(height: Medidas.s),
+              Nota(
+                key: const Key('aun-se-ve'),
+                texto: pendiente,
+                icono: Icons.cloud_off,
+                tono: TonoNota.aviso,
+              ),
+            ],
+            const SizedBox(height: Medidas.xs),
+            FilaInterruptor(
+              key: const Key('interruptor-ficha'),
+              titulo: 'Ficha pública',
+              detalle: permisos.ficha
+                  ? 'Te pueden encontrar'
+                  : estado.porApagar.contains(Permiso.ficha)
+                  ? _faltaEnviar(estado)
+                  : 'Apagada',
+              valor: permisos.ficha,
+              cambiando: estado.encendiendo == Permiso.ficha,
+              relleno: _relleno,
+              alCambiar: (si) => _cambiarFicha(context, ref, si),
+            ),
+            if (permisos.ficha) ...[
+              if (telefono)
+                _InterruptorNumero(
+                  permiso: Permiso.telefono,
+                  clave: 'telefono',
+                  estado: estado,
+                ),
+              if (conChapa)
+                _InterruptorNumero(
+                  permiso: Permiso.chapa,
+                  clave: 'chapa',
+                  estado: estado,
+                ),
+            ],
+            _Interruptor(
+              permiso: Permiso.guardarme,
+              clave: 'guardarme',
+              titulo: 'Que me guarden',
+              encendido: 'Clientes de otros viajes. Si lo apagas, sales de sus listas.',
+              apagado: 'Nadie te tiene guardado.',
+              estado: estado,
+            ),
+            if (permisos.ficha)
+              EnlaceAccion(
+                key: const Key('ver-ficha'),
+                texto: 'Ver mi ficha',
+                icono: Icons.badge,
+                alPulsar: () => VistaFicha.abrir(context),
+              ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
 
-/// Un permiso que se apaga al momento, también sin red, y para encenderse necesita al servidor. Lo que falte o falle sale debajo.
+const _relleno = EdgeInsets.symmetric(vertical: Medidas.s);
+
+/// Apagado aquí; el servidor aún no lo sabe.
+String _faltaEnviar(VisibilidadEstado e) =>
+    e.sinEnviar ? 'Falta enviarlo' : 'Enviándolo…';
+
+/// Un permiso que se apaga al momento, también sin red, y para encenderse necesita al servidor. Lo que falle sale debajo.
 class _Interruptor extends ConsumerStatefulWidget {
   const new({
     required this.permiso,
@@ -165,7 +219,6 @@ class _Interruptor extends ConsumerStatefulWidget {
     required this.titulo,
     required this.encendido,
     required this.apagado,
-    required this.apagando,
     required this.estado,
   });
 
@@ -175,10 +228,9 @@ class _Interruptor extends ConsumerStatefulWidget {
   final String clave;
   final String titulo;
 
-  /// Lo que se explica debajo, según esté. [apagando]: el servidor aún no lo sabe, así que no se da por hecho.
+  /// Lo que se explica debajo, según esté.
   final String encendido;
   final String apagado;
-  final String apagando;
   final VisibilidadEstado estado;
 
   @override
@@ -219,23 +271,20 @@ class _InterruptorState extends ConsumerState<_Interruptor> {
           detalle: si
               ? w.encendido
               : seVe && w.estado.porApagar.contains(w.permiso)
-              ? w.apagando
+              ? _faltaEnviar(w.estado)
               : w.apagado,
           valor: si,
           cambiando: w.estado.encendiendo == w.permiso,
+          relleno: _relleno,
           alCambiar: (si) => unawaited(_cambiar(si)),
         ),
-        if (seVe && w.estado.pendiente(w.permiso))
-          _PorApagar(key: Key('${w.clave}-por-apagar')),
-        if (_fallo case final fallo?) ...[
-          const SizedBox(height: Medidas.s),
+        if (_fallo case final fallo?)
           Nota(
             key: Key('fallo-${w.clave}'),
             texto: 'Sigue apagado. ${fallo.mensaje}',
             icono: Icons.error,
-            error: true,
+            tono: TonoNota.error,
           ),
-        ],
       ],
     );
   }
@@ -257,41 +306,30 @@ class _InterruptorNumero extends StatelessWidget {
       clave: clave,
       titulo: telefono ? 'Enseñar mi teléfono' : 'Enseñar mi chapa',
       encendido: telefono
-          ? 'Se ve en tu ficha y te encuentran por él. Cualquier cliente puede llamarte.'
-          : 'Se ve en tu ficha y te encuentran por ella.',
+          ? 'Se ve en tu ficha y te buscan por él'
+          : 'Se ve en tu ficha y te buscan por ella',
       apagado: telefono
-          ? 'Oculto: solo lo ve quien viaja contigo, y nadie te encuentra por él.'
-          : 'Oculta: solo la ve quien viaja contigo, y nadie te encuentra por ella.',
-      apagando: 'Se ocultará en cuanto llegue al servidor.',
+          ? 'Oculto: solo quien te elige'
+          : 'Oculta: solo quien te elige',
       estado: estado,
     );
   }
 }
 
-/// Apagado en el teléfono, sin confirmar por el servidor.
-class _PorApagar extends StatelessWidget {
+/// La ficha tal como la verán, qué significa activarla y el botón de hacerlo.
+class VistaFicha extends ConsumerStatefulWidget {
   const new({super.key});
 
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.only(top: Medidas.s),
-    child: Nota(
-      texto: 'Falta que llegue al servidor: hasta entonces los clientes pueden seguir viéndolo. Se enviará solo al volver la conexión.',
-      icono: Icons.cloud_off,
-      error: true,
-    ),
-  );
-}
-
-/// La ficha tal como la verán, qué significa activarla y el botón de hacerlo.
-class _HojaFicha extends ConsumerStatefulWidget {
-  const new();
+  static void abrir(BuildContext context) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const VistaFicha()))
+          .ignore();
 
   @override
-  ConsumerState<_HojaFicha> createState() => _HojaFichaState();
+  ConsumerState<VistaFicha> createState() => _VistaFichaState();
 }
 
-class _HojaFichaState extends ConsumerState<_HojaFicha> {
+class _VistaFichaState extends ConsumerState<VistaFicha> {
   late Future<Vehiculo?> _vehiculo = _leer();
   PedidoFallido? _fallo;
 
@@ -312,21 +350,31 @@ class _HojaFichaState extends ConsumerState<_HojaFicha> {
     final permisos = estado.permisos;
     final telefono = (permisos?.telefono ?? false) ? suTelefono : null;
     final chapa = (permisos?.chapa ?? false) ? v.chapa : null;
+    // Como lo recorta el servidor.
+    final nombre = nombrePublico(perfil.nombre);
     final porDonde = switch ((telefono != null, chapa != null)) {
       (true, true) => 'tu nombre, tu teléfono y tu chapa',
       (true, false) => 'tu nombre y tu teléfono',
       (false, true) => 'tu nombre y tu chapa',
       (false, false) => 'tu nombre',
     };
+    final oculto = switch ((
+      suTelefono != null && telefono == null,
+      v.chapa != null && chapa == null,
+    )) {
+      (true, true) => 'Tu teléfono y tu chapa no se ven: los tienes ocultos.',
+      (true, false) => 'Tu teléfono no se ve: lo tienes oculto.',
+      (false, true) => 'Tu chapa no se ve: la tienes oculta.',
+      (false, false) => null,
+    };
     return [
       Tarjeta(
         key: const Key('previa-ficha'),
-        color: Paleta.de(context).superficieAlta,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             DatosConductor(
-              nombre: perfil.nombre,
+              nombre: nombre,
               tipo: v.tipo,
               marca: v.marca,
               color: v.color,
@@ -339,33 +387,65 @@ class _HojaFichaState extends ConsumerState<_HojaFicha> {
           ],
         ),
       ),
+      if (nombre != perfil.nombre.trim()) ...[
+        const SizedBox(height: Medidas.sm),
+        const Nota(
+          key: Key('un-apellido'),
+          texto: 'Sales con un solo apellido. Quien viaja contigo ve tu nombre entero.',
+          icono: Icons.person,
+        ),
+      ],
+      if (oculto != null) ...[
+        const SizedBox(height: Medidas.sm),
+        Nota(
+          key: const Key('numeros-ocultos'),
+          texto: oculto,
+          icono: Icons.visibility_off,
+        ),
+      ],
+      const SizedBox(height: Medidas.m),
+      if (suTelefono != null || v.chapa != null)
+        Tarjeta(
+          relleno: const EdgeInsets.symmetric(
+            horizontal: Medidas.m,
+            vertical: Medidas.s,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (suTelefono != null)
+                _InterruptorNumero(
+                  permiso: Permiso.telefono,
+                  clave: 'previa-telefono',
+                  estado: estado,
+                ),
+              if (v.chapa != null)
+                _InterruptorNumero(
+                  permiso: Permiso.chapa,
+                  clave: 'previa-chapa',
+                  estado: estado,
+                ),
+            ],
+          ),
+        ),
+      const SizedBox(height: Medidas.sm),
       Nota(
         key: const Key('por-donde'),
-        texto:
-            'Lo que se ve es por lo que te encuentran: $porDonde. Lo que ocultes, ni se ve ni sirve para buscarte.',
+        texto: 'Te encuentran por lo que se ve: $porDonde.',
         icono: Icons.search,
       ),
-      if (telefono != null)
+      if (telefono != null) ...[
+        const SizedBox(height: Medidas.sm),
         const Nota(
           key: Key('aviso-llamadas'),
           texto: 'Con tu teléfono a la vista, cualquier cliente puede llamarte o escribirte, aunque no te haya pedido un viaje.',
           icono: Icons.call,
         ),
-      if (suTelefono != null)
-        _InterruptorNumero(
-          permiso: Permiso.telefono,
-          clave: 'previa-telefono',
-          estado: estado,
-        ),
-      if (v.chapa != null)
-        _InterruptorNumero(
-          permiso: Permiso.chapa,
-          clave: 'previa-chapa',
-          estado: estado,
-        ),
+      ],
+      const SizedBox(height: Medidas.sm),
       const Nota(
-        texto: 'En el mapa solo sales cuando estás disponible, y con una posición aproximada.',
-        icono: Icons.location_on,
+        texto: 'En el mapa sales solo si estás disponible, y con una posición aproximada.',
+        icono: Icons.lock,
       ),
     ];
   }
@@ -375,69 +455,72 @@ class _HojaFichaState extends ConsumerState<_HojaFicha> {
     final estado = ref.watch(visibilidadProvider);
     final perfil = ref.watch(perfilProvider).value;
     final activa = estado.permisos?.ficha ?? false;
-    return SingleChildScrollView(
-      child: FutureBuilder<Vehiculo?>(
-        future: _vehiculo,
-        builder: (context, respuesta) {
-          final listo = respuesta.connectionState == ConnectionState.done;
-          final v = respuesta.data;
-          final previa = listo && v != null && perfil != null;
-          return Hoja(
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  activa ? 'Así ven tu ficha' : 'Así se verá tu ficha',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
+    return FutureBuilder<Vehiculo?>(
+      future: _vehiculo,
+      builder: (context, respuesta) {
+        final listo = respuesta.connectionState == ConnectionState.done;
+        final v = respuesta.data;
+        final previa = listo && v != null && perfil != null;
+        return PantallaConPie(
+          cabecera: Cabecera(
+            titulo: activa ? 'Así ven tu ficha' : 'Así se verá tu ficha',
+          ),
+          cuerpo: [
+            if (previa)
+              ..._previa(v, perfil, estado)
+            else if (!listo)
+              const Padding(
+                padding: EdgeInsets.all(Medidas.xl),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else ...[
+              const Nota(
+                key: Key('previa-sin-datos'),
+                texto: 'No pudimos traer los datos de tu transporte para enseñarte la ficha.',
+                icono: Icons.cloud_off,
+                tono: TonoNota.error,
               ),
-              if (previa)
-                ..._previa(v, perfil, estado)
-              else if (!listo)
-                const Center(child: CircularProgressIndicator())
-              else ...[
-                const Nota(
-                  key: Key('previa-sin-datos'),
-                  texto: 'No pudimos traer los datos de tu transporte para enseñarte la ficha.',
-                  icono: Icons.cloud_off,
-                  error: true,
-                ),
-                Boton(
-                  key: const Key('reintentar-previa'),
-                  texto: 'Reintentar',
-                  icono: Icons.refresh,
-                  tipo: TipoBoton.tonal,
-                  alPulsar: () => setState(() => _vehiculo = _leer()),
-                ),
-              ],
-              if (_fallo case final fallo?)
-                Nota(
-                  key: const Key('fallo-activar-ficha'),
-                  texto: 'Tu ficha sigue apagada. ${fallo.mensaje}',
-                  icono: Icons.error,
-                  error: true,
-                ),
-              if (previa && !activa)
-                Boton(
-                  key: const Key('activar-ficha'),
-                  texto: 'Activar mi ficha',
-                  cargando: estado.encendiendo == Permiso.ficha,
-                  // Si se está cambiando un número, aún no se sabe qué se activaría.
-                  alPulsar: estado.encendiendo == null ? _activar : null,
-                ),
+              const SizedBox(height: Medidas.sm),
               Boton(
-                key: const Key('cerrar-ficha'),
-                texto: activa ? 'Cerrar' : 'Ahora no',
+                key: const Key('reintentar-previa'),
+                texto: 'Reintentar',
+                icono: Icons.refresh,
                 tipo: TipoBoton.tonal,
-                alPulsar: estado.encendiendo != null
-                    ? null
-                    : () => Navigator.of(context).pop(),
+                alPulsar: () => setState(() => _vehiculo = _leer()),
               ),
-              SizedBox(height: MediaQuery.paddingOf(context).bottom),
             ],
-          );
-        },
-      ),
+          ],
+          pie: [
+            if (_fallo case final fallo?) ...[
+              Nota(
+                key: const Key('fallo-activar-ficha'),
+                texto: 'Tu ficha sigue apagada. ${fallo.mensaje}',
+                icono: Icons.error,
+                tono: TonoNota.error,
+              ),
+              const SizedBox(height: Medidas.s),
+            ],
+            if (previa && !activa) ...[
+              Boton(
+                key: const Key('activar-ficha'),
+                texto: _fallo == null ? 'Activar mi ficha' : 'Reintentar',
+                cargando: estado.encendiendo == Permiso.ficha,
+                // Si se está cambiando un número, aún no se sabe qué se activaría.
+                alPulsar: estado.encendiendo == null ? _activar : null,
+              ),
+              const SizedBox(height: Medidas.sm),
+            ],
+            Boton(
+              key: const Key('cerrar-ficha'),
+              texto: activa ? 'Cerrar' : 'Ahora no',
+              tipo: TipoBoton.tonal,
+              alPulsar: estado.encendiendo != null
+                  ? null
+                  : () => Navigator.of(context).pop(),
+            ),
+          ],
+        );
+      },
     );
   }
 }

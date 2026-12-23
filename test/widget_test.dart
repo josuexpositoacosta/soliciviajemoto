@@ -26,7 +26,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('destino-2')));
     await tester.pumpAndSettle();
-    expect(find.text('Hola, Yunior'), findsOneWidget);
+    expect(find.text('Yunior Pérez'), findsOneWidget);
+    expect(find.text('Cliente · Santa Clara'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('boton-salir')));
     await tester.pumpAndSettle();
@@ -57,7 +58,10 @@ void main() {
     await tester.tap(find.byKey(const Key('boton-google')));
     await tester.pumpAndSettle();
 
+    // En la hoja, no en un aviso que se va solo.
     expect(find.text('Sin conexión con el servidor.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text('Reintentar con Google'), findsOneWidget);
   });
 
   test('iniciales del nombre', () {

@@ -3,14 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
+import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
-import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/confirmar_salir.dart';
+import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/licencia/volver_a_comprobar.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
@@ -59,177 +62,63 @@ class LicenciaPantalla extends ConsumerStatefulWidget {
 }
 
 class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
-  bool _comprobando = false;
-  Comprobacion? _resultado;
-
-  Future<void> _comprobar() async {
-    setState(() {
-      _comprobando = true;
-      _resultado = null;
-    });
-    final r = await ref.read(licenciaProvider.notifier).volverAComprobar();
-    // Si ya vale, el router abre el inicio y esta pantalla desaparece.
-    if (!mounted) return;
-    setState(() {
-      _comprobando = false;
-      _resultado = r;
-    });
+  Future<void> _salir() async {
+    final auth = ref.read(authRepositorioProvider);
+    if (await confirmarSalir(context, ref)) await auth.salir();
   }
-
-  void _verConductores() => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (context) => const SingleChildScrollView(
-      child: Hoja(children: [ConductoresSoloVer()]),
-    ),
-  ).ignore();
 
   @override
   Widget build(BuildContext context) {
-    final p = Paleta.de(context);
     final l = ref.watch(licenciaProvider).value;
     final rol = ref.watch(perfilProvider.select((v) => v.value?.rol));
     // Lo guardado en el teléfono: aquí no se consulta.
-    final conConductores =
-        rol == Rol.cliente &&
-        ref.watch(
-          misConductoresProvider.select((e) => e.lista?.isNotEmpty ?? false),
-        );
+    final guardados = rol == Rol.cliente
+        ? ref.watch(misConductoresProvider.select((e) => e.lista)) ?? const []
+        : const <ConductorGuardado>[];
     final (titulo, texto) = LicenciaPantalla.textos(l);
-    final resultado = _resultado;
     return PantallaConPie(
       cuerpo: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              gradient: Colores.degradado,
-              borderRadius: BorderRadius.circular(Medidas.radioTarjeta),
-            ),
-            child: const Icon(
-              Icons.workspace_premium,
-              color: Colores.sobrePrimario,
-              size: 32,
-            ),
-          ),
+        MensajeCentrado(
+          icono: l?.estado == EstadoLicencia.sinComprobar
+              ? Icons.cloud_off
+              : Icons.lock,
+          tono: Tono.primario,
+          titulo: titulo,
+          claveTitulo: const Key('titulo-licencia'),
+          detalle: texto,
         ),
-        const SizedBox(height: Medidas.l),
-        Semantics(
-          header: true,
-          child: Text(
-            titulo,
-            key: const Key('titulo-licencia'),
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-        ),
-        const SizedBox(height: Medidas.s),
-        Text(
-          texto,
-          style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
-        ),
+        // Un viaje acordado antes se puede acabar.
         if (rol == Rol.conductor)
           const ViajesConductor()
         else if (rol == Rol.cliente)
           const AvisoPedidoEnCurso(soloViaje: true),
-        const SizedBox(height: Medidas.l),
-        Tarjeta(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(
-                children: [
-                  IconoCirculo(icono: Icons.check, tono: Tono.exito),
-                  SizedBox(width: Medidas.sm),
-                  Expanded(
-                    child: Text(
-                      'Tus datos y tus conductores guardados siguen ahí.',
-                      style: TextStyle(
-                        fontSize: Letra.cuerpo,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (conConductores) ...[
-                const SizedBox(height: Medidas.sm),
-                Boton(
-                  key: const Key('ver-mis-conductores'),
-                  texto: 'Ver mis conductores',
-                  tipo: TipoBoton.tonal,
-                  alto: Medidas.altoToque,
-                  alPulsar: _verConductores,
-                ),
-              ],
-              const SizedBox(height: Medidas.sm),
-              Row(
-                children: [
-                  const IconoCirculo(icono: Icons.schedule),
-                  const SizedBox(width: Medidas.sm),
-                  Expanded(
-                    child: Text(
-                      'Muy pronto podrás activar tu plan desde aquí, pagando por transferencia.',
-                      style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+        const SizedBox(height: Medidas.m),
+        Nota(
+          texto: rol == Rol.conductor
+              ? 'Tus datos y tu transporte siguen ahí.'
+              : 'Tus datos y tus conductores guardados siguen ahí.',
+          icono: Icons.check_circle,
+        ),
+        const SizedBox(height: Medidas.sm),
+        const Nota(
+          texto: 'Muy pronto podrás activar tu plan desde aquí, pagando por transferencia.',
+          icono: Icons.schedule,
         ),
       ],
       pie: [
-        if (resultado != null) ...[
-          Semantics(
-            liveRegion: true,
-            child: Row(
-              children: [
-                Icon(
-                  resultado == Comprobacion.bien
-                      ? Icons.info_outline
-                      : Icons.cloud_off,
-                  size: 20,
-                  color: resultado == Comprobacion.bien ? p.tenue : p.peligro,
-                ),
-                const SizedBox(width: Medidas.s),
-                Expanded(
-                  child: Text(
-                    switch (resultado) {
-                      Comprobacion.sinRed => 'Sin conexión: no se pudo comprobar. Activa los datos o el Wi-Fi e inténtalo de nuevo.',
-                      Comprobacion.servidor => 'El servidor no pudo responder. Inténtalo de nuevo en un momento.',
-                      Comprobacion.bien =>
-                        'Comprobado ahora mismo: todo sigue igual.',
-                    },
-                    key: const Key('resultado-comprobar'),
-                    style: const TextStyle(fontSize: Letra.pequeno),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        const VolverAComprobar(),
+        if (guardados.isNotEmpty) ...[
           const SizedBox(height: Medidas.sm),
+          Boton(
+            key: const Key('ver-mis-conductores'),
+            texto: 'Llamar a un guardado',
+            tipo: TipoBoton.tonal,
+            icono: Icons.call,
+            alPulsar: () => ConductoresSoloVer.abrir(context, guardados),
+          ),
         ],
-        Boton(
-          key: const Key('boton-comprobar-licencia'),
-          texto: 'Volver a comprobar',
-          icono: Icons.refresh,
-          cargando: _comprobando,
-          alPulsar: _comprobar,
-        ),
-        const SizedBox(height: Medidas.s),
-        Boton(
-          texto: 'Salir',
-          tipo: TipoBoton.tonal,
-          alPulsar: () async {
-            final auth = ref.read(authRepositorioProvider);
-            if (await confirmarSalir(context, ref)) {
-              await auth.salir();
-            }
-          },
-        ),
+        const SizedBox(height: Medidas.sm),
+        Boton(texto: 'Salir', tipo: TipoBoton.tonal, alPulsar: _salir),
       ],
     );
   }

@@ -9,7 +9,7 @@ Future<bool> confirmarSalir(BuildContext context, WidgetRef ref) => confirmar(
   titulo: '¿Salir de tu cuenta?',
   detalle: ref.read(perfilProvider).value?.rol == Rol.conductor
       ? 'Dejas de recibir solicitudes, y lo que solo está guardado en este teléfono se borra.'
-      : 'Tu casa, tu trabajo y tus destinos solo están en este teléfono: al salir se borran y no se pueden recuperar.',
+      : 'Tu casa, tu trabajo y tus destinos solo están en este teléfono: al salir se borran y no se recuperan.',
   si: 'Salir',
   no: 'Quedarme',
 );
