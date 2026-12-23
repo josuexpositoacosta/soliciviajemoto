@@ -180,35 +180,62 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       _errorGps = null;
     });
     try {
-      final l = await ref.read(busquedaGpsProvider.notifier).leer(pedir: pedir);
+      final leer = ref.read(busquedaGpsProvider.notifier).leer(pedir: pedir);
+      // Ya dijo dónde está: se empieza por ahí en vez de esperar al GPS, que mandará cuando llegue.
+      if (!pedir) unawaited(_porSuPunto(lectura));
+      final l = await leer;
       if (!mounted || lectura != _lectura) return;
       await _conLectura(l, lectura);
     } on GpsNoDisponible catch (e) {
       final sitio = await ref.read(sitioSabidoProvider.future);
       if (!mounted || lectura != _lectura) return;
       final suyo = sitio.confirmado;
-      final tenia = _b.recogida;
-      // Una lectura anterior dice mejor dónde está.
-      final usar = suyo != null && (tenia == null || tenia == suyo.punto);
+      final usar = suyo != null && _mandaSuPunto(suyo);
       setState(() {
         _localizando = false;
         _errorGps = e;
         _enSuPunto = usar;
         _errorCallado = usar && !pedir;
         if (!usar) return;
-        _precision = null;
-        final PuntoConfirmado(:nombre, :ciudad) = suyo;
-        _ponerRecogida(
-          suyo.punto,
-          enMapa: false,
-          lugar: nombre == null || ciudad == null
-              ? null
-              : Lugar(ciudad: ciudad, direccion: nombre),
-        );
-        _b.recogidaDe = suyo.en;
+        _recogerEnSuPunto(suyo);
       });
       if (usar && _b.ciudad == null) unawaited(_buscarDireccion(suyo.punto));
     }
+  }
+
+  /// Entre su punto y la recogida que ya había, vale lo último que se supo.
+  bool _mandaSuPunto(PuntoConfirmado suyo) =>
+      _b.recogida == null ||
+      _b.recogida == suyo.punto ||
+      (_b.recogidaDe?.isBefore(suyo.en) ?? false);
+
+  void _recogerEnSuPunto(PuntoConfirmado suyo) {
+    _precision = null;
+    final PuntoConfirmado(:nombre, :ciudad) = suyo;
+    _ponerRecogida(
+      suyo.punto,
+      enMapa: false,
+      lugar: nombre == null || ciudad == null
+          ? null
+          : Lugar(ciudad: ciudad, direccion: nombre),
+    );
+    if (!_b.enviando) _b.recogidaDe = suyo.en;
+  }
+
+  Future<void> _porSuPunto(int lectura) async {
+    final suyo = (await ref.read(sitioSabidoProvider.future)).confirmado;
+    if (!mounted || lectura != _lectura || !_localizando) return;
+    if (suyo == null ||
+        suyo.viejo(ref.read(relojProvider)()) ||
+        !_mandaSuPunto(suyo)) {
+      return;
+    }
+    setState(() {
+      _localizando = false;
+      _enSuPunto = true;
+      _recogerEnSuPunto(suyo);
+    });
+    if (_b.ciudad == null) unawaited(_buscarDireccion(suyo.punto));
   }
 
   Future<void> _conLectura(LecturaGps l, int lectura) async {
@@ -668,7 +695,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     final p = Paleta.de(context);
     final busqueda = ref.watch(busquedaGpsProvider);
     // El GPS no contesta todavía, pero se le sigue escuchando.
-    final buscando = busqueda.buscando && (_errorGps?.sinLectura ?? false);
+    final buscando =
+        busqueda.buscando && (_errorGps?.sinLectura ?? false) ||
+        busqueda.ocupada && _enSuPunto && !_localizando;
     final error = _errorCallado || buscando ? null : _errorGps;
     final punto = _b.recogida;
     final recogida = _localizando

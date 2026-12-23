@@ -63,8 +63,8 @@ class CorreccionUbicacion extends Notifier<int> {
   Future<void> confirmar({
     required String usuario,
     required LatLng punto,
-    required String nombre,
-    required String ciudad,
+    required String? nombre,
+    required String? ciudad,
   }) => _guardar(
     usuario,
     PuntoConfirmado(
@@ -121,6 +121,51 @@ class CorreccionUbicacion extends Notifier<int> {
     } on Object {
       return null;
     }
+  }
+
+  /// Lo que hay guardado, para volver a ello con [volver].
+  Future<({PuntoConfirmado? punto, String? corregido})> foto(
+    String usuario,
+    String? ciudad,
+  ) async {
+    final datos = await ref
+        .read(copiaLocalProvider)
+        .leer(usuario, ParteCopia.punto);
+    String? corregido;
+    try {
+      corregido = (await SharedPreferences.getInstance()).getString(_clave);
+    } on Exception {
+      // Como si no hubiera.
+    }
+    return (
+      punto: datos == null ? null : await confirmado(usuario, ciudad),
+      corregido: corregido,
+    );
+  }
+
+  Future<void> volver(
+    String usuario,
+    ({PuntoConfirmado? punto, String? corregido}) foto,
+  ) async {
+    await deshacer(usuario, foto.punto);
+    final corregido = foto.corregido;
+    if (corregido == null) return await borrar();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_clave, corregido);
+    } on Exception {
+      // Solo se pierde la corrección.
+    }
+  }
+
+  /// Se supo después de qué ciudad es el punto: sigue siendo el mismo.
+  Future<void> ponerCiudad(String usuario, LatLng punto, String ciudad) async {
+    final p = await confirmado(usuario, null);
+    if (p == null || p.punto != punto) return;
+    await _guardar(
+      usuario,
+      PuntoConfirmado(punto: punto, en: p.en, nombre: p.nombre, ciudad: ciudad),
+    );
   }
 
   /// [gps]: dónde decía el GPS que estaba. Sin GPS se toma el propio punto.

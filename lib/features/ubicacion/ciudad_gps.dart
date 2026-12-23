@@ -63,7 +63,26 @@ class CiudadGps extends Notifier<({String ciudad, DateTime en})?> {
     if (preguntar) unawaited(_preguntar(id, l.punto));
   }
 
-  Future<void> _preguntar(String id, LatLng punto) async {
+  /// Dijo él que está en [punto]: la ciudad de ahí, sin gastar datos, o null si el teléfono no la sabe.
+  Future<String?> deMano(LatLng punto) async {
+    try {
+      return await ref.read(geocodificadorProvider).ciudadSinRed(punto);
+    } on Object {
+      return null;
+    }
+  }
+
+  /// El teléfono no sabe de qué ciudad es el [punto] que dijo él: se pregunta. Sin red, otra vez será.
+  Future<void> preguntarDeMano(LatLng punto) async {
+    final id = ref.read(perfilProvider).value?.id;
+    if (id != null) await _preguntar(id, punto, deMano: true);
+  }
+
+  Future<void> _preguntar(
+    String id,
+    LatLng punto, {
+    bool deMano = false,
+  }) async {
     final ahora = ref.read(relojProvider);
     final fallo = _fallo;
     if (_preguntando ||
@@ -75,7 +94,15 @@ class CiudadGps extends Notifier<({String ciudad, DateTime en})?> {
       final lugar = await ref.read(geocodificadorProvider).inverso(punto);
       if (!ref.mounted) return;
       _fallo = null;
-      if (lugar != null) await _saber(id, punto, lugar.ciudad);
+      if (lugar == null) return;
+      if (!deMano) return await _saber(id, punto, lugar.ciudad);
+      await ref
+          .read(correccionProvider.notifier)
+          .ponerCiudad(id, punto, lugar.ciudad);
+      if (!ref.mounted) return;
+      if (ref.read(perfilProvider).value?.ciudad == lugar.ciudad) return;
+      ref.read(perfilProvider.notifier).mudarse(punto, lugar.ciudad);
+      state = (ciudad: lugar.ciudad, en: ahora());
     } on Exception {
       _fallo = ahora();
     } finally {

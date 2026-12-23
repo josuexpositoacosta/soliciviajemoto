@@ -33,6 +33,7 @@ Future<void> reabrir(
   WidgetTester tester, {
   PerfilFalso? perfil,
   LicenciaFalsa? licencia,
+  GpsFalso? gps,
   Duration tiempo = Duration.zero,
   Map<String, Object>? memoria,
 }) async {
@@ -45,6 +46,7 @@ Future<void> reabrir(
     perfil: perfil ?? (PerfilFalso()..falloLeer = Exception('sin red')),
     licencia: licencia ?? (LicenciaFalsa()..sinRed = true),
     uso: UsoFalso()..sinRed = true,
+    gps: gps,
     memoria: copia,
   );
 }
@@ -72,7 +74,9 @@ void main() {
       movil(tester);
       await arrancar(tester, AuthFalso(conSesion: AuthFalso.yunior));
       final perfil = PerfilFalso()..falloLeer = Exception('sin red');
-      await reabrir(tester, perfil: perfil);
+      // Con GPS mandaría la ciudad en la que está.
+      final sinGps = GpsFalso()..permiso = false;
+      await reabrir(tester, perfil: perfil, gps: sinGps);
       expect(inicio, findsOneWidget);
       await enCiudad(tester, 'Santa Clara');
 
@@ -84,7 +88,7 @@ void main() {
       await enCiudad(tester, 'Placetas');
 
       // La copia nueva sirve para la próxima vez.
-      await reabrir(tester);
+      await reabrir(tester, gps: sinGps);
       await enCiudad(tester, 'Placetas');
     });
 

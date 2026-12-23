@@ -488,8 +488,19 @@ class _ClienteInicioState extends _Base
     if (_vista != _Vista.mapa || _elegido != null || _punto != null) {
       return null;
     }
-    if (_sinSitio || _fallo != null) return null;
     final p = Paleta.de(context);
+    // Nada se cuenta hasta saber dónde está, y sin satélites solo lo sabe él.
+    if (_yo == null && _sabido != null) {
+      return PildoraMapa(
+        key: const Key('di-donde-estas'),
+        texto: 'Toca en el mapa dónde estás',
+        icono: Icons.touch_app,
+        color: p.exito,
+        ayuda: 'Elegir dónde estás',
+        alPulsar: () => _decirDonde(ModoUbicacion.elegir),
+      );
+    }
+    if (_sinSitio || _fallo != null) return null;
     if (_verPista && _yo != null) {
       return PildoraMapa(
         key: const Key('cerrar-pista'),
@@ -675,6 +686,10 @@ class _ClienteInicioState extends _Base
           null => null,
         },
         desdePunto: _confirmado != null,
+        alEstar: _puedeEstar(conPedido: conPedido)
+            ? () => unawaited(_estoyAqui(punto))
+            : null,
+        sinGps: !_ubicado,
         camino: _camino.resumen,
         conPedido: conPedido,
         alIr: () => _irAlPunto(punto),

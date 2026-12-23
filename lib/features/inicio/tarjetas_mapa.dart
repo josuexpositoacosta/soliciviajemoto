@@ -92,7 +92,15 @@ class TarjetaPunto extends StatelessWidget {
     required this.alCerrar,
     super.key,
     this.desdePunto = false,
+    this.alEstar,
+    this.sinGps = false,
   });
+
+  /// «Estoy aquí»; null = no hace falta decirlo.
+  final VoidCallback? alEstar;
+
+  /// Nadie sabe dónde está: decirlo es lo que más falta hace después de ir.
+  final bool sinGps;
 
   /// Se mide desde el punto que confirmó, no desde donde está.
   final bool desdePunto;
@@ -151,25 +159,71 @@ class TarjetaPunto extends StatelessWidget {
           alPulsar: alIr,
         ),
         const SizedBox(height: Medidas.s),
-        if (!conPedido) ...[
+        if (alEstar case final estar?) ...[
+          if (sinGps) ...[
+            Boton(
+              key: const Key('estoy-aqui'),
+              texto: 'Estoy aquí',
+              icono: Icons.person_pin_circle,
+              tipo: TipoBoton.tonal,
+              alto: Medidas.altoToque,
+              alPulsar: estar,
+            ),
+            const SizedBox(height: Medidas.s),
+          ],
+          // Con cuatro, los otros van en fila: la tarjeta no puede tapar el punto que se tocó.
+          Wrap(
+            spacing: Medidas.s,
+            runSpacing: Medidas.xs,
+            children: [
+              if (!sinGps)
+                ChipOpcion(
+                  key: const Key('estoy-aqui'),
+                  texto: 'Estoy aquí',
+                  icono: Icons.person_pin_circle,
+                  seleccionado: false,
+                  alPulsar: estar,
+                ),
+              ChipOpcion(
+                key: const Key('recogerme-aqui'),
+                texto: 'Solo recogerme',
+                descripcion:
+                    'Solo recogerme aquí en este pedido, sin decir que estoy',
+                icono: Icons.hail,
+                seleccionado: false,
+                alPulsar: alRecoger,
+              ),
+              ChipOpcion(
+                key: const Key('guardar-punto'),
+                texto: 'Guardar',
+                descripcion: 'Guardar este lugar',
+                icono: Icons.bookmark_add,
+                seleccionado: false,
+                alPulsar: alGuardar,
+              ),
+            ],
+          ),
+        ] else ...[
+          if (!conPedido) ...[
+            Boton(
+              key: const Key('recogerme-aqui'),
+              texto: 'Recogerme aquí',
+              icono: Icons.hail,
+              tipo: TipoBoton.tonal,
+              alto: Medidas.altoToque,
+              alPulsar: alRecoger,
+            ),
+            const SizedBox(height: Medidas.s),
+          ],
           Boton(
-            key: const Key('recogerme-aqui'),
-            texto: 'Recogerme aquí',
-            icono: Icons.hail,
+            key: const Key('guardar-punto'),
+            texto: 'Guardar este lugar',
+            icono: Icons.bookmark_add,
             tipo: TipoBoton.tonal,
             alto: Medidas.altoToque,
-            alPulsar: alRecoger,
+            alPulsar: alGuardar,
           ),
-          const SizedBox(height: Medidas.s),
         ],
-        Boton(
-          key: const Key('guardar-punto'),
-          texto: 'Guardar este lugar',
-          icono: Icons.bookmark_add,
-          tipo: TipoBoton.tonal,
-          alto: Medidas.altoToque,
-          alPulsar: alGuardar,
-        ),
       ],
     );
   }

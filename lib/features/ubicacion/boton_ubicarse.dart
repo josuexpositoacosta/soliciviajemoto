@@ -155,10 +155,12 @@ void avisarGps(
   BuildContext context,
   String texto, {
   ({String texto, VoidCallback alPulsar})? accion,
+  Duration dura = const Duration(seconds: 4),
 }) {
   final avisos = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
   avisos.showSnackBar(
     SnackBar(
+      duration: dura,
       // Con la letra grande, la acción de Flutter se sale por el lado: aquí parte en dos renglones.
       content: accion == null
           ? Text(texto)

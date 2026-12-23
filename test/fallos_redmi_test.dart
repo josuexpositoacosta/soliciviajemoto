@@ -243,7 +243,14 @@ void main() {
       (tester) async {
         movil(tester);
         final perfil = PerfilFalso()..ciudad = 'Santiago de Cuba';
-        await arrancar(tester, sesion(), perfil: perfil, escalaTexto: escala);
+        await arrancar(
+          tester,
+          sesion(),
+          perfil: perfil,
+          geo: GeoFalso()
+            ..lugar = const Lugar(ciudad: 'Santiago de Cuba', direccion: ''),
+          escalaTexto: escala,
+        );
         // Está en el perfil: el mapa ya enseña por dónde anda.
         await tocar(tester, 'destino-2');
         final texto = tester.renderObject<RenderParagraph>(

@@ -194,12 +194,7 @@ mixin _Consultas on _Base {
 
   /// Enciende o apaga el GPS de «Tú». Solo después de una lectura buena: así nunca es quien pide el permiso.
   void _seguirme() {
-    final si =
-        _mapaALaVista &&
-        !_refresco.pausado &&
-        !_pasosFallo &&
-        _yo != null &&
-        _errorGps == null;
+    final si = _mapaALaVista && !_refresco.pausado && !_pasosFallo && _ubicado;
     if (si == (_pasos != null)) return;
     if (!si) {
       unawaited(_pasos?.cancel());
@@ -366,6 +361,7 @@ mixin _Consultas on _Base {
     final usuario = ref.read(perfilProvider).value?.id;
     if (_cargando || ciudad == null || usuario == null) return;
     _ciudadConsultada = ciudad;
+    final empezo = _ahora;
     setState(() {
       _cargando = true;
       // Con su punto puesto, nada cambia hasta que conteste.
@@ -387,11 +383,17 @@ mixin _Consultas on _Base {
       // Con una lectura posterior al punto, vale más donde estaba.
       if (punto == null || !(leida == null || punto.en.isAfter(leida))) return;
       _ponerConfirmado(punto);
+      if (punto.ciudad == null) {
+        unawaited(
+          ref.read(ciudadGpsProvider.notifier).preguntarDeMano(punto.punto),
+        );
+      }
       final ultima = _consultado;
-      if (alVolver &&
-          _yo == antes &&
+      if (_yo == antes &&
           ultima != null &&
-          _ahora.difference(ultima).abs() < _descanso) {
+          // Lo dijo mientras se leía el GPS, y ya se consultó desde ahí.
+          (!ultima.isBefore(empezo) && antes != null ||
+              alVolver && _ahora.difference(ultima).abs() < _descanso)) {
         return;
       }
       await _consultar(punto.punto, ciudad);
@@ -426,7 +428,7 @@ mixin _Consultas on _Base {
 
   /// La posición que se siguió buscando ([BusquedaGps]) ya está.
   Future<void> _alEncontrar(LecturaGps l) async {
-    if (!mounted || (_errorGps == null && !_irAYo)) return;
+    if (!mounted || (_ubicado && !_irAYo)) return;
     // La consulta en marcha es la del punto confirmado, y sin red tarda: se ve ya y se consulta al acabar.
     final ciudad = _ciudad;
     final usuario = ref.read(perfilProvider).value?.id;
@@ -508,7 +510,11 @@ mixin _Consultas on _Base {
     _lectura = sitio.lectura;
     _leida = sitio.leida;
     _corregido = sitio.corregido != null;
-    final sinGps = _errorGps != null;
+    final sinGps = _errorGps != null || _confirmado != null;
+    // Contaba desde su punto y ahora manda otro sitio: que no cambie sin decirlo.
+    if (_confirmado != null && sitio.corregido == null) {
+      avisarGps(context, 'El GPS ya te encontró: contamos desde donde estás.');
+    }
     _errorGps = null;
     _confirmado = null;
     // Una lectura que no cambia nada de lo que se ve no rehace la pantalla.

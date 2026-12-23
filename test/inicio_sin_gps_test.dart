@@ -23,7 +23,8 @@ const _sinLectura = GpsNoDisponible(
   ajustes: AjustesGps.ninguno,
 );
 
-class _Lugares extends LugaresFalsos {
+/// Sabe dónde está Santa Clara, como el índice del teléfono.
+class LugaresSantaClara extends LugaresFalsos {
   @override
   Future<List<LugarMapa>> buscar(
     String texto, {
@@ -99,7 +100,7 @@ void main() {
       perfil: perfil,
       gps: gps,
       cercania: cercania,
-      lugares: _Lugares(),
+      lugares: LugaresSantaClara(),
     );
     await _tocar(tester, 'boton-escribir-calle');
     await tester.enterText(find.byKey(const Key('campo-calle')), 'parque');
@@ -223,7 +224,7 @@ void main() {
         _sesion(),
         gps: GpsFalso(fallo: _apagada),
         cercania: cercania,
-        lugares: _Lugares(),
+        lugares: LugaresSantaClara(),
         memoria: memoria,
       );
       expect(_marcador, findsNothing);
@@ -256,7 +257,7 @@ void main() {
   ) async {
     movil(tester);
     for (final (lugares, centro) in [
-      (_Lugares(), _santaClara),
+      (LugaresSantaClara(), _santaClara),
       (LugaresFalsos(), MapaCuba.cuba),
     ]) {
       final cercania = CercaniaFalsa();
@@ -285,7 +286,7 @@ void main() {
       _sesion(),
       gps: gps,
       cercania: cercania,
-      lugares: _Lugares(),
+      lugares: LugaresSantaClara(),
     );
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
@@ -337,11 +338,13 @@ void main() {
         tester,
         _sesion(),
         gps: gps,
-        lugares: _Lugares(),
+        lugares: LugaresSantaClara(),
         memoria: _conPunto,
       );
       await irAPedir(tester);
-      expect(find.text('Buscando tu posición…'), findsOneWidget);
+      // Empieza en su punto, sin esperar al GPS.
+      expect(find.text('Te recogen en tu punto'), findsOneWidget);
+      expect(find.text('Buscando tu posición…'), findsNothing);
       await _tocar(tester, 'corregir-recogida');
       // Abre en su punto, no en toda Cuba.
       expect(find.text('Mueve el mapa'), findsOneWidget);
@@ -360,7 +363,7 @@ void main() {
         tester,
         _sesion(),
         gps: GpsFalso(fallo: _apagada),
-        lugares: _Lugares(),
+        lugares: LugaresSantaClara(),
       );
       await irAPedir(tester);
       await _tocar(tester, 'corregir-recogida');

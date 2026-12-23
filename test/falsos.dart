@@ -710,7 +710,9 @@ Future<void> arrancar(
     rootBundle.evict('assets/mapa/$tema.json');
   }
   // El anillo de «ubicarse» no para mientras no hay posición.
-  if (gps?.espera != null || (gps?.fallo?.sinLectura ?? false)) {
+  if (gps?.espera != null ||
+      gps?.flujo != null ||
+      (gps?.fallo?.sinLectura ?? false)) {
     sinAnimaciones(tester);
   }
   var ids = 0;

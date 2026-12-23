@@ -13,6 +13,7 @@ import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 import 'falsos.dart';
 import 'inicio_test.dart' as inicio;
+import 'inicio_sin_gps_test.dart' show LugaresSantaClara;
 import 'mapa_inicio_test.dart' show tocarMapa;
 import 'pedidos_falso.dart';
 
@@ -33,8 +34,11 @@ Map<String, Object> _conPunto({Duration hace = Duration.zero}) => {
 
 /// Dice la ciudad de verdad de cada punto.
 class _Geo extends GeoFalso {
-  static String _ciudad(LatLng p) =>
-      p.latitude < 21 ? 'Santiago de Cuba' : 'Santa Clara';
+  /// Si no es null, la ciudad de todos.
+  String? todo;
+
+  String _ciudad(LatLng p) =>
+      todo ?? (p.latitude < 21 ? 'Santiago de Cuba' : 'Santa Clara');
 
   @override
   Future<Lugar?> inverso(LatLng punto) async {
@@ -79,6 +83,7 @@ void main() {
     Map<String, Object> memoria = const {},
     double escala = 1,
     bool quieto = true,
+    LugaresFalsos? lugares,
   }) async {
     movil(tester);
     if (quieto) sinAnimaciones(tester);
@@ -90,6 +95,7 @@ void main() {
       perfil: perfil,
       pedidos: pedidos,
       geo: geo,
+      lugares: lugares ?? LugaresSantaClara(),
       memoria: memoria,
       escalaTexto: escala,
     );
@@ -133,13 +139,11 @@ void main() {
     });
 
     testWidgets('girar no repinta el mapa', (tester) async {
-      final gps = _frio();
-      movil(tester);
-      sinAnimaciones(tester);
-      await cliente(tester, gps, memoria: _conPunto());
-      // Con las animaciones puestas tiene que girar de verdad.
-      tester.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures();
+      final gps = GpsFalso(fallo: _apagada);
+      await cliente(tester, gps, memoria: _conPunto(), quieto: false);
+      gps.fallo = sinPosicion;
+      await tester.tap(_boton);
+      // Que acabe de salir el aviso.
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -546,6 +550,206 @@ void main() {
       expect(perfil.ciudad, 'Santiago de Cuba');
       expect(find.text('Estás en Santiago de Cuba.'), findsOneWidget);
     });
+  });
+
+  group('«Estoy aquí»', () {
+    final tarjeta = _k('tarjeta-punto');
+
+    testWidgets('sin red: queda como su punto, y el pedido sale de ahí', (
+      tester,
+    ) async {
+      final cercania = CercaniaFalsa();
+      final pedidos = PedidosFalso();
+      await cliente(tester, _frio(), cercania: cercania, pedidos: pedidos);
+      cercania.sinRed = true;
+      expect(_k('di-donde-estas'), findsOneWidget);
+      final punto = await tocarMapa(tester);
+      expect(find.text('Solo recogerme'), findsOneWidget);
+      await _tocar(tester, 'estoy-aqui');
+      expect(tarjeta, findsNothing);
+      expect(find.text('Contamos desde aquí.'), findsOneWidget);
+      expect(_k('marcador-punto'), findsOneWidget);
+      expect(find.text('Tú'), findsNothing);
+      expect(_latitud(tester), closeTo(punto.latitude, 0.0001));
+      expect(cercania.ultimoPunto!.latitude, closeTo(punto.latitude, 1e-6));
+      // Se sigue buscando.
+      expect(_anillo, findsOneWidget);
+      await irAPedir(tester);
+      expect(find.text('Te recogen en tu punto'), findsOneWidget);
+      expect(find.text('Calle Maceo, Centro'), findsOneWidget);
+      expect(_k('confirmar-recogida'), findsNothing);
+    });
+
+    testWidgets('deshacer deja lo de antes', (tester) async {
+      final perfil = PerfilFalso();
+      await cliente(
+        tester,
+        _frio(),
+        perfil: perfil,
+        geo: _Geo(),
+        memoria: _conPunto(),
+      );
+      final antes = _latitud(tester);
+      final guardadoAntes = (await guardado())['copia.punto'];
+      await tocarMapa(tester);
+      await _tocar(tester, 'estoy-aqui');
+      expect((await guardado())['copia.punto'], isNot(guardadoAntes));
+      await _tocar(tester, 'accion-aviso');
+      expect((await guardado())['copia.punto'], guardadoAntes);
+      expect(await guardado(), isNot(contains('ubicacion_corregida')));
+      expect(_k('marcador-punto'), findsOneWidget);
+      expect((_latitud(tester) - antes).abs(), lessThan(0.02));
+      expect(perfil.ciudad, 'Santa Clara');
+    });
+
+    testWidgets('con el mapa muy lejos acerca antes de creerlo', (
+      tester,
+    ) async {
+      // Ni su ciudad se sabe dónde está: el mapa enseña toda Cuba.
+      await cliente(tester, _frio(), lugares: LugaresFalsos());
+      await tocarMapa(tester);
+      await _tocar(tester, 'estoy-aqui');
+      expect(find.text('Más de cerca: toca ahora tu calle.'), findsOneWidget);
+      expect(_k('marcador-punto'), findsNothing);
+      await tocarMapa(tester);
+      await _tocar(tester, 'estoy-aqui');
+      expect(_k('marcador-punto'), findsOneWidget);
+    });
+
+    testWidgets('deshacer sin punto de antes: vuelve a no saberse', (
+      tester,
+    ) async {
+      await cliente(tester, _frio());
+      await tocarMapa(tester);
+      await _tocar(tester, 'estoy-aqui');
+      await _tocar(tester, 'accion-aviso');
+      expect(_k('marcador-punto'), findsNothing);
+      expect(await guardado(), isNot(contains('copia.punto')));
+    });
+
+    testWidgets('al llegar el GPS lejos manda él, y lo dice', (tester) async {
+      final gps = _frio();
+      final cercania = CercaniaFalsa();
+      await cliente(tester, gps, cercania: cercania, memoria: _conPunto());
+      await tocarMapa(tester);
+      await _tocar(tester, 'estoy-aqui');
+      gps.satelites.add(const LecturaGps(LatLng(22.43, -79.93), 12));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('El GPS ya te encontró'), findsOneWidget);
+      expect(find.text('Tú'), findsOneWidget);
+      expect(cercania.ultimoPunto, const LatLng(22.43, -79.93));
+    });
+
+    testWidgets('a pocos metros, la corrección sigue valiendo', (tester) async {
+      final gps = _frio();
+      await cliente(tester, gps, memoria: _conPunto());
+      final punto = await tocarMapa(tester);
+      await _tocar(tester, 'estoy-aqui');
+      gps.satelites.add(
+        LecturaGps(LatLng(punto.latitude + 0.0005, punto.longitude), 12),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Tú'), findsOneWidget);
+      expect(_latitud(tester), closeTo(punto.latitude, 0.0001));
+    });
+
+    testWidgets('en otra ciudad la cambia, con una consulta y sin red', (
+      tester,
+    ) async {
+      final red = AvisoRedFalso();
+      final perfil = PerfilFalso()
+        ..falloGuardar = registroFallido(http.ClientException('sin red'));
+      final cercania = CercaniaFalsa();
+      final geo = _Geo();
+      movil(tester);
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        gps: _frio(),
+        perfil: perfil,
+        cercania: cercania,
+        geo: geo,
+        red: red,
+        memoria: _conPunto(),
+      );
+      geo.todo = 'Santiago de Cuba';
+      final antes = cercania.consultas;
+      await tocarMapa(tester);
+      await _tocar(tester, 'estoy-aqui');
+      expect(
+        find.text('Contamos desde aquí, en Santiago de Cuba.'),
+        findsOneWidget,
+      );
+      expect(cercania.ultimaCiudad, 'Santiago de Cuba');
+      expect(cercania.consultas, antes + 1);
+      expect(_k('marcador-punto'), findsOneWidget);
+      expect(perfil.ciudad, 'Santa Clara');
+      perfil.falloGuardar = null;
+      red.avisar();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(perfil.ciudad, 'Santiago de Cuba');
+      // Y deshacer también la devuelve.
+      await _tocar(tester, 'accion-aviso');
+      expect(perfil.ciudad, 'Santa Clara');
+      expect(cercania.ultimaCiudad, 'Santa Clara');
+    });
+
+    testWidgets('con un GPS bueno no sale; si falla, discreto', (tester) async {
+      await cliente(tester, GpsFalso());
+      await tocarMapa(tester);
+      expect(tarjeta, findsOneWidget);
+      expect(_k('estoy-aqui'), findsNothing);
+      expect(find.text('Recogerme aquí'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await cliente(
+        tester,
+        GpsFalso()..lectura = const LecturaGps(LatLng(22.4067, -79.9647), 90),
+      );
+      final punto = await tocarMapa(tester);
+      await _tocar(tester, 'estoy-aqui');
+      expect(find.text('Tú'), findsOneWidget);
+      expect(_latitud(tester), closeTo(punto.latitude, 0.0001));
+    });
+
+    for (final (alto, escala) in [(640.0, 1.0), (640.0, 1.4), (780.0, 1.4)]) {
+      testWidgets('360 × ${alto.round()} al ${(escala * 100).round()} %: todo '
+          'se alcanza y el punto se ve', (tester) async {
+        final lector = tester.ensureSemantics();
+        await cliente(tester, _frio(), memoria: _conPunto(), escala: escala);
+        movil(tester, alto: alto);
+        await tester.pumpAndSettle();
+        await tocarMapa(tester, const Offset(60, 200));
+        expect(
+          tester.getBottomLeft(_k('pin-punto')).dy,
+          lessThan(tester.getTopLeft(tarjeta).dy),
+        );
+        for (final c in ['ir-aqui', 'estoy-aqui']) {
+          expect(_k(c).hitTestable(), findsOneWidget, reason: c);
+        }
+        for (final c in [
+          'ir-aqui',
+          'estoy-aqui',
+          'recogerme-aqui',
+          'guardar-punto',
+        ]) {
+          expect(tester.getSize(_k(c)).height, greaterThanOrEqualTo(48));
+          await tester.ensureVisible(_k(c));
+          await tester.pumpAndSettle();
+          expect(_k(c).hitTestable(), findsOneWidget, reason: c);
+        }
+        for (final nombre in [
+          'Ir aquí',
+          'Estoy aquí',
+          'Solo recogerme aquí en este pedido, sin decir que estoy',
+          'Guardar este lugar',
+        ]) {
+          expect(find.bySemanticsLabel(RegExp(nombre)), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
+        lector.dispose();
+      });
+    }
   });
 
   for (final escala in [1.4, 2.0]) {
