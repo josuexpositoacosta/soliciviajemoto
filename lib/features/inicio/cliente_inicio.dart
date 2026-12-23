@@ -576,7 +576,7 @@ class _ClienteInicioState extends _Base
         ? LlamarSinRed(maximo: MediaQuery.sizeOf(context).height < 700 ? 1 : 2)
         : delante
         ? resumen
-        : ultimo != null
+        : ultimo != null && OtraVez.aMano(ultimo, _yo)
         ? OtraVez(destino: ultimo)
         : null;
     final apretado = _apretado && bloque != null;

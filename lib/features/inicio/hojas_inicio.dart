@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
@@ -20,6 +21,14 @@ class OtraVez extends ConsumerWidget {
   const new({required this.destino, super.key});
 
   final DestinoViaje destino;
+
+  /// Más lejos que esto, quien lo pidió ya está en otra provincia: con un toque sería un error. Sigue en «Últimos destinos».
+  static const _lejos = 100000.0;
+
+  static bool aMano(DestinoViaje destino, LatLng? yo) {
+    final punto = destino.punto;
+    return punto == null || yo == null || const Distance()(yo, punto) <= _lejos;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

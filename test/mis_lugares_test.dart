@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/inicio/hojas_inicio.dart';
 import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
@@ -203,6 +204,24 @@ void main() {
     expect(p.destino, 'Hospital Viejo, Centro');
     expect(p.destinoPunto, hospital.punto);
     expect(p.tipo, TipoTransporte.bicitaxi);
+  });
+
+  test('«Otra vez» no ofrece un destino de otra provincia', () {
+    const destino = DestinoViaje(
+      texto: 'Terminal, Santa Clara',
+      punto: LatLng(22.4069, -79.9647),
+    );
+    expect(OtraVez.aMano(destino, const LatLng(22.41, -79.97)), isTrue);
+    expect(OtraVez.aMano(destino, const LatLng(20.0217, -75.8294)), isFalse);
+    // Sin saber dónde está, o sin el punto, no se quita.
+    expect(OtraVez.aMano(destino, null), isTrue);
+    expect(
+      OtraVez.aMano(
+        const DestinoViaje(texto: 'Terminal'),
+        const LatLng(20.0217, -75.8294),
+      ),
+      isTrue,
+    );
   });
 
   for (final (ancho, alto, escala) in [
