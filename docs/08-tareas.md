@@ -144,7 +144,7 @@ servidor, lo que se pinta en el mapa y el cálculo, **sin quitar funciones ya de
 | R5 | Cliente: camino hasta un lugar o un conductor, y el de quien viene a recogerle | P1 | 🏋️ | R3, D9, U2 | ⬜ |
 | O1 | Medir y aligerar lo que baja, lo que se pinta y lo que se calcula, sin quitar funciones. Primera ronda en [14](14-rutas-y-optimizacion.md#primera-ronda-o1-22-12-2026); falta medir en el Redmi | P1 | 🏋️ | D1–D13 | 🧪 |
 | O2 | Token de sesión más corto (gancho de Supabase Auth): unos 800 bytes menos por petición. Función y prueba SQL preparadas; **falta que el usuario decida activarlo**. Ver [09](09-ahorro-de-datos.md#token-más-corto-o2-preparado-y-sin-activar) | P1 | 🪶 | O1 | ⬜ |
-| U1 | Experiencia de usuario en todas las pantallas, tarea por tarea, en el lienzo. El mapa actual se queda como base; lengüetas solo donde ayuden. Lo aprueba el usuario antes de construir | P1 | 🏋️ | D1–D12 | 🔄 |
+| U1 | Experiencia de usuario en todas las pantallas, tarea por tarea, en el lienzo. El mapa actual se queda como base; lengüetas solo donde ayuden. Pedido el 22-12-2026: tomar como referencia cómo se organiza y se usa Google Maps (no su marca) y que cada pantalla lleve todo lo de hoy y lo decidido en el plan. Lo aprueba el usuario antes de construir | P1 | 🏋️ | D1–D12 | 🔄 |
 | U2 | Construir el rediseño aprobado | P1 | 🏋️ | U1 | ⬜ |
 | V2d | Comprobación en el Redmi: ruta en modo avión, bytes, fluidez del mapa, memoria y batería | P1 | 🏋️ | R1–R5, O1, U2 | ⬜ |
 
