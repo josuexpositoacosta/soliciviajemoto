@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/ofertas_control.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
@@ -493,6 +495,10 @@ void main() {
       avisos: avisos,
       conductores: conductores,
     );
+    // Los tiene en el teléfono de haber abierto antes «Mis conductores».
+    await ProviderScope.containerOf(
+      tester.element(find.byType(Navigator).first),
+    ).read(misConductoresProvider.notifier).actualizar();
     avisos.emitir(const Aviso(TipoAviso.sinRed));
     await tester.pumpAndSettle();
     final antes = conductores.llamadas.length;
