@@ -56,7 +56,7 @@ hace cuántos minutos se vio, sin id de cuenta ni nombre. Contrato completo al f
 - **Caducidad:** una solicitud abierta caduca a los **30 minutos** sin aceptar (tarea programada o comprobación al leer).
 - **Aceptar:** al aceptar una oferta, el resto pasan solas a `rechazada` y la solicitud a `asignada` (en una sola transacción).
 - **Datos cruzados:** solo entonces cada parte ve los datos de la otra (nombre, teléfono, chapa, color, marca; hora y punto de recogida).
-- **Archivo:** las solicitudes **no se borran**; al terminar o caducar se archivan. El cliente conserva acceso a los datos y al **teléfono** de los conductores con los que tuvo un viaje asignado, para llamarlos otro día.
+- **Archivo:** al terminar o caducar, las solicitudes se archivan **12 meses** y después [se borran](#limpieza-por-plazos-44). El cliente conserva acceso a los datos y al **teléfono** de los conductores con los que tuvo un viaje asignado, para llamarlos otro día.
 - **Licencias, cobro y versión:** las reglas y sus funciones están en [15](15-control-cobro-y-ayuda.md#contrato-con-el-servidor).
 - **Una licencia, un teléfono** (solo conductores)**:** al entrar desde otro teléfono, la licencia no se traslada sola; el admin la cambia de dispositivo (o el usuario pide el cambio).
 
@@ -164,6 +164,24 @@ queda el recorrido.
 | `viaje_contacto(p_id)` | Los dos | `telefono`, `tipo`, `marca`, `color`, `chapa`, `guardable`, `guardado`, al abrir un viaje terminado o sin cerrar. El cliente ve teléfono y chapa solo si el conductor los enseña hoy; el conductor no recibe el teléfono de un viaje terminado. Cancelado: nada |
 
 La app guarda en el teléfono la lista (sin contactos) y después pide solo lo nuevo. Cada página pesa unos 3 KB.
+
+## Limpieza por plazos (4.4)
+
+Los plazos los fija [07](07-decisiones.md#tomadas-21-12-2026). De madrugada en Cuba, en lotes pequeños (`20261224110000`):
+
+| Qué | Plazo | Tarea |
+|---|---|---|
+| `solicitudes`, con sus `ofertas` y `pedidos_preferidos` | 12 meses desde que se archivó; sin cerrar, desde 12 h después de la recogida | `olvidar-viajes`: 500 cada 5 min, 24 pasadas |
+| `eventos_uso` | 12 meses; queda el total del mes en `privado.uso_mensual`, sin decir de quién | `olvidar-eventos`: 5.000 cada 5 min, 24 pasadas |
+| `contactos` | 13 meses | `olvidar-contactos` |
+| `pagos`, `pagos_cambios`, `privado.plazos` | 5 años; de un pago queda el importe, la fecha y el número | `olvidar-pagos` |
+| `avisos_pago`, y el teléfono de una transferencia que no es de nadie | 90 días | `olvidar-pagos` |
+| `privado.codigos_numero` | 30 días | `revisar-numeros` |
+| `cron.job_run_details` | 7 días | `limpiar-registro-tareas` |
+| `fichas_abiertas` | 1 hora | `olvidar-fichas-abiertas` |
+
+- Una solicitud `abierta` o un viaje en curso no se borran nunca. «Mis conductores», los contactos y los pagos no dependen del pedido.
+- `privado.limpiezas` apunta cada pasada de las dos primeras (cuándo, qué y cuántas filas) y se olvida a los 30 días.
 
 ## Abrir la app
 
