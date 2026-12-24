@@ -157,7 +157,7 @@ Mismos parámetros. **Si no hay nada que decir, responde igual que antes, byte p
 
 | Campo de `licencia` | Cuándo sale |
 |---|---|
-| `causa` | Solo en pausa: `sin_pagar`, `numero_repetido`, `sin_uso`, `bloqueado`, `version` o `pago_en_revision` (dijo que pagó hace menos de 3 días, o su pago está sin decidir) |
+| `causa` | Solo en pausa: `sin_pagar`, `numero_repetido`, `sin_uso`, `bloqueado`, `version`, `numero_sin_comprobar` (solo con `comprobar_numero_sms`) o `pago_en_revision` (dijo que pagó hace menos de 3 días, o su pago está sin decidir) |
 | `motivo` | Con `bloqueado` y `sin_uso`, lo que escribió el administrador; con `numero_repetido` y `version`, un texto fijo |
 | `cobro_desde` | Al conductor, desde `dias_aviso_previo` antes de empezar el cobro hasta que empieza |
 | `pagar_antes` | Al conductor: junto a `cobro_desde`; después, cuando le queda el mayor de `dias_aviso` o menos **y** llega al mínimo. En el margen (`dias_restantes` 0) es el día en que para |
@@ -450,6 +450,98 @@ Todo es nuevo: lo que ya había no cambia de nombre ni de sitio. En cada pago de
 - Si el importe o la moneda no son los apuntados, queda con `discrepancia`. Si después se deshace, vuelve como la transferencia que era.
 - `PT409` con `details: "cambio"`: cambió uno de los dos, o la orden sí llegó y se cortó la respuesta; se vuelve a pedir la lista. Con
   `details: "otra_persona"`: antes hay que decir de quién es (`control_unir_pago`). Sin `details`: uno de los dos no se puede juntar.
+
+## Comprobar el número por SMS (P7, `20261224100000`)
+
+Hecho en el servidor y **apagado** (`comprobar_numero_sms`). Apagado no añade ni un byte, no cambia nada a nadie y sus funciones contestan `{"estado": "apagado"}`.
+
+### Recorrido
+
+1. El conductor toca «Comprobar mi número». La app pide un código y abre su aplicación de mensajes con el texto y el número ya puestos: solo toca
+   «Enviar». La app no pide permiso para leer ni mandar mensajes.
+2. El SMS llega al `telefono` de los datos de cobro. No hay otro dato que poner: es el teléfono que ya recibe los de `PAGOxMOVIL` y donde está la app de
+   control.
+3. La app de control reconoce el mensaje por su forma y manda al servidor desde qué número llegó y el código. El servidor compara.
+4. El conductor lo ve al volver a abrir la app o esa pantalla. No se le manda nada.
+
+**Qué lee la app de control.** Solo mensajes cuyo texto entero es `SVM` y 8 cifras (`^\s*SVM[ -]?(\d{8})\s*$`, sin mirar mayúsculas), y solo con el ajuste encendido. De los
+demás no guarda ni manda nada. De estos salen cuatro datos: un id, el número que lo envió, el código y hace cuánto llegó.
+
+**Coste.** Un SMS nacional corto, una sola vez por número: alrededor de 1 CUP según [Fonoma](https://help.fonoma.com/es/articles/11345635-mobile-services-and-rates-in-cuba) (por confirmar con ETECSA), o uno de su
+paquete. La app lo dice antes. A quien cobra no le cuesta nada.
+
+### Mientras tanto, el conductor trabaja
+
+- El nuevo empieza **ya, con su prueba entera**, y tiene `dias_margen` (5) para mandar el SMS. Solo se pide con el cobro en marcha.
+- **Si el teléfono de quien cobra está apagado o sin internet, nadie para.** El plazo solo cuenta cuando ese teléfono ha leído sus mensajes después de que
+  venciera (`p_al_dia`). Si nunca lee, nunca para nadie.
+- Si vence y no hay SMS: pausa con `causa: "numero_sin_comprobar"` y a «Por revisar» (`telefono_sin_comprobar`). Sale de ella al llegar el SMS, si
+  paga o si un administrador le da la prueba. No corta un viaje acordado.
+- **Código:** vale 7 días y se cuenta cuándo **llegó** al teléfono, no cuándo se leyó. Pedirlo otra vez da el mismo; nuevos, 5 al día.
+
+### Reglas
+
+- **Comprobado:** no pasa por «Por revisar» si no hay otro motivo (el aparato repetido lo es), también si otro escribió ese número antes sin comprobarlo. Lo que un
+  administrador ya decidió se queda.
+- **Lo comprobó antes otra cuenta**, aunque ya no exista: a «Por revisar». Con `dar_prueba`, la marca pasa a la nueva y la otra la pierde.
+- **Cambiar de número** quita la marca y, a quien entró con el cobro en marcha, le da los mismos días para comprobar el nuevo. Cambiarlo más veces no da más.
+- **Pagos:** el número comprobado deja de contar como `telefono_nuevo`, y como `telefono_de_otro` si el otro solo lo escribió.
+- **Al encender**, a los que ya estaban no se les pide ni se les para: pueden hacerlo si quieren. Hace falta el `telefono` de cobro (`PT409`, `falta_dato_cobro`);
+  después se puede cambiar, pero no quitar. **Al apagar** se quitan los plazos, y al volver a encender nadie para de golpe.
+
+### Qué protege y qué no
+
+- El código no es un secreto: cada uno vale para una cuenta y un número, y lo que cuenta es desde qué número llega. Uno adivinado, repetido o de otra cuenta no comprueba a quien
+  lo manda. Desde otra línea, el conductor ve `otro_numero` y lo manda desde la buena.
+- **El remitente de un SMS se puede falsificar.** Por eso esto no confirma pagos ni quita un bloqueo, y el número que ya comprobó otro lo decide una persona. Hay que tenerlo
+  en cuenta antes de abrir `pago_automatico`.
+- Quien tenga varias líneas de verdad puede comprobarlas todas: queda el aviso del aparato repetido.
+- A un número usado antes de encender el ajuste, sin comprobar, le queda como mucho una prueba más.
+- **Se guarda:** el código con su número, 30 días; la marca, mientras tenga ese número; y el resumen con clave de los ya comprobados, como los usados. Si llega desde otro número, ese
+  número no se guarda.
+
+### Contrato
+
+**Conductor.** `abrir_app` lleva `numero` solo si está encendido y no lo ha comprobado. `antes` (hasta cuándo puede trabajar sin hacerlo) solo sale si le toca:
+
+```json
+{"numero": {"estado": "sin_comprobar", "antes": "2027-07-06T15:04:05+00:00"}}
+```
+
+`mi_numero()` y `pedir_codigo_numero()` devuelven lo mismo; la segunda, además, crea el código si hace falta (`PT409`: más de 5 en un día). Un cliente: `23514`.
+
+```json
+{"estado": "esperando", "texto": "SVM 12345678", "enviar_a": "50000000", "caduca": "2027-07-08T15:04:05+00:00", "antes": "2027-07-06T15:04:05+00:00", "sin_leer": true}
+```
+
+| `estado` | Qué enseñar |
+|---|---|
+| `apagado` | Nada: ni el botón |
+| `sin_comprobar` | «Comprobar mi número» |
+| `esperando` | El botón para mandar el SMS. Con `sin_leer`: «Aún no hemos leído los mensajes. No tienes que mandarlo otra vez» |
+| `otro_numero` | Igual que `esperando`, y «Llegó desde otra línea: mándalo desde el número de tu cuenta» |
+| `comprobado` | «Número comprobado» |
+| `en_revision` | «Ese número lo comprobó antes otra cuenta. Lo estamos revisando» |
+| `de_otra_cuenta` | Se revisó y no se le dio: escribir o cambiar de número |
+
+**Control.** `control_recibir_numeros(p_lote, p_al_dia)`, hasta 50. Cualquier otro dato rechaza el lote (`22023`). Repetirlo no cambia nada:
+
+```json
+{"p_lote": [{"id": "uuid", "telefono": "+5350000000", "codigo": "12345678", "hace_s": 3600}], "p_al_dia": true}
+{"filas": [{"id": "uuid", "estado": "comprobado", "conductor": "Ana"}]}
+```
+
+- `estado`: `comprobado`, `por_revisar`, `otro_numero`, `caducado` (o cambió de número), `no_coincide` y `no_vale`. Con cualquiera, se borra de la cola.
+- `p_al_dia: true`, solo en el último lote de un repaso completo, y **aunque no haya mensajes** (`[]`). No antes de 10 minutos desde que se encendió el teléfono: los SMS
+  retenidos tardan en entrar. Solo desde el teléfono que lleva la línea de cobro.
+- `control_ficha` lleva `numero_comprobado: true`. En «Por revisar», `telefono_sin_comprobar` se decide con `dar_prueba` o `sin_prueba`, y `otros` va vacío. `comprobado`
+  es una decisión que pone el servidor. El filtro `causa` admite `numero_sin_comprobar`.
+
+**Antes de encenderlo:** las dos apps publicadas con su parte, y probarlo con un SMS real desde una línea de Cuba, para ver cómo llega escrito el remitente.
+
+**Alternativas miradas.** Una llamada perdida no cuesta, pero exige leer el registro de llamadas, no lleva código y hace sonar el teléfono de quien cobra. Por WhatsApp habría que comprobarlo a
+mano. El SMS de un pago ya trae el teléfono de quien paga, pero llega después de la prueba. Lo que añade el SMS es frenar pruebas con números inventados, y eso solo importa con el
+cobro en marcha: hasta entonces no hay prisa por encenderlo.
 
 ## Ayuda y guías
 
