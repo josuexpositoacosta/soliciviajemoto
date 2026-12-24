@@ -24,6 +24,7 @@ const causas = [
   'pago_en_revision',
   'sin_uso',
   'numero_repetido',
+  'numero_sin_comprobar',
   'bloqueado',
   'version',
   'una_causa_nueva',

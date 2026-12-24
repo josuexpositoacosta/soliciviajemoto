@@ -8,7 +8,8 @@ import 'package:url_launcher/url_launcher.dart';
 abstract class Telefono {
   Future<bool> llamar(String numero);
 
-  Future<bool> sms(String numero);
+  /// Los mensajes con [numero] y, si se da, [texto] ya escrito. No manda nada: lo toca la persona.
+  Future<bool> sms(String numero, [String? texto]);
 
   /// La app de mapas que elija el usuario, con [punto] marcado como [nombre].
   Future<bool> mapa(LatLng punto, String nombre);
@@ -34,7 +35,8 @@ class TelefonoDelSistema implements Telefono {
   Future<bool> llamar(String numero) => _abrir(uriTelefono('tel', numero));
 
   @override
-  Future<bool> sms(String numero) => _abrir(uriTelefono('sms', numero));
+  Future<bool> sms(String numero, [String? texto]) =>
+      _abrir(uriSms(numero, texto));
 
   @override
   Future<bool> mapa(LatLng punto, String nombre) =>
@@ -54,6 +56,14 @@ class TelefonoDelSistema implements Telefono {
 /// `tel:+5351234567`: solo cifras y el «+» de delante.
 Uri uriTelefono(String esquema, String numero) =>
     Uri(scheme: esquema, path: numero.replaceAll(RegExp('[^0-9+]'), ''));
+
+/// `sms:+5351234567?body=Hola`.
+Uri uriSms(String numero, [String? texto]) {
+  final uri = uriTelefono('sms', numero);
+  return texto == null
+      ? uri
+      : Uri.parse('$uri?body=${Uri.encodeComponent(texto)}');
+}
 
 /// `geo:22.4,-79.9?q=22.4,-79.9(Recogida)`: la entienden todas las apps de mapas de Android.
 Uri uriMapa(LatLng punto, String nombre) {
