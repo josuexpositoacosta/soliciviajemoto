@@ -37,7 +37,7 @@ La licencia es para **todos los usuarios** y vale para **un solo teléfono**.
 
 ## Archivo de viajes
 
-Las solicitudes no se borran: se **archivan**. Así el cliente puede ver los conductores con los
+Las solicitudes se **archivan** 12 meses. Así el cliente puede ver los conductores con los
 que ya viajó y **llamarlos otro día** directamente.
 
 ## Fuera del alcance inicial

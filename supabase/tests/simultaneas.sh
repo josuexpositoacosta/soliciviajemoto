@@ -587,4 +587,17 @@ medir "50 números" "public.control_recibir_numeros((select jsonb_agg(jsonb_buil
 medir "conductores sin comprobar" "public.control_conductores('{\"causa\": \"numero_sin_comprobar\"}')"
 medir "ficha" "public.control_ficha('00000000-0000-0000-0001-000000000007')"
 
+# 14. La limpieza (4.4) no espera a quien está usando la app: salta el pedido ocupado y lo borra en la pasada siguiente.
+sql -c "update solicitudes set cerrada_en = now() - interval '13 months' where id in ('$(id c1)', '$(id c2)')"
+sql -c "begin; select 1 from solicitudes where id = '$(id c1)' for update; select pg_sleep(3); commit" >/dev/null &
+sleep 1
+r=$(sql -c "set statement_timeout = '1500ms'; select privado.olvidar_viajes()")
+wait
+igual "limpiar con un pedido ocupado" "1 1 0" "$r $(sql -c "select privado.olvidar_viajes()") $(sql -c "select privado.olvidar_viajes()")"
+# Y una pasada llena con muchos datos.
+sql -c "update solicitudes set cerrada_en = cerrada_en - interval '6 months'; update eventos_uso set momento = momento - interval '6 months'; analyze"
+medir "limpiar 500 pedidos" "privado.olvidar_viajes()"
+medir "limpiar 5000 eventos" "privado.olvidar_eventos()"
+igual "pasadas apuntadas" "eventos 5000,viajes 500" "$(sql -c "select string_agg(que || ' ' || filas, ',' order by que) from privado.limpiezas where filas >= 500")"
+
 [ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }

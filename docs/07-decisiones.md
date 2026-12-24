@@ -56,3 +56,18 @@ Valores propuestos que el admin puede cambiar en la tabla `ajustes` (fase 6) o q
 4. **Radio de búsqueda**: 2 → 5 → 10 km (ya está en `conductores_cercanos`).
 5. **Moneda del viaje**: la moneda local de la ciudad, que elige el motorista al ofertar (por defecto la del país del teléfono); sin precio mínimo; se muestra un rango orientativo según la distancia.
 6. **Ayuda**: preguntas frecuentes cortas dentro de la app (en Perfil), además de `docs/`.
+
+## Plazos por aprobar (4.4, propuestos por Claude el 23-12-2026)
+
+**Sin aprobar no se borra nada de esto.** Los decididos y cómo se limpian: [03](03-datos.md#limpieza-por-plazos-44).
+
+| Qué | Hoy | Propuesta | Por qué |
+|---|---|---|---|
+| Eventos de uso detallados | 12 meses (decidido) | Bajarlo a **90 días**, con el mismo total por mes | Es lo que más ocupa y lleva la posición. Solo se usa para saber el último uso, que ya guarda el teléfono |
+| Teléfonos (`dispositivos`) que no son el de la licencia | Sin plazo | **12 meses** sin abrir la app | El de la licencia se queda: hace falta para «una sola prueba» |
+| Historial de una licencia (`licencias_cambios`) | Sin plazo | **12 meses** | La ficha enseña los 20 últimos |
+| Bajas en bloque y tarifas puestas a varios | Sin plazo | **12 meses** | Se enseñan las 10 últimas; pasado un año nadie las deshace |
+| Cambios de ajustes (`ajustes_cambios`) | Sin plazo | **5 años** | Explican lo que se cobró; son pocos y sin datos de usuarios |
+| Lo que debía y ya pagó (`pagos_esperados`) | Sin plazo | **5 años**, como los pagos | Es parte de la misma cuenta |
+| Nota de lo ya revisado (`revisiones`) | Sin plazo | Borrar la nota a los **12 meses** | La decisión se queda, para que no vuelva a salir |
+| Última posición de una persona (`perfiles`) | Mientras exista la cuenta | Borrarla tras **30 días** sin usar la app | A los 30 días apenas sirve y dice dónde estuvo |
