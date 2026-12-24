@@ -1,6 +1,7 @@
 -- Pruebas de la tarifa orientativa en la ficha pública (T1): la que el conductor enseñe, si se le permite, y solo al abrirla.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno.sql
 
 create function pg_temp.id(quien text) returns uuid language sql as $$
   select ('00000000-0000-0000-0000-0000000260' || quien)::uuid;

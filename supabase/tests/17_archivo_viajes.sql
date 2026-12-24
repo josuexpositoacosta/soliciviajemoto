@@ -1,6 +1,7 @@
 -- Pruebas del archivo de viajes (4.3): cada uno ve solo los suyos, por páginas, y el contacto respeta lo que se oculta.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno_compartido.sql
 
 -- c1 y c2 clientes · a1 enseña todo · a2 oculta teléfono y chapa y no quiere que le guarden
 insert into auth.users (id, email)

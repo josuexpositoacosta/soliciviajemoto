@@ -1,6 +1,7 @@
 -- Pruebas de lo que encontró la revisión del cobro: una por caso. Teléfonos, tarjeta y números inventados. «Hoy» no se mueve.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno.sql
 
 create function pg_temp.id(quien text) returns uuid language sql as $$
   select ('00000000-0000-0000-0000-0000000300' || quien)::uuid;

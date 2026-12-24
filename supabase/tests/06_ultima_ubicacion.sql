@@ -1,6 +1,7 @@
 -- Pruebas de la última ubicación (A2): enviar_posicion(), antigüedad 12 / 30 min, orden, radio y tipo.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno_compartido.sql
 
 insert into auth.users (id, email)
 select ('00000000-0000-0000-0000-0000000006' || s)::uuid, 'ubic-' || s || '@prueba.test'

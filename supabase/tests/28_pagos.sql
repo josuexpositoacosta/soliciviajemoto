@@ -1,6 +1,7 @@
 -- Pruebas del contraste de pagos (P2). Teléfonos, tarjeta y números de transacción inventados. Se mueven las fechas, no «hoy».
 \set ON_ERROR_STOP on
 begin;
+\ir _turno.sql
 
 create function pg_temp.id(quien text) returns uuid language sql as $$
   select ('00000000-0000-0000-0000-0000000280' || quien)::uuid;

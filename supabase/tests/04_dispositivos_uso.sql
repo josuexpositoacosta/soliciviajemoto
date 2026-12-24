@@ -1,6 +1,7 @@
 -- Pruebas de registrar_inicio(), dispositivos y eventos_uso.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno_compartido.sql
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000004c1', 'uso@prueba.test'),

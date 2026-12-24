@@ -1,6 +1,7 @@
 -- Pruebas de teléfono y chapa en la ficha pública (D12): se ven y sirven para buscar, salvo que el conductor los oculte.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno_compartido.sql
 
 -- c1 y c2 clientes · a1 moto con todo · a2 bicitaxi sin chapa · a3 sin ficha
 insert into auth.users (id, email)

@@ -1,6 +1,7 @@
 -- Pruebas de las tarifas, lo que debe cada conductor y los datos de cobro (P1). «Hoy» no se mueve: se mueven las fechas.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno.sql
 
 create function pg_temp.id(quien text) returns uuid language sql as $$
   select ('00000000-0000-0000-0000-0000000270' || quien)::uuid;
