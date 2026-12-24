@@ -1,0 +1,351 @@
+/// P5 y P6 · «Pagar mi plan» y los avisos antes de vencer. Todos los mensajes, tarjetas y teléfonos son inventados.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pago/numero_sms.dart';
+import 'package:soliciviajemoto/features/pago/recordatorios.dart';
+
+import 'falsos.dart';
+import 'inicio_test.dart' as inicio;
+import 'pausa_test.dart' show pausa;
+
+const smsConTelefono =
+    'El titular del telefono 50000000 le ha realizado una transferencia a la cuenta 0000XXXXXXXX0000 de 500.00 CUP. '
+    'Nro. Transaccion FALSO00000001. Fecha: 1/7/2027.';
+
+Finder clave(String c) => find.byKey(Key(c));
+
+Future<void> pulsar(WidgetTester tester, String c) async {
+  await tester.ensureVisible(clave(c));
+  await tester.pumpAndSettle();
+  await tester.tap(clave(c));
+  await tester.pumpAndSettle();
+}
+
+/// Lo que queda escrito en el portapapeles.
+List<String> portapapeles(WidgetTester tester, {String? hay}) {
+  final copiado = <String>[];
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    SystemChannels.platform,
+    (llamada) async {
+      if (llamada.method == 'Clipboard.setData') {
+        copiado.add((llamada.arguments as Map)['text'] as String);
+      }
+      if (llamada.method == 'Clipboard.getData') {
+        return hay == null ? null : {'text': hay};
+      }
+      return null;
+    },
+  );
+  addTearDown(
+    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      null,
+    ),
+  );
+  return copiado;
+}
+
+Future<void> abrirPago(
+  WidgetTester tester,
+  PagoFalso pago, {
+  TelefonoPagoFalso? telefono,
+  double escala = 1,
+  Map<String, Object> memoria = const {},
+}) async {
+  await arrancar(
+    tester,
+    AuthFalso(conSesion: AuthFalso.yunior),
+    perfil: inicio.conductor(),
+    licencia: LicenciaFalsa(pausa('sin_pagar')),
+    pago: pago,
+    telefonoPago: telefono,
+    escalaTexto: escala,
+    memoria: memoria,
+  );
+  await pulsar(tester, 'pagar-mi-plan');
+}
+
+/// Todo lo guardado en el teléfono, junto.
+Future<String> guardado() async {
+  final prefs = await SharedPreferences.getInstance();
+  return [for (final k in prefs.getKeys()) '${prefs.get(k)}'].join('\n');
+}
+
+void main() {
+  group('el número del SMS', () {
+    test('sale de las tres formas de mensaje', () {
+      expect(numeroDelSms(smsConTelefono), 'FALSO00000001');
+      expect(
+        numeroDelSms(
+          'Se ha realizado una transferencia a la cuenta 0000XXXXXXXX0000 de 500.00 CUP. '
+          'Nro. Transaccion FALSO00000002. Fecha: 1/7/2027.',
+        ),
+        'FALSO00000002',
+      );
+      expect(
+        numeroDelSms(
+          'Banco Inventado: La Transferencia fue completada. Monto: 500.00 CUP,\n'
+          'Nro. Transacción: falso00000003,\nSaldo restante: 0.00',
+        ),
+        'FALSO00000003',
+      );
+    });
+
+    test('solo el número, también con espacios', () {
+      expect(numeroDelSms(' falso 0000 0004 '), 'FALSO00000004');
+      expect(numeroValido('FALSO-00000004'), 'FALSO00000004');
+    });
+
+    test('lo que no lo es, no', () {
+      expect(numeroDelSms('hola'), isNull);
+      expect(numeroDelSms('ABCDEFGHIJ'), isNull);
+      expect(numeroDelSms('1234567'), isNull);
+      expect(
+        numeroDelSms('Su saldo es 500.00 CUP y vence el 1/7/2027. Gracias.'),
+        isNull,
+      );
+      // Dos mensajes a la vez: no se adivina.
+      expect(
+        numeroDelSms(
+          '$smsConTelefono Nro. Transaccion FALSO00000009. Fecha: 2/7/2027.',
+        ),
+        isNull,
+      );
+    });
+  });
+
+  test('los avisos del teléfono: dos como mucho, y solo si hay que pagar', () {
+    final ahora = DateTime(2027, 6, 10, 12);
+    Licencia l({DateTime? antes}) => Licencia(
+      estado: EstadoLicencia.activa,
+      tipo: TipoLicencia.prueba,
+      dias: 7,
+      pagarAntes: antes,
+    );
+    final fecha = DateTime(2027, 6, 17, 18);
+    expect(
+      [
+        for (final a in recordatorios(
+          l(antes: fecha),
+          ahora,
+          enRevision: false,
+        ))
+          a.cuando,
+      ],
+      [DateTime(2027, 6, 14, 10), DateTime(2027, 6, 16, 10)],
+    );
+    expect(
+      recordatorios(
+        l(antes: fecha),
+        DateTime(2027, 6, 16, 11),
+        enRevision: false,
+      ),
+      isEmpty,
+    );
+    expect(recordatorios(l(), ahora, enRevision: false), isEmpty);
+    expect(recordatorios(l(antes: fecha), ahora, enRevision: true), isEmpty);
+    expect(
+      recordatorios(pausa('sin_pagar'), ahora, enRevision: false),
+      isEmpty,
+    );
+  });
+
+  testWidgets('por pagar: pasos, copiar y Transfermóvil; la tarjeta no se '
+      'guarda', (tester) async {
+    movil(tester);
+    final copiado = portapapeles(tester);
+    final pago = PagoFalso();
+    final telefono = TelefonoPagoFalso();
+    await abrirPago(tester, pago, telefono: telefono);
+    expect(pago.pedidos, [false]);
+    expect(find.text('Te toca pagar 500 CUP'), findsOneWidget);
+    expect(find.text('0000 1111 2222 3333'), findsOneWidget);
+
+    await pulsar(tester, 'copiar-tarjeta');
+    await pulsar(tester, 'copiar-importe');
+    await pulsar(tester, 'copiar-telefono');
+    expect(copiado, ['0000111122223333', '500', '50000000']);
+    await pulsar(tester, 'abrir-transfermovil');
+    expect(telefono.aperturas, 1);
+    // Al volver no se pide otra vez.
+    salirYVolver(tester);
+    await tester.pumpAndSettle();
+    expect(pago.pedidos, [false]);
+    expect(await guardado(), isNot(contains('0000111122223333')));
+    expect(await guardado(), isNot(contains('Titular Inventado')));
+  });
+
+  testWidgets('sin Transfermóvil se dice', (tester) async {
+    movil(tester);
+    await abrirPago(
+      tester,
+      PagoFalso(),
+      telefono: TelefonoPagoFalso()..transfermovil = false,
+    );
+    expect(clave('sin-transfermovil'), findsOneWidget);
+    expect(clave('abrir-transfermovil'), findsNothing);
+  });
+
+  testWidgets('«Pegar mi SMS» deja solo el número, y solo él se envía', (
+    tester,
+  ) async {
+    movil(tester);
+    portapapeles(tester, hay: smsConTelefono);
+    final pago = PagoFalso();
+    await abrirPago(tester, pago);
+    await pulsar(tester, 'pegar-sms');
+    expect(find.widgetWithText(TextField, 'FALSO00000001'), findsOneWidget);
+    expect(await guardado(), isNot(contains('titular del telefono')));
+    await pulsar(tester, 'boton-ya-pague');
+    expect(pago.avisados, ['FALSO00000001']);
+    expect(find.text('Estamos revisando tu pago'), findsOneWidget);
+    expect(find.text('0000 1111 2222 3333'), findsNothing);
+    expect(clave('comprobar-pago'), findsOneWidget);
+  });
+
+  testWidgets('el SMS pegado en la casilla se cambia por su número', (
+    tester,
+  ) async {
+    movil(tester);
+    await abrirPago(tester, PagoFalso());
+    await tester.ensureVisible(clave('numero-transaccion'));
+    await tester.enterText(clave('numero-transaccion'), smsConTelefono);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'FALSO00000001'), findsOneWidget);
+    expect(await guardado(), isNot(contains('titular del telefono')));
+  });
+
+  testWidgets('sin número pregunta antes', (tester) async {
+    movil(tester);
+    final pago = PagoFalso();
+    await abrirPago(tester, pago);
+    await pulsar(tester, 'boton-ya-pague');
+    expect(pago.avisados, isEmpty);
+    await pulsar(tester, 'confirmar-ya-pague');
+    expect(pago.avisados, [null]);
+  });
+
+  testWidgets('confirmado dice hasta cuándo, y rechazado, por qué', (
+    tester,
+  ) async {
+    movil(tester);
+    portapapeles(tester, hay: 'FALSO00000001');
+    final pago = PagoFalso()
+      ..respuesta = {'estado': 'rechazado', 'motivo': 'Motivo inventado'};
+    await abrirPago(tester, pago);
+    await pulsar(tester, 'pegar-sms');
+    await pulsar(tester, 'boton-ya-pague');
+    expect(find.text('No pudimos confirmar tu pago'), findsOneWidget);
+    expect(find.textContaining('Motivo inventado.'), findsOneWidget);
+
+    pago.respuesta = {
+      'estado': 'confirmado',
+      'hasta': '2027-08-01T16:00:00+00:00',
+    };
+    await pulsar(tester, 'pegar-sms');
+    await pulsar(tester, 'boton-ya-pague');
+    expect(find.text('Pago confirmado'), findsOneWidget);
+    expect(find.textContaining('1 de agosto'), findsOneWidget);
+    await pulsar(tester, 'seguir-tras-pago');
+  });
+
+  testWidgets('sin internet se ve lo último, sin la tarjeta', (tester) async {
+    movil(tester);
+    final pago = PagoFalso();
+    await abrirPago(tester, pago);
+    await pulsar(tester, 'boton-volver');
+    pago.sinRed = true;
+    await pulsar(tester, 'pagar-mi-plan');
+    expect(clave('pago-sin-cargar'), findsOneWidget);
+    expect(find.text('Te toca pagar 500 CUP'), findsOneWidget);
+    expect(find.text('0000 1111 2222 3333'), findsNothing);
+    expect(clave('reintentar-pago'), findsOneWidget);
+  });
+
+  testWidgets('antes de tiempo, la tarjeta se pide con p_pagar', (
+    tester,
+  ) async {
+    movil(tester);
+    final pago = PagoFalso();
+    pago.datos = {...pago.datos}
+      ..remove('debe')
+      ..remove('cobro');
+    await abrirPago(tester, pago);
+    expect(find.text('Todavía no te toca pagar'), findsOneWidget);
+    await pulsar(tester, 'pagar-antes');
+    expect(pago.pedidos, [false, true]);
+  });
+
+  testWidgets('el aviso lleva a pagar; mientras es gratis no hay ninguno', (
+    tester,
+  ) async {
+    movil(tester);
+    final telefono = TelefonoPagoFalso();
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      perfil: inicio.conductor(),
+      licencia: LicenciaFalsa(
+        Licencia(
+          estado: EstadoLicencia.activa,
+          tipo: TipoLicencia.prueba,
+          dias: 5,
+          pagarAntes: tester.binding.clock.now().add(const Duration(days: 5)),
+        ),
+      ),
+      telefonoPago: telefono,
+    );
+    expect(telefono.recordados, hasLength(2));
+    await pulsar(tester, 'aviso-pagar');
+    expect(find.text('Pagar mi plan'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    final gratis = TelefonoPagoFalso();
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      perfil: inicio.conductor(),
+      telefonoPago: gratis,
+    );
+    expect(clave('aviso-pagar'), findsNothing);
+    expect(gratis.recordados ?? const [], isEmpty);
+  });
+
+  for (final brillo in Brightness.values) {
+    for (final escala in [1.4, 2.0]) {
+      testWidgets(
+        'en 360 dp, letra al ${(escala * 100).round()} %, ${brillo.name}',
+        (tester) async {
+          movil(tester, alto: 640);
+          tester.platformDispatcher.platformBrightnessTestValue = brillo;
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final pago = PagoFalso();
+          pago.datos = {
+            ...pago.datos,
+            'historial': [
+              {
+                'en': '2027-06-01T16:00:00+00:00',
+                'importe': 500,
+                'moneda': 'CUP',
+                'medio': 'efectivo',
+                'hasta': '2027-07-02T16:00:00+00:00',
+              },
+            ],
+          };
+          await abrirPago(tester, pago, escala: escala);
+          expect(tester.takeException(), isNull);
+          await tester.ensureVisible(clave('captura-whatsapp'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+}

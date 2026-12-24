@@ -294,6 +294,7 @@ class Campo extends StatelessWidget {
     this.alEnviar,
     this.alFinal,
     this.autorrelleno,
+    this.lineas = 1,
   });
 
   final String etiqueta;
@@ -315,6 +316,9 @@ class Campo extends StatelessWidget {
 
   /// Al pulsar la tecla de [accion].
   final VoidCallback? alEnviar;
+
+  /// Hasta cuántas líneas crece: con más de una, lo pegado conserva sus saltos.
+  final int lineas;
 
   /// Botón dentro del campo, a la derecha (p. ej. borrar).
   final Widget? alFinal;
@@ -341,6 +345,8 @@ class Campo extends StatelessWidget {
         TextField(
           key: claveCampo,
           controller: controlador,
+          minLines: 1,
+          maxLines: lineas,
           keyboardType: teclado,
           textCapitalization: mayusculas,
           onChanged: alCambiar,

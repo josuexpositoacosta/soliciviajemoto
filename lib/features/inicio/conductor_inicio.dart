@@ -298,7 +298,8 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         .firstOrNull;
     final enLista = _enLista ?? false;
     final avisos = <Widget>[
-      if (porAvisar) const AvisoLicencia(),
+      // Con el viaje delante no se habla de pagos.
+      if (porAvisar && enMarcha == null) const AvisoLicencia(),
       for (final v in viajes)
         if (v != enMarcha) FilaViaje(viaje: v),
       if (estado.falloViajes && estado.viajes == null) const SinSaberViajes(),

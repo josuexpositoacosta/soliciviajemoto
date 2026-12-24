@@ -206,6 +206,8 @@ class LicenciaControl extends AsyncNotifier<Licencia?> {
   /// «Volver a comprobar» (P12): contesta en [espera] como mucho.
   Future<Comprobacion> volverAComprobar() async {
     final r = ref;
+    // La pantalla de pago lo pide al cerrarse, quizá cuando la app ya se está cerrando.
+    if (!r.mounted) return Comprobacion.sinRed;
     final id = r.read(usuarioConPerfilProvider);
     if (id == null) return Comprobacion.sinRed;
     Future<Comprobacion> comprobar() async {

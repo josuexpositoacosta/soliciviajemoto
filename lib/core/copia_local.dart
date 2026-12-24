@@ -59,6 +59,9 @@ enum ParteCopia {
 
   /// Con quién fue el último viaje del cliente, por si quiere guardarlo más tarde. Sin su teléfono ni su chapa.
   ultimoViaje,
+
+  /// El pago del plan: lo último visto (sin la tarjeta) y por dónde iba.
+  pago,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.

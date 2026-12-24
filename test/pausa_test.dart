@@ -77,7 +77,7 @@ void main() {
     );
     expect(
       AvisoLicencia.texto(l(0, antes: DateTime(2027, 6, 12, 12)), ahora),
-      'Paga tu plan antes del 12 de junio para no quedar en pausa.',
+      'Paga tu plan antes del 12 de junio para no quedar en pausa. Quedan 2 días.',
     );
     expect(AvisoLicencia.texto(l(30), ahora), isNull);
   });

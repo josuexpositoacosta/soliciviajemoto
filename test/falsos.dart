@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show SocketException;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -32,6 +33,8 @@ import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
+import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -404,6 +407,68 @@ class LicenciaFalsa implements LicenciaRepositorio {
   }
 }
 
+/// `mi_pago` y `avisar_pago` falsos, con datos claramente inventados.
+class PagoFalso implements PagoRepositorio {
+  Map<String, dynamic> datos = {
+    'debe': true,
+    'vence': '2027-07-02T16:00:00+00:00',
+    'para': '2027-07-07T16:00:00+00:00',
+    'plan': {'nombre': 'Normal', 'importe': 500, 'moneda': 'CUP', 'dias': 30},
+    'whatsapp': '5350000001',
+    'cobro': {
+      'tarjeta': '0000111122223333',
+      'titular': 'Titular Inventado',
+      'telefono': '50000000',
+    },
+  };
+  Map<String, dynamic> respuesta = {'estado': 'en_revision'};
+  bool sinRed = false;
+
+  /// Con qué se pidió cada vez.
+  final pedidos = <bool>[];
+  final avisados = <String?>[];
+
+  @override
+  Future<Map<String, dynamic>> miPago({required bool adelantado}) async {
+    pedidos.add(adelantado);
+    if (sinRed) throw const SocketException('sin red');
+    return datos;
+  }
+
+  @override
+  Future<Map<String, dynamic>> avisarPago(String? numero) async {
+    if (sinRed) throw const SocketException('sin red');
+    avisados.add(numero);
+    return respuesta;
+  }
+}
+
+class TelefonoPagoFalso implements TelefonoPago {
+  bool transfermovil = true;
+  bool hayWhatsapp = true;
+  int aperturas = 0;
+  final mensajes = <String>[];
+  List<Recordatorio>? recordados;
+
+  @override
+  Future<bool> hayTransfermovil() async => transfermovil;
+
+  @override
+  Future<bool> abrirTransfermovil() async {
+    if (transfermovil) aperturas++;
+    return transfermovil;
+  }
+
+  @override
+  Future<bool> whatsapp(String numero, String texto) async {
+    mensajes.add('$numero $texto');
+    return hayWhatsapp;
+  }
+
+  @override
+  Future<void> recordar(List<Recordatorio> avisos) async => recordados = avisos;
+}
+
 /// Lo que trae `abrir_app` sobre versiones. [aviso] null: nada que decir; [seSabe] false: esta vez no se pudo preguntar.
 class VersionFalsa implements VersionRepositorio {
   new([this.aviso, this.seSabe = true]);
@@ -765,6 +830,8 @@ Future<void> arrancar(
   ArchivoFalso? archivo,
   AvisoRedFalso? red,
   RutasFalsas? rutas,
+  PagoFalso? pago,
+  TelefonoPagoFalso? telefonoPago,
 
   /// Lo que dice el servidor de la versión nueva. La instalada es la 0.1.0.
   VersionFalsa? version,
@@ -811,6 +878,10 @@ Future<void> arrancar(
         if (red != null) avisoRedProvider.overrideWithValue(red),
         if (servicio != null) servicioTurnoProvider.overrideWithValue(servicio),
         usoProvider.overrideWithValue(uso ?? UsoFalso()),
+        pagoRepositorioProvider.overrideWithValue(pago ?? PagoFalso()),
+        telefonoPagoProvider.overrideWithValue(
+          telefonoPago ?? TelefonoPagoFalso(),
+        ),
         licenciaRepositorioProvider.overrideWithValue(
           licencia ?? LicenciaFalsa(),
         ),

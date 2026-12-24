@@ -17,6 +17,9 @@ import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/volver_a_comprobar.dart';
+import 'package:soliciviajemoto/features/pago/boton_pagar.dart';
+import 'package:soliciviajemoto/features/pago/pagar_pantalla.dart';
+import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
@@ -24,7 +27,7 @@ import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// P12 · La licencia no deja usar la app en este teléfono: por qué y qué hacer.
-/// Un título, una explicación y un botón por causa. (El pago llega con P5.)
+/// Un título, una explicación y un botón por causa.
 ///
 /// Un viaje acordado antes se puede acabar: su tarjeta sale aquí. Lo nuevo no, y el servidor también lo impide.
 class LicenciaPantalla extends ConsumerStatefulWidget {
@@ -105,6 +108,11 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
         : const <ConductorGuardado>[];
     final conductor = rol == Rol.conductor;
     final (titulo, texto) = LicenciaPantalla.textos(l, conductor: conductor);
+    final actualizar =
+        ref.watch(nivelVersionProvider) == NivelVersion.obligatoria;
+    final pagar =
+        conductor &&
+        (l?.enPausaPor == 'sin_pagar' || l?.enPausaPor == 'pago_en_revision');
     return PantallaConPie(
       cuerpo: [
         const Align(
@@ -132,20 +140,20 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
               : 'Tus datos y tus conductores guardados siguen ahí.',
           icono: Icons.check_circle,
         ),
-        // El sitio de «Pagar mi plan» (P5). El de «Actualizar», con la causa «version», es de G7.
-        if (conductor && l?.enPausaPor == 'sin_pagar') ...[
-          const SizedBox(height: Medidas.sm),
-          const Nota(
-            texto: 'Muy pronto podrás pagar tu plan desde aquí, por transferencia.',
-            icono: Icons.schedule,
-          ),
-        ],
       ],
       pie: [
         const BotonActualizar(),
+        if (pagar) ...[
+          BotonPagar(
+            tipo: l?.enPausaPor == 'sin_pagar' && !actualizar
+                ? TipoBoton.primario
+                : TipoBoton.tonal,
+          ),
+          const SizedBox(height: Medidas.sm),
+        ],
         VolverAComprobar(
-          // Si hay que actualizar, eso es lo primero.
-          tipo: ref.watch(nivelVersionProvider) == NivelVersion.obligatoria
+          // Si hay que actualizar, o que pagar, eso es lo primero.
+          tipo: actualizar || l?.enPausaPor == 'sin_pagar' && conductor
               ? TipoBoton.tonal
               : TipoBoton.primario,
         ),
@@ -175,6 +183,16 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
 class AvisoLicencia extends ConsumerWidget {
   const new({super.key});
 
+  /// En los días de margen, lo que falta para la pausa, por días del calendario.
+  static String _quedan(DateTime antes, DateTime ahora) {
+    DateTime dia(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+    return switch (dia(antes.toLocal()).difference(dia(ahora)).inDays) {
+      <= 0 => 'Es hoy.',
+      1 => 'Queda 1 día.',
+      final n => 'Quedan $n días.',
+    };
+  }
+
   /// null = no hay nada que avisar.
   static String? texto(Licencia l, DateTime ahora) {
     final cobro = l.cobroDesde;
@@ -188,7 +206,8 @@ class AvisoLicencia extends ConsumerWidget {
     if (antes == null) return null;
     final fecha = fechaLargaTexto(antes, ahora);
     return switch (l.dias) {
-      <= 0 => 'Paga tu plan antes del $fecha para no quedar en pausa.',
+      <= 0 =>
+        'Paga tu plan antes del $fecha para no quedar en pausa. ${_quedan(antes, ahora)}',
       1 => 'Te queda 1 día: paga tu plan antes del $fecha.',
       final n => 'Te quedan $n días: paga tu plan antes del $fecha.',
     };
@@ -198,13 +217,37 @@ class AvisoLicencia extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = ref.watch(licenciaProvider).value;
     if (l == null || !l.porAvisar) return const SizedBox.shrink();
-    final aviso = texto(l, ref.read(relojProvider)());
+    final ahora = ref.read(relojProvider)();
+    final aviso = texto(l, ahora);
     if (aviso == null) return const SizedBox.shrink();
-    return Nota(
-      key: const Key('aviso-licencia'),
-      texto: aviso,
-      icono: Icons.schedule,
-      tono: TonoNota.aviso,
+    final guardado = ref.watch(pagoGuardadoProvider);
+    final revisando = l.pagarAntes != null && guardado.enRevision(ahora);
+    final cobro = l.cobroDesde;
+    final sePaga =
+        l.pagarAntes != null && (cobro == null || !ahora.isBefore(cobro));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Nota(
+          key: const Key('aviso-licencia'),
+          texto: revisando
+              ? 'Estamos revisando tu pago. Puede tardar unos minutos: no pagues otra vez.'
+              : aviso,
+          icono: revisando ? Icons.hourglass_top : Icons.schedule,
+          tono: TonoNota.aviso,
+        ),
+        if (sePaga)
+          EnlaceAccion(
+            key: const Key('aviso-pagar'),
+            texto: revisando
+                ? 'Ver mi pago'
+                : guardado.aMedias(ahora)
+                ? 'Seguir pagando donde lo dejaste'
+                : 'Pagar mi plan',
+            icono: Icons.payments,
+            alPulsar: () => PagarPantalla.abrir(context),
+          ),
+      ],
     );
   }
 }
