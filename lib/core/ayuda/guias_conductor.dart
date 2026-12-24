@@ -358,3 +358,32 @@ const guiaPagar = GuiaAyuda(
     ),
   ],
 );
+
+const guiaNumero = GuiaAyuda(
+  id: 'comprobar_numero',
+  rol: RolGuia.conductor,
+  orden: 395,
+  pantalla: 'Comprueba tu número',
+  pasos: [
+    PasoAyuda(
+      'titulo-numero',
+      'Cómo va',
+      'Si falta tu SMS, si se está revisando o si ya está comprobado.',
+    ),
+    PasoAyuda(
+      'abrir-mensajes',
+      'El SMS',
+      'Se abren tus mensajes con todo escrito: solo toca «Enviar». Cuesta un SMS normal.',
+    ),
+    PasoAyuda(
+      'ya-lo-mande',
+      'Ya lo mandé',
+      'Te dice qué pasa después. No hace falta mandarlo dos veces.',
+    ),
+    PasoAyuda(
+      'comprobar-otra-vez',
+      'Comprobar otra vez',
+      'Pregunta otra vez al servidor. Hace falta internet.',
+    ),
+  ],
+);

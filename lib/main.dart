@@ -17,6 +17,7 @@ import 'package:soliciviajemoto/features/conductores/conductores_supabase.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/numero/numero.dart';
 import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_supabase.dart';
@@ -72,6 +73,9 @@ Future<void> main() async {
         ),
         pagoRepositorioProvider.overrideWithValue(
           SupabasePagoRepositorio(supabase),
+        ),
+        numeroRepositorioProvider.overrideWithValue(
+          SupabaseNumeroRepositorio(supabase, apertura),
         ),
         versionRepositorioProvider.overrideWithValue(
           VersionDeApertura(apertura),

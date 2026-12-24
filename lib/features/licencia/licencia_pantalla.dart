@@ -17,6 +17,7 @@ import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/volver_a_comprobar.dart';
+import 'package:soliciviajemoto/features/numero/numero_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/boton_pagar.dart';
 import 'package:soliciviajemoto/features/pago/pagar_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
@@ -74,6 +75,10 @@ class LicenciaPantalla extends ConsumerStatefulWidget {
         'Estamos revisando tu cuenta',
         'Tu número o tu teléfono ya se usó con otra cuenta. No has perdido nada: en cuanto lo revisemos podrás seguir. Si es un error, habla con el administrador.',
       ),
+      'numero_sin_comprobar' when conductor => (
+        'Falta comprobar tu número',
+        'No has perdido nada. Manda el SMS desde el teléfono de tu cuenta. Si ya lo mandaste, puede tardar en leerse: toca «Volver a comprobar» dentro de un rato.',
+      ),
       'bloqueado' => (
         'Tu cuenta está desactivada',
         '${porQue}Tus datos siguen guardados. Habla con el administrador para volver a activarla.',
@@ -113,6 +118,7 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
     final pagar =
         conductor &&
         (l?.enPausaPor == 'sin_pagar' || l?.enPausaPor == 'pago_en_revision');
+    final numero = conductor && l?.enPausaPor == 'numero_sin_comprobar';
     return PantallaConPie(
       cuerpo: [
         const Align(
@@ -151,9 +157,20 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
           ),
           const SizedBox(height: Medidas.sm),
         ],
+        if (numero) ...[
+          Boton(
+            key: const Key('comprobar-mi-numero'),
+            texto: 'Comprobar mi número',
+            icono: Icons.sms,
+            tipo: actualizar ? TipoBoton.tonal : TipoBoton.primario,
+            alPulsar: () => NumeroPantalla.abrir(context),
+          ),
+          const SizedBox(height: Medidas.sm),
+        ],
         VolverAComprobar(
           // Si hay que actualizar, o que pagar, eso es lo primero.
-          tipo: actualizar || l?.enPausaPor == 'sin_pagar' && conductor
+          tipo:
+              actualizar || numero || l?.enPausaPor == 'sin_pagar' && conductor
               ? TipoBoton.tonal
               : TipoBoton.primario,
         ),

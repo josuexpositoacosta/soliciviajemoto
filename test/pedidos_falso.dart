@@ -386,8 +386,8 @@ class TelefonoFalso implements Telefono {
   }
 
   @override
-  Future<bool> sms(String numero) async {
-    llamadas.add('sms $numero');
+  Future<bool> sms(String numero, [String? texto]) async {
+    llamadas.add(['sms', numero, ?texto].join(' '));
     return funciona;
   }
 

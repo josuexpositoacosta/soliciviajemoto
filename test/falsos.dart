@@ -32,6 +32,7 @@ import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/numero/numero.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
 import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
@@ -443,6 +444,42 @@ class PagoFalso implements PagoRepositorio {
   }
 }
 
+/// Comprobar el número. Por defecto, apagado: `abrir_app` no trae nada.
+class NumeroFalso implements NumeroRepositorio {
+  new([this.apertura]);
+
+  /// El `numero` de `abrir_app`.
+  Map<String, dynamic>? apertura;
+  Map<String, dynamic> estado = {'estado': 'sin_comprobar'};
+
+  /// Teléfono y código inventados.
+  Map<String, dynamic> codigo = {
+    'estado': 'esperando',
+    'texto': 'SVM 00000000',
+    'enviar_a': '50000000',
+  };
+  bool sinRed = false;
+  int consultas = 0;
+  int codigos = 0;
+
+  @override
+  Future<({Object? datos})?> alAbrir(String usuario) async => (datos: apertura);
+
+  @override
+  Future<Map<String, dynamic>> miNumero() async {
+    consultas++;
+    if (sinRed) throw const SocketException('sin red');
+    return estado;
+  }
+
+  @override
+  Future<Map<String, dynamic>> pedirCodigo() async {
+    codigos++;
+    if (sinRed) throw const SocketException('sin red');
+    return estado = codigo;
+  }
+}
+
 class TelefonoPagoFalso implements TelefonoPago {
   bool transfermovil = true;
   bool hayWhatsapp = true;
@@ -832,6 +869,7 @@ Future<void> arrancar(
   RutasFalsas? rutas,
   PagoFalso? pago,
   TelefonoPagoFalso? telefonoPago,
+  NumeroFalso? numero,
 
   /// Lo que dice el servidor de la versión nueva. La instalada es la 0.1.0.
   VersionFalsa? version,
@@ -882,6 +920,7 @@ Future<void> arrancar(
         telefonoPagoProvider.overrideWithValue(
           telefonoPago ?? TelefonoPagoFalso(),
         ),
+        numeroRepositorioProvider.overrideWithValue(numero ?? NumeroFalso()),
         licenciaRepositorioProvider.overrideWithValue(
           licencia ?? LicenciaFalsa(),
         ),

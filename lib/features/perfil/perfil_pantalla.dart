@@ -18,6 +18,8 @@ import 'package:soliciviajemoto/features/conductores/visibilidad_vista.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/mi_licencia_pantalla.dart';
+import 'package:soliciviajemoto/features/numero/numero.dart';
+import 'package:soliciviajemoto/features/numero/numero_avisos.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
@@ -140,6 +142,11 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                     ),
                     // Al cliente no se le habla de planes.
                     if (conductor) const _FilaLicencia(),
+                    // Nunca durante un viaje.
+                    if (conductor &&
+                        ref.watch(numeroProvider).value != null &&
+                        ref.watch(enViajeProvider) != true)
+                      const FilaNumero(),
                     FilaAccion(
                       key: const Key('boton-cambiar-tipo'),
                       icono: conductor ? Icons.hail : Icons.commute,

@@ -62,6 +62,9 @@ enum ParteCopia {
 
   /// El pago del plan: lo último visto (sin la tarjeta) y por dónde iba.
   pago,
+
+  /// Si falta comprobar el número y hasta cuándo.
+  numero,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.
