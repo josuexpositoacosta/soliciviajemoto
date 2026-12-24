@@ -452,6 +452,58 @@ sql -c "select pg_terminate_backend(pid) from pg_stat_activity where wait_event 
 wait $cortada || true
 igual "cortada a medias, el turno queda libre" "t" "$(sql -c "select pg_try_advisory_xact_lock(20261224)")"
 
+# 11f. Comprobar el número. a1 y a2 dicen tener el mismo, los dos con su código.
+numeros() {
+  sql <<'SQL'
+update ajustes set comprobar_numero_sms = true, cobro_desde = now() - interval '60 days';
+delete from privado.codigos_numero; delete from revisiones; delete from telefonos_usados;
+update perfiles set telefono = '+53 5 800 0011' where id::text like '%8a_';
+update privado.telefonos_desde set comprobado_en = null;
+insert into privado.codigos_numero (codigo, usuario_id, telefono) select '0000000' || right(id::text, 1), id, '58000011' from perfiles where id::text like '%8a_';
+SQL
+}
+mensaje() { echo "{\"id\": \"81000000-0000-0000-0000-00000000000$1\", \"codigo\": \"0000000$1\", \"telefono\": \"+5358000011\", \"hace_s\": 5}"; }
+llega_num() { control "select public.control_recibir_numeros('[$1]')" "${2:-0}"; }
+marcas() { sql -c "select coalesce(string_agg(right(usuario_id::text, 2), ' ' order by usuario_id), 'ninguna') from privado.telefonos_desde where comprobado_en is not null"; }
+dice() { grep -ohE '"estado": "[a-z_]+"' "$DIR/1" "$DIR/2" | cut -d'"' -f4 | xargs; }
+
+numeros
+a_la_vez "llega_num '$(mensaje 1)' 1" "llega_num '$(mensaje 1)'"
+igual "el mismo código desde dos teléfonos de control" "bien bien 1 · comprobado comprobado · a1" "$r1 $r2 $esperando · $(dice) · $(marcas)"
+numeros
+a_la_vez "llega_num '$(mensaje 1)' 1" "llega_num '$(mensaje 2)'"
+igual "el mismo número en dos cuentas a la vez" "bien bien 1 · comprobado por_revisar · a1" "$r1 $r2 $esperando · $(dice) · $(marcas)"
+cambia="como a1 \"update public.perfiles set telefono = '+53 5 800 0001' where id = auth.uid()\""
+numeros
+a_la_vez "$cambia 1" "llega_num '$(mensaje 1)'"
+igual "cambia de número y, a la vez, llega el SMS" "bien bien 1 · caducado · ninguna" "$r1 $r2 $esperando · $(dice) · $(marcas)"
+numeros
+a_la_vez "llega_num '$(mensaje 1)' 1" "$cambia"
+igual "llega el SMS y, a la vez, cambia de número" "bien bien 1 · comprobado · ninguna" "$r1 $r2 $esperando · $(dice) · $(marcas)"
+numeros; sql -c "delete from privado.codigos_numero"
+a_la_vez "como a1 \"select public.pedir_codigo_numero()\" 1" "como a1 \"select public.pedir_codigo_numero()\""
+igual "pedir el código dos veces a la vez" "bien bien 1 · 1" "$r1 $r2 $esperando · $(sql -c "select count(*) from privado.codigos_numero")"
+numeros
+a_la_vez "control \"select public.control_cambiar_ajustes('{\\\"comprobar_numero_sms\\\": false}')\" 1" "llega_num '$(mensaje 1)'"
+igual "se apaga y, a la vez, llega el SMS" "bien bien 1 · apagado · ninguna" "$r1 $r2 $esperando · $(grep -oE '"estado": "[a-z]+"' "$DIR/2" | cut -d'"' -f4) · $(marcas)"
+
+# Cruzadas y sin esperas: SMS, cambios de número, decisiones y pagos. Nunca hay bloqueo mutuo.
+: >"$DIR/cruces"
+for v in 1 2 3 4 5 6 7 8; do
+  numeros
+  llega_num "$(mensaje 1), $(mensaje 2)" >>"$DIR/cruces" 2>&1 &
+  llega_num "$(mensaje 2), $(mensaje 1)" >>"$DIR/cruces" 2>&1 &
+  eval "$cambia" >>"$DIR/cruces" 2>&1 &
+  como a2 "update public.perfiles set telefono = '+53 5 800 0011' where id = auth.uid()" >>"$DIR/cruces" 2>&1 &
+  control "select public.control_resolver_revision(r.id, 'dar_prueba') from public.revisiones r" >>"$DIR/cruces" 2>&1 &
+  llega "$(sms "$v" 58000011)" >>"$DIR/cruces" 2>&1 &
+  sql -c "select public.revisar_numeros()" >>"$DIR/cruces" 2>&1 &
+  wait
+done
+igual "8 vueltas de números cruzados" "0 16" "$(grep -c 40P01 "$DIR/cruces" || true) $(grep -c '"filas"' "$DIR/cruces" || true)"
+sql -c "update ajustes set comprobar_numero_sms = false, cobro_desde = null; delete from privado.codigos_numero; delete from revisiones;
+  delete from pagos_esperados; delete from pagos; update perfiles set telefono = '+53 5 800 000' || right(id::text, 1) where id::text like '%8a_'"
+
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
 sql -c "delete from solicitudes; delete from realtime.messages"
 sql <<'SQL'
@@ -528,6 +580,11 @@ medir "pagos por revisar" "public.control_pagos('por_revisar')"
 medir "pagos confirmados" "public.control_pagos('confirmado', 5)"
 medir "50 SMS" "public.control_recibir_sms((select jsonb_agg(jsonb_build_object('id', gen_random_uuid(), 'numero', 'NUEVO' || lpad(n::text, 8, '0'), 'importe', 500,
   'fecha', now()::date, 'cuenta', '3333', 'telefono', '5' || lpad(n::text, 7, '0'))) from generate_series(1, 50) n))"
+sql -c "update ajustes set comprobar_numero_sms = true; update licencias set comprobar_antes = now() - interval '1 day', conductor_desde = now() - interval '100 days';
+  insert into privado.codigos_numero (codigo, usuario_id, telefono) select lpad(n::text, 8, '0'), p.id, telefono_normal(p.telefono)
+  from generate_series(1, 5000) n join perfiles p on p.id = ('00000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid"
+medir "50 números" "public.control_recibir_numeros((select jsonb_agg(jsonb_build_object('id', gen_random_uuid(), 'codigo', lpad(n::text, 8, '0'), 'telefono', '+535' || lpad(n::text, 7, '0'), 'hace_s', 60)) from generate_series(1, 50) n), true)"
+medir "conductores sin comprobar" "public.control_conductores('{\"causa\": \"numero_sin_comprobar\"}')"
 medir "ficha" "public.control_ficha('00000000-0000-0000-0001-000000000007')"
 
 [ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }
