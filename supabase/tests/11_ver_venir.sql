@@ -1,6 +1,7 @@
 -- Pruebas de «ver venir al conductor» (D9): solo el cliente de ese viaje, solo mientras va a recogerle.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno_compartido.sql
 
 -- c1 y c2 clientes · a1 el conductor del viaje de c1 · a2 otro conductor
 insert into auth.users (id, email)

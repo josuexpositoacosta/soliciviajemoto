@@ -2,6 +2,7 @@
 -- Las que van a la vez están en simultaneas.sh.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno_compartido.sql
 
 -- c1 y c2 clientes · a1…a5 conductores: a1 y a2 motos, a3 auto, a4 moto en otra ciudad, a5 moto que nunca activa la ficha
 insert into auth.users (id, email)

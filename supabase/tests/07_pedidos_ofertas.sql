@@ -2,6 +2,7 @@
 -- La aceptación simultánea con dos conexiones está en simultaneas.sh.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno_compartido.sql
 
 -- c1, c2, c3 clientes · a1 y a2 motos · a3 bicitaxi · a4 moto sin ponerse disponible · ad admin
 insert into auth.users (id, email)

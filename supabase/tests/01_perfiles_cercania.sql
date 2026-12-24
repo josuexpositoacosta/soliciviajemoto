@@ -2,6 +2,7 @@
 -- Todo va en una transacción que se deshace al final: no deja datos.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno_compartido.sql
 
 -- Usuarios de prueba (Supabase Auth). Plaza Mayor de Madrid como centro.
 insert into auth.users (id, email) values

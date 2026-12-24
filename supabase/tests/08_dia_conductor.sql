@@ -2,6 +2,7 @@
 -- rechazar solo las ofertas vistas. Las que van a la vez están en simultaneas.sh.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno_compartido.sql
 
 -- c1 y c2 clientes · a1 y a2 motos, a1 al este y a2 al norte de la recogida
 insert into auth.users (id, email)

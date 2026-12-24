@@ -1,6 +1,7 @@
 -- Pruebas de abrir_app() (D2): lo mismo que las cuatro llamadas a las que sustituye, y nada de otros.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno_compartido.sql
 
 -- c1 y c2 clientes, a1 conductor con ficha, n0 sin perfil.
 insert into auth.users (id, email)

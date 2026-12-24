@@ -1,6 +1,7 @@
 -- Pruebas de abrir_app() para el conductor: lo mismo que mi_dia(), viaje_actual() y solicitudes_cercanas(), y al cliente nada.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno.sql
 -- Con qué pagar: sin tarifa, tarjeta y teléfono no se puede cobrar.
 insert into public.tarifas (id, nombre, importe, cada_dias, general) values (gen_random_uuid(), 'Normal', 500, 30, true) on conflict do nothing;
 update privado.datos_cobro set tarjeta = '0000111122223333', telefono = '50000000';

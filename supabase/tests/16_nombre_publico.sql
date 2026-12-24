@@ -1,6 +1,7 @@
 -- Pruebas del nombre con un solo apellido en la ficha pública. Los mismos casos están en test/nombre_publico_test.dart.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno_compartido.sql
 
 do $$
 declare c record;

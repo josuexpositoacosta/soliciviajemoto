@@ -387,6 +387,16 @@ sin_pagos true
 a_la_vez "llega '$(sms 1 58000001)' 1" "$efectivo"
 igual "el SMS y, a la vez, a mano" "bien error PT409 1 · 1 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $codigo$esperando · $(pagos) · $(dias)"
 
+# Juntar un SMS con lo apuntado a mano, dos toques; y juntarlo mientras otro administrador lo rechaza.
+sin_pagos false; eval "$efectivo" >/dev/null; llega "$(sms 1 58000001)" >/dev/null
+junta="control \"select public.control_juntar_pago($(pago 1), $(marca 1), $(pago 9), $(marca 9))\""
+a_la_vez "$junta 1" "$junta"
+igual "juntar dos veces a la vez" "bien error PT409 1 · 1 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $codigo$esperando · $(pagos) · $(dias)"
+sin_pagos false; eval "$efectivo" >/dev/null; llega "$(sms 1 58000001)" >/dev/null
+junta="control \"select public.control_juntar_pago($(pago 1), $(marca 1), $(pago 9), $(marca 9))\""
+a_la_vez "control \"select public.control_rechazar_pago($(pago 1), $(marca 1), 'Repetido')\" 1" "$junta"
+igual "rechazar y, a la vez, juntar" "bien error PT409 1 · 1 rechazado a1, confirmado a1 · a1=30 a2=-10" "$r1 $r2 $codigo$esperando · $(pagos) · $(dias)"
+
 # El tope de números no se pasa avisando a la vez.
 sin_pagos false
 : >"$DIR/avisos"
@@ -417,6 +427,30 @@ done
 igual "8 vueltas de tarifas y pagos cruzados" "0 8" "$(grep -c 40P01 "$DIR/cruces" || true) $(grep -c '"personas"' "$DIR/cruces" || true)"
 sin_pagos false
 sql -c "update ajustes set cobro_desde = null; update licencias set tarifa_id = null; delete from asignaciones_tarifa; delete from pagos_esperados; delete from pagos"
+
+# 11e. Deshacer pagos al azar, con más vueltas que en la nube, donde ocuparían los ajustes.
+# En tandas cortas: dentro de una misma transacción cada vuelta tarda más que la anterior.
+azar=
+for s in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20; do
+  salida=$(sql -v vueltas=25 -v semilla=0.$s -f 31_deshacer_pagos.sql 2>&1) || azar="$azar 0.$s: $(grep -m1 ERROR <<<"$salida")"
+done
+igual "500 vueltas de pagos deshechos" "" "$azar"
+# Dos pruebas de las que tocan los ajustes, a la vez: cada una espera su turno. Y una cortada a medias no deja nada bloqueado.
+sql -f 31_deshacer_pagos.sql >"$DIR/1" 2>&1 & uno=$!
+sql -f 32_juntar_pagos.sql >"$DIR/2" 2>&1 & dos=$!
+wait $uno && r1=bien || r1=error
+wait $dos && r2=bien || r2=error
+igual "dos archivos de pruebas a la vez" "bien bien" "$r1 $r2$(grep -hm1 ERROR "$DIR/1" "$DIR/2" || true)"
+sql >/dev/null 2>&1 <<'SQL' &
+begin;
+\ir _turno.sql
+select pg_sleep(60);
+SQL
+cortada=$!
+espera_a PgSleep
+sql -c "select pg_terminate_backend(pid) from pg_stat_activity where wait_event = 'PgSleep'" >/dev/null
+wait $cortada || true
+igual "cortada a medias, el turno queda libre" "t" "$(sql -c "select pg_try_advisory_xact_lock(20261224)")"
 
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
 sql -c "delete from solicitudes; delete from realtime.messages"

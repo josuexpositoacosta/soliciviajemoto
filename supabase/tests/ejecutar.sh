@@ -6,6 +6,9 @@
 # (el 5432 se queda colgado desde esta red), con la contraseña de ~/.config/soliciviajemoto/db-password.
 # Otra base: SUPABASE_DB_URL=postgresql://… supabase/tests/ejecutar.sh
 #
+# Se puede lanzar varias veces a la vez: cada archivo empieza pidiendo su turno. Las que tocan los ajustes, las tarifas o los datos de
+# cobro (_turno.sql) van de una en una; las demás (_turno_compartido.sql), juntas. Una prueba nueva tiene que incluir uno de los dos.
+#
 # Uso: supabase/tests/ejecutar.sh            (todas)
 #      supabase/tests/ejecutar.sh 01_*.sql   (algunas)
 set -euo pipefail
@@ -24,6 +27,10 @@ fi
 
 archivos=("$@")
 [ ${#archivos[@]} -eq 0 ] && archivos=([0-9]*.sql)
+
+for f in "${archivos[@]}"; do
+  grep -qE '^\\ir _turno(_compartido)?\.sql$' "$f" || { echo "$f no pide turno: le falta «\\ir _turno.sql» tras «begin;»"; exit 1; }
+done
 
 fallos=0
 for f in "${archivos[@]}"; do

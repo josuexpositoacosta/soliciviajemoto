@@ -1,6 +1,7 @@
 -- Pruebas de los periodos de la lista de control, los pedidos de los clientes y si hoy es gratis en la ficha.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno.sql
 
 create function pg_temp.id(quien text) returns uuid language sql as $$
   select ('00000000-0000-0000-0000-0000000290' || quien)::uuid;

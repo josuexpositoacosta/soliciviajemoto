@@ -2,6 +2,7 @@
 -- Todo va en una transacción que se deshace al final: no deja datos.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno_compartido.sql
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000c1', 'cliente-registro@prueba.test'),

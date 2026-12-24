@@ -1,6 +1,7 @@
 -- Pruebas de la versión mínima y última (G4): se avisa solo si hace falta y nunca corta un viaje acordado.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno.sql
 
 create function pg_temp.id(quien text) returns uuid language sql as $$
   select ('00000000-0000-0000-0000-0000000210' || quien)::uuid;

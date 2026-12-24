@@ -1,6 +1,7 @@
 -- Pruebas de desactivar en bloque a quien no usa la app (S3): protecciones, tope, fallo de uno, repetir y deshacer.
 \set ON_ERROR_STOP on
 begin;
+\ir _turno.sql
 
 create function pg_temp.id(quien text) returns uuid language sql as $$
   select ('00000000-0000-0000-0000-0000000240' || quien)::uuid;
