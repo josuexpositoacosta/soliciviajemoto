@@ -1,5 +1,6 @@
 -- Deshacer un pago deja el plazo como si no se hubiera confirmado. «con» lo hace todo; «sin», lo mismo menos los pagos que luego se
--- deshacen: al final tienen que estar igual. Para más vueltas: psql -v vueltas=300 (y -v semilla=0.5 para otras; en la nube, no más de 60: ocupa los ajustes mientras dura).
+-- deshacen: al final tienen que estar igual. Otras vueltas: psql -v semilla=0.5 (en tandas
+-- cortas: ocupa los ajustes mientras dura).
 \set ON_ERROR_STOP on
 \if :{?vueltas} \else \set vueltas 25 \endif
 \if :{?semilla} \else \set semilla 0.9 \endif

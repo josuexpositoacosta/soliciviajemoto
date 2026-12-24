@@ -428,11 +428,13 @@ igual "8 vueltas de tarifas y pagos cruzados" "0 8" "$(grep -c 40P01 "$DIR/cruce
 sin_pagos false
 sql -c "update ajustes set cobro_desde = null; update licencias set tarifa_id = null; delete from asignaciones_tarifa; delete from pagos_esperados; delete from pagos"
 
-# 11e. Deshacer pagos al azar, con muchas más vueltas que en la nube, donde ocuparían los ajustes. Cada archivo se deshace al final.
-for s in 0.1 -0.2 0.3 -0.4; do
-  if salida=$(sql -v vueltas=300 -v semilla=$s -f 31_deshacer_pagos.sql 2>&1); then igual "300 vueltas de pagos deshechos ($s)" "" ""; else
-    igual "300 vueltas de pagos deshechos ($s)" "bien" "$(grep -m1 ERROR <<<"$salida")"; fi
+# 11e. Deshacer pagos al azar, con más vueltas que en la nube, donde ocuparían los ajustes.
+# En tandas cortas: dentro de una misma transacción cada vuelta tarda más que la anterior.
+azar=
+for s in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20; do
+  salida=$(sql -v vueltas=25 -v semilla=0.$s -f 31_deshacer_pagos.sql 2>&1) || azar="$azar 0.$s: $(grep -m1 ERROR <<<"$salida")"
 done
+igual "500 vueltas de pagos deshechos" "" "$azar"
 # Dos pruebas de las que tocan los ajustes, a la vez: cada una espera su turno. Y una cortada a medias no deja nada bloqueado.
 sql -f 31_deshacer_pagos.sql >"$DIR/1" 2>&1 & uno=$!
 sql -f 32_juntar_pagos.sql >"$DIR/2" 2>&1 & dos=$!
