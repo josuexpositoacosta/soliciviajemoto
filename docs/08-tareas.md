@@ -218,7 +218,7 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 | P4 | Control: leer los SMS de `PAGOxMOVIL`, pagos por confirmar, efectivo y a mano | P2 | 🏋️ | P2, S4 | 🧪 |
 | P5 | App: «Pagar mi plan», copiar la tarjeta, abrir Transfermóvil, pegar el SMS y WhatsApp | P2 | 🏋️ | P2, G6 | 🧪 |
 | P6 | Avisos antes de vencer y días de margen | P2 | 🏋️ | P1, G6 | 🧪 |
-| P7 | Comprobar el número por SMS, apagado hasta que el usuario lo active. Servidor hecho ([15](15-control-cobro-y-ayuda.md#comprobar-el-número-por-sms-p7-20261224100000)); faltan las dos apps | P3 | 🏋️ | P4 | 🔨 |
+| P7 | Comprobar el número por SMS, apagado hasta que el usuario lo active. Servidor hecho ([15](15-control-cobro-y-ayuda.md#comprobar-el-número-por-sms-p7-20261224100000)); faltan las dos apps | P3 | 🏋️ | P4 | 🔄 |
 | V6 | Comprobación con una transferencia real pequeña entre dos personas | P2 | 🏋️ | P1–P6 | ⬜ |
 
 ## Ola 7 · Cierre
