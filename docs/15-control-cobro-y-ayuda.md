@@ -323,6 +323,10 @@ números en un día, o aún no hay tarifa. Repetir el mismo no cuenta. Da igual 
 - **Doble:** el segundo queda por revisar. El administrador lo confirma, y suma otro periodo, o lo rechaza y lo devuelve.
 - **De menos o de más:** por revisar. Para confirmarlo hay que decir cuántos días se le dan.
 - **Si se aplaza o se quita la fecha de cobro**, los días pagados sin gastar se guardan y se suman a la prueba cuando vuelva a empezar.
+- **Deshacer un pago** deja el plazo como si nunca se hubiera confirmado: lo que ya se había gastado no se le resta a lo que pagó o se le alargó
+  después. El servidor apunta por orden lo que mueve el plazo de quien ha pagado (`privado.plazos`, solo suyo, 5 años).
+- **Lo deshecho no es de nadie** hasta que se una: a quien lo tenía no le sale «en revisión» y ve cómo pagar.
+- **A quien está al día no se le enseña un rechazo:** si no debe nada y le quedan días de un pago confirmado, no sale.
 - Pagar quita la pausa por no usar la app; un bloqueo, no.
 - **Cuánto se guarda:** los pagos, 5 años; después queda solo el dinero, la fecha y el número, para que no se use otra vez. Los números que
   dice el conductor, 90 días. De una transferencia que no es de nadie, el teléfono se borra a los 90 días.
@@ -348,6 +352,7 @@ Los `p_id` nuevos los crea la app y se repiten en cada reintento: la misma orden
 | `control_registrar_pago(p_id, p_usuario, p_medio, p_importe, p_nota, p_dias, p_numero, p_otro_mas)` | `efectivo` o `manual`, ya confirmado. `p_numero`, si la captura lo trae: su SMS no contará otra vez |
 | `control_deshacer_pago(p_id, p_cambiada_en, p_motivo)` | Quita los días que dio. La transferencia vuelve a `por_revisar`; lo apuntado a mano queda rechazado, salvo que su SMS haya llegado |
 | `control_aceptar_pago(p_id, p_cambiada_en)` | Una `discrepancia` que está bien: deja de salir |
+| `control_juntar_pago(p_id, p_cambiada_en, p_con, p_con_cambiada_en)` | La transferencia `p_id`, sin confirmar, es el pago `p_con` que ya se apuntó a mano sin número. Queda uno y no da más días |
 
 Vista previa: `desde` y `hasta` son el primer y el último día en que alguien la pagará por primera vez. `mensaje` es lo que verán en su
 pantalla de pago:
@@ -374,7 +379,7 @@ Cada pago ocupa unos 550 bytes. `tambien`: otros que dicen que ese número es su
   "tambien": [{"id": "…", "nombre": "Abel"}], "cambios": [{"en": "…", "por": "admin@…", "hecho": "unido", "detalle": "Ana"}]}]}
 ```
 
-`hecho`: `unido`, `confirmado`, `rechazado`, `deshecho` o `aceptado`; `por: "servidor"` si fue el modo automático. Confirmado lleva `dias` y `hasta`; a mano,
+`hecho`: `unido`, `confirmado`, `rechazado`, `deshecho`, `aceptado` o `juntado`; `por: "servidor"` si fue el modo automático. Confirmado lleva `dias` y `hasta`; a mano,
 `nota`. `avisado` trae `avisado_en`, `conductor`, lo que debe y los `numeros` que ha dicho. Al encender el modo automático, lo que ya
 estaba `por_confirmar` se confirma en unos 10 minutos.
 
@@ -419,6 +424,32 @@ Confirmar con otros días, un error y un pago con discrepancia:
 {"id": "…", "estado": "confirmado", "medio": "manual", "importe": 500, "cambiada_en": "…",
  "discrepancia": {"importe": 50, "moneda": "CUP", "fecha": "2027-07-20", "cuenta": "3333", "telefono": "50000000"}}
 ```
+
+#### Juntar y primer pago (`20261224090000` y `20261224091000`)
+
+Todo es nuevo: lo que ya había no cambia de nombre ni de sitio. En cada pago de `control_pagos` y de las funciones que devuelven uno:
+
+- `primero: true`: es el primer pago confirmado de esa persona, o lo sería al confirmarlo. Si no sale, ya tenía otro, no se sabe de quién es o está
+  rechazado.
+- `juntar_con`, en una transferencia sin confirmar: hasta 3 pagos de esa persona apuntados a mano y sin número. Puede ser uno de ellos.
+
+```json
+{"id": "a…", "estado": "por_revisar", "razones": ["doble"], "cambiada_en": "2027-07-21T10:00:00.123456+00:00", "medio": "transferencia", "numero": "FALSO00000003",
+ "juntar_con": [{"id": "b…", "cambiada_en": "2027-07-20T15:04:05.123456+00:00", "medio": "manual", "importe": 500, "moneda": "CUP", "fecha": "2027-07-20", "nota": "Captura"}]}
+```
+
+`control_juntar_pago` recibe los dos `id` con su `cambiada_en`, y devuelve el que queda, con el número y los `cambios` de los dos:
+
+```json
+{"p_id": "a…", "p_cambiada_en": "2027-07-21T10:00:00.123456+00:00", "p_con": "b…", "p_con_cambiada_en": "2027-07-20T15:04:05.123456+00:00"}
+{"id": "b…", "estado": "confirmado", "medio": "manual", "numero": "FALSO00000003", "importe": 500, "primero": true, "nota": "Captura", "dias": 30,
+ "cambios": [{"en": "…", "por": "admin@…", "hecho": "confirmado"}, {"en": "…", "por": "admin@…", "hecho": "juntado", "detalle": "FALSO00000003"}]}
+```
+
+- La transferencia puede estar rechazada: así se arregla una que se rechazó por repetida. El `id` de la transferencia deja de existir.
+- Si el importe o la moneda no son los apuntados, queda con `discrepancia`. Si después se deshace, vuelve como la transferencia que era.
+- `PT409` con `details: "cambio"`: cambió uno de los dos, o la orden sí llegó y se cortó la respuesta; se vuelve a pedir la lista. Con
+  `details: "otra_persona"`: antes hay que decir de quién es (`control_unir_pago`). Sin `details`: uno de los dos no se puede juntar.
 
 ## Ayuda y guías
 
