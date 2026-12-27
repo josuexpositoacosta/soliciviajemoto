@@ -173,7 +173,7 @@ servidor, lo que se pinta en el mapa y el cálculo, **sin quitar funciones ya de
 
 Reglas, ajustes y contratos de las olas 4 a 6: [15-control-cobro-y-ayuda.md](15-control-cobro-y-ayuda.md). Objetivo del usuario:
 **terminar lo antes posible**. Claude solo organiza y revisa; cada tarea la hace un subagente y se prueba en GitHub Actions.
-**Se puede repartir gratis al cerrar la ola 5**; el cobro (ola 6) no la frena.
+~~**Se puede repartir gratis al cerrar la ola 5**~~ (desde el 27-12-2026, al cerrar la [ola 8](#ola-8--pago-domicilio-referidos-auxilio-negocios-actividades-y-niveles)); el cobro (ola 6) no la frena.
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
@@ -233,6 +233,7 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 ## Ola 8 · Pago, domicilio, referidos, auxilio, negocios, actividades y niveles
 
 Propuesta del usuario y su socio, 27-12-2026. Recorridos, reglas, ajustes y contratos: [17-ola-8.md](17-ola-8.md). **No se programa nada hasta la 8.0.**
+**Decidido por el usuario (27-12-2026): todo va en la primera entrega.** La app se reparte al cerrar esta ola, no al cerrar la 5. Las prioridades de los grupos F a H marcan el orden, no que sobren.
 Cada función sale apagada y se enciende desde control. Cada tarea de app lleva dentro su ayuda «?» y sus pruebas al 200 % de letra.
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
@@ -253,7 +254,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8B1 | **Prueba que decide**, en el teléfono y con una transferencia real: los ocho puntos de [17](17-ola-8.md#leer-un-solo-sms-qué-dice-google). Si falla, `obligatoria` no se enciende y decide el usuario | P2 | 🏋️ | 8.0, usuario | ⬜ |
+| 8B1 | Adelantada a la 8.0 por el usuario. **Prueba que decide**, en el teléfono y con una transferencia real: los ocho puntos de [17](17-ola-8.md#leer-un-solo-sms-qué-dice-google). Si falla, `obligatoria` no se enciende y decide el usuario | P2 | 🏋️ | usuario | 🔄 |
 | 8B6 | Base: varias tarjetas de cobro con su teléfono, gracia de la retirada y aviso a los demás administradores. La de hoy pasa a ser la primera | P2 | 🪶 | 8A2 | ⬜ |
 | 8B2 | Base: ajustes del pago y **lista de espera**: avisos con id, estados, una espera por pago y `situacion_licencia` que deja trabajar mientras tanto | P2 | 🪶 | 8B6 | ⬜ |
 | 8B7 | Base: repaso completo por teléfono de cobro; las horas no se cumplen sin él; el margen de fechas cuenta desde el aviso | P2 | 🪶 | 8B2 | ⬜ |
