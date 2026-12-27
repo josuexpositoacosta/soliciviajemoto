@@ -267,6 +267,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8B11 | Control: CP2, avisar del repaso, «Leer desde» una fecha y aviso de horas sin leer | P2 | 🏋️ | 8B7, 8B5 | ⬜ |
 | 8B12 | Control: CP3, escribiendo el número dos veces | P2 | 🏋️ | 8B6, 8A4 | ⬜ |
 | 8B13 | Control: CP4 y CP5 | P2 | 🏋️ | 8B8, 8A4 | ⬜ |
+| 8B14 | App: tiempo sin red medido con el contador interno de Android además de la hora, y su mensaje | P2 | 🪶 | 8.0 | ⬜ |
 | V8B | Comprobación con una transferencia real: permitir, negar, tarde, sin datos y viaje en marcha al cumplirse las horas. Además: teléfono de cobro apagado más horas que el tope, pago cortado a mitad, dos pagos, tarjeta cambiada, control reinstalado y app vieja. Se hace junto a V6 | P2 | 🏋️ | 8B1–8B13 | ⬜ |
 
 ### Grupo C · Domicilio
