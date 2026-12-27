@@ -47,7 +47,7 @@
   de Angular y al comprobante subido a la app. Ver [15](15-control-cobro-y-ayuda.md).
 
 - **Ola 8** (27-12-2026, pedido por el usuario y su socio): pago solo por Transfermóvil, sin pedir nunca PIN ni tarjeta, y confirmado con un solo SMS
-  que la persona permite; domicilio, referidos, auxilio, negocios, actividades y niveles, todo ajustable desde control. En diseño. Ver [17](17-ola-8.md).
+  que la persona permite, aunque llegue tarde: al avisar entra en una lista de espera y sigue trabajando; domicilio, referidos, auxilio, negocios, actividades y niveles, todo ajustable desde control. En diseño. Ver [17](17-ola-8.md).
 
 ## Provisionales (tomadas por Claude para no parar; se cambian sin tocar código)
 

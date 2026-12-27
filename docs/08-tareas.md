@@ -216,7 +216,7 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 | P2 | Base: contrastar el SMS con el pago esperado, confirmar y modo automático | P2 | 🪶 | P1 | 🧪 |
 | P3 | Control: tarifas; filtrar, seleccionar, ver a quién afecta y deshacer | P2 | 🏋️ | P1, S4 | 🧪 |
 | P4 | Control: leer los SMS de `PAGOxMOVIL`, pagos por confirmar, efectivo y a mano | P2 | 🏋️ | P2, S4 | 🧪 |
-| P5 | App: «Pagar mi plan», copiar la tarjeta, abrir Transfermóvil, pegar el SMS y WhatsApp. **27-12-2026:** cambia con el grupo B (ola 8): confirmar con un solo SMS pasa a ser obligatorio y se añade pagar por código. Pegar el SMS queda para `confirmacion_sms` = `recomendada` | P2 | 🏋️ | P2, G6 | 🧪 |
+| P5 | App: «Pagar mi plan», copiar la tarjeta, abrir Transfermóvil, pegar el SMS y WhatsApp. **27-12-2026:** cambia con el grupo B (ola 8): confirmar con un solo SMS pasa a ser obligatorio, aunque llegue tarde; se añade pagar por código, y «Ya pagué» entra en una lista de espera mientras el conductor trabaja. Pegar el SMS queda para `confirmacion_sms` = `recomendada` | P2 | 🏋️ | P2, G6 | 🧪 |
 | P6 | Avisos antes de vencer y días de margen | P2 | 🏋️ | P1, G6 | 🧪 |
 | P7 | Comprobar el número por SMS, apagado hasta que el usuario lo active | P3 | 🏋️ | P4 | 🧪 |
 | V6 | Comprobación con una transferencia real pequeña entre dos personas | P2 | 🏋️ | P1–P6 | ⬜ |
@@ -237,7 +237,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8.0 | **El usuario y su socio aprueban las pantallas** (30 ids del encargo) y contestan lo que queda por decidir en [17](17-ola-8.md) | P1 | 🪶 | Pantallas dibujadas | ⏸️ |
+| 8.0 | **El usuario y su socio aprueban las pantallas** (37 ids del encargo) y contestan lo que queda por decidir en [17](17-ola-8.md) | P1 | 🪶 | Pantallas dibujadas | ⏸️ |
 
 ### Grupo A · Funciones y ajustes
 
@@ -253,12 +253,20 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8B1 | **Prueba que decide**, en el teléfono y con una transferencia real: los seis puntos de [17](17-ola-8.md#leer-un-solo-sms-qué-dice-google). Si falla, `obligatoria` no se enciende y decide el usuario | P2 | 🏋️ | 8.0, usuario | ⬜ |
-| 8B2 | Base: ajustes del pago, `avisar_pago` con su origen, horas de verificación y dudas | P2 | 🪶 | 8A2 | ⬜ |
+| 8B1 | **Prueba que decide**, en el teléfono y con una transferencia real: los ocho puntos de [17](17-ola-8.md#leer-un-solo-sms-qué-dice-google). Si falla, `obligatoria` no se enciende y decide el usuario | P2 | 🏋️ | 8.0, usuario | ⬜ |
+| 8B6 | Base: varias tarjetas de cobro con su teléfono, gracia de la retirada y aviso a los demás administradores. La de hoy pasa a ser la primera | P2 | 🪶 | 8A2 | ⬜ |
+| 8B2 | Base: ajustes del pago y **lista de espera**: avisos con id, estados, una espera por pago y `situacion_licencia` que deja trabajar mientras tanto | P2 | 🪶 | 8B6 | ⬜ |
+| 8B7 | Base: repaso completo por teléfono de cobro; las horas no se cumplen sin él; el margen de fechas cuenta desde el aviso | P2 | 🪶 | 8B2 | ⬜ |
+| 8B8 | Base: contactos de ayuda, y días por avería a muchos con vista previa y deshacer | P2 | 🪶 | 8B2 | ⬜ |
 | 8B3 | App: esperar el SMS (Kotlin) y PA3, con el «no», el tiempo agotado y sin servicios de Google | P2 | 🏋️ | 8B1, 8B2 | ⬜ |
 | 8B4 | App: PA1, PA2 y PA4: códigos en el marcador, QR y «No encuentro mi número» | P2 | 🏋️ | 8B1, 8B2, 8A3 | ⬜ |
-| 8B5 | Control: CP1, dudas con sus horas, y bancos y códigos en Cobro | P2 | 🏋️ | 8B2, 8A4 | ⬜ |
-| V8B | Comprobación con una transferencia real: permitir, negar, tarde, sin datos, viaje en marcha al cumplirse las horas. Se hace junto a V6 | P2 | 🏋️ | 8B1–8B5 | ⬜ |
+| 8B9 | App: aviso guardado sin red que sale solo, PA5 y PA6, recordatorio de buscar el número y aviso al salir de la cuenta | P2 | 🏋️ | 8B7, 8B4 | ⬜ |
+| 8B10 | App: PA7, y la tarjeta guardada con «vista hace…» | P2 | 🏋️ | 8B8, 8B4 | ⬜ |
+| 8B5 | Control: CP1, y bancos y códigos en Cobro | P2 | 🏋️ | 8B2, 8A4 | ⬜ |
+| 8B11 | Control: CP2, avisar del repaso, «Leer desde» una fecha y aviso de horas sin leer | P2 | 🏋️ | 8B7, 8B5 | ⬜ |
+| 8B12 | Control: CP3, escribiendo el número dos veces | P2 | 🏋️ | 8B6, 8A4 | ⬜ |
+| 8B13 | Control: CP4 y CP5 | P2 | 🏋️ | 8B8, 8A4 | ⬜ |
+| V8B | Comprobación con una transferencia real: permitir, negar, tarde, sin datos y viaje en marcha al cumplirse las horas. Además: teléfono de cobro apagado más horas que el tope, pago cortado a mitad, dos pagos, tarjeta cambiada, control reinstalado y app vieja. Se hace junto a V6 | P2 | 🏋️ | 8B1–8B13 | ⬜ |
 
 ### Grupo C · Domicilio
 
@@ -339,13 +347,14 @@ Una sola tarea cambia la base y una sola usa el teléfono. Lo 🏋️ pasa por l
 | Vuelta | Base (de una en una) | A la vez, en ramas aparte | Teléfono |
 |---|---|---|---|
 | 1 | 8A1 → 8A2 | 8A4 al acabar 8A1; 8A3 al acabar 8A2 | 8B1, después V8A |
-| 2 | 8B2 → 8C1 → 8C2 | 8B3, 8B4 y 8B5; 8C3 y 8C4 al acabar 8C1 | V8B |
+| 2 | 8B6 → 8B2 → 8B7 → 8B8 → 8C1 → 8C2 | App: 8B3 → 8B4 → 8B9 → 8B10. Control: 8B12, 8B5 → 8B11 y 8B13. Aparte, 8C3 y 8C4 al acabar 8C1 | V8B |
 | 3 | 8D1 → 8D2 | 8C5 y 8C6; 8D3 y 8D4 | V8C, después V8D |
 | 4 | 8E1 → 8F1 → 8F2 | 8E2, 8E3 y 8E4; 8F3, 8F4 y 8F6 al acabar 8F2 | V8E |
 | 5 | 8G1 → 8H1 | 8F5 (su parte de base espera turno); 8G2 y 8G3; 8H2 y 8H3 | V8F, V8G, V8H |
 | 6 | 8F7, cuando se quiera cobrar a negocios | 8F8; 8I1 → 8I2 | V8I |
 
-- 8B3 y 8B4 tocan la misma pantalla: primero 8B3. Igual 8C4 con 8E3 en el inicio del conductor, y 8D3 con 8H2 en el perfil.
+- 8B3, 8B4, 8B9 y 8B10 tocan la misma pantalla: van en ese orden. Igual 8C4 con 8E3 en el inicio del conductor, y 8D3 con 8H2 en el perfil.
+- Domicilio y referidos no esperan a V8B; solo 8D2 necesita 8B2.
 - Cada migración entra antes que la app que la usa. Un grupo se enciende con su V en verde; los demás no lo esperan.
 
 ## Fallos vistos en el Redmi (22-12-2026, como cliente) y en web
@@ -452,6 +461,7 @@ Mirar `ubicacion_en` del conductor en Supabase, sin anotar coordenadas. El servi
 | Una transferencia real pequeña entre dos personas | V6 |
 | Aprobar con su socio las pantallas de la ola 8 | 8.0 |
 | Una transferencia real para ver el SMS de quien paga, por la app y por código, y comprobar los códigos en los tres bancos | 8B1, V8B |
+| Tarjetas de cobro (y qué teléfono recibe los SMS de cada una) y contactos de ayuda: los pone en control, nunca en el chat ni en el repositorio | 8B12, 8B13 |
 | Lista de lo que no se lleva en un domicilio y tope de cobro; confirmar los números de emergencia con ETECSA | 8C1, 8E1 |
 | Registrarse en Apklis (el usuario lo hará después) | Z1 |
 
