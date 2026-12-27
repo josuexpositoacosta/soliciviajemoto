@@ -3,6 +3,9 @@
 Decidido punto por punto con el usuario el 23-12-2026. Tareas y estado: [08](08-tareas.md), olas 4 a 6. Lo que aquí contradiga
 a [05](05-app-admin.md) o [06](06-fases.md), manda este documento.
 
+**27-12-2026:** la ola 8 cambiará la confirmación del pago, lo que dura «en revisión» y quién puede tener tarifa. Está en diseño; lo de aquí es lo que hay hoy. Ver
+[17](17-ola-8.md#contradicciones-con-lo-decidido).
+
 ## Decisiones
 
 | Punto | Decisión |

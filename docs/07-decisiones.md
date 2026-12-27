@@ -46,6 +46,9 @@
 - **App de control en Flutter, cobro, versiones y ayuda** (23-12-2026, decidido por el usuario punto por punto): sustituye a la
   de Angular y al comprobante subido a la app. Ver [15](15-control-cobro-y-ayuda.md).
 
+- **Ola 8** (27-12-2026, pedido por el usuario y su socio): pago solo por Transfermóvil, sin pedir nunca PIN ni tarjeta, y confirmado con un solo SMS
+  que la persona permite; domicilio, referidos, auxilio, negocios, actividades y niveles, todo ajustable desde control. En diseño. Ver [17](17-ola-8.md).
+
 ## Provisionales (tomadas por Claude para no parar; se cambian sin tocar código)
 
 Valores propuestos que el admin puede cambiar en la tabla `ajustes` (fase 6) o que se cambian en una línea:
