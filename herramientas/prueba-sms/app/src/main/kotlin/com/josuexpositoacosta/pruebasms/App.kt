@@ -160,6 +160,7 @@ class App : Application() {
                     return terminar(i, "la ventana que venía no era de Google: no se abrió")
                 }
                 pregunta = consentimiento
+                if (i.getInt("reinicio") > 0 && pasado < 5000) Registro.nota(i, "puede ser de la espera anterior")
                 Registro.guardar(this, i)
                 // Desde detrás Android no deja abrir ventanas: se abre al volver.
                 if (donde == Donde.DETRAS) {
@@ -209,7 +210,7 @@ class App : Application() {
         }
     }
 
-    /** La pantalla dejó de estar delante justo después de pedir la ventana: la ventana salió. */
+    /** La pantalla dejó de estar delante después de pedir la ventana: se da por salida. */
     fun alTaparse() {
         val i = Registro.abierto(this) ?: return
         if (i.has("abierta") && !i.has("ventana")) Registro.guardar(this, i.put("ventana", "sí"))
@@ -219,6 +220,8 @@ class App : Application() {
     fun respuesta(permitio: Boolean, texto: String?) {
         val i = Registro.abierto(this)?.takeIf { it.has("abierta") } ?: return
         i.put("permitio", if (permitio) "sí" else "no (o cerró la ventana)")
+        // Si ya estaba tapada al pedirla no hubo onPause, pero un «Permitir» demuestra que salió.
+        if (permitio) i.put("ventana", "sí")
         if (!permitio) return terminar(i, "no se leyó el SMS")
         if (texto == null) return terminar(i, "permitió, pero Google no entregó el texto")
         val a = Mascara.analizar(texto)
