@@ -188,7 +188,7 @@ Reglas, ajustes y contratos de las olas 4 a 6: [15-control-cobro-y-ayuda.md](15-
 | T1 | Base: «Precio a acordar» en la oferta, tarifa orientativa en la ficha y permisos generales o por conductor | P2 | 🪶 | G4 | 🧪 |
 | G10 | Bajar un mapa de Cuba nuevo aparte, sin la app. Hoy el mapa solo se renueva instalando una APK con mapa. Hace falta la primera vez que cambie el mapa, no para repartir | P3 | 🏋️ | G7 | ⬜ |
 | T2 | App: elegir precio o «a acordar», aviso al cliente antes de aceptar, apuntar lo cobrado, y tarifa en la ficha con su interruptor | P2 | 🏋️ | T1 | 🧪 |
-| G8 | Clave de firma definitiva y APK ligeras (antes 7.4). En cada versión, subir el número tras el «+» de `pubspec.yaml` y guardar siempre sus dos APK, con y sin mapa: sin ellas no hay parches. El usuario guarda la copia de la clave y añade la SHA-1 en Google Cloud. **Antes de repartir**: cambiarla después obliga a desinstalar | P1 | 🏋️ | usuario | ⬜ |
+| G8 | Clave de firma definitiva y APK ligeras (antes 7.4). En cada versión, subir el número tras el «+» de `pubspec.yaml` y guardar siempre sus dos APK, con y sin mapa: sin ellas no hay parches. El usuario guarda la copia de la clave y añade la SHA-1 en Google Cloud. **Antes de repartir**: cambiarla después obliga a desinstalar. **27-12-2026:** también antes de encender los referidos, porque al cambiar la firma cambia el identificador del teléfono; y la ola 8 usa el número de versión para saber qué funciones entiende cada app | P1 | 🏋️ | usuario | ⬜ |
 | H1 | Pieza común de la ayuda «?» y sus pasos como datos | P2 | 🏋️ | — | 🧪 |
 | H2 | Ayuda en todas las pantallas del cliente y del conductor; recorrido la primera vez | P2 | 🏋️ | H1, G6 | 🧪 |
 | V4 | Comprobación en Actions y en el teléfono | P1 | 🏋️ | todo lo anterior | ⬜ |
@@ -216,7 +216,7 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 | P2 | Base: contrastar el SMS con el pago esperado, confirmar y modo automático | P2 | 🪶 | P1 | 🧪 |
 | P3 | Control: tarifas; filtrar, seleccionar, ver a quién afecta y deshacer | P2 | 🏋️ | P1, S4 | 🧪 |
 | P4 | Control: leer los SMS de `PAGOxMOVIL`, pagos por confirmar, efectivo y a mano | P2 | 🏋️ | P2, S4 | 🧪 |
-| P5 | App: «Pagar mi plan», copiar la tarjeta, abrir Transfermóvil, pegar el SMS y WhatsApp | P2 | 🏋️ | P2, G6 | 🧪 |
+| P5 | App: «Pagar mi plan», copiar la tarjeta, abrir Transfermóvil, pegar el SMS y WhatsApp. **27-12-2026:** cambia con el grupo B (ola 8): confirmar con un solo SMS pasa a ser obligatorio, aunque llegue tarde; se añade pagar por código, y «Ya pagué» entra en una lista de espera mientras el conductor trabaja. Pegar el SMS queda para `confirmacion_sms` = `recomendada` | P2 | 🏋️ | P2, G6 | 🧪 |
 | P6 | Avisos antes de vencer y días de margen | P2 | 🏋️ | P1, G6 | 🧪 |
 | P7 | Comprobar el número por SMS, apagado hasta que el usuario lo active | P3 | 🏋️ | P4 | 🧪 |
 | V6 | Comprobación con una transferencia real pequeña entre dos personas | P2 | 🏋️ | P1–P6 | ⬜ |
@@ -226,9 +226,136 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | H3 | Ayuda «?» en la app de control | P2 | 🏋️ | H1, S6, P4 | 🧪 |
-| H4 | Tres guías en PDF (cliente, conductor y control), por un subagente, con capturas reales y datos inventados | P2 | 🏋️ | H2, H3, V6 | ⬜ |
-| Z2 | **Recordar al usuario** ver lo de Firebase y los avisos (7.1, ola 3) cuando todo lo demás esté terminado. Lo pidió el 23-12-2026 | P2 | 🪶 | H4 | ⬜ |
+| H4 | Tres guías en PDF (cliente, conductor y control), por un subagente, con capturas reales y datos inventados. **27-12-2026:** esperan a los grupos de la ola 8 que vayan en la primera entrega, para no repetir capturas; cada grupo posterior añade su capítulo | P2 | 🏋️ | H2, H3, V6, V8B, V8C, V8D | ⬜ |
+| Z2 | **Recordar al usuario** ver lo de Firebase y los avisos (7.1, ola 3) cuando todo lo demás esté terminado. Lo pidió el 23-12-2026. **27-12-2026:** se adelanta a antes del grupo E (ola 8): con la app cerrada, el auxilio depende de estos avisos | P2 | 🪶 | V8D | ⬜ |
 | Z1 | Publicar en Apklis | P3 | 🪶 | G8, registro del usuario | ⏸️ |
+
+## Ola 8 · Pago, domicilio, referidos, auxilio, negocios, actividades y niveles
+
+Propuesta del usuario y su socio, 27-12-2026. Recorridos, reglas, ajustes y contratos: [17-ola-8.md](17-ola-8.md). **No se programa nada hasta la 8.0.**
+Cada función sale apagada y se enciende desde control. Cada tarea de app lleva dentro su ayuda «?» y sus pruebas al 200 % de letra.
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 8.0 | **El usuario y su socio aprueban las pantallas** (37 ids del encargo) y contestan lo que queda por decidir en [17](17-ola-8.md) | P1 | 🪶 | Pantallas dibujadas | ⏸️ |
+
+### Grupo A · Funciones y ajustes
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 8A1 | Base: funciones, campos con límites, historial, `control_funciones` y `control_cambiar_funcion` | P2 | 🪶 | 8.0 | ⬜ |
+| 8A2 | Base: `funciones` y `novedades` en `abrir_app`, solo si cambió, y `funcion_vale` según la versión de la app | P2 | 🪶 | 8A1 | ⬜ |
+| 8A3 | App: leer, guardar y aplicar las funciones; novedades; iconos con clave y «Otros» | P2 | 🏋️ | 8A2 | ⬜ |
+| 8A4 | Control: CF1 y CF2, con el formulario que se dibuja con lo que dice el servidor | P2 | 🏋️ | 8A1 | ⬜ |
+| V8A | Comprobación: encender, apagar con algo en marcha, límites, app vieja igual byte por byte y bytes al abrir | P2 | 🏋️ | 8A1–8A4 | ⬜ |
+
+### Grupo B · Pago
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 8B1 | **Prueba que decide**, en el teléfono y con una transferencia real: los ocho puntos de [17](17-ola-8.md#leer-un-solo-sms-qué-dice-google). Si falla, `obligatoria` no se enciende y decide el usuario | P2 | 🏋️ | 8.0, usuario | ⬜ |
+| 8B6 | Base: varias tarjetas de cobro con su teléfono, gracia de la retirada y aviso a los demás administradores. La de hoy pasa a ser la primera | P2 | 🪶 | 8A2 | ⬜ |
+| 8B2 | Base: ajustes del pago y **lista de espera**: avisos con id, estados, una espera por pago y `situacion_licencia` que deja trabajar mientras tanto | P2 | 🪶 | 8B6 | ⬜ |
+| 8B7 | Base: repaso completo por teléfono de cobro; las horas no se cumplen sin él; el margen de fechas cuenta desde el aviso | P2 | 🪶 | 8B2 | ⬜ |
+| 8B8 | Base: contactos de ayuda, y días por avería a muchos con vista previa y deshacer | P2 | 🪶 | 8B2 | ⬜ |
+| 8B3 | App: esperar el SMS (Kotlin) y PA3, con el «no», el tiempo agotado y sin servicios de Google | P2 | 🏋️ | 8B1, 8B2 | ⬜ |
+| 8B4 | App: PA1, PA2 y PA4: códigos en el marcador, QR y «No encuentro mi número» | P2 | 🏋️ | 8B1, 8B2, 8A3 | ⬜ |
+| 8B9 | App: aviso guardado sin red que sale solo, PA5 y PA6, recordatorio de buscar el número y aviso al salir de la cuenta | P2 | 🏋️ | 8B7, 8B4 | ⬜ |
+| 8B10 | App: PA7, y la tarjeta guardada con «vista hace…» | P2 | 🏋️ | 8B8, 8B4 | ⬜ |
+| 8B5 | Control: CP1, y bancos y códigos en Cobro | P2 | 🏋️ | 8B2, 8A4 | ⬜ |
+| 8B11 | Control: CP2, avisar del repaso, «Leer desde» una fecha y aviso de horas sin leer | P2 | 🏋️ | 8B7, 8B5 | ⬜ |
+| 8B12 | Control: CP3, escribiendo el número dos veces | P2 | 🏋️ | 8B6, 8A4 | ⬜ |
+| 8B13 | Control: CP4 y CP5 | P2 | 🏋️ | 8B8, 8A4 | ⬜ |
+| V8B | Comprobación con una transferencia real: permitir, negar, tarde, sin datos y viaje en marcha al cumplirse las horas. Además: teléfono de cobro apagado más horas que el tope, pago cortado a mitad, dos pagos, tarjeta cambiada, control reinstalado y app vieja. Se hace junto a V6 | P2 | 🏋️ | 8B1–8B13 | ⬜ |
+
+### Grupo C · Domicilio
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 8C1 | Base: pedir un domicilio, verlo y ofertar, aceptar o no domicilios, y apps viejas sin ellos | P2 | 🪶 | 8A2 | ⬜ |
+| 8C2 | Base: recogido, entregar con y sin código, por aclarar, archivo y borrado de los datos de quien recibe | P2 | 🪶 | 8C1 | ⬜ |
+| 8C3 | App: DO1, y mandar el código | P2 | 🏋️ | 8C1, 8A3 | ⬜ |
+| 8C4 | App: DO2 en la lista, el mapa y «Tu oferta»; interruptor del perfil | P2 | 🏋️ | 8C1, 8A3 | ⬜ |
+| 8C5 | App: DO3 y DO4 de los dos, con la entrega sin red; archivo y «Mi día» | P2 | 🏋️ | 8C2, 8C3, 8C4 | ⬜ |
+| 8C6 | Control: CD1 | P2 | 🏋️ | 8C2, 8A4 | ⬜ |
+| V8C | Comprobación con dos cuentas: entrega en modo avión, sin código, función apagada a mitad y borrado a los días puestos | P2 | 🏋️ | 8C1–8C6 | ⬜ |
+
+### Grupo D · Referidos
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 8D1 | Base: código, apuntarse, contar viajes, estados y Por revisar | P2 | 🪶 | 8A2 | ⬜ |
+| 8D2 | Base: premios guardados mientras es gratis, días y descuento en lo que debe, y deshacer | P2 | 🪶 | 8D1, 8B2 | ⬜ |
+| 8D3 | App: RE1 y RE2 | P2 | 🏋️ | 8D1, 8A3 | ⬜ |
+| 8D4 | Control: CF3 y el tipo nuevo en Por revisar | P2 | 🏋️ | 8D2, 8A4 | ⬜ |
+| V8D | Comprobación: del código al premio, gratis y cobrando, cambio de meta a mitad y borrar una cuenta | P2 | 🏋️ | 8D1–8D4 | ⬜ |
+
+### Grupo E · Auxilio
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 8E1 | Base: pedir, avisar a los de cerca, «Voy» (gana uno), cerrar, caducar y limpieza; aviso dentro de `enviar_posicion` | P2 | 🪶 | 8A2 | ⬜ |
+| 8E2 | App: AU1 y AU3, con los números de emergencia sin red | P2 | 🏋️ | 8E1, 8A3 | ⬜ |
+| 8E3 | App: AU2, «Quiero ayudar» y su notificación con la pantalla apagada | P2 | 🏋️ | 8E1, 8A3 | ⬜ |
+| 8E4 | Control: CX1 | P3 | 🏋️ | 8E1, 8A4 | ⬜ |
+| V8E | Comprobación con dos teléfonos: pantalla apagada, dos «Voy» a la vez, sin red y cuánto tarda el aviso. Con la app cerrada, solo si la 7.1 está hecha | P2 | 🏋️ | 8E1–8E4 | ⬜ |
+
+### Grupo F · Negocios
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 8F1 | Base: categorías, ficha, estados, revisión y «papeles vistos» | P3 | 🪶 | 8A2 | ⬜ |
+| 8F2 | Base: buscar por páginas, productos con fecha, visitas y llamadas, denuncias, vencer, limpieza, y que cuente como referido | P3 | 🪶 | 8F1, 8D1 | ⬜ |
+| 8F3 | App: NE1 y NE2, y «Pedir domicilio» desde la ficha | P3 | 🏋️ | 8F2, 8A3, 8C3 | ⬜ |
+| 8F4 | App: NE3 con borrador, y NE4 | P3 | 🏋️ | 8F2, 8A3 | ⬜ |
+| 8F5 | Base y app: foto opcional, ligera y borrada con el negocio | P3 | 🏋️ | 8F4 | ⬜ |
+| 8F6 | Control: CN1, CN2 y CN3 | P3 | 🏋️ | 8F2, 8A4 | ⬜ |
+| 8F7 | Base: tarifa de negocio y poder deber dos cosas a la vez (plan y negocio) | P3 | 🪶 | 8F2, 8D2, V6 | ⬜ |
+| 8F8 | App y control: pagar y cobrar el negocio. `neg_cobro` no se enciende antes | P3 | 🏋️ | 8F7, V8B | ⬜ |
+| V8F | Comprobación: alta, rechazo, publicación, precio viejo, vencimiento, categoría nueva sin cambiar la app y bytes por página. 8F7 y 8F8 no la frenan: se comprueban aparte | P3 | 🏋️ | 8F1–8F6 | ⬜ |
+
+### Grupo G · Actividades
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 8G1 | Base: actividades, repetición semanal, propuestas y limpieza | P3 | 🪶 | 8A2 | ⬜ |
+| 8G2 | App: AC1, AC2, proponer, capa del mapa y «Avisarme antes» | P3 | 🏋️ | 8G1, 8A3 | ⬜ |
+| 8G3 | Control: CA1 | P3 | 🏋️ | 8G1, 8A4 | ⬜ |
+| V8G | Comprobación: aviso sin red y con la app cerrada, repetir, borrar sola, y mapa sin gasto con la capa apagada | P3 | 🏋️ | 8G1–8G3 | ⬜ |
+
+### Grupo H · Niveles
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 8H1 | Base: contador de viajes propio, subir, bajar avisando, km de más, descuento e insignia | P3 | 🪶 | 8D2, 8C2 | ⬜ |
+| 8H2 | App: NI1, aviso de subida e insignia en la ficha y la oferta | P3 | 🏋️ | 8H1, 8A3 | ⬜ |
+| 8H3 | Control: nivel y su porqué en la ficha del conductor, y filtro | P3 | 🏋️ | 8H1, 8A4 | ⬜ |
+| V8H | Comprobación: subir por viajes y por referidos, bajar, cambiar metas y que al nuevo no se le quite nada | P3 | 🏋️ | 8H1–8H3 | ⬜ |
+
+### Grupo I · Cierre
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 8I1 | Medir con todo encendido: abrir (≤ 30 KB), un domicilio entero, negocios, y fluidez del inicio y del mapa | P2 | 🏋️ | Grupos publicados | ⬜ |
+| 8I2 | Poner al día 03, 09 y 15 con lo construido y medido | P2 | 🪶 | 8I1 | ⬜ |
+| V8I | Comprobación final: todo encendido, todo apagado y app vieja | P2 | 🏋️ | 8I1, 8I2 | ⬜ |
+
+### Orden y qué va a la vez
+
+Una sola tarea cambia la base y una sola usa el teléfono. Lo 🏋️ pasa por la cola. Cada V la hace un subagente que no construyó el grupo.
+
+| Vuelta | Base (de una en una) | A la vez, en ramas aparte | Teléfono |
+|---|---|---|---|
+| 1 | 8A1 → 8A2 | 8A4 al acabar 8A1; 8A3 al acabar 8A2 | 8B1, después V8A |
+| 2 | 8B6 → 8B2 → 8B7 → 8B8 → 8C1 → 8C2 | App: 8B3 → 8B4 → 8B9 → 8B10. Control: 8B12, 8B5 → 8B11 y 8B13. Aparte, 8C3 y 8C4 al acabar 8C1 | V8B |
+| 3 | 8D1 → 8D2 | 8C5 y 8C6; 8D3 y 8D4 | V8C, después V8D |
+| 4 | 8E1 → 8F1 → 8F2 | 8E2, 8E3 y 8E4; 8F3, 8F4 y 8F6 al acabar 8F2 | V8E |
+| 5 | 8G1 → 8H1 | 8F5 (su parte de base espera turno); 8G2 y 8G3; 8H2 y 8H3 | V8F, V8G, V8H |
+| 6 | 8F7, cuando se quiera cobrar a negocios | 8F8; 8I1 → 8I2 | V8I |
+
+- 8B3, 8B4, 8B9 y 8B10 tocan la misma pantalla: van en ese orden. Igual 8C4 con 8E3 en el inicio del conductor, y 8D3 con 8H2 en el perfil.
+- Domicilio y referidos no esperan a V8B; solo 8D2 necesita 8B2.
+- Cada migración entra antes que la app que la usa. Un grupo se enciende con su V en verde; los demás no lo esperan.
 
 ## Fallos vistos en el Redmi (22-12-2026, como cliente) y en web
 
@@ -332,6 +459,10 @@ Mirar `ubicacion_en` del conductor en Supabase, sin anotar coordenadas. El servi
 | Guardar la copia de la clave de firma y añadir su SHA-1 en Google Cloud | G8 |
 | Precio, tarjeta y WhatsApp: los pone el usuario en Ajustes de la app de control, nunca en el chat ni en el repositorio | P1, P5 |
 | Una transferencia real pequeña entre dos personas | V6 |
+| Aprobar con su socio las pantallas de la ola 8 | 8.0 |
+| Una transferencia real para ver el SMS de quien paga, por la app y por código, y comprobar los códigos en los tres bancos | 8B1, V8B |
+| Tarjetas de cobro (y qué teléfono recibe los SMS de cada una) y contactos de ayuda: los pone en control, nunca en el chat ni en el repositorio | 8B12, 8B13 |
+| Lista de lo que no se lleva en un domicilio y tope de cobro; confirmar los números de emergencia con ETECSA | 8C1, 8E1 |
 | Registrarse en Apklis (el usuario lo hará después) | Z1 |
 
 ## Estado de la PC (21-12-2026)
