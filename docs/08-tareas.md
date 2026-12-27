@@ -357,6 +357,18 @@ Una sola tarea cambia la base y una sola usa el teléfono. Lo 🏋️ pasa por l
 - Domicilio y referidos no esperan a V8B; solo 8D2 necesita 8B2.
 - Cada migración entra antes que la app que la usa. Un grupo se enciende con su V en verde; los demás no lo esperan.
 
+## Fallos vistos en el Samsung (app 0.2.0, 23-12-2026, como cliente)
+
+Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con precio y «a acordar»; el viaje entero; Mis viajes. Sin arreglar:
+
+| # | Fallo | Dónde | Estado |
+|---|---|---|---|
+| S-F1 | «parque cespedes»: en «Resto de Cuba» sale antes un Parque Infantil a 307 km que un Parque Céspedes a 71 km | `lugares/indice_lugares.dart` | ⬜ |
+| S-F2 | El mismo conductor sale a distancias distintas (200 y 400 m): unas en línea recta y otras por calles | `inicio/resumen_cerca.dart`, `inicio/tarjetas_mapa.dart` | ⬜ |
+| S-F3 | La ciudad queda desalineada en la tarjeta de un punto | `inicio/tarjetas_mapa.dart` | ⬜ |
+| S-F4 | La hora y los iconos del teléfono se montan sobre los rótulos del mapa | `inicio/cliente_inicio.dart` | ⬜ |
+| S-F5 | Uso: cuatro botones parecidos en un punto del mapa; «La ubicación está apagada» tres veces; «Va a por ti» debe ser «Va por ti»; al terminar queda abierta la ficha del conductor | `inicio/`, `pedidos/viaje_pantalla.dart` | ⬜ |
+
 ## Fallos vistos en el Redmi (22-12-2026, como cliente) y en web
 
 Funciona: alta de cliente, permiso y GPS, registro del teléfono, prueba de 30 días, P12 y avisos de días.
