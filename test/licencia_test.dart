@@ -308,6 +308,40 @@ void main() {
     },
   );
 
+  for (final escala in const [1.4, 2.0]) {
+    testWidgets(
+      '«Mi plan» dice la regla de las llamadas, con letra al ${(escala * 100).round()} %',
+      (tester) async {
+        movil(tester);
+        await arrancar(
+          tester,
+          AuthFalso(conSesion: AuthFalso.yunior),
+          perfil: inicio.conductor(),
+          licencia: LicenciaFalsa(),
+          escalaTexto: escala,
+        );
+        await tester.tap(find.byKey(const Key('destino-2')));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const Key('boton-mi-licencia')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('boton-mi-licencia')));
+        await tester.pumpAndSettle();
+
+        final regla = find.textContaining('una cada 30 días');
+        await tester.scrollUntilVisible(
+          regla,
+          200,
+          scrollable: find.byType(Scrollable).last,
+        );
+        expect(regla, findsOneWidget);
+        expect(find.textContaining('cliente y día'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets('al cliente no se le enseña «Mi plan»', (tester) async {
     movil(tester);
     await conLicencia(tester, activa);

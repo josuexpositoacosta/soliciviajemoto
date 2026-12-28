@@ -109,8 +109,8 @@ class MiUsoVista extends ConsumerWidget {
           ],
           const SizedBox(height: Medidas.sm),
           Text(
-            'Cuentan los viajes acordados y los clientes que tocan «Llamar» o «SMS», uno por cliente y día. No se sabe lo que '
-            'se habla ni si contestas.',
+            'Cuentan todos los viajes acordados y, de las veces que un mismo cliente toca «Llamar» o «SMS», una cada 30 '
+            'días. No se sabe lo que se habla ni si contestas.',
             style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
           ),
         ],
