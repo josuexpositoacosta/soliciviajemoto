@@ -256,7 +256,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8.0 | **El usuario y su socio aprueban las pantallas** (37 ids del encargo) y contestan lo que queda por decidir en [17](17-ola-8.md) . **27-12-2026: el usuario aprueba las pantallas de control (segunda pasada).** Faltan su socio y las de la app de viajes | P1 | 🪶 | Pantallas dibujadas | ⏸️ |
+| 8.0 | **El usuario y su socio aprueban las pantallas** (37 ids del encargo) y contestan lo que queda por decidir en [17](17-ola-8.md) . **27-12-2026: el usuario aprueba las pantallas de control (segunda pasada).** **28-12-2026: la app de viajes le parece bastante bien; pide ampliar Negocios con productos y servicios** (NE5 y NE6). Falta ver esas pantallas y su socio | P1 | 🪶 | Pantallas dibujadas | ⏸️ |
 | 8.0b | Corregir las láminas con lo que se apruebe: en control, al revisar un negocio, volver a enseñar el teléfono y si hace domicilios; mismo importe de ejemplo en las dos apps; [valores iniciales](17-ola-8.md#valores-iniciales-los-que-mandan) y el interruptor de domicilios en Perfil. Unir después las dos ramas `diseno/ola-8` | P1 | 🪶 | 8.0 | ⬜ |
 
 ### Grupo A · Funciones y ajustes
@@ -335,7 +335,11 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8F6 | Control: CN1, CN2 y CN3 | P3 | 🏋️ | 8F2, 8A4 | ⬜ |
 | 8F7 | Base: tarifa de negocio y poder deber dos cosas a la vez (plan y negocio) | P3 | 🪶 | 8F2, 8D2, V6 | ⬜ |
 | 8F8 | App y control: pagar y cobrar el negocio. `neg_cobro` no se enciende antes | P3 | 🏋️ | 8F7, V8B | ⬜ |
-| V8F | Comprobación: alta, rechazo, publicación, precio viejo, vencimiento, categoría nueva sin cambiar la app y bytes por página. 8F7 y 8F8 no la frenan: se comprueban aparte | P3 | 🏋️ | 8F1–8F6 | ⬜ |
+| 8F9 | Base: [productos y servicios](17-ola-8.md#lo-que-vende-y-los-servicios-que-ofrece-ne5-y-ne6): clase, sección, unidad, «Hay», por páginas, buscar por producto y ocultar uno | P3 | 🪶 | 8F2 | ⬜ |
+| 8F10 | App: NE5, el producto en la fila de NE1, «Ver todo» en NE2, y preguntar o pedir a domicilio un artículo | P3 | 🏋️ | 8F3, 8F9, 8A0a | ⬜ |
+| 8F11 | App: NE6, añadir y cambiar artículos, «Hay» de un toque y cambios guardados sin red | P3 | 🏋️ | 8F4, 8F9, 8A0a | ⬜ |
+| 8F12 | Control: ver el catálogo en CN2 y ocultar un artículo con su motivo | P3 | 🪶 | 8F6, 8F9, 8A0b | ⬜ |
+| V8F | Comprobación: alta, rechazo, publicación, precio viejo, vencimiento, categoría nueva sin cambiar la app, negocio con 300 artículos, agotar uno sin red y bytes por página. 8F7 y 8F8 no la frenan: se comprueban aparte | P3 | 🏋️ | 8F1–8F6, 8F9–8F12 | ⬜ |
 
 ### Grupo G · Actividades
 
@@ -372,8 +376,8 @@ Una sola tarea cambia la base y una sola usa el teléfono. Lo 🏋️ pasa por l
 | 1 | 8A1 → 8A2 (después de la etapa 1) | Primero 8A0a y 8A0b, que no tocan la base. Después, 8A4 al acabar 8A1; 8A3 al acabar 8A2 | 8B1, después V8A |
 | 2 | 8B6 → 8B2 → 8B7 → 8B8 → 8C1 → 8C2 | App: 8B3 → 8B4 → 8B9 → 8B10. Control: 8B12, 8B5 → 8B11 y 8B13. Aparte, 8C3 y 8C4 al acabar 8C1 | V8B |
 | 3 | 8D1 → 8D2 | 8C5 y 8C6; 8D3 y 8D4 | V8C, después V8D |
-| 4 | 8E1 → 8F1 → 8F2 | 8E2, 8E3 y 8E4; 8F3, 8F4 y 8F6 al acabar 8F2 | V8E |
-| 5 | 8G1 → 8H1 | 8F5 (su parte de base espera turno); 8G2 y 8G3; 8H2 y 8H3 | V8F, V8G, V8H |
+| 4 | 8E1 → 8F1 → 8F2 → 8F9 | 8E2, 8E3 y 8E4; 8F3, 8F4 y 8F6 al acabar 8F2 | V8E |
+| 5 | 8G1 → 8H1 | 8F5 (su parte de base espera turno); 8F10, 8F11 y 8F12; 8G2 y 8G3; 8H2 y 8H3 | V8F, V8G, V8H |
 | 6 | 8F7, cuando se quiera cobrar a negocios | 8F8; 8I1 → 8I2 | V8I |
 
 - 8B3, 8B4, 8B9 y 8B10 tocan la misma pantalla: van en ese orden. Igual 8C4 con 8E3 en el inicio del conductor, y 8D3 con 8H2 en el perfil.
