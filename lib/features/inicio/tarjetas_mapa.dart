@@ -310,7 +310,7 @@ class TarjetaTransporte extends StatelessWidget {
 }
 
 /// «3 min» en grande, «a unos 600 m en línea recta» y, debajo, cuándo se supo de él. La distancia es la misma que en la
-/// lista, en el resumen y en el mapa (docs/12); del camino por las calles solo salen los minutos.
+/// lista, en el resumen y en el mapa (docs/12), y los minutos también, salvo que por las calles haya que dar un gran rodeo.
 class _Llegada extends StatelessWidget {
   const new({
     required this.conductor,
@@ -323,7 +323,7 @@ class _Llegada extends StatelessWidget {
 
   final ConductorCerca conductor;
 
-  /// Para los minutos; null si no es por las calles.
+  /// Para ver si hay que rodear; null si no es por las calles.
   final ResumenCamino? camino;
   final bool disponible;
 
@@ -332,7 +332,9 @@ class _Llegada extends StatelessWidget {
     final p = Paleta.de(context);
     final t = conductor.transporte;
     final camino = this.camino;
-    final minutos = camino?.minutos ?? t.minutos;
+    final porCalles = camino?.minutos ?? 0;
+    // Más del doble no es un redondeo: hay una bahía o un río en medio.
+    final minutos = porCalles > 2 * t.minutos ? porCalles : t.minutos;
     final haceRato = conductor.estado == EdadPosicion.haceRato;
     final visto = [
       mayuscula(haceVisto(conductor)),
