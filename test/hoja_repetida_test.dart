@@ -103,8 +103,11 @@ void main() {
     for (var vez = 1; vez <= 3; vez++) {
       await pulsar(tester, clave('abrir-filtros'));
       expect(clave('cerrar-filtros').hitTestable(), findsOneWidget);
-      expect(estado(tester), isNot('recogido'), reason: '$vez');
-      expect(altura(tester), greaterThan(250), reason: '$vez');
+      // Con un solo tipo cerca son pocos: se ven enteros.
+      final hoja = tester.widget<Hoja>(find.byType(Hoja));
+      final fin = tester.getRect(find.byWidget(hoja.children.last)).bottom;
+      expect(fin + Medidas.m, closeTo(sitio(tester).bottom, 1), reason: '$vez');
+      expect(estado(tester), 'completo', reason: '$vez');
       await pulsar(tester, clave('cerrar-filtros'));
       recogida(tester, 'mapa, vez $vez');
     }
