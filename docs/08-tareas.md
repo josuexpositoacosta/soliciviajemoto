@@ -250,7 +250,7 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 
 ## Ola 8 · Pago, domicilio, referidos, auxilio, negocios, actividades y niveles
 
-Propuesta del usuario y su socio, 27-12-2026. Recorridos, reglas, ajustes y contratos: [17-ola-8.md](17-ola-8.md). **No se programa nada hasta la 8.0.**
+Propuesta del usuario y su socio, 27-12-2026. Recorridos, reglas, ajustes y contratos: [17-ola-8.md](17-ola-8.md). **Aprobadas las pantallas el 28-12-2026: se programa.** Las del pago se enseñan al usuario antes de programarlas.
 
 **Todo lleva prueba (usuario, 28-12-2026):** cada tarea, también las de base y de control, dice cómo se prueba en un celular. Acabada en el código y con sus
 pruebas automáticas en verde queda en 🧪; solo pasa a ✅ después de probarla en un celular real.
@@ -259,16 +259,16 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8.0 | **El usuario aprueba las pantallas** (37 ids del encargo) y contestan lo que queda por decidir en [17](17-ola-8.md) . **27-12-2026: el usuario aprueba las pantallas de control (segunda pasada).** **28-12-2026: la app de viajes le parece bastante bien; pide ampliar Negocios con productos y servicios** (NE5 y NE6). **El mismo día aprueba el diseño de la app de viajes, con esas pantallas.** **Dice también que no hace falta el visto bueno de su socio:** falta que revise las láminas corregidas de las dos apps y dé el sí para programar | P1 | 🪶 | Pantallas dibujadas | ⏸️ |
-| 8.0b | **28-12-2026: láminas corregidas en las dos apps.** Falta la marca de «oculto» en NE6 y unir las ramas. Corregir las láminas con lo que se apruebe: en control, al revisar un negocio, volver a enseñar el teléfono y si hace domicilios; mismo importe de ejemplo en las dos apps; [valores iniciales](17-ola-8.md#valores-iniciales-los-que-mandan) y el interruptor de domicilios en Perfil. Unir después las dos ramas `diseno/ola-8` | P1 | 🪶 | 8.0 | ⬜ |
+| 8.0 | **El usuario aprueba las pantallas** (37 ids del encargo) y contestan lo que queda por decidir en [17](17-ola-8.md) . **27-12-2026: el usuario aprueba las pantallas de control (segunda pasada).** **28-12-2026: la app de viajes le parece bastante bien; pide ampliar Negocios con productos y servicios** (NE5 y NE6). **El mismo día aprueba el diseño de la app de viajes, con esas pantallas.** **Dice también que no hace falta el visto bueno de su socio:** **ve los recorridos arreglados, aprueba los iconos y ayudas y da el sí para programar.** Falta que vea las del pago, rehechas para cuando se interrumpe | P1 | 🪶 | Pantallas dibujadas | ✅ menos pago |
+| 8.0b | **28-12-2026: láminas corregidas en las dos apps.** Marca de «oculto» hecha y app de viajes unida; falta control. Corregir las láminas con lo que se apruebe: en control, al revisar un negocio, volver a enseñar el teléfono y si hace domicilios; mismo importe de ejemplo en las dos apps; [valores iniciales](17-ola-8.md#valores-iniciales-los-que-mandan) y el interruptor de domicilios en Perfil. Unir después las dos ramas `diseno/ola-8` | P1 | 🪶 | 8.0 | ⬜ |
 
 ### Grupo A · Funciones y ajustes
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8A0a | App: pieza común de lista que carga solo lo que se ve y por páginas ([regla 8](17-ola-8.md#reglas-comunes)), con su prueba de 1 000 filas. Pasar a ella las que ya existen y pueden crecer: archivo, Mis conductores, Mi día, buscar conductor, buscar lugar, Mis lugares y ofertas | P2 | 🏋️ | etapa 1 | ⬜ |
+| 8A0a | App: pieza común de lista que carga solo lo que se ve y por páginas ([regla 8](17-ola-8.md#reglas-comunes)), con su prueba de 1 000 filas. Pasar a ella las que ya existen y pueden crecer: archivo, Mis conductores, Mi día, buscar conductor, buscar lugar, Mis lugares y ofertas | P2 | 🏋️ | etapa 1 | 🔄 |
 | 8A0b | Control: la misma pieza. Hoy `core/ui/pantalla.dart` construye todas las filas; pasar Conductores, Pagos, Por revisar e historial | P2 | 🏋️ | 8.0 | ⬜ |
-| 8A1 | Base: funciones, campos con límites, historial, `control_funciones` y `control_cambiar_funcion` | P2 | 🪶 | 8.0 | ⬜ |
+| 8A1 | Base: funciones, campos con límites, historial, `control_funciones` y `control_cambiar_funcion` | P2 | 🪶 | 8.0 | 🔄 |
 | 8A2 | Base: `funciones` y `novedades` en `abrir_app`, solo si cambió, y `funcion_vale` según la versión de la app | P2 | 🪶 | 8A1 | ⬜ |
 | 8A3 | App: leer, guardar y aplicar las funciones; novedades; iconos con clave y «Otros» | P2 | 🏋️ | 8A2 | ⬜ |
 | 8A4 | Control: CF1 y CF2, con el formulario que se dibuja con lo que dice el servidor | P2 | 🏋️ | 8A1 | ⬜ |
@@ -291,7 +291,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8B11 | Control: CP2, avisar del repaso, «Leer desde» una fecha y aviso de horas sin leer | P2 | 🏋️ | 8B7, 8B5 | ⬜ |
 | 8B12 | Control: CP3, escribiendo el número dos veces | P2 | 🏋️ | 8B6, 8A4 | ⬜ |
 | 8B13 | Control: CP4 y CP5 | P2 | 🏋️ | 8B8, 8A4 | ⬜ |
-| 8B14 | App: tiempo sin red medido con el contador interno de Android además de la hora, y su mensaje | P2 | 🪶 | 8.0 | ⬜ |
+| 8B14 | App: tiempo sin red medido con el contador interno de Android además de la hora, y su mensaje | P2 | 🪶 | 8.0 | 🔄 |
 | 8B15 | App: **diario del pago**: escribir y comprobar cada paso antes de darlo; no se pierde al salir, con la memoria llena ni al actualizar. Va antes que 8B3 | P2 | 🏋️ | 8.0 | ⬜ |
 | 8B16 | App y base: «Mi pago» también en «Tu cuenta está en otro teléfono» | P2 | 🏋️ | 8B2, 8B4 | ⬜ |
 | 8B17 | Base: cruce del SMS de quien cobra con el número del conductor, y ajuste `pago_a_mano` | P2 | 🪶 | 8B2 | ⬜ |
