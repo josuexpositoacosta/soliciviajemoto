@@ -60,6 +60,7 @@ import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion_pantalla.dart'
     show ModoUbicacion;
+import 'package:soliciviajemoto/features/ubicacion/vigia_ubicacion.dart';
 
 part 'cliente_acciones.dart';
 part 'cliente_camara.dart';
@@ -140,6 +141,7 @@ class _ClienteInicioState extends _Base
     _minutero.cancel();
     _esperaGps.cancel();
     _refresco.cerrar();
+    _vigia.mirar(si: false);
     unawaited(_pasos?.cancel());
     _espera.dejar();
     super.dispose();
@@ -208,6 +210,7 @@ class _ClienteInicioState extends _Base
   }
 
   Widget _contenido(BuildContext context) {
+    _vigia.mirar(si: _errorGps?.apagada ?? false);
     ref
       ..watch(cercaProvider)
       ..listen(conductorElegidoProvider, (_, ficha) {
@@ -232,7 +235,7 @@ class _ClienteInicioState extends _Base
       // Corrigió el punto sin cambiar de ciudad.
       ..listen(correccionProvider, (_, _) {
         _siguiendo = true;
-        unawaited(_actualizar());
+        unawaited(_alCorregir());
       });
     ref.listen(
       pedidoEnCursoProvider.select((e) => e.value?.abierta ?? false),
@@ -314,6 +317,7 @@ class _ClienteInicioState extends _Base
               mapa: MapaCerca(
                 yo: yo,
                 precision: _corregido ? null : _lectura?.precision,
+                corregido: _corregido,
                 conductores: conductores,
                 control: _mapa,
                 confirmado: _confirmado,
@@ -998,9 +1002,14 @@ class _ClienteInicioState extends _Base
     List<ConductorCerca> conductores,
     FiltroCerca filtro,
   ) => switch (_yo == null || _sinSitio ? _porArreglar : null) {
-    _ when (_yo == null || _sinSitio) && _busqueda != null => (
+    _ when (_yo == null || _sinSitio) && (_busqueda?.ocupada ?? false) => (
       _busqueda!.titulo,
       _busqueda!.consejo,
+    ),
+    // Sobre el mapa ya lo dice la píldora; en la lista no la hay.
+    final error? when error.apagada => (
+      _vista == _Vista.lista ? _tituloSinGps(error) : 'No sabemos dónde estás',
+      'Enciende la ubicación para ver quién tienes cerca. También puedes pedir sin ella.',
     ),
     final error? when error.sinPermiso => (
       _tituloSinGps(error),
@@ -1029,12 +1038,15 @@ class _ClienteInicioState extends _Base
     final busqueda = _busqueda;
     final (titulo, detalle) = _textos(todos, conductores, filtro);
     final ampliado = conductores.isEmpty ? filtro.ampliado(todos) : null;
+    final yaDicho = _vista == _Vista.mapa && (arreglar?.apagada ?? false);
     return ResumenCerca(
       titulo: conTitulo ? titulo : null,
       detalle: detalle,
       aviso: switch (_confirmado) {
         final punto? =>
-          'Contamos desde tu punto${punto.nombre == null ? '' : ', ${punto.nombre}'}. ${busqueda == null
+          'Contamos desde tu punto${punto.nombre == null ? '' : ', ${punto.nombre}'}. ${yaDicho
+                  ? ''
+                  : busqueda == null
                   ? arreglar?.mensaje ?? ''
                   : busqueda.apagada
                   ? '${busqueda.titulo}. ${busqueda.consejo}'

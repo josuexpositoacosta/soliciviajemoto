@@ -63,7 +63,8 @@ mixin _Acciones on _Base, _Consultas, _Camara {
 
   void _explicarGps(GpsNoDisponible e) => unawaited(
     _avisar(
-      e.mensaje,
+      // Que está apagada ya lo dice la píldora.
+      e.apagada ? 'Enciende la ubicación para encontrarte.' : e.mensaje,
       accion: (texto: e.textoArreglo, alPulsar: () => _arreglarGps(e)),
     ),
   );

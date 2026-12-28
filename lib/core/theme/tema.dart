@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Colores fijos del diseño v2 (`docs/diseno/app.lienzo.json`): amarillo de marca, turquesa para la ruta y «tú»,
 /// verde para «disponible» y rojo suave para cancelar. Los que cambian con el tema están en [Paleta].
@@ -223,6 +224,16 @@ abstract final class Tema {
   static ThemeData get oscuro => _crear(Brightness.dark, Paleta.oscura);
 
   static ThemeData get claro => _crear(Brightness.light, Paleta.clara);
+
+  /// La hora y los iconos del teléfono, que se lean sobre [Paleta.fondo].
+  static SystemUiOverlayStyle barras(Brightness brillo) {
+    final oscuro = brillo == Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: oscuro ? Brightness.light : Brightness.dark,
+      statusBarBrightness: brillo,
+    );
+  }
 
   static ThemeData _crear(Brightness brillo, Paleta p) {
     final esquema = ColorScheme(

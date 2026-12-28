@@ -121,8 +121,8 @@ Los números de cada ficha se piden con un toque, no con la lista. La chapa no e
   - El mapa va detrás de «Tú» hasta que el usuario lo mueve o elige algo; «Centrar» lo vuelve a poner detrás.
   - Al abrir, una sola vez, se aleja lo justo para que el más próximo se vea entero, con «Tú» en el centro. No lo hace si ya tocó la
     pantalla o llegó desde el buscador, ni si está tan lejos que no se distinguirían las calles.
-  - El punto corregido a mano manda hasta alejarse 300 m, igual que al pedir: si no, «Tú» y la recogida serían sitios distintos. Se ignoran
-    las lecturas con más de 100 m de error, para que una mala no borre la corrección.
+  - El punto corregido a mano manda desde que se confirma, sin esperar al GPS, igual que al pedir: si no, «Tú» y la recogida serían sitios
+    distintos. Se olvida al alejarse 300 m, descontado el error de la lectura, de donde decía el GPS al corregir y también del punto.
   - No enseña ningún cuadro: no pide permiso ni pasa por los ajustes de Google. Su canal es distinto del que usa el conductor.
 
 ## Añadir más después

@@ -29,6 +29,7 @@ class MapaCerca extends StatefulWidget {
     this.punto,
     this.elegido,
     this.confirmado,
+    this.corregido = false,
     this.sabido,
     this.alMover,
     this.trazo,
@@ -58,6 +59,9 @@ class MapaCerca extends StatefulWidget {
 
   /// [yo] no es del GPS: es el punto que confirmó.
   final PuntoConfirmado? confirmado;
+
+  /// [yo] lo puso él a mano, con el GPS encendido.
+  final bool corregido;
 
   /// Dónde ponerse si no hay [yo]; null si aún se está buscando.
   final SitioSabido? sabido;
@@ -321,6 +325,7 @@ class _MapaCercaState extends State<MapaCerca>
               child: _Tu(
                 precision: widget.precision,
                 confirmado: widget.confirmado,
+                corregido: widget.corregido,
               ),
             ),
           ),
@@ -438,10 +443,15 @@ class _CirculoPrecision extends StatelessWidget {
 /// «Tú» con su nombre: no se confunde con un conductor. El punto queda en el centro. Con [confirmado] no dice que esté ahí:
 /// es «Tu punto», con su chincheta.
 class _Tu extends StatelessWidget {
-  const new({required this.precision, this.confirmado});
+  const new({
+    required this.precision,
+    this.confirmado,
+    this.corregido = false,
+  });
 
   final double? precision;
   final PuntoConfirmado? confirmado;
+  final bool corregido;
 
   @override
   Widget build(BuildContext context) {
@@ -451,6 +461,7 @@ class _Tu extends StatelessWidget {
       label: switch (precision) {
         _ when confirmado != null =>
           '${confirmado!.corto}. Lo elegiste tú, no es el GPS',
+        _ when corregido => 'Tú estás aquí. Lo pusiste tú, no es el GPS',
         final m? when gpsFlojo(m) => 'Tú estás aquí. ${textoGpsFlojo(m)}',
         _ => 'Tú estás aquí',
       },

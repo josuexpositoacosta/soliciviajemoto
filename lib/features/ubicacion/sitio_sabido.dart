@@ -33,8 +33,10 @@ final sitioSabidoProvider = FutureProvider<SitioSabido>((ref) async {
   ref
     ..watch(correccionProvider)
     ..watch(puntoRenovadoProvider);
-  final (usuario, ciudad) = ref.watch(
-    perfilProvider.select((p) => (p.value?.id, p.value?.ciudad)),
+  final (usuario, ciudad, conductor) = ref.watch(
+    perfilProvider.select(
+      (p) => (p.value?.id, p.value?.ciudad, p.value?.rol == Rol.conductor),
+    ),
   );
   final buscador = ref.watch(buscadorLugaresProvider);
   final copia = ref.watch(copiaLocalProvider);
@@ -42,14 +44,20 @@ final sitioSabidoProvider = FutureProvider<SitioSabido>((ref) async {
   final punto = await ref
       .read(correccionProvider.notifier)
       .confirmado(usuario, ciudad);
-  if (punto != null) {
+  final ultima = await copia.leer(usuario, ParteCopia.ultimaLectura);
+  // El conductor se mueve con el GPS: el punto que confirmó al registrarse solo vale si no se sabe nada de después.
+  final despues = switch (ultima?['en']) {
+    final int en when conductor && punto != null =>
+      en > punto.en.millisecondsSinceEpoch,
+    _ => false,
+  };
+  if (punto != null && !despues) {
     return SitioSabido(
       centro: punto.punto,
       zoom: MapaCuba.zoomInicial,
       confirmado: punto,
     );
   }
-  final ultima = await copia.leer(usuario, ParteCopia.ultimaLectura);
   if (ultima?['punto'] case [final num lat, final num lon]) {
     return SitioSabido(
       centro: LatLng(lat.toDouble(), lon.toDouble()),
