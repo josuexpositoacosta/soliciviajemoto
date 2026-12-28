@@ -543,7 +543,7 @@ a_la_vez "$(ajustar aux_km 8) 1" "$(ajustar aux_km 8)"
 igual "el mismo ajuste dos veces a la vez" "bien bien 1 · 8 1" "$r1 $r2 $esperando · $(auxilio)"
 
 # 11h. Las tarjetas de cobro (8B6), con las pruebas del cobro que no usan distancias: lo de siempre tiene que seguir igual con varias tarjetas.
-for f in 27_tarifas 28_pagos 30_cobro_revision 33_numero_sms 37_tarjetas_cobro 38_lista_espera; do
+for f in 27_tarifas 28_pagos 30_cobro_revision 33_numero_sms 37_tarjetas_cobro 38_lista_espera 39_repaso_cobro; do
   if sql -f "$f.sql" >"$DIR/$f" 2>&1; then echo "✔ $f.sql"; else echo "✘ $f.sql"; cat "$DIR/$f"; fallos=$((fallos + 1)); fi
 done
 # tarjeta N DATOS: la guarda un administrador con la marca que había al empezar. La f3 es la que se enseña; la f4, la segunda.
@@ -628,6 +628,43 @@ for v in 1 2 3 4 5 6 7 8; do
 done
 sql -c "delete from privado.esperas_pago where estado = 'empezado'"
 igual "8 vueltas de avisos cruzados" "0 · a1 confirmado 1, a2 confirmado 2 · a1=30 a2=30" "$(grep -c ERROR "$DIR/cruces" || true) · $(esperas) · $(dias)"
+# 11j. El repaso (8B7). lee DESDE HASTA: control leyó entero el teléfono de la f3, de hace DESDE horas a hace HASTA.
+lee() { echo "control \"select public.control_apuntar_repaso('50000000', $1 * 3600, $2 * 3600, true)\""; }
+leido() { sql -c "select coalesce(string_agg(round(extract(epoch from now() - lower(z)) / 3600) || '-' || round(extract(epoch from now() - upper(z)) / 3600), ' ' order by z), 'nada')
+  from privado.repasos_cobro r, unnest(r.leido) z"; }
+# Un aviso con las horas cumplidas hace 1 h, y el teléfono leído hasta hace 2.
+cumplido() {
+  sin_pagos false
+  sql -c "delete from privado.repasos_cobro; delete from privado.novedades"
+  como a1 "select public.mi_pago(true, '$(id a7)')" >/dev/null
+  eval "$(aviso a1 a7 "'FALSO00000001'")" >/dev/null
+  sql -c "update privado.esperas_pago set empezado_en = empezado_en - interval '25 hours', avisado_en = avisado_en - interval '25 hours',
+    desde = desde - interval '25 hours', antes = antes - interval '25 hours'"
+  eval "$(lee 100 2)" >/dev/null
+}
+cumplido
+a_la_vez "$(lee 40 1) 1" "$(lee 30 0)"
+igual "dos repasos a la vez" "bien bien 1 · 100-0" "$r1 $r2 $esperando · $(leido)"
+cumplido
+a_la_vez "$(lee 3 0) 1" "sql -c 'select privado.avisar_esperas()'"
+igual "lee y, a la vez, se miran las horas" "bien bien 1 · a1 a_mano 1 f" "$r1 $r2 $esperando · $(esperas) $(sql -c "select sin_leer from privado.esperas_pago")"
+cumplido
+a_la_vez "llega '$(sms 1)' 1" "$(lee 3 0)"
+sql -c "select privado.avisar_esperas()"
+igual "llega el SMS y, a la vez, dice que leyó todo" "bien bien 1 · a1 encontrado 1" "$r1 $r2 $esperando · $(esperas)"
+: >"$DIR/cruces"
+for v in 1 2 3 4 5 6 7 8; do
+  cumplido
+  eval "$(lee 50 0)" >>"$DIR/cruces" 2>&1 &
+  eval "$(lee 60 1)" >>"$DIR/cruces" 2>&1 &
+  llega "$(sms 1)" >>"$DIR/cruces" 2>&1 &
+  eval "$(aviso a2 a7 "'FALSO00000002'")" >>"$DIR/cruces" 2>&1 &
+  sql -c "select privado.avisar_esperas()" >>"$DIR/cruces" 2>&1 &
+  sql -c "select privado.avisar_esperas()" >>"$DIR/cruces" 2>&1 &
+  wait
+done
+igual "8 vueltas de repasos cruzados" "0 · a1 encontrado 1, a2 esperando 2 · 100-0" "$(grep -c ERROR "$DIR/cruces" || true) · $(esperas) · $(leido)"
+sql -c "delete from privado.repasos_cobro; delete from privado.novedades"
 sin_pagos false
 sql -c "delete from privado.tarjetas_vistas; update ajustes set cobro_desde = null"
 
