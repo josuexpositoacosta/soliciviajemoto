@@ -749,7 +749,6 @@ class _ClienteInicioState extends _Base
         alEstar: _puedeEstar(conPedido: conPedido)
             ? () => unawaited(_estoyAqui(punto))
             : null,
-        sinGps: !_ubicado,
         camino: _camino.resumen,
         conPedido: conPedido,
         alIr: () => _irAlPunto(punto),
