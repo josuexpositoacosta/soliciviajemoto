@@ -5,6 +5,7 @@ import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_copia.dart';
+import 'package:soliciviajemoto/features/pago/en_espera.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/uso/mi_uso.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
@@ -32,6 +33,7 @@ class Licencia {
     this.causa,
     this.pagarAntes,
     this.cobroDesde,
+    this.espera,
     this.horaMal = false,
   });
 
@@ -47,6 +49,7 @@ class Licencia {
     causa: f['causa'] as String?,
     pagarAntes: _fecha(f['pagar_antes']),
     cobroDesde: _fecha(f['cobro_desde']),
+    espera: EnEspera.desde(f['espera']),
   );
 
   static DateTime? _fecha(Object? v) =>
@@ -67,6 +70,9 @@ class Licencia {
   /// Desde cuándo se empieza a cobrar, si se avisa.
   final DateTime? cobroDesde;
 
+  /// En qué está su pago sin cerrar, si lo tiene. Por sí solo no deja trabajar: eso lo dicen [estado] y [pagarAntes].
+  final EnEspera? espera;
+
   /// Solo en el teléfono, con [EstadoLicencia.sinComprobar]: su hora no cuadra con el tiempo que ha pasado.
   final bool horaMal;
 
@@ -79,6 +85,7 @@ class Licencia {
     'causa': ?causa,
     'pagar_antes': ?pagarAntes?.toIso8601String(),
     'cobro_desde': ?cobroDesde?.toIso8601String(),
+    'espera': ?espera?.aMapa(),
   };
 
   /// La causa de la pausa; null si no está en pausa. Lo guardado por una versión anterior no la trae y se deduce.
@@ -91,8 +98,12 @@ class Licencia {
   /// Se puede usar la app en este teléfono.
   bool get valida => estado == EstadoLicencia.activa && esteTelefono;
 
-  /// Hay algo de pago que avisar. Lo decide el servidor: mientras no manda fechas, no se dice nada.
-  bool get porAvisar => valida && (pagarAntes != null || cobroDesde != null);
+  /// El servidor busca su pago: trabaja mientras tanto y no se le pide que pague.
+  bool get esperando => valida && (espera?.loTiene ?? false);
+
+  /// Hay algo de pago que avisar. Lo decide el servidor: mientras no manda fechas ni busca un pago, no se dice nada.
+  bool get porAvisar =>
+      valida && (pagarAntes != null || cobroDesde != null || esperando);
 }
 
 abstract class LicenciaRepositorio {
@@ -246,6 +257,15 @@ class LicenciaControl extends AsyncNotifier<Licencia?> {
       espera,
       onTimeout: () => Comprobacion.sinRed,
     );
+  }
+
+  /// El servidor acaba de contestar que busca el pago de [usuario]. Se apunta en la copia por si la red se va antes de volver a
+  /// comprobar: sin esto, al llegar la fecha el teléfono lo pondría en pausa solo. No cambia lo que se ve ahora, no alarga la
+  /// gracia y no levanta ninguna pausa: eso lo dice el servidor.
+  void apuntarEspera(String usuario, EnEspera espera) {
+    if (!ref.mounted || ref.read(usuarioConPerfilProvider) != usuario) return;
+    final copia = _copia;
+    if (copia != null) _apuntar(usuario, copia.conEspera(espera));
   }
 
   Future<Comprobacion> _comprobar(Ref r, String id) async {

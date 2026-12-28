@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/fallos.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
 import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 /// Lo que se manda de un pago. Repetido, sale igual y con el mismo [id].
 class AvisoPago {
@@ -17,7 +20,7 @@ class AvisoPago {
   });
 
   factory de(FichaPago f, {Duration? hace}) => AvisoPago(
-    id: f.id,
+    id: f.idAviso,
     respuesta: f.respuesta ?? RespuestaPago.noSe,
     numero: f.numero.isEmpty ? null : f.numero,
     origen: f.origen,
@@ -26,6 +29,8 @@ class AvisoPago {
     tarjetaId: f.datos.tarjetaId,
     hace: hace,
   );
+
+  static const _origenes = {'sms', 'lista', 'escrito'};
 
   final String id;
   final RespuestaPago respuesta;
@@ -39,37 +44,134 @@ class AvisoPago {
 
   /// Cuánto hace que contestó, si se sabe.
   final Duration? hace;
+
+  /// Los datos de `avisar_pago`.
+  Map<String, dynamic> aParametros() => {
+    'p_id': id,
+    'p_respuesta': respuesta.clave,
+    if (numero case final numero?) ...{
+      'p_numero': numero,
+      // Uno desconocido haría que no aceptara el aviso entero.
+      if (_origenes.contains(origen)) 'p_origen': origen,
+    },
+    'p_deuda': ?deuda,
+    'p_importe': ?importe,
+    'p_tarjeta': ?tarjetaId,
+    'p_hace_s': ?hace?.inSeconds,
+  };
 }
 
-/// Lo único que cambia cuando el servidor entienda el id de cada aviso (8B2).
+/// El servidor todavía no entiende el id de cada pago (8B2) y sin él este aviso no se manda: podría abrir otra deuda, o
+/// decir que pagó quien dijo que no. La ficha se queda como está.
+class AvisoSinId implements Exception {
+  const new();
+}
+
+/// Lo que se le pregunta y se le dice al servidor de un pago.
 abstract class ServidorAvisos {
-  /// El mismo id es siempre el mismo pago. Sin esto no se repite solo un aviso sin número: si la deuda ya se pagó, el
-  /// servidor de hoy lo apunta a la siguiente.
+  /// El mismo id es siempre el mismo pago. Se da por hecho hasta que el servidor diga que no lo entiende.
   bool get aceptaId;
 
-  /// Lanza lo mismo que [PagoRepositorio.avisarPago], y [FormatException] si la respuesta no se entiende.
-  Future<ResultadoAviso> avisar(AvisoPago aviso);
+  /// `mi_pago`. Con [id], si le enseña a dónde pagar lo apunta como empezado.
+  Future<Map<String, dynamic>> miPago({required bool adelantado, String? id});
+
+  /// [solo]: lo manda la app, no la persona. Lanza lo que lance la red, [AvisoSinId] si no se puede mandar todavía, y
+  /// [FormatException] si la respuesta no se entiende.
+  Future<ResultadoAviso> avisar(AvisoPago aviso, {bool solo = false});
 }
 
-/// El contrato de hoy: `avisar_pago(p_numero)`.
-class AvisosPorNumero implements ServidorAvisos {
-  const new(this._repositorio);
+/// Con el id de cada pago y, si el servidor es el de antes, con la llamada de antes: da igual cuál se publique primero.
+class AvisosConId implements ServidorAvisos {
+  new(this._repositorio, this._ahora);
+
+  /// Cada cuánto se vuelve a probar con un servidor que no lo entendió: puede actualizarse con la app abierta.
+  static const otraVez = Duration(hours: 1);
+
+  /// PostgREST no tiene ninguna función con esos datos. No llegó a hacer nada.
+  static const _noLoConoce = 'PGRST202';
 
   final PagoRepositorio _repositorio;
+  final DateTime Function() _ahora;
+  DateTime? _dijoQueNo;
 
   @override
-  bool get aceptaId => false;
+  bool get aceptaId {
+    final cuando = _dijoQueNo;
+    return cuando == null || _ahora().difference(cuando).abs() >= otraVez;
+  }
+
+  /// null si el servidor no entiende el id.
+  Future<Map<String, dynamic>?> _conId(
+    Future<Map<String, dynamic>> Function() pedir,
+  ) async {
+    if (!aceptaId) return null;
+    try {
+      final r = await pedir();
+      _dijoQueNo = null;
+      return r;
+    } on PostgrestException catch (e) {
+      if (e.code != _noLoConoce) rethrow;
+      _dijoQueNo = _ahora();
+      return null;
+    }
+  }
 
   @override
-  Future<ResultadoAviso> avisar(AvisoPago aviso) async {
-    final r = await _repositorio.avisarPago(aviso.numero);
-    if (r['estado'] is! String) {
-      throw const FormatException('avisar_pago sin estado');
+  Future<Map<String, dynamic>> miPago({
+    required bool adelantado,
+    String? id,
+  }) async =>
+      (id == null
+          ? null
+          : await _conId(
+              () => _repositorio.miPago(adelantado: adelantado, id: id),
+            )) ??
+      await _repositorio.miPago(adelantado: adelantado);
+
+  @override
+  Future<ResultadoAviso> avisar(AvisoPago aviso, {bool solo = false}) async {
+    var r = await _conId(() => _repositorio.avisarConId(aviso.aParametros()));
+    if (r == null) {
+      // Sin id, uno sin número repetido se apuntaría a la deuda siguiente si esta ya se pagó.
+      if (aviso.respuesta == RespuestaPago.no ||
+          solo && aviso.numero == null) {
+        throw const AvisoSinId();
+      }
+      r = await _repositorio.avisarPago(aviso.numero);
     }
     return ResultadoAviso.desde(r);
   }
 }
 
 final servidorAvisosProvider = Provider<ServidorAvisos>(
-  (ref) => AvisosPorNumero(ref.watch(pagoRepositorioProvider)),
+  (ref) => AvisosConId(
+    ref.watch(pagoRepositorioProvider),
+    ref.watch(relojProvider),
+  ),
 );
+
+/// Por qué el servidor no aceptó un aviso: su `detail` si esta versión lo conoce y, si no, el código.
+String motivoNegado(PostgrestException e) {
+  final detalle = e.details;
+  return detalle is String && _negados.containsKey(detalle)
+      ? detalle
+      : e.code ?? '';
+}
+
+/// Lo que se le dice a la persona, con lo que puede hacer. [motivo] es `FichaPago.negado`; null si no hay un texto para él.
+String? textoNegado(String? motivo) => _negados[motivo];
+
+const _negados = {
+  'avisos_abiertos':
+      'Ya estamos buscando varios pagos tuyos. Este queda guardado en tu teléfono: cuando se aclare alguno, mándalo otra vez, o escríbenos.',
+  'muchos_numeros':
+      'Hoy ya mandaste muchos números. Este queda guardado en tu teléfono: mándalo otra vez mañana, o escríbenos.',
+};
+
+/// Lo que se enseña cuando el servidor no acepta un aviso.
+String textoRechazo(PostgrestException e) =>
+    textoNegado(motivoNegado(e)) ??
+    // Los demás rechazos del servidor ya vienen escritos para la persona.
+    (const {'22023', 'PT409', 'PT412'}.contains(e.code)
+        ? e.message
+        : Fallo.servidor.mensaje);

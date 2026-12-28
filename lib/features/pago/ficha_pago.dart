@@ -5,6 +5,7 @@ library;
 import 'dart:convert';
 
 import 'package:soliciviajemoto/core/reloj.dart' show Arranque;
+import 'package:soliciviajemoto/features/pago/en_espera.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
 import 'package:soliciviajemoto/features/pago/numero_sms.dart';
 import 'package:uuid/uuid.dart';
@@ -21,7 +22,16 @@ abstract final class PasoPago {
 }
 
 /// Lo que contestó a «¿Llegaste a pagar?».
-enum RespuestaPago { si, no, noSe }
+enum RespuestaPago {
+  si('si'),
+  no('no'),
+  noSe('no_se');
+
+  const new(this.clave);
+
+  /// Como la entiende el servidor.
+  final String clave;
+}
 
 /// Lo último que dijo el servidor de este pago. Cuando lo da por cerrado no hay estado: la ficha se borra.
 enum ServidorPago {
@@ -99,6 +109,10 @@ class FichaPago {
     this.porMandar = false,
     this.negado,
     this.respondio,
+    this.soloVista = false,
+    this.idServidor,
+    this.espera,
+    this.tuvoRechazo = false,
     this.resto = const {},
   });
 
@@ -114,6 +128,10 @@ class FichaPago {
       porMandar = false,
       negado = null,
       respondio = null,
+      soloVista = false,
+      idServidor = null,
+      espera = null,
+      tuvoRechazo = false,
       resto = const {};
 
   /// Lee lo guardado por cualquier versión y nunca lanza. Lo que no se entiende se salta, y entonces, si no consta qué
@@ -195,6 +213,12 @@ class FichaPago {
         ),
         _ => null,
       },
+      soloVista: campo<bool>('solo_vista') ?? false,
+      idServidor: campo<String>('id_servidor'),
+      espera: EnEspera.desde(f['espera']),
+      tuvoRechazo:
+          (campo<bool>('tuvo_rechazo') ?? false) ||
+          servidor == ServidorPago.rechazado,
       resto: {
         for (final e in f.entries)
           if (!_campos.contains(e.key)) e.key: e.value,
@@ -209,10 +233,10 @@ class FichaPago {
     'v', 'orden', 'adelantado', 'debia', 'deuda', 'importe', 'moneda', //
     'tarjeta_id', 'tarjeta_fin', 'para', 'ultimo_pago', 'pasos', 'respuesta',
     'numero', 'origen', 'servidor', 'numero_servidor', 'por_mandar', 'negado',
-    'respondio',
+    'respondio', 'solo_vista', 'id_servidor', 'espera', 'tuvo_rechazo',
   };
 
-  /// Un uuid creado en el teléfono: el mismo en todos los envíos de este pago.
+  /// Un uuid creado en el teléfono. No cambia nunca: con él se guarda y se espera el SMS.
   final String id;
 
   /// Cuál se empezó después, sin usar la hora.
@@ -240,8 +264,23 @@ class FichaPago {
   /// El contador del teléfono al contestar, que no cambia al tocar la hora.
   final Arranque? respondio;
 
+  /// Se le enseñó a dónde pagar y no ha tocado nada más.
+  final bool soloVista;
+
+  /// Con qué id tiene el servidor este pago, si ya lo tenía con otro: de otro teléfono o de antes de reinstalar.
+  final String? idServidor;
+
+  /// En qué está, si lo tiene el servidor y lo dijo.
+  final EnEspera? espera;
+
+  /// El servidor la rechazó alguna vez: aunque la vuelva a buscar, puede que mientras no trabaje.
+  final bool tuvoRechazo;
+
   /// Lo que guardó una versión más nueva: se devuelve tal cual.
   final Map<String, dynamic> resto;
+
+  /// El mismo en todos los envíos de este pago.
+  String get idAviso => idServidor ?? id;
 
   bool get recibida => servidor != ServidorPago.nada;
 
@@ -250,6 +289,7 @@ class FichaPago {
 
   /// Queda algo por hacer con ella en el teléfono.
   bool get aMedias =>
+      !soloVista &&
       respuesta != RespuestaPago.no &&
       (!recibida || porMandar || numeroSinMandar);
 
@@ -274,10 +314,14 @@ class FichaPago {
     String? numero,
     String? origen,
     ServidorPago? servidor,
-    String? numeroServidor,
+    String? Function()? numeroServidor,
     bool? porMandar,
     String? Function()? negado,
     Arranque? Function()? respondio,
+    bool? soloVista,
+    String? idServidor,
+    EnEspera? Function()? espera,
+    bool tuvoRechazo = false,
   }) => FichaPago(
     id: id,
     orden: orden,
@@ -287,10 +331,19 @@ class FichaPago {
     numero: numero ?? this.numero,
     origen: origen ?? this.origen,
     servidor: servidor ?? this.servidor,
-    numeroServidor: numeroServidor ?? this.numeroServidor,
+    numeroServidor: numeroServidor == null
+        ? this.numeroServidor
+        : numeroServidor(),
     porMandar: porMandar ?? this.porMandar,
     negado: negado == null ? this.negado : negado(),
     respondio: respondio == null ? this.respondio : respondio(),
+    soloVista: soloVista ?? this.soloVista,
+    idServidor: idServidor ?? this.idServidor,
+    espera: espera == null ? this.espera : espera(),
+    tuvoRechazo:
+        this.tuvoRechazo ||
+        tuvoRechazo ||
+        servidor == ServidorPago.rechazado,
     resto: resto,
   );
 
@@ -299,7 +352,13 @@ class FichaPago {
     datos: _juntar(vistos, datos),
     pasos: {...pasos, paso},
     respuesta: respuesta == RespuestaPago.no ? () => null : null,
+    // Un «No» sin mandar ya no vale.
+    porMandar: porMandar && respuesta != RespuestaPago.no,
+    soloVista: false,
   );
+
+  /// Se le acaba de enseñar [vistos] y no ha tocado nada.
+  FichaPago conVista(DatosVistos vistos) => _con(datos: vistos);
 
   /// [nuevo] vacío lo quita. Lo que no sea un número no entra: así no se cuela un mensaje.
   FichaPago conNumero(String nuevo, DatosVistos vistos, {String? origen}) =>
@@ -311,12 +370,17 @@ class FichaPago {
         respuesta: respuesta == RespuestaPago.no && nuevo.isNotEmpty
             ? () => null
             : null,
+        porMandar:
+            porMandar && (respuesta != RespuestaPago.no || nuevo.isEmpty),
+        soloVista: soloVista && nuevo.isEmpty,
       );
 
   /// Contestó a «¿Llegaste a pagar?».
   FichaPago contestada(RespuestaPago r, Arranque? arranque) => _con(
     respuesta: () => r,
-    porMandar: r != RespuestaPago.no,
+    // También el «No»: cierra lo que el servidor apuntó como empezado.
+    porMandar: true,
+    soloVista: false,
     negado: () => null,
     respondio: () => arranque,
   );
@@ -333,34 +397,66 @@ class FichaPago {
     ultimoPago: a.ultimoPago ?? b.ultimoPago,
   );
 
-  /// Lo que contestó el servidor a un aviso con [enviado] como número. null: está cerrado y ya se puede borrar.
-  FichaPago? conRespuesta(ResultadoAviso r, String enviado) {
-    // Mientras viajaba puso otro número: esa respuesta no es la suya.
-    final otro = numero != enviado;
-    if (r.estado == 'confirmado' && !otro) return null;
+  /// Lo que contestó el servidor a [enviada]. null: está cerrado y ya se puede borrar. [trasRechazo]: ya le habían rechazado
+  /// otro aviso de lo que debe.
+  FichaPago? conRespuesta(
+    ResultadoAviso r,
+    FichaPago enviada, {
+    bool trasRechazo = false,
+  }) {
+    // Mientras viajaba puso otro número o contestó otra cosa: esa respuesta no es la suya.
+    final otro = !mismoEnvio(enviada);
+    if (r.cerrado) return otro ? this : null;
+    if (r.confirmado && !otro) return null;
+    final rechazado = r.estado == 'rechazado';
     return _con(
-      servidor: r.estado == 'rechazado'
-          ? ServidorPago.rechazado
-          : ServidorPago.loTiene,
-      numeroServidor: enviado.isEmpty ? null : enviado,
+      servidor: rechazado ? ServidorPago.rechazado : ServidorPago.loTiene,
+      numeroServidor: enviada.numero.isEmpty ? null : () => enviada.numero,
       porMandar: otro && porMandar,
       negado: () => null,
+      idServidor: r.id,
+      espera: () => rechazado ? null : r.espera,
+      tuvoRechazo: trasRechazo,
     );
   }
+
+  /// Mandarla ahora diría lo mismo que [otra].
+  bool mismoEnvio(FichaPago otra) =>
+      id == otra.id && numero == otra.numero && respuesta == otra.respuesta;
+
+  /// Las dos son el mismo pago para el servidor: se queda esta, con los pasos de [otra].
+  FichaPago juntaCon(FichaPago otra) => _con(
+    datos: _juntar(datos, otra.datos),
+    pasos: {...pasos, ...otra.pasos},
+  );
 
   /// El servidor no aceptó el aviso. El número se conserva.
   FichaPago conNegativa(String codigo) =>
       _con(porMandar: false, negado: () => codigo);
 
   /// Lo que dice de ella `mi_pago`. null: el servidor lo tiene cerrado. [aceptaId]: el servidor distingue cada aviso; si no,
-  /// uno sin número es el que ya está mirando.
-  FichaPago? conMiPago(MiPago p, {required bool aceptaId}) {
+  /// uno sin número es el que ya está mirando. [aviso]: el suyo, de [repartirAvisos].
+  FichaPago? conMiPago(
+    MiPago p, {
+    required bool aceptaId,
+    AvisoServidor? aviso,
+  }) {
+    if (aviso != null && aviso.paso != PasoEspera.empezado) {
+      return _conAviso(aviso);
+    }
+    final yo = aviso == null || aviso.id == idAviso
+        ? this
+        : _con(idServidor: aviso.id);
     // Un número que el servidor no ha visto se manda siempre: puede ser otro pago.
-    final sinVer = porMandar && (numeroSinMandar || aceptaId);
-    if (p.enRevision) {
+    final sinVer =
+        porMandar &&
+        respuesta != RespuestaPago.no &&
+        (numeroSinMandar || aceptaId);
+    // Si dice qué avisos tiene y este no está, lo que está en revisión es otro.
+    if (p.enRevision && p.avisos.isEmpty) {
       return porMandar && !sinVer && respuesta == RespuestaPago.si
-          ? _con(servidor: ServidorPago.loTiene, porMandar: false)
-          : this;
+          ? yo._con(servidor: ServidorPago.loTiene, porMandar: false)
+          : yo;
     }
     final antes = datos.ultimoPago;
     final ultimo = DatosVistos.ultimoPagoDe(p);
@@ -368,16 +464,37 @@ class FichaPago {
         (antes != null && ultimo.isNotEmpty && ultimo != antes) ||
         (datos.debia && !p.debe && !p.gratis);
     if (pagada && !sinVer && !(numeroSinMandar && !recibida)) return null;
-    if (servidor != ServidorPago.loTiene) return this;
-    return _con(
+    if (servidor != ServidorPago.loTiene || p.enRevision) return yo;
+    return yo._con(
       servidor: p.rechazado ? ServidorPago.rechazado : ServidorPago.olvidado,
+      espera: () => null,
+    );
+  }
+
+  FichaPago? _conAviso(AvisoServidor a) {
+    if (a.paso == PasoEspera.confirmado && !numeroSinMandar) return null;
+    final rechazado = a.paso == PasoEspera.rechazado;
+    // Lo avisó con el servidor de antes, que no guardaba el número con el aviso: se le dice una vez más, ya con su id.
+    final faltaNumero =
+        a.id != idAviso && a.numero == null && numero.isNotEmpty;
+    return _con(
+      idServidor: a.id == id ? null : a.id,
+      servidor: rechazado ? ServidorPago.rechazado : ServidorPago.loTiene,
+      numeroServidor: faltaNumero
+          ? () => null
+          : a.numero == null
+          ? null
+          : () => a.numero,
+      porMandar: porMandar || faltaNumero,
+      espera: () => rechazado ? null : EnEspera(a.paso, antes: a.antes),
+      soloVista: false,
     );
   }
 
   /// El servidor ya pide pagar otra fecha posterior: esto no es lo que está en revisión.
   FichaPago conFechaDePago(DateTime? pagarAntes) =>
       servidor == ServidorPago.loTiene && esOtroMes(datos.para, pagarAntes)
-      ? _con(servidor: ServidorPago.olvidado)
+      ? _con(servidor: ServidorPago.olvidado, espera: () => null)
       : this;
 
   /// Compara dos fechas del servidor: aquí no entra la hora del teléfono.
@@ -408,7 +525,58 @@ class FichaPago {
     'por_mandar': porMandar,
     'negado': ?negado,
     if (respondio case final r?) 'respondio': {'numero': r.numero, 'ms': r.ms},
+    if (soloVista) 'solo_vista': true,
+    'id_servidor': ?idServidor,
+    'espera': ?espera?.aMapa(),
+    if (tuvoRechazo) 'tuvo_rechazo': true,
   });
+}
+
+/// Qué aviso de `mi_pago` es el de cada ficha, por el id de la ficha. Casi siempre tienen el mismo id. Si no, es el mismo pago
+/// visto desde otro teléfono, antes de reinstalar o avisado con el servidor de antes: ese no se duplica.
+Map<String, AvisoServidor> repartirAvisos(List<FichaPago> fichas, MiPago p) {
+  final libres = [...p.avisos];
+  final suyos = <String, AvisoServidor>{};
+  void dar(FichaPago f, AvisoServidor? a) {
+    if (a == null) return;
+    suyos[f.id] = a;
+    libres.remove(a);
+  }
+
+  for (final f in fichas) {
+    dar(f, libres.where((a) => a.id == f.idAviso).firstOrNull);
+  }
+  for (final f in fichas) {
+    if (suyos.containsKey(f.id)) continue;
+    final abiertos = libres.where((a) => a.paso.loTiene).toList();
+    if (f.servidor == ServidorPago.loTiene) {
+      // Los que ya tienen «espera» se avisaron con id: si no están, se cerraron.
+      if (f.espera != null) continue;
+      dar(
+        f,
+        abiertos
+                .where((a) => a.numero != null && a.numero == f.numero)
+                .firstOrNull ??
+            (abiertos.length == 1 &&
+                    (abiertos.single.numero == null || f.numero.isEmpty)
+                ? abiertos.single
+                : null),
+      );
+    } else if (!f.recibida &&
+        !f.porMandar &&
+        f.respuesta != RespuestaPago.no) {
+      // Solo puede haber uno empezado: al enseñarle a dónde pagar, el servidor le puso también este id.
+      dar(
+        f,
+        p.cobro != null
+            ? libres.where((a) => a.paso == PasoEspera.empezado).firstOrNull
+            : f.soloVista
+            ? abiertos.firstOrNull
+            : null,
+      );
+    }
+  }
+  return suyos;
 }
 
 /// Lo que guardaba la app antes del diario (`copia.pago`), ya convertido.

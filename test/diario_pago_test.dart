@@ -100,7 +100,7 @@ class LicenciaFija extends LicenciaControl {
   );
 }
 
-/// `mi_pago` y `avisar_pago`.
+/// `mi_pago` y `avisar_pago` de hoy: no entienden el id.
 class Servidor implements PagoRepositorio {
   Map<String, dynamic> datos = {
     'debe': true,
@@ -120,12 +120,21 @@ class Servidor implements PagoRepositorio {
   int maximo = 0;
 
   @override
-  Future<Map<String, dynamic>> miPago({required bool adelantado}) async {
+  Future<Map<String, dynamic>> miPago({
+    required bool adelantado,
+    String? id,
+  }) async {
+    if (id != null) throw fallo ?? noConoceElId;
     final ahora = datos;
     await esperaMiPago?.future;
     if (fallo != null) throw fallo!;
     return ahora;
   }
+
+  /// Sin red no llega; con ella, no lo conoce.
+  @override
+  Future<Map<String, dynamic>> avisarConId(Map<String, dynamic> datos) async =>
+      throw fallo is SocketException ? fallo! : noConoceElId;
 
   @override
   Future<Map<String, dynamic>> avisarPago(String? numero) async {
@@ -142,7 +151,7 @@ class Servidor implements PagoRepositorio {
   }
 }
 
-/// Como será cuando entienda el id de cada aviso.
+/// El que entiende el id de cada aviso, sin nada más.
 class ServidorConId implements ServidorAvisos {
   final avisos = <AvisoPago>[];
   bool sinRed = false;
@@ -151,7 +160,13 @@ class ServidorConId implements ServidorAvisos {
   bool get aceptaId => true;
 
   @override
-  Future<ResultadoAviso> avisar(AvisoPago aviso) async {
+  Future<Map<String, dynamic>> miPago({
+    required bool adelantado,
+    String? id,
+  }) async => {};
+
+  @override
+  Future<ResultadoAviso> avisar(AvisoPago aviso, {bool solo = false}) async {
     avisos.add(aviso);
     if (sinRed) throw const SocketException('sin red');
     return const ResultadoAviso('en_revision');
@@ -772,7 +787,9 @@ void main() {
 
     test('por adelantado, no deber no prueba nada: hace falta el pago', () async {
       final app = await abrir();
-      servidor.datos = {...servidor.datos}..remove('debe');
+      servidor.datos = {...servidor.datos}
+        ..remove('debe')
+        ..remove('cobro');
       await diario(app).avisar(vistos(adelantado: true), numero: numero);
       var r = await diario(app).mirar(adelantado: false);
       expect(r.confirmado, isFalse);
