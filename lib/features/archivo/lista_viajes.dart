@@ -215,21 +215,9 @@ class _Fila extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: Medidas.sm,
-                    children: [
-                      Text(cuandoViaje(context, viaje, ahora), style: tenue),
-                      if (precio != null)
-                        Text(
-                          precio,
-                          style: Letra.titular(
-                            Letra.grande,
-                            color: p.primarioTexto,
-                            espaciado: 0,
-                          ),
-                        ),
-                    ],
+                  _FechaPrecio(
+                    fecha: cuandoViaje(context, viaje, ahora),
+                    precio: precio,
                   ),
                   const SizedBox(height: Medidas.xs),
                   Text(
@@ -278,5 +266,75 @@ class _Fila extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// La fecha y el precio, puestos igual en todas las tarjetas: al lado si caben la fecha más larga y un precio grande, y
+/// si no, el precio debajo. Depende del ancho y de la letra, nunca de lo que diga esta tarjeta.
+class _FechaPrecio extends StatelessWidget {
+  const new({required this.fecha, required this.precio});
+
+  final String fecha;
+  final String? precio;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final estiloFecha = TextStyle(fontSize: Letra.pequeno, color: p.tenue);
+    final estiloPrecio = Letra.titular(
+      Letra.grande,
+      color: p.primarioTexto,
+      espaciado: 0,
+    );
+    final textoFecha = Text(fecha, style: estiloFecha);
+    final precio = this.precio;
+    if (precio == null) return textoFecha;
+    final textoPrecio = Text(precio, style: estiloPrecio);
+    final de24 = MediaQuery.alwaysUse24HourFormatOf(context);
+    // La fecha con año más ancha que puede salir.
+    final muestra = DateTime(2028, 5, 28, 12, 48);
+    final fechaLarga =
+        '${fechaPasadaTexto(muestra, DateTime(2030))}, '
+        '${horaTexto(muestra, de24: de24)}';
+    return LayoutBuilder(
+      builder: (context, medidas) {
+        final alLado =
+            _ancho(context, fechaLarga, estiloFecha) +
+                Medidas.sm +
+                _ancho(context, '${precioTexto(99999)}\u00A0CUP', estiloPrecio) <=
+            medidas.maxWidth;
+        return alLado
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Expanded(child: textoFecha),
+                  const SizedBox(width: Medidas.sm),
+                  textoPrecio,
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [textoFecha, textoPrecio],
+              );
+      },
+    );
+  }
+
+  /// Lo que ocupa [texto] en una línea, con la letra del teléfono.
+  static double _ancho(BuildContext context, String texto, TextStyle estilo) {
+    var completo = DefaultTextStyle.of(context).style.merge(estilo);
+    if (MediaQuery.boldTextOf(context)) {
+      completo = completo.copyWith(fontWeight: FontWeight.bold);
+    }
+    final pintor = TextPainter(
+      text: TextSpan(text: texto, style: completo),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final ancho = pintor.width;
+    pintor.dispose();
+    return ancho;
   }
 }
