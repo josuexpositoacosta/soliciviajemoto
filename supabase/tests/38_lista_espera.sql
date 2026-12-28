@@ -311,6 +311,8 @@ begin
   assert pg_temp.llega('1') = 'por_revisar varios_conductores';
   assert pg_temp.lista('a1') = 'a_mano 1' and pg_temp.lista('a2') = 'a_mano 1', concat(pg_temp.lista('a1'), ' · ', pg_temp.lista('a2'));
   perform pg_temp.soy('ad');
+  perform public.control_unir_pago(md5('sms381')::uuid, pg_temp.marca('1'), pg_temp.id('a1'));
+  assert pg_temp.lista('a1') = 'a_mano 1' and pg_temp.lista('a2') = 'a_mano 1', 'unido a uno, el otro sigue por mirar';
   perform public.control_confirmar_pago(md5('sms381')::uuid, pg_temp.id('a1'), pg_temp.marca('1'));
   assert pg_temp.lista('a1') = 'confirmado 1' and pg_temp.dias('a2') = -10;
   perform pg_temp.soy('a3');

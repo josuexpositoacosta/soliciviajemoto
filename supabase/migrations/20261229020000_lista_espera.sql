@@ -823,7 +823,7 @@ begin
 end;
 $$;
 comment on function public.avisar_pago is
-  'El conductor dice que pagó, que no sabe o que no. Por sí solo no confirma nada. Repetirlo con el mismo id no duplica. 5 números al día; repetir el mismo no cuenta.';
+  'El conductor dice que pagó, que no sabe o que no. Por sí solo no confirma nada. Repetirlo con el mismo id no duplica. 5 números al día.';
 
 -- ---------------------------------------------------------------------------------------------
 -- Control
@@ -874,7 +874,8 @@ begin
     from (select x, row_number() over (order by case when p_estado is null then x.vencida_en is null end,
                    case when p_estado is null then x.antes end nulls last, x.cambiada_en desc, x.n) as fila
           from privado.esperas_pago x
-          where (p_estado is null and x.estado in ('esperando', 'encontrado', 'a_mano') or x.estado = p_estado) and (p_usuario is null or x.usuario_id = p_usuario)
+          where (p_estado is null and x.estado in ('esperando', 'encontrado', 'a_mano') or x.estado = p_estado)
+            and (p_usuario is null or x.usuario_id = p_usuario)
           order by fila offset salto limit 21) z);
 end;
 $$;
