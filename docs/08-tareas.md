@@ -42,6 +42,24 @@ pantalla dice cuál construye («P01»…«P12») y se compara con su captura al
   ocupados, y se apaga al acabar. El APK se firma en la PC, donde se le mete el mapa.
 - Los números 1.x–7.x son los de las fases originales.
 
+## Camino a la primera entrega (27-12-2026)
+
+Todo va en la primera entrega. Este es el orden; el detalle de cada tarea está en su ola.
+
+| Etapa | Qué | A la vez | Hace falta del usuario |
+|---|---|---|---|
+| 0 · Aprobar | 8.0 y 8.0b | Prueba del SMS (8B1) y aviso real de Firebase (7.1): no tocan la app | Aprobar con su socio; su PIN y una transferencia pequeña; mandar un aviso desde la web de Firebase |
+| 1 · Arreglar | S-F1 a S-F8 y 8B14 | 🪶 S-F1, S-F6 y S-F8 en una rama; 🏋️ S-F2, S-F3, S-F4, S-F5 y S-F7 en otra (mismas pantallas). Mientras, V4 y V5 en el teléfono | Prestar el teléfono |
+| 2 · Construir | Ola 8, vueltas 1 a 5 | Tres frentes: base, app y control, según la [tabla de vueltas](#orden-y-qué-va-a-la-vez). La 7.1 entra antes de la vuelta 4 | — |
+| 3 · Comprobar | V6 con V8B, 8I1, 8I2, V8I y un ciclo entero de actualización | V8I y las capturas de las guías (H4) | Dos personas para V6 |
+| 4 · Preparar | G8 (clave de firma), H4, copia de la base en la PC, plazos de borrado y limpieza de los datos de prueba | H4 y la limpieza | Guardar la clave; aprobar plazos y copia |
+| 5 · Repartir | GitHub; Apklis (Z1) cuando el usuario se registre | — | Decidir el día y si los repositorios pasan a privados |
+
+- **Lo que más frena:** la 8.0, la prueba del SMS (si falla, cambian PA3 y PA4) y que solo una tarea cambia la base a la vez.
+- **Cobrar a los negocios (8F7 y 8F8)** no frena la entrega: empiezan gratis. Se hace cuando se vaya a cobrar, salvo que el usuario lo quiera antes.
+- **G8 va antes de repartir y de encender los referidos;** cambiar la clave después obliga a desinstalar.
+- **Pendientes de siempre que no frenan:** C9, C10, G10 y O2.
+
 ## Ola 0 · Cerrar lo ya hecho
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
@@ -239,6 +257,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | 8.0 | **El usuario y su socio aprueban las pantallas** (37 ids del encargo) y contestan lo que queda por decidir en [17](17-ola-8.md) | P1 | 🪶 | Pantallas dibujadas | ⏸️ |
+| 8.0b | Corregir las láminas con lo que se apruebe: [valores iniciales](17-ola-8.md#valores-iniciales-los-que-mandan) y el interruptor de domicilios en Perfil. Unir después las dos ramas `diseno/ola-8` | P1 | 🪶 | 8.0 | ⬜ |
 
 ### Grupo A · Funciones y ajustes
 
@@ -348,7 +367,7 @@ Una sola tarea cambia la base y una sola usa el teléfono. Lo 🏋️ pasa por l
 
 | Vuelta | Base (de una en una) | A la vez, en ramas aparte | Teléfono |
 |---|---|---|---|
-| 1 | 8A1 → 8A2 | 8A4 al acabar 8A1; 8A3 al acabar 8A2 | 8B1, después V8A |
+| 1 | 8A1 → 8A2 (después de la etapa 1) | 8A4 al acabar 8A1; 8A3 al acabar 8A2 | 8B1, después V8A |
 | 2 | 8B6 → 8B2 → 8B7 → 8B8 → 8C1 → 8C2 | App: 8B3 → 8B4 → 8B9 → 8B10. Control: 8B12, 8B5 → 8B11 y 8B13. Aparte, 8C3 y 8C4 al acabar 8C1 | V8B |
 | 3 | 8D1 → 8D2 | 8C5 y 8C6; 8D3 y 8D4 | V8C, después V8D |
 | 4 | 8E1 → 8F1 → 8F2 | 8E2, 8E3 y 8E4; 8F3, 8F4 y 8F6 al acabar 8F2 | V8E |
@@ -370,6 +389,11 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F3 | La ciudad queda desalineada en la tarjeta de un punto | `inicio/tarjetas_mapa.dart` | ⬜ |
 | S-F4 | La hora y los iconos del teléfono se montan sobre los rótulos del mapa | `inicio/cliente_inicio.dart` | ⬜ |
 | S-F5 | Uso: cuatro botones parecidos en un punto del mapa; «La ubicación está apagada» tres veces; «Va a por ti» debe ser «Va por ti»; al terminar queda abierta la ficha del conductor | `inicio/`, `pedidos/viaje_pantalla.dart` | ⬜ |
+| S-F6 | «Mi plan» dice que las llamadas cuentan «una por cliente y día»; la regla ([15](15-control-cobro-y-ayuda.md#contar-el-uso)) es una por cliente cada 30 días. Parece que cuenta de más | `uso/mi_uso.dart` | ⬜ |
+| S-F7 | La primera vez como conductor, el mapa abre con toda Cuba hasta ponerse disponible | inicio del conductor | ⬜ |
+| S-F8 | «Mostrar mi teléfono a mis clientes» es obligatoria y viene sin marcar: el primer «Guardar» falla. Explicarlo antes de tocar, no después | alta del conductor | ⬜ |
+
+Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
 
 ## Fallos vistos en el Redmi (22-12-2026, como cliente) y en web
 
@@ -476,7 +500,7 @@ Mirar `ubicacion_en` del conductor en Supabase, sin anotar coordenadas. El servi
 | Aprobar con su socio las pantallas de la ola 8 | 8.0 |
 | Una transferencia real para ver el SMS de quien paga, por la app y por código, y comprobar los códigos en los tres bancos | 8B1, V8B |
 | Tarjetas de cobro (y qué teléfono recibe los SMS de cada una) y contactos de ayuda: los pone en control, nunca en el chat ni en el repositorio | 8B12, 8B13 |
-| Lista de lo que no se lleva en un domicilio y tope de cobro; confirmar los números de emergencia con ETECSA | 8C1, 8E1 |
+| Lista de lo que no se lleva en un domicilio y tope de cobro | 8C1 |
 | Registrarse en Apklis (el usuario lo hará después) | Z1 |
 
 ## Estado de la PC (21-12-2026)
