@@ -186,7 +186,8 @@ void main() {
       tester,
     ) async {
       final gps = await avisado(tester);
-      await tester.dragFrom(const Offset(180, 200), const Offset(60, 40));
+      // Arriba del todo: con el aviso, la hoja sube más.
+      await tester.dragFrom(const Offset(180, 130), const Offset(60, 40));
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(find.byKey(aviso), findsNothing);
