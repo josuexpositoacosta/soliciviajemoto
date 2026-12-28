@@ -18,7 +18,7 @@ select pg_temp.id(s), 'Deshace ' || s, case when s = 'ad' then 'cliente' else 'c
 insert into public.licencias (usuario_id, desde, hasta) select pg_temp.id(s), now(), now() + interval '30 days' from unnest(array['con', 'sin']) s;
 update public.tarifas set general = false where general;
 insert into public.tarifas (id, nombre, importe, cada_dias, general) values ('31000000-0000-0000-0000-000000000001', 'Normal', 500, 30, true);
-update privado.datos_cobro set tarjeta = '0000111122223333', telefono = '50000000';
+\ir _tarjeta.sql
 select set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.id('ad'), 'role', 'authenticated', 'email', 'prueba-0310-ad@prueba.test',
   'app_metadata', '{"rol": "admin"}'::jsonb)::text, true) \g /dev/null
 

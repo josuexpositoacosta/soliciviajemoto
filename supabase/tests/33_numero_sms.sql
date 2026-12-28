@@ -27,7 +27,7 @@ from unnest(array['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'c1', 'ad']) s
 insert into public.perfiles (id, nombre, ciudad) select pg_temp.id(s), 'Numera ' || s, 'Numerolandia'
 from unnest(array['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'c1', 'ad']) s;
 insert into public.tarifas (id, nombre, importe, cada_dias, general) values (gen_random_uuid(), 'Normal', 500, 30, true) on conflict do nothing;
-update privado.datos_cobro set tarjeta = '0000111122223333', telefono = '50000000';
+\ir _tarjeta.sql
 update public.ajustes set comprobar_numero_sms = false, cobro_desde = now() - interval '10 days', dias_prueba = 30, dias_margen = 5,
   dias_aviso_previo = 15, dias_aviso = '{7,3,1}', minimo_nuevo = 5, minimo_mes = 5, pago_automatico = false, version_minima = null;
 
@@ -128,9 +128,9 @@ declare antes jsonb;
 begin
   perform pg_temp.soy('ad');
   update public.ajustes set cobro_desde = null;
-  update privado.datos_cobro set telefono = null;
+  update privado.tarjetas_cobro set telefono = null;
   perform pg_temp.falla($q$select public.control_cambiar_ajustes('{"comprobar_numero_sms": true}')$q$, 'PT409', 'falta_dato_cobro');
-  update privado.datos_cobro set telefono = '50000000';
+  update privado.tarjetas_cobro set telefono = '50000000';
   perform pg_temp.poner(true);
   perform pg_temp.falla($q$select public.control_datos_cobro('{"telefono": null}')$q$, 'PT409');
   perform public.control_datos_cobro('{"telefono": "50000001"}');

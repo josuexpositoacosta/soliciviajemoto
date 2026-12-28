@@ -44,7 +44,8 @@ begin
   update public.licencias set desde = now() - interval '200 days', conductor_desde = now() - interval '50 days', hasta = now() - interval '10 days',
     tipo = 'prueba', sin_prueba = false, guardado = '0', guardado_en = null, tarifa_id = null, mes_decidido = null where usuario_id = any (todos);
   update privado.telefonos_desde set desde = now() - interval '60 days' where usuario_id = any (todos);
-  update privado.datos_cobro set tarjeta = '0000111122223333', telefono = '50000000';
+  delete from privado.tarjetas_cobro;
+  insert into privado.tarjetas_cobro (id, numero, cifras, telefono) values (gen_random_uuid(), '0000111122223333', '3333', '50000000');
   update public.tarifas set nombre = 'Normal', importe = 500, cada_dias = 30 where id = '30000000-0000-0000-0000-000000000001';
   perform pg_temp.soy('ad');
 end $$;
@@ -86,7 +87,7 @@ declare r jsonb; v interval;
 begin
   perform pg_temp.limpio();
   update public.ajustes set cobro_desde = null;
-  update privado.datos_cobro set tarjeta = null;
+  update privado.tarjetas_cobro set numero = null, cifras = null;
   update public.tarifas set general = false where general;
   assert public.control_resumen() -> 'falta' = '["tarifa", "tarjeta"]', 'también sin fecha';
   perform pg_temp.falla($q$select public.control_cambiar_ajustes('{"cobro_desde": "ahora"}')$q$, 'PT409', 'falta_dato_cobro');
@@ -107,7 +108,7 @@ begin
   perform pg_temp.limpio();
   perform public.avisar_pago() from (select pg_temp.soy('a2')) x;
   assert pg_temp.causa('a1') = 'sin_pagar' and pg_temp.causa('a2') = 'pago_en_revision', concat(pg_temp.causa('a1'), pg_temp.causa('a2'));
-  update privado.datos_cobro set tarjeta = null;
+  update privado.tarjetas_cobro set numero = null, cifras = null;
   assert pg_temp.causa('a1') is null and pg_temp.causa('a2') is null;
   perform pg_temp.soy('a1');
   assert not public.mi_pago(true) ?| array['debe', 'cobro'], public.mi_pago(true)::text;

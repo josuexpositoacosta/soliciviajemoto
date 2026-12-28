@@ -4,7 +4,7 @@ begin;
 \ir _turno.sql
 -- Con qué pagar: sin tarifa, tarjeta y teléfono no se puede cobrar.
 insert into public.tarifas (id, nombre, importe, cada_dias, general) values (gen_random_uuid(), 'Normal', 500, 30, true) on conflict do nothing;
-update privado.datos_cobro set tarjeta = '0000111122223333', telefono = '50000000';
+\ir _tarjeta.sql
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000005a1', 'lic-conductor@prueba.test'),
