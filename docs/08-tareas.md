@@ -48,7 +48,7 @@ Todo va en la primera entrega. Este es el orden; el detalle de cada tarea está 
 
 | Etapa | Qué | A la vez | Hace falta del usuario |
 |---|---|---|---|
-| 0 · Aprobar | 8.0 y 8.0b | Prueba del SMS (8B1) y aviso real de Firebase (7.1): no tocan la app | Aprobar con su socio; su PIN y una transferencia pequeña; mandar un aviso desde la web de Firebase |
+| 0 · Aprobar | 8.0 y 8.0b | Prueba del SMS (8B1) y aviso real de Firebase (7.1): no tocan la app | Revisar las láminas; su PIN y una transferencia pequeña; mandar un aviso desde la web de Firebase |
 | 1 · Arreglar | S-F1 a S-F13 y 8B14 | 🪶 S-F1, S-F6, S-F8 y S-F9 en una rama; 🏋️ S-F2 a S-F5, S-F7 y S-F10 a S-F13 en otra (mismas pantallas). Mientras, V4 y V5 en el teléfono | Prestar el teléfono |
 | 2 · Construir | Ola 8, vueltas 1 a 5 | Tres frentes: base, app y control, según la [tabla de vueltas](#orden-y-qué-va-a-la-vez). La 7.1 entra antes de la vuelta 4 | — |
 | 3 · Comprobar | V6 con V8B, 8I1, 8I2, V8I y un ciclo entero de actualización | V8I y las capturas de las guías (H4) | Dos personas para V6 |
@@ -259,7 +259,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8.0 | **El usuario y su socio aprueban las pantallas** (37 ids del encargo) y contestan lo que queda por decidir en [17](17-ola-8.md) . **27-12-2026: el usuario aprueba las pantallas de control (segunda pasada).** **28-12-2026: la app de viajes le parece bastante bien; pide ampliar Negocios con productos y servicios** (NE5 y NE6). **El mismo día aprueba el diseño de la app de viajes, con esas pantallas.** Falta solo su socio | P1 | 🪶 | Pantallas dibujadas | ⏸️ |
+| 8.0 | **El usuario aprueba las pantallas** (37 ids del encargo) y contestan lo que queda por decidir en [17](17-ola-8.md) . **27-12-2026: el usuario aprueba las pantallas de control (segunda pasada).** **28-12-2026: la app de viajes le parece bastante bien; pide ampliar Negocios con productos y servicios** (NE5 y NE6). **El mismo día aprueba el diseño de la app de viajes, con esas pantallas.** **Dice también que no hace falta el visto bueno de su socio:** falta que revise las láminas corregidas de las dos apps y dé el sí para programar | P1 | 🪶 | Pantallas dibujadas | ⏸️ |
 | 8.0b | **28-12-2026: láminas corregidas en las dos apps.** Falta la marca de «oculto» en NE6 y unir las ramas. Corregir las láminas con lo que se apruebe: en control, al revisar un negocio, volver a enseñar el teléfono y si hace domicilios; mismo importe de ejemplo en las dos apps; [valores iniciales](17-ola-8.md#valores-iniciales-los-que-mandan) y el interruptor de domicilios en Perfil. Unir después las dos ramas `diseno/ola-8` | P1 | 🪶 | 8.0 | ⬜ |
 
 ### Grupo A · Funciones y ajustes
@@ -519,7 +519,7 @@ Mirar `ubicacion_en` del conductor en Supabase, sin anotar coordenadas. El servi
 | Guardar la copia de la clave de firma y añadir su SHA-1 en Google Cloud | G8 |
 | Precio, tarjeta y WhatsApp: los pone el usuario en Ajustes de la app de control, nunca en el chat ni en el repositorio | P1, P5 |
 | Una transferencia real pequeña entre dos personas | V6 |
-| Aprobar con su socio las pantallas de la ola 8 | 8.0 |
+| Revisar las láminas corregidas de la ola 8 y dar el sí para programar | 8.0 |
 | Una transferencia real para ver el SMS de quien paga, por la app y por código, y comprobar los códigos en los tres bancos | 8B1, V8B |
 | Tarjetas de cobro (y qué teléfono recibe los SMS de cada una) y contactos de ayuda: los pone en control, nunca en el chat ni en el repositorio | 8B12, 8B13 |
 | Lista de lo que no se lleva en un domicilio y tope de cobro | 8C1 |
