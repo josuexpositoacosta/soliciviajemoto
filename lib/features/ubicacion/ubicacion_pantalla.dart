@@ -25,6 +25,7 @@ import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/escribir_calle_pantalla.dart';
 import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
+import 'package:soliciviajemoto/features/ubicacion/vigia_ubicacion.dart';
 
 /// Lo que se ve de P04.
 /// Por dónde empieza [UbicacionPantalla].
@@ -96,6 +97,10 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   Timer? _espera;
   int _consulta = 0;
   late final AppLifecycleListener _ciclo;
+  late final _vigia = VigiaUbicacion(
+    gps: () => ref.read(gpsProvider),
+    alEncender: () => unawaited(_alVolver()),
+  );
 
   @override
   void initState() {
@@ -116,6 +121,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   @override
   void dispose() {
     _ciclo.dispose();
+    _vigia.mirar(si: false);
     _espera?.cancel();
     super.dispose();
   }
@@ -372,6 +378,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
 
   @override
   Widget build(BuildContext context) {
+    _vigia.mirar(si: _errorGps?.apagada ?? false);
     ref.listen(busquedaGpsProvider, (_, b) {
       if (b.encontrada case final l?) _alEncontrar(l);
     });

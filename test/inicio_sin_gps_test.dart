@@ -181,6 +181,58 @@ void main() {
     expect(cercania.ultimoPunto, gps.lectura.punto);
   });
 
+  group('S-F13 · encenderla sin salir de la app', () {
+    testWidgets('el inicio se entera solo, y deja de escuchar', (tester) async {
+      movil(tester);
+      final gps = GpsFalso(fallo: _apagada)
+        ..lectura = const LecturaGps(LatLng(22.43, -79.93), 12);
+      final cercania = CercaniaFalsa();
+      await arrancar(
+        tester,
+        _sesion(),
+        gps: gps,
+        cercania: cercania,
+        memoria: _conPunto,
+      );
+      final lecturas = gps.lecturas;
+      expect(gps.encendidos.hasListener, isTrue);
+      // Mientras sigue apagada no se pregunta nada.
+      await tester.pump(const Duration(minutes: 3));
+      expect(gps.lecturas, lecturas);
+      gps
+        ..fallo = null
+        ..encendidos.add(null);
+      await tester.pumpAndSettle();
+      expect(gps.lecturas, lecturas + 1);
+      expect(gps.peticiones, 0);
+      expect(_pildora, findsNothing);
+      expect(find.text('Tú'), findsOneWidget);
+      expect(cercania.ultimoPunto, gps.lectura.punto);
+      expect(gps.encendidos.hasListener, isFalse);
+    });
+
+    testWidgets('con «Tu pedido» delante, los dos', (tester) async {
+      movil(tester);
+      final gps = GpsFalso(fallo: _apagada);
+      await arrancar(
+        tester,
+        _sesion(),
+        gps: gps,
+        lugares: LugaresSantaClara(),
+      );
+      await irAPedir(tester);
+      expect(find.text('Sin ubicación'), findsOneWidget);
+      gps
+        ..fallo = null
+        ..encendidos.add(null);
+      await tester.pumpAndSettle();
+      expect(find.text('Sin ubicación'), findsNothing);
+      await _tocar(tester, 'boton-volver');
+      expect(_pildora, findsNothing);
+      expect(gps.encendidos.hasListener, isFalse);
+    });
+  });
+
   testWidgets('la píldora lleva a cambiar el punto', (tester) async {
     movil(tester);
     await arrancar(

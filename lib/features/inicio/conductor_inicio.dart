@@ -38,6 +38,7 @@ import 'package:soliciviajemoto/features/ubicacion/bajo_techo.dart';
 import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/ciudad_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
+import 'package:soliciviajemoto/features/ubicacion/vigia_ubicacion.dart';
 
 /// El botón principal del conductor: se toca en marcha y con guantes.
 const _altoPrincipal = 64.0;
@@ -87,6 +88,10 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   String? _elegido;
   final _tarjetaElegida = GlobalKey();
   late final AppLifecycleListener _ciclo;
+  late final _vigia = VigiaUbicacion(
+    gps: () => ref.read(gpsProvider),
+    alEncender: () => unawaited(_alVolver()),
+  );
 
   @override
   void initState() {
@@ -115,6 +120,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   @override
   void dispose() {
     _ciclo.dispose();
+    _vigia.mirar(si: false);
     super.dispose();
   }
 
@@ -249,6 +255,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
 
   @override
   Widget build(BuildContext context) {
+    _vigia.mirar(si: _errorGps?.apagada ?? false);
     // Solo si la pantalla está delante: es cuando se consulta.
     ref.listen(miradaProvider.select((m) => m.nuevas.length), (antes, ahora) {
       if (ahora > (antes ?? 0)) HapticFeedback.lightImpact().ignore();

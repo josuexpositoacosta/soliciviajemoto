@@ -53,6 +53,11 @@ class _Geolocator extends GeolocatorPlatform {
     return true;
   }
 
+  final estados = StreamController<ServiceStatus>.broadcast();
+
+  @override
+  Stream<ServiceStatus> getServiceStatusStream() => estados.stream;
+
   @override
   Future<Position?> getLastKnownPosition({
     bool forceLocationManager = false,
@@ -166,6 +171,20 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('avisa al encender la ubicación, sin leer nada', () async {
+    var veces = 0;
+    final oye = gps.encendida().listen((_) => veces++);
+    geolocator.estados
+      ..add(ServiceStatus.disabled)
+      ..add(ServiceStatus.enabled);
+    await pumpEventQueue();
+    expect(veces, 1);
+    expect(llamadas, isEmpty);
+    expect(geolocator.pedidos, isEmpty);
+    await oye.cancel();
+    expect(geolocator.estados.hasListener, isFalse);
   });
 
   test('ubicación apagada: el aviso de la app, sin intentar leer', () async {

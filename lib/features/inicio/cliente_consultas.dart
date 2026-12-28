@@ -174,6 +174,15 @@ mixin _Consultas on _Base {
   );
   DateTime? _ultimoIntento;
 
+  /// Con la ubicación apagada, hasta que la encienda.
+  late final _vigia = VigiaUbicacion(
+    gps: () => ref.read(gpsProvider),
+    alEncender: _alEncender,
+  );
+
+  /// La encendió con una consulta en marcha: se lee el GPS al acabar.
+  bool _encendio = false;
+
   /// Llegó con otra consulta en marcha: la suya va después.
   LecturaGps? _porAplicar;
 
@@ -286,6 +295,11 @@ mixin _Consultas on _Base {
     final salio = _salio;
     _salio = false;
     if (salio || _errorGps != null || _fallo == Fallo.red) _alVolver();
+  }
+
+  void _alEncender() {
+    _encendio = _cargando;
+    if (!_cargando) _alVolver();
   }
 
   void _alVolver() {
@@ -513,7 +527,13 @@ mixin _Consultas on _Base {
     if (tarde != null && usuario != null) {
       return unawaited(_aplicar(tarde, usuario));
     }
-    if (_ciudad != _ciudadConsultada) unawaited(_actualizar());
+    final encendio = _encendio;
+    _encendio = false;
+    if (_ciudad != _ciudadConsultada) {
+      unawaited(_actualizar());
+    } else if (encendio && (_errorGps?.apagada ?? false)) {
+      _alVolver();
+    }
   }
 
   /// Pudo volver la red. Se consulta desde donde se sabe que está: leer antes el GPS puede tardar 20 s, y la distancia se

@@ -13,6 +13,7 @@ import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ciudad_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
+import 'package:soliciviajemoto/features/ubicacion/vigia_ubicacion.dart';
 
 /// Horas de recogida de los viajes aceptados, según la última consulta. Las pone el control del conductor.
 class Recogidas extends Notifier<List<DateTime>> {
@@ -116,6 +117,13 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
   int _vez = 0;
   bool _gpsFallo = false;
 
+  /// Mientras falla: si fue por apagar la ubicación, al encenderla se prueba ya, sin esperar los [_sinGps].
+  late final _vigia = VigiaUbicacion(
+    gps: () => ref.read(gpsProvider),
+    alEncender: _revisar,
+    escondida: true,
+  );
+
   Timer? _proximo;
   DateTime? _alarma;
 
@@ -179,6 +187,7 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
         ciclo.dispose();
         _vez++;
         unawaited(_gps?.cancel());
+        _vigia.mirar(si: false);
         _proximo?.cancel();
         if (_conServicio) unawaited(servicio.parar());
       });
@@ -366,13 +375,14 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
     _gps = null;
     // Antes de abrir otra: solo hay una lectura a la vez.
     unawaited(antes?.cancel());
-    if (cada == null) return;
+    if (cada == null) return _vigia.mirar(si: false);
     _gps = ref
         .read(gpsProvider)
         .seguir(cada: cada)
         .listen(
           (l) {
             if (vez != _vez) return;
+            _vigia.mirar(si: false);
             state = state.con(lectura: l).conSinGps(null);
             _turno?.posicion(l.punto);
             // Con un cliente, la ciudad por la que pasa no cuenta. Preguntarla gastaría datos.
@@ -387,6 +397,7 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
           onError: (Object e) {
             if (vez != _vez) return;
             _gpsFallo = true;
+            _vigia.mirar(si: true);
             if (e is GpsNoDisponible) state = state.conSinGps(e);
             final revisarEn = _turno?.paso().revisarEn ?? _sinGps;
             _programar(revisarEn < _sinGps ? revisarEn : _sinGps);

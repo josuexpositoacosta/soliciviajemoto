@@ -60,6 +60,7 @@ import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion_pantalla.dart'
     show ModoUbicacion;
+import 'package:soliciviajemoto/features/ubicacion/vigia_ubicacion.dart';
 
 part 'cliente_acciones.dart';
 part 'cliente_camara.dart';
@@ -140,6 +141,7 @@ class _ClienteInicioState extends _Base
     _minutero.cancel();
     _esperaGps.cancel();
     _refresco.cerrar();
+    _vigia.mirar(si: false);
     unawaited(_pasos?.cancel());
     _espera.dejar();
     super.dispose();
@@ -208,6 +210,7 @@ class _ClienteInicioState extends _Base
   }
 
   Widget _contenido(BuildContext context) {
+    _vigia.mirar(si: _errorGps?.apagada ?? false);
     ref
       ..watch(cercaProvider)
       ..listen(conductorElegidoProvider, (_, ficha) {

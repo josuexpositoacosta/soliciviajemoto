@@ -60,6 +60,9 @@ class GpsNoDisponible implements Exception {
   /// Se arregla fuera de la app: al volver hay que mirar otra vez, sin pedir nada.
   bool get seArreglaFuera => sinPermiso || ajustes != AjustesGps.ninguno;
 
+  /// La ubicación del teléfono está apagada.
+  bool get apagada => ajustes == AjustesGps.ubicacion;
+
   /// Lo que dice el botón que lo arregla.
   String get textoArreglo => switch (ajustes) {
     AjustesGps.ubicacion => 'Encender la ubicación',
@@ -130,6 +133,9 @@ abstract class Gps {
 
   /// Lo que va pasando con el GPS del teléfono: solo mientras se busca. No lo enciende.
   Stream<SenalGps> senal();
+
+  /// Cada vez que se enciende la ubicación del teléfono. Es un aviso de Android: escucharlo no enciende el GPS.
+  Stream<void> encendida();
 
   Future<void> abrirAjustes(AjustesGps cuales);
 
@@ -369,6 +375,10 @@ class GeolocatorGps implements Gps {
   Stream<SenalGps> senal() => _senal.receiveBroadcastStream().map(
     (d) => SenalGps.values.byName(d! as String),
   );
+
+  @override
+  Stream<void> encendida() => Geolocator.getServiceStatusStream()
+      .where((estado) => estado == ServiceStatus.enabled);
 
   @override
   Future<void> abrirAjustes(AjustesGps cuales) async {
