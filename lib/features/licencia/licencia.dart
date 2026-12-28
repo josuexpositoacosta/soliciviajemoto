@@ -32,6 +32,7 @@ class Licencia {
     this.causa,
     this.pagarAntes,
     this.cobroDesde,
+    this.horaMal = false,
   });
 
   /// Lo que no se conozca no rompe: un estado nuevo cuenta como pausa.
@@ -65,6 +66,9 @@ class Licencia {
 
   /// Desde cuándo se empieza a cobrar, si se avisa.
   final DateTime? cobroDesde;
+
+  /// Solo en el teléfono, con [EstadoLicencia.sinComprobar]: su hora no cuadra con el tiempo que ha pasado.
+  final bool horaMal;
 
   Map<String, dynamic> aMapa() => {
     'estado': estado.name,
@@ -160,6 +164,8 @@ class LicenciaControl extends AsyncNotifier<Licencia?> {
 
   DateTime get _ahora => ref.read(relojProvider)();
 
+  Future<Arranque?> _arranque() => ref.read(arranqueProvider)();
+
   @override
   Future<Licencia?> build() async {
     final r = ref;
@@ -169,13 +175,18 @@ class LicenciaControl extends AsyncNotifier<Licencia?> {
     _copia = null;
     _fallo = false;
     if (id == null) return null;
-    final reloj = Timer.periodic(cadaCuanto, (_) => _alPasarElTiempo(r, id));
+    final reloj = Timer.periodic(
+      cadaCuanto,
+      (_) => unawaited(_alPasarElTiempo(r, id)),
+    );
     r.onDispose(reloj.cancel);
 
     final guardada = await _leer(id);
     if (!r.mounted) return null;
     if (guardada != null) {
-      final copia = guardada.a(_ahora);
+      final arranque = await _arranque();
+      if (!r.mounted) return null;
+      final copia = guardada.a(_ahora, arranque);
       _apuntar(id, copia);
       // Con la gracia agotada se intenta comprobar antes de cerrar el paso.
       if (!copia.agotada || !(copia.servidor?.valida ?? true)) {
@@ -193,12 +204,18 @@ class LicenciaControl extends AsyncNotifier<Licencia?> {
           .then((_) => ref.read(licenciaRepositorioProvider).verificar())
           .timeout(guardada == null ? SupabaseUso.espera * 2 : espera);
       if (!r.mounted) return null;
-      _apuntar(id, CopiaLicencia.nueva(l, _ahora));
+      final arranque = await _arranque();
+      if (!r.mounted) return null;
+      _apuntar(id, CopiaLicencia.nueva(l, _ahora, arranque));
     } on Exception {
       if (!r.mounted) return null;
       _fallo = true;
       // Nunca se ha podido comprobar: la gracia empieza ahora.
-      if (_copia == null) _apuntar(id, CopiaLicencia.nueva(null, _ahora));
+      if (_copia == null) {
+        final arranque = await _arranque();
+        if (!r.mounted) return null;
+        _apuntar(id, CopiaLicencia.nueva(null, _ahora, arranque));
+      }
     }
     return _copia?.licencia;
   }
@@ -235,14 +252,18 @@ class LicenciaControl extends AsyncNotifier<Licencia?> {
     try {
       final l = await r.read(licenciaRepositorioProvider).verificar();
       if (!r.mounted) return Comprobacion.bien;
+      final arranque = await _arranque();
+      if (!r.mounted) return Comprobacion.bien;
       _fallo = false;
-      _apuntar(id, CopiaLicencia.nueva(l, _ahora));
+      _apuntar(id, CopiaLicencia.nueva(l, _ahora, arranque));
       state = AsyncData(_copia?.licencia);
       return Comprobacion.bien;
     } on Exception catch (e) {
       if (r.mounted) {
         _fallo = true;
-        final copia = _copia?.a(_ahora);
+        final arranque = await _arranque();
+        if (!r.mounted) return _motivo(e);
+        final copia = _copia?.a(_ahora, arranque);
         if (copia != null) _apuntar(id, copia);
         state = AsyncData(copia?.licencia);
       }
@@ -253,12 +274,19 @@ class LicenciaControl extends AsyncNotifier<Licencia?> {
   static Comprobacion _motivo(Exception e) =>
       e is PostgrestException ? Comprobacion.servidor : Comprobacion.sinRed;
 
-  void _alPasarElTiempo(Ref r, String id) {
-    final copia = _copia?.a(_ahora);
-    if (!r.mounted || copia == null) return;
+  Future<void> _alPasarElTiempo(Ref r, String id) async {
+    if (!r.mounted) return;
+    final arranque = await _arranque();
+    if (!r.mounted) return;
+    final copia = _copia?.a(_ahora, arranque);
+    if (copia == null) return;
     _apuntar(id, copia);
-    if (_fallo || copia.agotada || copia.sinComprobar >= _cadaDia) {
-      unawaited(_comprobar(r, id));
+    // Si la hora no cuadra se aclara cuanto antes con el servidor, sin parar a nadie.
+    if (_fallo ||
+        copia.agotada ||
+        !copia.horaCuadra ||
+        copia.sinComprobar >= _cadaDia) {
+      await _comprobar(r, id);
     }
   }
 

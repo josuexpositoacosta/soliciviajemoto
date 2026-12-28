@@ -43,6 +43,7 @@ void main() {
           usoProvider.overrideWithValue(UsoFalso()),
           licenciaRepositorioProvider.overrideWithValue(LicenciaFalsa()),
           relojProvider.overrideWithValue(tester.binding.clock.now),
+          arranqueProvider.overrideWithValue(() async => null),
         ],
       )..listen(compartirPosicionProvider, (_, _) {});
       await tester.pump(const Duration(milliseconds: 10));

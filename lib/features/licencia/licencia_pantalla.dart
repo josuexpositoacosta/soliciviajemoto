@@ -47,6 +47,12 @@ class LicenciaPantalla extends ConsumerStatefulWidget {
       );
     }
     if (l.estado == EstadoLicencia.sinComprobar) {
+      if (l.horaMal) {
+        return (
+          'La hora de tu teléfono no está bien',
+          'Conéctate un momento para comprobar tu ${conductor ? 'plan' : 'cuenta'}. A veces pasa al quedarse sin batería.',
+        );
+      }
       return (
         'Conéctate para seguir',
         'Llevamos demasiado tiempo sin poder comprobar tu cuenta. Activa los datos o el Wi-Fi un momento y toca «Volver a comprobar».',
@@ -127,7 +133,9 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
         ),
         MensajeCentrado(
           icono: l?.estado == EstadoLicencia.sinComprobar
-              ? Icons.cloud_off
+              ? (l?.horaMal ?? false)
+                    ? Icons.schedule
+                    : Icons.cloud_off
               : Icons.lock,
           tono: Tono.primario,
           titulo: titulo,

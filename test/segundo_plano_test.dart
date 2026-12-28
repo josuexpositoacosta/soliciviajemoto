@@ -62,6 +62,7 @@ void main() {
         gpsProvider.overrideWithValue(gps),
         servicioTurnoProvider.overrideWithValue(servicio),
         relojProvider.overrideWithValue(tester.binding.clock.now),
+        arranqueProvider.overrideWithValue(() async => null),
       ],
     )..listen(compartirPosicionProvider, (_, _) {});
     await asentar(tester);
