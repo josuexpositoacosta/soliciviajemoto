@@ -234,7 +234,12 @@ void main() {
       Future<void> encender() async {
         android = true;
         geolocator.estados.add(ServiceStatus.enabled);
-        encendidos[ajuste]?.success(true);
+        // Directo, sin [encendidos]: se creó en `setUp`, fuera del reloj de esta prueba, y no llegaría a tiempo.
+        await mensajero.handlePlatformMessage(
+          ajuste.name,
+          ajuste.codec.encodeSuccessEnvelope(true),
+          null,
+        );
         await tester.pumpAndSettle();
       }
 
