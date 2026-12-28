@@ -251,6 +251,9 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 ## Ola 8 · Pago, domicilio, referidos, auxilio, negocios, actividades y niveles
 
 Propuesta del usuario y su socio, 27-12-2026. Recorridos, reglas, ajustes y contratos: [17-ola-8.md](17-ola-8.md). **No se programa nada hasta la 8.0.**
+
+**Todo lleva prueba (usuario, 28-12-2026):** cada tarea, también las de base y de control, dice cómo se prueba en un celular. Acabada en el código y con sus
+pruebas automáticas en verde queda en 🧪; solo pasa a ✅ después de probarla en un celular real.
 **Decidido por el usuario (27-12-2026): todo va en la primera entrega.** La app se reparte al cerrar esta ola, no al cerrar la 5. Las prioridades de los grupos F a H marcan el orden, no que sobren.
 Cada función sale apagada y se enciende desde control. Cada tarea de app lleva dentro su ayuda «?» y sus pruebas al 200 % de letra.
 
@@ -336,10 +339,10 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8F7 | Base: tarifa de negocio y poder deber dos cosas a la vez (plan y negocio) | P3 | 🪶 | 8F2, 8D2, V6 | ⬜ |
 | 8F8 | App y control: pagar y cobrar el negocio. `neg_cobro` no se enciende antes | P3 | 🏋️ | 8F7, V8B | ⬜ |
 | 8F9 | Base: [productos y servicios](17-ola-8.md#lo-que-vende-y-los-servicios-que-ofrece-ne5-y-ne6): clase, sección, unidad, «Hay», por páginas, buscar por producto y ocultar uno | P3 | 🪶 | 8F2 | ⬜ |
-| 8F10 | App: NE5, el producto en la fila de NE1, «Ver todo» en NE2, y preguntar o pedir a domicilio un artículo | P3 | 🏋️ | 8F3, 8F9, 8A0a | ⬜ |
+| 8F10 | App: NE5, el producto en la fila de NE1, «Ver todo» en NE2, y marcar uno o varios artículos para preguntar o pedir a domicilio, sin cobro | P3 | 🏋️ | 8F3, 8F9, 8A0a | ⬜ |
 | 8F11 | App: NE6, añadir y cambiar artículos, «Hay» de un toque y cambios guardados sin red | P3 | 🏋️ | 8F4, 8F9, 8A0a | ⬜ |
 | 8F12 | Control: ver el catálogo en CN2 y ocultar un artículo con su motivo | P3 | 🪶 | 8F6, 8F9, 8A0b | ⬜ |
-| V8F | Comprobación: alta, rechazo, publicación, precio viejo, vencimiento, categoría nueva sin cambiar la app, negocio con 300 artículos, agotar uno sin red y bytes por página. 8F7 y 8F8 no la frenan: se comprueban aparte | P3 | 🏋️ | 8F1–8F6, 8F9–8F12 | ⬜ |
+| V8F | Comprobación: alta, rechazo, publicación, precio viejo, vencimiento, categoría nueva sin cambiar la app, negocio con 300 artículos, agotar uno sin red, mandar una lista de varios y bytes por página. 8F7 y 8F8 no la frenan: se comprueban aparte | P3 | 🏋️ | 8F1–8F6, 8F9–8F12 | ⬜ |
 
 ### Grupo G · Actividades
 
