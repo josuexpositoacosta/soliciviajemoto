@@ -475,6 +475,7 @@ mixin _Consultas on _Base {
     unawaited(
       ref.read(copiaLocalProvider).guardar(usuario, ParteCopia.ultimaLectura, {
         'punto': [punto.latitude, punto.longitude],
+        'en': _ahora.millisecondsSinceEpoch,
       }),
     );
     // El corregido ya se guardó al confirmarlo: el GPS no lo pisa.

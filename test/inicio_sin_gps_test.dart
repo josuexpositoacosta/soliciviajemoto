@@ -10,6 +10,7 @@ import 'package:soliciviajemoto/features/lugares/tipo_lugar.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 import 'falsos.dart';
+import 'inicio_test.dart' as inicio;
 
 const _parque = LatLng(22.4063, -79.9649);
 const _santaClara = LatLng(22.40, -79.95);
@@ -219,6 +220,73 @@ void main() {
       }
     });
   }
+
+  group('S-F7 · el mapa del conductor, antes de ponerse disponible', () {
+    String ultima(LatLng p, Duration hace) =>
+        '{"usuario":"u1","datos":{"punto":[${p.latitude},${p.longitude}],'
+        '"en":${ahoraPrueba.subtract(hace).millisecondsSinceEpoch}}}';
+    const trabajando = LatLng(22.43, -79.93);
+    const dia = Duration(days: 1);
+    for (final (como, memoria, centro) in [
+      ('en su ciudad', const <String, Object>{}, _santaClara),
+      ('en el punto del registro', _conPunto, _parque),
+      (
+        'donde estuvo la última vez',
+        {'copia.ultimaLectura': ultima(trabajando, dia)},
+        trabajando,
+      ),
+      (
+        'en el punto, si es de después',
+        {..._conPunto, 'copia.ultimaLectura': ultima(trabajando, dia)},
+        _parque,
+      ),
+      (
+        'donde estuvo, si es de después del punto',
+        {..._conPunto, 'copia.ultimaLectura': ultima(trabajando, -dia)},
+        trabajando,
+      ),
+    ]) {
+      testWidgets(como, (tester) async {
+        movil(tester);
+        final gps = GpsFalso();
+        final geo = GeoFalso();
+        await arrancar(
+          tester,
+          _sesion(),
+          perfil: inicio.conductor(),
+          gps: gps,
+          geo: geo,
+          lugares: LugaresSantaClara(),
+          memoria: memoria,
+        );
+        final (c, zoom) = _camara(tester);
+        expect(c.latitude, closeTo(centro.latitude, 0.001));
+        expect(c.longitude, closeTo(centro.longitude, 0.001));
+        expect(zoom, greaterThanOrEqualTo(14));
+        expect(gps.lecturas, 0);
+        expect(gps.aperturas, 0);
+        expect(geo.consultas, 0);
+      });
+    }
+
+    testWidgets('al dejar de estar disponible se queda donde estaba', (
+      tester,
+    ) async {
+      movil(tester);
+      final gps = GpsFalso()..lectura = const LecturaGps(trabajando, 12);
+      await arrancar(
+        tester,
+        _sesion(),
+        perfil: inicio.conductor()..disponible = true,
+        gps: gps,
+        lugares: LugaresSantaClara(),
+      );
+      expect(_camara(tester).$1.latitude, closeTo(trabajando.latitude, 0.01));
+      expect(await guardado(), contains('copia.ultimaLectura'));
+      await _tocar(tester, 'interruptor-disponible');
+      expect(_camara(tester).$1.latitude, closeTo(trabajando.latitude, 0.01));
+    });
+  });
 
   group('S-F13 · encenderla sin salir de la app', () {
     testWidgets('el inicio se entera solo, y deja de escuchar', (tester) async {

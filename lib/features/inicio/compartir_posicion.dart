@@ -408,6 +408,15 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
   Future<void> _enviar(Turno turno) async {
     final punto = turno.empezarEnvio();
     if (punto == null) return;
+    // En el teléfono siempre, haya red o no: la próxima vez el mapa abre aquí.
+    if (ref.read(perfilProvider).value?.id case final id?) {
+      unawaited(
+        ref.read(copiaLocalProvider).guardar(id, ParteCopia.ultimaLectura, {
+          'punto': [punto.latitude, punto.longitude],
+          'en': _ahora.millisecondsSinceEpoch,
+        }),
+      );
+    }
     try {
       await ref
           .read(perfilRepositorioProvider)

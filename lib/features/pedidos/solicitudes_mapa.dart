@@ -19,6 +19,7 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart';
 import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/ciudad_gps.dart';
+import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// El mapa del conductor, debajo de lo que toque: la solicitud que mira, su viaje o por qué no hay nada.
@@ -526,7 +527,16 @@ class _MapaState extends ConsumerState<_Mapa> {
     _pin = viaje?.destinoPunto ?? actual?.destinoPunto;
     _puntos = puntos;
     if (tapado) return ColoredBox(color: Paleta.de(context).manzana);
-    final inicio = _encajar(_aOjo());
+    if (puntos.isEmpty && _puesto == null) {
+      // Aún no hay nada que enseñar: donde se sabe que anda, en vez de toda Cuba. Está en el teléfono: ni GPS ni datos.
+      final sabido = ref.watch(sitioSabidoProvider);
+      if (sabido.isLoading && !sabido.hasValue) {
+        return ColoredBox(color: Paleta.de(context).manzana);
+      }
+      final sitio = sabido.value ?? SitioSabido.cuba;
+      _puesto = (centro: sitio.centro, zoom: sitio.zoom);
+    }
+    final inicio = puntos.isEmpty ? _puesto! : _encajar(_aOjo());
     return MapaCuba(
       centro: inicio.centro,
       zoom: inicio.zoom,
