@@ -394,7 +394,7 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | # | Fallo | Dónde | Estado |
 |---|---|---|---|
 | S-F1 | «parque cespedes»: en «Resto de Cuba» sale antes un Parque Infantil a 307 km que un Parque Céspedes a 71 km | `lugares/indice_lugares.dart`| ✅ Redmi, 28-12 |
-| S-F2 | El mismo conductor sale a distancias distintas (200 y 400 m): unas en línea recta y otras por calles. Ya coinciden mapa, tarjeta, resumen y lista; falta la oferta (500 y 600 m) | `inicio/resumen_cerca.dart`, `inicio/tarjetas_mapa.dart`| 🔄 |
+| S-F2 | El mismo conductor sale a distancias distintas (200 y 400 m): unas en línea recta y otras por calles. Ya coinciden mapa, tarjeta, resumen y lista y oferta | `inicio/resumen_cerca.dart`, `inicio/tarjetas_mapa.dart| ✅ Redmi, 28-12 |
 | S-F3 | La ciudad queda desalineada en la tarjeta de un punto | `inicio/tarjetas_mapa.dart`| ✅ Redmi, 28-12 |
 | S-F4 | La hora y los iconos del teléfono se montan sobre los rótulos del mapa | `inicio/cliente_inicio.dart`| ✅ Redmi, 28-12 |
 | S-F5 | Uso: cuatro botones parecidos en un punto del mapa; «La ubicación está apagada» tres veces; «Va a por ti» debe ser «Va por ti»; al terminar queda abierta la ficha del conductor | `inicio/`, `pedidos/viaje_pantalla.dart`| ✅ Redmi, 28-12 |
@@ -405,9 +405,10 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F10 | Redmi, letra al 140 %: «Trabajo» queda tapado por el botón de filtros en el inicio del cliente | `inicio/`| ✅ Redmi, 28-12 |
 | S-F11 | Con el GPS encendido e impreciso, tras corregir el punto y confirmar, el inicio sigue con «Tú» en el sitio del GPS y «GPS impreciso · corregir»; el pedido sí recoge en el punto corregido. Falta la causa y saber con qué punto se pide después de reabrir (se parece a F5) | `inicio/cliente_consultas.dart`| ✅ Redmi, 28-12 |
 | S-F12 | Tarjeta de un punto: repite el barrio («… (Veguita de Galo), Veguita de Galo») y con letra grande el segundo botón queda bajo la barra | `inicio/tarjetas_mapa.dart`| ✅ Redmi, 28-12 |
-| S-F13 | Al encender la ubicación con la app delante sigue diciendo «apagada» hasta tocar «Buscar mi ubicación». Visto encendiéndola por adb; repetir desde los ajustes. Arreglado en el inicio y «Tu pedido»; sigue en «Mi ubicación» | `inicio/`| 🔄 |
-| S-F14 | Letra al 140 %: con un punto guardado y la ubicación apagada, «Pedir viaje» queda escondido bajo la barra | `inicio/cliente_inicio.dart` | 🔄 |
-| S-F15 | Menores: minutos distintos en la lista y la tarjeta; tras cancelar sigue abierta la lista; «corregir» abre un momento toda Cuba | `inicio/`, `ubicacion/` | 🔄 |
+| S-F13 | Al encender la ubicación con la app delante sigue diciendo «apagada» hasta tocar «Buscar mi ubicación». Visto encendiéndola por adb; repetir desde los ajustes. Arreglado en el inicio y «Tu pedido»; en «Mi ubicación» falta un caso: con un punto ya encontrado, el aviso no se quita | `inicio/`| 🔄 |
+| S-F14 | Letra al 140 %: con un punto guardado y la ubicación apagada, «Pedir viaje» queda escondido bajo la barra | `inicio/cliente_inicio.dart`| ✅ Redmi, 28-12 |
+| S-F15 | Menores: minutos distintos en la lista y la tarjeta; tras cancelar sigue abierta la lista; «corregir» abre un momento toda Cuba (esto último, sin repetir en el Redmi) | `inicio/`, `ubicacion/`| ✅ Redmi, 28-12 |
+| S-F16 | «Ver la lista» solo abre la primera vez: tras volver al mapa o cancelar un pedido hecho desde ella, la hoja no se mueve hasta reiniciar la app | `core/ui/mapa_con_hoja.dart`, `inicio/cliente_acciones.dart` | 🔄 |
 
 Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
 
