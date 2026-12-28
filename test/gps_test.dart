@@ -221,6 +221,7 @@ void main() {
     'S-F13 · «Mi ubicación» se entera al encenderla, con el inicio debajo',
     (tester) async {
       movil(tester);
+      sinAnimaciones(tester);
       Future<void> tocar(String clave) async {
         final f = find.byKey(Key(clave));
         await tester.ensureVisible(f);
@@ -241,6 +242,11 @@ void main() {
           null,
         );
         await tester.pumpAndSettle();
+        // Dejar de escuchar las fuentes del GPS acaba fuera del reloj de la prueba.
+        for (var i = 0; i < 3; i++) {
+          await tester.runAsync(pumpEventQueue);
+          await tester.pumpAndSettle();
+        }
       }
 
       await arrancar(
