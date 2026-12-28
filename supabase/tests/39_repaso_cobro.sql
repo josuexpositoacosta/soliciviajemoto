@@ -429,7 +429,7 @@ begin
   perform pg_temp.limpio();
   perform pg_temp.sin_repasos();
   perform pg_temp.avisa('a1', 24 * 7);
-  perform pg_temp.lee('50000000', 400, 160);
+  perform pg_temp.lee('50000000', 400, 175);
   perform pg_temp.hora();
   assert pg_temp.lista('a1') = 'esperando' and pg_temp.textos('sms_sin_leer') <> 'nada' and pg_temp.textos('pago_en_espera') = 'nada', pg_temp.lista('a1');
   perform pg_temp.adelanta('a1', '25 hours');
