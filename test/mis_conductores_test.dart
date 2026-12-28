@@ -98,6 +98,34 @@ Future<void> terminado(
 }
 
 void main() {
+  for (final escala in const [1.4, 2.0]) {
+    testWidgets(
+      'las pestañas no parten «Conductores», con letra al ${(escala * 100).round()} %',
+      (tester) async {
+        await tester.runAsync(letraReal);
+        movil(tester);
+        await abrir(tester, ConductoresFalso(), escala: escala);
+        final pestanas = find.byKey(const Key('conductores-o-viajes'));
+        Finder texto(String t) =>
+            find.descendant(of: pestanas, matching: find.text(t));
+        for (final t in ['Conductores', 'Viajes']) {
+          expect(
+            tester.getSize(texto(t)).height,
+            lessThan(15 * escala * 1.9),
+            reason: t,
+          );
+        }
+        // Una al lado de la otra mientras quepan; si no, una debajo de otra.
+        final (uno, otro) = (
+          tester.getCenter(texto('Conductores')),
+          tester.getCenter(texto('Viajes')),
+        );
+        expect(otro.dy > uno.dy, escala == 2.0);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets('vacía explica cómo se llena, y no se consulta en bucle', (
     tester,
   ) async {
