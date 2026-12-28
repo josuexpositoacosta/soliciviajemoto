@@ -11,6 +11,20 @@ mixin _Acciones on _Base, _Consultas, _Camara {
   /// La lista se está abriendo: la hoja pasa por abajo, y eso no es cerrarla.
   bool _abriendo = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // Al acabar el viaje no queda abierta la ficha de quien se eligió para pedirlo.
+    ref.listenManual(
+      pedidoEnCursoProvider.select((e) => e.value?.asignada ?? false),
+      (antes, ahora) {
+        if (antes != true || ahora || _elegido == null) return;
+        _quitarTarjeta();
+        _hoja.ir(AlturaHoja.recogida);
+      },
+    );
+  }
+
   /// El botón de ubicarse: a «Tú» y otra lectura. Sin GPS no lleva al punto que confirmó, que parecería que lo encontró.
   Future<void> _ubicarse() async {
     if (_ubicado) {

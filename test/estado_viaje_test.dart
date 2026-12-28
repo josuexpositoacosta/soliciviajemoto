@@ -14,7 +14,7 @@ Widget _todo(VoidCallback alTocar) => Column(
     const LineaEstado(texto: 'Pedido enviado', avance: Avance.hecho),
     const LineaEstado(texto: 'Esperando sus precios', avance: Avance.ahora),
     const TarjetaSiguiente(
-      titulo: 'Yunior va a por ti',
+      titulo: 'Yunior va por ti',
       detalle: 'Visto hace 1 min',
     ),
     FilaAcciones(

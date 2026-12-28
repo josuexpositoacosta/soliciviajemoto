@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/lugares/texto_lugares.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// Cómo se llama un punto que no tiene nada con nombre cerca.
@@ -14,8 +15,10 @@ extension TextoLugar on LugarMapa {
   bool get conNombre => nombre != sinNombre;
 
   /// Lo que se escribe como destino: con el barrio, para distinguir nombres repetidos.
-  String get completo =>
-      zona == null || !conNombre || zona == nombre ? nombre : '$nombre, $zona';
+  String get completo => switch (zona) {
+    final zona? when conNombre && !yaNombra(nombre, zona) => '$nombre, $zona',
+    _ => nombre,
+  };
 }
 
 /// [punto] con [nombre], si ya se sabe, o con el de lo más próximo. Sin internet; si no hay nada cerca, con [direccion] o

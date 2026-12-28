@@ -74,9 +74,9 @@ void main() {
       (_dos().transportes.last.punto, yo, TipoTransporte.bicitaxi),
     ]);
     expect(lineas(tester), greaterThan(0));
-    // Por las calles, y de 100 en 100: su posición es aproximada.
-    expect(find.text('a unos 200 m'), findsOneWidget);
-    expect(find.textContaining('en línea recta'), findsNothing);
+    // S-F2 · La misma distancia que en la lista y el resumen, haya camino o no.
+    expect(find.text('a unos 300 m en línea recta'), findsOneWidget);
+    expect(find.textContaining('a unos 200 m'), findsNothing);
 
     await tocar(tester, 'cerrar-tarjeta');
     expect(lineas(tester), 0);
@@ -119,7 +119,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(rutas.pedidas, hasLength(2));
     expect(rutas.pedidas.last.$1, _dos().transportes.first.punto);
-    expect(find.textContaining('en línea recta'), findsNothing);
+    // Con el camino ya calculado la distancia no cambia.
+    expect(find.text('a unos 100 m en línea recta'), findsOneWidget);
   });
 
   testWidgets('cerrar mientras se calcula lo descarta', (tester) async {

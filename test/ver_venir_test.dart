@@ -69,7 +69,7 @@ void main() {
     expect(marcador, findsOneWidget);
     expect(find.text('hace 1 min'), findsOneWidget);
     expect(detalle(tester), 'Visto hace 1 min');
-    expect(find.text('Yunior va a por ti'), findsOneWidget);
+    expect(find.text('Yunior va por ti'), findsOneWidget);
     // Por las calles: minutos, metros y a qué hora.
     expect(texto(tester, 'camino-grande'), '4 min');
     expect(texto(tester, 'camino-detalle'), startsWith('1,1 km · '));

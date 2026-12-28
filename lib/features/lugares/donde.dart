@@ -43,8 +43,10 @@ class Donde {
       if (ya != null)
         for (final trozo in ya.split(',')) clave(trozo),
     };
+    // El barrio suele ir dentro del nombre, entre paréntesis.
+    final barrioDicho = ya != null && barrio != null && yaNombra(ya, barrio!);
     return [
-      for (final p in [barrio, ciudad, municipio, provincia])
+      for (final p in [if (!barrioDicho) barrio, ciudad, municipio, provincia])
         if (p != null && dichas.add(clave(p))) p,
     ];
   }

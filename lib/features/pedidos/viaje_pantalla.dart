@@ -155,7 +155,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
         ? '$nombre ya te espera: se le avisará.'
         : _paraLuego(v)
         ? 'Se avisará a $nombre.'
-        : '$nombre ya va a por ti: se le avisará.';
+        : '$nombre ya va por ti: se le avisará.';
     return '$que Para viajar tendrás que pedir otra vez.';
   }
 
@@ -188,7 +188,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
   String _cuandoLlega(Viaje v, DateTime ahora) {
     final nombre = primerNombre(v.nombre);
     final min = v.llegaMin;
-    if (min == null) return '$nombre va a por ti';
+    if (min == null) return '$nombre va por ti';
     final llega = v.recogidaEn.add(Duration(minutes: min));
     final falta = (llega.difference(ahora).inSeconds / 60).ceil();
     return falta > 0
@@ -311,7 +311,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
         ? 'Visto ${aLasTexto(viene.hora, de24: _de24)}'
         : 'Visto ${haceTexto(viene.edad(ahora))}';
     final (titulo, detalle) = viene != null
-        ? ('$nombre va a por ti', cuandoVisto)
+        ? ('$nombre va por ti', cuandoVisto)
         : enCurso.solicitud.hora != null
         ? (
             '${diaTexto(viaje.recogidaEn, ahora)} ${aLasTexto(viaje.recogidaEn, de24: _de24)}',

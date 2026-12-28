@@ -117,7 +117,7 @@ class LineaEstado extends StatelessWidget {
   }
 }
 
-/// Lo siguiente que pasa, en una tarjeta sobre el mapa: «Yunior va a por ti», «Visto hace 1 min».
+/// Lo siguiente que pasa, en una tarjeta sobre el mapa: «Yunior va por ti», «Visto hace 1 min».
 class TarjetaSiguiente extends StatelessWidget {
   const new({
     required this.titulo,
