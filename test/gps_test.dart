@@ -137,7 +137,10 @@ void main() {
             encendidos[c] = sucesos;
             veces[c] = (veces[c] ?? 0) + 1;
           },
-          onCancel: (_) => encendidos.remove(c),
+          // Con llaves: lo que devuelva iría como respuesta del canal.
+          onCancel: (_) {
+            encendidos.remove(c);
+          },
         ),
       );
     }
