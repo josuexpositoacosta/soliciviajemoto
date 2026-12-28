@@ -27,6 +27,7 @@ class MiLicenciaPantalla extends ConsumerWidget {
   /// Lo de la fila del perfil.
   static String enUnaLinea(Licencia? l, DateTime ahora) {
     if (l == null) return 'Sin comprobar todavía';
+    if (l.esperando) return 'Estamos revisando tu pago';
     final cobro = l.cobroDesde;
     final antes = l.pagarAntes;
     if (antes != null) {
@@ -44,6 +45,12 @@ class MiLicenciaPantalla extends ConsumerWidget {
       return (
         'Aún no pudimos comprobar tu plan',
         'Activa los datos o el Wi-Fi y toca «Volver a comprobar».',
+      );
+    }
+    if (l.esperando) {
+      return (
+        'Estamos revisando tu pago',
+        'Sigue trabajando mientras tanto. No pagues otra vez.',
       );
     }
     final cobro = l.cobroDesde;
@@ -97,7 +104,8 @@ class MiLicenciaPantalla extends ConsumerWidget {
         ),
         // Mientras es gratis no hay nada que pagar.
         if (l != null &&
-            (l.pagarAntes != null ||
+            (l.esperando ||
+                l.pagarAntes != null ||
                 l.cobroDesde != null ||
                 l.tipo == TipoLicencia.suscripcion)) ...[
           const BotonPagar(),

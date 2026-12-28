@@ -243,19 +243,23 @@ class AvisoLicencia extends ConsumerWidget {
     final l = ref.watch(licenciaProvider).value;
     if (l == null || !l.porAvisar) return const SizedBox.shrink();
     final ahora = ref.read(relojProvider)();
-    final aviso = texto(l, ahora);
+    final aviso = l.esperando
+        ? 'Estamos revisando tu pago. Sigue trabajando: no pagues otra vez.'
+        : texto(l, ahora);
     if (aviso == null) return const SizedBox.shrink();
     final guardado = ref.watch(pagoGuardadoProvider);
-    final revisando = l.pagarAntes != null && guardado.enRevision;
+    final revisando =
+        l.esperando || l.pagarAntes != null && guardado.enRevision;
     final cobro = l.cobroDesde;
     final sePaga =
+        l.esperando ||
         l.pagarAntes != null && (cobro == null || !ahora.isBefore(cobro));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Nota(
           key: const Key('aviso-licencia'),
-          texto: revisando
+          texto: revisando && !l.esperando
               ? 'Estamos revisando tu pago. Puede tardar unos minutos: no pagues otra vez.'
               : aviso,
           icono: revisando ? Icons.hourglass_top : Icons.schedule,

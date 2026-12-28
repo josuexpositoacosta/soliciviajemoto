@@ -13,6 +13,7 @@ import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pago/confirma_sms.dart';
+import 'package:soliciviajemoto/features/pago/envio_pago.dart';
 import 'package:soliciviajemoto/features/pago/espera_sms.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
@@ -68,6 +69,9 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
   String? _notaNumero;
   String _escrito = '';
   bool _enviando = false;
+
+  /// Lo que acaba de avisar es de algo ya pagado.
+  bool _deMas = false;
 
   /// Al salir hay que volver a mirar la licencia. Antes no: si vuelve a valer, el router cerraría esta pantalla.
   bool _cambio = false;
@@ -143,6 +147,8 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
         if (!pago.debe && l != null && (!l.valida || l.pagarAntes != null)) {
           _cambio = true;
         }
+        // Lo tiene el servidor y aquí sigue en pausa: puede que ya le deje trabajar.
+        if (pago.enRevision && l != null && !l.valida) _cambio = true;
       });
     } on Exception catch (e) {
       if (!mounted) return;
@@ -293,6 +299,7 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
   Future<void> _enviar(String? numero, String origen) async {
     setState(() {
       _enviando = true;
+      _deMas = false;
       _errorNumero = _notaNumero = null;
     });
     try {
@@ -307,29 +314,23 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
       final antes = _pago ?? (datos == null ? null : MiPago.desde(datos));
       _numero.clear();
       _escrito = '';
+      if (r.deMas) {
+        setState(() {
+          _enviando = false;
+          _deMas = true;
+        });
+        // Lo que debe ahora es otra cosa, y se puede pagar.
+        await _cargar();
+        return;
+      }
       setState(() {
         _enviando = false;
-        _confirmado = r.estado == 'confirmado';
+        _confirmado = r.confirmado;
         _hasta = r.hasta;
-        _pago = MiPago(
-          debe: antes?.debe ?? false,
-          plan: antes?.plan,
-          vence: antes?.vence,
-          para: antes?.para,
-          estado: r.estado == 'confirmado' ? null : r.estado,
-          motivo: r.motivo,
-          cobro: antes?.cobro,
-          whatsapp: antes?.whatsapp,
-          historial: antes?.historial ?? const [],
-        );
+        _pago = (antes ?? const MiPago()).conResultado(r);
       });
     } on PostgrestException catch (e) {
-      // Los rechazos del servidor vienen escritos para la persona.
-      _noEnviado(
-        const {'22023', 'PT409', 'PT412'}.contains(e.code)
-            ? e.message
-            : Fallo.servidor.mensaje,
-      );
+      _noEnviado(textoRechazo(e));
     } on Exception catch (e) {
       _noEnviado(
         '${Fallo.de(e).mensaje} Tu número sigue escrito. No pagues otra vez.',
@@ -409,7 +410,7 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
   }
 
   /// Título y explicación de cómo está el pago.
-  (IconData, String, String) _resumen(MiPago p) {
+  (IconData, String, String) _resumen(MiPago p, {required bool trabaja}) {
     String fecha(DateTime d) => fechaLargaTexto(d, _ahora);
     final plan = p.plan;
     if (_confirmado) {
@@ -424,7 +425,9 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
       return (
         Icons.hourglass_top,
         'Estamos revisando tu pago',
-        'Puede tardar unos minutos. No pagues otra vez.',
+        trabaja
+            ? 'Sigue trabajando mientras tanto. No pagues otra vez.'
+            : 'Puede tardar unos minutos. No pagues otra vez.',
       );
     }
     if (p.rechazado) {
@@ -707,6 +710,9 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
       if (!_enviando) unawaited(_cargar());
     });
     final guardado = ref.watch(pagoGuardadoProvider);
+    final trabaja = guardado.sigueTrabajando(
+      ref.watch(licenciaProvider).value,
+    );
     final espera = ref.watch(esperaSmsProvider);
     if (espera.fase.tapa) {
       return ConfirmaSms(
@@ -757,10 +763,21 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
           ),
           const SizedBox(height: Medidas.sm),
         ],
+        if (_deMas) ...[
+          Semantics(
+            liveRegion: true,
+            child: const Nota(
+              key: Key('pago-de-mas'),
+              texto: 'Eso ya estaba pagado con otro pago. Este lo buscamos por si pagaste dos veces.',
+              icono: Icons.info,
+            ),
+          ),
+          const SizedBox(height: Medidas.sm),
+        ],
         if (p != null) ...[
           Builder(
             builder: (context) {
-              final (icono, titulo, texto) = _resumen(p);
+              final (icono, titulo, texto) = _resumen(p, trabaja: trabaja);
               return Tarjeta(
                 key: const Key('resumen-pago'),
                 child: Semantics(

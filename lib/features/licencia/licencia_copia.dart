@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pago/en_espera.dart';
 
 /// Lo último que dijo el servidor sobre la licencia y cuánto hace, para decidir sin red.
 ///
@@ -76,6 +77,29 @@ class CopiaLicencia {
     arranque: contador,
   );
 
+  /// El servidor busca su pago. A quien estaba en el margen ya no se le cuenta la fecha, como hace el servidor.
+  CopiaLicencia conEspera(EnEspera espera) {
+    final s = servidor;
+    if (s == null || !s.valida || !espera.loTiene) return this;
+    return CopiaLicencia(
+      servidor: Licencia(
+        estado: s.estado,
+        tipo: s.tipo,
+        dias: s.dias,
+        esteTelefono: s.esteTelefono,
+        motivo: s.motivo,
+        causa: s.causa,
+        pagarAntes: s.dias <= 0 ? null : s.pagarAntes,
+        cobroDesde: s.cobroDesde,
+        espera: espera,
+      ),
+      comprobada: comprobada,
+      vista: vista,
+      sinComprobar: sinComprobar,
+      arranque: arranque,
+    );
+  }
+
   Duration _pasado(DateTime ahora, Arranque? contador) {
     final antes = arranque;
     var seguro = sinComprobar;
@@ -141,6 +165,7 @@ class CopiaLicencia {
       causa: s.causa,
       pagarAntes: s.pagarAntes,
       cobroDesde: s.cobroDesde,
+      espera: s.espera,
     );
   }
 

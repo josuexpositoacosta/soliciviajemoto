@@ -409,6 +409,12 @@ class LicenciaFalsa implements LicenciaRepositorio {
   }
 }
 
+/// Lo que contesta PostgREST si ninguna función tiene esos datos.
+const noConoceElId = PostgrestException(
+  message: 'Could not find the function in the schema cache',
+  code: 'PGRST202',
+);
+
 /// `mi_pago` y `avisar_pago` falsos, con datos claramente inventados.
 class PagoFalso implements PagoRepositorio {
   Map<String, dynamic> datos = {
@@ -430,11 +436,29 @@ class PagoFalso implements PagoRepositorio {
   final pedidos = <bool>[];
   final avisados = <String?>[];
 
+  /// El servidor de 8B2, que entiende el id de cada pago. Por defecto, el de hoy.
+  bool conId = false;
+
+  /// Los datos de cada `avisar_pago` con id.
+  final conIds = <Map<String, dynamic>>[];
+
   @override
-  Future<Map<String, dynamic>> miPago({required bool adelantado}) async {
+  Future<Map<String, dynamic>> miPago({
+    required bool adelantado,
+    String? id,
+  }) async {
+    if (id != null && !conId && !sinRed) throw noConoceElId;
     pedidos.add(adelantado);
     if (sinRed) throw const SocketException('sin red');
     return datos;
+  }
+
+  @override
+  Future<Map<String, dynamic>> avisarConId(Map<String, dynamic> datos) async {
+    if (sinRed) throw const SocketException('sin red');
+    if (!conId) throw noConoceElId;
+    conIds.add(datos);
+    return respuesta;
   }
 
   @override

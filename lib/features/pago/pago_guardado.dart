@@ -14,10 +14,10 @@ import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pago/almacen_pago.dart';
+import 'package:soliciviajemoto/features/pago/en_espera.dart';
 import 'package:soliciviajemoto/features/pago/envio_pago.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
-import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart'
     show nuevoIdProvider;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -46,13 +46,32 @@ class PagoGuardado {
   /// Cuántas veces contestó el servidor a algo que se mandó solo.
   final int respuestasSolas;
 
-  /// Por dónde iba: el último a medias o, si no hay, el último.
+  /// Los que cuentan para lo que debe ahora.
+  Iterable<FichaPago> get _deAhora => fichas.where((f) => !f.deMas);
+
+  /// Por dónde iba: el último a medias o, si no hay, el último. Uno de más no cuenta: lo que haga ahora es otro pago.
   FichaPago? get enCurso =>
-      fichas.where((f) => f.aMedias).lastOrNull ?? fichas.lastOrNull;
+      _deAhora.where((f) => f.aMedias).lastOrNull ?? _deAhora.lastOrNull;
 
   bool get enRevision =>
-      datos?['estado'] == 'en_revision' ||
-      fichas.any((f) => f.servidor == ServidorPago.loTiene);
+      MiPago.revisando(datos?['estado']) ||
+      _deAhora.any((f) => f.servidor == ServidorPago.loTiene);
+
+  /// En qué está lo último que tiene el servidor, si lo dijo. Los de más, no: están en [fichas].
+  EnEspera? get espera => _deAhora
+      .where((f) => f.servidor == ServidorPago.loTiene)
+      .lastOrNull
+      ?.espera;
+
+  /// El servidor busca su pago y mientras puede trabajar, con lo que se sabe de su licencia [l]. Recién avisado, la licencia
+  /// aún dice que debe: vale igual, salvo que ya se le hubiera rechazado uno.
+  bool sigueTrabajando(Licencia? l) {
+    if (l == null || !((espera ?? l.espera)?.loTiene ?? false)) return false;
+    return l.valida ||
+        l.esteTelefono &&
+            l.enPausaPor == 'sin_pagar' &&
+            !fichas.any((f) => f.tuvoRechazo);
+  }
 
   bool get aMedias => enCurso?.aMedias ?? false;
 
@@ -95,7 +114,8 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
 
   /// Los avisos salen de uno en uno.
   Future<void> _cola = Future.value();
-  ({Ref r, String id, String numero, Future<ResultadoAviso> resultado})? _vuelo;
+  ({Ref r, FichaPago ficha, bool solo, Future<ResultadoAviso> resultado})?
+  _vuelo;
 
   /// Cuántos avisos ha contestado el servidor: lo que se le preguntó antes de uno ya no vale.
   int _contestados = 0;
@@ -190,9 +210,10 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
   FichaPago? _ficha(String id) =>
       state.fichas.where((f) => f.id == id).firstOrNull;
 
-  FichaPago _nueva(_Cuenta c) => FichaPago(
+  FichaPago _nueva(_Cuenta c, {bool soloVista = false}) => FichaPago(
     id: c.r.read(nuevoIdProvider)(),
     orden: (state.fichas.lastOrNull?.orden ?? 0) + 1,
+    soloVista: soloVista,
   );
 
   /// Antes de dar [paso]: hay que esperarla y después hacerlo. false: no quedó escrito; se puede seguir y se dice.
@@ -215,7 +236,7 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     final c = await _abierta();
     if (c == null) return false;
     final antes = state.enCurso;
-    if (antes == null && numero.isEmpty) return true;
+    if ((antes?.soloVista ?? true) && numero.isEmpty) return true;
     final f = antes ?? _nueva(c);
     return await _poner(
       c,
@@ -224,8 +245,8 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     );
   }
 
-  /// Contestó a «¿Llegaste a pagar?». Se escribe y, escrito o no, se intenta mandar enseguida. Para «Ya pagué» con la persona
-  /// esperando la respuesta, [avisar].
+  /// Contestó a «¿Llegaste a pagar?». Se escribe y, escrito o no, se intenta mandar enseguida. Con «No», la ficha se borra
+  /// cuando el servidor lo sabe. Para «Ya pagué» con la persona esperando la respuesta, [avisar].
   Future<bool> responder(RespuestaPago respuesta, DatosVistos vistos) async {
     final c = await _abierta();
     if (c == null) return false;
@@ -236,7 +257,7 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
         .conNumero(antes.numero, vistos)
         .contestada(respuesta, arranque);
     final escrito = await _poner(c, f.id, f);
-    if (f.porMandar) unawaited(enviarPendientes());
+    unawaited(enviarPendientes());
     return escrito;
   }
 
@@ -289,15 +310,16 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
             .where(
               (f) =>
                   f.porMandar &&
-                  (servidor.aceptaId || f.numero.isNotEmpty) &&
-                  !probadas.contains('${f.id} ${f.numero}'),
+                  (servidor.aceptaId ||
+                      f.numero.isNotEmpty && f.respuesta != RespuestaPago.no) &&
+                  !probadas.contains(_envio(f)),
             )
             .firstOrNull;
         if (f == null) break;
-        probadas.add('${f.id} ${f.numero}');
+        probadas.add(_envio(f));
         try {
-          await _mandar(c, f);
-          contestadas++;
+          final r = await _mandar(c, f, solo: true);
+          if (!r.cerrado) contestadas++;
         } on AvisoAnulado {
           return;
         } on Exception catch (e) {
@@ -324,6 +346,9 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     }
   }
 
+  static String _envio(FichaPago f) =>
+      '${f.id} ${f.numero} ${f.respuesta?.name}';
+
   void _esperarRed(Ref r) {
     if (!r.mounted) return;
     (_espera ??= EsperaRed(
@@ -333,17 +358,21 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     )).falto();
   }
 
-  /// Nunca dos a la vez: el mismo aviso comparte el viaje y otro espera a que acabe.
-  Future<ResultadoAviso> _mandar(_Cuenta c, FichaPago f) {
+  /// Nunca dos a la vez: el mismo aviso comparte el viaje y otro espera a que acabe. [solo]: no lo pidió la persona ahora.
+  Future<ResultadoAviso> _mandar(
+    _Cuenta c,
+    FichaPago f, {
+    bool solo = false,
+  }) {
     final otro = _vuelo;
     if (otro != null &&
         identical(otro.r, c.r) &&
-        otro.id == f.id &&
-        otro.numero == f.numero) {
+        otro.ficha.mismoEnvio(f) &&
+        (solo || !otro.solo)) {
       return otro.resultado;
     }
-    final resultado = _cola.then((_) => _enviar(c, f));
-    _vuelo = (r: c.r, id: f.id, numero: f.numero, resultado: resultado);
+    final resultado = _cola.then((_) => _enviar(c, f, solo: solo));
+    _vuelo = (r: c.r, ficha: f, solo: solo, resultado: resultado);
     void fin() {
       if (identical(_vuelo?.resultado, resultado)) _vuelo = null;
     }
@@ -352,7 +381,11 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     return resultado;
   }
 
-  Future<ResultadoAviso> _enviar(_Cuenta c, FichaPago f) async {
+  Future<ResultadoAviso> _enviar(
+    _Cuenta c,
+    FichaPago f, {
+    required bool solo,
+  }) async {
     // Con otra cuenta abierta no se manda: iría a su nombre.
     if (!c.r.mounted ||
         c.r.read(authRepositorioProvider).actual?.id != c.usuario) {
@@ -363,17 +396,26 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     try {
       final r = await c.r
           .read(servidorAvisosProvider)
-          .avisar(AvisoPago.de(f, hace: f.hace(arranque)));
+          .avisar(AvisoPago.de(f, hace: f.hace(arranque)), solo: solo);
       _contestados++;
-      await _alContestar(c, f.id, (a) => a.conRespuesta(r, f.numero));
-      if (c.r.mounted) await _apuntarEstado(c, r);
+      final rechazado =
+          c.r.mounted &&
+          (state.datos?['estado'] == 'rechazado' ||
+              state.fichas.any((a) => a.tuvoRechazo));
+      await _alContestar(c, f.id, (a) => a.conRespuesta(r, f, trasRechazo: rechazado));
+      if (c.r.mounted) await _juntarRepetidas(c, f.id);
+      if (c.r.mounted && !r.cerrado && !r.deMas) await _apuntarEstado(c, r);
+      if (r.espera case final espera?
+          when c.r.mounted && !rechazado && !r.deMas) {
+        c.r.read(licenciaProvider.notifier).apuntarEspera(c.usuario, espera);
+      }
       return r;
     } on PostgrestException catch (e) {
       if (_negativas.contains(e.code)) {
         await _alContestar(
           c,
           f.id,
-          (a) => a.numero == f.numero ? a.conNegativa(e.code!) : a,
+          (a) => a.mismoEnvio(f) ? a.conNegativa(motivoNegado(e)) : a,
         );
       }
       rethrow;
@@ -392,6 +434,20 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     final antes = fichas.where((f) => f.id == id).firstOrNull;
     if (antes == null) return;
     await _poner(c, id, cambio(antes));
+  }
+
+  /// El servidor dijo que [id] es un pago que aquí ya estaba en otra ficha: queda una. La que tenga otro número sin mandar
+  /// espera a que le contesten.
+  Future<void> _juntarRepetidas(_Cuenta c, String id) async {
+    for (final otra in [...state.fichas]) {
+      final f = _ficha(id);
+      if (f == null || !c.r.mounted) return;
+      if (otra.id == id || otra.idAviso != f.idAviso || otra.porMandar) {
+        continue;
+      }
+      // Primero la que se queda: cortado a mitad, sobran dos y no falta ninguna.
+      if (await _poner(c, id, f.juntaCon(otra))) await _poner(c, otra.id, null);
+    }
   }
 
   Future<void> _apuntarEstado(_Cuenta c, ResultadoAviso r) async {
@@ -421,32 +477,66 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
   Future<({MiPago pago, bool confirmado})> mirar({
     required bool adelantado,
   }) async {
-    final repositorio = ref.read(pagoRepositorioProvider);
+    final servidor = ref.read(servidorAvisosProvider);
     final c = await _abierta();
+    // Dijo que no y vuelve a mirar a dónde pagar: primero se cierra lo de antes, para no cerrar después lo nuevo.
+    if (c != null &&
+        state.fichas.any(
+          (f) => f.porMandar && f.respuesta == RespuestaPago.no,
+        )) {
+      await enviarPendientes();
+    }
     while (true) {
       final antes = _contestados;
-      final datos = await repositorio.miPago(adelantado: adelantado);
+      final id = c == null || !c.r.mounted ? null : await _idParaPagar(c);
+      final datos = await servidor.miPago(adelantado: adelantado, id: id);
       final pago = MiPago.desde(datos);
       if (c == null || !c.r.mounted) return (pago: pago, confirmado: false);
       // Avisó mientras se preguntaba: esta respuesta es de antes y volvería a pedirle que pague.
       if (antes != _contestados) continue;
-      final confirmado = await _segunServidor(c, pago);
+      final confirmado = await _segunServidor(
+        c,
+        pago,
+        adelantado: adelantado,
+      );
       if (c.r.mounted) await _verDatos(c, MiPago.sinTarjeta(datos));
       if (c.r.mounted) unawaited(enviarPendientes());
       return (pago: pago, confirmado: confirmado);
     }
   }
 
-  Future<bool> _segunServidor(_Cuenta c, MiPago pago) async {
+  /// Con qué id se piden los datos para pagar: el del pago en curso o uno nuevo, que se escribe antes de pedirlos. Así, si se
+  /// apaga después de verlos, es el mismo.
+  Future<String> _idParaPagar(_Cuenta c) async {
+    final f = state.enCurso;
+    if (f != null && f.servidor != ServidorPago.olvidado) return f.idAviso;
+    final nueva = _nueva(c, soloVista: true);
+    await _poner(c, nueva.id, nueva);
+    return nueva.id;
+  }
+
+  Future<bool> _segunServidor(
+    _Cuenta c,
+    MiPago pago, {
+    required bool adelantado,
+  }) async {
     final guardado = state;
+    final avisos = repartirAvisos(guardado.fichas, pago);
     final aceptaId = c.r.read(servidorAvisosProvider).aceptaId;
     var confirmado = false;
     for (final FichaPago(:id) in guardado.fichas) {
       // La de ahora: pudo dar otro paso mientras se escribía la anterior.
       final f = _ficha(id);
       if (f == null) continue;
-      final nueva = f.conMiPago(pago, aceptaId: aceptaId);
-      if (nueva == null && f.servidor == ServidorPago.loTiene) {
+      var nueva = f.conMiPago(pago, aceptaId: aceptaId, aviso: avisos[id]);
+      if (nueva != null && f.soloVista) {
+        // Si no se le enseñó a dónde pagar ni había nada de antes, no hay nada empezado.
+        nueva = nueva.soloVista && pago.cobro == null
+            ? null
+            : nueva.conVista(DatosVistos.de(pago, adelantado: adelantado));
+      }
+      // Uno de más puede cerrarse por rechazado: no se da por confirmado.
+      if (nueva == null && f.servidor == ServidorPago.loTiene && !f.deMas) {
         confirmado = true;
       }
       if (!identical(nueva, f)) await _poner(c, f.id, nueva);
@@ -454,7 +544,8 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     }
     // Avisó desde otro teléfono: aquí no hay ficha, solo lo que dijo el servidor la otra vez.
     final datos = guardado.datos;
-    if (guardado.fichas.isEmpty && datos?['estado'] == 'en_revision') {
+    if (guardado.fichas.every((f) => f.soloVista) &&
+        MiPago.revisando(datos?['estado'])) {
       final deAntes = FichaPago(
         id: '',
         orden: 0,
@@ -470,8 +561,9 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
   Future<void> _segunLicencia() async {
     final c = await _abierta();
     if (c == null) return;
-    final pagarAntes = c.r.read(licenciaProvider).value?.pagarAntes;
-    if (pagarAntes == null) return;
+    final licencia = c.r.read(licenciaProvider).value;
+    final pagarAntes = licencia?.pagarAntes;
+    if (pagarAntes == null || (licencia?.espera?.loTiene ?? false)) return;
     for (final FichaPago(:id) in state.fichas) {
       final f = _ficha(id);
       if (f == null) continue;
@@ -481,7 +573,7 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     }
     final datos = state.datos;
     final para = datos?['para'];
-    if (datos?['estado'] == 'en_revision' &&
+    if (MiPago.revisando(datos?['estado']) &&
         para is String &&
         FichaPago.esOtroMes(DateTime.tryParse(para), pagarAntes)) {
       await _verDatos(c, {...datos!}..remove('estado'));

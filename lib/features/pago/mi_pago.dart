@@ -1,20 +1,150 @@
-/// Lo que contestan `mi_pago` y `avisar_pago` (docs/15-control-cobro-y-ayuda.md).
+/// Lo que contestan `mi_pago` y `avisar_pago` (docs/15-control-cobro-y-ayuda.md y docs/17-ola-8.md). Lo que falte o no se
+/// entienda se salta: una versión nueva del servidor no rompe la pantalla.
 library;
 
-/// La tarjeta de quien cobra. Solo vive en la memoria de la pantalla de pago: no se guarda ni se escribe en registros.
-class DatosCobro {
-  const new({this.id, this.tarjeta, this.titular, this.telefono});
+import 'package:soliciviajemoto/features/pago/en_espera.dart';
 
-  /// Cuál es, para apuntar la que se enseñó. El servidor aún no lo manda (8B2).
+/// [clave] de [f] si es de ese tipo; si no, null.
+T? _campo<T>(Map<dynamic, dynamic> f, String clave) {
+  final v = f[clave];
+  return v is T ? v : null;
+}
+
+/// Las filas de una lista que se entienden.
+List<T> _filas<T>(Object? lista, T? Function(Map<dynamic, dynamic> f) leer) => [
+  if (lista is List)
+    for (final f in lista)
+      if (f is Map) ?leer(f),
+];
+
+/// Una tarjeta de quien cobra. Solo vive en la memoria de la pantalla de pago: no se guarda ni se escribe en registros.
+class DatosCobro {
+  const new({
+    this.id,
+    this.nombre,
+    this.banco,
+    this.tarjeta,
+    this.titular,
+    this.telefono,
+  });
+
+  factory desde(Map<dynamic, dynamic> f) => DatosCobro(
+    id: _campo(f, 'id'),
+    nombre: _campo(f, 'nombre'),
+    banco: _campo(f, 'banco'),
+    tarjeta: _campo(f, 'tarjeta'),
+    titular: _campo(f, 'titular'),
+    telefono: _campo(f, 'telefono'),
+  );
+
+  /// Cuál es, para apuntar la que se enseñó. Un servidor sin 8B2 no lo manda.
   final String? id;
 
+  /// Cómo la llama quien cobra. Solo en `MiPago.tarjetas`.
+  final String? nombre;
+  final String? banco;
   final String? tarjeta;
   final String? titular;
   final String? telefono;
 }
 
+/// Lo que se marca para pagar sin internet. En [entrar], «XX» es el número del banco.
+class CodigosPago {
+  const new({this.entrar, this.transferir, this.salir, this.operaciones});
+
+  final String? entrar;
+  final String? transferir;
+  final String? salir;
+
+  /// Las últimas operaciones.
+  final String? operaciones;
+}
+
+class BancoPago {
+  const new({required this.nombre, required this.codigo});
+
+  static BancoPago? desde(Map<dynamic, dynamic> f) => switch (f) {
+    {'nombre': final String nombre, 'codigo': final String codigo} =>
+      BancoPago(nombre: nombre, codigo: codigo),
+    _ => null,
+  };
+
+  final String nombre;
+  final String codigo;
+}
+
+/// Un pago suyo que el servidor tiene apuntado.
+class AvisoServidor {
+  const new({
+    required this.id,
+    required this.paso,
+    this.corto,
+    this.numero,
+    this.importe,
+    this.moneda,
+    this.tarjetaFin,
+    this.en,
+    this.antes,
+    this.motivo,
+    this.deMas = false,
+  });
+
+  static AvisoServidor? desde(Map<dynamic, dynamic> f) {
+    final id = f['id'];
+    final paso = PasoEspera.de(f['estado']);
+    if (id is! String || paso == null) return null;
+    return AvisoServidor(
+      id: id,
+      paso: paso,
+      corto: _campo<num>(f, 'aviso')?.toInt(),
+      numero: _campo(f, 'numero'),
+      importe: _campo(f, 'importe'),
+      moneda: _campo(f, 'moneda'),
+      tarjetaFin: _campo(f, 'tarjeta'),
+      en: EnEspera.fechaDe(f['en']),
+      antes: EnEspera.fechaDe(f['antes']),
+      motivo: _campo(f, 'motivo'),
+      deMas: f['de_mas'] == true,
+    );
+  }
+
+  final String id;
+  final PasoEspera paso;
+
+  /// El número corto, para decirlo por teléfono o por chat.
+  final int? corto;
+
+  /// El número de transacción, si lo dio.
+  final String? numero;
+  final num? importe;
+  final String? moneda;
+
+  /// Las 4 últimas de la tarjeta a la que pagó.
+  final String? tarjetaFin;
+
+  /// Cuándo avisó o, si no lo ha hecho, cuándo empezó.
+  final DateTime? en;
+  final DateTime? antes;
+
+  /// Por qué se rechazó.
+  final String? motivo;
+
+  /// Lo que debía ya se pagó con otro: este se busca por si pagó dos veces, pero no le deja trabajar ni es lo que debe ahora.
+  final bool deMas;
+}
+
 class Plan {
   const new({required this.importe, required this.moneda, required this.dias});
+
+  static Plan? desde(Object? f) => switch (f) {
+    {
+      'importe': final num importe,
+      'moneda': final String moneda,
+      'dias': final num dias,
+    } =>
+      Plan(importe: importe, moneda: moneda, dias: dias.toInt()),
+    _ => null,
+  };
 
   final num importe;
   final String moneda;
@@ -29,6 +159,20 @@ class PagoHecho {
     this.medio,
     this.hasta,
   });
+
+  static PagoHecho? desde(Map<dynamic, dynamic> f) {
+    final en = EnEspera.fechaDe(f['en']);
+    final importe = f['importe'];
+    final moneda = f['moneda'];
+    if (en == null || importe is! num || moneda is! String) return null;
+    return PagoHecho(
+      en: en,
+      importe: importe,
+      moneda: moneda,
+      medio: _campo(f, 'medio'),
+      hasta: EnEspera.fechaDe(f['hasta']),
+    );
+  }
 
   final DateTime en;
   final num importe;
@@ -49,62 +193,72 @@ class MiPago {
     this.estado,
     this.motivo,
     this.cobro,
+    this.tarjetas = const [],
+    this.confirmacion,
+    this.buscar,
+    this.codigos,
+    this.bancos = const [],
+    this.avisos = const [],
     this.whatsapp,
     this.historial = const [],
   });
 
   factory desde(Map<String, dynamic> f) {
-    final plan = f['plan'] as Map?;
-    final cobro = f['cobro'] as Map?;
+    final cobro = f['cobro'];
+    final codigos = f['codigos'];
+    final horas = _campo<num>(f, 'buscar_h');
     return MiPago(
       gratis: f['gratis'] == true,
       debe: f['debe'] == true,
-      deuda: f['deuda'] as String?,
-      plan: plan == null
-          ? null
-          : Plan(
-              importe: plan['importe'] as num,
-              moneda: plan['moneda'] as String,
-              dias: (plan['dias'] as num).toInt(),
-            ),
-      despues: f['despues'] as String?,
-      vence: _fecha(f['vence']),
-      para: _fecha(f['para']),
-      estado: f['estado'] as String?,
-      motivo: f['motivo'] as String?,
-      cobro: cobro == null
-          ? null
-          : DatosCobro(
-              id: cobro['id'] as String?,
-              tarjeta: cobro['tarjeta'] as String?,
-              titular: cobro['titular'] as String?,
-              telefono: cobro['telefono'] as String?,
-            ),
-      whatsapp: f['whatsapp'] as String?,
-      historial: [
-        for (final p in (f['historial'] as List?) ?? const [])
-          PagoHecho(
-            en: _fecha((p as Map)['en'])!,
-            importe: p['importe'] as num,
-            moneda: p['moneda'] as String,
-            medio: p['medio'] as String?,
-            hasta: _fecha(p['hasta']),
-          ),
-      ],
+      deuda: _campo(f, 'deuda'),
+      plan: Plan.desde(f['plan']),
+      despues: _campo(f, 'despues'),
+      vence: EnEspera.fechaDe(f['vence']),
+      para: EnEspera.fechaDe(f['para']),
+      estado: _campo(f, 'estado'),
+      motivo: _campo(f, 'motivo'),
+      cobro: cobro is Map ? DatosCobro.desde(cobro) : null,
+      tarjetas: _filas(
+        f['tarjetas'],
+        (t) => t['tarjeta'] is String ? DatosCobro.desde(t) : null,
+      ),
+      confirmacion: _campo(f, 'confirmacion'),
+      buscar: horas == null ? null : Duration(hours: horas.toInt()),
+      codigos: codigos is Map
+          ? CodigosPago(
+              entrar: _campo(codigos, 'entrar'),
+              transferir: _campo(codigos, 'transferir'),
+              salir: _campo(codigos, 'salir'),
+              operaciones: _campo(codigos, 'operaciones'),
+            )
+          : null,
+      bancos: _filas(f['bancos'], BancoPago.desde),
+      avisos: _filas(f['avisos'], AvisoServidor.desde),
+      whatsapp: _campo(f, 'whatsapp'),
+      historial: _filas(f['historial'], PagoHecho.desde),
     );
   }
 
-  static DateTime? _fecha(Object? v) =>
-      v is String ? DateTime.tryParse(v) : null;
+  static const _seGuarda = {
+    'gratis', 'debe', 'deuda', 'plan', 'despues', 'vence', 'para', //
+    'estado', 'motivo', 'confirmacion', 'buscar_h', 'codigos', 'bancos',
+    'avisos', 'whatsapp', 'historial',
+  };
 
-  /// Lo que se puede guardar en el teléfono: todo menos a dónde pagar.
-  static Map<String, dynamic> sinTarjeta(Map<String, dynamic> f) =>
-      {...f}..remove('cobro');
+  /// Lo que se puede guardar en el teléfono: nunca a dónde pagar (`cobro` y `tarjetas`) ni nada que no se conozca.
+  static Map<String, dynamic> sinTarjeta(Map<String, dynamic> f) => {
+    for (final e in f.entries)
+      if (_seGuarda.contains(e.key)) e.key: e.value,
+  };
+
+  /// Un estado que esta versión no conoce cuenta como que el servidor lo tiene.
+  static bool revisando(Object? estado) =>
+      estado is String && estado != 'rechazado';
 
   final bool gratis;
   final bool debe;
 
-  /// Cuál es la deuda. El servidor aún no la manda (8B2).
+  /// Cuál es la deuda. Un servidor sin 8B2 no la manda.
   final String? deuda;
   final Plan? plan;
 
@@ -118,28 +272,103 @@ class MiPago {
   /// `en_revision`, `rechazado` o nada.
   final String? estado;
   final String? motivo;
+
+  /// A dónde pagar. null si no le toca o ya se está buscando su pago.
   final DatosCobro? cobro;
+
+  /// Las demás, para «Pagar a otro banco».
+  final List<DatosCobro> tarjetas;
+
+  /// `obligatoria` o `recomendada`.
+  final String? confirmacion;
+
+  /// Cuánto se espera para recordarle que busque su número.
+  final Duration? buscar;
+  final CodigosPago? codigos;
+  final List<BancoPago> bancos;
+
+  /// Los que siguen abiertos y el rechazado de lo que aún debe, el último primero.
+  final List<AvisoServidor> avisos;
   final String? whatsapp;
   final List<PagoHecho> historial;
 
-  bool get enRevision => estado == 'en_revision';
+  bool get enRevision => revisando(estado);
   bool get rechazado => estado == 'rechazado';
+
+  /// Lo mismo, con lo que contestó `avisar_pago`.
+  MiPago conResultado(ResultadoAviso r) => MiPago(
+    debe: debe,
+    deuda: deuda,
+    plan: plan,
+    vence: vence,
+    para: para,
+    estado: r.confirmado ? null : r.estado,
+    motivo: r.motivo,
+    cobro: cobro,
+    tarjetas: tarjetas,
+    confirmacion: confirmacion,
+    buscar: buscar,
+    codigos: codigos,
+    bancos: bancos,
+    avisos: avisos,
+    whatsapp: whatsapp,
+    historial: historial,
+  );
 }
 
 /// Lo que contesta `avisar_pago`.
 class ResultadoAviso {
-  const new(this.estado, {this.hasta, this.motivo});
+  const new(
+    this.estado, {
+    this.hasta,
+    this.motivo,
+    this.espera,
+    this.id,
+    this.corto,
+    this.deMas = false,
+  });
 
-  factory desde(Map<String, dynamic> f) => ResultadoAviso(
-    f['estado'] as String,
-    hasta: MiPago._fecha(f['hasta']),
-    motivo: f['motivo'] as String?,
-  );
+  /// Uno desconocido cuenta como que el servidor lo tiene. Lanza [FormatException] si no trae ninguno.
+  factory desde(Map<String, dynamic> f) {
+    final estado = f['estado'];
+    if (estado is! String) {
+      throw const FormatException('avisar_pago sin estado');
+    }
+    final paso = PasoEspera.de(f['espera']);
+    return ResultadoAviso(
+      const {'confirmado', 'rechazado', 'cerrado'}.contains(estado)
+          ? estado
+          : 'en_revision',
+      hasta: EnEspera.fechaDe(f['hasta']),
+      motivo: _campo(f, 'motivo'),
+      espera: paso == null
+          ? null
+          : EnEspera(paso, antes: EnEspera.fechaDe(f['antes'])),
+      id: _campo(f, 'id'),
+      corto: _campo<num>(f, 'aviso')?.toInt(),
+      deMas: f['de_mas'] == true,
+    );
+  }
 
-  /// `en_revision`, `confirmado` o `rechazado`.
+  /// `en_revision`, `confirmado`, `rechazado` o, si dijo que no pagó, `cerrado`.
   final String estado;
   final DateTime? hasta;
   final String? motivo;
+
+  /// En qué está de verdad. Un servidor sin 8B2 no lo manda.
+  final EnEspera? espera;
+
+  /// Con qué id lo tiene el servidor, si no es el que se le mandó.
+  final String? id;
+
+  /// El número corto del aviso.
+  final int? corto;
+
+  /// Como [AvisoServidor.deMas].
+  final bool deMas;
+
+  bool get confirmado => estado == 'confirmado';
+  bool get cerrado => estado == 'cerrado';
 }
 
 /// «500 CUP», sin decimales de más.

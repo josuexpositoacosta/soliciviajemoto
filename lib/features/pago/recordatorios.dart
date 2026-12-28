@@ -18,7 +18,13 @@ List<Recordatorio> recordatorios(
   required bool enRevision,
 }) {
   final antes = l?.pagarAntes?.toLocal();
-  if (l == null || !l.valida || antes == null || enRevision) return const [];
+  if (l == null ||
+      !l.valida ||
+      antes == null ||
+      enRevision ||
+      l.esperando) {
+    return const [];
+  }
   final cobro = l.cobroDesde;
   return [
     for (final dias in diasDeAviso)
