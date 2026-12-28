@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,12 +13,12 @@ enum InicioEspera {
   noPuede,
 }
 
-/// Lo que sabe el teléfono de la espera guardada. [clave]: de qué cuenta y pago es; null si no hay ninguna.
+/// Lo que sabe el teléfono de la espera guardada. `clave`: de qué cuenta y pago es; null si no hay ninguna.
 typedef EstadoEspera = ({String? clave, bool llego, bool viva});
 
 enum RespuestaSms { permitido, no, tarde }
 
-/// [texto]: solo si lo permitió. Se lee una vez y se olvida: ni se guarda ni se apunta en ningún registro.
+/// `texto`: solo si lo permitió. Se lee una vez y se olvida: ni se guarda ni se apunta en ningún registro.
 typedef PreguntaSms = ({RespuestaSms como, String texto});
 
 /// La espera de un solo SMS, el del pago, con la pregunta de Android. Nada de esto usa internet de la app.

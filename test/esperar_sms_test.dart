@@ -6,13 +6,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/lector_sms.dart';
 import 'package:soliciviajemoto/features/pago/sms_pago.dart';
 
-import 'falsos.dart';
+import 'falsos.dart' hide guardado;
+import 'falsos.dart' as falsos show guardado;
 import 'inicio_test.dart' as inicio;
 import 'pago_test.dart' show clave, guardado, portapapeles, pulsar;
 import 'pausa_test.dart' show pausa;
@@ -55,12 +55,6 @@ class TelefonoConOrden extends TelefonoPagoFalso {
     orden.add('abrir');
     return super.abrirTransfermovil();
   }
-}
-
-/// Lo escrito en el teléfono, para abrir la app otra vez.
-Future<Map<String, Object>> escrito() async {
-  final prefs = await SharedPreferences.getInstance();
-  return {for (final k in prefs.getKeys()) k: prefs.get(k)!};
 }
 
 void main() {
@@ -248,7 +242,7 @@ void main() {
 
   /// La app de cero, con lo que quedó escrito en el teléfono.
   Future<Map<String, Object>> apagar(WidgetTester tester) async {
-    final antes = await escrito();
+    final antes = await falsos.guardado();
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     return antes;
@@ -264,6 +258,21 @@ void main() {
     await pagando(tester, lector, telefono: telefono);
     expect(lector.pedido, ['esperar u1/p1', 'abrir']);
     expect(find.textContaining('Esperando tu SMS'), findsOneWidget);
+  });
+
+  testWidgets('si el SMS ya estaba, no se abre Transfermóvil otra vez', (
+    tester,
+  ) async {
+    final lector = LectorSmsFalso();
+    final telefono = TelefonoPagoFalso();
+    await pagando(tester, lector, telefono: telefono);
+    // Llegó y Android no avisó.
+    lector
+      ..respuestas.add((como: RespuestaSms.permitido, texto: sms()))
+      ..llego = true;
+    await pulsar(tester, 'abrir-transfermovil');
+    expect(telefono.aperturas, 1);
+    expect(find.text('¿Es este tu pago?'), findsOneWidget);
   });
 
   testWidgets('al copiar ya se espera, por si abre Transfermóvil él', (
@@ -298,7 +307,7 @@ void main() {
 
     await pulsar(tester, 'sms-es-mio');
     expect(pago.avisados, ['FALSO00000001']);
-    expect(await guardado(), contains(r'"origen":"sms"'));
+    expect(await guardado(), contains('"origen":"sms"'));
     expect(find.text('Estamos revisando tu pago'), findsOneWidget);
     expect(lector.clave, isNull);
   });

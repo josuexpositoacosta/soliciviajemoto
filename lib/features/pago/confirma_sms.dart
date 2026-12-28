@@ -12,7 +12,6 @@ import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pago/espera_sms.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
-import 'package:soliciviajemoto/features/pago/sms_pago.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
     show Nota, TonoNota;

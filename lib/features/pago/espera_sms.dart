@@ -132,7 +132,7 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
       await lector.dejar();
       if (!r.mounted || _sinHueco || !renovar) return;
     } else if (e.llego) {
-      return _preguntar(r);
+      return await _preguntar(r);
     }
     if (f != null && (renovar || e.viva)) await _esperar(r);
   }
@@ -146,7 +146,7 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
     if (!r.mounted) return;
     switch (inicio) {
       case InicioEspera.llego:
-        if (!_sinHueco) return _preguntar(r);
+        if (!_sinHueco) await _preguntar(r);
       case InicioEspera.esperando:
         // Lo que se está explicando no se quita: se espera por detrás.
         if (!state.fase.tapa) {
@@ -217,7 +217,7 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
             fase: FaseSms.esperando,
             nota: NotaSms.repetido,
           );
-          return _esperar(r, nota: NotaSms.repetido);
+          return await _esperar(r, nota: NotaSms.repetido);
         }
         final mal = descuadre(sms, f.datos);
         // Si cuadra se apunta ya, por si se apaga. Si no, cuando la persona diga que es el suyo.

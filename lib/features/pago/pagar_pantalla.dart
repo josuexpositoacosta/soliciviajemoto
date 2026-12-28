@@ -175,6 +175,8 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
     final vistos = _vistos;
     // Primero la espera: un SMS que llega antes de empezarla no se puede pedir.
     await _sms.empezar(vistos);
+    // Ya había uno por preguntar: puede que no tenga que pagar otra vez.
+    if (!mounted || ref.read(esperaSmsProvider).fase.tapa) return;
     await _guardado.paso(PasoPago.abrir, vistos);
     if (!mounted) return;
     final abrio = await ref.read(telefonoPagoProvider).abrirTransfermovil();
