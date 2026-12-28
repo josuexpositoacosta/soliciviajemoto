@@ -504,6 +504,21 @@ igual "8 vueltas de números cruzados" "0 16" "$(grep -c 40P01 "$DIR/cruces" || 
 sql -c "update ajustes set comprobar_numero_sms = false, cobro_desde = null; delete from privado.codigos_numero; delete from revisiones;
   delete from pagos_esperados; delete from pagos; update perfiles set telefono = '+53 5 800 000' || right(id::text, 1) where id::text like '%8a_'"
 
+# 11g. Las funciones de control (8A1). Recién aplicadas las migraciones, todas apagadas; aquí se pasa también su prueba SQL, que no usa distancias.
+igual "las funciones nacen apagadas" "6 0" "$(sql -c "select count(*) || ' ' || count(*) filter (where encendida) from funciones where con_interruptor")"
+if sql -f 35_funciones.sql >"$DIR/35" 2>&1; then echo "✔ 35_funciones.sql"; else
+  echo "✘ 35_funciones.sql"; cat "$DIR/35"; fallos=$((fallos + 1)); fi
+# ajustar CLAVE VALOR: con la hora que tenía la función al empezar.
+funcion() { visto=$(sql -c "select cambiada_en from funciones where clave = 'auxilio'"); sql -c 'delete from funciones_cambios'; }
+ajustar() { echo "control \"select public.control_cambiar_funcion('auxilio', '$visto', '{\\\"$1\\\": $2}')\""; }
+auxilio() { sql -c "select concat_ws(' ', valores ->> 'aux_km', valores ->> 'aux_dia', (select count(*) from funciones_cambios)) from funciones where clave = 'auxilio'"; }
+funcion
+a_la_vez "$(ajustar aux_km 7) 1" "$(ajustar aux_dia 9)"
+igual "dos administradores en la misma función" "bien error PT409 1 · 7 1" "$r1 $r2 $codigo$esperando · $(auxilio)"
+funcion
+a_la_vez "$(ajustar aux_km 8) 1" "$(ajustar aux_km 8)"
+igual "el mismo ajuste dos veces a la vez" "bien bien 1 · 8 1" "$r1 $r2 $esperando · $(auxilio)"
+
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
 sql -c "delete from solicitudes; delete from realtime.messages"
 sql <<'SQL'
@@ -570,6 +585,7 @@ SQL
 }
 medir "resumen" "public.control_resumen()"
 medir "conductores" "public.control_conductores()"
+medir "funciones" "public.control_funciones()"
 medir "conductores por uso" "public.control_conductores('{}', 'uso')"
 medir "conductores con todo" "public.control_conductores('{\"texto\": \"persona\", \"estado\": \"prueba\", \"min_viajes\": 1, \"min_llamadas\": 1}', 'uso_asc', 3)"
 medir "sin usar 7 días" "public.control_conductores('{\"rol\": \"todos\", \"uso\": \"sin7\"}', 'ultimo_uso_asc')"
