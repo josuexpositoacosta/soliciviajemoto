@@ -301,6 +301,36 @@ void main() {
     }
   }
 
+  for (final escala in [1.0, 1.4, 2.0]) {
+    testWidgets('con el aviso de la ubicación apagada, los dos botones se ven '
+        'sin subir la hoja, letra al ${(escala * 100).round()} %', (
+      tester,
+    ) async {
+      await tester.runAsync(letraReal);
+      // El alto que deja libre un teléfono de 360 dp con sus barras.
+      movil(tester, alto: 737);
+      final gps = GpsFalso();
+      await sinUbicacion(tester, gps: gps, escala: escala);
+      gps.fallo = gpsApagado;
+      await tester.tap(find.byKey(const Key('boton-mi-ubicacion')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('boton-ajustes-gps')), findsOneWidget);
+      for (final clave in [
+        'boton-confirmar-ubicacion',
+        'boton-escribir-calle',
+      ]) {
+        final boton = find.byKey(Key(clave));
+        expect(boton.hitTestable(), findsOneWidget, reason: clave);
+        expect(
+          tester.getRect(boton).bottom,
+          lessThanOrEqualTo(737),
+          reason: clave,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   group('Nominatim', () {
     test('ciudad, calle y barrio', () {
       final l = lugarDeNominatim({

@@ -152,6 +152,7 @@ class MapaConHoja extends StatefulWidget {
     this.inicial = AlturaHoja.recogida,
     this.control,
     this.altoPin = 0,
+    this.topeRecogida = 0.5,
   });
 
   final Widget mapa;
@@ -169,6 +170,9 @@ class MapaConHoja extends StatefulWidget {
 
   /// Lo que sobresale hacia arriba el pin que hay en el centro del mapa. Con poco hueco se baja, para que se vea entero.
   final double altoPin;
+
+  /// Qué parte del alto puede tapar como mucho la hoja recogida.
+  final double topeRecogida;
 
   @override
   State<MapaConHoja> createState() => _MapaConHojaState();
@@ -454,7 +458,7 @@ class _MapaConHojaState extends State<MapaConHoja>
     final justa = _medidaRecogida == null
         ? math.min(lleno, alto * 0.4)
         : _medidaRecogida! + _asa + margen.bottom;
-    final recogida = math.min(math.min(justa, alto * 0.5), tope);
+    final recogida = math.min(math.min(justa, alto * widget.topeRecogida), tope);
     final completa = lleno.clamp(recogida, tope);
     _alturas = (
       recogida: recogida,

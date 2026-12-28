@@ -649,6 +649,8 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   Widget _enMapa(BuildContext context) => Scaffold(
     body: MapaConHoja(
       altoPin: PinRecogida.alto,
+      // Con el aviso del GPS, los dos botones siguen a la vista aunque quede menos mapa.
+      topeRecogida: _gpsFalloAqui ? 0.72 : 0.5,
       mapa: MapaCuba(
         centro: _vistaMapa.centro,
         zoom: _vistaMapa.zoom,
@@ -836,12 +838,15 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
         ),
         if (_errorGps case final error? when _gpsFalloAqui) ...[
           const SizedBox(height: Medidas.s),
-          Nota(
-            key: const Key('error-gps'),
-            texto: error.mensaje,
-            icono: Icons.location_off,
-            tono: TonoNota.error,
-          ),
+          // Con letra muy grande no cabe todo: el enlace ya dice qué pasa. Sin enlace, el aviso se queda.
+          if (error.ajustes == AjustesGps.ninguno ||
+              MediaQuery.textScalerOf(context).scale(10) <= 15)
+            Nota(
+              key: const Key('error-gps'),
+              texto: error.mensaje,
+              icono: Icons.location_off,
+              tono: TonoNota.error,
+            ),
           if (error.ajustes != AjustesGps.ninguno)
             _enlaceAjustes(error.ajustes),
         ],
