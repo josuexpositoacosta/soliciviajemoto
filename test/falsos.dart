@@ -885,6 +885,9 @@ Future<void> arrancar(
 
   /// Lo que dice el servidor de la versión nueva. La instalada es la 0.1.0.
   VersionFalsa? version,
+
+  /// El contador del teléfono. null: no lo da.
+  Future<Arranque?> Function()? arranque,
   Map<String, Object> memoria = const {},
 
   /// Cómo se dejó el inicio del cliente: true, el mapa; false, la lista; null, nunca se tocó.
@@ -920,6 +923,7 @@ Future<void> arrancar(
         archivoMapaProvider.overrideWithValue(mapa ?? ArchivoMapaFalso()),
         motorMapaProvider.overrideWithValue(MotorFalso.new),
         relojProvider.overrideWithValue(tester.binding.clock.now),
+        arranqueProvider.overrideWithValue(arranque ?? () async => null),
         cercaniaProvider.overrideWithValue(cercania ?? CercaniaFalsa()),
         buscadorLugaresProvider.overrideWithValue(lugares ?? LugaresFalsos()),
         rutasProvider.overrideWithValue(rutas ?? RutasFalsas()),

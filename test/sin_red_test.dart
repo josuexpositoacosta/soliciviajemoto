@@ -1,12 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_copia.dart';
+import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 import 'falsos.dart';
@@ -36,6 +40,7 @@ Future<void> reabrir(
   GpsFalso? gps,
   Duration tiempo = Duration.zero,
   Map<String, Object>? memoria,
+  Future<Arranque?> Function()? arranque,
 }) async {
   final copia = memoria ?? await guardado();
   await tester.pumpWidget(const SizedBox());
@@ -47,6 +52,7 @@ Future<void> reabrir(
     licencia: licencia ?? (LicenciaFalsa()..sinRed = true),
     uso: UsoFalso()..sinRed = true,
     gps: gps,
+    arranque: arranque,
     memoria: copia,
   );
 }
@@ -247,23 +253,66 @@ void main() {
       expect(find.text('Conéctate para seguir'), findsOneWidget);
     });
 
-    test('atrasar la hora no alarga la gracia', () {
-      final t0 = DateTime(2026, 12, 22, 10);
-      final copia = CopiaLicencia.nueva(activa, t0);
-      expect(copia.a(t0.add(const Duration(hours: 71))).agotada, isFalse);
-      expect(copia.a(t0.add(const Duration(hours: 72))).agotada, isTrue);
+    testWidgets('sin batería pierde la hora y sigue; al volver la red se aclara', (
+      tester,
+    ) async {
+      movil(tester);
+      var contador = (numero: 3, ms: 1000);
+      final licencia = LicenciaFalsa(activa);
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        licencia: licencia,
+        arranque: () async => contador,
+      );
+      // Guardado con la hora mal: ahora el teléfono está tres años atrás.
+      final memoria = await guardado();
+      final copia = jsonDecode(memoria['copia.licencia']! as String)
+          as Map<String, dynamic>;
+      final datos = copia['datos'] as Map<String, dynamic>;
+      final adelante = const Duration(days: 1095).inMilliseconds;
+      datos['comprobada'] = (datos['comprobada'] as int) + adelante;
+      datos['vista'] = (datos['vista'] as int) + adelante;
+      memoria['copia.licencia'] = jsonEncode(copia);
+      contador = (numero: 4, ms: 60000);
+      licencia.sinRed = true;
+      await reabrir(
+        tester,
+        memoria: memoria,
+        licencia: licencia,
+        arranque: () async => contador,
+      );
+      expect(inicio, findsOneWidget);
 
-      final atrasada = copia
-          .a(t0.add(const Duration(hours: 71)))
-          .a(t0.add(const Duration(hours: 1)));
-      expect(atrasada.agotada, isTrue);
-      expect(atrasada.licencia?.estado, EstadoLicencia.sinComprobar);
-      // Volver a poner bien la hora tampoco la recupera; una comprobación buena, sí.
-      final guardada = CopiaLicencia.desde(atrasada.aMapa());
-      expect(guardada.a(t0.add(const Duration(hours: 71))).agotada, isTrue);
+      // Se acaban las 72 h contadas: pide conectarse sin acusar.
+      contador = (numero: 4, ms: const Duration(hours: 73).inMilliseconds);
+      await tester.pump(LicenciaControl.cadaCuanto);
+      await tester.pumpAndSettle();
+      expect(find.text('La hora de tu teléfono no está bien'), findsOneWidget);
 
-      // Un ajuste normal de un par de minutos no molesta.
-      expect(copia.a(t0.subtract(const Duration(minutes: 2))).agotada, isFalse);
+      licencia.sinRed = false;
+      await tester.tap(find.byKey(const Key('boton-comprobar-licencia')));
+      await tester.pumpAndSettle();
+      expect(inicio, findsOneWidget);
+    });
+
+    testWidgets('con la hora parada cuenta el contador del teléfono', (
+      tester,
+    ) async {
+      movil(tester);
+      var contador = (numero: 3, ms: 1000);
+      final licencia = LicenciaFalsa(activa);
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        licencia: licencia,
+        arranque: () async => contador,
+      );
+      licencia.sinRed = true;
+      contador = (numero: 3, ms: const Duration(hours: 73).inMilliseconds);
+      await tester.pump(LicenciaControl.cadaCuanto);
+      await tester.pumpAndSettle();
+      expect(find.text('La hora de tu teléfono no está bien'), findsOneWidget);
     });
 
     test('sin red los días bajan y en el margen se llega a la pausa', () {
@@ -295,6 +344,243 @@ void main() {
         EstadoLicencia.caducada,
       );
     });
+  });
+
+  group('el tiempo sin red', () {
+    final t0 = DateTime(2026, 12, 22, 10);
+    Duration h(int horas) => Duration(hours: horas);
+    DateTime alas(int horas) => t0.add(h(horas));
+    Arranque enc(int numero, int horas) =>
+        (numero: numero, ms: h(horas).inMilliseconds);
+    CopiaLicencia nueva([Arranque? c]) => CopiaLicencia.nueva(activa, t0, c);
+    // Como al cerrar y abrir la app.
+    CopiaLicencia guardar(CopiaLicencia c) => CopiaLicencia.desde(
+      jsonDecode(jsonEncode(c.aMapa())) as Map<String, dynamic>,
+    );
+
+    test('se agota a las 72 h justas, con contador y sin él', () {
+      for (final c in [null, enc(3, 10)]) {
+        Arranque? pasadas(int horas) => c == null ? null : enc(3, 10 + horas);
+        expect(nueva(c).a(alas(71), pasadas(71)).agotada, isFalse);
+        final fin = nueva(c).a(alas(72), pasadas(72));
+        expect(fin.agotada, isTrue);
+        expect(fin.licencia?.estado, EstadoLicencia.sinComprobar);
+        // La hora está bien: el mensaje no habla de ella.
+        expect(fin.licencia?.horaMal, isFalse);
+      }
+    });
+
+    test('sin reiniciar manda el contador, digan lo que digan las horas', () {
+      for (final hora in [-9000, -5, 9000]) {
+        final c = guardar(nueva(enc(3, 10)).a(alas(hora), enc(3, 12)));
+        expect(c.sinComprobar, h(2), reason: '$hora');
+        expect(c.agotada, isFalse);
+        expect(c.horaCuadra, isFalse);
+        final fin = c.a(alas(hora), enc(3, 82));
+        expect(fin.agotada, isTrue);
+        expect(fin.licencia?.horaMal, isTrue);
+      }
+    });
+
+    test('hora mal puesta que luego se corrige: no se pierde nada', () {
+      final c = nueva(enc(3, 10))
+          .a(alas(9000), enc(3, 11))
+          .a(alas(2), enc(3, 12));
+      expect(c.sinComprobar, h(2));
+      expect(c.horaCuadra, isTrue);
+      // También si se corrige al reiniciar, o si sigue mal después.
+      final mal = nueva(enc(3, 10)).a(alas(9000), enc(3, 11));
+      expect(mal.a(alas(5), enc(4, 1)).sinComprobar, h(5));
+      expect(mal.a(alas(9004), enc(4, 1)).sinComprobar, h(5));
+    });
+
+    test('reinicio normal: cuenta también lo que estuvo apagado', () {
+      final c = nueva(enc(3, 10)).a(alas(5), enc(3, 15));
+      expect(c.a(alas(20), enc(4, 1)).sinComprobar, h(20));
+      expect(c.a(alas(80), enc(4, 1)).agotada, isTrue);
+    });
+
+    test('sin batería pierde la hora: sigue y no baja lo contado', () {
+      final c = guardar(
+        nueva(enc(3, 10)).a(alas(30), enc(3, 40)).a(alas(-9000), enc(4, 1)),
+      );
+      expect(c.sinComprobar, h(31));
+      expect(c.licencia?.valida, isTrue);
+      expect(c.horaCuadra, isFalse);
+      // Sigue contando con la hora mal, y al agotarse lo dice.
+      expect(c.a(alas(-8961), enc(4, 40)).agotada, isFalse);
+      expect(c.a(alas(-8959), enc(4, 42)).licencia?.horaMal, isTrue);
+      // Con la hora ya bien, tras otro reinicio, vuelve a cuadrar.
+      final bien = c.a(alas(35), enc(5, 1));
+      expect(bien.sinComprobar, h(35));
+      expect(bien.horaCuadra, isTrue);
+    });
+
+    test('atrasar la hora no alarga el permiso', () {
+      for (final c in [null, enc(3, 10)]) {
+        final antes = nueva(c).a(alas(71), c == null ? null : enc(3, 81));
+        final atras = guardar(
+          antes.a(alas(1), c == null ? null : enc(3, 81)),
+        );
+        expect(atras.sinComprobar, h(71));
+        expect(
+          atras.a(alas(2), c == null ? null : enc(3, 82)).agotada,
+          isTrue,
+        );
+      }
+      // Agotada, ni la hora ni un reinicio la devuelven: hace falta comprobar.
+      final fin = nueva(enc(3, 10)).a(alas(72), enc(3, 82));
+      expect(fin.a(alas(1), enc(3, 82)).agotada, isTrue);
+      expect(fin.a(alas(1), enc(4, 0)).agotada, isTrue);
+    });
+
+    test('un ajuste de unos minutos no molesta, ni justo tras reiniciar', () {
+      const poco = Duration(minutes: 2);
+      expect(nueva().a(t0.subtract(poco)).horaCuadra, isTrue);
+      expect(nueva().a(t0.subtract(poco)).sinComprobar, Duration.zero);
+      // Aunque al comprobar la hora fuera otra.
+      final c = nueva(enc(3, 10)).a(alas(9000), enc(3, 11));
+      expect(
+        c.a(alas(9000).subtract(poco), enc(4, 0)).sinComprobar,
+        h(1),
+      );
+    });
+
+    test('la zona horaria no cuenta: es el mismo momento', () {
+      final c = nueva().a(alas(3).toUtc());
+      expect(c.sinComprobar, h(3));
+      expect(c.horaCuadra, isTrue);
+    });
+
+    test('el contador aparece o desaparece: se mide con la hora', () {
+      final aparece = nueva().a(alas(3), enc(3, 500));
+      expect(aparece.sinComprobar, h(3));
+      expect(aparece.a(alas(4), enc(3, 501)).sinComprobar, h(4));
+      expect(nueva(enc(3, 10)).a(alas(3)).sinComprobar, h(3));
+      // Un contador que retrocede no se cree.
+      expect(nueva(enc(3, 10)).a(alas(3), enc(3, 1)).sinComprobar, h(3));
+      expect(nueva(enc(3, 10)).a(alas(3), enc(2, 500)).sinComprobar, h(3));
+    });
+
+    test('lo guardado por la versión anterior sigue valiendo', () {
+      CopiaLicencia vieja({required bool atrasado}) => CopiaLicencia.desde({
+        'licencia': activa.aMapa(),
+        'comprobada': t0.millisecondsSinceEpoch,
+        'vista': alas(20).millisecondsSinceEpoch,
+        'reloj_atrasado': atrasado,
+      });
+      final c = vieja(atrasado: false).a(alas(24), enc(7, 300));
+      expect(c.sinComprobar, h(24));
+      expect(guardar(c).a(alas(0), enc(7, 301)).sinComprobar, h(25));
+      // La que quedó parada por la hora vuelve a trabajar sin perder la cuenta.
+      final parada = vieja(atrasado: true).a(alas(-9000), enc(7, 300));
+      expect(parada.sinComprobar, h(20));
+      expect(parada.licencia?.valida, isTrue);
+    });
+
+    test('la hora adelantada no adelanta la pausa por no pagar', () {
+      CopiaLicencia margen(DateTime pagarAntes) => CopiaLicencia.nueva(
+        Licencia(
+          estado: EstadoLicencia.activa,
+          tipo: TipoLicencia.suscripcion,
+          dias: 0,
+          pagarAntes: pagarAntes,
+        ),
+        t0,
+        enc(3, 10),
+      );
+      EstadoLicencia? estado(DateTime pagarAntes, int hora, int pasadas) =>
+          margen(pagarAntes)
+              .a(alas(hora), enc(3, 10 + pasadas))
+              .licencia
+              ?.estado;
+      expect(estado(alas(48), 9000, 2), EstadoLicencia.activa);
+      expect(estado(alas(48), 1, 49), EstadoLicencia.caducada);
+      // El servidor la dio por buena con esa fecha ya pasada en el teléfono: la hora ya estaba mal.
+      expect(estado(alas(-48), 1, 1), EstadoLicencia.activa);
+    });
+
+    group('el canal', () {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const canal = MethodChannel('soliciviajemoto/telefono');
+      final mensajero =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      tearDown(() => mensajero.setMockMethodCallHandler(canal, null));
+
+      test('da el número de arranques y lo que lleva encendido', () async {
+        final pedido = <String>[];
+        mensajero.setMockMethodCallHandler(canal, (llamada) async {
+          pedido.add(llamada.method);
+          return {'numero': 7, 'ms': 5000000000};
+        });
+        expect(await arranqueDelTelefono(), (numero: 7, ms: 5000000000));
+        expect(pedido, ['arranque']);
+      });
+
+      test('sin dato, a medias, con fallo o sin canal: null', () async {
+        for (final r in [
+          null,
+          {'ms': 1},
+          {'numero': 1},
+        ]) {
+          mensajero.setMockMethodCallHandler(canal, (_) async => r);
+          expect(await arranqueDelTelefono(), isNull);
+        }
+        mensajero.setMockMethodCallHandler(
+          canal,
+          (_) async => throw PlatformException(code: 'x'),
+        );
+        expect(await arranqueDelTelefono(), isNull);
+        mensajero.setMockMethodCallHandler(
+          canal,
+          (_) async => throw MissingPluginException(),
+        );
+        expect(await arranqueDelTelefono(), isNull);
+      });
+    });
+
+    test('el mensaje de la hora no acusa, y al cliente no le habla de planes', () {
+      const l = Licencia(
+        estado: EstadoLicencia.sinComprobar,
+        tipo: TipoLicencia.prueba,
+        dias: 0,
+        horaMal: true,
+      );
+      final (titulo, texto) = LicenciaPantalla.textos(l);
+      expect(titulo, 'La hora de tu teléfono no está bien');
+      expect(texto, startsWith('Conéctate un momento para comprobar tu plan.'));
+      expect(texto, contains('sin batería'));
+      expect(
+        LicenciaPantalla.textos(l, conductor: false).$2,
+        isNot(contains('plan')),
+      );
+    });
+
+    for (final (escala, alto) in [(1.4, 640.0), (2.0, 780.0)]) {
+      testWidgets('el mensaje cabe con letra al ${(escala * 100).round()} %', (
+        tester,
+      ) async {
+        movil(tester, alto: alto);
+        var contador = (numero: 3, ms: 1000);
+        final licencia = LicenciaFalsa(activa);
+        await arrancar(
+          tester,
+          AuthFalso(conSesion: AuthFalso.yunior),
+          licencia: licencia,
+          arranque: () async => contador,
+          escalaTexto: escala,
+        );
+        licencia.sinRed = true;
+        contador = (numero: 3, ms: h(73).inMilliseconds);
+        await tester.pump(LicenciaControl.cadaCuanto);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('La hora de tu teléfono no está bien'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('«Volver a comprobar»', () {

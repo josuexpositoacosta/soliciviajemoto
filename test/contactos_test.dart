@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/uso/contactos.dart';
 
@@ -169,6 +170,7 @@ void main() {
       tester,
       AuthFalso(conSesion: AuthFalso.yunior),
       telefono: telefono,
+      arranque: arranqueDelTelefono,
       licencia: LicenciaFalsa(
         const Licencia(
           estado: EstadoLicencia.desactivada,

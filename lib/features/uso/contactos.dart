@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
@@ -24,24 +23,6 @@ class Origen {
 
   final String clave;
   final String id;
-}
-
-/// El reloj del teléfono que nadie puede cambiar: cuántas veces se ha encendido y cuánto lleva encendido.
-typedef Arranque = ({int numero, int ms});
-
-/// null si el teléfono no lo dice.
-Future<Arranque?> arranqueDelTelefono() async {
-  try {
-    final r = await const MethodChannel('soliciviajemoto/telefono')
-        .invokeMapMethod<String, int>('arranque');
-    final numero = r?['numero'];
-    final ms = r?['ms'];
-    return numero == null || ms == null ? null : (numero: numero, ms: ms);
-  } on PlatformException {
-    return null;
-  } on MissingPluginException {
-    return null;
-  }
 }
 
 /// Los toques en «Llamar» y «SMS» (docs/15, «Contar el uso»). Se apuntan en el teléfono y se mandan en grupo cuando la app
@@ -200,5 +181,6 @@ final contactosProvider = Provider<Contactos>(
     usuario: () => ref.read(authRepositorioProvider).actual?.id,
     copia: ref.read(copiaLocalProvider),
     ahora: ref.read(relojProvider),
+    arranque: ref.read(arranqueProvider),
   ),
 );
