@@ -288,7 +288,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8B4 | App: PA1, PA2 y PA4: códigos en el marcador, QR y «No encuentro mi número» | P2 | 🏋️ | 8B1, 8B2, 8A3 | 🔄 |
 | 8B9 | App: aviso guardado sin red que sale solo, PA5 y PA6, recordatorio de buscar el número y aviso al salir de la cuenta | P2 | 🏋️ | 8B7, 8B4 | ⬜ |
 | 8B10 | App: PA7, y la tarjeta guardada con «vista hace…» | P2 | 🏋️ | 8B8, 8B4 | ⬜ |
-| 8B5 | Control: CP1, y bancos y códigos en Cobro | P2 | 🏋️ | 8B2, 8A4 | 🔄 |
+| 8B5 | Control: CP1, y bancos y códigos en Cobro. **Hecha y unida (28-12-2026), con Actions en verde.** Falta verla en un teléfono | P2 | 🏋️ | 8B2, 8A4 | 🧪 |
 | 8B11 | Control: CP2, avisar del repaso, «Leer desde» una fecha y aviso de horas sin leer | P2 | 🏋️ | 8B7, 8B5 | ⬜ |
 | 8B12 | Control: CP3, escribiendo el número dos veces. Enseña también las novedades (`mis_novedades`), que hoy control no lee. **Hecha y en verde (28-12-2026).** «Cobrar en esta tarjeta» retira la anterior; para dejarla de reserva, las flechas. En el celular: que la segunda casilla no deje pegar, letra grande, sin red, y la tira al cambiarla otro administrador | P2 | 🏋️ | 8B6, 8A4 | 🧪 |
 | 8B13 | Control: CP4 y CP5 | P2 | 🏋️ | 8B8, 8A4 | ⬜ |
