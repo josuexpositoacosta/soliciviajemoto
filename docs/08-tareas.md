@@ -291,7 +291,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8B11 | Control: CP2, avisar del repaso, «Leer desde» una fecha y aviso de horas sin leer | P2 | 🏋️ | 8B7, 8B5 | ⬜ |
 | 8B12 | Control: CP3, escribiendo el número dos veces | P2 | 🏋️ | 8B6, 8A4 | ⬜ |
 | 8B13 | Control: CP4 y CP5 | P2 | 🏋️ | 8B8, 8A4 | ⬜ |
-| 8B14 | App: tiempo sin red medido con el contador interno de Android además de la hora, y su mensaje | P2 | 🪶 | 8.0 | 🔄 |
+| 8B14 | App: tiempo sin red medido con el contador interno de Android además de la hora, y su mensaje. **Hecho y en verde.** Si la hora no cuadra se sigue trabajando y se pregunta al servidor cada 5 min. En el celular, sin red: cambiar la hora adelante y atrás, y reiniciar; sigue trabajando, y al volver la red todo normal. Queda para el pago la lámina de la hora con «Abrir los ajustes» | P2 | 🪶 | 8.0 | 🧪 |
 | 8B15 | App: **diario del pago**: escribir y comprobar cada paso antes de darlo; no se pierde al salir, con la memoria llena ni al actualizar. Va antes que 8B3 | P2 | 🏋️ | 8.0 | ⬜ |
 | 8B16 | App y base: «Mi pago» también en «Tu cuenta está en otro teléfono» | P2 | 🏋️ | 8B2, 8B4 | ⬜ |
 | 8B17 | Base: cruce del SMS de quien cobra con el número del conductor, y ajuste `pago_a_mano` | P2 | 🪶 | 8B2 | ⬜ |
