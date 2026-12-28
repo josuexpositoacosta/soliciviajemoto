@@ -223,7 +223,10 @@ void main() {
 
       await tester.pump(const Duration(minutes: 10));
       expect(cercania.consultas, 1, reason: 'no consulta sola');
-      expect(find.textContaining('Actualizado hace 10 min'), findsOneWidget);
+      expect(
+        find.textContaining('Actualizado hace 10\u00A0min'),
+        findsOneWidget,
+      );
 
       salirYVolver(tester);
       await tester.pumpAndSettle();
@@ -291,7 +294,8 @@ void main() {
       expect(find.textContaining('Sin conexión desde'), findsOneWidget);
       expect(
         find.text(
-          'Hace 5 min había 2 conductores libres cerca, el más próximo a 400 m.',
+          'Hace 5\u00A0min había 2 conductores libres cerca, el más próximo a '
+          '400\u00A0m.',
         ),
         findsOneWidget,
       );
@@ -313,7 +317,7 @@ void main() {
         memoria: memoria,
       );
       expect(
-        find.textContaining('el más próximo a menos de 100 m'),
+        find.textContaining('el más próximo a menos de 100\u00A0m'),
         findsOneWidget,
       );
     });
