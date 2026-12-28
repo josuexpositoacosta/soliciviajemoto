@@ -8,6 +8,7 @@ import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
 import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
@@ -70,6 +71,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   /// Sin GPS, el mapa empieza viendo toda Cuba y el usuario busca su calle.
   LatLng _centro = MapaCuba.cuba;
   LecturaGps? _gps;
+  DateTime? _gpsEn;
   bool _enGps = false;
   bool _buscandoGps = false;
 
@@ -189,6 +191,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
       _errorGps = null;
       _gpsFalloAqui = false;
       _gps = leida;
+      _gpsEn = ref.read(relojProvider)();
       _enGps = corregido == null;
       _nombre = null;
       _buscandoGps = false;
@@ -298,6 +301,19 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     });
   }
 
+  /// La del inicio vale para saber desde dónde se corrigió, si es de hace poco.
+  static const _valeLectura = Duration(minutes: 5);
+
+  /// Dónde decía el GPS que estaba: sin lectura aquí, la que tuviera el inicio.
+  LatLng? get _dondeDeciaElGps {
+    if (_gps case final gps?) return gps.punto;
+    final u = ref.read(ultimaLecturaProvider);
+    return u != null &&
+            ref.read(relojProvider)().difference(u.en).abs() < _valeLectura
+        ? u.lectura.punto
+        : null;
+  }
+
   Future<void> _confirmar() async {
     final lugar = _lugar;
     if (lugar == null) return;
@@ -326,13 +342,17 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
         await correccion.guardar(
           usuario: usuario,
           punto: _centro,
-          gps: _gps?.punto,
+          gps: _dondeDeciaElGps,
         );
       }
       if (!mounted) return;
       await ref
           .read(perfilProvider.notifier)
           .guardarUbicacion(_centro, lugar.ciudad);
+      // Con la que se corrigió, y no con una de antes: el inicio y el pedido parten de ella.
+      if ((_gps, _gpsEn) case (final gps?, final en?) when !_enGps) {
+        ref.read(ultimaLecturaProvider.notifier).poner(gps, en);
+      }
       correccion.avisar();
       // En el alta el router sigue solo; si se vino a corregirla, se vuelve.
       if (!mounted) return;

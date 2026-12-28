@@ -324,6 +324,32 @@ mixin _Consultas on _Base {
     _puestoAlAbrir = _ahora;
   }
 
+  /// Confirmó otro punto en «Mi ubicación». Si lo corrigió a mano se enseña ya: la lectura que viene puede tardar 20 s o
+  /// más, y mientras el pedido ya saldría de él.
+  Future<void> _alCorregir() async {
+    final usuario = ref.read(perfilProvider).value?.id;
+    if (usuario != null) {
+      final foto = await ref
+          .read(correccionProvider.notifier)
+          .foto(usuario, _ciudad);
+      if (!mounted) return;
+      final punto = foto.punto;
+      final ultima = ref.read(ultimaLecturaProvider);
+      if (punto != null && foto.corregido != null) {
+        if (_ubicado && ultima != null) {
+          _ponerYo((
+            lectura: ultima.lectura,
+            leida: ultima.en,
+            corregido: punto.punto,
+          ));
+        } else {
+          _ponerConfirmado(punto);
+        }
+      }
+    }
+    await _actualizar();
+  }
+
   /// El GPS tarda: mientras tanto, el mapa de donde se sabe que anda en vez de un hueco.
   Future<void> _ensenarSabido() async {
     if (_yo != null) return;

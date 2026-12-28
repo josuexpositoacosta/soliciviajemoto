@@ -49,7 +49,7 @@ class PuntoConfirmado {
 }
 
 /// El punto que el usuario corrigió a mano (P04) manda sobre el GPS hasta que el teléfono se aleje [alcance] metros
-/// de donde estaba al corregir. Se guarda en el teléfono. El estado cambia con cada corrección, para volver a consultar.
+/// de donde estaba al corregir y del propio punto. Se guarda en el teléfono. El estado cambia con cada corrección, para volver a consultar.
 class CorreccionUbicacion extends Notifier<int> {
   static const alcance = 300.0;
   static const _clave = CopiaLocal.claveCorreccion;
@@ -201,6 +201,9 @@ class CorreccionUbicacion extends Notifier<int> {
 
   /// El punto corregido, si sigue valiendo con el teléfono en [gps]. Al alejarse se olvida, también como punto que enseñar
   /// al abrir, pero solo si es seguro: con una [precision] mala, el GPS puede decir que está lejos sin haberse movido.
+  ///
+  /// Se mira también desde el punto: el GPS de cuando se corrigió pudo fallar más que [alcance], y entonces la primera lectura
+  /// buena, justo donde él dijo que estaba, parecería lejos.
   Future<LatLng?> puntoPara(
     String usuario,
     LatLng gps, {
@@ -221,10 +224,13 @@ class CorreccionUbicacion extends Notifier<int> {
           ? null
           : PuntoConfirmado.desde(guardado).punto;
       if (datos != null) {
-        if (!lejos(_punto(datos['gps']))) return _punto(datos['punto']);
+        final corregido = _punto(datos['punto']);
+        if (!lejos(_punto(datos['gps'])) || !lejos(corregido)) {
+          return corregido;
+        }
         await prefs.remove(_clave);
         // Si es otro, se acaba de confirmar y su corrección aún no está escrita.
-        if (suyo != _punto(datos['punto'])) return null;
+        if (suyo != corregido) return null;
       } else if (suyo == null || !lejos(suyo)) {
         // Sin corrección: salió del GPS, o una versión anterior ya la olvidó.
         return null;

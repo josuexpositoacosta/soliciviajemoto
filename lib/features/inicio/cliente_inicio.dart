@@ -232,7 +232,7 @@ class _ClienteInicioState extends _Base
       // Corrigió el punto sin cambiar de ciudad.
       ..listen(correccionProvider, (_, _) {
         _siguiendo = true;
-        unawaited(_actualizar());
+        unawaited(_alCorregir());
       });
     ref.listen(
       pedidoEnCursoProvider.select((e) => e.value?.abierta ?? false),
@@ -314,6 +314,7 @@ class _ClienteInicioState extends _Base
               mapa: MapaCerca(
                 yo: yo,
                 precision: _corregido ? null : _lectura?.precision,
+                corregido: _corregido,
                 conductores: conductores,
                 control: _mapa,
                 confirmado: _confirmado,

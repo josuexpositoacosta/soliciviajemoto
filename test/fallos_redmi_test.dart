@@ -207,6 +207,101 @@ void main() {
       expect(perfil.posiciones.last, lejos);
     });
 
+    testWidgets('S-F11 · con el GPS impreciso se ve al confirmar, sin esperarlo, '
+        'y es el mismo al pedir y al reabrir', (tester) async {
+      movil(tester);
+      sinAnimaciones(tester);
+      final perfil = PerfilFalso();
+      const flojo = LecturaGps(LatLng(22.4067, -79.9647), 400);
+      final gps = GpsFalso()..lectura = flojo;
+      final cercania = CercaniaFalsa();
+      final pedidos = PedidosFalso();
+      await arrancar(
+        tester,
+        sesion(),
+        perfil: perfil,
+        gps: gps,
+        cercania: cercania,
+      );
+      expect(find.byKey(const Key('pildora-gps')), findsOneWidget);
+      LatLng centro() => tester
+          .widget<FlutterMap>(find.byType(FlutterMap))
+          .mapController!
+          .camera
+          .center;
+      void enElPunto(LatLng punto) {
+        expect(centro().latitude, closeTo(punto.latitude, 1e-6));
+        expect(centro().longitude, closeTo(punto.longitude, 1e-6));
+        expect(find.byKey(const Key('pildora-gps')), findsNothing);
+        expect(find.byKey(const Key('circulo-precision')), findsNothing);
+      }
+
+      await tocar(tester, 'pildora-gps');
+      await tester.drag(find.byType(FlutterMap), const Offset(80, 60));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      // Bajo techo, la lectura que viene al confirmar no llega.
+      gps.espera = Completer<void>();
+      await tocar(tester, 'boton-confirmar-ubicacion');
+      final punto = perfil.punto!;
+      expect(punto, isNot(flojo.punto));
+      enElPunto(punto);
+      gps.espera!.complete();
+      await tester.pumpAndSettle();
+      gps.espera = null;
+      enElPunto(punto);
+      expect(cercania.ultimoPunto, punto);
+
+      // Al reabrir, también con una lectura buena.
+      final memoria = await guardado();
+      gps.lectura = LecturaGps(
+        LatLng(punto.latitude + 0.0005, punto.longitude),
+        10,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await arrancar(
+        tester,
+        sesion(),
+        perfil: perfil,
+        gps: gps,
+        cercania: cercania,
+        pedidos: pedidos,
+        memoria: memoria,
+      );
+      enElPunto(punto);
+      expect(cercania.ultimoPunto, punto);
+      await irAPedir(tester);
+      await escribirDestino(tester, 'Hospital');
+      await tocar(tester, 'boton-pedir-ofertas');
+      expect(pedidos.pedidos.values.single.recogida, punto);
+    });
+
+    testWidgets('S-F11 · corregido con un GPS que fallaba más de 300 m, el '
+        'bueno junto al punto no lo olvida; lejos de los dos, sí', (
+      tester,
+    ) async {
+      movil(tester);
+      const punto = LatLng(22.4117, -79.9647);
+      for (final (gps, vale) in [
+        (const LecturaGps(LatLng(22.4115, -79.9647), 10), true),
+        (const LecturaGps(LatLng(22.4067, -79.9647), 500), true),
+        (const LecturaGps(LatLng(22.4167, -79.9647), 10), false),
+      ]) {
+        final cercania = CercaniaFalsa();
+        await arrancar(
+          tester,
+          sesion(),
+          gps: GpsFalso()..lectura = gps,
+          cercania: cercania,
+          memoria: {
+            'ubicacion_corregida': '{"usuario":"u1","punto":[22.4117,-79.9647],"gps":[22.4067,-79.9647]}',
+          },
+        );
+        expect(cercania.ultimoPunto, vale ? punto : gps.punto);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets('confirmar el GPS olvida la corrección', (tester) async {
       movil(tester);
       final perfil = PerfilFalso();
