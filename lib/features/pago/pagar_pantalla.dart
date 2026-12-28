@@ -12,6 +12,8 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pago/confirma_sms.dart';
+import 'package:soliciviajemoto/features/pago/espera_sms.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
 import 'package:soliciviajemoto/features/pago/numero_sms.dart';
@@ -45,6 +47,10 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
   late final AppLifecycleListener _ciclo;
   late final LicenciaControl _licencia;
   late final PagoGuardadoControl _guardado;
+  late final EsperaSmsControl _sms;
+
+  /// Dónde se pega o se escribe el número.
+  final _casilla = GlobalKey();
 
   MiPago? _pago;
   bool _cargando = true;
@@ -74,6 +80,7 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
     _licencia = ref.read(licenciaProvider.notifier);
     _guardado = ref.read(pagoGuardadoProvider.notifier)
       ..pantallaAbierta = true;
+    _sms = ref.read(esperaSmsProvider.notifier);
     // Vuelve de otra app: si antes no se pudo cargar (quizá encendió los datos), se intenta otra vez.
     _ciclo = AppLifecycleListener(
       onResume: () {
@@ -89,6 +96,7 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
     _ciclo.dispose();
     _numero.dispose();
     _guardado.pantallaAbierta = false;
+    scheduleMicrotask(_sms.alSalir);
     if (_cambio) {
       scheduleMicrotask(() => unawaited(_licencia.volverAComprobar()));
     }
@@ -104,6 +112,7 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
       _adelantado = guardado.adelantado;
       _numero.text = _escrito = guardado.numero;
     }
+    unawaited(_sms.alAbrir());
     await _cargar();
   }
 
@@ -156,12 +165,19 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
   Future<void> _copiar(String paso, String valor, String dicho) async {
     await _guardado.paso(paso, _vistos);
     await Clipboard.setData(ClipboardData(text: valor));
+    // Quien abre Transfermóvil por su cuenta no pasa por el botón: se espera desde que copia.
+    unawaited(_sms.empezar(_vistos));
     if (!mounted) return;
     setState(() => _hecho = (paso, dicho));
   }
 
   Future<void> _abrirTransfermovil() async {
-    await _guardado.paso(PasoPago.abrir, _vistos);
+    final vistos = _vistos;
+    // Primero la espera: un SMS que llega antes de empezarla no se puede pedir.
+    await _sms.empezar(vistos);
+    // Ya había uno por preguntar: puede que no tenga que pagar otra vez.
+    if (!mounted || ref.read(esperaSmsProvider).fase.tapa) return;
+    await _guardado.paso(PasoPago.abrir, vistos);
     if (!mounted) return;
     final abrio = await ref.read(telefonoPagoProvider).abrirTransfermovil();
     if (!mounted) return;
@@ -246,6 +262,35 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
     }
     if (numero == null && !await _seguro()) return;
     if (!mounted) return;
+    await _enviar(numero, 'escrito');
+  }
+
+  /// «Sí, es mi pago», con el número que trajo el SMS.
+  Future<void> _esMiPago() async {
+    final numero = ref.read(esperaSmsProvider).sms?.numero;
+    if (numero == null || _enviando) return;
+    setState(() => _enviando = true);
+    await _sms.aceptar();
+    if (!mounted) return;
+    _numero.text = _escrito = numero;
+    await _enviar(numero, 'sms');
+    if (!mounted) return;
+    _sms.cerrar();
+    // Si no salió, el porqué está junto al número.
+    if (_errorNumero != null) _verCasilla();
+  }
+
+  void _verCasilla() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final casilla = _casilla.currentContext;
+    if (casilla != null) Scrollable.ensureVisible(casilla).ignore();
+  });
+
+  void _aLaCasilla() {
+    _sms.cerrar();
+    _verCasilla();
+  }
+
+  Future<void> _enviar(String? numero, String origen) async {
     setState(() {
       _enviando = true;
       _errorNumero = _notaNumero = null;
@@ -254,7 +299,7 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
       final r = await _guardado.avisar(
         _vistos,
         numero: numero,
-        origen: numero == null ? null : 'escrito',
+        origen: numero == null ? null : origen,
       );
       if (!mounted) return;
       _cambio = true;
@@ -520,6 +565,13 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
         const Text(
           'Haz una transferencia normal a esa tarjeta, con ese importe y ese teléfono. Después vuelve aquí.',
         ),
+        if (ref.read(esperaSmsProvider).nota != NotaSms.noPuede) ...[
+          hueco,
+          const Nota(
+            texto: 'Cuando te llegue el SMS, Android te enseñará ese mensaje. Toca «Permitir»: solo leemos ese.',
+            icono: Icons.sms,
+          ),
+        ],
         hueco,
         if (_hayTransfermovil)
           Boton(
@@ -541,56 +593,94 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
     ];
   }
 
-  Widget _yaPagueCaja(MiPago p) =>
-      _paso('ya-pague', p.enRevision ? '¿Tienes el número?' : 'Ya pagué', [
-        Text(
-          p.enRevision ? 'Si no lo pusiste, añádelo y se encuentra antes.' : 'Pega el SMS de Transfermóvil o escribe el número de transacción. Solo se envía el número.',
-        ),
+  Widget _yaPagueCaja(MiPago p) => KeyedSubtree(
+    key: _casilla,
+    child: _paso('ya-pague', p.enRevision ? '¿Tienes el número?' : 'Ya pagué', [
+      Text(
+        p.enRevision ? 'Si no lo pusiste, añádelo y se encuentra antes.' : 'Pega el SMS de Transfermóvil o escribe el número de transacción. Solo se envía el número.',
+      ),
+      const SizedBox(height: Medidas.s),
+      Boton(
+        key: const Key('pegar-sms'),
+        texto: 'Pegar mi SMS',
+        icono: Icons.content_paste,
+        tipo: TipoBoton.tonal,
+        alPulsar: _pegar,
+      ),
+      const SizedBox(height: Medidas.sm),
+      Campo(
+        claveCampo: const Key('numero-transaccion'),
+        etiqueta: 'Número de transacción',
+        controlador: _numero,
+        lineas: 3,
+        alCambiar: _alEscribir,
+      ),
+      if (_errorNumero case final error?) ...[
         const SizedBox(height: Medidas.s),
-        Boton(
-          key: const Key('pegar-sms'),
-          texto: 'Pegar mi SMS',
-          icono: Icons.content_paste,
-          tipo: TipoBoton.tonal,
-          alPulsar: _pegar,
+        Nota(
+          key: const Key('error-numero'),
+          texto: error,
+          icono: Icons.error,
+          tono: TonoNota.error,
         ),
-        const SizedBox(height: Medidas.sm),
-        Campo(
-          claveCampo: const Key('numero-transaccion'),
-          etiqueta: 'Número de transacción',
-          controlador: _numero,
-          lineas: 3,
-          alCambiar: _alEscribir,
-        ),
-        if (_errorNumero case final error?) ...[
-          const SizedBox(height: Medidas.s),
-          Nota(
-            key: const Key('error-numero'),
-            texto: error,
-            icono: Icons.error,
-            tono: TonoNota.error,
+      ],
+      if (_notaNumero case final nota?) ...[
+        const SizedBox(height: Medidas.s),
+        Semantics(
+          liveRegion: true,
+          child: Nota(
+            texto: nota,
+            icono: Icons.check_circle,
+            tono: TonoNota.exito,
           ),
-        ],
-        if (_notaNumero case final nota?) ...[
-          const SizedBox(height: Medidas.s),
-          Semantics(
-            liveRegion: true,
-            child: Nota(
-              texto: nota,
-              icono: Icons.check_circle,
-              tono: TonoNota.exito,
-            ),
-          ),
-        ],
-        const SizedBox(height: Medidas.sm),
-        Boton(
-          key: const Key('boton-ya-pague'),
-          texto: p.enRevision ? 'Enviar el número' : 'Ya pagué',
-          tipo: p.enRevision ? TipoBoton.tonal : TipoBoton.primario,
-          cargando: _enviando,
-          alPulsar: _yaPague,
         ),
-      ]);
+      ],
+      const SizedBox(height: Medidas.sm),
+      Boton(
+        key: const Key('boton-ya-pague'),
+        texto: p.enRevision ? 'Enviar el número' : 'Ya pagué',
+        tipo: p.enRevision ? TipoBoton.tonal : TipoBoton.primario,
+        cargando: _enviando,
+        alPulsar: _yaPague,
+      ),
+    ]),
+  );
+
+  /// Lo que se dice de la espera, sin tiempos ni errores: esperar es cosa del teléfono.
+  Widget? _notaEspera(EsperaSms espera) {
+    final (texto, icono) = switch (espera) {
+      EsperaSms(nota: NotaSms.noPuede) => (
+        'Este teléfono no puede leer el SMS solo. Cuando te llegue, cópialo y pégalo aquí abajo.',
+        Icons.info,
+      ),
+      EsperaSms(fase: FaseSms.esperando, nota: NotaSms.otro) => (
+        'Ese mensaje no era el de tu pago. Seguimos esperando el SMS.',
+        Icons.hourglass_top,
+      ),
+      EsperaSms(fase: FaseSms.esperando, nota: NotaSms.repetido) => (
+        'Ese SMS es de un pago que ya nos diste. Seguimos esperando el de este.',
+        Icons.hourglass_top,
+      ),
+      EsperaSms(fase: FaseSms.esperando) => (
+        'Esperando tu SMS. Puede tardar más de media hora. Si ya pagaste, no pagues otra vez.',
+        Icons.hourglass_top,
+      ),
+      _ => (null, Icons.info),
+    };
+    if (texto == null) return null;
+    return Padding(
+      padding: const EdgeInsets.only(top: Medidas.sm),
+      child: Semantics(
+        liveRegion: true,
+        child: Nota(
+          key: const Key('nota-sms'),
+          texto: texto,
+          icono: icono,
+          tono: TonoNota.aviso,
+        ),
+      ),
+    );
+  }
 
   List<Widget> _historial(List<PagoHecho> pagos) => [
     if (pagos.isNotEmpty)
@@ -617,6 +707,20 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
       if (!_enviando) unawaited(_cargar());
     });
     final guardado = ref.watch(pagoGuardadoProvider);
+    final espera = ref.watch(esperaSmsProvider);
+    if (espera.fase.tapa) {
+      return ConfirmaSms(
+        enviando: _enviando,
+        alAceptar: _esMiPago,
+        alRechazar: () => unawaited(_sms.noEsEste()),
+        alPegar: () {
+          _aLaCasilla();
+          unawaited(_pegar());
+        },
+        alEscribir: _aLaCasilla,
+        alVolverAPagar: _sms.cerrar,
+      );
+    }
     final datos = guardado.datos;
     // Sin internet, lo último que se vio (sin la tarjeta).
     final p = _pago ?? (datos == null ? null : MiPago.desde(datos));
@@ -701,6 +805,7 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
               },
             ),
           ],
+          if (porPagar) ?_notaEspera(espera),
           if (cobro != null && porPagar)
             ..._pasos(p, cobro, guardado.hechos)
           else if (actual && porPagar && !p.enRevision) ...[

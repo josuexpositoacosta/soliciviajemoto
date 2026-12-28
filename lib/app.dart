@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/router/router.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
+import 'package:soliciviajemoto/features/pago/espera_sms.dart';
+import 'package:soliciviajemoto/features/pago/pagar_pantalla.dart';
+import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/pago/recordatorios.dart';
 import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
 
@@ -21,6 +24,19 @@ class SoliciViajeMotoApp extends ConsumerWidget {
     ref.listen(recordatoriosProvider, (antes, avisos) {
       if (avisos == null || listEquals(antes, avisos)) return;
       unawaited(ref.read(telefonoPagoProvider).recordar(avisos));
+    });
+    // El SMS del pago puede llegar con otra pantalla abierta.
+    ref.listen(esperaSmsProvider.select((e) => e.fase), (_, fase) {
+      if (!fase.abre ||
+          ref.read(pagoGuardadoProvider.notifier).pantallaAbierta) {
+        return;
+      }
+      final contexto = ref
+          .read(routerProvider)
+          .routerDelegate
+          .navigatorKey
+          .currentContext;
+      if (contexto != null) PagarPantalla.abrir(contexto);
     });
     return MaterialApp.router(
       title: 'SoliciViajeMoto',

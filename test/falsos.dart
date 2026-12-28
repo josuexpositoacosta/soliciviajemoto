@@ -34,6 +34,7 @@ import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/numero/numero.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/pago/lector_sms.dart';
 import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
 import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -506,6 +507,72 @@ class TelefonoPagoFalso implements TelefonoPago {
   Future<void> recordar(List<Recordatorio> avisos) async => recordados = avisos;
 }
 
+/// La espera del SMS sin Android. Lo guardado sigue ahí aunque se abra la app de cero.
+class LectorSmsFalso implements LectorSms {
+  /// Tiene servicios de Google.
+  bool puede = true;
+  String? clave;
+  bool llego = false;
+
+  /// Lo que contesta la persona a cada pregunta. Vacío: la pregunta se queda abierta en [abierta].
+  final respuestas = <PreguntaSms>[];
+  Completer<PreguntaSms>? abierta;
+
+  /// Cada cosa que se le pide, en orden.
+  final pedido = <String>[];
+  VoidCallback? _avisar;
+
+  /// Antes de contestar a [esperar].
+  Future<void> Function()? alEsperar;
+
+  @override
+  set alLlegar(VoidCallback? avisar) => _avisar = avisar;
+
+  /// Llega un SMS. Si nadie espera, no pasa nada.
+  void llega([PreguntaSms? respuesta]) {
+    if (clave == null) return;
+    if (respuesta != null) respuestas.add(respuesta);
+    llego = true;
+    _avisar?.call();
+  }
+
+  void llegaTexto(String texto) =>
+      llega((como: RespuestaSms.permitido, texto: texto));
+
+  @override
+  Future<InicioEspera> esperar(String clave) async {
+    pedido.add('esperar $clave');
+    await alEsperar?.call();
+    if (!puede) return InicioEspera.noPuede;
+    if (this.clave == clave && llego) return InicioEspera.llego;
+    this.clave = clave;
+    llego = false;
+    return InicioEspera.esperando;
+  }
+
+  @override
+  Future<EstadoEspera> estado() async =>
+      (clave: clave, llego: llego, viva: clave != null);
+
+  @override
+  Future<PreguntaSms> preguntar() async {
+    pedido.add('preguntar');
+    final r = respuestas.isEmpty
+        ? await (abierta = Completer<PreguntaSms>()).future
+        : respuestas.removeAt(0);
+    clave = null;
+    llego = false;
+    return r;
+  }
+
+  @override
+  Future<void> dejar() async {
+    pedido.add('dejar');
+    clave = null;
+    llego = false;
+  }
+}
+
 /// Lo que trae `abrir_app` sobre versiones. [aviso] null: nada que decir; [seSabe] false: esta vez no se pudo preguntar.
 class VersionFalsa implements VersionRepositorio {
   new([this.aviso, this.seSabe = true]);
@@ -881,6 +948,7 @@ Future<void> arrancar(
   RutasFalsas? rutas,
   PagoFalso? pago,
   TelefonoPagoFalso? telefonoPago,
+  LectorSmsFalso? lectorSms,
   NumeroFalso? numero,
 
   /// Lo que dice el servidor de la versión nueva. La instalada es la 0.1.0.
@@ -936,6 +1004,7 @@ Future<void> arrancar(
         telefonoPagoProvider.overrideWithValue(
           telefonoPago ?? TelefonoPagoFalso(),
         ),
+        lectorSmsProvider.overrideWithValue(lectorSms ?? LectorSmsFalso()),
         numeroRepositorioProvider.overrideWithValue(numero ?? NumeroFalso()),
         licenciaRepositorioProvider.overrideWithValue(
           licencia ?? LicenciaFalsa(),

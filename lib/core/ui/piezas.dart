@@ -445,10 +445,18 @@ class Campo extends StatelessWidget {
 
 /// Barra de progreso de pasos (P02, P03).
 class ProgresoPasos extends StatelessWidget {
-  const new({required this.paso, super.key, this.total = 3});
+  const new({
+    required this.paso,
+    super.key,
+    this.total = 3,
+    this.hechosEnVerde = false,
+  });
 
   final int paso;
   final int total;
+
+  /// Los anteriores en verde y solo el de ahora en amarillo.
+  final bool hechosEnVerde;
 
   @override
   Widget build(BuildContext context) {
@@ -463,7 +471,11 @@ class ProgresoPasos extends StatelessWidget {
               child: Container(
                 height: 4,
                 decoration: BoxDecoration(
-                  color: i <= paso ? Colores.primario : p.superficieAlta,
+                  color: i > paso
+                      ? p.superficieAlta
+                      : hechosEnVerde && i < paso
+                      ? p.exito
+                      : Colores.primario,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
