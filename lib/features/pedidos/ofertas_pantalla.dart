@@ -918,7 +918,9 @@ class TarjetaOferta extends StatelessWidget {
                   if (min != null)
                     Text(
                       '$min min',
-                      semanticsLabel: 'Llega en $min minutos',
+                      semanticsLabel: min == 1
+                          ? 'Llega en 1 minuto'
+                          : 'Llega en $min minutos',
                       style: Letra.titular(Letra.subtitulo, color: p.texto),
                     ),
                   Text(distanciaTexto(distancia ?? o.distancia), style: tenue),

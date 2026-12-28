@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/mapa/trazo.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart' show unosMin;
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:soliciviajemoto/features/rutas/ruta.dart';
 import 'package:soliciviajemoto/features/rutas/rutas.dart';
@@ -70,7 +71,7 @@ String metrosTexto(int metros) => metros < 1000
 
 /// «Unos 3,2 km · unos 9 min»; sin camino, «3,2 km en línea recta».
 String caminoTexto(ResumenCamino r) => r.porCalles
-    ? 'Unos ${metrosTexto(r.metros)} · unos ${r.minutos} min'
+    ? 'Unos ${metrosTexto(r.metros)} · ${unosMin(r.minutos)}'
     : '${metrosTexto(r.metros)} en línea recta';
 
 /// El camino de alguien que se mueve: lo calcula, avanza por él y lo rehace si se sale. Todo en el teléfono, sin internet.

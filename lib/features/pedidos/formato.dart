@@ -1,6 +1,14 @@
 /// Textos de precios, distancias y horas de los pedidos.
 library;
 
+/// «unos 4 min»; con uno, «cerca de 1 min».
+String unosMin(int minutos) =>
+    minutos == 1 ? 'cerca de 1 min' : 'unos $minutos min';
+
+/// Lo mismo para el lector de pantalla: «Unos 4 minutos», «Alrededor de 1 minuto».
+String unosMinutos(int minutos) =>
+    minutos == 1 ? 'Alrededor de 1 minuto' : 'Unos $minutos minutos';
+
 /// «150», «1 500», «150,50».
 String precioTexto(double precio) {
   final centavos = (precio * 100).round();

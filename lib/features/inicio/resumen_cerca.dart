@@ -6,6 +6,7 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/cerca/filtros_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart' show unosMin;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/bajo_techo.dart';
@@ -134,7 +135,7 @@ String nadieTexto(FiltroCerca filtro) {
   final visto = vistoTexto(primero, edad);
   return (
     '$cuantos cerca',
-    'El más próximo a ${distanciaTexto(primero.distancia)}, unos ${primero.minutos} min${visto == null ? '' : ' ($visto)'}. Actualizado $hace.',
+    'El más próximo a ${distanciaTexto(primero.distancia)}, ${unosMin(primero.minutos)}${visto == null ? '' : ' ($visto)'}. Actualizado $hace.',
   );
 }
 

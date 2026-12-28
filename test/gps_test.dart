@@ -93,6 +93,9 @@ class _GpsDeVerdad extends GpsFalso {
 
   @override
   Stream<void> encendida() => _gps.encendida();
+
+  @override
+  Stream<void> apagada() => _gps.apagada();
 }
 
 void main() {
@@ -216,6 +219,26 @@ void main() {
     expect(llamadas, isEmpty);
     expect(geolocator.pedidos, isEmpty);
     await oye.cancel();
+    await pumpEventQueue();
+    expect(encendidos, isEmpty);
+  });
+
+  test('avisa al apagarla, y cada aviso va a quien lo espera', () async {
+    var encendidas = 0;
+    var apagadas = 0;
+    final oye = gps.encendida().listen((_) => encendidas++);
+    final oyeApagar = gps.apagada().listen((_) => apagadas++);
+    await pumpEventQueue();
+    encendidos[ajuste]!.success(false);
+    await pumpEventQueue();
+    expect((encendidas, apagadas), (0, 1));
+    encendidos[ajuste]!.success(true);
+    await pumpEventQueue();
+    expect((encendidas, apagadas), (1, 1));
+    expect(llamadas, isEmpty);
+    expect(geolocator.pedidos, isEmpty);
+    await oye.cancel();
+    await oyeApagar.cancel();
     await pumpEventQueue();
     expect(encendidos, isEmpty);
   });

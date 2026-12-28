@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
 
@@ -83,8 +84,8 @@ class FilaCamino extends ConsumerWidget {
       final llega = hora(ahora.add(Duration(minutes: r.minutos)));
       return (
         '${r.minutos} min',
-        '$metros · $llega',
-        'Unos ${r.minutos} minutos, $metros. Llegada sobre las $llega',
+        '$metros · ${horaEntera(llega)}',
+        '${unosMinutos(r.minutos)}, $metros. Llegada sobre las $llega',
       );
     }
     final como = r.gpsMalo

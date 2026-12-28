@@ -152,6 +152,7 @@ class MapaConHoja extends StatefulWidget {
     this.inicial = AlturaHoja.recogida,
     this.control,
     this.altoPin = 0,
+    this.topeRecogida = 0.5,
   });
 
   final Widget mapa;
@@ -169,6 +170,9 @@ class MapaConHoja extends StatefulWidget {
 
   /// Lo que sobresale hacia arriba el pin que hay en el centro del mapa. Con poco hueco se baja, para que se vea entero.
   final double altoPin;
+
+  /// Qué parte del alto puede tapar como mucho la hoja recogida.
+  final double topeRecogida;
 
   @override
   State<MapaConHoja> createState() => _MapaConHojaState();
@@ -454,7 +458,7 @@ class _MapaConHojaState extends State<MapaConHoja>
     final justa = _medidaRecogida == null
         ? math.min(lleno, alto * 0.4)
         : _medidaRecogida! + _asa + margen.bottom;
-    final recogida = math.min(math.min(justa, alto * 0.5), tope);
+    final recogida = math.min(math.min(justa, alto * widget.topeRecogida), tope);
     final completa = lleno.clamp(recogida, tope);
     _alturas = (
       recogida: recogida,
@@ -594,7 +598,10 @@ class _MapaConHojaState extends State<MapaConHoja>
             right: 0,
             // Por encima de la parte del asa que se toca.
             bottom: tapa + _sobresale,
-            child: hijo!,
+            child: BajoElCentro(
+              dp: fondo(tapa) - _centro(fondo(math.min(tapa, _alturas.media))),
+              child: hijo!,
+            ),
           ),
           child: _Medir(
             alMedir: (alto) => _medido(() => _medidaAbajo = alto),
@@ -790,6 +797,20 @@ class _Asa extends StatelessWidget {
       borderRadius: BorderRadius.circular(2),
     ),
   );
+}
+
+/// Cuánto hay, en dp, del centro del mapa al borde de abajo de [MapaConHoja.abajo]: lo que va ahí sabe así qué tapa.
+class BajoElCentro extends InheritedWidget {
+  const new({required this.dp, required super.child, super.key});
+
+  final double dp;
+
+  /// null fuera de un [MapaConHoja] y en horizontal.
+  static double? de(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<BajoElCentro>()?.dp;
+
+  @override
+  bool updateShouldNotify(BajoElCentro anterior) => dp != anterior.dp;
 }
 
 /// Le dice a la [Hoja] que está sobre un mapa y a quién contarle lo que mide.

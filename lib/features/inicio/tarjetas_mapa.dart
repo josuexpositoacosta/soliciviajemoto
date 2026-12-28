@@ -15,7 +15,7 @@ import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/sitio.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart'
-    show primerNombre;
+    show primerNombre, unosMinutos;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
@@ -351,7 +351,7 @@ class _Llegada extends StatelessWidget {
               Text(
                 '$minutos min',
                 key: const Key('minutos-tarjeta'),
-                semanticsLabel: 'Unos $minutos minutos',
+                semanticsLabel: unosMinutos(minutos),
                 style: Letra.titular(
                   Letra.titulo,
                   color: haceRato ? p.tenue : p.primarioTexto,
