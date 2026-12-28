@@ -1,6 +1,8 @@
 /// P5 y P6 · «Pagar mi plan» y los avisos antes de vencer. Todos los mensajes, tarjetas y teléfonos son inventados.
 library;
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -314,6 +316,75 @@ void main() {
     );
     expect(clave('aviso-pagar'), findsNothing);
     expect(gratis.recordados ?? const [], isEmpty);
+  });
+
+  testWidgets('actualizar con un pago a medias: sigue donde iba, y salir no lo '
+      'borra', (tester) async {
+    movil(tester);
+    final auth = AuthFalso(conSesion: AuthFalso.yunior);
+    await arrancar(
+      tester,
+      auth,
+      perfil: inicio.conductor(),
+      licencia: LicenciaFalsa(pausa('sin_pagar')),
+      memoria: {
+        // Así lo guardaba la versión anterior, hace mucho.
+        'copia.pago': jsonEncode({
+          'usuario': AuthFalso.yunior.id,
+          'datos': {
+            'pagando': 1,
+            'adelantado': false,
+            'hechos': ['tarjeta'],
+            'numero': 'FALSO00000001',
+          },
+        }),
+      },
+    );
+    expect(find.text('Seguir pagando'), findsOneWidget);
+    await pulsar(tester, 'pagar-mi-plan');
+    expect(find.widgetWithText(TextField, 'FALSO00000001'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: clave('copiar-tarjeta'),
+        matching: find.byIcon(Icons.check),
+      ),
+      findsOneWidget,
+    );
+    await auth.salir();
+    await tester.pumpAndSettle();
+    expect(await guardado(), contains('FALSO00000001'));
+  });
+
+  testWidgets('sin red, el número sale solo al volver y la pantalla lo dice', (
+    tester,
+  ) async {
+    movil(tester);
+    portapapeles(tester, hay: 'FALSO00000001');
+    final pago = PagoFalso();
+    final red = AvisoRedFalso();
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      perfil: inicio.conductor(),
+      licencia: LicenciaFalsa(pausa('sin_pagar')),
+      pago: pago,
+      red: red,
+    );
+    await pulsar(tester, 'pagar-mi-plan');
+    await pulsar(tester, 'pegar-sms');
+    pago.sinRed = true;
+    await pulsar(tester, 'boton-ya-pague');
+    expect(find.textContaining('No pagues otra vez'), findsOneWidget);
+    expect(pago.avisados, isEmpty);
+
+    pago
+      ..sinRed = false
+      ..datos = {...pago.datos, 'estado': 'en_revision'};
+    red.avisar();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(pago.avisados, ['FALSO00000001']);
+    expect(find.text('Estamos revisando tu pago'), findsOneWidget);
   });
 
   for (final brillo in Brightness.values) {

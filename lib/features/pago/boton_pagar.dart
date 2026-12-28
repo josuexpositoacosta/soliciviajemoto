@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/features/pago/pagar_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
@@ -14,12 +13,11 @@ class BotonPagar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final guardado = ref.watch(pagoGuardadoProvider);
-    final ahora = ref.read(relojProvider)();
     return Boton(
       key: const Key('pagar-mi-plan'),
-      texto: guardado.enRevision(ahora)
+      texto: guardado.enRevision
           ? 'Ver mi pago'
-          : guardado.aMedias(ahora)
+          : guardado.aMedias
           ? 'Seguir pagando'
           : PagarPantalla.titulo,
       icono: Icons.payments,

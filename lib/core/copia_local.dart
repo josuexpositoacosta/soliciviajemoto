@@ -60,8 +60,11 @@ enum ParteCopia {
   /// Con quién fue el último viaje del cliente, por si quiere guardarlo más tarde. Sin su teléfono ni su chapa.
   ultimoViaje,
 
-  /// El pago del plan: lo último visto (sin la tarjeta) y por dónde iba.
+  /// Lo que guardaba del pago la versión anterior. Ya no se escribe: su dueño lo pasa al diario (`AlmacenPago`).
   pago,
+
+  /// Lo último visto del pago del plan, sin la tarjeta. Por dónde iba está en el diario, que no se borra al salir.
+  pagoVisto,
 
   /// Si falta comprobar el número y hasta cuándo.
   numero,
@@ -117,19 +120,21 @@ class CopiaLocal {
     }
   }
 
-  Future<void> guardar(
+  /// false si no se pudo escribir: Android dice que no, por ejemplo con la memoria llena.
+  Future<bool> guardar(
     String usuario,
     ParteCopia parte,
     Map<String, dynamic> datos,
   ) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
+      return await prefs.setString(
         _clave(parte),
         jsonEncode({'usuario': usuario, 'datos': datos}),
       );
     } on Exception {
       // Solo se pierde la copia.
+      return false;
     }
   }
 
@@ -157,12 +162,33 @@ class CopiaLocal {
     }
   }
 
-  /// Al salir de la cuenta.
+  /// Lo que guardó del pago la versión anterior, si está.
+  static const clavePagoViejo = 'copia.pago';
+
+  /// Un pago empezado que su dueño aún no ha pasado al diario. Si no se entiende, cuenta como tal.
+  static bool _pagoSinPasar(Object? texto) {
+    if (texto == null) return false;
+    try {
+      final copia = jsonDecode(texto as String) as Map<String, dynamic>;
+      final datos = copia['datos'] as Map<String, dynamic>;
+      return datos['pagando'] != null ||
+          datos['revision'] != null ||
+          (datos['numero'] ?? '') != '';
+    } on Object {
+      return true;
+    }
+  }
+
+  /// Al salir de la cuenta. El diario del pago se queda, a nombre de su cuenta.
   Future<void> borrar() async {
     await borrarViejas();
     try {
       final prefs = await SharedPreferences.getInstance();
       for (final parte in ParteCopia.values) {
+        if (parte == ParteCopia.pago &&
+            _pagoSinPasar(prefs.get(clavePagoViejo))) {
+          continue;
+        }
         await prefs.remove(_clave(parte));
       }
       await prefs.remove(claveCorreccion);

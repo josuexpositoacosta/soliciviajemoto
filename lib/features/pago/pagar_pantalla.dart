@@ -12,10 +12,10 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
 import 'package:soliciviajemoto/features/pago/numero_sms.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
-import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
 import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
@@ -72,7 +72,8 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
   void initState() {
     super.initState();
     _licencia = ref.read(licenciaProvider.notifier);
-    _guardado = ref.read(pagoGuardadoProvider.notifier);
+    _guardado = ref.read(pagoGuardadoProvider.notifier)
+      ..pantallaAbierta = true;
     // Vuelve de otra app: si antes no se pudo cargar (quizá encendió los datos), se intenta otra vez.
     _ciclo = AppLifecycleListener(
       onResume: () {
@@ -87,6 +88,7 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
   void dispose() {
     _ciclo.dispose();
     _numero.dispose();
+    _guardado.pantallaAbierta = false;
     if (_cambio) {
       scheduleMicrotask(() => unawaited(_licencia.volverAComprobar()));
     }
@@ -98,7 +100,7 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
     await _guardado.listo;
     if (!mounted) return;
     final guardado = ref.read(pagoGuardadoProvider);
-    if (guardado.aMedias(_ahora)) {
+    if (guardado.aMedias) {
       _adelantado = guardado.adelantado;
       _numero.text = _escrito = guardado.numero;
     }
@@ -111,25 +113,14 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
   }
 
   Future<void> _cargar() async {
-    final estabaEnRevision = ref.read(pagoGuardadoProvider).enRevision(_ahora);
     setState(() {
       _cargando = true;
       _fallo = null;
     });
     try {
-      final datos = await ref
-          .read(pagoRepositorioProvider)
-          .miPago(adelantado: _adelantado);
-      if (!mounted) return;
-      final pago = MiPago.desde(datos);
-      await _guardado.visto(
-        MiPago.sinTarjeta(datos),
-        enRevision: pago.enRevision,
+      final (:pago, :confirmado) = await _guardado.mirar(
+        adelantado: _adelantado,
       );
-      if (!mounted) return;
-      final confirmado =
-          estabaEnRevision && pago.estado == null && !pago.debe && !pago.gratis;
-      if (confirmado) await _guardado.terminado(enRevision: false);
       if (!mounted) return;
       final l = ref.read(licenciaProvider).value;
       setState(() {
@@ -153,15 +144,25 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
     }
   }
 
+  /// Lo que tiene delante. Sin internet, lo último que se vio.
+  DatosVistos get _vistos {
+    final datos = ref.read(pagoGuardadoProvider).datos;
+    return DatosVistos.de(
+      _pago ?? (datos == null ? null : MiPago.desde(datos)),
+      adelantado: _adelantado,
+    );
+  }
+
   Future<void> _copiar(String paso, String valor, String dicho) async {
+    await _guardado.paso(paso, _vistos);
     await Clipboard.setData(ClipboardData(text: valor));
     if (!mounted) return;
     setState(() => _hecho = (paso, dicho));
-    await _guardado.pagando(adelantado: _adelantado, hecho: paso);
   }
 
   Future<void> _abrirTransfermovil() async {
-    await _guardado.pagando(adelantado: _adelantado, hecho: 'abrir');
+    await _guardado.paso(PasoPago.abrir, _vistos);
+    if (!mounted) return;
     final abrio = await ref.read(telefonoPagoProvider).abrirTransfermovil();
     if (!mounted) return;
     setState(() {
@@ -188,7 +189,7 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
   }
 
   void _apuntarNumero(String numero) =>
-      unawaited(_guardado.pagando(adelantado: _adelantado, numero: numero));
+      unawaited(_guardado.anotarNumero(numero, _vistos, origen: 'escrito'));
 
   void _tomar(String texto) {
     final numero = numeroDelSms(texto);
@@ -250,15 +251,15 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
       _errorNumero = _notaNumero = null;
     });
     try {
-      final r = ResultadoAviso.desde(
-        await ref.read(pagoRepositorioProvider).avisarPago(numero),
+      final r = await _guardado.avisar(
+        _vistos,
+        numero: numero,
+        origen: numero == null ? null : 'escrito',
       );
       if (!mounted) return;
       _cambio = true;
       final datos = ref.read(pagoGuardadoProvider).datos;
       final antes = _pago ?? (datos == null ? null : MiPago.desde(datos));
-      await _guardado.terminado(enRevision: r.estado == 'en_revision');
-      if (!mounted) return;
       _numero.clear();
       _escrito = '';
       setState(() {
@@ -609,6 +610,12 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
 
   @override
   Widget build(BuildContext context) {
+    // Salió solo un aviso que estaba pendiente: lo que se ve ya es de antes.
+    ref.listen(pagoGuardadoProvider.select((g) => g.respuestasSolas), (_, n) {
+      if (n == 0) return;
+      _cambio = true;
+      if (!_enviando) unawaited(_cargar());
+    });
     final guardado = ref.watch(pagoGuardadoProvider);
     final datos = guardado.datos;
     // Sin internet, lo último que se vio (sin la tarjeta).
