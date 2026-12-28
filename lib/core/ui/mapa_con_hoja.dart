@@ -600,6 +600,8 @@ class _MapaConHojaState extends State<MapaConHoja>
             bottom: tapa + _sobresale,
             child: BajoElCentro(
               dp: fondo(tapa) - _centro(fondo(math.min(tapa, _alturas.media))),
+              // [_altura] solo cambia al llegar a una altura: al arrastrar no parpadea.
+              recogida: _altura == AlturaHoja.recogida,
               child: hijo!,
             ),
           ),
@@ -801,16 +803,46 @@ class _Asa extends StatelessWidget {
 
 /// Cuánto hay, en dp, del centro del mapa al borde de abajo de [MapaConHoja.abajo]: lo que va ahí sabe así qué tapa.
 class BajoElCentro extends InheritedWidget {
-  const new({required this.dp, required super.child, super.key});
+  const new({
+    required this.dp,
+    required this.recogida,
+    required super.child,
+    super.key,
+  });
 
   final double dp;
+
+  /// La hoja está recogida: ver [SoloRecogida].
+  final bool recogida;
 
   /// null fuera de un [MapaConHoja] y en horizontal.
   static double? de(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<BajoElCentro>()?.dp;
 
   @override
-  bool updateShouldNotify(BajoElCentro anterior) => dp != anterior.dp;
+  bool updateShouldNotify(BajoElCentro anterior) =>
+      dp != anterior.dp || recogida != anterior.recogida;
+}
+
+/// Lo de [MapaConHoja.abajo] que solo se ve con la hoja recogida. Guarda su sitio: ni el mapa ni la atribución se mueven.
+/// En horizontal la hoja va al lado y se ve siempre.
+class SoloRecogida extends StatelessWidget {
+  const new({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Visibility(
+    visible:
+        context
+            .dependOnInheritedWidgetOfExactType<BajoElCentro>()
+            ?.recogida ??
+        true,
+    maintainState: true,
+    maintainAnimation: true,
+    maintainSize: true,
+    child: child,
+  );
 }
 
 /// Le dice a la [Hoja] que está sobre un mapa y a quién contarle lo que mide.

@@ -585,17 +585,20 @@ class _ClienteInicioState extends _Base
     }
     // Que no hay nadie ya lo dice la hoja.
     if (_cerca != null && conductores.isEmpty) return null;
-    return PildoraMapa(
-      key: const Key('pildora-cerca'),
-      texto: lineaCerca(
-        _contados(conductores),
-        ahora: _ahora,
-        desdePunto: _confirmado != null,
+    // Con la hoja subida, su título ya lo dice, y la píldora taparía a «Tú».
+    return SoloRecogida(
+      child: PildoraMapa(
+        key: const Key('pildora-cerca'),
+        texto: lineaCerca(
+          _contados(conductores),
+          ahora: _ahora,
+          desdePunto: _confirmado != null,
+        ),
+        icono: conductores.firstOrNull?.transporte.tipo.icono ?? Icons.commute,
+        color: p.exito,
+        ayuda: 'Ver la lista',
+        alPulsar: () => _abrirLista(recordar: true),
       ),
-      icono: conductores.firstOrNull?.transporte.tipo.icono ?? Icons.commute,
-      color: p.exito,
-      ayuda: 'Ver la lista',
-      alPulsar: () => _abrirLista(recordar: true),
     );
   }
 

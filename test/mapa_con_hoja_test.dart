@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
@@ -388,6 +389,36 @@ void main() {
       expect(mapa, findsOneWidget);
       expect(find.text('La ubicación está apagada'), findsWidgets);
       expect(find.text('Tú'), findsNothing);
+    });
+
+    testWidgets('con la hoja subida, la píldora de cercanos no tapa a «Tú»; al '
+        'recogerla vuelve', (tester) async {
+      movil(tester, alto: 760);
+      await arrancar(
+        tester,
+        sesion(),
+        gps: GpsFalso()
+          ..lectura = const LecturaGps(LatLng(22.4067, -79.9647), 300),
+        escalaTexto: 1.4,
+        memoria: {'inicio_pista_mapa': true},
+      );
+      final pildora = find.byKey(const Key('pildora-cerca'));
+      final antes = tester.getRect(pildora);
+      expect(pildora.hitTestable(), findsOneWidget);
+
+      await tocarAsa(tester);
+      expect(estado(tester), 'a media altura');
+      expect(pildora.hitTestable(), findsNothing);
+      expect(
+        find.byKey(const Key('titulo-cerca')).hitTestable(),
+        findsOneWidget,
+      );
+
+      await tester.drag(asa, const Offset(0, 600));
+      await tester.pumpAndSettle();
+      expect(estado(tester), 'recogido');
+      expect(pildora.hitTestable(), findsOneWidget);
+      expect(tester.getRect(pildora), antes);
     });
   });
 

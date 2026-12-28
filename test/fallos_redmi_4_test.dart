@@ -160,7 +160,10 @@ void main() {
           ],
         rutas: rutas,
       );
-      expect(find.textContaining('a 300 m, unos 2 min'), findsOneWidget);
+      expect(
+        find.textContaining('a 300\u00A0m, unos 2\u00A0min'),
+        findsOneWidget,
+      );
       await tester.tap(marcador(TipoTransporte.moto));
       await tester.pumpAndSettle();
       expect(tester.widget<Text>(clave('minutos-tarjeta')).data, minutos);
@@ -177,12 +180,32 @@ void main() {
       cercania: CercaniaFalsa()
         ..transportes = const [TransporteEnMapa(LatLng(22.4075, -79.9647), 100)],
     );
-    expect(find.textContaining('a 100 m, cerca de 1 min'), findsOneWidget);
+    expect(
+      find.textContaining('a 100\u00A0m, cerca de 1\u00A0min'),
+      findsOneWidget,
+    );
     await tester.tap(marcador(TipoTransporte.moto));
     await tester.pumpAndSettle();
     expect(
       tester.widget<Text>(clave('minutos-tarjeta')).semanticsLabel,
       'Alrededor de 1 minuto',
+    );
+  });
+
+  testWidgets('en el subtítulo, el número no se separa de su unidad', (
+    tester,
+  ) async {
+    movil(tester);
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      cercania: CercaniaFalsa()
+        ..transportes = const [TransporteEnMapa(LatLng(22.4075, -79.9647), 100)],
+      escalaTexto: 1.4,
+    );
+    expect(
+      tester.widget<Text>(clave('detalle-cerca')).data,
+      contains('a 100\u00A0m, cerca de 1\u00A0min.'),
     );
   });
 

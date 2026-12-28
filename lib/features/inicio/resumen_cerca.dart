@@ -344,6 +344,9 @@ class TituloCerca extends StatelessWidget {
   );
 }
 
+/// «1 min», «100 m», «1,2 km», «3 h».
+final _cifraUnidad = RegExp(r'(\d) (min|km|m|h)(?![a-záéíóúñ])');
+
 /// El más próximo y cuándo se miró.
 class DetalleCerca extends StatelessWidget {
   const new(this.texto, {super.key});
@@ -354,7 +357,8 @@ class DetalleCerca extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
     child: Text(
-      texto,
+      // El número no se queda en una línea y su unidad en la siguiente.
+      texto.replaceAllMapped(_cifraUnidad, (m) => '${m[1]}\u00A0${m[2]}'),
       key: const Key('detalle-cerca'),
       style: TextStyle(
         fontSize: Letra.pequeno,

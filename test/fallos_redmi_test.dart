@@ -718,6 +718,6 @@ void main() {
       sesion(),
       cercania: CercaniaFalsa()..transportes = [todos.last],
     );
-    expect(find.textContaining('(visto hace 20 min)'), findsOneWidget);
+    expect(find.textContaining('(visto hace 20\u00A0min)'), findsOneWidget);
   });
 }

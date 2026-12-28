@@ -40,7 +40,9 @@ void main() {
     expect(find.text('¿A dónde vas?'), findsOneWidget);
     expect(find.text('2 conductores libres cerca'), findsOneWidget);
     expect(
-      find.text('El más próximo a 400 m, unos 2 min. Actualizado ahora mismo.'),
+      find.text(
+        'El más próximo a 400\u00A0m, unos 2\u00A0min. Actualizado ahora mismo.',
+      ),
       findsOneWidget,
     );
     // Al abrir manda su posición (la búsqueda de conductores la necesita).
