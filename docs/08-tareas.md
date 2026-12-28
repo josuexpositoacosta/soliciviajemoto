@@ -292,6 +292,10 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8B12 | Control: CP3, escribiendo el número dos veces | P2 | 🏋️ | 8B6, 8A4 | ⬜ |
 | 8B13 | Control: CP4 y CP5 | P2 | 🏋️ | 8B8, 8A4 | ⬜ |
 | 8B14 | App: tiempo sin red medido con el contador interno de Android además de la hora, y su mensaje | P2 | 🪶 | 8.0 | ⬜ |
+| 8B15 | App: **diario del pago**: escribir y comprobar cada paso antes de darlo; no se pierde al salir, con la memoria llena ni al actualizar. Va antes que 8B3 | P2 | 🏋️ | 8.0 | ⬜ |
+| 8B16 | App y base: «Mi pago» también en «Tu cuenta está en otro teléfono» | P2 | 🏋️ | 8B2, 8B4 | ⬜ |
+| 8B17 | Base: cruce del SMS de quien cobra con el número del conductor, y ajuste `pago_a_mano` | P2 | 🪶 | 8B2 | ⬜ |
+| 8B18 | Control: leer y enviar con la app cerrada | P3 | 🏋️ | 8B11 | ⬜ |
 | V8B | Comprobación con una transferencia real: permitir, negar, tarde, sin datos y viaje en marcha al cumplirse las horas. Además: teléfono de cobro apagado más horas que el tope, pago cortado a mitad, dos pagos, tarjeta cambiada, control reinstalado y app vieja. Se hace junto a V6 | P2 | 🏋️ | 8B1–8B13 | ⬜ |
 
 ### Grupo C · Domicilio
@@ -407,9 +411,9 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F12 | Tarjeta de un punto: repite el barrio («… (Veguita de Galo), Veguita de Galo») y con letra grande el segundo botón queda bajo la barra | `inicio/tarjetas_mapa.dart` | ✅ Redmi, 28-12 |
 | S-F13 | Al encender la ubicación con la app delante sigue diciendo «apagada» hasta tocar «Buscar mi ubicación». Visto encendiéndola por adb; repetir desde los ajustes. Arreglado en el inicio y «Tu pedido»; y en «Mi ubicación», también con un punto ya encontrado | `inicio/` | ✅ Redmi, 28-12 |
 | S-F14 | Letra al 140 %: con un punto guardado y la ubicación apagada, «Pedir viaje» queda escondido bajo la barra | `inicio/cliente_inicio.dart` | ✅ Redmi, 28-12 |
-| S-F15 | Menores: minutos distintos en la lista y la tarjeta; tras cancelar sigue abierta la lista; «corregir» abre un momento toda Cuba (esto último, sin repetir en el Redmi) | `inicio/`, `ubicacion/` | 🧪 |
+| S-F15 | Menores: minutos distintos en la lista y la tarjeta; tras cancelar sigue abierta la lista; «corregir» abre un momento toda Cuba | `inicio/`, `ubicacion/` | ✅ Redmi, 28-12 |
 | S-F16 | «Ver la lista» solo abre la primera vez: tras volver al mapa o cancelar un pedido hecho desde ella, la hoja no se mueve hasta reiniciar la app | `core/ui/mapa_con_hoja.dart`, `inicio/cliente_acciones.dart` | ✅ Redmi, 28-12 |
-| S-F17 | Menores: si se apaga la ubicación con el inicio abierto no avisa hasta tocar «Actualizar»; la tarjeta dice «Unos 1 minutos» al lector de pantalla; «© OpenStreetMap» tapa la etiqueta «Tú»; al 140 % la hora se parte en dos líneas en «Va por ti» y, con el aviso rojo de «Mi ubicación», «Escribir mi calle» queda bajo la pantalla | `inicio/`, `ubicacion/`, `pedidos/viaje_pantalla.dart` | ⬜ |
+| S-F17 | Menores: si se apaga la ubicación con el inicio abierto no avisa hasta tocar «Actualizar»; la tarjeta dice «Unos 1 minutos» al lector de pantalla; «© OpenStreetMap» tapa la etiqueta «Tú»; al 140 % la hora se parte en dos líneas en «Va por ti» y, con el aviso rojo de «Mi ubicación», «Escribir mi calle» queda bajo la pantalla. **Arreglado y visto en el Redmi, menos uno:** con la hoja a media altura, la píldora «2 cerca» tapa «Tú» | `inicio/`, `ubicacion/`, `pedidos/viaje_pantalla.dart` | 🔄 |
 
 Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
 
