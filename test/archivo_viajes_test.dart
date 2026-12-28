@@ -125,10 +125,13 @@ void main() {
     await _cliente(tester, archivo);
     await _verViajes(tester);
     expect(find.byKey(const Key('viaje-pasado-v11')), findsNothing);
-    await tocar(tester, 'ver-mas-viajes');
-    expect(archivo.llamadas.last, 'viajes antes v10');
-    expect(find.byKey(const Key('viaje-pasado-v12')), findsOneWidget);
-    expect(find.byKey(const Key('ver-mas-viajes')), findsNothing);
+    // Sin tocar nada: al acercarse al final llegan los que siguen.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('viaje-pasado-v12')),
+      300,
+      scrollable: find.byType(Scrollable).hitTestable().last,
+    );
+    expect(archivo.llamadas, ['viajes', 'viajes antes v10']);
 
     final marca = archivo.viajes.first.archivado;
     archivo.viajes = [pasado(0), ...archivo.viajes];

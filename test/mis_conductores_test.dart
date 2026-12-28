@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
+import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 
@@ -98,6 +100,21 @@ Future<void> terminado(
 }
 
 void main() {
+  testWidgets('con 1 000 guardados se construyen menos de 40', (tester) async {
+    movil(tester);
+    await abrir(
+      tester,
+      ConductoresFalso()
+        ..lista = [
+          for (var n = 0; n < 1000; n++)
+            ConductorGuardado(id: 'm$n', nombre: 'Conductor $n'),
+        ],
+    );
+    final construidas = find.byType(DatosConductor, skipOffstage: false);
+    expect(construidas, findsAtLeastNWidgets(1));
+    expect(construidas.evaluate().length, lessThan(40));
+  });
+
   for (final escala in const [1.4, 2.0]) {
     testWidgets(
       'las pestañas no parten «Conductores», con letra al ${(escala * 100).round()} %',

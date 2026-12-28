@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
+import 'package:soliciviajemoto/core/ui/lista_por_partes.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
@@ -328,21 +329,19 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
               ),
       ),
     );
-    final cuerpo = _texto.isEmpty ? _alAbrir(context) : _resultados(context);
+    final cuerpo = SliverPadding(
+      padding: const EdgeInsets.fromLTRB(Medidas.m, 0, Medidas.m, Medidas.m),
+      sliver: SliverMainAxisGroup(
+        slivers: _texto.isEmpty ? _alAbrir(context) : _resultados(context),
+      ),
+    );
     // Con la letra muy grande o el teléfono tumbado, el campo fijo no dejaría ver nada: se desplaza todo junto.
     final juntos =
         PantallaConPie.esBaja(context) ||
         MediaQuery.textScalerOf(context).scale(10) > 15;
-    Widget lista(List<Widget> hijos) => ListView(
+    Widget lista(List<Widget> slivers) => CustomScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      children: hijos,
-    );
-    final relleno = Padding(
-      padding: const EdgeInsets.fromLTRB(Medidas.m, 0, Medidas.m, Medidas.m),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: cuerpo,
-      ),
+      slivers: slivers,
     );
     return Scaffold(
       body: SafeArea(
@@ -350,12 +349,16 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
             child: juntos
-                ? lista([cabecera, campo, relleno])
+                ? lista([
+                    SliverToBoxAdapter(child: cabecera),
+                    SliverToBoxAdapter(child: campo),
+                    cuerpo,
+                  ])
                 : Column(
                     children: [
                       cabecera,
                       campo,
-                      Expanded(child: lista([relleno])),
+                      Expanded(child: lista([cuerpo])),
                     ],
                   ),
           ),
@@ -363,6 +366,14 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
       ),
     );
   }
+
+  /// Lo que no crece, en un solo bloque.
+  Widget _fijo(List<Widget> hijos) => SliverToBoxAdapter(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: hijos,
+    ),
+  );
 
   /// Antes de escribir: un toque para lo de siempre.
   List<Widget> _alAbrir(BuildContext context) {
@@ -384,34 +395,42 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
       alPulsar: ir,
     );
     return [
-      Wrap(
-        spacing: Medidas.s,
-        runSpacing: Medidas.s,
-        children: [
-          for (final clase in [ClaseLugar.casa, ClaseLugar.trabajo])
-            if (de[clase.nombre] case final l?)
-              chip('ir-${clase.name}', l.nombre, clase.icono, () => _elige(l)),
-          for (final l in _primeroLosMios(
-            guardados.where((l) => !fijos.contains(l.nombre)).take(3),
-          ))
-            chip('ir-${l.nombre}', l.nombre, Icons.bookmark, () => _elige(l)),
-          chip('boton-buscar-mapa', 'En el mapa', Icons.map, () => _enElMapa()),
-          if (widget.paraViaje)
-            chip('mis-lugares', 'Lugares', Icons.bookmarks, _enMisLugares),
-          chip(
-            'sitios-cerca',
-            widget.cerca == null ? 'Tipos de sitio' : 'Sitios cerca',
-            Icons.storefront,
-            _abrirSitios,
-          ),
+      _fijo([
+        Wrap(
+          spacing: Medidas.s,
+          runSpacing: Medidas.s,
+          children: [
+            for (final clase in [ClaseLugar.casa, ClaseLugar.trabajo])
+              if (de[clase.nombre] case final l?)
+                chip('ir-${clase.name}', l.nombre, clase.icono, () => _elige(l)),
+            for (final l in _primeroLosMios(
+              guardados.where((l) => !fijos.contains(l.nombre)).take(3),
+            ))
+              chip('ir-${l.nombre}', l.nombre, Icons.bookmark, () => _elige(l)),
+            chip(
+              'boton-buscar-mapa',
+              'En el mapa',
+              Icons.map,
+              () => _enElMapa(),
+            ),
+            if (widget.paraViaje)
+              chip('mis-lugares', 'Lugares', Icons.bookmarks, _enMisLugares),
+            chip(
+              'sitios-cerca',
+              widget.cerca == null ? 'Tipos de sitio' : 'Sitios cerca',
+              Icons.storefront,
+              _abrirSitios,
+            ),
+          ],
+        ),
+        if (recientes.isNotEmpty) ...[
+          const SizedBox(height: Medidas.l),
+          const EtiquetaGrupo('Últimos destinos'),
+          const SizedBox(height: Medidas.s),
         ],
-      ),
-      if (recientes.isNotEmpty) ...[
-        const SizedBox(height: Medidas.l),
-        const EtiquetaGrupo('Últimos destinos'),
-        const SizedBox(height: Medidas.s),
-        _tarjeta([for (final l in recientes) _fila(l, icono: Icons.history)]),
-      ],
+      ]),
+      if (recientes.isNotEmpty)
+        _tarjeta(recientes, (l) => _fila(l, icono: Icons.history)),
     ];
   }
 
@@ -427,31 +446,37 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
         alVolver: _cerrarSitios,
         accion: const BotonAyuda(guia: guiaBuscarLugar, vidrio: false),
       ),
-      cuerpo: [
-        Wrap(
-          spacing: Medidas.s,
-          runSpacing: Medidas.s,
-          children: [
-            for (final (tipo, nombre) in _tipos)
-              ChipOpcion(
-                key: Key('tipo-${tipo.name}'),
-                texto: nombre,
-                icono: iconoDeLugar(tipo),
-                seleccionado: _tipo?.$1 == tipo,
-                alPulsar: () => _elegirTipo((tipo, nombre)),
-              ),
-          ],
-        ),
-        const SizedBox(height: Medidas.l),
-        if (_tipo == null)
-          const Nota(texto: 'Elige qué buscas.', icono: Icons.touch_app)
-        else if (_encontrados.isNotEmpty)
-          _tarjeta([for (final l in _encontrados) _fila(l)])
-        else
-          _aviso(
-            context,
-            _buscando ? 'Buscando…' : 'No encontramos «${_tipo!.$2}»',
+      porPartes: [
+        _fijo([
+          Wrap(
+            spacing: Medidas.s,
+            runSpacing: Medidas.s,
+            children: [
+              for (final (tipo, nombre) in _tipos)
+                ChipOpcion(
+                  key: Key('tipo-${tipo.name}'),
+                  texto: nombre,
+                  icono: iconoDeLugar(tipo),
+                  seleccionado: _tipo?.$1 == tipo,
+                  alPulsar: () => _elegirTipo((tipo, nombre)),
+                ),
+            ],
           ),
+          const SizedBox(height: Medidas.l),
+        ]),
+        if (_tipo == null)
+          _fijo(const [
+            Nota(texto: 'Elige qué buscas.', icono: Icons.touch_app),
+          ])
+        else if (_encontrados.isNotEmpty)
+          _tarjeta(_encontrados, _fila)
+        else
+          _fijo([
+            _aviso(
+              context,
+              _buscando ? 'Buscando…' : 'No encontramos «${_tipo!.$2}»',
+            ),
+          ]),
       ],
       pie: const [],
     ),
@@ -469,22 +494,25 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
       null => null,
     };
     final titulos = {for (final l in _encontrados) ?titulo(l.grupo)};
-    final grupos = <(String?, List<Widget>)>[
-      if (mios.isNotEmpty) (null, [for (final l in mios) _fila(l, mio: true)]),
+    // Los suyos van en el primer grupo, delante y marcados.
+    final grupos = <(String?, List<(LugarMapa, bool)>)>[
+      if (mios.isNotEmpty) (null, [for (final l in mios) (l, true)]),
     ];
     for (final l in _encontrados) {
       final suyo = titulos.length > 1 ? titulo(l.grupo) : null;
       if (grupos.isEmpty || grupos.last.$1 != suyo) grupos.add((suyo, []));
-      grupos.last.$2.add(_fila(l));
+      grupos.last.$2.add((l, false));
     }
     return [
       for (final (i, (titulo, filas)) in grupos.indexed) ...[
-        if (i > 0) const SizedBox(height: Medidas.sm),
-        if (titulo != null) ...[
-          Semantics(header: true, child: EtiquetaGrupo(titulo)),
-          const SizedBox(height: Medidas.xs),
-        ],
-        _tarjeta(filas),
+        _fijo([
+          if (i > 0) const SizedBox(height: Medidas.sm),
+          if (titulo != null) ...[
+            Semantics(header: true, child: EtiquetaGrupo(titulo)),
+            const SizedBox(height: Medidas.xs),
+          ],
+        ]),
+        _tarjeta(filas, (f) => _fila(f.$1, mio: f.$2)),
       ],
     ];
   }
@@ -492,24 +520,28 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
   List<Widget> _resultados(BuildContext context) {
     final mios = _mios;
     if (mios.isEmpty && _encontrados.isEmpty) {
-      return _buscando ? [_aviso(context, 'Buscando…')] : _sinNada(context);
+      return [
+        _fijo(_buscando ? [_aviso(context, 'Buscando…')] : _sinNada(context)),
+      ];
     }
     return [
       ..._porGrupos(mios),
-      const SizedBox(height: Medidas.m),
-      const EtiquetaGrupo('¿No es ninguno?'),
-      EnlaceAccion(
-        key: const Key('boton-usar-escrito'),
-        texto: 'Usar lo que escribí',
-        icono: Icons.edit_note,
-        alPulsar: () => _elige(LugarEscrito(_texto)),
-      ),
-      EnlaceAccion(
-        key: const Key('boton-buscar-mapa'),
-        texto: 'Buscarlo en el mapa',
-        icono: Icons.map,
-        alPulsar: () => _enElMapa(),
-      ),
+      _fijo([
+        const SizedBox(height: Medidas.m),
+        const EtiquetaGrupo('¿No es ninguno?'),
+        EnlaceAccion(
+          key: const Key('boton-usar-escrito'),
+          texto: 'Usar lo que escribí',
+          icono: Icons.edit_note,
+          alPulsar: () => _elige(LugarEscrito(_texto)),
+        ),
+        EnlaceAccion(
+          key: const Key('boton-buscar-mapa'),
+          texto: 'Buscarlo en el mapa',
+          icono: Icons.map,
+          alPulsar: () => _enElMapa(),
+        ),
+      ]),
     ];
   }
 
@@ -537,20 +569,13 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
     ),
   ];
 
-  Widget _tarjeta(List<Widget> filas) => Tarjeta(
-    relleno: const EdgeInsets.symmetric(horizontal: Medidas.m),
-    child: Material(
-      type: MaterialType.transparency,
-      child: Column(
-        children: [
-          for (final (i, fila) in filas.indexed) ...[
-            if (i > 0) const Divider(height: 1),
-            fila,
-          ],
-        ],
-      ),
-    ),
-  );
+  Widget _tarjeta<T>(List<T> filas, Widget Function(T) fila) =>
+      ListaPorPartes<T>(
+        filas: filas,
+        tarjeta: const EdgeInsets.symmetric(horizontal: Medidas.m),
+        separador: const Divider(height: 1),
+        fila: (context, f, _) => fila(f),
+      );
 
   Widget _aviso(BuildContext context, String texto) => Semantics(
     liveRegion: true,

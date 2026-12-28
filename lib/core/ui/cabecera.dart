@@ -65,15 +65,19 @@ class Cabecera extends StatelessWidget {
 /// (en horizontal o con el teclado abierto), el pie va al final del cuerpo en vez de taparlo.
 class PantallaConPie extends StatelessWidget {
   const new({
-    required this.cuerpo,
     required this.pie,
     super.key,
     this.cabecera,
+    this.cuerpo = const [],
+    this.porPartes,
     this.enBarra = false,
   });
 
   final Widget? cabecera;
   final List<Widget> cuerpo;
+
+  /// En vez de [cuerpo], cuando lleva una lista que puede crecer: slivers, con `ListaPorPartes`.
+  final List<Widget>? porPartes;
   final List<Widget> pie;
 
   /// El pie, sobre su propia barra con línea arriba, hasta el borde de la pantalla.
@@ -86,18 +90,25 @@ class PantallaConPie extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final medio = Padding(
-      padding: EdgeInsets.fromLTRB(
-        Medidas.m,
-        cabecera == null ? Medidas.m : Medidas.xs,
-        Medidas.m,
-        Medidas.m,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: cuerpo,
-      ),
+    final margen = EdgeInsets.fromLTRB(
+      Medidas.m,
+      cabecera == null ? Medidas.m : Medidas.xs,
+      Medidas.m,
+      Medidas.m,
     );
+    final porPartes = this.porPartes;
+    final medio = porPartes == null
+        ? Padding(
+            padding: margen,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: cuerpo,
+            ),
+          )
+        : SliverPadding(
+            padding: margen,
+            sliver: SliverMainAxisGroup(slivers: porPartes),
+          );
     final relleno = Padding(
       padding: EdgeInsets.fromLTRB(
         Medidas.m,
@@ -129,16 +140,28 @@ class PantallaConPie extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
             child: esBaja(context)
-                ? SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [?cabecera, medio, abajo],
-                    ),
-                  )
+                ? porPartes == null
+                      ? SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [?cabecera, medio, abajo],
+                          ),
+                        )
+                      : CustomScrollView(
+                          slivers: [
+                            SliverToBoxAdapter(child: cabecera),
+                            medio,
+                            SliverToBoxAdapter(child: abajo),
+                          ],
+                        )
                 : Column(
                     children: [
                       ?cabecera,
-                      Expanded(child: SingleChildScrollView(child: medio)),
+                      Expanded(
+                        child: porPartes == null
+                            ? SingleChildScrollView(child: medio)
+                            : CustomScrollView(slivers: [medio]),
+                      ),
                       abajo,
                     ],
                   ),
