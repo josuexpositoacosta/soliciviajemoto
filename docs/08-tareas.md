@@ -278,7 +278,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8B1 | Adelantada a la 8.0 por el usuario. **27-12-2026: leer un solo SMS de PAGOxMOVIL funciona** con consultas de saldo; falta la transferencia. **Prueba que decide**, en el teléfono y con una transferencia real: los ocho puntos de [17](17-ola-8.md#leer-un-solo-sms-qué-dice-google). Si falla, `obligatoria` no se enciende y decide el usuario | P2 | 🏋️ | usuario | 🔄 |
+| 8B1 | Adelantada a la 8.0 por el usuario. **27-12-2026: leer un solo SMS de PAGOxMOVIL funciona** con consultas de saldo. **28-12-2026: con una transferencia real también, en quien paga y en quien cobra, y los dos traen el número de transacción.** Faltan: por código, sin datos, y si las últimas operaciones contestan por SMS. **Prueba que decide**, en el teléfono y con una transferencia real: los ocho puntos de [17](17-ola-8.md#leer-un-solo-sms-qué-dice-google). Si falla, `obligatoria` no se enciende y decide el usuario | P2 | 🏋️ | usuario | 🔄 |
 | 8B6 | Base: varias tarjetas de cobro con su teléfono, gracia de la retirada y aviso a los demás administradores. La de hoy pasa a ser la primera | P2 | 🪶 | 8A2 | ⬜ |
 | 8B2 | Base: ajustes del pago y **lista de espera**: avisos con id, estados, una espera por pago y `situacion_licencia` que deja trabajar mientras tanto | P2 | 🪶 | 8B6 | ⬜ |
 | 8B7 | Base: repaso completo por teléfono de cobro; las horas no se cumplen sin él; el margen de fechas cuenta desde el aviso | P2 | 🪶 | 8B2 | ⬜ |
@@ -520,7 +520,7 @@ Mirar `ubicacion_en` del conductor en Supabase, sin anotar coordenadas. El servi
 | Precio, tarjeta y WhatsApp: los pone el usuario en Ajustes de la app de control, nunca en el chat ni en el repositorio | P1, P5 |
 | Una transferencia real pequeña entre dos personas | V6 |
 | Revisar las láminas corregidas de la ola 8 y dar el sí para programar | 8.0 |
-| Una transferencia real para ver el SMS de quien paga, por la app y por código, y comprobar los códigos en los tres bancos | 8B1, V8B |
+| Una transferencia real **por código** (por la app ya salió bien, 28-12-2026) y comprobar los códigos en los tres bancos | 8B1, V8B |
 | Tarjetas de cobro (y qué teléfono recibe los SMS de cada una) y contactos de ayuda: los pone en control, nunca en el chat ni en el repositorio | 8B12, 8B13 |
 | Lista de lo que no se lleva en un domicilio y tope de cobro | 8C1 |
 | Registrarse en Apklis (el usuario lo hará después) | Z1 |
