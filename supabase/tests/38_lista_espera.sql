@@ -86,7 +86,11 @@ create function pg_temp.antes(quien text) returns interval language sql security
 create function pg_temp.adelanta(quien text, cuanto interval) returns void language sql security definer as $$
   update privado.esperas_pago set empezado_en = empezado_en - cuanto, avisado_en = avisado_en - cuanto, desde = desde - cuanto, antes = antes - cuanto
   where usuario_id = pg_temp.id(quien) $$;
-create function pg_temp.pasa_la_hora() returns void language sql security definer as $$ select privado.avisar_esperas() $$;
+-- Con los SMS de quien cobra leídos: lo que pasa si no se leen está en 39_repaso_cobro.sql.
+create function pg_temp.pasa_la_hora() returns void language sql security definer as $$
+  insert into privado.repasos_cobro (telefono, leido)
+  select distinct t, tstzmultirange(tstzrange(now() - interval '100 days', now(), '[]')) from privado.esperas_pago x, unnest(x.telefonos) t on conflict do nothing;
+  select privado.avisar_esperas() $$;
 create function pg_temp.novedades(quien text) returns integer language sql security definer as $$
   select count(*)::integer from privado.novedades where usuario_id = pg_temp.id(quien) and tipo = 'pago_en_espera' $$;
 create function pg_temp.pon(orden text) returns void language plpgsql security definer as $$ begin execute orden; end $$;
