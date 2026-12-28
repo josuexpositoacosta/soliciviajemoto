@@ -594,7 +594,10 @@ class _MapaConHojaState extends State<MapaConHoja>
             right: 0,
             // Por encima de la parte del asa que se toca.
             bottom: tapa + _sobresale,
-            child: hijo!,
+            child: BajoElCentro(
+              dp: fondo(tapa) - _centro(fondo(math.min(tapa, _alturas.media))),
+              child: hijo!,
+            ),
           ),
           child: _Medir(
             alMedir: (alto) => _medido(() => _medidaAbajo = alto),
@@ -790,6 +793,20 @@ class _Asa extends StatelessWidget {
       borderRadius: BorderRadius.circular(2),
     ),
   );
+}
+
+/// Cuánto hay, en dp, del centro del mapa al borde de abajo de [MapaConHoja.abajo]: lo que va ahí sabe así qué tapa.
+class BajoElCentro extends InheritedWidget {
+  const new({required this.dp, required super.child, super.key});
+
+  final double dp;
+
+  /// null fuera de un [MapaConHoja] y en horizontal.
+  static double? de(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<BajoElCentro>()?.dp;
+
+  @override
+  bool updateShouldNotify(BajoElCentro anterior) => dp != anterior.dp;
 }
 
 /// Le dice a la [Hoja] que está sobre un mapa y a quién contarle lo que mide.

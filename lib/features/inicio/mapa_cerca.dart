@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -588,7 +589,7 @@ class PieMapa extends StatelessWidget {
             children: [
               ?pildora,
               CustomSingleChildLayout(
-                delegate: _SinTaparTu(control, yo),
+                delegate: _SinTaparTu(control, yo, BajoElCentro.de(context)),
                 child: const AtribucionOsm(),
               ),
             ],
@@ -607,43 +608,68 @@ class PieMapa extends StatelessWidget {
   );
 }
 
-/// La atribución, abajo a la izquierda. Si ahí taparía a «Tú» se va al otro lado: tiene que verse siempre, y «Tú» también.
+/// La atribución, abajo a la izquierda. Si ahí taparía a «Tú», se encoge hasta caber a su lado o se va al otro: tiene que
+/// verse siempre, y «Tú» también.
 class _SinTaparTu extends SingleChildLayoutDelegate {
-  new(this.control, this.yo) : super(relayout: control);
+  new(this.control, this.yo, this.bajo) : super(relayout: control);
 
   final ControlMapa control;
   final LatLng? yo;
 
-  /// Lo que ocupa «Tú» a cada lado de su punto y, con el nombre, por debajo.
+  /// Como [BajoElCentro.dp]; sin él, «Tú» cuenta como a su altura desde el centro del mapa para abajo.
+  final double? bajo;
+
+  /// Lo que ocupa «Tú» a cada lado de su punto, por encima y, con el nombre, por debajo.
   static const _alLado = 36.0;
+  static const _encima = 18.0;
   static const _debajo = 56.0;
+
+  /// Lo más alta que es la atribución, y lo más estrecha que se deja.
+  static const _altoAtribucion = 40.0;
+  static const _anchoMinimo = 80.0;
+
+  /// Lo que queda a cada lado de «Tú», si está a la altura de la atribución; si no, null.
+  ({double izquierda, double derecha})? _lados(double ancho) {
+    final (yo, centro, zoom) = (this.yo, control.centro, control.zoom);
+    if (yo == null || centro == null || zoom == null) return null;
+    final d = enPantalla(centro, yo, zoom);
+    // El centro del mapa es el de toda la fila, con el botón de centrar.
+    final x = (ancho + Medidas.s + Medidas.altoToque) / 2 + d.dx;
+    final bajo = this.bajo;
+    final aSuAltura = bajo == null
+        ? d.dy + _debajo > 0
+        : d.dy + _debajo > bajo - _altoAtribucion && d.dy - _encima < bajo;
+    if (!aSuAltura || x + _alLado <= 0 || x - _alLado >= ancho) return null;
+    return (izquierda: x - _alLado, derecha: ancho - x - _alLado);
+  }
 
   @override
   Size getSize(BoxConstraints c) => Size(c.maxWidth, Medidas.altoToque);
 
   @override
-  BoxConstraints getConstraintsForChild(BoxConstraints c) =>
-      BoxConstraints.loose(getSize(c));
+  BoxConstraints getConstraintsForChild(BoxConstraints c) {
+    final caja = getSize(c);
+    final lados = _lados(caja.width);
+    if (lados == null) return BoxConstraints.loose(caja);
+    final sitio = math.max(lados.izquierda, lados.derecha);
+    return BoxConstraints.loose(
+      Size(math.min(caja.width, math.max(_anchoMinimo, sitio)), caja.height),
+    );
+  }
 
   @override
   Offset getPositionForChild(Size size, Size hijo) {
-    final abajo = size.height - hijo.height;
-    final (yo, centro, zoom) = (this.yo, control.centro, control.zoom);
-    if (yo == null || centro == null || zoom == null) return Offset(0, abajo);
-    final d = enPantalla(centro, yo, zoom);
-    // El centro del mapa es el de toda la fila, con el botón de centrar.
-    final x = (size.width + Medidas.s + Medidas.altoToque) / 2 + d.dx;
-    final tapa =
-        d.dy > -_debajo &&
-        x + _alLado > 0 &&
-        x - _alLado < hijo.width &&
-        x < size.width / 2;
-    return Offset(tapa ? size.width - hijo.width : 0, abajo);
+    final lados = _lados(size.width);
+    final izquierda = lados == null || hijo.width <= lados.izquierda;
+    return Offset(
+      izquierda ? 0 : size.width - hijo.width,
+      size.height - hijo.height,
+    );
   }
 
   @override
   bool shouldRelayout(_SinTaparTu antes) =>
-      antes.control != control || antes.yo != yo;
+      antes.control != control || antes.yo != yo || antes.bajo != bajo;
 }
 
 /// Una línea sobre el mapa que se toca: quién hay cerca, un lugar guardado, un aviso o la pista de la primera vez.

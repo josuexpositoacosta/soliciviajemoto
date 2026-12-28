@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
@@ -145,6 +146,45 @@ void main() {
       await tocarAsa(tester);
       expect(estado(tester), 'recogido');
       expect(borde(tester), closeTo(alturas[0], 1));
+    });
+
+    testWidgets('a media altura, la atribución no tapa «Tú» y sigue a la '
+        'vista', (tester) async {
+      final tu = find.descendant(of: mapa, matching: find.text('Tú'));
+      final atribucion = find.byType(AtribucionOsm);
+      for (final (letra, x) in [(1.4, 154.0), (1.4, 180.0), (2.0, 180.0)]) {
+        movil(tester);
+        await arrancar(
+          tester,
+          sesion(),
+          mapaInicio: null,
+          escalaTexto: letra,
+          memoria: {'inicio_pista_mapa': true},
+        );
+        await tocarAsa(tester);
+        expect(estado(tester), 'a media altura');
+        final antes = tester.getRect(atribucion);
+        // El mapa se mueve hasta que el rótulo cae donde va la atribución.
+        final falta = Offset(x, antes.center.dy) - tester.getCenter(tu);
+        final control = tester.widget<FlutterMap>(mapa).mapController!;
+        final camara = control.camera;
+        control.move(
+          camara.screenOffsetToLatLng(
+            camara.nonRotatedSize.center(Offset.zero) - falta,
+          ),
+          camara.zoom,
+        );
+        await tester.pumpAndSettle();
+        final caso = 'letra $letra, «Tú» en $x';
+        expect(tester.getRect(tu).overlaps(antes), isTrue, reason: caso);
+        expect(
+          tester.getRect(tu).overlaps(tester.getRect(atribucion)),
+          isFalse,
+          reason: caso,
+        );
+        expect(atribucion.hitTestable(), findsOneWidget, reason: caso);
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     // La fila de arriba lleva 16 dp de margen por debajo.
