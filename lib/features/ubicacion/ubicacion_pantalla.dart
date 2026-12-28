@@ -71,6 +71,9 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
 
   /// Sin GPS, el mapa empieza viendo toda Cuba y el usuario busca su calle.
   LatLng _centro = MapaCuba.cuba;
+
+  /// Donde se sabe que anda: ahí se ve el mapa mientras se lee el GPS, en vez de toda Cuba. No es el punto.
+  ({LatLng centro, double zoom})? _mientras;
   LecturaGps? _gps;
   DateTime? _gpsEn;
   bool _enGps = false;
@@ -158,7 +161,13 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
       _buscandoGps = true;
       _errorGps = null;
       _gpsFalloAqui = false;
+      if (ref.read(ultimaLecturaProvider) case final u?) {
+        _mientras ??= (centro: u.lectura.punto, zoom: 17);
+      }
     });
+    if (_centro == MapaCuba.cuba && _mientras == null) {
+      unawaited(_verMientras());
+    }
     try {
       final leida = await ref
           .read(busquedaGpsProvider.notifier)
@@ -176,6 +185,15 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
         if (!_gpsFalloAqui) _vista = _Vista.sinGps;
       });
     }
+  }
+
+  /// Sin lectura del inicio (se abre desde el perfil): su punto, dónde estuvo o su ciudad.
+  Future<void> _verMientras() async {
+    final sitio = await ref.read(sitioSabidoProvider.future);
+    if (!mounted || !_buscandoGps || _centro != MapaCuba.cuba) return;
+    if (sitio.centro == MapaCuba.cuba) return;
+    setState(() => _mientras = (centro: sitio.centro, zoom: sitio.zoom));
+    _mapa.mover(sitio.centro, zoom: sitio.zoom);
   }
 
   Future<void> _conLectura(
@@ -609,12 +627,18 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     alPulsar: () => ref.read(gpsProvider).abrirAjustes(ajustes),
   );
 
+  /// Con qué se abre el mapa.
+  ({LatLng centro, double zoom}) get _vistaMapa => _centro != MapaCuba.cuba
+      ? (centro: _centro, zoom: 17)
+      : (_buscandoGps ? _mientras : null) ??
+            (centro: _centro, zoom: MapaCuba.zoomCuba);
+
   Widget _enMapa(BuildContext context) => Scaffold(
     body: MapaConHoja(
       altoPin: PinRecogida.alto,
       mapa: MapaCuba(
-        centro: _centro,
-        zoom: _centro == MapaCuba.cuba ? MapaCuba.zoomCuba : 17,
+        centro: _vistaMapa.centro,
+        zoom: _vistaMapa.zoom,
         control: _mapa,
         atribucion: false,
         alMover: _alMover,
