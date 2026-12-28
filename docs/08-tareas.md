@@ -290,7 +290,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8B10 | App: PA7, y la tarjeta guardada con «vista hace…» | P2 | 🏋️ | 8B8, 8B4 | ⬜ |
 | 8B5 | Control: CP1, y bancos y códigos en Cobro | P2 | 🏋️ | 8B2, 8A4 | ⬜ |
 | 8B11 | Control: CP2, avisar del repaso, «Leer desde» una fecha y aviso de horas sin leer | P2 | 🏋️ | 8B7, 8B5 | ⬜ |
-| 8B12 | Control: CP3, escribiendo el número dos veces. Enseña también las novedades (`mis_novedades`), que hoy control no lee | P2 | 🏋️ | 8B6, 8A4 | 🔄 |
+| 8B12 | Control: CP3, escribiendo el número dos veces. Enseña también las novedades (`mis_novedades`), que hoy control no lee. **Hecha y en verde (28-12-2026).** «Cobrar en esta tarjeta» retira la anterior; para dejarla de reserva, las flechas. En el celular: que la segunda casilla no deje pegar, letra grande, sin red, y la tira al cambiarla otro administrador | P2 | 🏋️ | 8B6, 8A4 | 🧪 |
 | 8B13 | Control: CP4 y CP5 | P2 | 🏋️ | 8B8, 8A4 | ⬜ |
 | 8B14 | App: tiempo sin red medido con el contador interno de Android además de la hora, y su mensaje. **Hecho y en verde.** Si la hora no cuadra se sigue trabajando y se pregunta al servidor cada 5 min. En el celular, sin red: cambiar la hora adelante y atrás, y reiniciar; sigue trabajando, y al volver la red todo normal. Queda para el pago la lámina de la hora con «Abrir los ajustes». **Visto en el Redmi:** atrasada 3 horas y 400 días sigue funcionando, también al reabrir. Falta ver que se recupera al devolverla | P2 | 🪶 | 8.0 | 🧪 |
 | 8B15 | App: **diario del pago**: escribir y comprobar cada paso antes de darlo; no se pierde al salir, con la memoria llena ni al actualizar. Va antes que 8B3. **Hecha y en verde (28-12-2026).** `pagoGuardadoProvider`; falta mandar el id cuando esté 8B2. En el celular, con una cuenta a la que le toque pagar: forzar el cierre a mitad, salir y entrar, avisar sin red y actualizar con un pago a medias | P2 | 🏋️ | 8.0 | 🧪 |
@@ -415,8 +415,8 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F15 | Menores: minutos distintos en la lista y la tarjeta; tras cancelar sigue abierta la lista; «corregir» abre un momento toda Cuba | `inicio/`, `ubicacion/` | ✅ Redmi, 28-12 |
 | S-F16 | «Ver la lista» solo abre la primera vez: tras volver al mapa o cancelar un pedido hecho desde ella, la hoja no se mueve hasta reiniciar la app | `core/ui/mapa_con_hoja.dart`, `inicio/cliente_acciones.dart` | ✅ Redmi, 28-12 |
 | S-F17 | Menores: si se apaga la ubicación con el inicio abierto no avisa hasta tocar «Actualizar»; la tarjeta dice «Unos 1 minutos» al lector de pantalla; «© OpenStreetMap» tapa la etiqueta «Tú»; al 140 % la hora se parte en dos líneas en «Va por ti» y, con el aviso rojo de «Mi ubicación», «Escribir mi calle» queda bajo la pantalla. También la píldora «2 cerca», que tapaba «Tú» con la hoja a media altura | `inicio/`, `ubicacion/`, `pedidos/viaje_pantalla.dart` | ✅ Redmi, 28-12 |
-| S-F18 | Menor: con una fecha de otro año («28 dic 2026, 3:35 p. m.») el precio baja a otra línea en unas tarjetas de Mis viajes y en otras no. Se verá al cambiar de año | `archivo/lista_viajes.dart` | ⬜ |
-| S-F19 | Control: con letra al 200 %, la fila de un conductor de nombre largo ocupa casi dos pantallas | `conductores_pantalla.dart` | ⬜ |
+| S-F18 | Menor: con una fecha de otro año («28 dic 2026, 3:35 p. m.») el precio baja a otra línea en unas tarjetas de Mis viajes y en otras no. Se verá al cambiar de año | `archivo/lista_viajes.dart` | 🔄 |
+| S-F19 | Control: con letra al 200 %, la fila de un conductor de nombre largo ocupa casi dos pantallas | `conductores_pantalla.dart` | 🔄 |
 
 Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
 
