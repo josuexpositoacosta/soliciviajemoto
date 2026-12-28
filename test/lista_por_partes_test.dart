@@ -114,6 +114,7 @@ void main() {
     expect(d.pedidas, [19]);
     d.poner(() => d.pidiendoMas = true);
     await tester.pump();
+    await _alFinal(tester);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     d.poner(() {
       d

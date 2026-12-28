@@ -1048,3 +1048,29 @@ Future<Map<String, Object>> guardado() async {
   final prefs = await SharedPreferences.getInstance();
   return {for (final k in prefs.getKeys()) k: prefs.get(k)!};
 }
+
+/// Lleva a la vista lo de `Key(clave)`, como lo haría el usuario. En una lista por partes, lo que queda fuera o está
+/// construido pero no «en escena», o aún no está construido.
+Future<void> traer(WidgetTester tester, String clave) async {
+  final f = find.byKey(Key(clave));
+  if (f.evaluate().isEmpty) {
+    final construido = find.byKey(Key(clave), skipOffstage: false);
+    if (construido.evaluate().isNotEmpty) {
+      await tester.ensureVisible(construido);
+      await tester.pumpAndSettle();
+      return;
+    }
+    final listas = find.byType(CustomScrollView);
+    if (listas.evaluate().isNotEmpty) {
+      await tester.scrollUntilVisible(
+        f,
+        80,
+        scrollable: find
+            .descendant(of: listas, matching: find.byType(Scrollable))
+            .first,
+      );
+    }
+  }
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+}

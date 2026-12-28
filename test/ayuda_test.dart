@@ -408,8 +408,7 @@ void main() {
 
   group('las demás pantallas, con letra al 200 % en 360 × 640', () {
     Future<void> ir(WidgetTester tester, String c) async {
-      await tester.ensureVisible(clave(c));
-      await tester.pumpAndSettle();
+      await traer(tester, c);
       await tocar(tester, c);
     }
 
