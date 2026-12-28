@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -176,7 +177,8 @@ class MapaConHoja extends StatefulWidget {
 /// Las tres alturas de la hoja en dp, sin contar lo que el asa sobresale.
 typedef _Alturas = ({double recogida, double media, double completa});
 
-class _MapaConHojaState extends State<MapaConHoja> {
+class _MapaConHojaState extends State<MapaConHoja>
+    with SingleTickerProviderStateMixin {
   /// Parte del asa que se toca por encima del borde: así mide 48 dp sin gastar hoja.
   static const _sobresale = 20.0;
   static const _asa = Medidas.altoToque - _sobresale;
@@ -185,6 +187,13 @@ class _MapaConHojaState extends State<MapaConHoja> {
   final _hoja = DraggableScrollableController();
   final _claveHoja = GlobalKey();
   ScrollController? _dentro;
+
+  /// Lleva la hoja a [_altura], que se mira en cada cuadro: puede medir otra cosa antes de llegar. No vale el `animateTo` del
+  /// controlador: al reconstruirse la hoja olvida qué animación había, y seguían dos a la vez, cada una a su sitio.
+  late final AnimationController _anima;
+
+  /// Desde dónde salió la animación.
+  double _desde = 0;
 
   /// Lo que tapa la hoja ahora mismo.
   final _tapa = ValueNotifier<double>(0);
@@ -216,6 +225,8 @@ class _MapaConHojaState extends State<MapaConHoja> {
   void initState() {
     super.initState();
     _hoja.addListener(_alMoverse);
+    _anima = AnimationController(vsync: this, duration: _duracion)
+      ..addListener(_animar);
     widget.control?._de = this;
   }
 
@@ -230,6 +241,7 @@ class _MapaConHojaState extends State<MapaConHoja> {
   @override
   void dispose() {
     if (widget.control?._de == this) widget.control?._de = null;
+    _anima.dispose();
     _hoja.dispose();
     _tapa.dispose();
     super.dispose();
@@ -256,6 +268,8 @@ class _MapaConHojaState extends State<MapaConHoja> {
     if (!mounted || !_hoja.isAttached || _alto == 0) return;
     final dp = _hoja.size * _alto - _sobresale;
     _tapa.value = math.max(0, dp);
+    // De paso por otra altura no se queda en ella.
+    if (_anima.isAnimating) return;
     bool en(double altura) => (dp - altura).abs() < 1;
     final parada = en(_alturas.recogida)
         ? AlturaHoja.recogida
@@ -271,8 +285,23 @@ class _MapaConHojaState extends State<MapaConHoja> {
   void _recolocar() {
     if (!_hoja.isAttached) return;
     final sitio = _fraccion(_altura);
-    if ((_hoja.size - sitio).abs() > 0.0005) _hoja.jumpTo(sitio);
+    // Si se está moviendo, ya va al sitio nuevo.
+    if (!_anima.isAnimating && (_hoja.size - sitio).abs() > 0.0005) {
+      _hoja.jumpTo(sitio);
+    }
     _leer();
+  }
+
+  void _animar() {
+    // Se giró el teléfono: al volver sale ya a su altura.
+    if (!_hoja.isAttached) return _anima.stop();
+    _hoja.jumpTo(
+      lerpDouble(
+        _desde,
+        _fraccion(_altura),
+        Curves.easeOutCubic.transform(_anima.value),
+      )!,
+    );
   }
 
   void _medido(VoidCallback apuntar) {
@@ -319,17 +348,15 @@ class _MapaConHojaState extends State<MapaConHoja> {
       // Recogida enseña siempre el principio.
       dentro.jumpTo(0);
     }
+    _anima.stop();
     if (altura != _altura) setState(() => _altura = altura);
     final sitio = _fraccion(altura);
     if ((_hoja.size - sitio).abs() < 0.0005) return;
     if (MediaQuery.disableAnimationsOf(context)) {
       _hoja.jumpTo(sitio);
     } else {
-      await _hoja.animateTo(
-        sitio,
-        duration: _duracion,
-        curve: Curves.easeOutCubic,
-      );
+      _desde = _hoja.size;
+      await _anima.forward(from: 0);
     }
   }
 
@@ -388,6 +415,7 @@ class _MapaConHojaState extends State<MapaConHoja> {
 
   void _arrastrarAsa(DragUpdateDetails d) {
     if (!_hoja.isAttached) return;
+    _anima.stop();
     _hoja.jumpTo(
       (_hoja.size - d.delta.dy / _alto).clamp(
         _fraccion(AlturaHoja.recogida),
@@ -610,12 +638,19 @@ class _MapaConHojaState extends State<MapaConHoja> {
             ),
             // El asa no se desplaza con lo demás.
             padding: const EdgeInsets.only(top: _asa),
-            child: SingleChildScrollView(
-              controller: dentro,
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom,
+            child: NotificationListener<ScrollStartNotification>(
+              onNotification: (n) {
+                // La coge el dedo.
+                if (n.depth == 0 && n.dragDetails != null) _anima.stop();
+                return false;
+              },
+              child: SingleChildScrollView(
+                controller: dentro,
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.paddingOf(context).bottom,
+                ),
+                child: _contenido(),
               ),
-              child: _contenido(),
             ),
           ),
         ),

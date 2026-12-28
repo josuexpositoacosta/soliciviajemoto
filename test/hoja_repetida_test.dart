@@ -4,6 +4,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 import 'conductores_mapa_test.dart' show clave;
 import 'falsos.dart';
@@ -102,7 +104,7 @@ void main() {
       await pulsar(tester, clave('abrir-filtros'));
       expect(clave('cerrar-filtros').hitTestable(), findsOneWidget);
       expect(estado(tester), isNot('recogido'), reason: '$vez');
-      expect(altura(tester), greaterThan(200), reason: '$vez');
+      expect(altura(tester), greaterThan(250), reason: '$vez');
       await pulsar(tester, clave('cerrar-filtros'));
       recogida(tester, 'mapa, vez $vez');
     }
@@ -112,7 +114,19 @@ void main() {
   testWidgets('tras cancelar un pedido hecho desde la lista, se abre otra vez', (
     tester,
   ) async {
-    await abrir(tester, pedidos: PedidosFalso());
+    final pedidos = PedidosFalso();
+    pedidos.ofertas['p1'] = const [
+      Oferta(
+        id: 'o1',
+        precio: 150,
+        moneda: 'CUP',
+        llegaMin: 3,
+        distancia: 200,
+        nombre: 'Yunior Pérez Muñoz',
+        tipo: TipoTransporte.moto,
+      ),
+    ];
+    await abrir(tester, pedidos: pedidos);
     await pulsar(tester, clave('pildora-cerca'));
     await irAPedir(tester);
     await escribirDestino(tester, 'Hospital');
