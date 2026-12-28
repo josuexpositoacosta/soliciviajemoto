@@ -268,10 +268,10 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 |---|---|---|---|---|---|
 | 8A0a | App: pieza común de lista que carga solo lo que se ve y por páginas ([regla 8](17-ola-8.md#reglas-comunes)), con su prueba de 1 000 filas. Pasar a ella las que ya existen y pueden crecer: archivo, Mis conductores, Mi día, buscar conductor, buscar lugar, Mis lugares y ofertas | P2 | 🏋️ | etapa 1 | 🔄 |
 | 8A0b | Control: la misma pieza. Hoy `core/ui/pantalla.dart` construye todas las filas; pasar Conductores, Pagos, Por revisar e historial | P2 | 🏋️ | 8.0 | ⬜ |
-| 8A1 | Base: funciones, campos con límites, historial, `control_funciones` y `control_cambiar_funcion` | P2 | 🪶 | 8.0 | 🔄 |
-| 8A2 | Base: `funciones` y `novedades` en `abrir_app`, solo si cambió, y `funcion_vale` según la versión de la app | P2 | 🪶 | 8A1 | ⬜ |
+| 8A1 | Base: funciones, campos con límites, historial, `control_funciones` y `control_cambiar_funcion`. **Hecha y aplicada en la nube (28-12-2026);** prueba 35 en verde también allí. Sin `desde_version` una función no se puede encender: cada grupo la pone en su migración, con su `privado.en_marcha_<clave>()`. Se ve en el celular con 8A4 | P2 | 🪶 | 8.0 | 🧪 |
+| 8A2 | Base: `funciones` y `novedades` en `abrir_app`, solo si cambió, y `funcion_vale` según la versión de la app | P2 | 🪶 | 8A1 | 🔄 |
 | 8A3 | App: leer, guardar y aplicar las funciones; novedades; iconos con clave y «Otros» | P2 | 🏋️ | 8A2 | ⬜ |
-| 8A4 | Control: CF1 y CF2, con el formulario que se dibuja con lo que dice el servidor | P2 | 🏋️ | 8A1 | ⬜ |
+| 8A4 | Control: CF1 y CF2, con el formulario que se dibuja con lo que dice el servidor | P2 | 🏋️ | 8A1 | 🔄 |
 | V8A | Comprobación: encender, apagar con algo en marcha, límites, app vieja igual byte por byte y bytes al abrir | P2 | 🏋️ | 8A1–8A4 | ⬜ |
 
 ### Grupo B · Pago
