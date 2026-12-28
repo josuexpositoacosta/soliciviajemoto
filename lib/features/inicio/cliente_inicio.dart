@@ -1011,7 +1011,12 @@ class _ClienteInicioState extends _Base
     ),
     // Sobre el mapa ya lo dice la píldora; en la lista no la hay.
     final error? when error.apagada => (
-      _vista == _Vista.lista ? _tituloSinGps(error) : 'No sabemos dónde estás',
+      _vista == _Vista.lista
+          ? _tituloSinGps(error)
+          // El mapa sigue enseñando «Tú» en el último sitio.
+          : _yo != null
+          ? 'No sabemos si sigues ahí'
+          : 'No sabemos dónde estás',
       'Enciende la ubicación para ver quién tienes cerca. También puedes pedir sin ella.',
     ),
     final error? when error.sinPermiso => (

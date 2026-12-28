@@ -88,6 +88,20 @@ Future<void> _irYVolver(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('se apaga con «Tú» en el mapa: el título no dice que no sabemos '
+      'dónde está', (tester) async {
+    movil(tester);
+    final gps = GpsFalso();
+    await arrancar(tester, _sesion(), gps: gps, escalaTexto: 1.4);
+    expect(find.text('Tú'), findsOneWidget);
+    gps.fallo = _apagada;
+    await _tocar(tester, 'boton-actualizar');
+    expect(find.text('Tú'), findsOneWidget);
+    expect(find.text('No sabemos si sigues ahí'), findsOneWidget);
+    expect(find.text('No sabemos dónde estás'), findsNothing);
+    expect(_pildora, findsOneWidget);
+  });
+
   testWidgets('del registro con la calle escrita al inicio, sin GPS', (
     tester,
   ) async {
