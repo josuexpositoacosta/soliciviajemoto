@@ -254,8 +254,7 @@
         {"id": "pa3-mensaje", "type": "ref", "name": "Mensaje", "ref": "momento", "props": {"detalle": "Si solo falló al entrar, no pagaste. Si pagaste, dilo aunque no llegara un SMS.", "titulo": "¿Ya hiciste la transferencia?"}, "width": "fill", "overrides": {"momento-icono/overrides": {"icono-circulo-icono/icon": "payments"}, "momento-icono/variant": {"tamano": "l", "tono": "primario"}}},
         {"id": "pa3-que-pasa-despues", "type": "frame", "name": "Qué pasa después", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.m", "padding": [16, 16], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
           {"id": "pa3-trabajas", "type": "ref", "name": "Trabajas", "ref": "hecho", "props": {"texto": "Sigues trabajando enseguida"}, "width": "fill"},
-          {"id": "pa3-sms", "type": "ref", "name": "SMS", "ref": "hecho", "props": {"texto": "Si llega un SMS, toca «Permitir». Si no, no pasa nada"}, "variant": {"estado": "ahora"}, "width": "fill"},
-          {"id": "pa3-listo", "type": "ref", "name": "Listo", "ref": "hecho", "props": {"texto": "Comprobamos el pago y te avisamos"}, "variant": {"estado": "falta"}, "width": "fill"}
+          {"id": "pa3-sms", "type": "ref", "name": "SMS", "ref": "hecho", "props": {"texto": "Si llega un SMS, toca «Permitir». Si no llega, buscamos tu pago"}, "variant": {"estado": "ahora"}, "width": "fill"}
         ]},
         {"id": "pa3-no-o-no-me-dejo-pagar", "type": "ref", "name": "No, o no me dejó pagar", "ref": "enlace", "props": {"texto": "No, o no me dejó pagar"}, "width": "fill", "on": [{"action": "navigate", "to": "pa1", "trigger": "tap"}], "overrides": {"enlace-icono/icon": "arrow_back"}}
       ]},
@@ -1274,7 +1273,7 @@
     {"id": "au1", "type": "frame", "name": "AU1 · Necesito ayuda", "role": "pantalla", "x": 0, "y": 4200, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Dos toques: qué pasó y «Pedir ayuda». El sitio y el pago vienen puestos. El detalle es opcional.", "theme": {"letra": "nueva"}, "children": [
       {"id": "au1-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Necesito ayuda"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
       {"id": "au1-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
-        {"id": "au1-hay-heridos-emergencias", "type": "ref", "name": "¿Hay heridos? Emergencias", "ref": "boton", "props": {"conIcono": true, "texto": "¿Hay heridos? Emergencias"}, "variant": {"tipo": "peligro"}, "width": "fill", "on": [{"action": "overlay", "to": "au-num", "trigger": "tap"}], "overrides": {"boton-icono/icon": "emergency"}},
+        {"id": "au1-hay-heridos-llama", "type": "ref", "name": "¿Hay heridos? Llama", "ref": "boton", "props": {"conIcono": true, "texto": "¿Hay heridos? Llama"}, "variant": {"tipo": "peligro"}, "width": "fill", "on": [{"action": "overlay", "to": "au-num", "trigger": "tap"}], "overrides": {"boton-icono/icon": "emergency"}},
         {"id": "au1-pregunta", "type": "text", "name": "Pregunta", "width": "fill", "text": "¿Qué te pasó?", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"},
         {"id": "au1-tipos", "type": "frame", "name": "Tipos", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.sm", "children": [
           {"id": "au1-fila-1", "type": "frame", "name": "Fila 1", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "children": [
@@ -1335,7 +1334,7 @@
       {"id": "au-sinred-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Necesito ayuda"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
       {"id": "au-sinred-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
         {"id": "au-sinred-estado", "type": "ref", "name": "Estado", "ref": "tarjeta-estado", "props": {"detalle": "No hay internet. Llama o manda un SMS a alguien que conozcas.", "titulo": "Tu aviso no salió"}, "variant": {"tono": "peligro"}, "width": "fill", "overrides": {"estado-icono/icon": "cloud_off"}},
-        {"id": "au-sinred-hay-heridos-emergencias", "type": "ref", "name": "¿Hay heridos? Emergencias", "ref": "boton", "props": {"conIcono": true, "texto": "¿Hay heridos? Emergencias"}, "variant": {"tipo": "peligro"}, "width": "fill", "on": [{"action": "overlay", "to": "au-num", "trigger": "tap"}], "overrides": {"boton-icono/icon": "emergency"}},
+        {"id": "au-sinred-hay-heridos-llama", "type": "ref", "name": "¿Hay heridos? Llama", "ref": "boton", "props": {"conIcono": true, "texto": "¿Hay heridos? Llama"}, "variant": {"tipo": "peligro"}, "width": "fill", "on": [{"action": "overlay", "to": "au-num", "trigger": "tap"}], "overrides": {"boton-icono/icon": "emergency"}},
         {"id": "au-sinred-guardados", "type": "frame", "name": "Guardados", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
           {"id": "au-sinred-titulo", "type": "text", "name": "Título", "width": "fill", "text": "Tus conductores guardados", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"},
           {"id": "au-sinred-la-lista", "type": "frame", "name": "La lista", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 12], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
@@ -1392,7 +1391,7 @@
           {"id": "au1-esp-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Avisado"}, "barra-pasos-1/variant": {"estado": "hecho"}, "barra-pasos-2/props": {"numero": "2", "texto": "Alguien va"}, "barra-pasos-2/variant": {"estado": "ahora"}, "barra-pasos-3/props": {"numero": "3", "texto": "Resuelto"}, "barra-pasos-3/variant": {"estado": "falta"}}},
           {"id": "au1-esp-que-pasa", "type": "text", "name": "Qué pasa", "width": "fill", "text": "Avisamos a 6 conductores", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
           {"id": "au1-esp-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "Quedan 58 minutos. Te avisamos con sonido cuando alguien diga «Voy»."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "timer"}},
-          {"id": "au1-esp-hay-heridos-emergencias", "type": "ref", "name": "¿Hay heridos? Emergencias", "ref": "boton", "props": {"conIcono": true, "texto": "¿Hay heridos? Emergencias"}, "variant": {"tipo": "peligro"}, "width": "fill", "on": [{"action": "overlay", "to": "au-num", "trigger": "tap"}], "overrides": {"boton-icono/icon": "emergency"}},
+          {"id": "au1-esp-hay-heridos-llama", "type": "ref", "name": "¿Hay heridos? Llama", "ref": "boton", "props": {"conIcono": true, "texto": "¿Hay heridos? Llama"}, "variant": {"tipo": "peligro"}, "width": "fill", "on": [{"action": "overlay", "to": "au-num", "trigger": "tap"}], "overrides": {"boton-icono/icon": "emergency"}},
           {"id": "au1-esp-cancelar-el-aviso", "type": "ref", "name": "Cancelar el aviso", "ref": "boton", "props": {"conIcono": true, "texto": "Cancelar el aviso"}, "variant": {"tipo": "tonal"}, "width": "fill", "on": [{"action": "navigate", "to": "au0", "trigger": "tap"}], "overrides": {"boton-icono/icon": "close"}}
         ]}
       ]}
@@ -1410,7 +1409,7 @@
           {"id": "au-nadie-separador", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
           {"id": "au-nadie-tus-conductores-guardados", "type": "ref", "name": "Tus conductores guardados", "ref": "fila-lugar", "props": {"conFlecha": true, "sub": "Llama a alguien que conozcas", "titulo": "Tus conductores guardados"}, "width": "fill", "overrides": {"fila-lugar-icono/overrides": {"icono-circulo-icono/icon": "group"}, "fila-lugar-icono/variant": {"tono": "neutro"}}}
         ]},
-        {"id": "au-nadie-hay-heridos-emergencias", "type": "ref", "name": "¿Hay heridos? Emergencias", "ref": "boton", "props": {"conIcono": true, "texto": "¿Hay heridos? Emergencias"}, "variant": {"tipo": "peligro"}, "width": "fill", "on": [{"action": "overlay", "to": "au-num", "trigger": "tap"}], "overrides": {"boton-icono/icon": "emergency"}}
+        {"id": "au-nadie-hay-heridos-llama", "type": "ref", "name": "¿Hay heridos? Llama", "ref": "boton", "props": {"conIcono": true, "texto": "¿Hay heridos? Llama"}, "variant": {"tipo": "peligro"}, "width": "fill", "on": [{"action": "overlay", "to": "au-num", "trigger": "tap"}], "overrides": {"boton-icono/icon": "emergency"}}
       ]},
       {"id": "au-nadie-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
         {"id": "au-nadie-pedir-ayuda-otra-vez", "type": "ref", "name": "Pedir ayuda otra vez", "ref": "boton", "props": {"conIcono": true, "texto": "Pedir ayuda otra vez"}, "width": "fill", "on": [{"action": "navigate", "to": "au1-esp", "trigger": "tap"}], "overrides": {"boton-icono/icon": "refresh"}}
@@ -1689,7 +1688,7 @@
             {"id": "ne2-icono", "type": "icon", "name": "Icono", "width": 44, "height": 44, "color": "$color.primario-texto", "icon": "build"}
           ]},
           {"id": "ne2-lo-primero", "type": "frame", "name": "Lo primero", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.xs", "align": "start", "children": [
-            {"id": "ne2-abierto-hasta-las-6", "type": "ref", "name": "Abierto hasta las 6", "ref": "etiqueta", "props": {"conIcono": true, "texto": "Abierto hasta las 6"}, "variant": {"tono": "exito"}, "overrides": {"etiqueta-icono/icon": "schedule"}},
+            {"id": "ne2-abierto", "type": "ref", "name": "Abierto", "ref": "etiqueta", "props": {"conIcono": true, "texto": "Abierto"}, "variant": {"tono": "exito"}, "overrides": {"etiqueta-icono/icon": "schedule"}},
             {"id": "ne2-distancia", "type": "text", "name": "Distancia", "width": "fill", "text": "a 900 m", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
             {"id": "ne2-categorias", "type": "text", "name": "Categorías", "width": "fill", "text": "Mecánico y ponchera", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
           ]}
@@ -1697,8 +1696,7 @@
         {"id": "ne2-acciones", "type": "frame", "name": "Acciones", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.xs", "align": "start", "justify": "space-between", "children": [
           {"id": "ne2-whatsapp", "type": "ref", "name": "WhatsApp", "ref": "accion", "props": {"rotulo": "WhatsApp"}, "overrides": {"accion-boton/overrides": {"boton-redondo-icono/icon": "chat"}, "accion-boton/variant": {"tono": "tonal"}}},
           {"id": "ne2-como-llegar", "type": "ref", "name": "Cómo llegar", "ref": "accion", "props": {"rotulo": "Cómo llegar"}, "overrides": {"accion-boton/overrides": {"boton-redondo-icono/icon": "directions"}, "accion-boton/variant": {"tono": "tonal"}}},
-          {"id": "ne2-ver-foto", "type": "ref", "name": "Ver foto", "ref": "accion", "props": {"rotulo": "Ver foto"}, "overrides": {"accion-boton/overrides": {"boton-redondo-icono/icon": "visibility"}, "accion-boton/variant": {"tono": "tonal"}}},
-          {"id": "ne2-denunciar", "type": "ref", "name": "Denunciar", "ref": "accion", "props": {"rotulo": "Denunciar"}, "on": [{"action": "navigate", "to": "ne2-d", "trigger": "tap"}], "overrides": {"accion-boton/overrides": {"boton-redondo-icono/icon": "flag"}, "accion-boton/variant": {"tono": "tonal"}}}
+          {"id": "ne2-ver-foto", "type": "ref", "name": "Ver foto", "ref": "accion", "props": {"rotulo": "Ver foto"}, "overrides": {"accion-boton/overrides": {"boton-redondo-icono/icon": "visibility"}, "accion-boton/variant": {"tono": "tonal"}}}
         ]},
         {"id": "ne2-oferta", "type": "ref", "name": "Oferta", "ref": "nota", "props": {"texto": "Oferta hasta el 31 de diciembre: cambio de aceite a 1 200 CUP."}, "variant": {"tono": "aviso"}, "width": "fill", "overrides": {"nota-icono/icon": "sell"}},
         {"id": "ne2-precios", "type": "frame", "name": "Precios", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 12], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
@@ -1710,7 +1708,8 @@
           {"id": "ne2-calle-maceo-320", "type": "ref", "name": "Calle Maceo 320", "ref": "fila-lugar", "props": {"conFlecha": true, "sub": "Lunes a sábado, 8 a 6", "titulo": "Calle Maceo 320"}, "width": "fill", "overrides": {"fila-lugar-icono/overrides": {"icono-circulo-icono/icon": "location_on"}, "fila-lugar-icono/variant": {"tono": "acento"}}},
           {"id": "ne2-separador-2", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
           {"id": "ne2-pedir-un-domicilio", "type": "ref", "name": "Pedir un domicilio", "ref": "fila-lugar", "props": {"conFlecha": true, "sub": "Te lo lleva un conductor", "titulo": "Pedir un domicilio"}, "width": "fill", "on": [{"action": "navigate", "to": "do1", "trigger": "tap"}], "overrides": {"fila-lugar-icono/overrides": {"icono-circulo-icono/icon": "inventory_2"}, "fila-lugar-icono/variant": {"tono": "neutro"}}}
-        ]}
+        ]},
+        {"id": "ne2-denunciar-este-negocio", "type": "ref", "name": "Denunciar este negocio", "ref": "enlace", "props": {"texto": "Denunciar este negocio"}, "width": "fill", "on": [{"action": "navigate", "to": "ne2-d", "trigger": "tap"}], "overrides": {"enlace-icono/icon": "flag"}}
       ]},
       {"id": "ne2-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
         {"id": "ne2-llamar", "type": "ref", "name": "Llamar", "ref": "boton", "props": {"conIcono": true, "texto": "Llamar"}, "width": "fill", "overrides": {"boton-icono/icon": "call"}}
@@ -1728,7 +1727,7 @@
             {"id": "ne2-c-icono", "type": "icon", "name": "Icono", "width": 44, "height": 44, "color": "$color.primario-texto", "icon": "build"}
           ]},
           {"id": "ne2-c-lo-primero", "type": "frame", "name": "Lo primero", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.xs", "align": "start", "children": [
-            {"id": "ne2-c-abierto-hasta-las-6", "type": "ref", "name": "Abierto hasta las 6", "ref": "etiqueta", "props": {"conIcono": true, "texto": "Abierto hasta las 6"}, "variant": {"tono": "exito"}, "overrides": {"etiqueta-icono/icon": "schedule"}},
+            {"id": "ne2-c-abierto", "type": "ref", "name": "Abierto", "ref": "etiqueta", "props": {"conIcono": true, "texto": "Abierto"}, "variant": {"tono": "exito"}, "overrides": {"etiqueta-icono/icon": "schedule"}},
             {"id": "ne2-c-distancia", "type": "text", "name": "Distancia", "width": "fill", "text": "a 900 m", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
             {"id": "ne2-c-categorias", "type": "text", "name": "Categorías", "width": "fill", "text": "Mecánico y ponchera", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
           ]}
@@ -1736,8 +1735,7 @@
         {"id": "ne2-c-acciones", "type": "frame", "name": "Acciones", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.xs", "align": "start", "justify": "space-between", "children": [
           {"id": "ne2-c-whatsapp", "type": "ref", "name": "WhatsApp", "ref": "accion", "props": {"rotulo": "WhatsApp"}, "overrides": {"accion-boton/overrides": {"boton-redondo-icono/icon": "chat"}, "accion-boton/variant": {"tono": "tonal"}}},
           {"id": "ne2-c-como-llegar", "type": "ref", "name": "Cómo llegar", "ref": "accion", "props": {"rotulo": "Cómo llegar"}, "overrides": {"accion-boton/overrides": {"boton-redondo-icono/icon": "directions"}, "accion-boton/variant": {"tono": "tonal"}}},
-          {"id": "ne2-c-ver-foto", "type": "ref", "name": "Ver foto", "ref": "accion", "props": {"rotulo": "Ver foto"}, "overrides": {"accion-boton/overrides": {"boton-redondo-icono/icon": "visibility"}, "accion-boton/variant": {"tono": "tonal"}}},
-          {"id": "ne2-c-denunciar", "type": "ref", "name": "Denunciar", "ref": "accion", "props": {"rotulo": "Denunciar"}, "on": [{"action": "navigate", "to": "ne2-d", "trigger": "tap"}], "overrides": {"accion-boton/overrides": {"boton-redondo-icono/icon": "flag"}, "accion-boton/variant": {"tono": "tonal"}}}
+          {"id": "ne2-c-ver-foto", "type": "ref", "name": "Ver foto", "ref": "accion", "props": {"rotulo": "Ver foto"}, "overrides": {"accion-boton/overrides": {"boton-redondo-icono/icon": "visibility"}, "accion-boton/variant": {"tono": "tonal"}}}
         ]},
         {"id": "ne2-c-oferta", "type": "ref", "name": "Oferta", "ref": "nota", "props": {"texto": "Oferta hasta el 31 de diciembre: cambio de aceite a 1 200 CUP."}, "variant": {"tono": "aviso"}, "width": "fill", "overrides": {"nota-icono/icon": "sell"}},
         {"id": "ne2-c-precios", "type": "frame", "name": "Precios", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 12], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
@@ -1749,7 +1747,8 @@
           {"id": "ne2-c-calle-maceo-320", "type": "ref", "name": "Calle Maceo 320", "ref": "fila-lugar", "props": {"conFlecha": true, "sub": "Lunes a sábado, 8 a 6", "titulo": "Calle Maceo 320"}, "width": "fill", "overrides": {"fila-lugar-icono/overrides": {"icono-circulo-icono/icon": "location_on"}, "fila-lugar-icono/variant": {"tono": "acento"}}},
           {"id": "ne2-c-separador-2", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
           {"id": "ne2-c-pedir-un-domicilio", "type": "ref", "name": "Pedir un domicilio", "ref": "fila-lugar", "props": {"conFlecha": true, "sub": "Te lo lleva un conductor", "titulo": "Pedir un domicilio"}, "width": "fill", "on": [{"action": "navigate", "to": "do1", "trigger": "tap"}], "overrides": {"fila-lugar-icono/overrides": {"icono-circulo-icono/icon": "inventory_2"}, "fila-lugar-icono/variant": {"tono": "neutro"}}}
-        ]}
+        ]},
+        {"id": "ne2-c-denunciar-este-negocio", "type": "ref", "name": "Denunciar este negocio", "ref": "enlace", "props": {"texto": "Denunciar este negocio"}, "width": "fill", "on": [{"action": "navigate", "to": "ne2-d", "trigger": "tap"}], "overrides": {"enlace-icono/icon": "flag"}}
       ]},
       {"id": "ne2-c-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
         {"id": "ne2-c-llamar", "type": "ref", "name": "Llamar", "ref": "boton", "props": {"conIcono": true, "texto": "Llamar"}, "width": "fill", "overrides": {"boton-icono/icon": "call"}}
