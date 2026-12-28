@@ -303,4 +303,4 @@ begin
 end $$;
 
 rollback;
-cho '✔ 35 funciones y sus ajustes'
+\echo '✔ 35 funciones y sus ajustes'
