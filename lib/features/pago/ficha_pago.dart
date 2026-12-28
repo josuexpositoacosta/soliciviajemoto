@@ -15,6 +15,9 @@ abstract final class PasoPago {
   static const importe = 'importe';
   static const telefono = 'telefono';
   static const abrir = 'abrir';
+
+  /// Se empezó a esperar el SMS, siempre antes de [abrir].
+  static const esperarSms = 'esperar_sms';
 }
 
 /// Lo que contestó a «¿Llegaste a pagar?».

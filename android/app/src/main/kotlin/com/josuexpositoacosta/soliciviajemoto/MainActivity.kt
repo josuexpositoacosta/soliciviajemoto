@@ -1,10 +1,12 @@
 package com.josuexpositoacosta.soliciviajemoto
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
 import android.os.Build
+import com.google.android.gms.auth.api.phone.SmsRetriever
 import com.google.android.gms.common.api.ResolvableApiException
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -20,6 +22,21 @@ import java.io.IOException
 class MainActivity : FlutterActivity() {
     private var alResponder: (() -> Unit)? = null
     private var alActivar: ((Boolean?) -> Unit)? = null
+    private var alPreguntar: ((Boolean?, String?) -> Unit)? = null
+
+    /** Se ve, aunque tenga algo encima. */
+    var aLaVista = false
+        private set
+
+    override fun onStart() {
+        super.onStart()
+        aLaVista = true
+    }
+
+    override fun onStop() {
+        aLaVista = false
+        super.onStop()
+    }
 
     override fun provideFlutterEngine(context: Context): FlutterEngine? =
         // Fuera del servicio, el motor de otra pantalla abierta no se comparte: se destruirá con ella.
@@ -37,6 +54,7 @@ class MainActivity : FlutterActivity() {
         CanalTelefono(applicationContext, flutterEngine)
         CanalActualizar(applicationContext, flutterEngine)
         CanalPago(applicationContext, flutterEngine)
+        CanalSms(applicationContext, flutterEngine)
         // El motor puede vivir más que esta pantalla: el mapa se busca con el contexto de la app.
         val contexto = applicationContext
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "soliciviajemoto/mapa")
@@ -83,13 +101,43 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (requestCode != PEDIR_PRECISION) {
-            super.onActivityResult(requestCode, resultCode, data)
-            return
+    /**
+     * La pregunta de Android para leer un SMS, ya comprobada en [EsperaSms]: true y el texto si la persona lo permitió, false si
+     * no, null si no se pudo enseñar.
+     */
+    fun preguntarSms(pregunta: Intent, alContestar: (Boolean?, String?) -> Unit) {
+        if (alPreguntar != null) return alContestar(null, null)
+        alPreguntar = alContestar
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(pregunta, PEDIR_SMS)
+        } catch (_: ActivityNotFoundException) {
+            responderSms(null, null)
+        } catch (_: SecurityException) {
+            responderSms(null, null)
         }
-        alActivar?.invoke(resultCode == RESULT_OK)
-        alActivar = null
+    }
+
+    private fun responderSms(permitio: Boolean?, texto: String?) {
+        val responder = alPreguntar
+        alPreguntar = null
+        responder?.invoke(permitio, texto)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        when (requestCode) {
+            PEDIR_PRECISION -> {
+                alActivar?.invoke(resultCode == RESULT_OK)
+                alActivar = null
+            }
+            PEDIR_SMS -> {
+                val permitio = resultCode == RESULT_OK
+                val texto = if (permitio) data?.getStringExtra(SmsRetriever.EXTRA_SMS_MESSAGE) else null
+                data?.removeExtra(SmsRetriever.EXTRA_SMS_MESSAGE)
+                responderSms(permitio, texto)
+            }
+            else -> super.onActivityResult(requestCode, resultCode, data)
+        }
     }
 
     override fun onDestroy() {
@@ -98,6 +146,7 @@ class MainActivity : FlutterActivity() {
         alResponder = null
         alActivar?.invoke(null)
         alActivar = null
+        responderSms(null, null)
         super.onDestroy()
     }
 
@@ -105,6 +154,7 @@ class MainActivity : FlutterActivity() {
         const val MOTOR = "app"
         const val PEDIR_NOTIFICACIONES = 7301
         const val PEDIR_PRECISION = 7302
+        const val PEDIR_SMS = 7303
         val motores: FlutterEngineCache get() = FlutterEngineCache.getInstance()
 
         /** Dónde está el mapa dentro del APK (va sin comprimir) y dónde guardar la copia, que no entra en la copia de seguridad. */

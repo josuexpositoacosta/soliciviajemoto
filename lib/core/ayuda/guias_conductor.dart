@@ -359,6 +359,35 @@ const guiaPagar = GuiaAyuda(
   ],
 );
 
+const guiaSms = GuiaAyuda(
+  id: 'sms_pago',
+  rol: RolGuia.conductor,
+  orden: 392,
+  pantalla: 'Tu pago',
+  pasos: [
+    PasoAyuda(
+      'sms-mensaje',
+      'Tu SMS',
+      'Qué pasó con el mensaje de tu pago. Android te pregunta y tú decides si lo leemos.',
+    ),
+    PasoAyuda(
+      'sms-datos',
+      'Lo que leímos',
+      'Compara el importe y la fecha con lo que pagaste. Tu saldo no lo guardamos.',
+    ),
+    PasoAyuda(
+      'sms-es-mio',
+      'Es el mío',
+      'Mandamos tu número de transacción para encontrar tu pago.',
+    ),
+    PasoAyuda(
+      'sms-pegar',
+      'Pegar mi SMS',
+      'Copia el mensaje de PAGOxMOVIL y pégalo tú. Sirve igual.',
+    ),
+  ],
+);
+
 const guiaNumero = GuiaAyuda(
   id: 'comprobar_numero',
   rol: RolGuia.conductor,

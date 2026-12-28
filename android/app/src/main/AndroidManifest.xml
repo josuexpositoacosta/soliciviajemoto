@@ -48,6 +48,15 @@
             android:foregroundServiceType="location" />
         <!-- El aviso de pagar el plan antes de que venza, aunque la app esté cerrada. -->
         <receiver android:name=".RecordatorioPago" android:exported="false" />
+        <!-- El SMS del pago, aunque Android haya cerrado la app. Solo pueden avisar los servicios de Google: nunca READ_SMS. -->
+        <receiver
+            android:name=".ReceptorSms"
+            android:exported="true"
+            android:permission="com.google.android.gms.auth.api.phone.permission.SEND">
+            <intent-filter>
+                <action android:name="com.google.android.gms.auth.api.phone.SMS_RETRIEVED" />
+            </intent-filter>
+        </receiver>
         <!-- La APK nueva para el instalador y la app para pasarla a otro teléfono. Solo lee quien recibe el permiso del momento. -->
         <provider
             android:name=".ArchivosActualizar"
@@ -68,6 +77,8 @@
     <queries>
         <!-- Saber si está Transfermóvil para abrirla desde «Pagar mi plan». -->
         <package android:name="cu.etecsa.cubacel.tr.tm" />
+        <!-- Comprobar que la pregunta para leer el SMS del pago la abre Google. -->
+        <package android:name="com.google.android.gms" />
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
