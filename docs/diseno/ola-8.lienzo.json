@@ -1,6 +1,6 @@
 {
   "lienzo": 1,
-  "rev": 17,
+  "rev": 27,
   "id": "soliciviajemoto-ola-8",
   "title": "SoliciViajeMoto · Ola 8, pantallas nuevas por función",
   "themes": {
@@ -1797,7 +1797,7 @@
     {"id": "ne3-1", "type": "frame", "name": "NE3 · ¿Qué negocio es?", "role": "pantalla", "x": 3080, "y": 5600, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Con «Combustible» se avisa de que hay que enseñar los papeles; no se guarda copia. Lo escrito queda en el teléfono como borrador.", "theme": {"letra": "nueva"}, "children": [
       {"id": "ne3-1-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Poner mi negocio"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
       {"id": "ne3-1-pasos", "type": "frame", "name": "Pasos", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [0, 16, 8, 16], "children": [
-        {"id": "ne3-1-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Qué es"}, "barra-pasos-1/variant": {"estado": "ahora"}, "barra-pasos-2/props": {"numero": "2", "texto": "Dónde"}, "barra-pasos-2/variant": {"estado": "falta"}, "barra-pasos-3/props": {"numero": "3", "texto": "Precios"}, "barra-pasos-3/variant": {"estado": "falta"}}}
+        {"id": "ne3-1-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Qué es"}, "barra-pasos-1/variant": {"estado": "ahora"}, "barra-pasos-2/props": {"numero": "2", "texto": "Dónde"}, "barra-pasos-2/variant": {"estado": "falta"}, "barra-pasos-3/props": {"numero": "3", "texto": "Ofreces"}, "barra-pasos-3/variant": {"estado": "falta"}}}
       ]},
       {"id": "ne3-1-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
         {"id": "ne3-1-nombre", "type": "ref", "name": "Nombre", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Nombre", "valor": "Taller Los Pinos"}, "width": "fill", "overrides": {"campo-icono/icon": "storefront"}},
@@ -1829,7 +1829,7 @@
     {"id": "ne3-2", "type": "frame", "name": "NE3 · ¿Dónde y cuándo?", "role": "pantalla", "x": 3520, "y": 5600, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Sin permiso de ubicación: elige el sitio en el mapa.", "theme": {"letra": "nueva"}, "children": [
       {"id": "ne3-2-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Poner mi negocio"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
       {"id": "ne3-2-pasos", "type": "frame", "name": "Pasos", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [0, 16, 8, 16], "children": [
-        {"id": "ne3-2-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Qué es"}, "barra-pasos-1/variant": {"estado": "hecho"}, "barra-pasos-2/props": {"numero": "2", "texto": "Dónde"}, "barra-pasos-2/variant": {"estado": "ahora"}, "barra-pasos-3/props": {"numero": "3", "texto": "Precios"}, "barra-pasos-3/variant": {"estado": "falta"}}}
+        {"id": "ne3-2-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Qué es"}, "barra-pasos-1/variant": {"estado": "hecho"}, "barra-pasos-2/props": {"numero": "2", "texto": "Dónde"}, "barra-pasos-2/variant": {"estado": "ahora"}, "barra-pasos-3/props": {"numero": "3", "texto": "Ofreces"}, "barra-pasos-3/variant": {"estado": "falta"}}}
       ]},
       {"id": "ne3-2-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
         {"id": "ne3-2-el-sitio", "type": "frame", "name": "El sitio", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 12], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
@@ -1850,7 +1850,7 @@
     {"id": "ne3-3", "type": "frame", "name": "NE3 · ¿Qué ofreces?", "role": "pantalla", "x": 3960, "y": 5600, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "«¿Qué ofreces?»: productos o servicios, los primeros. «Dejarlo para después» sigue sin poner nada: se publica igual y se llena en «Lo que vendo y ofrezco». Tope: 100, productos y servicios juntos (ajuste).", "theme": {"letra": "nueva"}, "children": [
       {"id": "ne3-3-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Poner mi negocio"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
       {"id": "ne3-3-pasos", "type": "frame", "name": "Pasos", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [0, 16, 8, 16], "children": [
-        {"id": "ne3-3-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Qué es"}, "barra-pasos-1/variant": {"estado": "hecho"}, "barra-pasos-2/props": {"numero": "2", "texto": "Dónde"}, "barra-pasos-2/variant": {"estado": "hecho"}, "barra-pasos-3/props": {"numero": "3", "texto": "Precios"}, "barra-pasos-3/variant": {"estado": "ahora"}}}
+        {"id": "ne3-3-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Qué es"}, "barra-pasos-1/variant": {"estado": "hecho"}, "barra-pasos-2/props": {"numero": "2", "texto": "Dónde"}, "barra-pasos-2/variant": {"estado": "hecho"}, "barra-pasos-3/props": {"numero": "3", "texto": "Ofreces"}, "barra-pasos-3/variant": {"estado": "ahora"}}}
       ]},
       {"id": "ne3-3-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
         {"id": "ne3-3-productos", "type": "frame", "name": "Productos", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
@@ -1880,7 +1880,7 @@
     {"id": "ne3-4", "type": "frame", "name": "NE3 · Así te verán", "role": "pantalla", "x": 4400, "y": 5600, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Los datos son públicos y aquí se dice antes de enviar.", "theme": {"letra": "nueva"}, "children": [
       {"id": "ne3-4-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Así te verán"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
       {"id": "ne3-4-pasos", "type": "frame", "name": "Pasos", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [0, 16, 8, 16], "children": [
-        {"id": "ne3-4-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Qué es"}, "barra-pasos-1/variant": {"estado": "hecho"}, "barra-pasos-2/props": {"numero": "2", "texto": "Dónde"}, "barra-pasos-2/variant": {"estado": "hecho"}, "barra-pasos-3/props": {"numero": "3", "texto": "Precios"}, "barra-pasos-3/variant": {"estado": "hecho"}}}
+        {"id": "ne3-4-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Qué es"}, "barra-pasos-1/variant": {"estado": "hecho"}, "barra-pasos-2/props": {"numero": "2", "texto": "Dónde"}, "barra-pasos-2/variant": {"estado": "hecho"}, "barra-pasos-3/props": {"numero": "3", "texto": "Ofreces"}, "barra-pasos-3/variant": {"estado": "hecho"}}}
       ]},
       {"id": "ne3-4-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
         {"id": "ne3-4-en-la-lista", "type": "frame", "name": "En la lista", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [0, 12], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
@@ -2940,7 +2940,7 @@
       {"id": "ne6-a-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
         {"id": "ne6-a-que-es", "type": "frame", "name": "Qué es", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "children": [
           {"id": "ne6-a-producto", "type": "ref", "name": "Producto", "ref": "ficha", "props": {"conIcono": false, "texto": "Producto"}, "variant": {"estado": "seleccionado"}, "width": "fill"},
-          {"id": "ne6-a-servicio", "type": "ref", "name": "Servicio", "ref": "ficha", "props": {"conIcono": false, "texto": "Servicio"}, "width": "fill"}
+          {"id": "ne6-a-servicio", "type": "ref", "name": "Servicio", "ref": "ficha", "props": {"conIcono": false, "texto": "Servicio"}, "width": "fill", "on": [{"action": "navigate", "to": "ne6-sf", "trigger": "tap"}]}
         ]},
         {"id": "ne6-a-nombre", "type": "ref", "name": "Nombre", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Nombre", "valor": "Galletas de vainilla"}, "width": "fill", "overrides": {"campo-icono/icon": "edit_note"}},
         {"id": "ne6-a-precio-y-unidad", "type": "frame", "name": "Precio y unidad", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "children": [
@@ -2974,6 +2974,237 @@
       ]},
       {"id": "ne6-v-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
         {"id": "ne6-v-anadir-lo-primero", "type": "ref", "name": "Añadir lo primero", "ref": "boton", "props": {"conIcono": true, "texto": "Añadir lo primero"}, "width": "fill", "on": [{"action": "navigate", "to": "ne6-a", "trigger": "tap"}], "overrides": {"boton-icono/icon": "add"}}
+      ]}
+    ]},
+    {"id": "nota-ne1-n", "type": "frame", "name": "Nota NE1-N NE1 · Nadie cerca lo tiene apuntado", "role": "decoracion", "x": 11440, "y": 5368, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-ne1-n-titulo", "type": "text", "name": "Título", "width": "fill", "text": "27. NE1 · Nadie cerca lo tiene apuntado", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-ne1-n-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Buscó un producto y nadie lo tiene puesto. Un botón para buscar más lejos.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    ]},
+    {"id": "ne1-n", "type": "frame", "name": "NE1 · Nadie cerca lo tiene", "role": "pantalla", "x": 11440, "y": 5600, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Sale al buscar un producto que ningún negocio cercano tiene apuntado. No dice «no hay»: solo que nadie lo apuntó. «Buscar hasta 20 km» repite la búsqueda más lejos.", "theme": {"letra": "nueva"}, "children": [
+      {"id": "ne1-n-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Negocios"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "ne1-n-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
+        {"id": "ne1-n-buscar", "type": "frame", "name": "Buscar", "role": "molecula", "width": "fill", "minH": 56, "layout": "row", "gap": "$espacio.sm", "padding": [4, 4, 4, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "radius": "$radio.pildora", "minTouch": 48, "children": [
+          {"id": "ne1-n-icono", "type": "icon", "name": "Icono", "width": 24, "height": 24, "color": "$color.tenue", "icon": "search"},
+          {"id": "ne1-n-texto", "type": "text", "name": "Texto", "width": "fill", "text": "batería de moto", "font": "Inter", "size": "$texto.grande", "weight": 500, "color": "$color.texto"},
+          {"id": "ne1-n-borrar-lo-escrito", "type": "ref", "name": "Borrar lo escrito", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "close"}}
+        ]},
+        {"id": "ne1-n-lista-o-mapa", "type": "frame", "name": "Lista o mapa", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "children": [
+          {"id": "ne1-n-lista", "type": "ref", "name": "Lista", "ref": "ficha", "props": {"conIcono": false, "texto": "Lista"}, "variant": {"estado": "seleccionado"}, "width": "fill", "overrides": {"ficha-icono/icon": "list"}},
+          {"id": "ne1-n-mapa", "type": "ref", "name": "Mapa", "ref": "ficha", "props": {"conIcono": true, "texto": "Mapa"}, "width": "fill", "on": [{"action": "navigate", "to": "ne1-m", "trigger": "tap"}], "overrides": {"ficha-icono/icon": "map"}}
+        ]},
+        {"id": "ne1-n-vacio", "type": "frame", "name": "Vacío", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "justify": "center", "children": [
+          {"id": "ne1-n-mensaje", "type": "ref", "name": "Mensaje", "ref": "momento", "props": {"detalle": "Puede que alguien lo tenga y no lo haya puesto. Busca más lejos o con otra palabra.", "titulo": "Nadie cerca lo tiene apuntado"}, "width": "fill", "overrides": {"momento-icono/overrides": {"icono-circulo-icono/icon": "search_off"}, "momento-icono/variant": {"tamano": "l", "tono": "neutro"}}},
+          {"id": "ne1-n-lo-vendes-tu-ponlo-aqui", "type": "ref", "name": "¿Lo vendes tú? Ponlo aquí", "ref": "enlace", "props": {"texto": "¿Lo vendes tú? Ponlo aquí"}, "width": "fill", "on": [{"action": "navigate", "to": "ne3-1", "trigger": "tap"}], "overrides": {"enlace-icono/icon": "add_business"}}
+        ]}
+      ]},
+      {"id": "ne1-n-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
+        {"id": "ne1-n-buscar-hasta-20-km", "type": "ref", "name": "Buscar hasta 20 km", "ref": "boton", "props": {"conIcono": true, "texto": "Buscar hasta 20 km"}, "width": "fill", "on": [{"action": "navigate", "to": "ne1", "trigger": "tap"}], "overrides": {"boton-icono/icon": "zoom_out_map"}}
+      ]}
+    ]},
+    {"id": "nota-ne5-p", "type": "frame", "name": "Nota NE5-P NE5 · Precio caducado", "role": "decoracion", "x": 11880, "y": 5368, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-ne5-p-titulo", "type": "text", "name": "Título", "width": "fill", "text": "28. NE5 · Precio caducado", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-ne5-p-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Pasados 15 días, en vez del precio dice «Pregunta». Se puede poner en la lista.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    ]},
+    {"id": "ne5-p", "type": "frame", "name": "NE5 · Precio caducado", "role": "pantalla", "x": 11880, "y": 5600, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Pasados neg_dias_precio (15) sin que el dueño lo renueve, en vez del precio dice «Pregunta». Se puede poner en la lista igual. La nota sale solo si hay alguno así. Vuelve el precio cuando el dueño toca «Mis precios siguen igual».", "theme": {"letra": "nueva"}, "children": [
+      {"id": "ne5-p-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Mipyme La Esquina"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "ne5-p-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
+        {"id": "ne5-p-buscar", "type": "frame", "name": "Buscar", "role": "molecula", "width": "fill", "minH": 56, "layout": "row", "gap": "$espacio.sm", "padding": [4, 16], "align": "center", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "radius": "$radio.pildora", "minTouch": 48, "children": [
+          {"id": "ne5-p-icono", "type": "icon", "name": "Icono", "width": 24, "height": 24, "color": "$color.tenue", "icon": "search"},
+          {"id": "ne5-p-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Buscar en esta tienda", "font": "Inter", "size": "$texto.grande", "weight": 500, "color": "$color.tenue"}
+        ]},
+        {"id": "ne5-p-productos-o-servicios", "type": "frame", "name": "Productos o servicios", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "children": [
+          {"id": "ne5-p-productos", "type": "ref", "name": "Productos", "ref": "ficha", "props": {"conIcono": false, "texto": "Productos"}, "variant": {"estado": "seleccionado"}, "width": "fill"},
+          {"id": "ne5-p-servicios", "type": "ref", "name": "Servicios", "ref": "ficha", "props": {"conIcono": false, "texto": "Servicios"}, "width": "fill", "on": [{"action": "navigate", "to": "ne5-s", "trigger": "tap"}]}
+        ]},
+        {"id": "ne5-p-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "«Pregunta»: ese precio tiene más de 15 días y ya no se enseña."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "update"}},
+        {"id": "ne5-p-lo-que-vende", "type": "frame", "name": "Lo que vende", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 12], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+          {"id": "ne5-p-aceite-de-girasol", "type": "ref", "name": "Aceite de girasol", "ref": "articulo", "props": {"cantidad": "2", "fecha": "de hoy", "nombre": "Aceite de girasol", "precio": "1 250 CUP", "unidad": "la botella"}, "variant": {"estado": "marcado"}, "width": "fill", "on": [{"action": "navigate", "to": "ne5-d", "trigger": "tap"}]},
+          {"id": "ne5-p-separador", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+          {"id": "ne5-p-arroz", "type": "ref", "name": "Arroz", "ref": "articulo", "props": {"cantidad": "5", "fecha": "hace 20 días", "nombre": "Arroz", "precio": "Pregunta", "unidad": "la libra"}, "variant": {"estado": "marcado"}, "width": "fill"},
+          {"id": "ne5-p-separador-2", "type": "rect", "name": "Separador 2", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+          {"id": "ne5-p-frijoles-negros", "type": "ref", "name": "Frijoles negros", "ref": "articulo", "props": {"fecha": "hace 20 días", "nombre": "Frijoles negros", "precio": "Pregunta", "unidad": "la libra"}, "width": "fill"},
+          {"id": "ne5-p-separador-3", "type": "rect", "name": "Separador 3", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+          {"id": "ne5-p-cafe-molido", "type": "ref", "name": "Café molido", "ref": "articulo", "props": {"fecha": "hace 3 días", "nombre": "Café molido", "precio": "900 CUP", "unidad": "el paquete"}, "variant": {"estado": "agotado"}, "width": "fill"}
+        ]}
+      ]},
+      {"id": "ne5-p-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
+        {"id": "ne5-p-ver-mi-lista-2", "type": "ref", "name": "Ver mi lista (2)", "ref": "boton", "props": {"conIcono": true, "texto": "Ver mi lista (2)"}, "width": "fill", "on": [{"action": "navigate", "to": "ne5-t", "trigger": "tap"}], "overrides": {"boton-icono/icon": "list_alt"}}
+      ]}
+    ]},
+    {"id": "nota-ne5-t", "type": "frame", "name": "Nota NE5-T NE5 · Pregunta el total", "role": "decoracion", "x": 12320, "y": 5368, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-ne5-t-titulo", "type": "text", "name": "Título", "width": "fill", "text": "29. NE5 · Pregunta el total", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-ne5-t-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Si a uno le falta el precio, la app no suma: lo dice el negocio.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    ]},
+    {"id": "ne5-t", "type": "frame", "name": "NE5 · Pregunta el total", "role": "pantalla", "x": 12320, "y": 5600, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Con un solo artículo sin precio al día, «desde» o «a acordar», no se suma nada: dice «Pregunta el total». El mensaje ya lleva la pregunta: «¿Cuánto es todo?».", "theme": {"letra": "nueva"}, "children": [
+      {"id": "ne5-t-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Mi lista"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "ne5-t-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
+        {"id": "ne5-t-de-que-negocio", "type": "frame", "name": "De qué negocio", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "align": "center", "children": [
+          {"id": "ne5-t-negocio", "type": "text", "name": "Negocio", "width": "fill", "text": "Mipyme La Esquina", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+          {"id": "ne5-t-vaciar", "type": "ref", "name": "Vaciar", "ref": "enlace", "props": {"texto": "Vaciar"}, "width": 96, "overrides": {"enlace-icono/icon": "delete"}}
+        ]},
+        {"id": "ne5-t-articulos", "type": "frame", "name": "Artículos", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 12], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+          {"id": "ne5-t-aceite-de-girasol", "type": "ref", "name": "Aceite de girasol", "ref": "articulo", "props": {"cantidad": "2", "conEstado": false, "fecha": "1 250 CUP la botella", "nombre": "Aceite de girasol", "precio": "2 500 CUP", "unidad": ""}, "variant": {"estado": "marcado"}, "width": "fill", "overrides": {"art-en-lista/text": "¿Cuántos?", "art-marca/visible": false, "art-unidad/visible": false}},
+          {"id": "ne5-t-separador", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+          {"id": "ne5-t-arroz", "type": "ref", "name": "Arroz", "ref": "articulo", "props": {"cantidad": "5", "conEstado": false, "fecha": "Precio viejo, la libra", "nombre": "Arroz", "precio": "Pregunta", "unidad": ""}, "variant": {"estado": "marcado"}, "width": "fill", "overrides": {"art-en-lista/text": "¿Cuántos?", "art-marca/visible": false, "art-unidad/visible": false}},
+          {"id": "ne5-t-separador-2", "type": "rect", "name": "Separador 2", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+          {"id": "ne5-t-total", "type": "ref", "name": "Total", "ref": "cuenta", "props": {"etiqueta": "Total", "valor": "Pregunta el total"}, "width": "fill"}
+        ]},
+        {"id": "ne5-t-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "Falta un precio al día: el negocio te dice el total."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "help"}},
+        {"id": "ne5-t-nota-2", "type": "ref", "name": "Nota 2", "ref": "nota", "props": {"texto": "Esto no es una compra. Le pagas al negocio, y él te dice si hay."}, "variant": {"tono": "aviso"}, "width": "fill", "overrides": {"nota-icono/icon": "info"}}
+      ]},
+      {"id": "ne5-t-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
+        {"id": "ne5-t-mandar-por-whatsapp", "type": "ref", "name": "Mandar por WhatsApp", "ref": "boton", "props": {"conIcono": true, "texto": "Mandar por WhatsApp"}, "width": "fill", "overrides": {"boton-icono/icon": "chat"}},
+        {"id": "ne5-t-pedir-a-domicilio", "type": "ref", "name": "Pedir a domicilio", "ref": "boton", "props": {"conIcono": true, "texto": "Pedir a domicilio"}, "variant": {"tipo": "tonal"}, "width": "fill", "on": [{"action": "navigate", "to": "do1", "trigger": "tap"}], "overrides": {"boton-icono/icon": "two_wheeler"}}
+      ]}
+    ]},
+    {"id": "nota-ne5-m", "type": "frame", "name": "Nota NE5-M NE5 · Mandar la lista sin internet", "role": "decoracion", "x": 12760, "y": 5368, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-ne5-m-titulo", "type": "text", "name": "Título", "width": "fill", "text": "30. NE5 · Mandar la lista sin internet", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-ne5-m-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Sale por SMS, ya escrita. La persona toca enviar.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    ]},
+    {"id": "ne5-m", "type": "frame", "name": "NE5 · Mi lista, sin internet", "role": "pantalla", "x": 12760, "y": 5600, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Sin red, el botón principal pasa de WhatsApp a SMS. Abre los mensajes del teléfono con la lista escrita y el número del negocio; la persona toca enviar. «Pedir a domicilio» necesita red y no sale. Al volver la red, vuelve WhatsApp.", "theme": {"letra": "nueva"}, "children": [
+      {"id": "ne5-m-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Mi lista"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "ne5-m-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
+        {"id": "ne5-m-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "Sin internet. Tu lista está guardada y puedes mandarla por SMS."}, "variant": {"tono": "aviso"}, "width": "fill", "overrides": {"nota-icono/icon": "cloud_off"}},
+        {"id": "ne5-m-de-que-negocio", "type": "frame", "name": "De qué negocio", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "align": "center", "children": [
+          {"id": "ne5-m-negocio", "type": "text", "name": "Negocio", "width": "fill", "text": "Mipyme La Esquina", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+          {"id": "ne5-m-vaciar", "type": "ref", "name": "Vaciar", "ref": "enlace", "props": {"texto": "Vaciar"}, "width": 96, "overrides": {"enlace-icono/icon": "delete"}}
+        ]},
+        {"id": "ne5-m-articulos", "type": "frame", "name": "Artículos", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 12], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+          {"id": "ne5-m-aceite-de-girasol", "type": "ref", "name": "Aceite de girasol", "ref": "articulo", "props": {"cantidad": "2", "conEstado": false, "fecha": "1 250 CUP la botella", "nombre": "Aceite de girasol", "precio": "2 500 CUP", "unidad": ""}, "variant": {"estado": "marcado"}, "width": "fill", "overrides": {"art-en-lista/text": "¿Cuántos?", "art-marca/visible": false, "art-unidad/visible": false}},
+          {"id": "ne5-m-separador", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+          {"id": "ne5-m-jabon-de-bano", "type": "ref", "name": "Jabón de baño", "ref": "articulo", "props": {"cantidad": "3", "conEstado": false, "fecha": "180 CUP cada uno", "nombre": "Jabón de baño", "precio": "540 CUP", "unidad": ""}, "variant": {"estado": "marcado"}, "width": "fill", "overrides": {"art-en-lista/text": "¿Cuántos?", "art-marca/visible": false, "art-unidad/visible": false}},
+          {"id": "ne5-m-separador-2", "type": "rect", "name": "Separador 2", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+          {"id": "ne5-m-total-aproximado", "type": "ref", "name": "Total aproximado", "ref": "cuenta", "props": {"etiqueta": "Total aproximado", "valor": "3 040 CUP"}, "width": "fill"}
+        ]},
+        {"id": "ne5-m-nota-2", "type": "ref", "name": "Nota 2", "ref": "nota", "props": {"texto": "El SMS gasta de tu saldo. Le pagas al negocio, y él te dice si hay."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "info"}}
+      ]},
+      {"id": "ne5-m-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
+        {"id": "ne5-m-mandar-por-sms", "type": "ref", "name": "Mandar por SMS", "ref": "boton", "props": {"conIcono": true, "texto": "Mandar por SMS"}, "width": "fill", "overrides": {"boton-icono/icon": "sms"}},
+        {"id": "ne5-m-llamar", "type": "ref", "name": "Llamar", "ref": "boton", "props": {"conIcono": true, "texto": "Llamar"}, "variant": {"tipo": "tonal"}, "width": "fill", "overrides": {"boton-icono/icon": "call"}}
+      ]}
+    ]},
+    {"id": "nota-do1-m", "type": "frame", "name": "Nota DO1-M DO1 · Pasa del cobro máximo", "role": "decoracion", "x": 13200, "y": 5368, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-do1-m-titulo", "type": "text", "name": "Título", "width": "fill", "text": "31. DO1 · Pasa del cobro máximo", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-do1-m-texto", "type": "text", "name": "Texto", "width": "fill", "text": "La lista vale más de 5 000 CUP: no se puede poner como cobro al entregar.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    ]},
+    {"id": "do1-m", "type": "frame", "name": "DO1 · Pasa del cobro máximo", "role": "pantalla", "x": 13200, "y": 5600, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Viene de «Pedir a domicilio» con una lista de 6 540 CUP. El máximo es dom_cobro_max (5 000 CUP): es dinero de otra persona. No deja seguir con ese cobro. «Seguir sin cobro» apaga el interruptor y pasa a revisar.", "theme": {"letra": "nueva"}, "children": [
+      {"id": "do1-m-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Quién recibe"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "do1-m-pasos", "type": "frame", "name": "Pasos", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [0, 16, 8, 16], "children": [
+        {"id": "do1-m-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Qué es"}, "barra-pasos-1/variant": {"estado": "hecho"}, "barra-pasos-2/props": {"numero": "2", "texto": "Quién"}, "barra-pasos-2/variant": {"estado": "ahora"}, "barra-pasos-3/props": {"numero": "3", "texto": "Revisar"}, "barra-pasos-3/variant": {"estado": "falta"}}}
+      ]},
+      {"id": "do1-m-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
+        {"id": "do1-m-nombre", "type": "ref", "name": "Nombre", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Nombre", "valor": "Marta Gil"}, "width": "fill", "overrides": {"campo-icono/icon": "person"}},
+        {"id": "do1-m-su-telefono", "type": "ref", "name": "Su teléfono", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Su teléfono", "valor": "5 411 0000"}, "width": "fill", "overrides": {"campo-icono/icon": "call"}},
+        {"id": "do1-m-cobro", "type": "frame", "name": "Cobro", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [8, 16], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+          {"id": "do1-m-que-le-cobre-al-entregar", "type": "ref", "name": "Que le cobre al entregar", "ref": "fila-interruptor", "props": {"detalle": "El conductor te trae el dinero", "titulo": "Que le cobre al entregar"}, "width": "fill", "overrides": {"fila-int-interruptor/variant": {"valor": true}}},
+          {"id": "do1-m-cuanto-cobra", "type": "frame", "name": "Cuánto cobra", "role": "molecula", "width": "fill", "layout": "column", "gap": 0, "padding": [12, 0], "children": [
+            {"id": "do1-m-cuanto-hasta-5-000-cup", "type": "ref", "name": "¿Cuánto? Hasta 5 000 CUP", "ref": "campo", "props": {"ayuda": "Pasa del máximo. Pídelo sin cobro y págale tú al negocio, o quita algo de tu lista.", "conAyuda": true, "conIcono": true, "etiqueta": "¿Cuánto? Hasta 5 000 CUP", "valor": "6 540 CUP"}, "variant": {"estado": "error"}, "width": "fill", "overrides": {"campo-icono/icon": "payments"}}
+          ]}
+        ]},
+        {"id": "do1-m-quien-paga", "type": "frame", "name": "Quién paga", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
+          {"id": "do1-m-pregunta", "type": "text", "name": "Pregunta", "width": "fill", "text": "¿Quién paga el envío?", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"},
+          {"id": "do1-m-respuestas", "type": "frame", "name": "Respuestas", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "children": [
+            {"id": "do1-m-yo", "type": "ref", "name": "Yo", "ref": "ficha", "props": {"conIcono": false, "texto": "Yo"}, "variant": {"estado": "seleccionado"}, "width": "fill", "overrides": {"ficha-icono/icon": "person"}},
+            {"id": "do1-m-quien-recibe", "type": "ref", "name": "Quien recibe", "ref": "ficha", "props": {"conIcono": false, "texto": "Quien recibe"}, "width": "fill", "overrides": {"ficha-icono/icon": "group"}}
+          ]}
+        ]}
+      ]},
+      {"id": "do1-m-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
+        {"id": "do1-m-seguir-sin-cobro", "type": "ref", "name": "Seguir sin cobro", "ref": "boton", "props": {"conIcono": true, "texto": "Seguir sin cobro"}, "width": "fill", "on": [{"action": "navigate", "to": "do1-res", "trigger": "tap"}], "overrides": {"boton-icono/icon": "arrow_forward"}},
+        {"id": "do1-m-cambiar-mi-lista", "type": "ref", "name": "Cambiar mi lista", "ref": "boton", "props": {"conIcono": true, "texto": "Cambiar mi lista"}, "variant": {"tipo": "tonal"}, "width": "fill", "on": [{"action": "navigate", "to": "ne5-l", "trigger": "tap"}], "overrides": {"boton-icono/icon": "list_alt"}}
+      ]}
+    ]},
+    {"id": "nota-ne6-sf", "type": "frame", "name": "Nota NE6-SF NE6 · Servicio, precio fijo", "role": "decoracion", "x": 13640, "y": 5368, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-ne6-sf-titulo", "type": "text", "name": "Título", "width": "fill", "text": "32. NE6 · Servicio, precio fijo", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-ne6-sf-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Lo que cuesta siempre lo mismo. No sale «Hay ahora»: un servicio no se agota.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    ]},
+    {"id": "ne6-sf", "type": "frame", "name": "NE6 · Servicio, precio fijo", "role": "pantalla", "x": 13640, "y": 5600, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Un servicio no se agota: no sale «Hay ahora». Se cobra por: cada vez, cada uno, hora, hoja.", "theme": {"letra": "nueva"}, "children": [
+      {"id": "ne6-sf-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Añadir"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "ne6-sf-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
+        {"id": "ne6-sf-que-es", "type": "frame", "name": "Qué es", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "children": [
+          {"id": "ne6-sf-producto", "type": "ref", "name": "Producto", "ref": "ficha", "props": {"conIcono": false, "texto": "Producto"}, "width": "fill", "on": [{"action": "navigate", "to": "ne6-a", "trigger": "tap"}]},
+          {"id": "ne6-sf-servicio", "type": "ref", "name": "Servicio", "ref": "ficha", "props": {"conIcono": false, "texto": "Servicio"}, "variant": {"estado": "seleccionado"}, "width": "fill"}
+        ]},
+        {"id": "ne6-sf-nombre", "type": "ref", "name": "Nombre", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Nombre", "valor": "Cargar el teléfono"}, "width": "fill", "overrides": {"campo-icono/icon": "edit_note"}},
+        {"id": "ne6-sf-como-cobras", "type": "frame", "name": "Cómo cobras", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
+          {"id": "ne6-sf-pregunta", "type": "text", "name": "Pregunta", "width": "fill", "text": "¿Qué precio le pones?", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"},
+          {"id": "ne6-sf-tipos-de-precio", "type": "frame", "name": "Tipos de precio", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "clip": true, "revisar": {"motivo": "Fila que se desliza con el dedo: la última asoma a propósito.", "permitir": ["maqueta-recortado", "desborda-padre", "solape-parcial"]}, "children": [
+            {"id": "ne6-sf-fijo", "type": "ref", "name": "Fijo", "ref": "ficha", "props": {"conIcono": false, "texto": "Fijo"}, "variant": {"estado": "seleccionado"}},
+            {"id": "ne6-sf-desde", "type": "ref", "name": "Desde", "ref": "ficha", "props": {"conIcono": false, "texto": "Desde"}, "on": [{"action": "navigate", "to": "ne6-sd", "trigger": "tap"}]},
+            {"id": "ne6-sf-a-acordar", "type": "ref", "name": "A acordar", "ref": "ficha", "props": {"conIcono": false, "texto": "A acordar"}, "on": [{"action": "navigate", "to": "ne6-sa", "trigger": "tap"}]}
+          ]}
+        ]},
+        {"id": "ne6-sf-precio-y-unidad", "type": "frame", "name": "Precio y unidad", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "children": [
+          {"id": "ne6-sf-precio-en-cup", "type": "ref", "name": "Precio en CUP", "ref": "campo", "props": {"conIcono": false, "etiqueta": "Precio en CUP", "valor": "50"}, "width": "fill"},
+          {"id": "ne6-sf-se-cobra-por", "type": "ref", "name": "Se cobra por", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Se cobra por", "valor": "Cada vez"}, "width": "fill", "overrides": {"campo-icono/icon": "expand_more"}}
+        ]},
+        {"id": "ne6-sf-seccion", "type": "ref", "name": "Sección", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Sección", "valor": "Teléfonos"}, "width": "fill", "overrides": {"campo-icono/icon": "expand_more"}},
+        {"id": "ne6-sf-detalle-opcional", "type": "ref", "name": "Detalle (opcional)", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Detalle (opcional)", "valor": "Con tu cable o el nuestro"}, "width": "fill", "overrides": {"campo-icono/icon": "notes"}}
+      ]},
+      {"id": "ne6-sf-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
+        {"id": "ne6-sf-guardar-y-anadir-otro", "type": "ref", "name": "Guardar y añadir otro", "ref": "boton", "props": {"conIcono": true, "texto": "Guardar y añadir otro"}, "width": "fill", "overrides": {"boton-icono/icon": "add"}},
+        {"id": "ne6-sf-guardar-y-salir", "type": "ref", "name": "Guardar y salir", "ref": "boton", "props": {"conIcono": true, "texto": "Guardar y salir"}, "variant": {"tipo": "tonal"}, "width": "fill", "on": [{"action": "navigate", "to": "ne6", "trigger": "tap"}], "overrides": {"boton-icono/icon": "check"}}
+      ]}
+    ]},
+    {"id": "nota-ne6-sd", "type": "frame", "name": "Nota NE6-SD NE6 · Servicio, «desde»", "role": "decoracion", "x": 14080, "y": 5368, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-ne6-sd-titulo", "type": "text", "name": "Título", "width": "fill", "text": "33. NE6 · Servicio, «desde»", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-ne6-sd-texto", "type": "text", "name": "Texto", "width": "fill", "text": "El precio más bajo. La gente ve «desde 3 500 CUP».", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    ]},
+    {"id": "ne6-sd", "type": "frame", "name": "NE6 · Servicio, desde", "role": "pantalla", "x": 14080, "y": 5600, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "La gente ve «desde 3 500 CUP». En una lista no se suma: «Pregunta el total».", "theme": {"letra": "nueva"}, "children": [
+      {"id": "ne6-sd-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Añadir"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "ne6-sd-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
+        {"id": "ne6-sd-que-es", "type": "frame", "name": "Qué es", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "children": [
+          {"id": "ne6-sd-producto", "type": "ref", "name": "Producto", "ref": "ficha", "props": {"conIcono": false, "texto": "Producto"}, "width": "fill", "on": [{"action": "navigate", "to": "ne6-a", "trigger": "tap"}]},
+          {"id": "ne6-sd-servicio", "type": "ref", "name": "Servicio", "ref": "ficha", "props": {"conIcono": false, "texto": "Servicio"}, "variant": {"estado": "seleccionado"}, "width": "fill"}
+        ]},
+        {"id": "ne6-sd-nombre", "type": "ref", "name": "Nombre", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Nombre", "valor": "Cake por encargo"}, "width": "fill", "overrides": {"campo-icono/icon": "edit_note"}},
+        {"id": "ne6-sd-como-cobras", "type": "frame", "name": "Cómo cobras", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
+          {"id": "ne6-sd-pregunta", "type": "text", "name": "Pregunta", "width": "fill", "text": "¿Qué precio le pones?", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"},
+          {"id": "ne6-sd-tipos-de-precio", "type": "frame", "name": "Tipos de precio", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "clip": true, "revisar": {"motivo": "Fila que se desliza con el dedo: la última asoma a propósito.", "permitir": ["maqueta-recortado", "desborda-padre", "solape-parcial"]}, "children": [
+            {"id": "ne6-sd-fijo", "type": "ref", "name": "Fijo", "ref": "ficha", "props": {"conIcono": false, "texto": "Fijo"}, "on": [{"action": "navigate", "to": "ne6-sf", "trigger": "tap"}]},
+            {"id": "ne6-sd-desde", "type": "ref", "name": "Desde", "ref": "ficha", "props": {"conIcono": false, "texto": "Desde"}, "variant": {"estado": "seleccionado"}},
+            {"id": "ne6-sd-a-acordar", "type": "ref", "name": "A acordar", "ref": "ficha", "props": {"conIcono": false, "texto": "A acordar"}, "on": [{"action": "navigate", "to": "ne6-sa", "trigger": "tap"}]}
+          ]}
+        ]},
+        {"id": "ne6-sd-precio-y-unidad", "type": "frame", "name": "Precio y unidad", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "children": [
+          {"id": "ne6-sd-desde-en-cup", "type": "ref", "name": "Desde, en CUP", "ref": "campo", "props": {"conIcono": false, "etiqueta": "Desde, en CUP", "valor": "3 500"}, "width": "fill"},
+          {"id": "ne6-sd-se-cobra-por", "type": "ref", "name": "Se cobra por", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Se cobra por", "valor": "Cada uno"}, "width": "fill", "overrides": {"campo-icono/icon": "expand_more"}}
+        ]},
+        {"id": "ne6-sd-seccion", "type": "ref", "name": "Sección", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Sección", "valor": "Dulces"}, "width": "fill", "overrides": {"campo-icono/icon": "expand_more"}},
+        {"id": "ne6-sd-detalle-opcional", "type": "ref", "name": "Detalle (opcional)", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Detalle (opcional)", "valor": "Pídelo 2 días antes"}, "width": "fill", "overrides": {"campo-icono/icon": "notes"}}
+      ]},
+      {"id": "ne6-sd-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
+        {"id": "ne6-sd-guardar-y-anadir-otro", "type": "ref", "name": "Guardar y añadir otro", "ref": "boton", "props": {"conIcono": true, "texto": "Guardar y añadir otro"}, "width": "fill", "overrides": {"boton-icono/icon": "add"}},
+        {"id": "ne6-sd-guardar-y-salir", "type": "ref", "name": "Guardar y salir", "ref": "boton", "props": {"conIcono": true, "texto": "Guardar y salir"}, "variant": {"tipo": "tonal"}, "width": "fill", "on": [{"action": "navigate", "to": "ne6", "trigger": "tap"}], "overrides": {"boton-icono/icon": "check"}}
+      ]}
+    ]},
+    {"id": "nota-ne6-sa", "type": "frame", "name": "Nota NE6-SA NE6 · Servicio, a acordar", "role": "decoracion", "x": 14520, "y": 5368, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-ne6-sa-titulo", "type": "text", "name": "Título", "width": "fill", "text": "34. NE6 · Servicio, a acordar", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-ne6-sa-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Sin precio: la gente pregunta.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    ]},
+    {"id": "ne6-sa", "type": "frame", "name": "NE6 · Servicio, a acordar", "role": "pantalla", "x": 14520, "y": 5600, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Sin precio ni unidad. No caduca: no hay precio que renovar.", "theme": {"letra": "nueva"}, "children": [
+      {"id": "ne6-sa-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Añadir"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "ne6-sa-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
+        {"id": "ne6-sa-que-es", "type": "frame", "name": "Qué es", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "children": [
+          {"id": "ne6-sa-producto", "type": "ref", "name": "Producto", "ref": "ficha", "props": {"conIcono": false, "texto": "Producto"}, "width": "fill", "on": [{"action": "navigate", "to": "ne6-a", "trigger": "tap"}]},
+          {"id": "ne6-sa-servicio", "type": "ref", "name": "Servicio", "ref": "ficha", "props": {"conIcono": false, "texto": "Servicio"}, "variant": {"estado": "seleccionado"}, "width": "fill"}
+        ]},
+        {"id": "ne6-sa-nombre", "type": "ref", "name": "Nombre", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Nombre", "valor": "Comida para fiestas"}, "width": "fill", "overrides": {"campo-icono/icon": "edit_note"}},
+        {"id": "ne6-sa-como-cobras", "type": "frame", "name": "Cómo cobras", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
+          {"id": "ne6-sa-pregunta", "type": "text", "name": "Pregunta", "width": "fill", "text": "¿Qué precio le pones?", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"},
+          {"id": "ne6-sa-tipos-de-precio", "type": "frame", "name": "Tipos de precio", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "clip": true, "revisar": {"motivo": "Fila que se desliza con el dedo: la última asoma a propósito.", "permitir": ["maqueta-recortado", "desborda-padre", "solape-parcial"]}, "children": [
+            {"id": "ne6-sa-fijo", "type": "ref", "name": "Fijo", "ref": "ficha", "props": {"conIcono": false, "texto": "Fijo"}, "on": [{"action": "navigate", "to": "ne6-sf", "trigger": "tap"}]},
+            {"id": "ne6-sa-desde", "type": "ref", "name": "Desde", "ref": "ficha", "props": {"conIcono": false, "texto": "Desde"}, "on": [{"action": "navigate", "to": "ne6-sd", "trigger": "tap"}]},
+            {"id": "ne6-sa-a-acordar", "type": "ref", "name": "A acordar", "ref": "ficha", "props": {"conIcono": false, "texto": "A acordar"}, "variant": {"estado": "seleccionado"}}
+          ]}
+        ]},
+        {"id": "ne6-sa-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "La gente verá «A acordar» y te preguntará."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "chat"}},
+        {"id": "ne6-sa-seccion", "type": "ref", "name": "Sección", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Sección", "valor": "Comida"}, "width": "fill", "overrides": {"campo-icono/icon": "expand_more"}},
+        {"id": "ne6-sa-detalle-opcional", "type": "ref", "name": "Detalle (opcional)", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Detalle (opcional)", "valor": "Según lo que pidas"}, "width": "fill", "overrides": {"campo-icono/icon": "notes"}}
+      ]},
+      {"id": "ne6-sa-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
+        {"id": "ne6-sa-guardar-y-anadir-otro", "type": "ref", "name": "Guardar y añadir otro", "ref": "boton", "props": {"conIcono": true, "texto": "Guardar y añadir otro"}, "width": "fill", "overrides": {"boton-icono/icon": "add"}},
+        {"id": "ne6-sa-guardar-y-salir", "type": "ref", "name": "Guardar y salir", "ref": "boton", "props": {"conIcono": true, "texto": "Guardar y salir"}, "variant": {"tipo": "tonal"}, "width": "fill", "on": [{"action": "navigate", "to": "ne6", "trigger": "tap"}], "overrides": {"boton-icono/icon": "check"}}
       ]}
     ]}
   ],
@@ -3009,8 +3240,8 @@
   },
   "lastEdit": {
     "by": "Josué",
-    "ids": ["ne5-d-pantalla-de-atras", "ne5-o-pantalla-de-atras"],
-    "at": "2026-12-28T10:22:59-05:00"
+    "ids": ["ne3-1-barra-de-pasos", "ne3-2-barra-de-pasos", "ne3-3-barra-de-pasos", "ne3-4-barra-de-pasos"],
+    "at": "2026-12-28T11:19:12-05:00"
   },
   "library": ["app.lienzo.json", "app-v3.lienzo.json"]
 }
