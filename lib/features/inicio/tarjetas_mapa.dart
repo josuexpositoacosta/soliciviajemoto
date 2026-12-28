@@ -338,7 +338,8 @@ class TarjetaTransporte extends StatelessWidget {
   }
 }
 
-/// «3 min» en grande, «a unos 600 m» y, debajo, cuándo se supo de él. Sin camino lo dice: «en línea recta».
+/// «3 min» en grande, «a unos 600 m en línea recta» y, debajo, cuándo se supo de él. La distancia es la misma que en la
+/// lista, en el resumen y en el mapa (docs/12); del camino por las calles solo salen los minutos.
 class _Llegada extends StatelessWidget {
   const new({
     required this.conductor,
@@ -351,7 +352,7 @@ class _Llegada extends StatelessWidget {
 
   final ConductorCerca conductor;
 
-  /// null si no es por las calles.
+  /// Para los minutos; null si no es por las calles.
   final ResumenCamino? camino;
   final bool disponible;
 
@@ -386,15 +387,10 @@ class _Llegada extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: Medidas.xxs),
                 child: Text(
-                  // Su posición es aproximada: por las calles, también de 100 en 100.
                   [
-                    aUnos(
-                      camino == null
-                          ? t.distancia
-                          : (camino.metros / 100).round() * 100,
-                    ),
+                    aUnos(t.distancia),
                     if (desdePunto) 'de tu punto',
-                    if (camino == null) 'en línea recta',
+                    'en línea recta',
                   ].join(' '),
                   style: TextStyle(
                     fontSize: Letra.cuerpo,

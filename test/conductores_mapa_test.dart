@@ -255,7 +255,7 @@ void main() {
       );
       expect(find.textContaining('Disponible ahora'), findsOneWidget);
       expect(find.text('1 min'), findsOneWidget);
-      expect(find.text('a unos 200 m'), findsOneWidget);
+      expect(find.text('a unos 200 m en línea recta'), findsOneWidget);
 
       await tocar(tester, 'cerrar-tarjeta');
       expect(
