@@ -521,6 +521,16 @@ class TelefonoPagoFalso implements TelefonoPago {
     return transfermovil;
   }
 
+  /// Los códigos puestos en el marcador, en orden.
+  final marcados = <String>[];
+  bool marcador = true;
+
+  @override
+  Future<bool> marcar(String codigo) async {
+    if (marcador) marcados.add(codigo);
+    return marcador;
+  }
+
   @override
   Future<bool> whatsapp(String numero, String texto) async {
     mensajes.add('$numero $texto');

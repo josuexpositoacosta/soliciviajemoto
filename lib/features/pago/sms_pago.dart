@@ -56,6 +56,7 @@ String _llano(String texto) => texto
     .replaceAllMapped(RegExp('[áéíóú]'), (m) => _acentos[m[0]]!);
 
 final _movimiento = RegExp(r'\b(?:db|cr)\b');
+final _transferida = RegExp(r'transferencia fue completada|ha realizado una transferencia');
 final _saldo = RegExp(r'saldo[^0-9\n]{0,30}[0-9][0-9.,]*');
 final _fallo = RegExp(r'\bfallo la transferencia|transferencia (?:fallida|no fue completada)');
 final _recibida = RegExp(r'ha realizado una transferencia a la cuenta');
@@ -94,6 +95,73 @@ SmsPago leerSms(String texto) {
     fecha: _dia(_fecha.firstMatch(llano)),
     tarjetaFin: _destino.firstMatch(llano)?[1],
   );
+}
+
+final _cantidadMoneda = RegExp(r'([0-9](?:[0-9.,]*[0-9])?)\s*[;,|]?\s*(cup|cuc|usd|mlc)\b');
+final _palabra = RegExp('[a-z0-9]+');
+
+/// Lo que salió de su cuenta (`DB`) en el SMS de sus últimas operaciones; null si [texto] no es esa lista. Lo que entró y lo
+/// que no se entiende se salta. De la lista no se guarda nada: se elige la línea que cuadra y el resto se olvida.
+List<SmsPago>? leerLista(String texto) {
+  final llano = _llano(texto);
+  if (_fallo.hasMatch(llano) || _transferida.hasMatch(llano)) return null;
+  final sinSaldo = llano.replaceAll(_saldo, ' ');
+  final marcas = _movimiento.allMatches(sinSaldo).toList();
+  if (marcas.isEmpty) return null;
+  var entendidas = 0;
+  final salidas = <SmsPago>[];
+  for (final (i, m) in marcas.indexed) {
+    // La fecha va delante de «DB» y lo demás, detrás, hasta la operación siguiente.
+    final antes = sinSaldo.substring(i == 0 ? 0 : marcas[i - 1].end, m.start);
+    final despues = sinSaldo.substring(
+      m.end,
+      i + 1 < marcas.length ? marcas[i + 1].start : sinSaldo.length,
+    );
+    final monto = _cantidadMoneda.firstMatch(despues);
+    if (monto == null) continue;
+    final numero = [
+      for (final p in _palabra.allMatches(despues, monto.end))
+        ?numeroValido(p[0]!),
+    ].firstOrNull;
+    if (numero == null) continue;
+    entendidas++;
+    if (m[0] != 'db') continue;
+    salidas.add(
+      SmsPago(
+        TipoSms.pago,
+        numero: numero,
+        importe: _cantidad(monto[1]!),
+        moneda: monto[2]!.toUpperCase(),
+        fecha: _dia(_fecha.allMatches(antes).lastOrNull),
+      ),
+    );
+  }
+  return entendidas == 0 ? null : salidas;
+}
+
+/// Las de [lista] que pueden ser su pago: por el importe y, si las hay, desde su último pago confirmado. [usados]: los números
+/// que ya dio.
+List<SmsPago> lasQueCuadran(
+  List<SmsPago> lista,
+  DatosVistos vistos, {
+  Set<String> usados = const {},
+}) {
+  final iguales = [
+    for (final s in lista)
+      if (!usados.contains(s.numero) &&
+          vistos.importe != null &&
+          descuadre(s, vistos) == null)
+        s,
+  ];
+  final ultimo = DateTime.tryParse(vistos.ultimoPago ?? '')?.toLocal();
+  if (ultimo == null) return iguales;
+  final dia = DateTime(ultimo.year, ultimo.month, ultimo.day);
+  final nuevas = [
+    for (final s in iguales)
+      if (s.fecha == null || !s.fecha!.isBefore(dia)) s,
+  ];
+  // Un pago puede confirmarse días después de hacerse: antes que decir que no está, se enseña.
+  return nuevas.isEmpty ? iguales : nuevas;
 }
 
 /// Lo que va tras los primeros dos puntos, corto y sin números largos.

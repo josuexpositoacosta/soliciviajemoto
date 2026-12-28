@@ -58,6 +58,22 @@ class CodigosPago {
 
   /// Las últimas operaciones.
   final String? operaciones;
+
+  /// El hueco de [entrar] donde va el número del banco.
+  static const hueco = 'XX';
+
+  static final _marcable = RegExp(r'^[0-9*#]{2,20}$');
+
+  /// [codigo] si se puede poner en el marcador: solo cifras, «*» y «#».
+  static String? limpio(String? codigo) =>
+      codigo != null && _marcable.hasMatch(codigo) ? codigo : null;
+
+  bool get pideBanco => entrar?.contains(hueco) ?? false;
+
+  /// Con qué entra en Transfermóvil. null si no hay código o falta saber su banco.
+  String? entrarCon(BancoPago? banco) => limpio(
+    banco == null ? entrar : entrar?.replaceAll(hueco, banco.codigo),
+  );
 }
 
 class BancoPago {
@@ -291,6 +307,35 @@ class MiPago {
   final List<AvisoServidor> avisos;
   final String? whatsapp;
   final List<PagoHecho> historial;
+
+  /// Está todo lo que hace falta para pagar: cuánto y a dónde.
+  bool get sePuedePagar => cobro?.tarjeta != null && plan != null && !gratis;
+
+  /// Lo mismo, pagando a [otra] de las [tarjetas].
+  MiPago pagandoA(DatosCobro otra) => MiPago(
+    gratis: gratis,
+    debe: debe,
+    deuda: deuda,
+    plan: plan,
+    despues: despues,
+    vence: vence,
+    para: para,
+    estado: estado,
+    motivo: motivo,
+    cobro: otra,
+    tarjetas: [
+      ?cobro,
+      for (final t in tarjetas)
+        if (!identical(t, otra)) t,
+    ],
+    confirmacion: confirmacion,
+    buscar: buscar,
+    codigos: codigos,
+    bancos: bancos,
+    avisos: avisos,
+    whatsapp: whatsapp,
+    historial: historial,
+  );
 
   bool get enRevision => revisando(estado);
   bool get rechazado => estado == 'rechazado';

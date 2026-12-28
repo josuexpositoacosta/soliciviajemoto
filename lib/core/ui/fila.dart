@@ -131,15 +131,19 @@ class ListaFilas extends StatelessWidget {
 /// Una pantalla o una lista sin nada que enseñar: qué pasa y qué se puede hacer, centrado.
 class MensajeCentrado extends StatelessWidget {
   const new({
-    required this.icono,
     required this.titulo,
     super.key,
+    this.icono,
+    this.dibujo,
     this.detalle,
     this.tono = Tono.neutro,
     this.claveTitulo,
-  });
+  }) : assert(icono != null || dibujo != null);
 
-  final IconData icono;
+  final IconData? icono;
+
+  /// En lugar de [icono], un dibujo propio.
+  final Widget? dibujo;
   final String titulo;
   final String? detalle;
   final Tono tono;
@@ -153,7 +157,7 @@ class MensajeCentrado extends StatelessWidget {
     ),
     child: Column(
       children: [
-        IconoCirculo(icono: icono, tono: tono, grande: true),
+        IconoCirculo(icono: icono, dibujo: dibujo, tono: tono, grande: true),
         const SizedBox(height: Medidas.sm),
         Semantics(
           header: true,

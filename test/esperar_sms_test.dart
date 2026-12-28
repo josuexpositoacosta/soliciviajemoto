@@ -14,7 +14,8 @@ import 'package:soliciviajemoto/features/pago/sms_pago.dart';
 import 'falsos.dart' hide guardado;
 import 'falsos.dart' as falsos show guardado;
 import 'inicio_test.dart' as inicio;
-import 'pago_test.dart' show clave, guardado, portapapeles, pulsar;
+import 'pago_test.dart'
+    show clave, guardado, pegarYMandar, portapapeles, pulsar;
 import 'pausa_test.dart' show pausa;
 
 /// Como el de una transferencia hecha, a la tarjeta que enseña `PagoFalso`.
@@ -40,6 +41,14 @@ const smsFallo =
 const smsLista =
     'Ultimas operaciones: 01/07/2027 TRANSFERENCIA DB 500.00 CUP FALSO00000001; '
     '30/06/2027 TRANSFERENCIA CR 20.00 CUP FALSO00000005';
+
+const smsDosIguales =
+    'Ultimas operaciones: 01/07/2027 TRANSFERENCIA DB 500.00 CUP FALSO00000001; '
+    '30/06/2027 TRANSFERENCIA DB 500.00 CUP FALSO00000002; '
+    '29/06/2027 PAGO DB 35.00 CUP FALSO00000003 Saldo disponible: CR 77.00 CUP';
+const smsSinEl =
+    'Ultimas operaciones: 01/07/2027 PAGO DB 35.00 CUP FALSO00000003; '
+    '30/06/2027 TRANSFERENCIA CR 500.00 CUP FALSO00000005';
 
 const noPermite = (como: RespuestaSms.no, texto: '');
 const tarde = (como: RespuestaSms.tarde, texto: '');
@@ -160,6 +169,67 @@ void main() {
     });
   });
 
+  group('leer sus últimas operaciones', () {
+    const vistos = DatosVistos(importe: 500, moneda: 'CUP');
+
+    test('solo lo que salió, con su importe, fecha y número', () {
+      final r = leerLista(smsDosIguales)!;
+      expect(
+        [for (final s in r) s.numero],
+        ['FALSO00000001', 'FALSO00000002', 'FALSO00000003'],
+      );
+      expect([for (final s in r) s.importe], [500, 500, 35]);
+      expect(r.first.fecha, DateTime(2027, 7));
+      expect(r[1].fecha, DateTime(2027, 6, 30));
+      expect([for (final s in leerLista(smsLista)!) s.numero], ['FALSO00000001']);
+    });
+
+    test('lo que no es una lista, no', () {
+      for (final texto in [
+        sms(),
+        smsSaldo,
+        smsRecibido,
+        smsRecibidoSinTelefono,
+        smsFallo,
+        'Hola',
+        '',
+      ]) {
+        expect(leerLista(texto), isNull, reason: texto);
+      }
+    });
+
+    test('las que cuadran: por importe, sin las ya dadas ni las de antes', () {
+      final lista = leerLista(smsDosIguales)!;
+      List<String> cuales(DatosVistos v, {Set<String> usados = const {}}) => [
+        for (final s in lasQueCuadran(lista, v, usados: usados)) s.numero,
+      ];
+      expect(cuales(vistos), ['FALSO00000001', 'FALSO00000002']);
+      expect(cuales(vistos, usados: {'FALSO00000001'}), ['FALSO00000002']);
+      expect(cuales(const DatosVistos()), isEmpty);
+      expect(
+        cuales(
+          DatosVistos(
+            importe: 500,
+            moneda: 'CUP',
+            ultimoPago: DateTime(2027, 7, 1, 9).toUtc().toIso8601String(),
+          ),
+        ),
+        ['FALSO00000001'],
+      );
+      // Todas de antes: se enseñan igual.
+      expect(
+        cuales(
+          DatosVistos(
+            importe: 500,
+            moneda: 'CUP',
+            ultimoPago: DateTime(2027, 8).toUtc().toIso8601String(),
+          ),
+        ),
+        hasLength(2),
+      );
+    });
+  });
+
   test('sin el canal de Android no se rompe nada', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     const lector = LectorSmsAndroid();
@@ -232,6 +302,7 @@ void main() {
       escala: escala,
     );
     await pulsar(tester, 'pagar-mi-plan');
+    await pulsar(tester, 'empezar-a-pagar');
     await pulsar(tester, 'abrir-transfermovil');
   }
 
@@ -284,6 +355,7 @@ void main() {
     await arrancarPago(tester, lector);
     await pulsar(tester, 'pagar-mi-plan');
     expect(lector.pedido, isEmpty);
+    await pulsar(tester, 'empezar-a-pagar');
     await pulsar(tester, 'copiar-tarjeta');
     expect(lector.clave, 'u1/p1');
   });
@@ -308,7 +380,7 @@ void main() {
     await pulsar(tester, 'sms-es-mio');
     expect(pago.avisados, ['FALSO00000001']);
     expect(await guardado(), contains('"origen":"sms"'));
-    expect(find.text('Estamos revisando tu pago'), findsOneWidget);
+    expect(find.text('Tu pago está apuntado'), findsOneWidget);
     expect(lector.clave, isNull);
   });
 
@@ -321,9 +393,9 @@ void main() {
     await llega(tester, () => lector.llegaTexto(sms()));
     pago.sinRed = true;
     await pulsar(tester, 'sms-es-mio');
-    expect(clave('error-numero'), findsOneWidget);
-    expect(find.textContaining('No pagues otra vez.'), findsWidgets);
-    expect(find.widgetWithText(TextField, 'FALSO00000001'), findsOneWidget);
+    expect(find.text('Guardado en tu teléfono'), findsOneWidget);
+    expect(find.text('No pagues otra vez.'), findsOneWidget);
+    expect(find.text('FALSO00000001'), findsOneWidget);
     expect(await guardado(), contains('FALSO00000001'));
   });
 
@@ -359,7 +431,8 @@ void main() {
     expect(lector.pedido, antes);
 
     await pulsar(tester, 'sms-pegar');
-    expect(find.widgetWithText(TextField, 'FALSO00000001'), findsOneWidget);
+    expect(find.text('¿Es este tu pago?'), findsOneWidget);
+    expect(find.text('FALSO00000001'), findsOneWidget);
   });
 
   testWidgets('tocó tarde: el mensaje sigue en el teléfono', (tester) async {
@@ -368,6 +441,8 @@ void main() {
     await llega(tester, () => lector.llega(tarde));
     expect(find.text('Ya no podemos leer ese SMS'), findsOneWidget);
     await pulsar(tester, 'sms-escribir');
+    await tester.ensureVisible(clave('numero-transaccion'));
+    await tester.pumpAndSettle();
     expect(clave('numero-transaccion').hitTestable(), findsOneWidget);
   });
 
@@ -386,13 +461,12 @@ void main() {
     );
     expect(find.textContaining('Esperando tu SMS'), findsOneWidget);
     expect(find.textContaining('5 minutos'), findsNothing);
-    expect(clave('pegar-sms'), findsOneWidget);
+    expect(clave('ya-termine'), findsOneWidget);
   });
 
   for (final (que, texto) in [
     ('el del saldo', smsSaldo),
     ('dinero que le mandaron', smsRecibido),
-    ('sus últimas operaciones', smsLista),
   ]) {
     testWidgets('llega $que: se dice y se sigue esperando', (tester) async {
       final lector = LectorSmsFalso();
@@ -403,6 +477,56 @@ void main() {
       expect(await guardado(), isNot(contains('FALSO')));
     });
   }
+
+  testWidgets('sus últimas operaciones: se usa solo la línea de su pago', (
+    tester,
+  ) async {
+    final lector = LectorSmsFalso();
+    final pago = PagoFalso();
+    await pagando(tester, lector, pago: pago);
+    await llega(tester, () => lector.llegaTexto(smsLista));
+    expect(find.text('¿Es este tu pago?'), findsOneWidget);
+    expect(find.text('FALSO00000001'), findsOneWidget);
+    expect(await guardado(), contains('"origen":"lista"'));
+    expect(await guardado(), isNot(contains('FALSO00000005')));
+    await pulsar(tester, 'sms-es-mio');
+    expect(pago.avisados, ['FALSO00000001']);
+  });
+
+  testWidgets('dos iguales en la lista: elige él, o ninguna', (tester) async {
+    final lector = LectorSmsFalso();
+    final pago = PagoFalso();
+    await pagando(tester, lector, pago: pago);
+    await llega(tester, () => lector.llegaTexto(smsDosIguales));
+    expect(find.text('Hay 2 de 500 CUP'), findsOneWidget);
+    expect(clave('sms-opcion-FALSO00000003'), findsNothing);
+    // Hasta que elige no se apunta ninguno.
+    expect(await guardado(), isNot(contains('FALSO')));
+    await pulsar(tester, 'sms-opcion-FALSO00000002');
+    expect(find.text('¿Es este tu pago?'), findsOneWidget);
+    await pulsar(tester, 'sms-no-es');
+    expect(await guardado(), isNot(contains('FALSO')));
+
+    await llega(tester, () => lector.llegaTexto(smsDosIguales));
+    await pulsar(tester, 'sms-ninguna');
+    expect(find.text('No está entre las 10 últimas'), findsOneWidget);
+    expect(pago.avisados, isEmpty);
+  });
+
+  testWidgets('no está en la lista: no quiere decir que no pagara', (
+    tester,
+  ) async {
+    final lector = LectorSmsFalso();
+    await pagando(tester, lector);
+    await llega(tester, () => lector.llegaTexto(smsSinEl));
+    expect(find.text('No está entre las 10 últimas'), findsOneWidget);
+    expect(find.text('No pagues otra vez todavía.'), findsOneWidget);
+    expect(await guardado(), isNot(contains('FALSO')));
+    // Por detrás se espera el siguiente.
+    expect(lector.clave, 'u1/p1');
+    await pulsar(tester, 'sms-buscar');
+    expect(clave('titulo-buscar'), findsOneWidget);
+  });
 
   testWidgets('dos juntos: el segundo se pregunta después del primero', (
     tester,
@@ -427,9 +551,11 @@ void main() {
     final pago = PagoFalso()
       ..respuesta = {'estado': 'rechazado', 'motivo': 'Motivo inventado'};
     await pagando(tester, lector, pago: pago);
-    await pulsar(tester, 'pegar-sms');
-    await pulsar(tester, 'boton-ya-pague');
+    await pulsar(tester, 'boton-volver');
+    await pegarYMandar(tester);
     // Vuelve a pagar: es otra ficha.
+    await pulsar(tester, 'pagar-tras-rechazo');
+    await pulsar(tester, 'empezar-a-pagar');
     await pulsar(tester, 'abrir-transfermovil');
     expect(lector.clave, 'u1/p2');
     await llega(tester, () => lector.llegaTexto(sms()));
@@ -489,6 +615,8 @@ void main() {
     );
     expect(find.text('No entendimos ese mensaje'), findsOneWidget);
     await pulsar(tester, 'sms-escribir');
+    await tester.ensureVisible(clave('numero-transaccion'));
+    await tester.pumpAndSettle();
     expect(clave('numero-transaccion').hitTestable(), findsOneWidget);
   });
 
@@ -503,7 +631,7 @@ void main() {
       find.textContaining('no puede leer el SMS solo'),
       findsOneWidget,
     );
-    expect(clave('pegar-sms'), findsOneWidget);
+    expect(clave('ya-termine'), findsOneWidget);
   });
 
   testWidgets('llega con la app detrás: se pregunta al volver', (tester) async {
@@ -528,6 +656,8 @@ void main() {
   ) async {
     final lector = LectorSmsFalso();
     await pagando(tester, lector);
+    // Primero al paso de antes, y después fuera.
+    await pulsar(tester, 'boton-volver');
     await pulsar(tester, 'boton-volver');
     expect(clave('pagar-mi-plan'), findsOneWidget);
     await llega(tester, () => lector.llegaTexto(sms()));
@@ -561,7 +691,8 @@ void main() {
     final memoria = await apagar(tester);
     await arrancarPago(tester, LectorSmsFalso(), memoria: memoria);
     await pulsar(tester, 'pagar-mi-plan');
-    expect(find.widgetWithText(TextField, 'FALSO00000001'), findsOneWidget);
+    expect(find.text('¿Es este tu pago?'), findsOneWidget);
+    expect(find.text('FALSO00000001'), findsOneWidget);
   });
 
   testWidgets('la espera de otra cuenta no se usa', (tester) async {
@@ -585,6 +716,7 @@ void main() {
     final auth = AuthFalso(conSesion: AuthFalso.yunior);
     await arrancarPago(tester, lector, auth: auth);
     await pulsar(tester, 'pagar-mi-plan');
+    await pulsar(tester, 'empezar-a-pagar');
     await pulsar(tester, 'abrir-transfermovil');
     await llega(tester, lector.llega);
     expect(find.text('Llegó el SMS de tu pago'), findsOneWidget);
@@ -621,6 +753,8 @@ void main() {
     'falló': (l) => l.llegaTexto(smsFallo),
     'no se entiende': (l) => l.llegaTexto('La Transferencia fue completada.'),
     'otro mensaje': (l) => l.llegaTexto(smsSaldo),
+    'la lista, dos iguales': (l) => l.llegaTexto(smsDosIguales),
+    'la lista, no está': (l) => l.llegaTexto(smsSinEl),
   };
   for (final MapEntry(key: nombre, value: mandar) in finales.entries) {
     testWidgets('ningún final dice que no pagó, y todos tienen salida: $nombre', (
