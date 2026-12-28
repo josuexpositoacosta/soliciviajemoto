@@ -8,6 +8,7 @@ import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/archivo/pestana_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/opciones.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
+import 'package:soliciviajemoto/features/funciones/tira_novedades.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/conductor_inicio.dart';
 import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
@@ -115,6 +116,7 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (_pestana == 0) const TiraNovedades(),
             const AvisoVersionTira(),
             BarraInferior(
               elegido: _pestana,

@@ -65,6 +65,12 @@ enum ParteCopia {
 
   /// Si falta comprobar el número y hasta cuándo.
   numero,
+
+  /// Las funciones encendidas y sus ajustes, con su versión.
+  funciones,
+
+  /// Las novedades sin leer y el id de la última recibida.
+  novedades,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.

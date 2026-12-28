@@ -65,13 +65,17 @@ class Etiqueta extends StatelessWidget {
 /// Icono decorativo en un círculo de color suave (44 dp, o 56 con [grande]).
 class IconoCirculo extends StatelessWidget {
   const new({
-    required this.icono,
+    this.icono,
     super.key,
+    this.dibujo,
     this.tono = Tono.primario,
     this.grande = false,
-  });
+  }) : assert(icono != null || dibujo != null);
 
-  final IconData icono;
+  final IconData? icono;
+
+  /// En lugar de [icono], un dibujo propio (`DibujoPropio`): toma el color y el tamaño de aquí.
+  final Widget? dibujo;
   final Tono tono;
   final bool grande;
 
@@ -84,7 +88,14 @@ class IconoCirculo extends StatelessWidget {
         width: lado,
         height: lado,
         decoration: BoxDecoration(color: fondo, shape: BoxShape.circle),
-        child: Icon(icono, color: frente, size: grande ? 28 : 22),
+        child: dibujo == null
+            ? Icon(icono, color: frente, size: grande ? 28 : 22)
+            : Center(
+                child: IconTheme(
+                  data: IconThemeData(color: frente, size: grande ? 28 : 22),
+                  child: dibujo!,
+                ),
+              ),
       ),
     );
   }

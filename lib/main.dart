@@ -14,6 +14,7 @@ import 'package:soliciviajemoto/features/archivo/archivo_supabase.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_supabase.dart';
+import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
@@ -40,7 +41,8 @@ Future<void> main() async {
   );
 
   final supabase = Supabase.instance.client;
-  final apertura = aperturaSupabase(supabase);
+  final funciones = AlmacenFunciones();
+  final apertura = aperturaSupabase(supabase, funciones);
   final contactos = Contactos(
     usuario: () => supabase.auth.currentUser?.id,
     enviar: (toques) => supabase
@@ -60,6 +62,10 @@ Future<void> main() async {
           SupabasePerfilRepositorio(supabase, apertura),
         ),
         cercaniaProvider.overrideWithValue(SupabaseCercania(supabase)),
+        almacenFuncionesProvider.overrideWithValue(funciones),
+        pedirFuncionesProvider.overrideWithValue(
+          pedirFuncionesSupabase(supabase),
+        ),
         if (red != null) ...[
           servicioTurnoProvider.overrideWithValue(ServicioTurnoAndroid()),
           avisoRedProvider.overrideWithValue(
