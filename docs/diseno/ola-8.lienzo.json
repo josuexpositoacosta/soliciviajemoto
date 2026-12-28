@@ -2520,7 +2520,7 @@
       {"id": "nivel-meta", "type": "text", "name": "Meta", "width": "fill", "align": "center", "text": "50 viajes", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
     ]},
     {"id": "camino-niveles", "type": "frame", "name": "Camino de niveles", "role": "molecula", "reusable": true, "x": 0, "y": 11840, "width": 296, "layout": "row", "align": "start", "notes": "Dónde estás y qué viene, de un vistazo. Movimiento: al subir, la raya se llena y el círculo crece una vez, 250 ms.", "children": [
-      {"id": "camino-1", "type": "ref", "name": "Bronce", "ref": "nivel-punto", "props": {"meta": "Al empezar", "nombre": "Bronce"}, "variant": {"estado": "hecho"}, "width": 80},
+      {"id": "camino-1", "type": "ref", "name": "Bronce", "ref": "nivel-punto", "props": {"meta": "Al inicio", "nombre": "Bronce"}, "variant": {"estado": "hecho"}, "width": 80},
       {"id": "camino-raya-1", "type": "frame", "name": "De Bronce a Plata", "role": "decoracion", "width": "fill", "layout": "column", "padding": [24, 0], "children": [
         {"id": "camino-raya-1-color", "type": "rect", "name": "Color", "role": "decoracion", "width": "fill", "height": 4, "fill": "$color.superficie-alta", "radius": 2}
       ]},
