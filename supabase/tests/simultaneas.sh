@@ -47,11 +47,19 @@ create function realtime.send(jsonb, text, text, boolean) returns void language 
   $$ insert into realtime.messages values ($3, 'broadcast', $1, $2, $4) $$;
 SQL
 
+datos_cobro() {
+  sql -c "set request.jwt.claims = '{\"app_metadata\": {\"rol\": \"admin\"}}'" -c "select public.control_datos_cobro()"
+}
 for f in ../migrations/*.sql; do
   # La que usan las apps instaladas: 36_abrir_funciones.sql comprueba que la nueva les contesta lo mismo, byte por byte.
   if [[ $f == *_abrir_funciones.sql ]]; then
     sql -c "do \$\$ begin execute replace(pg_get_functiondef('public.abrir_app(text, text, text)'::regprocedure),
       'FUNCTION public.abrir_app(', 'FUNCTION public.abrir_app_de_antes('); end \$\$"
+  fi
+  # Con datos de cobro ya puestos, como en la base de verdad: en 11d se comprueba que pasan a ser la primera tarjeta.
+  if [[ $f == *_tarjetas_cobro.sql ]]; then
+    sql -c "update privado.datos_cobro set tarjeta = '0000111122223333', titular = 'Titular Inventado', telefono = '50000000', whatsapp = '5350000001'"
+    cobro_antes=$(datos_cobro)
   fi
   { echo 'set check_function_bodies = off;'
     sed -E -e '/^create extension/d' -e '/ using gist /d' \
@@ -312,12 +320,17 @@ a_la_vez "como a1 \"select public.registrar_inicio('telefono-a1')\" 1" \
 igual "abrir la app mientras se desactiva" "bien bien 1 usada" "$r1 $r2 $esperando $(head -1 "$DIR/2")"
 sql -c "update perfiles set ubicacion_en = now(), disponible = rol = 'conductor'"
 
+# 11c. La tarjeta que ya estaba pasa a ser la primera (8B6), y la app de control instalada recibe lo mismo, letra por letra.
+igual "la tarjeta de antes, la primera" "Principal 3333 50000000 · 1 · $cobro_antes" "$(sql -c "select concat_ws(' ', nombre, cifras, telefono) || ' · ' || orden
+  from privado.tarjetas_cobro where retirada_en is null") · $(datos_cobro)"
+
 # 11d. Pagos. a1 y a2 en pausa por no pagar, con teléfonos distintos y una tarifa de 500 cada 30 días. Todo inventado.
 sql >/dev/null <<'SQL'
 update perfiles set telefono = '+53 5 800 000' || right(id::text, 1) where rol = 'conductor' and id::text like '%a_';
 update ajustes set cobro_desde = now() - interval '60 days', minimo_nuevo = 0, minimo_mes = 0;
 update privado.telefonos_desde set desde = now() - interval '60 days';
-insert into privado.tarjetas_cobro (id, numero, cifras, telefono) values ('80000000-0000-0000-0000-0000000000f3', '0000111122223333', '3333', '50000000');
+update privado.tarjetas_cobro set id = '80000000-0000-0000-0000-0000000000f3', titular = null;
+update privado.datos_cobro set whatsapp = null;
 insert into tarifas (id, nombre, importe, cada_dias, general) values ('80000000-0000-0000-0000-0000000000e1', 'Normal', 500, 30, true),
   ('80000000-0000-0000-0000-0000000000e2', 'Otra', 300, 30, false);
 SQL
@@ -553,7 +566,7 @@ tarjetas
 a_la_vez "$(tarjeta f3 '{"activa": false}') 1" "$(tarjeta f4 '{"activa": false}')"
 igual "cada uno retira una: queda la otra" "bien error PT409 1 · 4444 · 1" "$r1 $r2 $codigo$esperando · $(en_uso)"
 tarjetas
-a_la_vez "control \"select public.control_datos_cobro('{\\\"tarjeta\\\": \\\"0000111122226666\\\"}')\" 1" "$(tarjeta f3 '{"activa": false}')"
+a_la_vez "control \"select public.control_datos_cobro('{\\\"tarjeta\\\": \\\"0000111122226666\\\"}')\" 1" "$(tarjeta f3 '{"telefono": "50000007"}')"
 igual "la app de control de antes y la nueva" "bien error PT409 1 · 6666 4444 · 1" "$r1 $r2 $codigo$esperando · $(en_uso)"
 # Se le enseña justo mientras la retiran: le vale, aunque se retirara hace mucho.
 tarjetas
