@@ -260,7 +260,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | 8.0 | **El usuario y su socio aprueban las pantallas** (37 ids del encargo) y contestan lo que queda por decidir en [17](17-ola-8.md) . **27-12-2026: el usuario aprueba las pantallas de control (segunda pasada).** **28-12-2026: la app de viajes le parece bastante bien; pide ampliar Negocios con productos y servicios** (NE5 y NE6). **El mismo día aprueba el diseño de la app de viajes, con esas pantallas.** Falta solo su socio | P1 | 🪶 | Pantallas dibujadas | ⏸️ |
-| 8.0b | Corregir las láminas con lo que se apruebe: en control, al revisar un negocio, volver a enseñar el teléfono y si hace domicilios; mismo importe de ejemplo en las dos apps; [valores iniciales](17-ola-8.md#valores-iniciales-los-que-mandan) y el interruptor de domicilios en Perfil. Unir después las dos ramas `diseno/ola-8` | P1 | 🪶 | 8.0 | ⬜ |
+| 8.0b | **28-12-2026: láminas corregidas en las dos apps.** Falta la marca de «oculto» en NE6 y unir las ramas. Corregir las láminas con lo que se apruebe: en control, al revisar un negocio, volver a enseñar el teléfono y si hace domicilios; mismo importe de ejemplo en las dos apps; [valores iniciales](17-ola-8.md#valores-iniciales-los-que-mandan) y el interruptor de domicilios en Perfil. Unir después las dos ramas `diseno/ola-8` | P1 | 🪶 | 8.0 | ⬜ |
 
 ### Grupo A · Funciones y ajustes
 
