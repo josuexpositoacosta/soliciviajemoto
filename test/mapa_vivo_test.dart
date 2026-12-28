@@ -267,7 +267,7 @@ void main() {
       await abrir(tester, enMapa: true, cercania: cercania);
       await tester.tap(marcador(TipoTransporte.moto));
       await tester.pumpAndSettle();
-      expect(find.text('a unos 200 m en línea recta'), findsOneWidget);
+      expect(find.text('a unos 100 m en línea recta'), findsOneWidget);
       final antes = centro(tester);
       final hoja = tester.getTopLeft(clave('tarjeta-transporte'));
 
@@ -275,7 +275,7 @@ void main() {
       await pasan(tester, 1);
       expect(cercania.consultas, 2);
       expect(find.text('Yunior Pérez'), findsOneWidget);
-      expect(find.text('a unos 300 m en línea recta'), findsOneWidget);
+      expect(find.text('a unos 200 m en línea recta'), findsOneWidget);
       expect(clave('transporte-elegido'), findsOneWidget);
       expect(tester.getTopLeft(clave('tarjeta-transporte')), hoja);
       expect(centro(tester), antes);

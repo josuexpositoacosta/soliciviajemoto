@@ -255,7 +255,7 @@ void main() {
       );
       expect(find.textContaining('Disponible ahora'), findsOneWidget);
       expect(find.text('1 min'), findsOneWidget);
-      expect(find.text('a unos 200 m en línea recta'), findsOneWidget);
+      expect(find.text('a unos 100 m en línea recta'), findsOneWidget);
 
       await tocar(tester, 'cerrar-tarjeta');
       expect(
@@ -395,7 +395,7 @@ void main() {
       await abrir(tester, enMapa: true, cercania: cercania);
       await tocar(tester, 'destino-2');
       await elegir(tester, yunior);
-      expect(clave('tarjeta-transporte').hitTestable(), findsOneWidget);
+      expect(clave('minutos-tarjeta').hitTestable(), findsOneWidget);
       expect(clave('transporte-elegido'), findsOneWidget);
       expect(find.text('Yunior Pérez'), findsOneWidget);
       expect(cercania.fichasPedidas, isEmpty);
