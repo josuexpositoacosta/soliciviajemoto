@@ -174,6 +174,15 @@ mixin _Consultas on _Base {
   );
   DateTime? _ultimoIntento;
 
+  /// Con la ubicación apagada, hasta que la encienda.
+  late final _vigia = VigiaUbicacion(
+    gps: () => ref.read(gpsProvider),
+    alEncender: _alEncender,
+  );
+
+  /// La encendió con una consulta en marcha: se lee el GPS al acabar.
+  bool _encendio = false;
+
   /// Llegó con otra consulta en marcha: la suya va después.
   LecturaGps? _porAplicar;
 
@@ -288,6 +297,11 @@ mixin _Consultas on _Base {
     if (salio || _errorGps != null || _fallo == Fallo.red) _alVolver();
   }
 
+  void _alEncender() {
+    _encendio = _cargando;
+    if (!_cargando) _alVolver();
+  }
+
   void _alVolver() {
     if (!mounted) return;
     if (!_visible) {
@@ -322,6 +336,32 @@ mixin _Consultas on _Base {
     if (!mounted || punto == null || _yo != null) return;
     _ponerConfirmado(punto);
     _puestoAlAbrir = _ahora;
+  }
+
+  /// Confirmó otro punto en «Mi ubicación». Si lo corrigió a mano se enseña ya: la lectura que viene puede tardar 20 s o
+  /// más, y mientras el pedido ya saldría de él.
+  Future<void> _alCorregir() async {
+    final usuario = ref.read(perfilProvider).value?.id;
+    if (usuario != null) {
+      final foto = await ref
+          .read(correccionProvider.notifier)
+          .foto(usuario, _ciudad);
+      if (!mounted) return;
+      final punto = foto.punto;
+      final ultima = ref.read(ultimaLecturaProvider);
+      if (punto != null && foto.corregido != null) {
+        if (_ubicado && ultima != null) {
+          _ponerYo((
+            lectura: ultima.lectura,
+            leida: ultima.en,
+            corregido: punto.punto,
+          ));
+        } else {
+          _ponerConfirmado(punto);
+        }
+      }
+    }
+    await _actualizar();
   }
 
   /// El GPS tarda: mientras tanto, el mapa de donde se sabe que anda en vez de un hueco.
@@ -435,6 +475,7 @@ mixin _Consultas on _Base {
     unawaited(
       ref.read(copiaLocalProvider).guardar(usuario, ParteCopia.ultimaLectura, {
         'punto': [punto.latitude, punto.longitude],
+        'en': _ahora.millisecondsSinceEpoch,
       }),
     );
     // El corregido ya se guardó al confirmarlo: el GPS no lo pisa.
@@ -487,7 +528,13 @@ mixin _Consultas on _Base {
     if (tarde != null && usuario != null) {
       return unawaited(_aplicar(tarde, usuario));
     }
-    if (_ciudad != _ciudadConsultada) unawaited(_actualizar());
+    final encendio = _encendio;
+    _encendio = false;
+    if (_ciudad != _ciudadConsultada) {
+      unawaited(_actualizar());
+    } else if (encendio && (_errorGps?.apagada ?? false)) {
+      _alVolver();
+    }
   }
 
   /// Pudo volver la red. Se consulta desde donde se sabe que está: leer antes el GPS puede tardar 20 s, y la distancia se

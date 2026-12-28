@@ -42,7 +42,7 @@ enum ParteCopia {
   /// El punto que confirmó en «Mi ubicación», con su nombre: vale cuando no hay GPS.
   punto,
 
-  /// Dónde estaba el cliente la última vez que hubo GPS, para abrir ahí el mapa.
+  /// Dónde estaba la última vez que hubo GPS y cuándo, para abrir ahí el mapa.
   ultimaLectura,
 
   /// La última ciudad que dijo el GPS y dónde: cerca de ahí no se vuelve a mirar.

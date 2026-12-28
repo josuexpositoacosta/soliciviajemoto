@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/rutas/rutas.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Un transporte libre cerca del cliente: posición y distancia aproximadas (~100 m), tipo y cuándo se vio.
@@ -53,8 +54,8 @@ class TransporteEnMapa {
     'ficha': ?ficha,
   };
 
-  /// Minutos aproximados por ciudad (~20 km/h), al menos 1.
-  int get minutos => (distancia / 333).ceil().clamp(1, 999);
+  /// Minutos aproximados en lo suyo, al menos 1. Los mismos en el resumen, la lista y su tarjeta.
+  int get minutos => tipo.minutosEnRecta(distancia);
 }
 
 /// Transportes libres cerca de un punto. En las pruebas se sustituye por uno falso.

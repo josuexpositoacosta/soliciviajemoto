@@ -10,6 +10,8 @@ Pedido del usuario (22-12-2026): que el mapa marque dónde estás, enseñe a los
   redondeado, y el conductor ve la recogida redondeada a unos 150 m. Mis lugares no sale del teléfono y se borra al salir.
 - **El pedido llega a todos los cercanos**; tocar a un conductor solo enseña su tarjeta. Así responden antes y compiten en precio.
 - **Distancia en línea recta, y se dice que lo es**, hasta que llegue la ruta por las calles ([14](14-rutas-y-optimizacion.md)).
+- **Minutos de un conductor:** la misma cuenta en el resumen y en su tarjeta, desde la línea recta y según su transporte. Solo si por
+  las calles tarda más del doble (una bahía en medio), su tarjeta enseña lo de las calles.
 - Estilo: [diseno/README.md](diseno/README.md). Una acción principal, toques de 48 dp, letra al 140 % y al 200 %, claro y oscuro,
   vertical y horizontal, nada cortado con «…», el estado nunca solo por color.
 

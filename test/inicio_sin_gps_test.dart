@@ -10,6 +10,7 @@ import 'package:soliciviajemoto/features/lugares/tipo_lugar.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 import 'falsos.dart';
+import 'inicio_test.dart' as inicio;
 
 const _parque = LatLng(22.4063, -79.9649);
 const _santaClara = LatLng(22.40, -79.95);
@@ -87,6 +88,20 @@ Future<void> _irYVolver(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('se apaga con «Tú» en el mapa: el título no dice que no sabemos '
+      'dónde está', (tester) async {
+    movil(tester);
+    final gps = GpsFalso();
+    await arrancar(tester, _sesion(), gps: gps, escalaTexto: 1.4);
+    expect(find.text('Tú'), findsOneWidget);
+    gps.fallo = _apagada;
+    await _tocar(tester, 'boton-actualizar');
+    expect(find.text('Tú'), findsOneWidget);
+    expect(find.text('No sabemos si sigues ahí'), findsOneWidget);
+    expect(find.text('No sabemos dónde estás'), findsNothing);
+    expect(_pildora, findsOneWidget);
+  });
+
   testWidgets('del registro con la calle escrita al inicio, sin GPS', (
     tester,
   ) async {
@@ -179,6 +194,164 @@ void main() {
     expect(_pildora, findsNothing);
     expect(find.text('Tú'), findsOneWidget);
     expect(cercania.ultimoPunto, gps.lectura.punto);
+  });
+
+  for (final escala in [1.0, 1.4, 2.0]) {
+    testWidgets('S-F5 · «apagada» se dice una vez, con su salida, letra '
+        '${(escala * 100).round()} %', (tester) async {
+      movil(tester);
+      final dicho = find.textContaining(
+        RegExp('ubicación( del teléfono)? está apagada'),
+      );
+      for (final (memoria, enMapa) in [
+        (const <String, Object>{}, true),
+        (const <String, Object>{}, false),
+        (_conPunto, true),
+        (_conPunto, false),
+      ]) {
+        final gps = GpsFalso(fallo: _apagada);
+        await arrancar(
+          tester,
+          _sesion(),
+          gps: gps,
+          lugares: LugaresSantaClara(),
+          memoria: memoria,
+          mapaInicio: enMapa,
+          escalaTexto: escala,
+        );
+        final caso = 'con punto: ${memoria.isNotEmpty}, mapa: $enMapa';
+        expect(dicho, findsOneWidget, reason: caso);
+        await _tocar(tester, 'activar-gps');
+        expect(gps.ajustesAbiertos, [AjustesGps.ubicacion], reason: caso);
+        // Al tocar el botón de ubicarse tampoco se repite.
+        if (enMapa) {
+          await _tocar(tester, 'centrar-mapa');
+          expect(find.byType(SnackBar), findsOneWidget, reason: caso);
+          expect(dicho, findsOneWidget, reason: caso);
+        }
+        expect(tester.takeException(), isNull, reason: caso);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  }
+
+  group('S-F7 · el mapa del conductor, antes de ponerse disponible', () {
+    String ultima(LatLng p, Duration hace) =>
+        '{"usuario":"u1","datos":{"punto":[${p.latitude},${p.longitude}],'
+        '"en":${ahoraPrueba.subtract(hace).millisecondsSinceEpoch}}}';
+    const trabajando = LatLng(22.43, -79.93);
+    const dia = Duration(days: 1);
+    for (final (como, memoria, centro) in [
+      ('en su ciudad', const <String, Object>{}, _santaClara),
+      ('en el punto del registro', _conPunto, _parque),
+      (
+        'donde estuvo la última vez',
+        {'copia.ultimaLectura': ultima(trabajando, dia)},
+        trabajando,
+      ),
+      (
+        'en el punto, si es de después',
+        {..._conPunto, 'copia.ultimaLectura': ultima(trabajando, dia)},
+        _parque,
+      ),
+      (
+        'donde estuvo, si es de después del punto',
+        {..._conPunto, 'copia.ultimaLectura': ultima(trabajando, -dia)},
+        trabajando,
+      ),
+    ]) {
+      testWidgets(como, (tester) async {
+        movil(tester);
+        final gps = GpsFalso();
+        final geo = GeoFalso();
+        await arrancar(
+          tester,
+          _sesion(),
+          perfil: inicio.conductor(),
+          gps: gps,
+          geo: geo,
+          lugares: LugaresSantaClara(),
+          memoria: memoria,
+        );
+        final (c, zoom) = _camara(tester);
+        expect(c.latitude, closeTo(centro.latitude, 0.001));
+        expect(c.longitude, closeTo(centro.longitude, 0.001));
+        expect(zoom, greaterThanOrEqualTo(14));
+        expect(gps.lecturas, 0);
+        expect(gps.aperturas, 0);
+        expect(geo.consultas, 0);
+      });
+    }
+
+    testWidgets('al dejar de estar disponible se queda donde estaba', (
+      tester,
+    ) async {
+      movil(tester);
+      final gps = GpsFalso()..lectura = const LecturaGps(trabajando, 12);
+      await arrancar(
+        tester,
+        _sesion(),
+        perfil: inicio.conductor()..disponible = true,
+        gps: gps,
+        lugares: LugaresSantaClara(),
+      );
+      expect(_camara(tester).$1.latitude, closeTo(trabajando.latitude, 0.01));
+      expect(await guardado(), contains('copia.ultimaLectura'));
+      await _tocar(tester, 'interruptor-disponible');
+      expect(_camara(tester).$1.latitude, closeTo(trabajando.latitude, 0.01));
+    });
+  });
+
+  group('S-F13 · encenderla sin salir de la app', () {
+    testWidgets('el inicio se entera solo, y deja de escuchar', (tester) async {
+      movil(tester);
+      final gps = GpsFalso(fallo: _apagada)
+        ..lectura = const LecturaGps(LatLng(22.43, -79.93), 12);
+      final cercania = CercaniaFalsa();
+      await arrancar(
+        tester,
+        _sesion(),
+        gps: gps,
+        cercania: cercania,
+        memoria: _conPunto,
+      );
+      final lecturas = gps.lecturas;
+      expect(gps.encendidos.hasListener, isTrue);
+      // Mientras sigue apagada no se pregunta nada.
+      await tester.pump(const Duration(minutes: 3));
+      expect(gps.lecturas, lecturas);
+      gps
+        ..fallo = null
+        ..encendidos.add(null);
+      await tester.pumpAndSettle();
+      expect(gps.lecturas, lecturas + 1);
+      expect(gps.peticiones, 0);
+      expect(_pildora, findsNothing);
+      expect(find.text('Tú'), findsOneWidget);
+      expect(cercania.ultimoPunto, gps.lectura.punto);
+      expect(gps.encendidos.hasListener, isFalse);
+    });
+
+    testWidgets('con «Tu pedido» delante, los dos', (tester) async {
+      movil(tester);
+      final gps = GpsFalso(fallo: _apagada);
+      await arrancar(
+        tester,
+        _sesion(),
+        gps: gps,
+        lugares: LugaresSantaClara(),
+      );
+      await irAPedir(tester);
+      expect(find.text('Sin ubicación'), findsOneWidget);
+      gps
+        ..fallo = null
+        ..encendidos.add(null);
+      await tester.pumpAndSettle();
+      expect(find.text('Sin ubicación'), findsNothing);
+      await _tocar(tester, 'boton-volver');
+      expect(_pildora, findsNothing);
+      expect(gps.encendidos.hasListener, isFalse);
+    });
   });
 
   testWidgets('la píldora lleva a cambiar el punto', (tester) async {

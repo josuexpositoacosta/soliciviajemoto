@@ -11,6 +11,30 @@ mixin _Acciones on _Base, _Consultas, _Camara {
   /// La lista se está abriendo: la hoja pasa por abajo, y eso no es cerrarla.
   bool _abriendo = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // Al acabar el viaje o cancelar el pedido no queda abierta la lista ni la ficha desde la que se pidió.
+    ref.listenManual(
+      pedidoEnCursoProvider.select(
+        (e) => (e.value?.abierta ?? false) || (e.value?.asignada ?? false),
+      ),
+      (antes, ahora) {
+        // Después: puede avisar mientras se construye algo.
+        if (antes == true && !ahora) scheduleMicrotask(_alCerrarPedido);
+      },
+    );
+  }
+
+  void _alCerrarPedido() {
+    if (!mounted) return;
+    // Solo sale de ella: la próxima vez la app se abrirá como prefiere.
+    if (_vista == _Vista.lista) return _cerrarLista(recordar: false);
+    if (_elegido == null) return;
+    _quitarTarjeta();
+    _hoja.ir(AlturaHoja.recogida);
+  }
+
   /// El botón de ubicarse: a «Tú» y otra lectura. Sin GPS no lleva al punto que confirmó, que parecería que lo encontró.
   Future<void> _ubicarse() async {
     if (_ubicado) {
@@ -63,7 +87,8 @@ mixin _Acciones on _Base, _Consultas, _Camara {
 
   void _explicarGps(GpsNoDisponible e) => unawaited(
     _avisar(
-      e.mensaje,
+      // Que está apagada ya lo dice la píldora.
+      e.apagada ? 'Enciende la ubicación para encontrarte.' : e.mensaje,
       accion: (texto: e.textoArreglo, alPulsar: () => _arreglarGps(e)),
     ),
   );

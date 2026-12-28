@@ -135,6 +135,73 @@ void main() {
     expect(find.text('Estás en Santa Clara'), findsOneWidget);
   });
 
+  group('con un punto puesto y la ubicación apagada', () {
+    const aviso = Key('error-gps');
+    const apagada = GpsNoDisponible(
+      'La ubicación del teléfono está apagada.',
+      ajustes: AjustesGps.ubicacion,
+    );
+    const otro = LecturaGps(LatLng(22.4167, -79.9547), 9);
+
+    LatLng centro(WidgetTester tester) => tester
+        .widget<FlutterMap>(find.byType(FlutterMap))
+        .mapController!
+        .camera
+        .center;
+
+    /// Ya encontrado; se apaga y se toca «Buscar mi ubicación».
+    Future<GpsFalso> avisado(WidgetTester tester) async {
+      movil(tester);
+      final gps = GpsFalso();
+      await sinUbicacion(tester, gps: gps, escala: 1.4);
+      gps.fallo = apagada;
+      await tester.tap(find.byKey(const Key('boton-mi-ubicacion')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(aviso), findsOneWidget);
+      return gps;
+    }
+
+    for (final fuera in [false, true]) {
+      testWidgets(
+        'al encenderla ${fuera ? 'en los ajustes' : 'con la app delante'} se '
+        'quita el aviso y sigue la búsqueda',
+        (tester) async {
+          final gps = await avisado(tester);
+          gps
+            ..fallo = null
+            ..lectura = otro;
+          if (fuera) {
+            salirYVolver(tester);
+          } else {
+            gps.encendidos.add(null);
+          }
+          await tester.pumpAndSettle();
+          expect(find.byKey(aviso), findsNothing);
+          expect(centro(tester).latitude, closeTo(22.4167, 0.0001));
+        },
+      );
+    }
+
+    testWidgets('si después movió el mapa, encenderla no le cambia el punto', (
+      tester,
+    ) async {
+      final gps = await avisado(tester);
+      await tester.dragFrom(const Offset(180, 200), const Offset(60, 40));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.byKey(aviso), findsNothing);
+      final suyo = centro(tester);
+      final lecturas = gps.lecturas;
+      gps
+        ..fallo = null
+        ..lectura = otro
+        ..encendidos.add(null);
+      await tester.pumpAndSettle();
+      expect(centro(tester), suyo);
+      expect(gps.lecturas, lecturas);
+    });
+  });
+
   testWidgets('sin permiso lo explica, ofrece ajustes y reintentar', (
     tester,
   ) async {

@@ -609,6 +609,12 @@ class GpsFalso implements Gps {
     return pasos.stream;
   }
 
+  /// Encienden la ubicación del teléfono sin salir de la app.
+  final encendidos = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> encendida() => encendidos.stream;
+
   @override
   Future<void> abrirAjustes(AjustesGps cuales) async =>
       ajustesAbiertos.add(cuales);

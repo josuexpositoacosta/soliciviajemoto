@@ -348,6 +348,28 @@ void main() {
     caja.dispose();
   });
 
+  testWidgets('S-F13 · al encender la ubicación prueba ya, también escondida', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await leer(tester, 0);
+    expect(gps.encendidos.hasListener, isFalse);
+    flujo.addError(
+      const GpsNoDisponible('apagada', ajustes: AjustesGps.ubicacion),
+    );
+    await asentar(tester);
+    esconder(tester);
+    gps.encendidos.add(null);
+    await asentar(tester);
+    expect(gps.aperturas, 2);
+    await leer(tester, 0);
+    expect(estado().sinGps, isNull);
+    expect(gps.encendidos.hasListener, isFalse);
+    volver(tester);
+    await asentar(tester);
+    caja.dispose();
+  });
+
   testWidgets('yendo a recoger, lee cada 30 s', (tester) async {
     await abrir(tester);
     caja.read(recogidasProvider.notifier).poner([tester.binding.clock.now()]);

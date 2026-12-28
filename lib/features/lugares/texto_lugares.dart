@@ -67,6 +67,10 @@ final _orden = RegExp(
 bool _esLetra(int c) => c >= 97 && c <= 122;
 bool _esCifra(int c) => c >= 48 && c <= 57;
 
+/// [texto] ya nombra a [lugar], con sus palabras enteras y seguidas: «Parque Martí (Sueño)» nombra «Sueño».
+bool yaNombra(String texto, String lugar) =>
+    ' ${comoSuena(texto).join(' ')} '.contains(' ${comoSuena(lugar).join(' ')} ');
+
 /// Las palabras de [texto] tal como suenan: «Ospital provinsial» y «Hospital Provincial» dan lo mismo.
 List<String> comoSuena(String texto) {
   final salida = <String>[];

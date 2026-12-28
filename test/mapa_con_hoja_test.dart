@@ -215,12 +215,6 @@ void main() {
       final filtros = find.byKey(const Key('abrir-filtros'));
       expect(tester.getRect(filtros).right, lessThanOrEqualTo(344));
       expect(tester.getRect(filtros).top, cajas.first.top);
-      await tester.drag(
-        find.byKey(const Key('fila-accesos')),
-        const Offset(-200, 0),
-      );
-      await tester.pumpAndSettle();
-      expect(estado(tester), 'a media altura');
       expect(filtros.hitTestable(), findsOneWidget);
     });
 

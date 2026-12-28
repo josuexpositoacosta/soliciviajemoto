@@ -199,7 +199,7 @@ void main() {
         ),
       );
       expect(find.text('Tú'), findsNothing);
-      expect(find.text('La ubicación está apagada.'), findsOneWidget);
+      expect(find.text('La ubicación está apagada'), findsOneWidget);
     });
 
     testWidgets('consulta al abrir, al volver y al tocar; nunca sola', (

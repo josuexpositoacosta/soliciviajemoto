@@ -1,6 +1,7 @@
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/cerca/buscar_guardados.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
+import 'package:soliciviajemoto/features/conductores/nombre_publico.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
@@ -265,6 +266,37 @@ class Cerca {
     yo: yo,
     filtro: const FiltroCerca(metros: FiltroCerca.sinTope),
   );
+
+  /// Lo más que se separan la distancia de una oferta y la de la lista por el redondeo: la oferta mide desde la recogida
+  /// movida a una cuadrícula de unos 150 m.
+  static const _margenOferta = 200;
+
+  /// A cuánto está de [recogida] quien mandó una oferta, medido como en la lista. La oferta no dice quién es: se le reconoce
+  /// por su ficha, si está en el teléfono. null si no se sabe seguro, o si [segunOferta] no cuadra: se movió.
+  int? distanciaDeOferta({
+    required String nombre,
+    required TipoTransporte? tipo,
+    required String? marca,
+    required String? color,
+    required LatLng recogida,
+    required int segunOferta,
+  }) {
+    // La ficha lleva un solo apellido; la oferta, el nombre entero.
+    final publico = nombrePublico(nombre);
+    final suyos = [
+      for (final t in _medidos(recogida))
+        if (fichas[t.ficha]?.ficha case final f?
+            when f.nombre == publico &&
+                f.tipo == tipo &&
+                f.marca == marca &&
+                f.color == color)
+          t.distancia,
+    ];
+    return suyos.length == 1 &&
+            (suyos.single - segunOferta).abs() <= _margenOferta
+        ? suyos.single.round()
+        : null;
+  }
 
   /// Dónde está ahora el [elegido] entre los [transportes]; null si ya no sale.
   int? donde(ElegidoCerca elegido) {

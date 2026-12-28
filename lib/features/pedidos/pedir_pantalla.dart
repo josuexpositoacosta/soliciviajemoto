@@ -38,6 +38,7 @@ import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
+import 'package:soliciviajemoto/features/ubicacion/vigia_ubicacion.dart';
 
 /// P06 · «Tu pedido»: de dónde a dónde, y lo demás con su valor a la vista. El mapa solo se abre si se pide.
 class PedirPantalla extends ConsumerStatefulWidget {
@@ -66,6 +67,10 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   /// Las lecturas de antes de elegir un punto a mano ya no cambian nada.
   int _lectura = 0;
   late final AppLifecycleListener _ciclo;
+  late final _vigia = VigiaUbicacion(
+    gps: () => ref.read(gpsProvider),
+    alEncender: () => unawaited(_alVolver()),
+  );
   bool _intentado = false;
   bool _enviando = false;
   PedidoFallido? _fallo;
@@ -108,6 +113,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   @override
   void dispose() {
     _ciclo.dispose();
+    _vigia.mirar(si: false);
     unawaited(_vuelveRed?.cancel());
     // Cambiar un pedido y arrepentirse no deja nada a medias: el de antes sigue abierto. Un envío en marcha sigue solo.
     if (_b.cambiando) {
@@ -474,6 +480,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
 
   @override
   Widget build(BuildContext context) {
+    _vigia.mirar(si: _errorGps?.apagada ?? false);
     // La consulta del inicio, si se repite sola, también dice que ya hay.
     ref.listen(busquedaGpsProvider, (_, b) {
       if (b.encontrada case final l?) _alEncontrar(l);

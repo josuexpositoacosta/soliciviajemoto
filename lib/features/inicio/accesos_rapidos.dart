@@ -26,51 +26,64 @@ class AccesosRapidos extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mios = ref.watch(misLugaresProvider).value ?? const MisLugares();
-    final p = Paleta.de(context);
     return Row(
       children: [
-        // Los nombres se desplazan si no caben; los filtros se ven siempre.
+        // Si no caben, cada nombre se ajusta a su parte: ninguno queda debajo de los filtros ni hay que buscarlo.
         Flexible(
-          child: SingleChildScrollView(
+          child: Row(
             key: const Key('fila-accesos'),
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            child: Row(
-              children: [
-                for (final clase in [ClaseLugar.casa, ClaseLugar.trabajo]) ...[
-                  if (mios.de(clase) case final g?)
-                    PildoraMapa(
-                      key: Key('acceso-${g.etiqueta}'),
-                      texto: g.etiqueta,
-                      icono: clase.icono,
-                      color: p.primarioTexto,
-                      ayuda: 'Pedir un viaje allí',
-                      alPulsar: () => pedirA(context, ref, g.destino),
-                    )
-                  else
-                    PildoraMapa(
-                      key: Key('acceso-anadir-${clase.name}'),
-                      texto: clase == ClaseLugar.casa
-                          ? 'Añadir casa'
-                          : clase.nombre,
-                      descripcion: 'Añadir ${clase.nombre.toLowerCase()}',
-                      icono: Icons.add,
-                      color: p.primarioTexto,
-                      ayuda: 'Guardarlo para pedir con un toque',
-                      alPulsar: () => GuardarLugarPantalla.abrir(
-                        context,
-                        clase: clase,
-                        cerca: cerca,
-                      ),
-                    ),
-                  const SizedBox(width: Medidas.s),
-                ],
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final clase in [ClaseLugar.casa, ClaseLugar.trabajo]) ...[
+                _acceso(context, ref, clase, mios.de(clase)),
+                const SizedBox(width: Medidas.s),
               ],
-            ),
+            ],
           ),
         ),
         _BotonFiltros(filtrando: filtrando, alPulsar: alFiltrar),
       ],
+    );
+  }
+
+  /// Lo que ocupan el icono y los márgenes de una píldora, contado en letras.
+  static const _marco = 8;
+
+  Widget _acceso(
+    BuildContext context,
+    WidgetRef ref,
+    ClaseLugar clase,
+    LugarGuardado? g,
+  ) {
+    final color = Paleta.de(context).primarioTexto;
+    final texto =
+        g?.etiqueta ??
+        (clase == ClaseLugar.casa ? 'Añadir casa' : clase.nombre);
+    return Flexible(
+      // El sitio se reparte según lo largo que es cada nombre.
+      flex: texto.length + _marco,
+      child: g != null
+          ? PildoraMapa(
+              key: Key('acceso-${g.etiqueta}'),
+              texto: texto,
+              icono: clase.icono,
+              color: color,
+              ayuda: 'Pedir un viaje allí',
+              alPulsar: () => pedirA(context, ref, g.destino),
+            )
+          : PildoraMapa(
+              key: Key('acceso-anadir-${clase.name}'),
+              texto: texto,
+              descripcion: 'Añadir ${clase.nombre.toLowerCase()}',
+              icono: Icons.add,
+              color: color,
+              ayuda: 'Guardarlo para pedir con un toque',
+              alPulsar: () => GuardarLugarPantalla.abrir(
+                context,
+                clase: clase,
+                cerca: cerca,
+              ),
+            ),
     );
   }
 }

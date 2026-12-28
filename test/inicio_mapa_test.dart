@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
@@ -11,6 +13,7 @@ import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'conductores_falso.dart' as guardados;
 import 'conductores_mapa_test.dart' show clave, mapa, tres;
 import 'falsos.dart';
+import 'inicio_test.dart' as inicio;
 import 'mapa_vivo_test.dart' show marcador, pasan, plano;
 import 'ofertas_test.dart' show conOfertas, conPedido;
 import 'pedidos_falso.dart';
@@ -89,6 +92,46 @@ void main() {
       aLaVista(tester, clave('boton-pedir'));
       await tocar(tester, 'ampliar-filtro');
       expect(clave('pildora-cerca'), findsOneWidget);
+    });
+
+    testWidgets('sin GPS y con su punto, «Pedir viaje» se ve sin subir la hoja', (
+      tester,
+    ) async {
+      for (final (alto, escala) in [
+        (640.0, 1.0),
+        (780.0, 1.0),
+        (720.0, 1.4),
+        (780.0, 1.4),
+        (780.0, 2.0),
+      ]) {
+        for (final (hace, fallo) in const [
+          (Duration.zero, gpsApagado),
+          (Duration.zero, sinPosicion),
+          (Duration(hours: 5), gpsApagado),
+        ]) {
+          movil(tester, alto: alto);
+          final en = ahoraPrueba.subtract(hace).millisecondsSinceEpoch;
+          await abrir(
+            tester,
+            escala: escala,
+            cercania: CercaniaFalsa()..transportes = const [],
+            gps: GpsFalso(fallo: fallo),
+            memoria: {
+              'copia.punto':
+                  '{"usuario":"u1","datos":{"punto":[22.4063,-79.9649],"en":$en,"nombre":"Calle Independencia, Reparto Centro","ciudad":"Santa Clara"}}',
+            },
+          );
+          final caso = '$alto, $escala, $hace, $fallo';
+          expect(principal(tester), 'Pedir viaje', reason: caso);
+          aLaVista(tester, clave('boton-pedir'), caso);
+          // Lo demás no se pierde: está al subirla.
+          for (final c in ['aviso-gps', 'cambiar-punto']) {
+            expect(clave(c), findsOneWidget, reason: '$caso: $c');
+          }
+          expect(tester.takeException(), isNull, reason: caso);
+          await tester.pumpWidget(const SizedBox());
+        }
+      }
     });
 
     testWidgets('«Pedido sin enviar»: seguir, o borrarlo', (tester) async {
@@ -335,6 +378,83 @@ void main() {
       expect(clave(encima), findsNothing);
     }
   });
+
+  for (final tema in Brightness.values) {
+    for (final conductor in [false, true]) {
+      for (final (ancho, alto) in [(360.0, 780.0), (780.0, 360.0)]) {
+        testWidgets(
+          'S-F4 · nada del mapa detrás de la hora: ${conductor ? 'conductor' : 'cliente'}, '
+          '${ancho.round()} × ${alto.round()}, tema ${tema.name}',
+          (tester) async {
+            movil(tester, ancho: ancho, alto: alto);
+            tester.view
+              ..padding = const FakeViewPadding(top: 24)
+              ..viewPadding = const FakeViewPadding(top: 24);
+            tester.platformDispatcher.platformBrightnessTestValue = tema;
+            addTearDown(
+              tester.platformDispatcher.clearPlatformBrightnessTestValue,
+            );
+            await arrancar(
+              tester,
+              AuthFalso(conSesion: AuthFalso.yunior),
+              perfil: conductor ? inicio.conductor() : null,
+              escalaTexto: 1.4,
+            );
+            final barra = clave('barra-telefono');
+            expect(
+              tester.getRect(barra),
+              Rect.fromLTWH(0, 0, ancho, 24),
+              reason: 'solo la del teléfono',
+            );
+            final paleta = tema == Brightness.dark
+                ? Paleta.oscura
+                : Paleta.clara;
+            final color = tester.widget<ColoredBox>(barra).color;
+            expect(color, paleta.fondo);
+            expect(color.a, 1);
+            final iconos =
+                SystemChrome.latestStyle!.statusBarIconBrightness ==
+                    Brightness.light
+                ? Colores.blanco
+                : Colors.black;
+            expect(contraste(iconos, color), greaterThan(7));
+            if (!conductor) {
+              expect(
+                tester.getTopLeft(clave('buscar-inicio')).dy,
+                greaterThanOrEqualTo(24),
+              );
+            }
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
+
+  for (final escala in [1.0, 1.4, 2.0]) {
+    testWidgets('S-F10 · «Trabajo» no queda bajo los filtros, letra '
+        '${(escala * 100).round()} %', (tester) async {
+      movil(tester);
+      await abrir(tester, escala: escala);
+      final casa = tester.getRect(clave('acceso-anadir-casa'));
+      final trabajo = tester.getRect(clave('acceso-anadir-trabajo'));
+      final filtros = tester.getRect(clave('abrir-filtros'));
+      expect(casa.right, lessThan(trabajo.left));
+      expect(trabajo.right, lessThan(filtros.left));
+      expect(filtros.right, lessThanOrEqualTo(344));
+      for (final (caja, texto) in [
+        (casa, 'Añadir casa'),
+        (trabajo, 'Trabajo'),
+      ]) {
+        expect(caja.height, greaterThanOrEqualTo(48));
+        // Encogido para caber, nunca se lee más pequeño que con la letra normal.
+        final alto = tester.getRect(find.text(texto)).height;
+        expect(alto, greaterThanOrEqualTo(17), reason: texto);
+      }
+      expect(clave('acceso-anadir-trabajo').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('sin animaciones, la lista aparece de golpe', (tester) async {
     movil(tester);
