@@ -88,6 +88,9 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
 
   /// Falló con un punto ya puesto en el mapa: se dice ahí.
   bool _gpsFalloAqui = false;
+
+  /// Lo último que se pidió al GPS fue sin contar lo corregido a mano.
+  bool _soloGps = false;
   Lugar? _lugar;
 
   /// El nombre del sitio que escribió, mientras el punto sea ese.
@@ -137,15 +140,20 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     setState(() => _vista = _Vista.explicar);
   }
 
-  /// Al volver de los ajustes se comprueba el GPS, salvo que ya haya elegido un punto a mano.
+  /// Al volver de los ajustes, o al encender la ubicación, se comprueba el GPS, salvo que ya haya elegido un punto a mano. Con
+  /// el aviso puesto, lo último que pidió fue que lo buscara el GPS: se sigue.
   Future<void> _alVolver() async {
     final error = _errorGps;
     if (error == null || !error.seArreglaFuera) return;
-    if (_buscandoGps || _lugar != null || _buscandoLugar) return;
+    if (_buscandoGps) return;
+    if (!_gpsFalloAqui && (_lugar != null || _buscandoLugar)) return;
     if (error.sinPermiso && !await ref.read(gpsProvider).conPermiso()) {
       return;
     }
-    if (mounted && !_buscandoGps) await _irAMiPosicion();
+    // Mientras se miraba el permiso pudo elegir un punto.
+    if (!mounted || _buscandoGps || _errorGps != error) return;
+    if (!_gpsFalloAqui && (_lugar != null || _buscandoLugar)) return;
+    await _irAMiPosicion(soloGps: _soloGps);
   }
 
   /// Con [soloGps] se olvida el punto que se hubiera corregido a mano.
@@ -155,6 +163,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     bool pedir = false,
   }) async {
     final lectura = ++_lectura;
+    _soloGps = soloGps;
     final gps = ref.read(gpsProvider);
     setState(() {
       _vista = _Vista.mapa;
@@ -229,7 +238,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
   /// La posición que se siguió buscando ([BusquedaGps]) ya está. Si puso el punto a mano mientras tanto, manda ese.
   void _alEncontrar(LecturaGps l) {
     if (_buscandoGps || !(_errorGps?.sinLectura ?? false)) return;
-    unawaited(_conLectura(l, _lectura));
+    unawaited(_conLectura(l, _lectura, soloGps: _soloGps));
   }
 
   /// El punto lo pone el usuario, sin esperar al GPS.
@@ -285,7 +294,11 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
     _consulta++;
     _espera?.cancel();
     final lejos = (_mapa.zoom ?? _zoomCalle) < _zoomCalle;
-    if (_enGps || _buscandoGps || lejos != _lejos || _buscandoLugar == lejos) {
+    if (_enGps ||
+        _buscandoGps ||
+        _gpsFalloAqui ||
+        lejos != _lejos ||
+        _buscandoLugar == lejos) {
       setState(() {
         _aMano();
         _lejos = lejos;
