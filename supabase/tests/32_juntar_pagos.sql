@@ -31,6 +31,7 @@ insert into public.tarifas (id, nombre, importe, cada_dias, general) values ('32
 create function pg_temp.limpio() returns void language plpgsql as $$
 declare todos uuid[] := array[pg_temp.id('a1'), pg_temp.id('a2'), pg_temp.id('a3')];
 begin
+  delete from privado.esperas_pago where usuario_id = any (todos);
   delete from public.pagos where usuario_id = any (todos) or numero like 'FALSO32%';
   delete from public.avisos_pago where usuario_id = any (todos);
   delete from public.pagos_esperados where usuario_id = any (todos);
@@ -179,7 +180,7 @@ declare r jsonb;
 begin
   perform pg_temp.limpio();
   perform pg_temp.llega(pg_temp.sms('40', '59320001'));
-  assert pg_temp.causa('a1') = 'pago_en_revision';
+  assert pg_temp.causa('a1') is null and pg_temp.ve('a1') ->> 'estado' = 'en_revision', 'mientras se mira, trabaja';
   perform pg_temp.confirma('40', 'a1');
   perform pg_temp.deshace('40');
   assert pg_temp.causa('a1') = 'sin_pagar', pg_temp.causa('a1');
@@ -189,9 +190,9 @@ begin
   perform pg_temp.soy('a1');
   perform public.avisar_pago();
   perform pg_temp.soy('ad');
-  assert pg_temp.causa('a1') = 'pago_en_revision' and jsonb_array_length(public.control_pagos('avisado', 0, pg_temp.id('a1')) -> 'filas') = 1;
+  assert pg_temp.causa('a1') is null and jsonb_array_length(public.control_pagos('avisado', 0, pg_temp.id('a1')) -> 'filas') = 1;
   perform pg_temp.une('40', 'a2');
-  assert pg_temp.causa('a2') = 'pago_en_revision' and pg_temp.ve('a2') ->> 'estado' = 'en_revision';
+  assert pg_temp.causa('a2') is null and pg_temp.ve('a2') ->> 'estado' = 'en_revision';
 end $$;
 
 -- 5. primero: solo en quien no tiene otro confirmado antes.

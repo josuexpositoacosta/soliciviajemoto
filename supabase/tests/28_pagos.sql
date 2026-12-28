@@ -124,15 +124,15 @@ begin
   assert public.mi_pago(true) #>> '{cobro,telefono}' = '50000000', 'puede pagar antes';
 end $$;
 
--- 3. Avisar no activa nada: solo cambia lo que se le dice.
+-- 3. Avisar no da días: mientras se busca su pago sigue trabajando, y sale entre los que falta mirar.
 do $$
 begin
   perform pg_temp.soy('a3');
   assert pg_temp.causa('a3') = 'sin_pagar';
   assert public.avisar_pago() = '{"estado": "en_revision"}';
-  assert pg_temp.causa('a3') = 'pago_en_revision' and pg_temp.queda('a3') = '-10 days', concat(pg_temp.causa('a3'), pg_temp.queda('a3'));
-  assert public.abrir_app('pago-telefono-a3') -> 'licencia'
-    = '{"estado": "caducada", "tipo": "prueba", "dias_restantes": 0, "este_telefono": true, "causa": "pago_en_revision"}', public.abrir_app('pago-telefono-a3') ->> 'licencia';
+  assert pg_temp.causa('a3') is null and pg_temp.queda('a3') = '-10 days', concat(pg_temp.causa('a3'), pg_temp.queda('a3'));
+  assert (public.abrir_app('pago-telefono-a3') -> 'licencia') - 'espera'
+    = '{"estado": "activa", "tipo": "prueba", "dias_restantes": 0, "este_telefono": true}', public.abrir_app('pago-telefono-a3') ->> 'licencia';
   assert public.mi_pago() ->> 'estado' = 'en_revision' and not public.mi_pago() ? 'cobro', 'no tiene que pagar otra vez';
   perform pg_temp.falla($q$select public.avisar_pago('123')$q$, '22023');
   perform pg_temp.soy('ad');
@@ -220,7 +220,7 @@ begin
   perform pg_temp.soy('ad');
   perform pg_temp.falla(format('select pg_temp.une(%L, %L)', pg_temp.pago('6'), pg_temp.id('c1')), '22023');
   r := pg_temp.une(pg_temp.pago('6'), pg_temp.id('a4'));
-  assert r ->> 'estado' = 'por_confirmar' and r #>> '{conductor,nombre}' = 'Pago a4' and pg_temp.causa('a4') = 'pago_en_revision', r::text;
+  assert r ->> 'estado' = 'por_confirmar' and r #>> '{conductor,nombre}' = 'Pago a4' and pg_temp.causa('a4') is null, r::text;
   perform pg_temp.confirma(pg_temp.pago('6'), pg_temp.id('a4'));
   assert pg_temp.queda('a4') = '30 days', pg_temp.queda('a4')::text;
   -- Era de a2: a4 vuelve a como estaba y la transferencia se puede unir a otro.
