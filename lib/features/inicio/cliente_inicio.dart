@@ -608,7 +608,7 @@ class _ClienteInicioState extends _Base
       misLugaresProvider.select((m) => m.value?.recientes.firstOrNull),
     );
     final resumen = _resumen(todos, conductores, filtro);
-    // Sin nadie o sin GPS, lo que pasa y cómo arreglarlo van delante.
+    // Sin nadie o sin GPS, lo que pasa y cómo arreglarlo van con el botón.
     final delante =
         _sinSitio || (_fallo == null && _cerca != null && conductores.isEmpty);
     final confirmado = _confirmado;
@@ -645,6 +645,8 @@ class _ClienteInicioState extends _Base
         ? OtraVez(destino: ultimo)
         : null;
     final apretado = _apretado && bloque != null;
+    // Los que pueden ser más altos que la hoja recogida van tras el botón: encima lo empujaban bajo la barra.
+    final trasBoton = bloque is ResumenCerca || bloque is PreguntaPunto;
     final pedir = conPedido
         ? Boton(
             key: const Key('boton-pedir'),
@@ -676,14 +678,16 @@ class _ClienteInicioState extends _Base
             // Siempre puesto: es quien vuelve a las ofertas al abrir la app.
             const AvisoPedidoEnCurso(),
             if (conPedido) const SizedBox(height: Medidas.s),
-            if (!apretado) ...[
-              if (bloque != null) ...[
-                const SizedBox(height: Medidas.s),
-                bloque,
-                const SizedBox(height: Medidas.sm),
-              ],
+            if (!apretado && !trasBoton && bloque != null) ...[
+              const SizedBox(height: Medidas.s),
+              bloque,
+              const SizedBox(height: Medidas.sm),
             ],
             pedir,
+            if (!apretado && trasBoton) ...[
+              const SizedBox(height: Medidas.sm),
+              ?bloque,
+            ],
             if (bloque == null && !conPedido) ...[
               const SizedBox(height: Medidas.sm),
               const Nota(

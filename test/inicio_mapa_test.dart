@@ -94,6 +94,46 @@ void main() {
       expect(clave('pildora-cerca'), findsOneWidget);
     });
 
+    testWidgets('sin GPS y con su punto, «Pedir viaje» se ve sin subir la hoja', (
+      tester,
+    ) async {
+      for (final (alto, escala) in [
+        (640.0, 1.0),
+        (780.0, 1.0),
+        (720.0, 1.4),
+        (780.0, 1.4),
+        (780.0, 2.0),
+      ]) {
+        for (final (hace, fallo) in const [
+          (Duration.zero, gpsApagado),
+          (Duration.zero, sinPosicion),
+          (Duration(hours: 5), gpsApagado),
+        ]) {
+          movil(tester, alto: alto);
+          final en = ahoraPrueba.subtract(hace).millisecondsSinceEpoch;
+          await abrir(
+            tester,
+            escala: escala,
+            cercania: CercaniaFalsa()..transportes = const [],
+            gps: GpsFalso(fallo: fallo),
+            memoria: {
+              'copia.punto':
+                  '{"usuario":"u1","datos":{"punto":[22.4063,-79.9649],"en":$en,"nombre":"Calle Independencia, Reparto Centro","ciudad":"Santa Clara"}}',
+            },
+          );
+          final caso = '$alto, $escala, $hace, $fallo';
+          expect(principal(tester), 'Pedir viaje', reason: caso);
+          aLaVista(tester, clave('boton-pedir'), caso);
+          // Lo demás no se pierde: está al subirla.
+          for (final c in ['aviso-gps', 'cambiar-punto']) {
+            expect(clave(c), findsOneWidget, reason: '$caso: $c');
+          }
+          expect(tester.takeException(), isNull, reason: caso);
+          await tester.pumpWidget(const SizedBox());
+        }
+      }
+    });
+
     testWidgets('«Pedido sin enviar»: seguir, o borrarlo', (tester) async {
       movil(tester);
       await abrir(tester);
