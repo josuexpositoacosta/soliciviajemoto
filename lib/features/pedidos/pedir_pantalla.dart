@@ -1097,7 +1097,7 @@ class _Largo extends ConsumerWidget {
         children: [
           Text(
             '$minutos min',
-            semanticsLabel: 'Unos $minutos minutos',
+            semanticsLabel: unosMinutos(minutos),
             style: Letra.titular(Letra.subtitulo, color: p.primarioTexto),
           ),
           Text(

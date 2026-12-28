@@ -168,6 +168,24 @@ void main() {
     }
   });
 
+  testWidgets('con un minuto se dice en singular, también al lector de '
+      'pantalla', (tester) async {
+    movil(tester);
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      cercania: CercaniaFalsa()
+        ..transportes = const [TransporteEnMapa(LatLng(22.4075, -79.9647), 100)],
+    );
+    expect(find.textContaining('a 100 m, cerca de 1 min'), findsOneWidget);
+    await tester.tap(marcador(TipoTransporte.moto));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(clave('minutos-tarjeta')).semanticsLabel,
+      'Alrededor de 1 minuto',
+    );
+  });
+
   testWidgets('«GPS impreciso · corregir» abre donde está, no toda Cuba', (
     tester,
   ) async {

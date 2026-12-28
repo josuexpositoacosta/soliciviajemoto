@@ -84,7 +84,7 @@ class FilaCamino extends ConsumerWidget {
       return (
         '${r.minutos} min',
         '$metros · $llega',
-        'Unos ${r.minutos} minutos, $metros. Llegada sobre las $llega',
+        '${unosMinutos(r.minutos)}, $metros. Llegada sobre las $llega',
       );
     }
     final como = r.gpsMalo

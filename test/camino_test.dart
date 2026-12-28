@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
 import 'package:soliciviajemoto/features/rutas/ruta.dart';
@@ -197,6 +198,10 @@ void main() {
     expect(r(997, BaseCamino.calles).metros, 1000);
     expect(r(904, BaseCamino.calles), r(896, BaseCamino.calles));
     expect(caminoTexto(r(3214, BaseCamino.calles)), 'Unos 3,2 km · unos 4 min');
+    // Con un minuto, en singular.
+    expect(unosMin(1), 'cerca de 1 min');
+    expect(unosMinutos(1), 'Alrededor de 1 minuto');
+    expect(unosMinutos(2), 'Unos 2 minutos');
     expect(caminoTexto(r(3214, BaseCamino.recta)), '3,2 km en línea recta');
   });
 
