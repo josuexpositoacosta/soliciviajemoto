@@ -605,6 +605,17 @@ sin_pagos false; eval "$(aviso a1 a7 "'FALSO00000001'")" >/dev/null
 visto=$(sql -c "select n || ', ''' || cambiada_en || '''' from privado.esperas_pago")
 a_la_vez "llega '$(sms 1)' 1" "control \"select public.control_decidir_aviso($visto, 'rechazar', 'No aparece')\""
 igual "llega su SMS y, a la vez, lo rechazan" "bien error PT409 1 · a1 encontrado 1" "$r1 $r2 $codigo$esperando · $(esperas)"
+# Confirmar uno mientras avisa otro de la misma deuda: gane quien gane, el otro no vale para el mes siguiente.
+for orden in confirma avisa; do
+  sin_pagos false; eval "$(aviso a1 a7 "'FALSO00000001'")" >/dev/null; llega "$(sms 1)" >/dev/null
+  deuda=$(sql -c "select id from pagos_esperados where estado = 'abierto' and usuario_id = $a1")
+  confirma="control \"select public.control_confirmar_pago($(pago 1), $a1, $(marca 1))\""
+  avisa="como a1 \"select public.avisar_pago('FALSO00000002', '$(id a8)', 'si', null, '$deuda')\""
+  if [ $orden = confirma ]; then a_la_vez "$confirma 1" "$avisa"; else a_la_vez "$avisa 1" "$confirma"; fi
+  sql -c "update licencias set hasta = now() - interval '10 days' where usuario_id = $a1"
+  igual "confirmar uno mientras avisa otro, primero $orden" "bien bien 1 · a1 confirmado 1, a1 esperando 2 · sin_pagar" \
+    "$r1 $r2 $esperando · $(esperas) · $(sql -c "select causa from situacion_licencia($a1)")"
+done
 : >"$DIR/cruces"
 for v in 1 2 3 4 5 6 7 8; do
   sin_pagos true

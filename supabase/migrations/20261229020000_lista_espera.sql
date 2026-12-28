@@ -178,6 +178,18 @@ for each row when (old.* is distinct from new.*) execute function privado.vigila
 -- Quién sigue trabajando
 -- ---------------------------------------------------------------------------------------------
 
+-- Un aviso solo deja trabajar por la deuda de la que habla. Se mira cada vez en los pagos confirmados: si se deshace el que la cerró, el aviso
+-- vuelve a contar. Los que quedan de una deuda ya pagada se siguen buscando. Si la deuda ya no está, cuenta lo que se confirmó desde que avisó.
+create function privado.deuda_pagada(p_usuario uuid, p_deuda uuid, p_desde timestamptz)
+returns boolean
+language sql
+stable
+as $$
+  select exists (select 1 from public.pagos g where g.esperado_id = p_deuda and g.estado = 'confirmado')
+      or not exists (select 1 from public.pagos_esperados e where e.id = p_deuda)
+         and exists (select 1 from public.pagos g where g.usuario_id = p_usuario and g.estado = 'confirmado' and g.resuelto_en >= p_desde);
+$$;
+
 -- Llegó dinero suyo y falta decidirlo, o dijo que pagó y nadie lo ha rechazado. Sin «security definer» para que se integre en la consulta.
 create or replace function public.pago_en_revision(p_usuario uuid)
 returns boolean
@@ -186,7 +198,9 @@ stable
 as $$
   select exists (select 1 from public.pagos g
                  where g.usuario_id = p_usuario and g.estado in ('por_confirmar', 'por_revisar') and 'deshecho' <> all (g.razones))
-      or exists (select 1 from privado.esperas_pago x where x.usuario_id = p_usuario and x.estado in ('esperando', 'encontrado', 'a_mano'));
+      or exists (select 1 from privado.esperas_pago x
+                 where x.usuario_id = p_usuario and x.estado in ('esperando', 'encontrado', 'a_mano')
+                   and not privado.deuda_pagada(x.usuario_id, x.deuda, x.avisado_en));
 $$;
 
 create function privado.trabaja_esperando(p_usuario uuid)
@@ -197,7 +211,8 @@ as $$
   select exists (select 1 from public.pagos g
                  where g.usuario_id = p_usuario and g.estado in ('por_confirmar', 'por_revisar') and 'deshecho' <> all (g.razones))
       or exists (select 1 from privado.esperas_pago x
-                 where x.usuario_id = p_usuario and x.estado in ('esperando', 'encontrado', 'a_mano') and not x.sin_horas);
+                 where x.usuario_id = p_usuario and x.estado in ('esperando', 'encontrado', 'a_mano') and not x.sin_horas
+                   and not privado.deuda_pagada(x.usuario_id, x.deuda, x.avisado_en));
 $$;
 
 select pg_temp.cambiar('public.situacion_licencia(uuid)', $v$when public.pago_en_revision(l.usuario_id) then 'pago_en_revision'$v$,
@@ -216,7 +231,8 @@ as $$
   select coalesce(
     (select jsonb_strip_nulls(jsonb_build_object('estado', x.estado, 'antes', case when x.estado = 'esperando' then date_trunc('second', x.antes) end))
      from privado.esperas_pago x
-     where x.usuario_id = p_usuario and x.estado in ('esperando', 'encontrado', 'a_mano') order by x.sin_horas, x.n desc limit 1),
+     where x.usuario_id = p_usuario and x.estado in ('esperando', 'encontrado', 'a_mano') and not privado.deuda_pagada(x.usuario_id, x.deuda, x.avisado_en)
+     order by x.sin_horas, x.n desc limit 1),
     (select jsonb_build_object('estado', case g.estado when 'por_confirmar' then 'encontrado' else 'a_mano' end)
      from public.pagos g
      where g.usuario_id = p_usuario and g.estado in ('por_confirmar', 'por_revisar') and 'deshecho' <> all (g.razones)
@@ -310,7 +326,8 @@ begin
       or not deshecho and y.numero is null and y.pago_id is null and y.estado in ('empezado', 'esperando', 'a_mano')
          -- El dinero de antes no es de este pago.
          and g.fecha >= (least(y.empezado_en, y.pagado_en) at time zone 'America/Havana')::date - case when y.avisado_en is null then 1 else 10 end)
-  order by coalesce(y.pago_id = g.id, false) desc, coalesce(y.numero = g.numero, false) desc, y.avisado_en nulls last, y.n limit 1;
+  order by coalesce(y.pago_id = g.id, false) desc, coalesce(y.numero = g.numero, false) desc, coalesce(y.deuda = g.esperado_id, false) desc,
+    privado.deuda_pagada(y.usuario_id, y.deuda, y.avisado_en), y.avisado_en nulls last, y.n limit 1;
   if not found then
     return;
   end if;
@@ -404,6 +421,16 @@ as $$
   where z.fila <= 10;
 $$;
 
+-- Se busca, pero su deuda ya está pagada. Vacío si no.
+create function privado.aviso_de_mas(x privado.esperas_pago)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select case when x.pago_id is null and x.estado in ('esperando', 'a_mano') and privado.deuda_pagada(x.usuario_id, x.deuda, x.avisado_en) then true end;
+$$;
+
 -- «estado», «hasta» y «motivo», como siempre. Lo demás, solo a quien manda un id: «espera» dice en qué paso está de verdad.
 create function privado.respuesta_aviso(x privado.esperas_pago, p_id uuid)
 returns jsonb
@@ -418,6 +445,7 @@ as $$
     || case when p_id is null then '{}' else jsonb_build_object(
       'espera', case when x.estado not in ('confirmado', 'rechazado') then x.estado end,
       'antes', case when x.estado = 'esperando' then date_trunc('second', x.antes) end,
+      'de_mas', privado.aviso_de_mas(x),
       'aviso', x.n,
       'id', nullif(x.id, p_id)) end);
 $$;
@@ -432,6 +460,7 @@ as $$
     'id', x.id, 'aviso', x.n, 'estado', x.estado, 'numero', x.numero, 'importe', trim_scale(x.importe), 'moneda', x.moneda,
     'tarjeta', (select t.cifras from privado.tarjetas_cobro t where t.id = x.tarjeta_id),
     'en', date_trunc('second', coalesce(x.avisado_en, x.empezado_en)),
+    'de_mas', privado.aviso_de_mas(x),
     'antes', case when x.estado = 'esperando' then date_trunc('second', x.antes) end,
     'hasta', case when x.estado = 'confirmado' then (select date_trunc('second', g.hasta_despues) from public.pagos g where g.id = x.pago_id) end,
     'motivo', case when x.estado = 'rechazado' then x.motivo end));
@@ -519,6 +548,9 @@ begin
         end if;
       else
         update privado.esperas_pago y set visto_en = now() where y.n = este.n and y.estado = 'empezado';
+        -- Abierto otra vez cuando ya debe lo siguiente: ahora habla de esto.
+        update privado.esperas_pago y set empezado_en = now(), deuda = e.id, importe = e.importe, moneda = e.moneda, dias = e.dias
+        where y.n = este.n and y.estado = 'empezado' and y.deuda is distinct from e.id;
       end if;
     end if;
   end if;
@@ -633,6 +665,8 @@ declare
   vio timestamptz;
   empezo boolean;
   corrige boolean;
+  -- Habla de una deuda que ya se pagó.
+  pagada boolean;
   castigo boolean;
   mas_horas integer := 0;
 begin
@@ -660,6 +694,7 @@ begin
   end if;
 
   select * into d from public.pagos_esperados y where y.id = coalesce(x.deuda, p_deuda) and y.usuario_id = yo;
+  pagada := d.id is not null and privado.deuda_pagada(yo, d.id, null);
   select max(y.vista_en) into vio from privado.tarjetas_vistas y where y.usuario_id = yo;
   -- Lo que empezó a pagar se apunta siempre, aunque mientras tanto se haya puesto gratis.
   empezo := x.n is not null or d.id is not null or num is not null and vio is not null;
@@ -706,7 +741,7 @@ begin
         'hasta', case when g.estado = 'confirmado' then date_trunc('second', g.hasta_despues) end,
         'motivo', case when g.estado = 'rechazado' then coalesce(g.motivo, 'Ese número de transacción ya se usó. Si es tuyo, escríbenos.') end));
     end if;
-  elsif (x.n is null or x.estado = 'empezado') and (d.estado = 'pagado'
+  elsif (x.n is null or x.estado = 'empezado') and (pagada
     -- Sin decir de qué deuda: ya se le confirmó, no debe nada y no ha vuelto a mirar a dónde pagar.
     or d.id is null and not public.le_toca_pagar(yo)
        and not exists (select 1 from public.pagos_esperados y where y.usuario_id = yo and y.estado = 'abierto')
@@ -728,7 +763,12 @@ begin
 
   perform 1 from public.licencias l where l.usuario_id = yo for update;
   if x.n is null or x.estado in ('empezado', 'rechazado') then
-    e := public.esperar_pago(yo);
+    -- Otro pago de lo que ya está pagado: se busca, pero no es de la deuda siguiente.
+    if pagada then
+      e := d;
+    else
+      e := public.esperar_pago(yo);
+    end if;
     if e.id is null and not empezo then
       raise exception 'Todavía no hay una tarifa puesta: escríbenos' using errcode = 'PT409';
     end if;
@@ -736,7 +776,10 @@ begin
       e := d;
     end if;
   end if;
-  if x.n is null then
+  if x.n is null and pagada then
+    -- Lo que tenga abierto sin contestar es de la siguiente: al contestarlo se apunta otra vez.
+    delete from privado.esperas_pago y where y.usuario_id = yo and y.estado = 'empezado';
+  elsif x.n is null then
     select * into x from privado.esperas_pago y
     where y.usuario_id = yo and (
       y.estado = 'empezado'
@@ -744,14 +787,16 @@ begin
       or num is null and y.estado in ('esperando', 'encontrado', 'a_mano') and y.deuda is not distinct from e.id
       -- La app de antes no dice cuál: es el que aún no ha aparecido, y este número lo completa o lo corrige.
       or num is not null and p_id is null and y.estado in ('esperando', 'a_mano') and y.pago_id is null
-         and not exists (select 1 from public.pagos z where z.numero = y.numero))
+         and not exists (select 1 from public.pagos z where z.numero = y.numero)
+         and not privado.deuda_pagada(y.usuario_id, y.deuda, y.avisado_en))
     order by y.estado = 'empezado', y.numero is not null, y.n desc limit 1;
     if x.n is not null and p_id is not null then
       update privado.esperas_pago y set otros_ids = privado.juntar_ids(y.otros_ids, array[p_id]) where y.n = x.n returning * into x;
     end if;
   end if;
-  if (x.n is null or x.estado = 'empezado') and p_id is not null and g.id is null and (
+  if (x.n is null or x.estado = 'empezado') and p_id is not null and g.id is null and not pagada and (
     select count(*) from privado.esperas_pago y where y.usuario_id = yo and y.estado in ('esperando', 'a_mano') and y.pago_id is null
+      and not privado.deuda_pagada(y.usuario_id, y.deuda, y.avisado_en)
   ) >= privado.ajuste_pago('avisos_abiertos') then
     raise exception 'Ya estamos buscando varios pagos tuyos: espera a que se aclaren o escríbenos' using errcode = 'PT409', detail = 'avisos_abiertos';
   end if;
@@ -765,7 +810,7 @@ begin
   end if;
 
   if x.estado in ('empezado', 'rechazado') and e.id is not null then
-    -- Si lo que empezó a pagar ya está pagado, este dinero es para lo siguiente. Lo que vio sigue valiendo.
+    -- Si lo que empezó ya no está, es de lo que debe ahora. El importe que vio sigue valiendo.
     update privado.esperas_pago y
        set deuda = e.id, importe = coalesce(y.importe, e.importe), moneda = coalesce(y.moneda, e.moneda), dias = coalesce(y.dias, e.dias)
      where y.n = x.n returning * into x;
@@ -843,8 +888,10 @@ as $$
     'tarjeta', (select t.cifras from privado.tarjetas_cobro t where t.id = x.tarjeta_id),
     'avisado_en', date_trunc('second', x.avisado_en), 'pagado_en', date_trunc('second', x.pagado_en),
     'antes', date_trunc('second', x.antes),
-    'vencida', case when x.vencida_en is not null and x.pago_id is null and x.estado = 'a_mano' then true end,
-    'urgente', case when x.vencida_en is null and x.pago_id is null and x.estado in ('esperando', 'a_mano')
+    -- Su deuda ya se pagó con otro: se busca por si es dinero de más, sin prisa y sin que le deje trabajar.
+    'de_mas', privado.aviso_de_mas(x),
+    'vencida', case when x.vencida_en is not null and x.pago_id is null and x.estado = 'a_mano' and privado.aviso_de_mas(x) is null then true end,
+    'urgente', case when x.vencida_en is null and x.pago_id is null and x.estado in ('esperando', 'a_mano') and privado.aviso_de_mas(x) is null
                       and x.antes <= now() + make_interval(hours => privado.ajuste_pago('aviso_verificacion_h')) then true end,
     -- Se busca, pero no le deja trabajar: se rechazó otro aviso de la misma deuda.
     'sin_horas', case when x.sin_horas and x.estado in ('esperando', 'encontrado', 'a_mano') then true end,
@@ -871,7 +918,8 @@ begin
   return (
     select jsonb_build_object('mas', count(*) > 20,
              'filas', coalesce(jsonb_agg(privado.espera_para_control(z.x) order by z.fila) filter (where z.fila <= salto + 20), '[]'))
-    from (select x, row_number() over (order by case when p_estado is null then x.vencida_en is null end,
+    from (select x, row_number() over (order by case when p_estado is null then privado.aviso_de_mas(x) end nulls first,
+                   case when p_estado is null then x.vencida_en is null end,
                    case when p_estado is null then x.antes end nulls last, x.cambiada_en desc, x.n) as fila
           from privado.esperas_pago x
           where (p_estado is null and x.estado in ('esperando', 'encontrado', 'a_mano') or x.estado = p_estado)
@@ -944,7 +992,8 @@ comment on function public.control_decidir_aviso is
   'Solo admin: rechaza un aviso de pago con un motivo, y con eso deja de trabajar quien no pagó; o lo reabre. Queda quién y cuándo.';
 
 select pg_temp.cambiar('public.resumen_pagos()', $v$'avisado', nullif($v$, $n$'espera_vencida', nullif((select count(*) from privado.esperas_pago x
-      where x.estado = 'a_mano' and x.vencida_en is not null and x.pago_id is null), 0),
+      where x.estado = 'a_mano' and x.vencida_en is not null and x.pago_id is null
+        and not privado.deuda_pagada(x.usuario_id, x.deuda, x.avisado_en)), 0),
     'avisado', nullif($n$);
 
 -- ---------------------------------------------------------------------------------------------
@@ -966,6 +1015,7 @@ begin
   with cumplidas as (
     update privado.esperas_pago y set estado = 'a_mano', vencida_en = now()
     where y.estado in ('esperando', 'a_mano') and y.pago_id is null and y.vencida_en is null and y.antes <= now()
+      and not privado.deuda_pagada(y.usuario_id, y.deuda, y.avisado_en)
     returning y.*
   )
   select count(*), min(format('No aparece el pago de %s (%s %s).', left(p.nombre, 60), trim_scale(c.importe), c.moneda)) into cuantos, uno
@@ -1011,7 +1061,8 @@ select pg_temp.cambiar('public.olvidar_pagos()', $v$delete from public.avisos_pa
   update privado.esperas_pago x set numero = null
   where x.numero is not null and x.estado in ('confirmado', 'rechazado') and x.avisado_en < now() - interval '90 days';$n$);
 
-revoke execute on function privado.ajuste_pago, privado.vigilar_espera, privado.trabaja_esperando, privado.espera_de_licencia, privado.casar_espera,
+revoke execute on function privado.ajuste_pago, privado.vigilar_espera, privado.deuda_pagada, privado.aviso_de_mas,
+  privado.trabaja_esperando, privado.espera_de_licencia, privado.casar_espera,
   privado.seguir_pago, privado.dias_vistos, privado.espera_por_id, privado.juntar_ids, privado.respuesta_aviso, privado.aviso_para_conductor,
   privado.espera_para_control, privado.avisar_esperas, privado.alargar_esperas from public, anon, authenticated;
 revoke execute on function public.mi_pago, public.avisar_pago, public.mis_avisos_pago, public.control_lista_espera, public.control_decidir_aviso

@@ -111,6 +111,27 @@ begin
   perform set_config('request.jwt.claims', antes, true);
   return r;
 end $$;
+create function pg_temp.pago(n text) returns text language sql security definer as $$
+  select concat_ws(' ', estado, array_to_string(razones, '+')) from public.pagos where id = md5('sms38' || n)::uuid $$;
+-- Un mes después: ya debe lo siguiente.
+create function pg_temp.mes(quien text) returns void language sql security definer as $$
+  update public.licencias set hasta = now() - interval '10 days' where usuario_id = pg_temp.id(quien) $$;
+-- Avisó dos veces de la misma deuda y se confirmó con el 1: queda abierto el 2, con número o sin él.
+create function pg_temp.con_uno_viejo(quien text, con_numero boolean default true) returns void language plpgsql as $$
+declare deuda uuid;
+begin
+  perform pg_temp.limpio();
+  perform pg_temp.soy(quien);
+  deuda := (public.mi_pago(false, pg_temp.t('1')) ->> 'deuda')::uuid;
+  perform public.avisar_pago(pg_temp.num('1'), pg_temp.t('1'), 'si', null, deuda);
+  perform public.avisar_pago(pg_temp.num('2'), pg_temp.t('2'), 'si', null, deuda);
+  if not con_numero then
+    perform pg_temp.pon(format('update privado.esperas_pago set numero = null where usuario_id = %L and numero = %L', pg_temp.id(quien), pg_temp.num('2')));
+  end if;
+  perform pg_temp.llega('1');
+  perform pg_temp.soy('ad');
+  perform public.control_confirmar_pago(md5('sms381')::uuid, pg_temp.id(quien), pg_temp.marca('1'));
+end $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
 set local role authenticated;
@@ -496,7 +517,157 @@ begin
   assert r ->> 'confirmacion' = 'recomendada' and r #>> '{codigos,transferir}' = '*444*46#', r::text;
 end $$;
 
--- 15. La limpieza: lo que solo empezó, 90 días; lo decidido, 12 meses, y sin el número a los 90 días. Lo que espera no se borra.
+-- 15. Un aviso solo deja trabajar por su deuda. Pagada con otro, el que queda se busca, pero no vale para el mes siguiente.
+do $$
+declare r jsonb; deuda uuid; caso text;
+begin
+  foreach caso in array array['sms', 'a mano', 'juntar'] loop
+    perform pg_temp.limpio();
+    perform pg_temp.soy('a1');
+    deuda := (public.mi_pago(false, pg_temp.t('1')) ->> 'deuda')::uuid;
+    perform public.avisar_pago(pg_temp.num('1'), pg_temp.t('1'), 'si', null, deuda);
+    perform public.avisar_pago(pg_temp.num('2'), pg_temp.t('2'), 'si', null, deuda);
+    if caso = 'sms' then
+      perform pg_temp.llega('1');
+      perform pg_temp.soy('ad');
+      perform public.control_confirmar_pago(md5('sms381')::uuid, pg_temp.id('a1'), pg_temp.marca('1'));
+      assert pg_temp.lista('a1') = 'confirmado 1, esperando 2', pg_temp.lista('a1');
+    elsif caso = 'a mano' then
+      perform pg_temp.soy('ad');
+      perform public.control_registrar_pago(md5('sms389')::uuid, pg_temp.id('a1'), 'manual', 500, 'Otro número', null, pg_temp.num('9'));
+      assert pg_temp.lista('a1') = 'esperando 1, esperando 2', pg_temp.lista('a1');
+    else
+      perform pg_temp.soy('ad');
+      perform public.control_registrar_pago(md5('sms389')::uuid, pg_temp.id('a1'), 'efectivo', 500, 'En mano');
+      perform pg_temp.llega('1');
+      perform public.control_juntar_pago(md5('sms381')::uuid, pg_temp.marca('1'), md5('sms389')::uuid, pg_temp.marca('9'));
+      assert pg_temp.lista('a1') = 'confirmado 1, esperando 2', pg_temp.lista('a1');
+    end if;
+    perform pg_temp.adelanta('a1', '30 hours');
+    perform pg_temp.pasa_la_hora();
+    assert pg_temp.novedades('ad') = 0, caso || ': ya se cobró, no hay nada que avisar';
+    r := public.control_lista_espera(0, null, pg_temp.id('a1')) #> '{filas,0}';
+    assert (r ->> 'de_mas')::boolean and not r ?| array['vencida', 'urgente'], caso || ': ' || r;
+    assert not coalesce(public.control_resumen() -> 'pagos', '{}') ? 'espera_vencida', public.control_resumen()::text;
+    perform pg_temp.mes('a1');
+    perform pg_temp.soy('a1');
+    assert pg_temp.causa('a1') = 'sin_pagar' and (select v.espera from public.verificar_licencia('x') v) is null, caso || ': ' || pg_temp.causa('a1');
+    r := public.mi_pago();
+    assert r ? 'cobro' and not r ? 'estado', caso || ', ve cómo pagar lo siguiente: ' || r;
+    r := public.avisar_pago(pg_temp.num('2'), pg_temp.t('2'), 'si', null, deuda);
+    assert r ->> 'estado' = 'en_revision' and (r ->> 'de_mas')::boolean and pg_temp.causa('a1') = 'sin_pagar', r::text;
+  end loop;
+end $$;
+
+-- 16. Con uno viejo abierto, el del mes siguiente vale: con id o sin él, con número o sin él, y por adelantado.
+do $$
+declare r jsonb; caso text; deuda uuid;
+begin
+  foreach caso in array array['id y número', 'id', 'número', 'nada'] loop
+    perform pg_temp.con_uno_viejo('a1');
+    perform pg_temp.mes('a1');
+    perform pg_temp.soy('a1');
+    assert pg_temp.causa('a1') = 'sin_pagar';
+    r := public.avisar_pago(case when caso like '%número' then pg_temp.num('3') end, case when caso like 'id%' then pg_temp.t('3') end);
+    assert r ->> 'estado' = 'en_revision' and pg_temp.causa('a1') = 'trabaja', caso || ': ' || pg_temp.causa('a1');
+    assert pg_temp.lista('a1') = 'confirmado 1, esperando 2, esperando' || case when caso like '%número' then ' 3' else '' end, caso || ': ' || pg_temp.lista('a1');
+    assert (select v.espera ->> 'estado' from public.verificar_licencia('x') v) = 'esperando';
+    -- Y las horas del nuevo, sí se vigilan.
+    perform pg_temp.adelanta('a1', '30 hours');
+    perform pg_temp.pasa_la_hora();
+    assert pg_temp.novedades('ad') = 1 and pg_temp.causa('a1') = 'trabaja';
+  end loop;
+
+  -- El viejo, sin número: la app de antes tampoco lo completa, y su SMS se une al nuevo.
+  perform pg_temp.con_uno_viejo('a1', false);
+  perform pg_temp.mes('a1');
+  perform pg_temp.soy('a1');
+  perform public.avisar_pago(pg_temp.num('3'));
+  assert pg_temp.lista('a1') = 'confirmado 1, esperando, esperando 3' and pg_temp.causa('a1') = 'trabaja', pg_temp.lista('a1');
+  perform pg_temp.con_uno_viejo('a1', false);
+  perform pg_temp.mes('a1');
+  perform pg_temp.soy('a1');
+  perform public.avisar_pago();
+  perform pg_temp.llega('4', '59380001');
+  assert pg_temp.lista('a1') in ('confirmado 1, esperando, a_mano', 'confirmado 1, esperando, encontrado'), pg_temp.lista('a1');
+
+  -- La pantalla que dejó abierta sin contestar pasa a hablar de lo que debe ahora.
+  perform pg_temp.limpio();
+  perform pg_temp.soy('a1');
+  deuda := (public.mi_pago(false, pg_temp.t('1')) ->> 'deuda')::uuid;
+  perform public.avisar_pago(pg_temp.num('1'), pg_temp.t('1'), 'si', null, deuda);
+  perform public.mi_pago(true, pg_temp.t('5'));
+  perform pg_temp.llega('1');
+  perform public.control_confirmar_pago(md5('sms381')::uuid, pg_temp.id('a1'), pg_temp.marca('1')) from (select pg_temp.soy('ad')) x;
+  perform pg_temp.mes('a1');
+  perform pg_temp.soy('a1');
+  assert (public.mi_pago(false, pg_temp.t('5')) ->> 'deuda')::uuid <> deuda;
+  perform public.avisar_pago(pg_temp.num('5'), pg_temp.t('5'), 'si', null, deuda);
+  assert pg_temp.causa('a1') = 'trabaja', pg_temp.lista('a1');
+
+  -- Por adelantado, antes de que le toque: cuando le toque, sigue trabajando.
+  perform pg_temp.con_uno_viejo('a1');
+  perform pg_temp.soy('a1');
+  assert not public.mi_pago() ? 'debe';
+  r := public.mi_pago(true, pg_temp.t('6'));
+  assert public.avisar_pago(pg_temp.num('6'), pg_temp.t('6'), 'si', null, (r ->> 'deuda')::uuid) ->> 'espera' = 'esperando';
+  perform pg_temp.pon('select public.preparar_pagos()');
+  perform pg_temp.mes('a1');
+  assert pg_temp.causa('a1') = 'trabaja', 'pagó por adelantado: ' || pg_temp.lista('a1');
+end $$;
+
+-- 17. Los viejos no gastan el tope; el que habla de lo ya pagado no vale para lo siguiente; su dinero, si llega, es un pago de más.
+do $$
+declare r jsonb; deuda uuid;
+begin
+  perform pg_temp.limpio();
+  perform pg_temp.soy('a1');
+  deuda := (public.mi_pago(false, pg_temp.t('1')) ->> 'deuda')::uuid;
+  perform public.avisar_pago(pg_temp.num('1'), pg_temp.t('1'), 'si', null, deuda);
+  perform public.avisar_pago(pg_temp.num('2'), pg_temp.t('2'), 'si', null, deuda);
+  perform public.avisar_pago(null, pg_temp.t('2'), 'si', null, deuda);
+  perform pg_temp.ajusta('{"avisos_abiertos": 2}');
+  perform pg_temp.llega('1');
+  perform public.control_confirmar_pago(md5('sms381')::uuid, pg_temp.id('a1'), pg_temp.marca('1')) from (select pg_temp.soy('ad')) x;
+  perform pg_temp.soy('a1');
+  -- Llega tarde otro de la misma deuda.
+  r := public.avisar_pago(pg_temp.num('3'), pg_temp.t('3'), 'si', null, deuda);
+  assert (r ->> 'de_mas')::boolean and pg_temp.lista('a1') = 'confirmado 1, esperando 2, esperando 3', r::text;
+  perform pg_temp.mes('a1');
+  assert pg_temp.causa('a1') = 'sin_pagar', 'los dos hablan de lo ya pagado';
+  assert public.avisar_pago(pg_temp.num('4'), pg_temp.t('4'), 'si') ->> 'espera' = 'esperando' and pg_temp.causa('a1') = 'trabaja', 'el tope es de los que cuentan';
+  perform pg_temp.soy('ad');
+  assert public.control_lista_espera(0, null, pg_temp.id('a1')) #>> '{filas,0,numero}' = pg_temp.num('4'), 'primero, el que cuenta';
+end $$;
+do $$
+declare r jsonb;
+begin
+  perform pg_temp.con_uno_viejo('a1');
+  assert pg_temp.llega('2') like 'por_revisar%doble%', pg_temp.pago('2');
+  assert pg_temp.lista('a1') = 'confirmado 1, a_mano 2', pg_temp.lista('a1');
+  perform pg_temp.soy('ad');
+  r := public.control_lista_espera(0, null, pg_temp.id('a1')) #> '{filas,0}';
+  assert r ? 'pago' and not r ? 'de_mas', 'ya llegó: se decide en el pago ' || r;
+  perform public.control_confirmar_pago(md5('sms382')::uuid, pg_temp.id('a1'), pg_temp.marca('2'));
+  assert pg_temp.lista('a1') = 'confirmado 1, confirmado 2' and pg_temp.dias('a1') = 60, pg_temp.dias('a1')::text;
+end $$;
+
+-- 18. Se deshace el pago que cerró la deuda: el que quedaba vuelve a contar, con sus horas de entonces.
+do $$
+begin
+  perform pg_temp.con_uno_viejo('a1');
+  perform pg_temp.adelanta('a1', '30 hours');
+  perform pg_temp.pasa_la_hora();
+  assert pg_temp.novedades('ad') = 0;
+  perform pg_temp.soy('ad');
+  perform public.control_deshacer_pago(md5('sms381')::uuid, pg_temp.marca('1'), 'Era de otro');
+  assert pg_temp.lista('a1') = 'rechazado 1, esperando 2' and pg_temp.dias('a1') = -10 and pg_temp.causa('a1') = 'trabaja', concat(pg_temp.lista('a1'), pg_temp.causa('a1'));
+  perform pg_temp.pasa_la_hora();
+  assert pg_temp.lista('a1') = 'rechazado 1, a_mano 2' and pg_temp.novedades('ad') = 1;
+  assert (public.control_lista_espera(0, null, pg_temp.id('a1')) #>> '{filas,0,vencida}')::boolean;
+end $$;
+
+-- 19. La limpieza: lo que solo empezó, 90 días; lo decidido, 12 meses, y sin el número a los 90 días. Lo que espera no se borra.
 reset role;
 do $$
 begin
