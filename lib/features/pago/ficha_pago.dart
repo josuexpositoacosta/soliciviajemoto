@@ -27,7 +27,7 @@ enum RespuestaPago {
   no('no'),
   noSe('no_se');
 
-  const new(this.clave);
+  new(this.clave);
 
   /// Como la entiende el servidor.
   final String clave;
@@ -113,6 +113,7 @@ class FichaPago {
     this.idServidor,
     this.espera,
     this.tuvoRechazo = false,
+    this.deMas = false,
     this.resto = const {},
   });
 
@@ -132,6 +133,7 @@ class FichaPago {
       idServidor = null,
       espera = null,
       tuvoRechazo = false,
+      deMas = false,
       resto = const {};
 
   /// Lee lo guardado por cualquier versión y nunca lanza. Lo que no se entiende se salta, y entonces, si no consta qué
@@ -219,6 +221,7 @@ class FichaPago {
       tuvoRechazo:
           (campo<bool>('tuvo_rechazo') ?? false) ||
           servidor == ServidorPago.rechazado,
+      deMas: campo<bool>('de_mas') ?? false,
       resto: {
         for (final e in f.entries)
           if (!_campos.contains(e.key)) e.key: e.value,
@@ -234,6 +237,7 @@ class FichaPago {
     'tarjeta_id', 'tarjeta_fin', 'para', 'ultimo_pago', 'pasos', 'respuesta',
     'numero', 'origen', 'servidor', 'numero_servidor', 'por_mandar', 'negado',
     'respondio', 'solo_vista', 'id_servidor', 'espera', 'tuvo_rechazo',
+    'de_mas',
   };
 
   /// Un uuid creado en el teléfono. No cambia nunca: con él se guarda y se espera el SMS.
@@ -275,6 +279,10 @@ class FichaPago {
 
   /// El servidor la rechazó alguna vez: aunque la vuelva a buscar, puede que mientras no trabaje.
   final bool tuvoRechazo;
+
+  /// Lo que debía ya se pagó con otro: el servidor la busca por si pagó dos veces, pero no es lo que debe ahora ni le deja
+  /// trabajar.
+  final bool deMas;
 
   /// Lo que guardó una versión más nueva: se devuelve tal cual.
   final Map<String, dynamic> resto;
@@ -322,6 +330,7 @@ class FichaPago {
     String? idServidor,
     EnEspera? Function()? espera,
     bool tuvoRechazo = false,
+    bool? deMas,
   }) => FichaPago(
     id: id,
     orden: orden,
@@ -344,6 +353,7 @@ class FichaPago {
         this.tuvoRechazo ||
         tuvoRechazo ||
         servidor == ServidorPago.rechazado,
+    deMas: deMas ?? this.deMas,
     resto: resto,
   );
 
@@ -417,6 +427,7 @@ class FichaPago {
       idServidor: r.id,
       espera: () => rechazado ? null : r.espera,
       tuvoRechazo: trasRechazo,
+      deMas: r.deMas,
     );
   }
 
@@ -488,12 +499,15 @@ class FichaPago {
       porMandar: porMandar || faltaNumero,
       espera: () => rechazado ? null : EnEspera(a.paso, antes: a.antes),
       soloVista: false,
+      deMas: a.deMas,
     );
   }
 
   /// El servidor ya pide pagar otra fecha posterior: esto no es lo que está en revisión.
   FichaPago conFechaDePago(DateTime? pagarAntes) =>
-      servidor == ServidorPago.loTiene && esOtroMes(datos.para, pagarAntes)
+      servidor == ServidorPago.loTiene &&
+          !deMas &&
+          esOtroMes(datos.para, pagarAntes)
       ? _con(servidor: ServidorPago.olvidado, espera: () => null)
       : this;
 
@@ -529,6 +543,7 @@ class FichaPago {
     'id_servidor': ?idServidor,
     'espera': ?espera?.aMapa(),
     if (tuvoRechazo) 'tuvo_rechazo': true,
+    if (deMas) 'de_mas': true,
   });
 }
 
@@ -571,7 +586,7 @@ Map<String, AvisoServidor> repartirAvisos(List<FichaPago> fichas, MiPago p) {
         p.cobro != null
             ? libres.where((a) => a.paso == PasoEspera.empezado).firstOrNull
             : f.soloVista
-            ? abiertos.firstOrNull
+            ? abiertos.where((a) => !a.deMas).firstOrNull
             : null,
       );
     }

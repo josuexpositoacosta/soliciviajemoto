@@ -46,17 +46,22 @@ class PagoGuardado {
   /// Cuántas veces contestó el servidor a algo que se mandó solo.
   final int respuestasSolas;
 
-  /// Por dónde iba: el último a medias o, si no hay, el último.
+  /// Los que cuentan para lo que debe ahora.
+  Iterable<FichaPago> get _deAhora => fichas.where((f) => !f.deMas);
+
+  /// Por dónde iba: el último a medias o, si no hay, el último. Uno de más no cuenta: lo que haga ahora es otro pago.
   FichaPago? get enCurso =>
-      fichas.where((f) => f.aMedias).lastOrNull ?? fichas.lastOrNull;
+      _deAhora.where((f) => f.aMedias).lastOrNull ?? _deAhora.lastOrNull;
 
   bool get enRevision =>
       MiPago.revisando(datos?['estado']) ||
-      fichas.any((f) => f.servidor == ServidorPago.loTiene);
+      _deAhora.any((f) => f.servidor == ServidorPago.loTiene);
 
-  /// En qué está lo último que tiene el servidor, si lo dijo.
-  EnEspera? get espera =>
-      fichas.where((f) => f.servidor == ServidorPago.loTiene).lastOrNull?.espera;
+  /// En qué está lo último que tiene el servidor, si lo dijo. Los de más, no: están en [fichas].
+  EnEspera? get espera => _deAhora
+      .where((f) => f.servidor == ServidorPago.loTiene)
+      .lastOrNull
+      ?.espera;
 
   /// El servidor busca su pago y mientras puede trabajar, con lo que se sabe de su licencia [l]. Recién avisado, la licencia
   /// aún dice que debe: vale igual, salvo que ya se le hubiera rechazado uno.
@@ -399,8 +404,9 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
               state.fichas.any((a) => a.tuvoRechazo));
       await _alContestar(c, f.id, (a) => a.conRespuesta(r, f, trasRechazo: rechazado));
       if (c.r.mounted) await _juntarRepetidas(c, f.id);
-      if (c.r.mounted && !r.cerrado) await _apuntarEstado(c, r);
-      if (r.espera case final espera? when c.r.mounted && !rechazado) {
+      if (c.r.mounted && !r.cerrado && !r.deMas) await _apuntarEstado(c, r);
+      if (r.espera case final espera?
+          when c.r.mounted && !rechazado && !r.deMas) {
         c.r.read(licenciaProvider.notifier).apuntarEspera(c.usuario, espera);
       }
       return r;
@@ -529,7 +535,8 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
             ? null
             : nueva.conVista(DatosVistos.de(pago, adelantado: adelantado));
       }
-      if (nueva == null && f.servidor == ServidorPago.loTiene) {
+      // Uno de más puede cerrarse por rechazado: no se da por confirmado.
+      if (nueva == null && f.servidor == ServidorPago.loTiene && !f.deMas) {
         confirmado = true;
       }
       if (!identical(nueva, f)) await _poner(c, f.id, nueva);

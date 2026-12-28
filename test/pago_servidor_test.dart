@@ -639,6 +639,83 @@ void main() {
       expect(ver(app).sigueTrabajando(pausa('sin_pagar')), isFalse);
     });
 
+    group('de más: lo que debía ya se pagó con otro', () {
+      const suyo = {
+        'id': 'f1',
+        'estado': 'esperando',
+        'numero': numero,
+        'de_mas': true,
+      };
+      final loSiguiente = {
+        ...porPagar,
+        'deuda': 'deuda-2',
+        'avisos': [suyo],
+      };
+
+      void libre(ProviderContainer app) {
+        final g = ver(app);
+        expect(g.fichas.first.deMas, isTrue);
+        expect(g.fichas.first.servidor, ServidorPago.loTiene);
+        expect((g.enRevision, g.espera, g.aMedias), (false, null, false));
+        expect(g.sigueTrabajando(pausa('sin_pagar')), isFalse);
+      }
+
+      test('lo dice mi_pago: puede pagar lo siguiente, que es otro', () async {
+        final app = await abrir();
+        await diario(app).avisar(vistos, numero: numero);
+        expect(ver(app).enRevision, isTrue);
+        servidor.datos = loSiguiente;
+        final r = await diario(app).mirar(adelantado: false);
+        expect((r.confirmado, r.pago.avisos.single.deMas), (false, true));
+        libre(app);
+        // Ya se sabía: lo siguiente se pide y se avisa con su propio id.
+        await diario(app).mirar(adelantado: false);
+        expect(servidor.vistos, ['f1', 'f2']);
+        await diario(app).avisar(vistos, numero: otroNumero);
+        expect(servidor.avisos.last['p_id'], 'f2');
+        expect(ver(app).espera?.paso, PasoEspera.esperando);
+        expect(ver(app).fichas, hasLength(2));
+      });
+
+      test('lo dice avisar_pago, y se recuerda al abrir otra vez', () async {
+        final app = await abrir();
+        await diario(app).mirar(adelantado: false);
+        servidor.respuesta = {...servidor.respuesta, 'de_mas': true};
+        await diario(app).avisar(vistos, numero: numero);
+        expect(ver(app).datos?['estado'], isNull);
+        libre(app);
+        libre(await abrir());
+      });
+
+      test('se rechaza: no se da por confirmado', () async {
+        final app = await abrir();
+        servidor.respuesta = {...servidor.respuesta, 'de_mas': true};
+        await diario(app).avisar(vistos, numero: numero);
+        servidor.datos = {
+          ...porPagar,
+          'historial': [
+            {
+              'en': '2027-07-07T12:00:00+00:00',
+              'importe': 500,
+              'moneda': 'CUP',
+            },
+          ],
+        };
+        final r = await diario(app).mirar(adelantado: false);
+        expect(r.confirmado, isFalse);
+      });
+
+      test('se deshace el otro pago: vuelve a contar', () async {
+        final app = await abrir();
+        servidor.respuesta = {...servidor.respuesta, 'de_mas': true};
+        await diario(app).avisar(vistos, numero: numero);
+        servidor.datos = buscando([{...suyo}..remove('de_mas')]);
+        await diario(app).mirar(adelantado: false);
+        expect(ver(app).espera?.paso, PasoEspera.esperando);
+        expect(ver(app).fichas.single.deMas, isFalse);
+      });
+    });
+
     group('«no»', () {
       const cerrado = {'estado': 'cerrado'};
 
@@ -964,6 +1041,25 @@ void main() {
       expect(find.text('Estamos revisando tu pago'), findsOneWidget);
       expect(find.textContaining('Sigue trabajando'), findsOneWidget);
       expect(await guardado(), isNot(contains('0000111122223333')));
+    });
+
+    testWidgets('de más: se dice, y puede pagar lo siguiente', (tester) async {
+      movil(tester);
+      portapapeles(tester, hay: numero);
+      final pago = PagoFalso()
+        ..conId = true
+        ..respuesta = {
+          'estado': 'en_revision',
+          'espera': 'esperando',
+          'de_mas': true,
+        };
+      await abrirPago(tester, pago);
+      await pulsar(tester, 'pegar-sms');
+      await pulsar(tester, 'boton-ya-pague');
+      expect(clave('pago-de-mas'), findsOneWidget);
+      expect(find.text('Te toca pagar 500 CUP'), findsOneWidget);
+      expect(find.text('0000 1111 2222 3333'), findsOneWidget);
+      expect(find.textContaining('Sigue trabajando'), findsNothing);
     });
 
     testWidgets('con el servidor de hoy no se le promete', (tester) async {

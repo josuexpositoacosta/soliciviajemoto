@@ -86,6 +86,7 @@ class AvisoServidor {
     this.en,
     this.antes,
     this.motivo,
+    this.deMas = false,
   });
 
   static AvisoServidor? desde(Map<dynamic, dynamic> f) {
@@ -103,6 +104,7 @@ class AvisoServidor {
       en: EnEspera.fechaDe(f['en']),
       antes: EnEspera.fechaDe(f['antes']),
       motivo: _campo(f, 'motivo'),
+      deMas: f['de_mas'] == true,
     );
   }
 
@@ -126,6 +128,9 @@ class AvisoServidor {
 
   /// Por qué se rechazó.
   final String? motivo;
+
+  /// Lo que debía ya se pagó con otro: este se busca por si pagó dos veces, pero no le deja trabajar ni es lo que debe ahora.
+  final bool deMas;
 }
 
 class Plan {
@@ -320,6 +325,7 @@ class ResultadoAviso {
     this.espera,
     this.id,
     this.corto,
+    this.deMas = false,
   });
 
   /// Uno desconocido cuenta como que el servidor lo tiene. Lanza [FormatException] si no trae ninguno.
@@ -340,6 +346,7 @@ class ResultadoAviso {
           : EnEspera(paso, antes: EnEspera.fechaDe(f['antes'])),
       id: _campo(f, 'id'),
       corto: _campo<num>(f, 'aviso')?.toInt(),
+      deMas: f['de_mas'] == true,
     );
   }
 
@@ -356,6 +363,9 @@ class ResultadoAviso {
 
   /// El número corto del aviso.
   final int? corto;
+
+  /// Como [AvisoServidor.deMas].
+  final bool deMas;
 
   bool get confirmado => estado == 'confirmado';
   bool get cerrado => estado == 'cerrado';

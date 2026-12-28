@@ -18,7 +18,7 @@ enum PasoEspera {
   /// Uno que esta versión no conoce.
   otro('otro');
 
-  const new(this.clave);
+  new(this.clave);
 
   /// null si no viene nada.
   static PasoEspera? de(Object? v) => v is! String

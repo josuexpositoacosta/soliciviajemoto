@@ -70,6 +70,9 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
   String _escrito = '';
   bool _enviando = false;
 
+  /// Lo que acaba de avisar es de algo ya pagado.
+  bool _deMas = false;
+
   /// Al salir hay que volver a mirar la licencia. Antes no: si vuelve a valer, el router cerraría esta pantalla.
   bool _cambio = false;
 
@@ -296,6 +299,7 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
   Future<void> _enviar(String? numero, String origen) async {
     setState(() {
       _enviando = true;
+      _deMas = false;
       _errorNumero = _notaNumero = null;
     });
     try {
@@ -310,6 +314,15 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
       final antes = _pago ?? (datos == null ? null : MiPago.desde(datos));
       _numero.clear();
       _escrito = '';
+      if (r.deMas) {
+        setState(() {
+          _enviando = false;
+          _deMas = true;
+        });
+        // Lo que debe ahora es otra cosa, y se puede pagar.
+        await _cargar();
+        return;
+      }
       setState(() {
         _enviando = false;
         _confirmado = r.confirmado;
@@ -747,6 +760,17 @@ class _PagarPantallaState extends ConsumerState<PagarPantalla> {
             texto: 'Reintentar',
             icono: Icons.refresh,
             alPulsar: _cargar,
+          ),
+          const SizedBox(height: Medidas.sm),
+        ],
+        if (_deMas) ...[
+          Semantics(
+            liveRegion: true,
+            child: const Nota(
+              key: Key('pago-de-mas'),
+              texto: 'Eso ya estaba pagado con otro pago. Este lo buscamos por si pagaste dos veces.',
+              icono: Icons.info,
+            ),
           ),
           const SizedBox(height: Medidas.sm),
         ],
