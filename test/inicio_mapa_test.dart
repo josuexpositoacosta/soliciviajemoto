@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
@@ -11,6 +13,7 @@ import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'conductores_falso.dart' as guardados;
 import 'conductores_mapa_test.dart' show clave, mapa, tres;
 import 'falsos.dart';
+import 'inicio_test.dart' as inicio;
 import 'mapa_vivo_test.dart' show marcador, pasan, plano;
 import 'ofertas_test.dart' show conOfertas, conPedido;
 import 'pedidos_falso.dart';
@@ -335,6 +338,58 @@ void main() {
       expect(clave(encima), findsNothing);
     }
   });
+
+  for (final tema in Brightness.values) {
+    for (final conductor in [false, true]) {
+      for (final (ancho, alto) in [(360.0, 780.0), (780.0, 360.0)]) {
+        testWidgets(
+          'S-F4 · nada del mapa detrás de la hora: ${conductor ? 'conductor' : 'cliente'}, '
+          '${ancho.round()} × ${alto.round()}, tema ${tema.name}',
+          (tester) async {
+            movil(tester, ancho: ancho, alto: alto);
+            tester.view
+              ..padding = const FakeViewPadding(top: 24)
+              ..viewPadding = const FakeViewPadding(top: 24);
+            tester.platformDispatcher.platformBrightnessTestValue = tema;
+            addTearDown(
+              tester.platformDispatcher.clearPlatformBrightnessTestValue,
+            );
+            await arrancar(
+              tester,
+              AuthFalso(conSesion: AuthFalso.yunior),
+              perfil: conductor ? inicio.conductor() : null,
+              escalaTexto: 1.4,
+            );
+            final barra = clave('barra-telefono');
+            expect(
+              tester.getRect(barra),
+              Rect.fromLTWH(0, 0, ancho, 24),
+              reason: 'solo la del teléfono',
+            );
+            final paleta = tema == Brightness.dark
+                ? Paleta.oscura
+                : Paleta.clara;
+            final color = tester.widget<ColoredBox>(barra).color;
+            expect(color, paleta.fondo);
+            expect(color.a, 1);
+            final iconos =
+                SystemChrome.latestStyle!.statusBarIconBrightness ==
+                    Brightness.light
+                ? Colores.blanco
+                : Colors.black;
+            expect(contraste(iconos, color), greaterThan(7));
+            if (!conductor) {
+              expect(
+                tester.getTopLeft(clave('buscar-inicio')).dy,
+                greaterThanOrEqualTo(24),
+              );
+            }
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
 
   for (final escala in [1.0, 1.4, 2.0]) {
     testWidgets('S-F10 · «Trabajo» no queda bajo los filtros, letra '

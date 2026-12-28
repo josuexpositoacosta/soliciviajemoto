@@ -486,6 +486,21 @@ class _MapaConHojaState extends State<MapaConHoja> {
     ),
   );
 
+  /// Detrás de la hora y los iconos del teléfono: los rótulos del mapa no se mezclan con ellos. La altura es la del teléfono,
+  /// aunque la pantalla cuente más como zona segura.
+  Widget _barraTelefono(BuildContext context) => Positioned(
+    top: 0,
+    left: 0,
+    right: 0,
+    height: MediaQuery.viewPaddingOf(context).top,
+    child: IgnorePointer(
+      child: ColoredBox(
+        key: const Key('barra-telefono'),
+        color: Paleta.de(context).fondo,
+      ),
+    ),
+  );
+
   List<Widget> _encima(BuildContext context, Size hueco) {
     if (_mapa.width != hueco.width || hueco.height > _mapa.height) {
       _mapa = hueco;
@@ -520,6 +535,7 @@ class _MapaConHojaState extends State<MapaConHoja> {
           height: mapa.height + _sobra,
         );
       }, toca: true),
+      _barraTelefono(context),
       if (arriba != null)
         Positioned(
           top: 0,
@@ -663,6 +679,7 @@ class _MapaConHojaState extends State<MapaConHoja> {
             : Offset.zero & Size(libre, hueco.height),
         toca: false,
       ),
+      _barraTelefono(context),
       if (arriba != null)
         Positioned(
           top: 0,
