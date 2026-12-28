@@ -772,50 +772,56 @@
       {"id": "re0-barra-inferior", "type": "ref", "name": "Barra inferior", "ref": "barra-inferior", "width": "fill", "overrides": {"barra-inicio/overrides": {"destino-nav-icono/icon": "notifications"}, "barra-inicio/props": {"texto": "Solicitudes"}, "barra-inicio/variant": {"estado": "normal"}, "barra-perfil/overrides": {"destino-nav-icono/icon": "person"}, "barra-perfil/props": {"texto": "Perfil"}, "barra-perfil/variant": {"estado": "seleccionado"}, "barra-viajes/overrides": {"destino-nav-icono/icon": "today"}, "barra-viajes/props": {"texto": "Mi día"}, "barra-viajes/variant": {"estado": "normal"}}}
     ]},
     {"id": "fila-domicilio", "type": "frame", "name": "Función Domicilio", "role": "decoracion", "x": 0, "y": 2430, "width": 1600, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "fill": "$color.fondo", "children": [
-      {"id": "fila-domicilio-titulo", "type": "text", "name": "Título", "width": "fill", "text": "3. Domicilio · Mandar algo con un conductor", "font": "Space Grotesk", "size": "$texto.display", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5}
+      {"id": "fila-domicilio-titulo", "type": "text", "name": "Título", "width": "fill", "text": "3. Domicilio · Mandar algo con un conductor", "font": "Space Grotesk", "size": "$texto.display", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
+      {"id": "fila-domicilio-resumen", "type": "text", "name": "Resumen", "width": "fill", "text": "Pedir: antes 5 toques, ahora 6: se añade un resumen para no equivocarse con el dinero. Entregar: 2 toques más el código, igual que antes.", "font": "Inter", "size": "$texto.grande", "weight": 500, "color": "$color.texto"}
     ]},
-    {"id": "nota-do1", "type": "frame", "name": "Nota DO1 DO1 · Pedir domicilio", "role": "decoracion", "x": 880, "y": 2608, "width": 424, "height": 180, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
-      {"id": "nota-do1-titulo", "type": "text", "name": "Título", "width": "fill", "text": "3. DO1 · Pedir domicilio", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-      {"id": "nota-do1-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Es «Tu pedido» con un cambio arriba: Viaje o Domicilio. Dice qué se lleva y de dónde a dónde, y toca «Seguir».", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    {"id": "nota-do1", "type": "frame", "name": "Nota DO1 DO1 · Qué y a dónde", "role": "decoracion", "x": 0, "y": 2568, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-do1-titulo", "type": "text", "name": "Título", "width": "fill", "text": "1. DO1 · Qué y a dónde", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-do1-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Las fichas van en una sola fila que se desliza. Lo elegido lleva borde y marca de visto; el amarillo entero es solo para «Seguir».", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
     ]},
-    {"id": "do1", "type": "frame", "name": "DO1 · Pedir domicilio, qué se lleva", "role": "pantalla", "x": 880, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Si llega por «Pedir viaje», la misma pantalla sale con «Viaje» marcado: así se descubre el domicilio sin otro botón.", "children": [
-      {"id": "do1-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"titulo": "Tu pedido"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "close"}}},
+    {"id": "do1", "type": "frame", "name": "DO1 · Pedir domicilio, qué se lleva", "role": "pantalla", "x": 0, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Recuerda si el último fue viaje o domicilio. Los tipos y tamaños se cambian desde control. La fila se desliza.", "theme": {"letra": "nueva"}, "children": [
+      {"id": "do1-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Tu pedido"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
       {"id": "do1-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
-        {"id": "do1-viaje-o-domicilio", "type": "ref", "name": "Viaje o domicilio", "ref": "segmentado", "width": "fill", "overrides": {"segmentado-dos/overrides": {"chip-icono/icon": "inventory_2"}, "segmentado-dos/props": {"conIcono": true, "texto": "Domicilio"}, "segmentado-dos/variant": {"estado": "seleccionado"}, "segmentado-uno/overrides": {"chip-icono/icon": "hail"}, "segmentado-uno/props": {"conIcono": true, "texto": "Viaje"}, "segmentado-uno/variant": {"estado": "normal"}}},
-        {"id": "do1-de-donde-a-donde", "type": "frame", "name": "De dónde a dónde", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.sm", "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
-          {"id": "do1-recoger", "type": "frame", "name": "Recoger", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "align": "center", "children": [
-            {"id": "do1-icono", "type": "icon", "name": "Icono", "width": 22, "height": 22, "color": "$color.acento", "icon": "radio_button_checked"},
+        {"id": "do1-viaje-o-domicilio", "type": "frame", "name": "Viaje o domicilio", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "children": [
+          {"id": "do1-viaje", "type": "ref", "name": "Viaje", "ref": "ficha", "props": {"conIcono": true, "texto": "Viaje"}, "width": "fill", "overrides": {"ficha-icono/icon": "hail"}},
+          {"id": "do1-domicilio", "type": "ref", "name": "Domicilio", "ref": "ficha", "props": {"conIcono": false, "texto": "Domicilio"}, "variant": {"estado": "seleccionado"}, "width": "fill", "overrides": {"ficha-icono/icon": "inventory_2"}}
+        ]},
+        {"id": "do1-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Qué es"}, "barra-pasos-1/variant": {"estado": "ahora"}, "barra-pasos-2/props": {"numero": "2", "texto": "Quién"}, "barra-pasos-2/variant": {"estado": "falta"}, "barra-pasos-3/props": {"numero": "3", "texto": "Revisar"}, "barra-pasos-3/variant": {"estado": "falta"}}},
+        {"id": "do1-de-donde-a-donde", "type": "frame", "name": "De dónde a dónde", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 16], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+          {"id": "do1-recogida", "type": "frame", "name": "Recogida", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [8, 0], "align": "center", "children": [
+            {"id": "do1-icono", "type": "icon", "name": "Icono", "width": 24, "height": 24, "color": "$color.acento", "icon": "radio_button_checked"},
             {"id": "do1-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
-              {"id": "do1-etiqueta", "type": "text", "name": "Etiqueta", "width": "fill", "text": "Se recoge en", "font": "Inter", "size": "$texto.mini", "weight": 600, "color": "$color.tenue"},
-              {"id": "do1-valor", "type": "text", "name": "Valor", "width": "fill", "text": "Independencia 52", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"}
+              {"id": "do1-etiqueta", "type": "text", "name": "Etiqueta", "width": "fill", "text": "Se recoge en", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.tenue"},
+              {"id": "do1-valor", "type": "text", "name": "Valor", "width": "fill", "text": "Independencia 52", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"}
             ]},
-            {"id": "do1-cambiar-la-recogida", "type": "ref", "name": "Cambiar la recogida", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "map"}}
+            {"id": "do1-cambiar-recogida", "type": "ref", "name": "Cambiar recogida", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "edit"}}
           ]},
           {"id": "do1-separador", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
-          {"id": "do1-entregar", "type": "frame", "name": "Entregar", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "align": "center", "children": [
-            {"id": "do1-icono-2", "type": "icon", "name": "Icono", "width": 22, "height": 22, "color": "$color.primario-texto", "icon": "location_on"},
+          {"id": "do1-entrega", "type": "frame", "name": "Entrega", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [8, 0], "align": "center", "children": [
+            {"id": "do1-icono-2", "type": "icon", "name": "Icono", "width": 24, "height": 24, "color": "$color.primario-texto", "icon": "location_on"},
             {"id": "do1-textos-2", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
-              {"id": "do1-etiqueta-2", "type": "text", "name": "Etiqueta", "width": "fill", "text": "Se entrega en", "font": "Inter", "size": "$texto.mini", "weight": 600, "color": "$color.tenue"},
-              {"id": "do1-valor-2", "type": "text", "name": "Valor", "width": "fill", "text": "Calle Colón 118", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"}
+              {"id": "do1-etiqueta-2", "type": "text", "name": "Etiqueta", "width": "fill", "text": "Se entrega en", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.tenue"},
+              {"id": "do1-valor-2", "type": "text", "name": "Valor", "width": "fill", "text": "Calle Colón 118", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"}
             ]},
-            {"id": "do1-cambiar-la-entrega", "type": "ref", "name": "Cambiar la entrega", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "edit"}}
+            {"id": "do1-cambiar-entrega", "type": "ref", "name": "Cambiar entrega", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "edit"}}
           ]}
         ]},
-        {"id": "do1-que-se-lleva", "type": "frame", "name": "¿Qué se lleva?", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
-          {"id": "do1-rotulo", "type": "text", "name": "Rótulo", "width": "fill", "text": "¿Qué se lleva?", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.tenue"},
-          {"id": "do1-opciones", "type": "frame", "name": "Opciones", "role": "molecula", "width": "fill", "layout": "row", "wrap": true, "gap": "$espacio.s", "rowGap": "$espacio.s", "align": "center", "children": [
-            {"id": "do1-comida", "type": "ref", "name": "Comida", "ref": "chip", "props": {"texto": "Comida"}},
-            {"id": "do1-paquete", "type": "ref", "name": "Paquete", "ref": "chip", "props": {"texto": "Paquete"}, "variant": {"estado": "seleccionado"}},
-            {"id": "do1-papeles", "type": "ref", "name": "Papeles", "ref": "chip", "props": {"texto": "Papeles"}},
-            {"id": "do1-otra-cosa", "type": "ref", "name": "Otra cosa", "ref": "chip", "props": {"texto": "Otra cosa"}}
+        {"id": "do1-que-se-lleva", "type": "frame", "name": "Qué se lleva", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
+          {"id": "do1-pregunta", "type": "text", "name": "Pregunta", "width": "fill", "text": "¿Qué se lleva?", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"},
+          {"id": "do1-tipos", "type": "frame", "name": "Tipos", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "clip": true, "revisar": {"motivo": "Fila que se desliza con el dedo: la última asoma a propósito.", "permitir": ["maqueta-recortado", "desborda-padre", "solape-parcial"]}, "children": [
+            {"id": "do1-paquete", "type": "ref", "name": "Paquete", "ref": "ficha", "props": {"conIcono": false, "texto": "Paquete"}, "variant": {"estado": "seleccionado"}, "overrides": {"ficha-icono/icon": "inventory_2"}},
+            {"id": "do1-comida", "type": "ref", "name": "Comida", "ref": "ficha", "props": {"conIcono": true, "texto": "Comida"}, "overrides": {"ficha-icono/icon": "restaurant"}},
+            {"id": "do1-medicina", "type": "ref", "name": "Medicina", "ref": "ficha", "props": {"conIcono": true, "texto": "Medicina"}, "overrides": {"ficha-icono/icon": "medication"}},
+            {"id": "do1-papeles", "type": "ref", "name": "Papeles", "ref": "ficha", "props": {"conIcono": true, "texto": "Papeles"}, "overrides": {"ficha-icono/icon": "receipt_long"}},
+            {"id": "do1-otro", "type": "ref", "name": "Otro", "ref": "ficha", "props": {"conIcono": true, "texto": "Otro"}, "overrides": {"ficha-icono/icon": "more_horiz"}}
           ]}
         ]},
-        {"id": "do1-de-que-tamano", "type": "frame", "name": "¿De qué tamaño?", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
-          {"id": "do1-rotulo-2", "type": "text", "name": "Rótulo", "width": "fill", "text": "¿De qué tamaño?", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.tenue"},
-          {"id": "do1-opciones-2", "type": "frame", "name": "Opciones", "role": "molecula", "width": "fill", "layout": "row", "wrap": true, "gap": "$espacio.s", "rowGap": "$espacio.s", "align": "center", "children": [
-            {"id": "do1-en-la-mano", "type": "ref", "name": "En la mano", "ref": "chip", "props": {"texto": "En la mano"}},
-            {"id": "do1-mochila", "type": "ref", "name": "Mochila", "ref": "chip", "props": {"texto": "Mochila"}, "variant": {"estado": "seleccionado"}},
-            {"id": "do1-caja-grande", "type": "ref", "name": "Caja grande", "ref": "chip", "props": {"texto": "Caja grande"}}
+        {"id": "do1-tamano", "type": "frame", "name": "Tamaño", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
+          {"id": "do1-pregunta-2", "type": "text", "name": "Pregunta", "width": "fill", "text": "¿Cabe en una mochila?", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"},
+          {"id": "do1-tamanos", "type": "frame", "name": "Tamaños", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "clip": true, "revisar": {"motivo": "Fila que se desliza con el dedo: la última asoma a propósito.", "permitir": ["maqueta-recortado", "desborda-padre", "solape-parcial"]}, "children": [
+            {"id": "do1-si-cabe", "type": "ref", "name": "Sí, cabe", "ref": "ficha", "props": {"conIcono": false, "texto": "Sí, cabe"}, "variant": {"estado": "seleccionado"}},
+            {"id": "do1-una-caja", "type": "ref", "name": "Una caja", "ref": "ficha", "props": {"conIcono": false, "texto": "Una caja"}},
+            {"id": "do1-no-cabe-en-moto", "type": "ref", "name": "No cabe en moto", "ref": "ficha", "props": {"conIcono": false, "texto": "No cabe en moto"}}
           ]}
         ]},
         {"id": "do1-di-que-es-opcional", "type": "ref", "name": "Di qué es (opcional)", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Di qué es (opcional)", "valor": "Dos pares de zapatos"}, "width": "fill", "overrides": {"campo-icono/icon": "edit_note"}}
@@ -824,48 +830,53 @@
         {"id": "do1-seguir", "type": "ref", "name": "Seguir", "ref": "boton", "props": {"conIcono": true, "texto": "Seguir"}, "width": "fill", "on": [{"action": "navigate", "to": "do1-b", "trigger": "tap"}], "overrides": {"boton-icono/icon": "arrow_forward"}}
       ]}
     ]},
-    {"id": "nota-do1-c", "type": "frame", "name": "Nota DO1-C DO1 · en claro", "role": "decoracion", "x": 1320, "y": 2608, "width": 424, "height": 180, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
-      {"id": "nota-do1-c-titulo", "type": "text", "name": "Título", "width": "fill", "text": "4. DO1 · en claro", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+    {"id": "nota-do1-c", "type": "frame", "name": "Nota DO1-C DO1 · en claro", "role": "decoracion", "x": 440, "y": 2568, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-do1-c-titulo", "type": "text", "name": "Título", "width": "fill", "text": "2. DO1 · en claro", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
       {"id": "nota-do1-c-texto", "type": "text", "name": "Texto", "width": "fill", "text": "La misma pantalla con el tema claro.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
     ]},
-    {"id": "do1-c", "type": "frame", "name": "DO1 · Pedir domicilio, claro", "role": "pantalla", "x": 1320, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Tema claro.", "theme": {"modo": "claro"}, "children": [
-      {"id": "do1-c-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"titulo": "Tu pedido"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "close"}}},
+    {"id": "do1-c", "type": "frame", "name": "DO1 · Pedir domicilio, qué se lleva, claro", "role": "pantalla", "x": 440, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Recuerda si el último fue viaje o domicilio. Los tipos y tamaños se cambian desde control. La fila se desliza.", "theme": {"letra": "nueva", "modo": "claro"}, "children": [
+      {"id": "do1-c-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Tu pedido"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
       {"id": "do1-c-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
-        {"id": "do1-c-viaje-o-domicilio", "type": "ref", "name": "Viaje o domicilio", "ref": "segmentado", "width": "fill", "overrides": {"segmentado-dos/overrides": {"chip-icono/icon": "inventory_2"}, "segmentado-dos/props": {"conIcono": true, "texto": "Domicilio"}, "segmentado-dos/variant": {"estado": "seleccionado"}, "segmentado-uno/overrides": {"chip-icono/icon": "hail"}, "segmentado-uno/props": {"conIcono": true, "texto": "Viaje"}, "segmentado-uno/variant": {"estado": "normal"}}},
-        {"id": "do1-c-de-donde-a-donde", "type": "frame", "name": "De dónde a dónde", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.sm", "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
-          {"id": "do1-c-recoger", "type": "frame", "name": "Recoger", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "align": "center", "children": [
-            {"id": "do1-c-icono", "type": "icon", "name": "Icono", "width": 22, "height": 22, "color": "$color.acento", "icon": "radio_button_checked"},
+        {"id": "do1-c-viaje-o-domicilio", "type": "frame", "name": "Viaje o domicilio", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "children": [
+          {"id": "do1-c-viaje", "type": "ref", "name": "Viaje", "ref": "ficha", "props": {"conIcono": true, "texto": "Viaje"}, "width": "fill", "overrides": {"ficha-icono/icon": "hail"}},
+          {"id": "do1-c-domicilio", "type": "ref", "name": "Domicilio", "ref": "ficha", "props": {"conIcono": false, "texto": "Domicilio"}, "variant": {"estado": "seleccionado"}, "width": "fill", "overrides": {"ficha-icono/icon": "inventory_2"}}
+        ]},
+        {"id": "do1-c-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Qué es"}, "barra-pasos-1/variant": {"estado": "ahora"}, "barra-pasos-2/props": {"numero": "2", "texto": "Quién"}, "barra-pasos-2/variant": {"estado": "falta"}, "barra-pasos-3/props": {"numero": "3", "texto": "Revisar"}, "barra-pasos-3/variant": {"estado": "falta"}}},
+        {"id": "do1-c-de-donde-a-donde", "type": "frame", "name": "De dónde a dónde", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 16], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+          {"id": "do1-c-recogida", "type": "frame", "name": "Recogida", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [8, 0], "align": "center", "children": [
+            {"id": "do1-c-icono", "type": "icon", "name": "Icono", "width": 24, "height": 24, "color": "$color.acento", "icon": "radio_button_checked"},
             {"id": "do1-c-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
-              {"id": "do1-c-etiqueta", "type": "text", "name": "Etiqueta", "width": "fill", "text": "Se recoge en", "font": "Inter", "size": "$texto.mini", "weight": 600, "color": "$color.tenue"},
-              {"id": "do1-c-valor", "type": "text", "name": "Valor", "width": "fill", "text": "Independencia 52", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"}
+              {"id": "do1-c-etiqueta", "type": "text", "name": "Etiqueta", "width": "fill", "text": "Se recoge en", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.tenue"},
+              {"id": "do1-c-valor", "type": "text", "name": "Valor", "width": "fill", "text": "Independencia 52", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"}
             ]},
-            {"id": "do1-c-cambiar-la-recogida", "type": "ref", "name": "Cambiar la recogida", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "map"}}
+            {"id": "do1-c-cambiar-recogida", "type": "ref", "name": "Cambiar recogida", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "edit"}}
           ]},
           {"id": "do1-c-separador", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
-          {"id": "do1-c-entregar", "type": "frame", "name": "Entregar", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "align": "center", "children": [
-            {"id": "do1-c-icono-2", "type": "icon", "name": "Icono", "width": 22, "height": 22, "color": "$color.primario-texto", "icon": "location_on"},
+          {"id": "do1-c-entrega", "type": "frame", "name": "Entrega", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [8, 0], "align": "center", "children": [
+            {"id": "do1-c-icono-2", "type": "icon", "name": "Icono", "width": 24, "height": 24, "color": "$color.primario-texto", "icon": "location_on"},
             {"id": "do1-c-textos-2", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
-              {"id": "do1-c-etiqueta-2", "type": "text", "name": "Etiqueta", "width": "fill", "text": "Se entrega en", "font": "Inter", "size": "$texto.mini", "weight": 600, "color": "$color.tenue"},
-              {"id": "do1-c-valor-2", "type": "text", "name": "Valor", "width": "fill", "text": "Calle Colón 118", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"}
+              {"id": "do1-c-etiqueta-2", "type": "text", "name": "Etiqueta", "width": "fill", "text": "Se entrega en", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.tenue"},
+              {"id": "do1-c-valor-2", "type": "text", "name": "Valor", "width": "fill", "text": "Calle Colón 118", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"}
             ]},
-            {"id": "do1-c-cambiar-la-entrega", "type": "ref", "name": "Cambiar la entrega", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "edit"}}
+            {"id": "do1-c-cambiar-entrega", "type": "ref", "name": "Cambiar entrega", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "edit"}}
           ]}
         ]},
-        {"id": "do1-c-que-se-lleva", "type": "frame", "name": "¿Qué se lleva?", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
-          {"id": "do1-c-rotulo", "type": "text", "name": "Rótulo", "width": "fill", "text": "¿Qué se lleva?", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.tenue"},
-          {"id": "do1-c-opciones", "type": "frame", "name": "Opciones", "role": "molecula", "width": "fill", "layout": "row", "wrap": true, "gap": "$espacio.s", "rowGap": "$espacio.s", "align": "center", "children": [
-            {"id": "do1-c-comida", "type": "ref", "name": "Comida", "ref": "chip", "props": {"texto": "Comida"}},
-            {"id": "do1-c-paquete", "type": "ref", "name": "Paquete", "ref": "chip", "props": {"texto": "Paquete"}, "variant": {"estado": "seleccionado"}},
-            {"id": "do1-c-papeles", "type": "ref", "name": "Papeles", "ref": "chip", "props": {"texto": "Papeles"}},
-            {"id": "do1-c-otra-cosa", "type": "ref", "name": "Otra cosa", "ref": "chip", "props": {"texto": "Otra cosa"}}
+        {"id": "do1-c-que-se-lleva", "type": "frame", "name": "Qué se lleva", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
+          {"id": "do1-c-pregunta", "type": "text", "name": "Pregunta", "width": "fill", "text": "¿Qué se lleva?", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"},
+          {"id": "do1-c-tipos", "type": "frame", "name": "Tipos", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "clip": true, "revisar": {"motivo": "Fila que se desliza con el dedo: la última asoma a propósito.", "permitir": ["maqueta-recortado", "desborda-padre", "solape-parcial"]}, "children": [
+            {"id": "do1-c-paquete", "type": "ref", "name": "Paquete", "ref": "ficha", "props": {"conIcono": false, "texto": "Paquete"}, "variant": {"estado": "seleccionado"}, "overrides": {"ficha-icono/icon": "inventory_2"}},
+            {"id": "do1-c-comida", "type": "ref", "name": "Comida", "ref": "ficha", "props": {"conIcono": true, "texto": "Comida"}, "overrides": {"ficha-icono/icon": "restaurant"}},
+            {"id": "do1-c-medicina", "type": "ref", "name": "Medicina", "ref": "ficha", "props": {"conIcono": true, "texto": "Medicina"}, "overrides": {"ficha-icono/icon": "medication"}},
+            {"id": "do1-c-papeles", "type": "ref", "name": "Papeles", "ref": "ficha", "props": {"conIcono": true, "texto": "Papeles"}, "overrides": {"ficha-icono/icon": "receipt_long"}},
+            {"id": "do1-c-otro", "type": "ref", "name": "Otro", "ref": "ficha", "props": {"conIcono": true, "texto": "Otro"}, "overrides": {"ficha-icono/icon": "more_horiz"}}
           ]}
         ]},
-        {"id": "do1-c-de-que-tamano", "type": "frame", "name": "¿De qué tamaño?", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
-          {"id": "do1-c-rotulo-2", "type": "text", "name": "Rótulo", "width": "fill", "text": "¿De qué tamaño?", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.tenue"},
-          {"id": "do1-c-opciones-2", "type": "frame", "name": "Opciones", "role": "molecula", "width": "fill", "layout": "row", "wrap": true, "gap": "$espacio.s", "rowGap": "$espacio.s", "align": "center", "children": [
-            {"id": "do1-c-en-la-mano", "type": "ref", "name": "En la mano", "ref": "chip", "props": {"texto": "En la mano"}},
-            {"id": "do1-c-mochila", "type": "ref", "name": "Mochila", "ref": "chip", "props": {"texto": "Mochila"}, "variant": {"estado": "seleccionado"}},
-            {"id": "do1-c-caja-grande", "type": "ref", "name": "Caja grande", "ref": "chip", "props": {"texto": "Caja grande"}}
+        {"id": "do1-c-tamano", "type": "frame", "name": "Tamaño", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
+          {"id": "do1-c-pregunta-2", "type": "text", "name": "Pregunta", "width": "fill", "text": "¿Cabe en una mochila?", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"},
+          {"id": "do1-c-tamanos", "type": "frame", "name": "Tamaños", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "clip": true, "revisar": {"motivo": "Fila que se desliza con el dedo: la última asoma a propósito.", "permitir": ["maqueta-recortado", "desborda-padre", "solape-parcial"]}, "children": [
+            {"id": "do1-c-si-cabe", "type": "ref", "name": "Sí, cabe", "ref": "ficha", "props": {"conIcono": false, "texto": "Sí, cabe"}, "variant": {"estado": "seleccionado"}},
+            {"id": "do1-c-una-caja", "type": "ref", "name": "Una caja", "ref": "ficha", "props": {"conIcono": false, "texto": "Una caja"}},
+            {"id": "do1-c-no-cabe-en-moto", "type": "ref", "name": "No cabe en moto", "ref": "ficha", "props": {"conIcono": false, "texto": "No cabe en moto"}}
           ]}
         ]},
         {"id": "do1-c-di-que-es-opcional", "type": "ref", "name": "Di qué es (opcional)", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Di qué es (opcional)", "valor": "Dos pares de zapatos"}, "width": "fill", "overrides": {"campo-icono/icon": "edit_note"}}
@@ -874,46 +885,82 @@
         {"id": "do1-c-seguir", "type": "ref", "name": "Seguir", "ref": "boton", "props": {"conIcono": true, "texto": "Seguir"}, "width": "fill", "on": [{"action": "navigate", "to": "do1-b", "trigger": "tap"}], "overrides": {"boton-icono/icon": "arrow_forward"}}
       ]}
     ]},
-    {"id": "nota-do1-b", "type": "frame", "name": "Nota DO1-B DO1 · Quién recibe", "role": "decoracion", "x": 1760, "y": 2608, "width": 424, "height": 180, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
-      {"id": "nota-do1-b-titulo", "type": "text", "name": "Título", "width": "fill", "text": "5. DO1 · Quién recibe", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-      {"id": "nota-do1-b-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Pone quién recibe, si hay que cobrarle y quién paga el envío. «Pedir ofertas» lo manda a los conductores, como un viaje.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    {"id": "nota-do1-b", "type": "frame", "name": "Nota DO1-B DO1 · Quién recibe", "role": "decoracion", "x": 880, "y": 2568, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-do1-b-titulo", "type": "text", "name": "Título", "width": "fill", "text": "3. DO1 · Quién recibe", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-do1-b-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Quién, su teléfono y el dinero. El tope de cobro se ve antes de escribir.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
     ]},
-    {"id": "do1-b", "type": "frame", "name": "DO1 · Quién recibe y dinero", "role": "pantalla", "x": 1760, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "El tope del cobro se cambia desde control. Los datos de quien recibe se borran a los 7 días.", "children": [
-      {"id": "do1-b-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"titulo": "Quién recibe"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+    {"id": "do1-b", "type": "frame", "name": "DO1 · Quién recibe y dinero", "role": "pantalla", "x": 880, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "El tope de 5 000 CUP es el ajuste «dom_cobro_max». Con el cobro apagado, el importe no sale.", "theme": {"letra": "nueva"}, "children": [
+      {"id": "do1-b-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Quién recibe"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "do1-b-pasos", "type": "frame", "name": "Pasos", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [0, 16, 8, 16], "children": [
+        {"id": "do1-b-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Qué es"}, "barra-pasos-1/variant": {"estado": "hecho"}, "barra-pasos-2/props": {"numero": "2", "texto": "Quién"}, "barra-pasos-2/variant": {"estado": "ahora"}, "barra-pasos-3/props": {"numero": "3", "texto": "Revisar"}, "barra-pasos-3/variant": {"estado": "falta"}}}
+      ]},
       {"id": "do1-b-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
-        {"id": "do1-b-nombre-de-quien-recibe", "type": "ref", "name": "Nombre de quien recibe", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Nombre de quien recibe", "valor": "Marta Gil"}, "width": "fill", "overrides": {"campo-icono/icon": "person"}},
-        {"id": "do1-b-su-telefono", "type": "ref", "name": "Su teléfono", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Su teléfono", "valor": "5 411 0000"}, "width": "fill", "overrides": {"campo-icono/icon": "call"}},
-        {"id": "do1-b-dinero", "type": "frame", "name": "Dinero", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.sm", "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
-          {"id": "do1-b-cobrarle-al-entregar", "type": "ref", "name": "Cobrarle al entregar", "ref": "fila-interruptor", "props": {"detalle": "El conductor te trae el dinero", "titulo": "Cobrarle al entregar"}, "width": "fill", "revisar": {"motivo": "Se toca la fila entera; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}, "overrides": {"fila-int-interruptor/variant": {"valor": true}}},
-          {"id": "do1-b-cuanto", "type": "ref", "name": "Cuánto", "ref": "campo", "props": {"ayuda": "Hasta 5 000 CUP", "conAyuda": true, "conIcono": true, "etiqueta": "Cuánto", "valor": "1 500 CUP"}, "width": "fill", "overrides": {"campo-icono/icon": "payments"}}
-        ]},
-        {"id": "do1-b-quien-paga-el-envio", "type": "frame", "name": "¿Quién paga el envío?", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
-          {"id": "do1-b-rotulo", "type": "text", "name": "Rótulo", "width": "fill", "text": "¿Quién paga el envío?", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.tenue"},
-          {"id": "do1-b-opciones", "type": "frame", "name": "Opciones", "role": "molecula", "width": "fill", "layout": "row", "wrap": true, "gap": "$espacio.s", "rowGap": "$espacio.s", "align": "center", "children": [
-            {"id": "do1-b-yo", "type": "ref", "name": "Yo", "ref": "chip", "props": {"texto": "Yo"}, "variant": {"estado": "seleccionado"}},
-            {"id": "do1-b-quien-recibe", "type": "ref", "name": "Quien recibe", "ref": "chip", "props": {"texto": "Quien recibe"}}
+        {"id": "do1-b-nombre", "type": "ref", "name": "Nombre", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Nombre", "valor": "Marta Gil"}, "width": "fill", "overrides": {"campo-icono/icon": "person"}},
+        {"id": "do1-b-su-telefono", "type": "ref", "name": "Su teléfono", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Su teléfono", "valor": "5 411 0000"}, "width": "fill", "overrides": {"campo-icono/icon": "call"}},
+        {"id": "do1-b-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "Solo lo ve el conductor que elijas. Se borra a los 7 días."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "lock"}},
+        {"id": "do1-b-cobro", "type": "frame", "name": "Cobro", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [8, 16], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+          {"id": "do1-b-que-le-cobre-al-entregar", "type": "ref", "name": "Que le cobre al entregar", "ref": "fila-interruptor", "props": {"detalle": "El conductor te trae el dinero", "titulo": "Que le cobre al entregar"}, "width": "fill", "overrides": {"fila-int-interruptor/variant": {"valor": true}}},
+          {"id": "do1-b-cuanto-cobra", "type": "frame", "name": "Cuánto cobra", "role": "molecula", "width": "fill", "layout": "column", "gap": 0, "padding": [12, 0], "children": [
+            {"id": "do1-b-cuanto-hasta-5-000-cup", "type": "ref", "name": "¿Cuánto? Hasta 5 000 CUP", "ref": "campo", "props": {"conIcono": true, "etiqueta": "¿Cuánto? Hasta 5 000 CUP", "valor": "1 500 CUP"}, "width": "fill", "overrides": {"campo-icono/icon": "payments"}}
           ]}
         ]},
-        {"id": "do1-b-ver-lo-que-no-se-puede-llevar", "type": "frame", "name": "Ver lo que no se puede llevar", "role": "atomo", "width": "fill", "minH": 48, "layout": "row", "gap": "$espacio.s", "align": "center", "minTouch": 48, "on": [{"action": "navigate", "to": "do1-no", "trigger": "tap"}], "children": [
-          {"id": "do1-b-icono", "type": "icon", "name": "Icono", "width": 20, "height": 20, "color": "$color.primario-texto", "icon": "block"},
-          {"id": "do1-b-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Ver lo que no se puede llevar", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.primario-texto"}
+        {"id": "do1-b-quien-paga", "type": "frame", "name": "Quién paga", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
+          {"id": "do1-b-pregunta", "type": "text", "name": "Pregunta", "width": "fill", "text": "¿Quién paga el envío?", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"},
+          {"id": "do1-b-respuestas", "type": "frame", "name": "Respuestas", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "children": [
+            {"id": "do1-b-yo", "type": "ref", "name": "Yo", "ref": "ficha", "props": {"conIcono": false, "texto": "Yo"}, "variant": {"estado": "seleccionado"}, "width": "fill", "overrides": {"ficha-icono/icon": "person"}},
+            {"id": "do1-b-quien-recibe", "type": "ref", "name": "Quien recibe", "ref": "ficha", "props": {"conIcono": true, "texto": "Quien recibe"}, "width": "fill", "overrides": {"ficha-icono/icon": "group"}}
+          ]}
         ]}
       ]},
       {"id": "do1-b-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
-        {"id": "do1-b-pedir-ofertas", "type": "ref", "name": "Pedir ofertas", "ref": "boton", "props": {"conIcono": true, "texto": "Pedir ofertas"}, "width": "fill", "on": [{"action": "navigate", "to": "do2", "trigger": "tap"}], "overrides": {"boton-icono/icon": "arrow_forward"}}
+        {"id": "do1-b-revisar-el-pedido", "type": "ref", "name": "Revisar el pedido", "ref": "boton", "props": {"conIcono": true, "texto": "Revisar el pedido"}, "width": "fill", "on": [{"action": "navigate", "to": "do1-res", "trigger": "tap"}], "overrides": {"boton-icono/icon": "arrow_forward"}}
       ]}
     ]},
-    {"id": "flecha-do1-b", "type": "frame", "name": "Flecha a DO1-B", "role": "decoracion", "x": 1060, "y": 3564, "width": 888, "height": 56, "layout": "none", "children": [
-      {"id": "flecha-do1-b-trazo", "type": "path", "name": "Trazo", "role": "decoracion", "x": 0, "y": 0, "width": 888, "height": 56, "stroke": "$color.acento", "strokeWidth": 3, "d": "M2 2 L2 52 L880 52 L880 4 M873 12 L880 3 L887 12"}
+    {"id": "nota-do1-res", "type": "frame", "name": "Nota DO1-RES DO1 · Revisar", "role": "decoracion", "x": 1320, "y": 2568, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-do1-res-titulo", "type": "text", "name": "Título", "width": "fill", "text": "4. DO1 · Revisar", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-do1-res-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Nuevo: qué es, de dónde a dónde, cuánto se cobra y quién paga, antes de pedir. Tocar un dato lo cambia.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
     ]},
-    {"id": "nota-do1-no", "type": "frame", "name": "Nota DO1-NO DO1 · Lo que no se lleva", "role": "decoracion", "x": 2200, "y": 2608, "width": 424, "height": 180, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
-      {"id": "nota-do1-no-titulo", "type": "text", "name": "Título", "width": "fill", "text": "6. DO1 · Lo que no se lleva", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-      {"id": "nota-do1-no-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Lista corta que se puede cambiar desde control. Aquí se avisa también de que el trato es entre las dos partes.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    {"id": "do1-res", "type": "frame", "name": "DO1 · Revisar el pedido", "role": "pantalla", "x": 1320, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Tocar cualquier dato vuelve a su paso sin perder nada.", "theme": {"letra": "nueva"}, "children": [
+      {"id": "do1-res-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Revisar el pedido"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "do1-res-pasos", "type": "frame", "name": "Pasos", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [0, 16, 8, 16], "children": [
+        {"id": "do1-res-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Qué es"}, "barra-pasos-1/variant": {"estado": "hecho"}, "barra-pasos-2/props": {"numero": "2", "texto": "Quién"}, "barra-pasos-2/variant": {"estado": "hecho"}, "barra-pasos-3/props": {"numero": "3", "texto": "Revisar"}, "barra-pasos-3/variant": {"estado": "ahora"}}}
+      ]},
+      {"id": "do1-res-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
+        {"id": "do1-res-el-pedido", "type": "frame", "name": "El pedido", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 16], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+          {"id": "do1-res-que-es", "type": "frame", "name": "Qué es", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 0], "align": "center", "children": [
+            {"id": "do1-res-icono", "type": "icon", "name": "Icono", "width": 32, "height": 32, "color": "$color.primario-texto", "icon": "inventory_2"},
+            {"id": "do1-res-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
+              {"id": "do1-res-que", "type": "text", "name": "Qué", "width": "fill", "text": "Dos pares de zapatos", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+              {"id": "do1-res-tamano", "type": "text", "name": "Tamaño", "width": "fill", "text": "Paquete · cabe en una mochila", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.tenue"}
+            ]}
+          ]},
+          {"id": "do1-res-separador", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+          {"id": "do1-res-camino", "type": "frame", "name": "Camino", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [12, 0], "children": [
+            {"id": "do1-res-ruta", "type": "ref", "name": "Ruta", "ref": "ruta", "props": {"destino": "Calle Colón 118 · Marta Gil", "destinoEtiqueta": "Se entrega a", "recogida": "Independencia 52", "recogidaEtiqueta": "Se recoge en"}, "width": "fill"}
+          ]}
+        ]},
+        {"id": "do1-res-el-dinero", "type": "frame", "name": "El dinero", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 16], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+          {"id": "do1-res-le-cobra-a-marta", "type": "ref", "name": "Le cobra a Marta", "ref": "cuenta", "props": {"etiqueta": "Le cobra a Marta", "valor": "1 500 CUP"}, "variant": {"total": true}, "width": "fill"},
+          {"id": "do1-res-separador-2", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+          {"id": "do1-res-el-envio-lo-pagas", "type": "ref", "name": "El envío lo pagas", "ref": "cuenta", "props": {"etiqueta": "El envío lo pagas", "valor": "tú"}, "width": "fill"},
+          {"id": "do1-res-separador-2-2", "type": "rect", "name": "Separador 2", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+          {"id": "do1-res-precio-del-envio", "type": "ref", "name": "Precio del envío", "ref": "cuenta", "props": {"etiqueta": "Precio del envío", "valor": "lo eliges después"}, "width": "fill"}
+        ]},
+        {"id": "do1-res-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "La mercancía y el dinero son un trato entre ustedes. La app no responde por ellos."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "handshake"}},
+        {"id": "do1-res-lo-que-no-se-puede-llevar", "type": "ref", "name": "Lo que no se puede llevar", "ref": "enlace", "props": {"texto": "Lo que no se puede llevar"}, "width": "fill", "on": [{"action": "navigate", "to": "do1-no", "trigger": "tap"}], "overrides": {"enlace-icono/icon": "block"}}
+      ]},
+      {"id": "do1-res-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
+        {"id": "do1-res-pedir-ofertas", "type": "ref", "name": "Pedir ofertas", "ref": "boton", "props": {"conIcono": true, "texto": "Pedir ofertas"}, "width": "fill", "on": [{"action": "navigate", "to": "do2", "trigger": "tap"}], "overrides": {"boton-icono/icon": "send"}}
+      ]}
     ]},
-    {"id": "do1-no", "type": "frame", "name": "DO1 · Lo que no se lleva", "role": "pantalla", "x": 2200, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Lista editable desde control.", "children": [
-      {"id": "do1-no-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"titulo": "No se puede llevar"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
-      {"id": "do1-no-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
-        {"id": "do1-no-no-se-lleva", "type": "frame", "name": "No se lleva", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 12], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+    {"id": "nota-do1-no", "type": "frame", "name": "Nota DO1-NO DO1 · Lo que no se lleva", "role": "decoracion", "x": 1760, "y": 2568, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-do1-no-titulo", "type": "text", "name": "Título", "width": "fill", "text": "5. DO1 · Lo que no se lleva", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-do1-no-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Lista corta, con icono. Se cambia desde control.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    ]},
+    {"id": "do1-no", "type": "frame", "name": "DO1 · Lo que no se lleva", "role": "pantalla", "x": 1760, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "La lista se cambia desde control y la confirma el usuario.", "theme": {"letra": "nueva"}, "children": [
+      {"id": "do1-no-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "No se puede llevar"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "do1-no-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "padding": [8, 16, 16, 16], "justify": "center", "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
+        {"id": "do1-no-la-lista", "type": "frame", "name": "La lista", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [8, 12], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
           {"id": "do1-no-dinero-suelto-u-oro", "type": "ref", "name": "Dinero suelto u oro", "ref": "fila-lugar", "props": {"conFlecha": false, "sub": "Solo lo que se cobra al entregar", "titulo": "Dinero suelto u oro"}, "width": "fill", "overrides": {"fila-lugar-icono/overrides": {"icono-circulo-icono/icon": "payments"}, "fila-lugar-icono/variant": {"tono": "neutro"}}},
           {"id": "do1-no-separador", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
           {"id": "do1-no-gasolina-gas-o-balas", "type": "ref", "name": "Gasolina, gas o balas", "ref": "fila-lugar", "props": {"conFlecha": false, "sub": "Nada que arda o explote", "titulo": "Gasolina, gas o balas"}, "width": "fill", "overrides": {"fila-lugar-icono/overrides": {"icono-circulo-icono/icon": "local_fire_department"}, "fila-lugar-icono/variant": {"tono": "neutro"}}},
@@ -922,46 +969,54 @@
           {"id": "do1-no-separador-3", "type": "rect", "name": "Separador 3", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
           {"id": "do1-no-animales-vivos", "type": "ref", "name": "Animales vivos", "ref": "fila-lugar", "props": {"conFlecha": false, "sub": "Salvo que el conductor lo acepte", "titulo": "Animales vivos"}, "width": "fill", "overrides": {"fila-lugar-icono/overrides": {"icono-circulo-icono/icon": "pets"}, "fila-lugar-icono/variant": {"tono": "neutro"}}}
         ]},
-        {"id": "do1-no-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "La mercancía y el dinero son un trato entre quien manda y quien lleva. Nosotros solo los ponemos en contacto."}, "variant": {"tono": "aviso"}, "width": "fill", "overrides": {"nota-icono/icon": "handshake"}}
+        {"id": "do1-no-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "Si dudas, pregúntale al conductor antes de recoger."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "info"}}
       ]},
       {"id": "do1-no-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
-        {"id": "do1-no-entendido", "type": "ref", "name": "Entendido", "ref": "boton", "props": {"texto": "Entendido"}, "width": "fill", "on": [{"action": "navigate", "to": "do1-b", "trigger": "tap"}]}
+        {"id": "do1-no-entendido", "type": "ref", "name": "Entendido", "ref": "boton", "props": {"conIcono": true, "texto": "Entendido"}, "width": "fill", "on": [{"action": "back", "trigger": "tap"}], "overrides": {"boton-icono/icon": "check"}}
       ]}
     ]},
-    {"id": "flecha-do1-no", "type": "connector", "name": "Flecha a DO1 · Lo que no se lleva", "stroke": "$color.tenue", "strokeWidth": 3, "from": "do1-b", "fromSide": "right", "to": "do1-no", "toSide": "left", "ends": "end"},
-    {"id": "nota-do1-sinred", "type": "frame", "name": "Nota DO1-SINRED DO1 · Sin internet", "role": "decoracion", "x": 2640, "y": 2608, "width": 424, "height": 180, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
-      {"id": "nota-do1-sinred-titulo", "type": "text", "name": "Título", "width": "fill", "text": "7. DO1 · Sin internet", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-      {"id": "nota-do1-sinred-texto", "type": "text", "name": "Texto", "width": "fill", "text": "El pedido no se pierde: queda escrito y se vuelve a mandar con un toque.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    {"id": "nota-do1-sinred", "type": "frame", "name": "Nota DO1-SINRED DO1 · Sin internet", "role": "decoracion", "x": 2200, "y": 2568, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-do1-sinred-titulo", "type": "text", "name": "Título", "width": "fill", "text": "6. DO1 · Sin internet", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-do1-sinred-texto", "type": "text", "name": "Texto", "width": "fill", "text": "El mismo resumen: dice que no salió y deja probar otra vez. No hay que escribir nada de nuevo.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
     ]},
-    {"id": "do1-sinred", "type": "frame", "name": "DO1 · Sin internet", "role": "pantalla", "x": 2640, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Igual que el pedido de viaje de hoy.", "children": [
-      {"id": "do1-sinred-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"titulo": "Quién recibe"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+    {"id": "do1-sinred", "type": "frame", "name": "DO1 · Sin internet", "role": "pantalla", "x": 2200, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Lo escrito no se pierde. Reintentar no lo manda dos veces.", "theme": {"letra": "nueva"}, "children": [
+      {"id": "do1-sinred-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Revisar el pedido"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "do1-sinred-pasos", "type": "frame", "name": "Pasos", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [0, 16, 8, 16], "children": [
+        {"id": "do1-sinred-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Qué es"}, "barra-pasos-1/variant": {"estado": "hecho"}, "barra-pasos-2/props": {"numero": "2", "texto": "Quién"}, "barra-pasos-2/variant": {"estado": "hecho"}, "barra-pasos-3/props": {"numero": "3", "texto": "Revisar"}, "barra-pasos-3/variant": {"estado": "ahora"}}}
+      ]},
       {"id": "do1-sinred-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
-        {"id": "do1-sinred-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "No hay internet y el pedido no salió. Tus datos siguen aquí."}, "variant": {"tono": "error"}, "width": "fill", "overrides": {"nota-icono/icon": "cloud_off"}},
-        {"id": "do1-sinred-nombre-de-quien-recibe", "type": "ref", "name": "Nombre de quien recibe", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Nombre de quien recibe", "valor": "Marta Gil"}, "width": "fill", "overrides": {"campo-icono/icon": "person"}},
-        {"id": "do1-sinred-su-telefono", "type": "ref", "name": "Su teléfono", "ref": "campo", "props": {"conIcono": true, "etiqueta": "Su teléfono", "valor": "5 411 0000"}, "width": "fill", "overrides": {"campo-icono/icon": "call"}},
-        {"id": "do1-sinred-dinero", "type": "frame", "name": "Dinero", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.sm", "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
-          {"id": "do1-sinred-cobrarle-al-entregar", "type": "ref", "name": "Cobrarle al entregar", "ref": "fila-interruptor", "props": {"detalle": "1 500 CUP. El conductor te los trae", "titulo": "Cobrarle al entregar"}, "width": "fill", "revisar": {"motivo": "Se toca la fila entera; el interruptor solo enseña el valor.", "permitir": ["toque-pequeno"]}, "overrides": {"fila-int-interruptor/variant": {"valor": true}}}
-        ]},
-        {"id": "do1-sinred-quien-paga-el-envio", "type": "frame", "name": "¿Quién paga el envío?", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
-          {"id": "do1-sinred-rotulo", "type": "text", "name": "Rótulo", "width": "fill", "text": "¿Quién paga el envío?", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.tenue"},
-          {"id": "do1-sinred-opciones", "type": "frame", "name": "Opciones", "role": "molecula", "width": "fill", "layout": "row", "wrap": true, "gap": "$espacio.s", "rowGap": "$espacio.s", "align": "center", "children": [
-            {"id": "do1-sinred-yo", "type": "ref", "name": "Yo", "ref": "chip", "props": {"texto": "Yo"}, "variant": {"estado": "seleccionado"}},
-            {"id": "do1-sinred-quien-recibe", "type": "ref", "name": "Quien recibe", "ref": "chip", "props": {"texto": "Quien recibe"}}
+        {"id": "do1-sinred-sin-internet", "type": "ref", "name": "Sin internet", "ref": "nota", "props": {"texto": "No hay internet y el pedido no salió. Está guardado aquí."}, "variant": {"tono": "error"}, "width": "fill", "overrides": {"nota-icono/icon": "cloud_off"}},
+        {"id": "do1-sinred-el-pedido", "type": "frame", "name": "El pedido", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 16], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+          {"id": "do1-sinred-que-es", "type": "frame", "name": "Qué es", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "padding": [12, 0], "align": "center", "children": [
+            {"id": "do1-sinred-icono", "type": "icon", "name": "Icono", "width": 32, "height": 32, "color": "$color.primario-texto", "icon": "inventory_2"},
+            {"id": "do1-sinred-textos", "type": "frame", "name": "Textos", "role": "atomo", "width": "fill", "layout": "column", "gap": "$espacio.xxs", "children": [
+              {"id": "do1-sinred-que", "type": "text", "name": "Qué", "width": "fill", "text": "Dos pares de zapatos", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+              {"id": "do1-sinred-tamano", "type": "text", "name": "Tamaño", "width": "fill", "text": "Paquete · cabe en una mochila", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.tenue"}
+            ]}
+          ]},
+          {"id": "do1-sinred-separador", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+          {"id": "do1-sinred-camino", "type": "frame", "name": "Camino", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [12, 0], "children": [
+            {"id": "do1-sinred-ruta", "type": "ref", "name": "Ruta", "ref": "ruta", "props": {"destino": "Calle Colón 118 · Marta Gil", "destinoEtiqueta": "Se entrega a", "recogida": "Independencia 52", "recogidaEtiqueta": "Se recoge en"}, "width": "fill"}
           ]}
-        ]}
+        ]},
+        {"id": "do1-sinred-el-dinero", "type": "frame", "name": "El dinero", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 16], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+          {"id": "do1-sinred-le-cobra-a-marta", "type": "ref", "name": "Le cobra a Marta", "ref": "cuenta", "props": {"etiqueta": "Le cobra a Marta", "valor": "1 500 CUP"}, "variant": {"total": true}, "width": "fill"},
+          {"id": "do1-sinred-separador-2", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+          {"id": "do1-sinred-el-envio-lo-pagas", "type": "ref", "name": "El envío lo pagas", "ref": "cuenta", "props": {"etiqueta": "El envío lo pagas", "valor": "tú"}, "width": "fill"},
+          {"id": "do1-sinred-separador-2-2", "type": "rect", "name": "Separador 2", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+          {"id": "do1-sinred-precio-del-envio", "type": "ref", "name": "Precio del envío", "ref": "cuenta", "props": {"etiqueta": "Precio del envío", "valor": "lo eliges después"}, "width": "fill"}
+        ]},
+        {"id": "do1-sinred-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "La mercancía y el dinero son un trato entre ustedes. La app no responde por ellos."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "handshake"}}
       ]},
       {"id": "do1-sinred-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
-        {"id": "do1-sinred-reintentar", "type": "ref", "name": "Reintentar", "ref": "boton", "props": {"conIcono": true, "texto": "Reintentar"}, "width": "fill", "overrides": {"boton-icono/icon": "refresh"}}
+        {"id": "do1-sinred-probar-otra-vez", "type": "ref", "name": "Probar otra vez", "ref": "boton", "props": {"conIcono": true, "texto": "Probar otra vez"}, "width": "fill", "overrides": {"boton-icono/icon": "refresh"}}
       ]}
     ]},
-    {"id": "flecha-do1-sinred", "type": "frame", "name": "Flecha a DO1-SINRED", "role": "decoracion", "x": 1940, "y": 3564, "width": 888, "height": 56, "layout": "none", "children": [
-      {"id": "flecha-do1-sinred-trazo", "type": "path", "name": "Trazo", "role": "decoracion", "x": 0, "y": 0, "width": 888, "height": 56, "stroke": "$color.tenue", "strokeWidth": 3, "d": "M2 2 L2 52 L880 52 L880 4 M873 12 L880 3 L887 12"}
+    {"id": "nota-do2", "type": "frame", "name": "Nota DO2 DO2 · Lo que ve el conductor", "role": "decoracion", "x": 2640, "y": 2568, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-do2-titulo", "type": "text", "name": "Título", "width": "fill", "text": "7. DO2 · Lo que ve el conductor", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-do2-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Las cuentas claras antes de ofrecer: lo que gana, lo que cobra y lo que tiene que llevar.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
     ]},
-    {"id": "nota-do2", "type": "frame", "name": "Nota DO2 DO2 · Lo que ve el conductor", "role": "decoracion", "x": 3080, "y": 2608, "width": 424, "height": 180, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
-      {"id": "nota-do2-titulo", "type": "text", "name": "Título", "width": "fill", "text": "8. DO2 · Lo que ve el conductor", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-      {"id": "nota-do2-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Antes de poner precio lo ve todo: qué es, tamaño, cuánto cobra y dónde. Si no quiere domicilios, lo apaga aquí mismo.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
-    ]},
-    {"id": "do2", "type": "frame", "name": "DO2 · Lo que ve el conductor", "role": "pantalla", "x": 3080, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "El teléfono de quien recibe solo se ve si lo eligen. «No quiero» también se cambia en Perfil, «Mi transporte».", "children": [
+    {"id": "do2", "type": "frame", "name": "DO2 · Lo que ve el conductor", "role": "pantalla", "x": 2640, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Antes de aceptar no se ven nombre, teléfono ni punto exacto. «No quiero» es el mismo interruptor de Perfil, «Acepto domicilios». El envío lo paga quien lo manda, y así lo dice su línea.", "theme": {"letra": "nueva"}, "children": [
       {"id": "do2-mapa", "type": "ref", "name": "Mapa", "ref": "mapa", "x": 0, "y": 0, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia", "solape-parcial", "solape-tapado", "desalineado"]}},
       {"id": "do2-camino-borde", "type": "path", "name": "Camino borde", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.blanco", "strokeWidth": 9, "d": "M68 40 L68 85 L210 85"},
       {"id": "do2-camino", "type": "path", "name": "Camino", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.acento", "strokeWidth": 5, "d": "M68 40 L68 85 L210 85"},
@@ -978,44 +1033,44 @@
         ]},
         {"id": "do2-hoja", "type": "frame", "name": "Hoja", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [0, 16, 16, 16], "fill": "$color.superficie", "radii": [28, 28, 0, 0], "shadow": [{"blur": 32, "color": "$color.sombra", "y": -8}], "children": [
           {"id": "do2-asa", "type": "ref", "name": "Asa", "ref": "asa", "width": "fill"},
-          {"id": "do2-etiquetas", "type": "frame", "name": "Etiquetas", "role": "molecula", "width": "fill", "layout": "row", "wrap": true, "gap": "$espacio.s", "rowGap": "$espacio.s", "align": "center", "children": [
-            {"id": "do2-domicilio", "type": "ref", "name": "Domicilio", "ref": "etiqueta", "props": {"conIcono": true, "texto": "Domicilio"}, "variant": {"tono": "primario"}, "overrides": {"etiqueta-icono/icon": "inventory_2"}},
-            {"id": "do2-paquete-cabe-en-mochila", "type": "ref", "name": "Paquete, cabe en mochila", "ref": "etiqueta", "props": {"conIcono": true, "texto": "Paquete, cabe en mochila"}, "variant": {"tono": "neutro"}, "overrides": {"etiqueta-icono/icon": "backpack"}}
-          ]},
           {"id": "do2-distancia", "type": "frame", "name": "Distancia", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "align": "center", "children": [
             {"id": "do2-distancia-2", "type": "text", "name": "Distancia", "width": "fill", "text": "a 600 m", "font": "Space Grotesk", "size": "$texto.titulo", "weight": 700, "color": "$color.primario-texto", "letterSpacing": -0.5},
+            {"id": "do2-anterior", "type": "ref", "name": "Anterior", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "chevron_left"}},
             {"id": "do2-cual", "type": "text", "name": "Cuál", "width": "fit", "text": "1 de 3", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"},
             {"id": "do2-siguiente", "type": "ref", "name": "Siguiente", "ref": "boton-redondo", "variant": {"tono": "tonal"}, "overrides": {"boton-redondo-icono/icon": "chevron_right"}}
           ]},
-          {"id": "do2-ruta", "type": "ref", "name": "Ruta", "ref": "ruta", "props": {"destino": "Calle Colón 118", "destinoEtiqueta": "Entregar", "recogida": "Independencia 52", "recogidaEtiqueta": "Recoger"}, "width": "fill"},
-          {"id": "do2-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "Dos pares de zapatos"}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "edit_note"}},
-          {"id": "do2-nota-2", "type": "ref", "name": "Nota 2", "ref": "nota", "props": {"texto": "Cobras 1 500 CUP al entregar y se los llevas a Ana. El envío lo paga ella."}, "variant": {"tono": "aviso"}, "width": "fill", "overrides": {"nota-icono/icon": "payments"}},
+          {"id": "do2-etiquetas", "type": "frame", "name": "Etiquetas", "role": "molecula", "width": "fill", "layout": "row", "wrap": true, "gap": "$espacio.s", "rowGap": "$espacio.s", "align": "center", "children": [
+            {"id": "do2-domicilio", "type": "ref", "name": "Domicilio", "ref": "etiqueta", "props": {"conIcono": true, "texto": "Domicilio"}, "variant": {"tono": "primario"}, "overrides": {"etiqueta-icono/icon": "inventory_2"}},
+            {"id": "do2-zapatos-cabe-en-mochila", "type": "ref", "name": "Zapatos · cabe en mochila", "ref": "etiqueta", "props": {"conIcono": true, "texto": "Zapatos · cabe en mochila"}, "variant": {"tono": "neutro"}, "overrides": {"etiqueta-icono/icon": "backpack"}}
+          ]},
+          {"id": "do2-ruta", "type": "ref", "name": "Ruta", "ref": "ruta", "props": {"destino": "Cerca de Calle Colón", "destinoEtiqueta": "Entregar", "recogida": "Cerca de Independencia", "recogidaEtiqueta": "Recoger"}, "width": "fill"},
+          {"id": "do2-las-cuentas", "type": "frame", "name": "Las cuentas", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 16], "fill": "$color.superficie-alta", "radius": "$radio.tarjeta", "children": [
+            {"id": "do2-ganas-lo-paga-quien-manda", "type": "ref", "name": "Ganas, lo paga quien manda", "ref": "cuenta", "props": {"etiqueta": "Ganas, lo paga quien manda", "valor": "tu precio"}, "width": "fill"},
+            {"id": "do2-separador", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+            {"id": "do2-cobras-al-entregar", "type": "ref", "name": "Cobras al entregar", "ref": "cuenta", "props": {"etiqueta": "Cobras al entregar", "valor": "1 500 CUP"}, "width": "fill"},
+            {"id": "do2-separador-2", "type": "rect", "name": "Separador 2", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
+            {"id": "do2-le-llevas-a-quien-lo-manda", "type": "ref", "name": "Le llevas a quien lo manda", "ref": "cuenta", "props": {"etiqueta": "Le llevas a quien lo manda", "valor": "1 500 CUP"}, "width": "fill"}
+          ]},
           {"id": "do2-ofrecer-precio", "type": "ref", "name": "Ofrecer precio", "ref": "boton", "props": {"texto": "Ofrecer precio"}, "width": "fill", "on": [{"action": "navigate", "to": "do3", "trigger": "tap"}]},
-          {"id": "do2-no-quiero-recibir-domicilios", "type": "frame", "name": "No quiero recibir domicilios", "role": "atomo", "width": "fill", "minH": 48, "layout": "row", "gap": "$espacio.s", "align": "center", "minTouch": 48, "children": [
-            {"id": "do2-icono", "type": "icon", "name": "Icono", "width": 20, "height": 20, "color": "$color.primario-texto", "icon": "notifications_off"},
-            {"id": "do2-texto", "type": "text", "name": "Texto", "width": "fill", "text": "No quiero recibir domicilios", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.primario-texto"}
-          ]}
+          {"id": "do2-no-quiero-recibir-domicilios", "type": "ref", "name": "No quiero recibir domicilios", "ref": "enlace", "props": {"texto": "No quiero recibir domicilios"}, "width": "fill", "overrides": {"enlace-icono/icon": "notifications_off"}}
         ]}
       ]}
     ]},
-    {"id": "flecha-do2", "type": "frame", "name": "Flecha a DO2", "role": "decoracion", "x": 1940, "y": 3564, "width": 1328, "height": 68, "layout": "none", "children": [
-      {"id": "flecha-do2-trazo", "type": "path", "name": "Trazo", "role": "decoracion", "x": 0, "y": 0, "width": 1328, "height": 68, "stroke": "$color.acento", "strokeWidth": 3, "d": "M2 2 L2 64 L1320 64 L1320 4 M1313 12 L1320 3 L1327 12"}
+    {"id": "nota-do3", "type": "frame", "name": "Nota DO3 DO3 · En curso, conductor", "role": "decoracion", "x": 3080, "y": 2568, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-do3-titulo", "type": "text", "name": "Título", "width": "fill", "text": "8. DO3 · En curso, conductor", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-do3-texto", "type": "text", "name": "Texto", "width": "fill", "text": "A dónde va, cuánto cobra y un botón grande para lo que toca.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
     ]},
-    {"id": "nota-do3", "type": "frame", "name": "Nota DO3 DO3 · En curso, conductor", "role": "decoracion", "x": 3520, "y": 2608, "width": 424, "height": 180, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
-      {"id": "nota-do3-titulo", "type": "text", "name": "Título", "width": "fill", "text": "9. DO3 · En curso, conductor", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-      {"id": "nota-do3-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Los mismos tres pasos del viaje, con otros nombres: recogido, en camino, entregado. Un solo botón grande para el paso que toca.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
-    ]},
-    {"id": "do3", "type": "frame", "name": "DO3 · En curso, conductor", "role": "pantalla", "x": 3520, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Usa el viaje de hoy: mapa, avance, pasos y acciones.", "children": [
+    {"id": "do3", "type": "frame", "name": "DO3 · En curso, conductor", "role": "pantalla", "x": 3080, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Antes de recoger, el botón dice «Recogido». Usa el viaje de hoy: mapa, avance y acciones.", "theme": {"letra": "nueva"}, "children": [
       {"id": "do3-mapa", "type": "ref", "name": "Mapa", "ref": "mapa", "x": 0, "y": 0, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia", "solape-parcial", "solape-tapado", "desalineado"]}},
-      {"id": "do3-camino-borde", "type": "path", "name": "Camino borde", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.blanco", "strokeWidth": 9, "d": "M68 160 L68 210 L170 210 L170 300"},
-      {"id": "do3-camino", "type": "path", "name": "Camino", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.acento", "strokeWidth": 5, "d": "M68 160 L68 210 L170 210 L170 300"},
+      {"id": "do3-camino-borde", "type": "path", "name": "Camino borde", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.blanco", "strokeWidth": 9, "d": "M68 160 L68 210 L170 210 L170 300"},
+      {"id": "do3-camino", "type": "path", "name": "Camino", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.acento", "strokeWidth": 5, "d": "M68 160 L68 210 L170 210 L170 300"},
       {"id": "do3-tu", "type": "ref", "name": "Tú", "ref": "marcador-yo", "x": 36, "y": 128, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia", "solape-parcial", "solape-tapado", "desalineado"]}},
       {"id": "do3-entrega", "type": "ref", "name": "Entrega", "ref": "punto-mapa", "x": 148, "y": 280, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia", "solape-parcial", "solape-tapado", "desalineado"]}, "overrides": {"punto-mapa-icono/color": "$color.primario-texto", "punto-mapa-icono/icon": "location_on"}},
       {"id": "do3-capa-sobre-el-mapa", "type": "frame", "name": "Capa sobre el mapa", "role": "organismo", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "layout": "column", "gap": 0, "children": [
         {"id": "do3-arriba", "type": "frame", "name": "Arriba", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.m", "children": [
           {"id": "do3-estado", "type": "frame", "name": "Estado", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "children": [
             {"id": "do3-volver", "type": "ref", "name": "Volver", "ref": "boton-redondo", "variant": {"tono": "vidrio"}, "on": [{"action": "back", "trigger": "tap"}], "overrides": {"boton-redondo-icono/icon": "arrow_back"}},
-            {"id": "do3-avance", "type": "ref", "name": "Avance", "ref": "avance", "props": {"detalle": "Calle Colón 118", "titulo": "Llévalo a Marta"}, "width": "fill", "overrides": {"avance-icono/icon": "route"}}
+            {"id": "do3-avance", "type": "ref", "name": "Avance", "ref": "avance", "props": {"detalle": "Calle Colón 118 · 1,2 km", "titulo": "Llévalo a Marta"}, "width": "fill", "overrides": {"avance-icono/icon": "route"}}
           ]}
         ]},
         {"id": "do3-hueco", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.s", "children": []},
@@ -1027,8 +1082,11 @@
         ]},
         {"id": "do3-hoja", "type": "frame", "name": "Hoja", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [0, 16, 16, 16], "fill": "$color.superficie", "radii": [28, 28, 0, 0], "shadow": [{"blur": 32, "color": "$color.sombra", "y": -8}], "children": [
           {"id": "do3-asa", "type": "ref", "name": "Asa", "ref": "asa", "width": "fill"},
-          {"id": "do3-pasos", "type": "ref", "name": "Pasos", "ref": "pasos-viaje", "variant": {"paso": "2"}, "width": "fill", "overrides": {"pasos-1/props": {"texto": "Recogido"}, "pasos-2/props": {"texto": "En camino"}, "pasos-3/props": {"texto": "Entregado"}}},
-          {"id": "do3-marta-gil", "type": "ref", "name": "Marta Gil", "ref": "persona", "props": {"conPrecio": true, "detalle": "Recibe · cóbrale", "nombre": "Marta Gil", "precio": "1 500 CUP"}, "width": "fill", "overrides": {"persona-avatar/overrides": {"avatar-iniciales/text": "MG"}}},
+          {"id": "do3-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Recogido"}, "barra-pasos-1/variant": {"estado": "hecho"}, "barra-pasos-2/props": {"numero": "2", "texto": "En camino"}, "barra-pasos-2/variant": {"estado": "ahora"}, "barra-pasos-3/props": {"numero": "3", "texto": "Entregado"}, "barra-pasos-3/variant": {"estado": "falta"}}},
+          {"id": "do3-marta-gil", "type": "ref", "name": "Marta Gil", "ref": "persona", "props": {"conPrecio": false, "detalle": "Recibe", "nombre": "Marta Gil", "precio": ""}, "width": "fill", "overrides": {"persona-avatar/overrides": {"avatar-iniciales/text": "MG"}}},
+          {"id": "do3-al-llegar", "type": "frame", "name": "Al llegar", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 16], "fill": "$color.superficie-alta", "radius": "$radio.tarjeta", "children": [
+            {"id": "do3-cobrale", "type": "ref", "name": "Cóbrale", "ref": "cuenta", "props": {"etiqueta": "Cóbrale", "valor": "1 500 CUP"}, "variant": {"total": true}, "width": "fill"}
+          ]},
           {"id": "do3-entregar", "type": "ref", "name": "Entregar", "ref": "boton", "props": {"conIcono": true, "texto": "Entregar"}, "width": "fill", "height": 64, "on": [{"action": "navigate", "to": "do3-cod", "trigger": "tap"}], "overrides": {"boton-icono/icon": "check_circle"}},
           {"id": "do3-acciones", "type": "frame", "name": "Acciones", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.xs", "align": "start", "justify": "space-between", "children": [
             {"id": "do3-llamar", "type": "ref", "name": "Llamar", "ref": "accion", "props": {"rotulo": "Llamar"}, "overrides": {"accion-boton/overrides": {"boton-redondo-icono/icon": "call"}, "accion-boton/variant": {"tono": "exito"}}},
@@ -1038,22 +1096,21 @@
         ]}
       ]}
     ]},
-    {"id": "flecha-do3", "type": "connector", "name": "Flecha a DO3 · En curso, conductor", "stroke": "$color.acento", "strokeWidth": 3, "from": "do2", "fromSide": "right", "to": "do3", "toSide": "left", "ends": "end"},
-    {"id": "nota-do3-cli", "type": "frame", "name": "Nota DO3-CLI DO3 · En curso, quien manda", "role": "decoracion", "x": 3960, "y": 2608, "width": 424, "height": 180, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
-      {"id": "nota-do3-cli-titulo", "type": "text", "name": "Título", "width": "fill", "text": "10. DO3 · En curso, quien manda", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-      {"id": "nota-do3-cli-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Ve por dónde va y tiene el código de entrega. Se lo pasa a quien recibe por WhatsApp o SMS.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    {"id": "nota-do3-cli", "type": "frame", "name": "Nota DO3-CLI DO3 · En curso, quien manda", "role": "decoracion", "x": 3520, "y": 2568, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-do3-cli-titulo", "type": "text", "name": "Título", "width": "fill", "text": "9. DO3 · En curso, quien manda", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-do3-cli-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Ve por dónde va. El código, en grande, y un toque para mandárselo a quien recibe.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
     ]},
-    {"id": "do3-cli", "type": "frame", "name": "DO3 · En curso, quien manda", "role": "pantalla", "x": 3960, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "El código también le llega por SMS o WhatsApp si quien manda lo comparte.", "children": [
+    {"id": "do3-cli", "type": "frame", "name": "DO3 · En curso, quien manda", "role": "pantalla", "x": 3520, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Marta no necesita la app: el código le llega por WhatsApp o SMS.", "theme": {"letra": "nueva"}, "children": [
       {"id": "do3-cli-mapa", "type": "ref", "name": "Mapa", "ref": "mapa", "x": 0, "y": 0, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia", "solape-parcial", "solape-tapado", "desalineado"]}},
-      {"id": "do3-cli-camino-borde", "type": "path", "name": "Camino borde", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.blanco", "strokeWidth": 9, "d": "M68 160 L68 210 L170 210 L170 250"},
-      {"id": "do3-cli-camino", "type": "path", "name": "Camino", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.acento", "strokeWidth": 5, "d": "M68 160 L68 210 L170 210 L170 250"},
-      {"id": "do3-cli-conductor", "type": "ref", "name": "Conductor", "ref": "moto-mapa", "props": {"hace": "hace 1 min"}, "x": 8, "y": 140, "width": 120, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia", "solape-parcial", "solape-tapado", "desalineado"]}, "overrides": {"moto-mapa-circulo/overrides": {"marcador-moto-icono/icon": "two_wheeler"}}},
+      {"id": "do3-cli-camino-borde", "type": "path", "name": "Camino borde", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.blanco", "strokeWidth": 9, "d": "M68 180 L68 210 L170 210 L170 250"},
+      {"id": "do3-cli-camino", "type": "path", "name": "Camino", "role": "decoracion", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "stroke": "$color.acento", "strokeWidth": 5, "d": "M68 180 L68 210 L170 210 L170 250"},
+      {"id": "do3-cli-yunior", "type": "ref", "name": "Yunior", "ref": "moto-mapa", "props": {"hace": "hace 1 min"}, "x": 8, "y": 140, "width": 120, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia", "solape-parcial", "solape-tapado", "desalineado"]}, "overrides": {"moto-mapa-circulo/overrides": {"marcador-moto-icono/icon": "two_wheeler"}}},
       {"id": "do3-cli-entrega", "type": "ref", "name": "Entrega", "ref": "punto-mapa", "x": 148, "y": 230, "position": "absolute", "revisar": {"motivo": "Va en su sitio del mapa, no en la rejilla.", "permitir": ["fuera-de-guia", "solape-parcial", "solape-tapado", "desalineado"]}, "overrides": {"punto-mapa-icono/color": "$color.primario-texto", "punto-mapa-icono/icon": "location_on"}},
       {"id": "do3-cli-capa-sobre-el-mapa", "type": "frame", "name": "Capa sobre el mapa", "role": "organismo", "x": 0, "y": 0, "width": 360, "height": 760, "position": "absolute", "layout": "column", "gap": 0, "children": [
         {"id": "do3-cli-arriba", "type": "frame", "name": "Arriba", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.m", "children": [
           {"id": "do3-cli-estado", "type": "frame", "name": "Estado", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.s", "align": "center", "children": [
             {"id": "do3-cli-volver", "type": "ref", "name": "Volver", "ref": "boton-redondo", "variant": {"tono": "vidrio"}, "on": [{"action": "back", "trigger": "tap"}], "overrides": {"boton-redondo-icono/icon": "arrow_back"}},
-            {"id": "do3-cli-avance", "type": "ref", "name": "Avance", "ref": "avance", "props": {"detalle": "Visto hace 1 min", "titulo": "Yunior lleva tu paquete"}, "width": "fill", "overrides": {"avance-icono/icon": "route"}}
+            {"id": "do3-cli-avance", "type": "ref", "name": "Avance", "ref": "avance", "props": {"detalle": "Visto hace 1 min", "titulo": "Yunior lleva tu paquete"}, "width": "fill", "overrides": {"avance-icono/icon": "two_wheeler"}}
           ]}
         ]},
         {"id": "do3-cli-hueco", "type": "frame", "name": "Hueco", "role": "decoracion", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.s", "children": []},
@@ -1065,13 +1122,13 @@
         ]},
         {"id": "do3-cli-hoja", "type": "frame", "name": "Hoja", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [0, 16, 16, 16], "fill": "$color.superficie", "radii": [28, 28, 0, 0], "shadow": [{"blur": 32, "color": "$color.sombra", "y": -8}], "children": [
           {"id": "do3-cli-asa", "type": "ref", "name": "Asa", "ref": "asa", "width": "fill"},
-          {"id": "do3-cli-pasos", "type": "ref", "name": "Pasos", "ref": "pasos-viaje", "variant": {"paso": "2"}, "width": "fill", "overrides": {"pasos-1/props": {"texto": "Recogido"}, "pasos-2/props": {"texto": "En camino"}, "pasos-3/props": {"texto": "Entregado"}}},
-          {"id": "do3-cli-codigo-de-entrega", "type": "frame", "name": "Código de entrega", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.sm", "fill": "$color.superficie-alta", "radius": "$radio.control", "children": [
-            {"id": "do3-cli-etiqueta", "type": "text", "name": "Etiqueta", "width": "fill", "align": "center", "text": "Código de entrega", "font": "Inter", "size": "$texto.pequeno", "weight": 600, "color": "$color.tenue"},
+          {"id": "do3-cli-barra-de-pasos", "type": "ref", "name": "Barra de pasos", "ref": "barra-pasos", "width": "fill", "overrides": {"barra-pasos-1/props": {"numero": "1", "texto": "Recogido"}, "barra-pasos-1/variant": {"estado": "hecho"}, "barra-pasos-2/props": {"numero": "2", "texto": "En camino"}, "barra-pasos-2/variant": {"estado": "ahora"}, "barra-pasos-3/props": {"numero": "3", "texto": "Entregado"}, "barra-pasos-3/variant": {"estado": "falta"}}},
+          {"id": "do3-cli-codigo-de-entrega", "type": "frame", "name": "Código de entrega", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.m", "align": "center", "fill": "$color.superficie-alta", "radius": "$radio.tarjeta", "children": [
+            {"id": "do3-cli-etiqueta", "type": "text", "name": "Etiqueta", "width": "fill", "align": "center", "text": "Código para Marta", "font": "Inter", "size": "$texto.cuerpo", "weight": 600, "color": "$color.tenue"},
             {"id": "do3-cli-codigo", "type": "text", "name": "Código", "width": "fill", "align": "center", "text": "4 8 2 7", "font": "Space Grotesk", "size": "$texto.display", "weight": 700, "color": "$color.primario-texto", "letterSpacing": -0.5},
-            {"id": "do3-cli-para-que", "type": "text", "name": "Para qué", "width": "fill", "align": "center", "text": "Marta se lo dice al conductor cuando reciba el paquete, no antes.", "font": "Inter", "size": "$texto.pequeno", "weight": 500, "color": "$color.tenue"}
+            {"id": "do3-cli-cuando", "type": "text", "name": "Cuándo", "width": "fill", "align": "center", "text": "Que lo diga solo al recibir el paquete.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
           ]},
-          {"id": "do3-cli-mandar-el-codigo", "type": "ref", "name": "Mandar el código", "ref": "boton", "props": {"conIcono": true, "texto": "Mandar el código"}, "width": "fill", "overrides": {"boton-icono/icon": "share"}},
+          {"id": "do3-cli-mandar-el-codigo-a-marta", "type": "ref", "name": "Mandar el código a Marta", "ref": "boton", "props": {"conIcono": true, "texto": "Mandar el código a Marta"}, "width": "fill", "overrides": {"boton-icono/icon": "share"}},
           {"id": "do3-cli-acciones", "type": "frame", "name": "Acciones", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.xs", "align": "start", "justify": "space-between", "children": [
             {"id": "do3-cli-llamar", "type": "ref", "name": "Llamar", "ref": "accion", "props": {"rotulo": "Llamar"}, "overrides": {"accion-boton/overrides": {"boton-redondo-icono/icon": "call"}, "accion-boton/variant": {"tono": "exito"}}},
             {"id": "do3-cli-sms", "type": "ref", "name": "SMS", "ref": "accion", "props": {"rotulo": "SMS"}, "overrides": {"accion-boton/overrides": {"boton-redondo-icono/icon": "sms"}, "accion-boton/variant": {"tono": "tonal"}}},
@@ -1080,108 +1137,131 @@
         ]}
       ]}
     ]},
-    {"id": "flecha-do3-cli", "type": "connector", "name": "Flecha a DO3 · En curso, quien manda", "stroke": "$color.acento", "strokeWidth": 3, "from": "do3", "fromSide": "right", "to": "do3-cli", "toSide": "left", "ends": "end"},
-    {"id": "nota-do3-cod", "type": "frame", "name": "Nota DO3-COD DO3 · Entregar con código", "role": "decoracion", "x": 4400, "y": 2608, "width": 424, "height": 180, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
-      {"id": "nota-do3-cod-titulo", "type": "text", "name": "Título", "width": "fill", "text": "11. DO3 · Entregar con código", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-      {"id": "nota-do3-cod-texto", "type": "text", "name": "Texto", "width": "fill", "text": "El conductor pide las 4 cifras a quien recibe y las escribe. Se comprueba en el teléfono: funciona sin internet.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    {"id": "nota-do3-cod", "type": "frame", "name": "Nota DO3-COD DO3 · Entregar con código", "role": "decoracion", "x": 3960, "y": 2568, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-do3-cod-titulo", "type": "text", "name": "Título", "width": "fill", "text": "10. DO3 · Entregar con código", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-do3-cod-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Primero, lo que tiene que cobrar. Con la cuarta cifra se entrega solo: un toque menos.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
     ]},
-    {"id": "do3-cod", "type": "frame", "name": "DO3 · Entregar con código", "role": "pantalla", "x": 4400, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "El botón se enciende con las 4 cifras. Al tocar las casillas sale el teclado de números.", "children": [
-      {"id": "do3-cod-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"titulo": "Entregar a Marta"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
-      {"id": "do3-cod-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
-        {"id": "do3-cod-titulo", "type": "text", "name": "Título", "width": "fill", "align": "center", "text": "Pídele el código de 4 cifras", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
+    {"id": "do3-cod", "type": "frame", "name": "DO3 · Entregar con código", "role": "pantalla", "x": 3960, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Al escribir la cuarta cifra se entrega solo: no hay botón. El teclado es el del teléfono.", "theme": {"letra": "nueva"}, "children": [
+      {"id": "do3-cod-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Entregar a Marta"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "do3-cod-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
+        {"id": "do3-cod-primero-cobra", "type": "frame", "name": "Primero cobra", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 16], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+          {"id": "do3-cod-cobrale", "type": "ref", "name": "Cóbrale", "ref": "cuenta", "props": {"etiqueta": "Cóbrale", "valor": "1 500 CUP"}, "variant": {"total": true}, "width": "fill"}
+        ]},
+        {"id": "do3-cod-pregunta", "type": "text", "name": "Pregunta", "width": "fill", "align": "center", "text": "Pídele el código de 4 cifras", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
         {"id": "do3-cod-codigo", "type": "frame", "name": "Código", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "justify": "center", "children": [
           {"id": "do3-cod-cifra-1", "type": "ref", "name": "Cifra 1", "ref": "casilla-cifra", "props": {"cifra": "4"}, "variant": {"estado": "normal"}},
           {"id": "do3-cod-cifra-2", "type": "ref", "name": "Cifra 2", "ref": "casilla-cifra", "props": {"cifra": "8"}, "variant": {"estado": "normal"}},
-          {"id": "do3-cod-cifra-3", "type": "ref", "name": "Cifra 3", "ref": "casilla-cifra", "props": {"cifra": " "}, "variant": {"estado": "foco"}},
-          {"id": "do3-cod-cifra-4", "type": "ref", "name": "Cifra 4", "ref": "casilla-cifra", "props": {"cifra": " "}, "variant": {"estado": "normal"}}
+          {"id": "do3-cod-cifra-3", "type": "ref", "name": "Cifra 3", "ref": "casilla-cifra", "props": {"cifra": ""}, "variant": {"estado": "foco"}},
+          {"id": "do3-cod-cifra-4", "type": "ref", "name": "Cifra 4", "ref": "casilla-cifra", "props": {"cifra": ""}, "variant": {"estado": "normal"}}
         ]},
         {"id": "do3-cod-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "Funciona aunque no haya internet."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "cloud_off"}},
-        {"id": "do3-cod-nota-2", "type": "ref", "name": "Nota 2", "ref": "nota", "props": {"texto": "Antes de irte, cobra 1 500 CUP."}, "variant": {"tono": "aviso"}, "width": "fill", "overrides": {"nota-icono/icon": "payments"}}
+        {"id": "do3-cod-entregar-sin-codigo", "type": "ref", "name": "Entregar sin código", "ref": "enlace", "props": {"texto": "Entregar sin código"}, "width": "fill", "on": [{"action": "navigate", "to": "do3-sin", "trigger": "tap"}], "overrides": {"enlace-icono/icon": "help"}}
       ]},
-      {"id": "do3-cod-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
-        {"id": "do3-cod-confirmar-la-entrega", "type": "ref", "name": "Confirmar la entrega", "ref": "boton", "props": {"conIcono": true, "texto": "Confirmar la entrega"}, "variant": {"estado": "deshabilitado"}, "width": "fill", "on": [{"action": "navigate", "to": "do4", "trigger": "tap"}], "overrides": {"boton-icono/icon": "check"}},
-        {"id": "do3-cod-entregar-sin-codigo", "type": "ref", "name": "Entregar sin código", "ref": "boton", "props": {"texto": "Entregar sin código"}, "variant": {"tipo": "tonal"}, "width": "fill", "on": [{"action": "navigate", "to": "do3-sin", "trigger": "tap"}]}
+      {"id": "do3-cod-teclado-del-telefono", "type": "frame", "name": "Teclado del teléfono", "role": "decoracion", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.s", "fill": "$color.superficie", "children": [
+        {"id": "do3-cod-fila-1", "type": "frame", "name": "Fila 1", "role": "decoracion", "width": "fill", "layout": "row", "gap": "$espacio.s", "children": [
+          {"id": "do3-cod-tecla-1", "type": "frame", "name": "Tecla 1", "role": "decoracion", "width": "fill", "height": 48, "layout": "row", "gap": 0, "align": "center", "justify": "center", "fill": "$color.superficie-alta", "radius": "$radio.s", "children": [
+            {"id": "do3-cod-cifra", "type": "text", "name": "Cifra", "width": "fit", "text": "1", "font": "Inter", "size": "$texto.subtitulo", "weight": 600, "color": "$color.texto"}
+          ]},
+          {"id": "do3-cod-tecla-2", "type": "frame", "name": "Tecla 2", "role": "decoracion", "width": "fill", "height": 48, "layout": "row", "gap": 0, "align": "center", "justify": "center", "fill": "$color.superficie-alta", "radius": "$radio.s", "children": [
+            {"id": "do3-cod-cifra-5", "type": "text", "name": "Cifra", "width": "fit", "text": "2", "font": "Inter", "size": "$texto.subtitulo", "weight": 600, "color": "$color.texto"}
+          ]},
+          {"id": "do3-cod-tecla-3", "type": "frame", "name": "Tecla 3", "role": "decoracion", "width": "fill", "height": 48, "layout": "row", "gap": 0, "align": "center", "justify": "center", "fill": "$color.superficie-alta", "radius": "$radio.s", "children": [
+            {"id": "do3-cod-cifra-6", "type": "text", "name": "Cifra", "width": "fit", "text": "3", "font": "Inter", "size": "$texto.subtitulo", "weight": 600, "color": "$color.texto"}
+          ]}
+        ]},
+        {"id": "do3-cod-fila-2", "type": "frame", "name": "Fila 2", "role": "decoracion", "width": "fill", "layout": "row", "gap": "$espacio.s", "children": [
+          {"id": "do3-cod-tecla-4", "type": "frame", "name": "Tecla 4", "role": "decoracion", "width": "fill", "height": 48, "layout": "row", "gap": 0, "align": "center", "justify": "center", "fill": "$color.superficie-alta", "radius": "$radio.s", "children": [
+            {"id": "do3-cod-cifra-7", "type": "text", "name": "Cifra", "width": "fit", "text": "4", "font": "Inter", "size": "$texto.subtitulo", "weight": 600, "color": "$color.texto"}
+          ]},
+          {"id": "do3-cod-tecla-5", "type": "frame", "name": "Tecla 5", "role": "decoracion", "width": "fill", "height": 48, "layout": "row", "gap": 0, "align": "center", "justify": "center", "fill": "$color.superficie-alta", "radius": "$radio.s", "children": [
+            {"id": "do3-cod-cifra-8", "type": "text", "name": "Cifra", "width": "fit", "text": "5", "font": "Inter", "size": "$texto.subtitulo", "weight": 600, "color": "$color.texto"}
+          ]},
+          {"id": "do3-cod-tecla-6", "type": "frame", "name": "Tecla 6", "role": "decoracion", "width": "fill", "height": 48, "layout": "row", "gap": 0, "align": "center", "justify": "center", "fill": "$color.superficie-alta", "radius": "$radio.s", "children": [
+            {"id": "do3-cod-cifra-9", "type": "text", "name": "Cifra", "width": "fit", "text": "6", "font": "Inter", "size": "$texto.subtitulo", "weight": 600, "color": "$color.texto"}
+          ]}
+        ]},
+        {"id": "do3-cod-fila-3", "type": "frame", "name": "Fila 3", "role": "decoracion", "width": "fill", "layout": "row", "gap": "$espacio.s", "children": [
+          {"id": "do3-cod-tecla-7", "type": "frame", "name": "Tecla 7", "role": "decoracion", "width": "fill", "height": 48, "layout": "row", "gap": 0, "align": "center", "justify": "center", "fill": "$color.superficie-alta", "radius": "$radio.s", "children": [
+            {"id": "do3-cod-cifra-10", "type": "text", "name": "Cifra", "width": "fit", "text": "7", "font": "Inter", "size": "$texto.subtitulo", "weight": 600, "color": "$color.texto"}
+          ]},
+          {"id": "do3-cod-tecla-8", "type": "frame", "name": "Tecla 8", "role": "decoracion", "width": "fill", "height": 48, "layout": "row", "gap": 0, "align": "center", "justify": "center", "fill": "$color.superficie-alta", "radius": "$radio.s", "children": [
+            {"id": "do3-cod-cifra-11", "type": "text", "name": "Cifra", "width": "fit", "text": "8", "font": "Inter", "size": "$texto.subtitulo", "weight": 600, "color": "$color.texto"}
+          ]},
+          {"id": "do3-cod-tecla-9", "type": "frame", "name": "Tecla 9", "role": "decoracion", "width": "fill", "height": 48, "layout": "row", "gap": 0, "align": "center", "justify": "center", "fill": "$color.superficie-alta", "radius": "$radio.s", "children": [
+            {"id": "do3-cod-cifra-12", "type": "text", "name": "Cifra", "width": "fit", "text": "9", "font": "Inter", "size": "$texto.subtitulo", "weight": 600, "color": "$color.texto"}
+          ]}
+        ]},
+        {"id": "do3-cod-fila-4", "type": "frame", "name": "Fila 4", "role": "decoracion", "width": "fill", "layout": "row", "gap": "$espacio.s", "children": [
+          {"id": "do3-cod-tecla-0", "type": "frame", "name": "Tecla 0", "role": "decoracion", "width": "fill", "height": 48, "layout": "row", "gap": 0, "align": "center", "justify": "center", "fill": "$color.superficie-alta", "radius": "$radio.s", "children": [
+            {"id": "do3-cod-cifra-13", "type": "text", "name": "Cifra", "width": "fit", "text": "0", "font": "Inter", "size": "$texto.subtitulo", "weight": 600, "color": "$color.texto"}
+          ]},
+          {"id": "do3-cod-tecla-borrar", "type": "frame", "name": "Tecla borrar", "role": "decoracion", "width": "fill", "height": 48, "layout": "row", "gap": 0, "align": "center", "justify": "center", "fill": "$color.superficie-alta", "radius": "$radio.s", "children": [
+            {"id": "do3-cod-icono", "type": "icon", "name": "Icono", "width": 22, "height": 22, "color": "$color.texto", "icon": "arrow_back"}
+          ]}
+        ]}
       ]}
     ]},
-    {"id": "flecha-do3-cod", "type": "connector", "name": "Flecha a DO3 · Entregar con código", "stroke": "$color.acento", "strokeWidth": 3, "from": "do3-cli", "fromSide": "right", "to": "do3-cod", "toSide": "left", "ends": "end"},
-    {"id": "nota-do3-mal", "type": "frame", "name": "Nota DO3-MAL DO3 · Ese código no es", "role": "decoracion", "x": 4840, "y": 2608, "width": 424, "height": 180, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
-      {"id": "nota-do3-mal-titulo", "type": "text", "name": "Título", "width": "fill", "text": "12. DO3 · Ese código no es", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-      {"id": "nota-do3-mal-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Si no coincide, se dice y puede escribirlo otra vez o llamar a quien manda.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    {"id": "nota-do3-mal", "type": "frame", "name": "Nota DO3-MAL DO3 · Ese código no es", "role": "decoracion", "x": 4400, "y": 2568, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-do3-mal-titulo", "type": "text", "name": "Título", "width": "fill", "text": "11. DO3 · Ese código no es", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-do3-mal-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Qué pasó y dos salidas: escribirlo otra vez o llamar a quien lo mandó.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
     ]},
-    {"id": "do3-mal", "type": "frame", "name": "DO3 · Código equivocado", "role": "pantalla", "x": 4840, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "El error lleva icono y texto.", "children": [
-      {"id": "do3-mal-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"titulo": "Entregar a Marta"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
-      {"id": "do3-mal-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
-        {"id": "do3-mal-titulo", "type": "text", "name": "Título", "width": "fill", "align": "center", "text": "Pídele el código de 4 cifras", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
+    {"id": "do3-mal", "type": "frame", "name": "DO3 · Código equivocado", "role": "pantalla", "x": 4400, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Sin red se guarda y se comprueba al volver internet.", "theme": {"letra": "nueva"}, "children": [
+      {"id": "do3-mal-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Entregar a Marta"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "do3-mal-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.l", "padding": [8, 16, 16, 16], "justify": "center", "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
+        {"id": "do3-mal-pregunta", "type": "text", "name": "Pregunta", "width": "fill", "align": "center", "text": "Ese código no es", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.peligro", "letterSpacing": -0.5},
         {"id": "do3-mal-codigo", "type": "frame", "name": "Código", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "justify": "center", "children": [
           {"id": "do3-mal-cifra-1", "type": "ref", "name": "Cifra 1", "ref": "casilla-cifra", "props": {"cifra": "4"}, "variant": {"estado": "error"}},
           {"id": "do3-mal-cifra-2", "type": "ref", "name": "Cifra 2", "ref": "casilla-cifra", "props": {"cifra": "8"}, "variant": {"estado": "error"}},
           {"id": "do3-mal-cifra-3", "type": "ref", "name": "Cifra 3", "ref": "casilla-cifra", "props": {"cifra": "7"}, "variant": {"estado": "error"}},
           {"id": "do3-mal-cifra-4", "type": "ref", "name": "Cifra 4", "ref": "casilla-cifra", "props": {"cifra": "2"}, "variant": {"estado": "error"}}
         ]},
-        {"id": "do3-mal-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "Ese código no es. Pídeselo otra vez o llama a Ana, que lo tiene."}, "variant": {"tono": "error"}, "width": "fill", "overrides": {"nota-icono/icon": "error"}}
+        {"id": "do3-mal-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "Pídeselo otra vez. Si no lo tiene, llama a Ana, que se lo mandó."}, "variant": {"tono": "error"}, "width": "fill", "overrides": {"nota-icono/icon": "error"}},
+        {"id": "do3-mal-entregar-sin-codigo", "type": "ref", "name": "Entregar sin código", "ref": "enlace", "props": {"texto": "Entregar sin código"}, "width": "fill", "on": [{"action": "navigate", "to": "do3-sin", "trigger": "tap"}], "overrides": {"enlace-icono/icon": "help"}}
       ]},
       {"id": "do3-mal-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
-        {"id": "do3-mal-llamar-a-ana", "type": "ref", "name": "Llamar a Ana", "ref": "boton", "props": {"conIcono": true, "texto": "Llamar a Ana"}, "width": "fill", "overrides": {"boton-icono/icon": "call"}},
-        {"id": "do3-mal-entregar-sin-codigo", "type": "ref", "name": "Entregar sin código", "ref": "boton", "props": {"texto": "Entregar sin código"}, "variant": {"tipo": "tonal"}, "width": "fill", "on": [{"action": "navigate", "to": "do3-sin", "trigger": "tap"}]}
+        {"id": "do3-mal-escribirlo-otra-vez", "type": "ref", "name": "Escribirlo otra vez", "ref": "boton", "props": {"conIcono": true, "texto": "Escribirlo otra vez"}, "width": "fill", "on": [{"action": "navigate", "to": "do3-cod", "trigger": "tap"}], "overrides": {"boton-icono/icon": "edit"}},
+        {"id": "do3-mal-llamar-a-ana", "type": "ref", "name": "Llamar a Ana", "ref": "boton", "props": {"conIcono": true, "texto": "Llamar a Ana"}, "variant": {"tipo": "tonal"}, "width": "fill", "overrides": {"boton-icono/icon": "call"}}
       ]}
     ]},
-    {"id": "flecha-do3-mal", "type": "connector", "name": "Flecha a DO3 · Ese código no es", "stroke": "$color.tenue", "strokeWidth": 3, "from": "do3-cod", "fromSide": "right", "to": "do3-mal", "toSide": "left", "ends": "end"},
-    {"id": "nota-do3-sin", "type": "frame", "name": "Nota DO3-SIN DO3 · Entregar sin código", "role": "decoracion", "x": 5280, "y": 2608, "width": 424, "height": 180, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
-      {"id": "nota-do3-sin-titulo", "type": "text", "name": "Título", "width": "fill", "text": "13. DO3 · Entregar sin código", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-      {"id": "nota-do3-sin-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Si no hay código, elige por qué. Queda apuntado y quien manda lo ve.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
+    {"id": "nota-do3-sin", "type": "frame", "name": "Nota DO3-SIN DO3 · Entregar sin código", "role": "decoracion", "x": 4840, "y": 2568, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-do3-sin-titulo", "type": "text", "name": "Título", "width": "fill", "text": "12. DO3 · Entregar sin código", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-do3-sin-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Un motivo y listo. Quien manda lo ve.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
     ]},
-    {"id": "do3-sin", "type": "frame", "name": "DO3 · Entregar sin código", "role": "pantalla", "x": 5280, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Motivos editables.", "children": [
-      {"id": "do3-sin-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"titulo": "Entregar sin código"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
-      {"id": "do3-sin-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": [8, 16, 16, 16], "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
-        {"id": "do3-sin-pregunta", "type": "text", "name": "Pregunta", "width": "fill", "text": "¿Por qué no hay código?", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-        {"id": "do3-sin-quien-recibe-no-lo-sabe", "type": "ref", "name": "Quien recibe no lo sabe", "ref": "opcion", "props": {"detalle": "Lo entregué igual", "titulo": "Quien recibe no lo sabe"}, "variant": {"estado": "seleccionado"}, "width": "fill", "overrides": {"opcion-icono/icon": "help"}},
-        {"id": "do3-sin-lo-recibio-otra-persona", "type": "ref", "name": "Lo recibió otra persona", "ref": "opcion", "props": {"detalle": "Familia o vecino", "titulo": "Lo recibió otra persona"}, "width": "fill", "overrides": {"opcion-icono/icon": "group"}},
-        {"id": "do3-sin-no-contesta-quien-lo-manda", "type": "ref", "name": "No contesta quien lo manda", "ref": "opcion", "props": {"detalle": "No pude pedírselo", "titulo": "No contesta quien lo manda"}, "width": "fill", "overrides": {"opcion-icono/icon": "phone_disabled"}},
-        {"id": "do3-sin-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "Ana verá el motivo."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "visibility"}}
+    {"id": "do3-sin", "type": "frame", "name": "DO3 · Entregar sin código", "role": "pantalla", "x": 4840, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "Sin motivo no deja.", "theme": {"letra": "nueva"}, "children": [
+      {"id": "do3-sin-cabecera", "type": "ref", "name": "Cabecera", "ref": "cabecera", "props": {"conAtras": true, "titulo": "Entregar sin código"}, "width": "fill", "overrides": {"cabecera-atras/on": [{"action": "back", "trigger": "tap"}], "cabecera-atras/overrides": {"boton-redondo-icono/icon": "arrow_back"}}},
+      {"id": "do3-sin-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.m", "padding": [8, 16, 16, 16], "justify": "center", "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
+        {"id": "do3-sin-pregunta", "type": "text", "name": "Pregunta", "width": "fill", "text": "¿Por qué no hay código?", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"},
+        {"id": "do3-sin-motivos", "type": "frame", "name": "Motivos", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "children": [
+          {"id": "do3-sin-quien-recibe-no-lo-tiene", "type": "ref", "name": "Quien recibe no lo tiene", "ref": "opcion", "props": {"detalle": "Se lo entregué igual", "titulo": "Quien recibe no lo tiene"}, "variant": {"estado": "seleccionado"}, "width": "fill", "overrides": {"opcion-icono/icon": "help"}},
+          {"id": "do3-sin-lo-recibio-otra-persona", "type": "ref", "name": "Lo recibió otra persona", "ref": "opcion", "props": {"detalle": "Familia o vecino", "titulo": "Lo recibió otra persona"}, "width": "fill", "overrides": {"opcion-icono/icon": "group"}},
+          {"id": "do3-sin-no-contesta-quien-lo-manda", "type": "ref", "name": "No contesta quien lo manda", "ref": "opcion", "props": {"detalle": "No pude pedírselo", "titulo": "No contesta quien lo manda"}, "width": "fill", "overrides": {"opcion-icono/icon": "phone_disabled"}}
+        ]},
+        {"id": "do3-sin-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "Ana verá el motivo. Queda apuntado con la hora."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "visibility"}}
       ]},
       {"id": "do3-sin-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
         {"id": "do3-sin-confirmar-la-entrega", "type": "ref", "name": "Confirmar la entrega", "ref": "boton", "props": {"conIcono": true, "texto": "Confirmar la entrega"}, "width": "fill", "on": [{"action": "navigate", "to": "do4", "trigger": "tap"}], "overrides": {"boton-icono/icon": "check"}}
       ]}
     ]},
-    {"id": "flecha-do3-sin", "type": "frame", "name": "Flecha a DO3-SIN", "role": "decoracion", "x": 4580, "y": 3564, "width": 888, "height": 56, "layout": "none", "children": [
-      {"id": "flecha-do3-sin-trazo", "type": "path", "name": "Trazo", "role": "decoracion", "x": 0, "y": 0, "width": 888, "height": 56, "stroke": "$color.tenue", "strokeWidth": 3, "d": "M2 2 L2 52 L880 52 L880 4 M873 12 L880 3 L887 12"}
+    {"id": "nota-do4", "type": "frame", "name": "Nota DO4 DO4 · Resumen", "role": "decoracion", "x": 5280, "y": 2568, "width": 424, "height": 220, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
+      {"id": "nota-do4-titulo", "type": "text", "name": "Título", "width": "fill", "text": "13. DO4 · Resumen", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
+      {"id": "nota-do4-texto", "type": "text", "name": "Texto", "width": "fill", "text": "Lo que falta por hacer, en grande: llevarle el dinero a Ana. Debajo, lo cobrado y lo ganado.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
     ]},
-    {"id": "nota-do4", "type": "frame", "name": "Nota DO4 DO4 · Resumen", "role": "decoracion", "x": 5720, "y": 2608, "width": 424, "height": 180, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "justify": "end", "fill": "$color.fondo", "revisar": {"motivo": "Es una nota del lienzo, no una pantalla.", "permitir": ["pantalla-sin-clip"]}, "children": [
-      {"id": "nota-do4-titulo", "type": "text", "name": "Título", "width": "fill", "text": "14. DO4 · Resumen", "font": "Inter", "size": "$texto.grande", "weight": 700, "color": "$color.texto"},
-      {"id": "nota-do4-texto", "type": "text", "name": "Texto", "width": "fill", "text": "El conductor ve las tres cuentas: su envío, lo cobrado y lo que tiene que devolver. Quien manda ve lo mismo.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.texto"}
-    ]},
-    {"id": "do4", "type": "frame", "name": "DO4 · Resumen", "role": "pantalla", "x": 5720, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "La app no mueve dinero: solo recuerda la cuenta.", "children": [
-      {"id": "do4-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
-        {"id": "do4-mensaje", "type": "frame", "name": "Mensaje", "role": "molecula", "width": "fill", "layout": "column", "gap": "$espacio.s", "align": "center", "children": [
-          {"id": "do4-icono", "type": "ref", "name": "Icono", "ref": "icono-circulo", "variant": {"tamano": "l", "tono": "exito"}, "overrides": {"icono-circulo-icono/icon": "check_circle"}},
-          {"id": "do4-titulo", "type": "text", "name": "Título", "width": "fill", "align": "center", "text": "Entregado", "font": "Space Grotesk", "size": "$texto.subtitulo", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5},
-          {"id": "do4-detalle", "type": "text", "name": "Detalle", "width": "fill", "align": "center", "text": "A Marta Gil, 4:12 p. m.", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.tenue"}
-        ]},
-        {"id": "do4-tus-cuentas", "type": "frame", "name": "Tus cuentas", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.s", "padding": "$espacio.m", "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
-          {"id": "do4-tu-envio", "type": "frame", "name": "Tu envío", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "align": "center", "children": [
-            {"id": "do4-etiqueta", "type": "text", "name": "Etiqueta", "width": "fill", "text": "Tu envío", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.tenue"},
-            {"id": "do4-valor", "type": "text", "name": "Valor", "width": "fit", "text": "200 CUP", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"}
-          ]},
+    {"id": "do4", "type": "frame", "name": "DO4 · Resumen", "role": "pantalla", "x": 5280, "y": 2800, "width": 360, "height": 760, "layout": "column", "clip": true, "guides": [{"eje": "x", "pos": 16}, {"eje": "x", "pos": 102}, {"eje": "x", "pos": 188}, {"eje": "x", "pos": 274}, {"eje": "x", "pos": 344}], "fill": "$color.fondo", "notes": "«Mi día» suma solo los 200 CUP del envío.", "theme": {"letra": "nueva"}, "children": [
+      {"id": "do4-cuerpo", "type": "frame", "name": "Cuerpo", "role": "organismo", "width": "fill", "height": "fill", "layout": "column", "gap": "$espacio.l", "padding": "$espacio.m", "justify": "center", "clip": true, "revisar": {"motivo": "El cuerpo se desplaza; el botón principal queda fijo abajo.", "permitir": ["maqueta-recortado"]}, "children": [
+        {"id": "do4-mensaje", "type": "ref", "name": "Mensaje", "ref": "momento", "props": {"detalle": "Hoy, 4:12 p. m.", "titulo": "Entregado a Marta"}, "width": "fill", "overrides": {"momento-icono/overrides": {"icono-circulo-icono/icon": "check_circle"}, "momento-icono/variant": {"tamano": "l", "tono": "exito"}}},
+        {"id": "do4-las-cuentas", "type": "frame", "name": "Las cuentas", "role": "organismo", "width": "fill", "layout": "column", "gap": 0, "padding": [4, 16], "fill": "$color.superficie", "radius": "$radio.tarjeta", "children": [
+          {"id": "do4-le-llevas-a-ana", "type": "ref", "name": "Le llevas a Ana", "ref": "cuenta", "props": {"etiqueta": "Le llevas a Ana", "valor": "1 500 CUP"}, "variant": {"total": true}, "width": "fill"},
           {"id": "do4-separador", "type": "rect", "name": "Separador", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
-          {"id": "do4-cobrado", "type": "frame", "name": "Cobrado", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "align": "center", "children": [
-            {"id": "do4-etiqueta-2", "type": "text", "name": "Etiqueta", "width": "fill", "text": "Cobraste a Marta", "font": "Inter", "size": "$texto.cuerpo", "weight": 500, "color": "$color.tenue"},
-            {"id": "do4-valor-2", "type": "text", "name": "Valor", "width": "fit", "text": "1 500 CUP", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"}
-          ]},
+          {"id": "do4-cobraste-a-marta", "type": "ref", "name": "Cobraste a Marta", "ref": "cuenta", "props": {"etiqueta": "Cobraste a Marta", "valor": "1 500 CUP"}, "width": "fill"},
           {"id": "do4-separador-2", "type": "rect", "name": "Separador 2", "role": "decoracion", "width": "fill", "height": 1, "fill": "$color.borde"},
-          {"id": "do4-a-devolver", "type": "frame", "name": "A devolver", "role": "molecula", "width": "fill", "layout": "row", "gap": "$espacio.sm", "align": "center", "children": [
-            {"id": "do4-etiqueta-3", "type": "text", "name": "Etiqueta", "width": "fill", "text": "Llévale a Ana", "font": "Inter", "size": "$texto.cuerpo", "weight": 700, "color": "$color.texto"},
-            {"id": "do4-valor-3", "type": "text", "name": "Valor", "width": "fit", "text": "1 500 CUP", "font": "Space Grotesk", "size": "$texto.titulo", "weight": 700, "color": "$color.primario-texto", "letterSpacing": -0.5}
-          ]}
+          {"id": "do4-ganas", "type": "ref", "name": "Ganas", "ref": "cuenta", "props": {"etiqueta": "Ganas", "valor": "200 CUP"}, "width": "fill"}
         ]},
-        {"id": "do4-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "Ana te paga 200 CUP por el envío."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "payments"}},
-        {"id": "do4-llamar-a-ana", "type": "ref", "name": "Llamar a Ana", "ref": "fila-lugar", "props": {"conFlecha": true, "sub": "Para quedar y darle el dinero", "titulo": "Llamar a Ana"}, "width": "fill", "overrides": {"fila-lugar-icono/overrides": {"icono-circulo-icono/icon": "call"}, "fila-lugar-icono/variant": {"tono": "exito"}}}
+        {"id": "do4-nota", "type": "ref", "name": "Nota", "ref": "nota", "props": {"texto": "El envío te lo paga Ana cuando le lleves el dinero."}, "variant": {"tono": "neutro"}, "width": "fill", "overrides": {"nota-icono/icon": "payments"}}
       ]},
       {"id": "do4-pie", "type": "frame", "name": "Pie", "role": "organismo", "width": "fill", "layout": "column", "gap": "$espacio.sm", "padding": "$espacio.m", "fill": "$color.superficie", "stroke": "$color.borde", "strokeWidth": 1, "strokeSides": [1, 0, 0, 0], "children": [
-        {"id": "do4-ver-solicitudes", "type": "ref", "name": "Ver solicitudes", "ref": "boton", "props": {"conIcono": true, "texto": "Ver solicitudes"}, "width": "fill", "overrides": {"boton-icono/icon": "notifications"}}
+        {"id": "do4-llamar-a-ana", "type": "ref", "name": "Llamar a Ana", "ref": "boton", "props": {"conIcono": true, "texto": "Llamar a Ana"}, "width": "fill", "overrides": {"boton-icono/icon": "call"}},
+        {"id": "do4-ver-solicitudes", "type": "ref", "name": "Ver solicitudes", "ref": "boton", "props": {"conIcono": true, "texto": "Ver solicitudes"}, "variant": {"tipo": "tonal"}, "width": "fill", "on": [{"action": "navigate", "to": "au0", "trigger": "tap"}], "overrides": {"boton-icono/icon": "notifications"}}
       ]}
-    ]},
-    {"id": "flecha-do4", "type": "frame", "name": "Flecha a DO4", "role": "decoracion", "x": 4580, "y": 3564, "width": 1328, "height": 68, "layout": "none", "children": [
-      {"id": "flecha-do4-trazo", "type": "path", "name": "Trazo", "role": "decoracion", "x": 0, "y": 0, "width": 1328, "height": 68, "stroke": "$color.acento", "strokeWidth": 3, "d": "M2 2 L2 64 L1320 64 L1320 4 M1313 12 L1320 3 L1327 12"}
     ]},
     {"id": "fila-auxilio", "type": "frame", "name": "Función Auxilio", "role": "decoracion", "x": 0, "y": 3830, "width": 1600, "layout": "column", "gap": "$espacio.xs", "padding": "$espacio.s", "fill": "$color.fondo", "children": [
       {"id": "fila-auxilio-titulo", "type": "text", "name": "Título", "width": "fill", "text": "4. Auxilio · Ayuda entre conductores", "font": "Space Grotesk", "size": "$texto.display", "weight": 700, "color": "$color.texto", "letterSpacing": -0.5}
