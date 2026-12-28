@@ -268,11 +268,11 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 |---|---|---|---|---|---|
 | 8A0a | App: pieza común de lista que carga solo lo que se ve y por páginas ([regla 8](17-ola-8.md#reglas-comunes)), con su prueba de 1 000 filas. Pasar a ella las que ya existen y pueden crecer: archivo, Mis conductores, Mi día, buscar conductor, buscar lugar, Mis lugares y ofertas. **Hecha y en verde (28-12-2026):** `lib/core/ui/lista_por_partes.dart`; `test/listas_vigiladas_test.dart` avisa si aparece una lista nueva sin ella. En el celular: más de 10 viajes pasados, que lleguen solos y «Reintentar» sin red; Mis conductores, quitar y deshacer; buscar conductor y lugar con letra grande | P2 | 🏋️ | etapa 1 | 🧪 |
 | 8A0c | Lo que queda de la regla 8, corto hoy: solicitudes del conductor y lista de «cerca» (hasta 30, dentro de la hoja del mapa: toca `mapa_con_hoja.dart`), y en la base páginas de 20 en `mis_viajes` y por partes en `mis_conductores` (hoy hasta 100 de una vez) | P3 | 🏋️ | 8A0a, 8A2 | ⬜ |
-| 8A0b | Control: la misma pieza. Hoy `core/ui/pantalla.dart` construye todas las filas; pasar Conductores, Pagos, Por revisar e historial | P2 | 🏋️ | 8.0 | ⬜ |
+| 8A0b | Control: la misma pieza. Hoy `core/ui/pantalla.dart` construye todas las filas; pasar Conductores, Pagos, Por revisar e historial | P2 | 🏋️ | 8.0 | 🔄 |
 | 8A1 | Base: funciones, campos con límites, historial, `control_funciones` y `control_cambiar_funcion`. **Hecha y aplicada en la nube (28-12-2026);** prueba 35 en verde también allí. Sin `desde_version` una función no se puede encender: cada grupo la pone en su migración, con su `privado.en_marcha_<clave>()`. Se ve en el celular con 8A4 | P2 | 🪶 | 8.0 | 🧪 |
-| 8A2 | Base: `funciones` y `novedades` en `abrir_app`, solo si cambió, y `funcion_vale` según la versión de la app | P2 | 🪶 | 8A1 | 🔄 |
-| 8A3 | App: leer, guardar y aplicar las funciones; novedades; iconos con clave y «Otros» | P2 | 🏋️ | 8A2 | ⬜ |
-| 8A4 | Control: CF1 y CF2, con el formulario que se dibuja con lo que dice el servidor | P2 | 🏋️ | 8A1 | 🔄 |
+| 8A2 | Base: `funciones` y `novedades` en `abrir_app`, solo si cambió, y `funcion_vale` según la versión de la app. **Hecha y en verde (28-12-2026).** Una app ya instalada recibe lo mismo byte por byte | P2 | 🪶 | 8A1 | 🧪 |
+| 8A3 | App: leer, guardar y aplicar las funciones; novedades; iconos con clave y «Otros» | P2 | 🏋️ | 8A2 | 🔄 |
+| 8A4 | Control: CF1 y CF2, con el formulario que se dibuja con lo que dice el servidor. **Hecha y en verde (28-12-2026),** en Más → Funciones. En el celular: cambiar un número, una lista y unas fichas con el teclado abierto, deshacer, historial, sin red y letra grande. Encender se prueba en V8A | P2 | 🏋️ | 8A1 | 🧪 |
 | V8A | Comprobación: encender, apagar con algo en marcha, límites, app vieja igual byte por byte y bytes al abrir | P2 | 🏋️ | 8A1–8A4 | ⬜ |
 
 ### Grupo B · Pago
@@ -280,7 +280,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | 8B1 | Adelantada a la 8.0 por el usuario. **27-12-2026: leer un solo SMS de PAGOxMOVIL funciona** con consultas de saldo. **28-12-2026: con una transferencia real también, en quien paga y en quien cobra, y los dos traen el número de transacción.** **Las últimas operaciones también contestan por SMS, con el número entero.** Quien cobra lo recibe igual sin la casilla, pero sin teléfono (tardó 31 min). Faltan: por código y sin datos. **Prueba que decide**, en el teléfono y con una transferencia real: los ocho puntos de [17](17-ola-8.md#leer-un-solo-sms-qué-dice-google). Si falla, `obligatoria` no se enciende y decide el usuario | P2 | 🏋️ | usuario | 🔄 |
-| 8B6 | Base: varias tarjetas de cobro con su teléfono, gracia de la retirada y aviso a los demás administradores. La de hoy pasa a ser la primera | P2 | 🪶 | 8A2 | ⬜ |
+| 8B6 | Base: varias tarjetas de cobro con su teléfono, gracia de la retirada y aviso a los demás administradores. La de hoy pasa a ser la primera | P2 | 🪶 | 8A2 | 🔄 |
 | 8B2 | Base: ajustes del pago y **lista de espera**: avisos con id, estados, una espera por pago y `situacion_licencia` que deja trabajar mientras tanto | P2 | 🪶 | 8B6 | ⬜ |
 | 8B7 | Base: repaso completo por teléfono de cobro; las horas no se cumplen sin él; el margen de fechas cuenta desde el aviso | P2 | 🪶 | 8B2 | ⬜ |
 | 8B8 | Base: contactos de ayuda, y días por avería a muchos con vista previa y deshacer | P2 | 🪶 | 8B2 | ⬜ |
