@@ -181,6 +181,45 @@ void main() {
     expect(cercania.ultimoPunto, gps.lectura.punto);
   });
 
+  for (final escala in [1.0, 1.4, 2.0]) {
+    testWidgets('S-F5 · «apagada» se dice una vez, con su salida, letra '
+        '${(escala * 100).round()} %', (tester) async {
+      movil(tester);
+      final dicho = find.textContaining(
+        RegExp('ubicación( del teléfono)? está apagada'),
+      );
+      for (final (memoria, enMapa) in [
+        (const <String, Object>{}, true),
+        (const <String, Object>{}, false),
+        (_conPunto, true),
+        (_conPunto, false),
+      ]) {
+        final gps = GpsFalso(fallo: _apagada);
+        await arrancar(
+          tester,
+          _sesion(),
+          gps: gps,
+          lugares: LugaresSantaClara(),
+          memoria: memoria,
+          mapaInicio: enMapa,
+          escalaTexto: escala,
+        );
+        final caso = 'con punto: ${memoria.isNotEmpty}, mapa: $enMapa';
+        expect(dicho, findsOneWidget, reason: caso);
+        await _tocar(tester, 'activar-gps');
+        expect(gps.ajustesAbiertos, [AjustesGps.ubicacion], reason: caso);
+        // Al tocar el botón de ubicarse tampoco se repite.
+        if (enMapa) {
+          await _tocar(tester, 'centrar-mapa');
+          expect(find.byType(SnackBar), findsOneWidget, reason: caso);
+          expect(dicho, findsOneWidget, reason: caso);
+        }
+        expect(tester.takeException(), isNull, reason: caso);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  }
+
   group('S-F13 · encenderla sin salir de la app', () {
     testWidgets('el inicio se entera solo, y deja de escuchar', (tester) async {
       movil(tester);

@@ -603,11 +603,12 @@ void main() {
       movil(tester);
       final gps = GpsFalso(fallo: apagada);
       await arrancar(tester, sesion(), gps: gps);
-      expect(find.text(apagada.mensaje), findsOneWidget);
+      final aviso = find.text('La ubicación está apagada');
+      expect(aviso, findsOneWidget);
       gps.fallo = null;
       salirYVolver(tester);
       await tester.pumpAndSettle();
-      expect(find.text(apagada.mensaje), findsNothing);
+      expect(aviso, findsNothing);
       expect(find.text('2 conductores libres cerca'), findsOneWidget);
     });
 
