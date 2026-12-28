@@ -35,7 +35,7 @@ insert into public.licencias (usuario_id, desde, hasta) select id, now(), now() 
 update public.ajustes set cobro_desde = now() - interval '60 days', minimo_nuevo = 0, minimo_mes = 0 where unica;
 update public.tarifas set general = false where general;
 delete from privado.tarjetas_cobro;
-update privado.datos_cobro set whatsapp = null;
+delete from privado.contactos_ayuda;
 update public.licencias l set desde = now() - interval '50 days', conductor_desde = now() - interval '50 days', hasta = now() + v.queda
 from (values ('a1', interval '3 days'), ('a2', interval '20 days'), ('a3', interval '-10 days')) v(s, queda) where l.usuario_id = pg_temp.id(v.s);
 

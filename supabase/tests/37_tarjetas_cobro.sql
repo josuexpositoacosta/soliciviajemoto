@@ -42,7 +42,8 @@ insert into public.tarifas (id, nombre, importe, cada_dias, general) values ('37
 update public.funciones set valores = '{}' where clave = 'pago';
 \ir _tarjeta.sql
 update privado.tarjetas_cobro set id = '37000000-0000-0000-0000-0000000000a1', titular = 'Titular Inventado';
-update privado.datos_cobro set whatsapp = '5350000001';
+delete from privado.contactos_ayuda;
+insert into privado.contactos_ayuda (id, canal, dato, orden) values (gen_random_uuid(), 'whatsapp', '5350000001', 1);
 delete from privado.novedades;
 
 create function pg_temp.t(n text) returns uuid language sql as $$ select ('37000000-0000-0000-0000-0000000000' || n)::uuid $$;

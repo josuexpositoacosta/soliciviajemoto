@@ -42,7 +42,8 @@ update privado.telefonos_desde set desde = now() - interval '50 days' where usua
 update public.tarifas set general = false where general;
 \ir _tarjeta.sql
 update privado.tarjetas_cobro set titular = 'Titular Inventado';
-update privado.datos_cobro set whatsapp = '5350000001';
+delete from privado.contactos_ayuda;
+insert into privado.contactos_ayuda (id, canal, dato, orden) values (gen_random_uuid(), 'whatsapp', '5350000001', 1);
 insert into public.tarifas (id, nombre, importe, cada_dias, general) values ('28000000-0000-0000-0000-000000000001', 'Normal', 500, 30, true);
 
 -- Un mensaje: el número, quién paga y lo que cambie.
