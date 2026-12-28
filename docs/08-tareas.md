@@ -263,6 +263,8 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
+| 8A0a | App: pieza común de lista que carga solo lo que se ve y por páginas ([regla 8](17-ola-8.md#reglas-comunes)), con su prueba de 1 000 filas. Pasar a ella las que ya existen y pueden crecer: archivo, Mis conductores, Mi día, buscar conductor, buscar lugar, Mis lugares y ofertas | P2 | 🏋️ | etapa 1 | ⬜ |
+| 8A0b | Control: la misma pieza. Hoy `core/ui/pantalla.dart` construye todas las filas; pasar Conductores, Pagos, Por revisar e historial | P2 | 🏋️ | 8.0 | ⬜ |
 | 8A1 | Base: funciones, campos con límites, historial, `control_funciones` y `control_cambiar_funcion` | P2 | 🪶 | 8.0 | ⬜ |
 | 8A2 | Base: `funciones` y `novedades` en `abrir_app`, solo si cambió, y `funcion_vale` según la versión de la app | P2 | 🪶 | 8A1 | ⬜ |
 | 8A3 | App: leer, guardar y aplicar las funciones; novedades; iconos con clave y «Otros» | P2 | 🏋️ | 8A2 | ⬜ |
@@ -357,7 +359,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8I1 | Medir con todo encendido: abrir (≤ 30 KB), un domicilio entero, negocios, y fluidez del inicio y del mapa | P2 | 🏋️ | Grupos publicados | ⬜ |
+| 8I1 | Medir con todo encendido: abrir (≤ 30 KB), un domicilio entero, negocios, fluidez del inicio y del mapa, y memoria al recorrer listas de 1 000 filas | P2 | 🏋️ | Grupos publicados | ⬜ |
 | 8I2 | Poner al día 03, 09 y 15 con lo construido y medido | P2 | 🪶 | 8I1 | ⬜ |
 | V8I | Comprobación final: todo encendido, todo apagado y app vieja | P2 | 🏋️ | 8I1, 8I2 | ⬜ |
 
@@ -367,7 +369,7 @@ Una sola tarea cambia la base y una sola usa el teléfono. Lo 🏋️ pasa por l
 
 | Vuelta | Base (de una en una) | A la vez, en ramas aparte | Teléfono |
 |---|---|---|---|
-| 1 | 8A1 → 8A2 (después de la etapa 1) | 8A4 al acabar 8A1; 8A3 al acabar 8A2 | 8B1, después V8A |
+| 1 | 8A1 → 8A2 (después de la etapa 1) | Primero 8A0a y 8A0b, que no tocan la base. Después, 8A4 al acabar 8A1; 8A3 al acabar 8A2 | 8B1, después V8A |
 | 2 | 8B6 → 8B2 → 8B7 → 8B8 → 8C1 → 8C2 | App: 8B3 → 8B4 → 8B9 → 8B10. Control: 8B12, 8B5 → 8B11 y 8B13. Aparte, 8C3 y 8C4 al acabar 8C1 | V8B |
 | 3 | 8D1 → 8D2 | 8C5 y 8C6; 8D3 y 8D4 | V8C, después V8D |
 | 4 | 8E1 → 8F1 → 8F2 | 8E2, 8E3 y 8E4; 8F3, 8F4 y 8F6 al acabar 8F2 | V8E |
