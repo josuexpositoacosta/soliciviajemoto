@@ -27,7 +27,7 @@ select pg_temp.id(s), 'Junta ' || s, case when s ~ '\d' then 'conductor' else 'c
 insert into public.licencias (usuario_id, desde, hasta) select pg_temp.id(s), now() - interval '200 days', now() from unnest(array['a1', 'a2', 'a3']) s;
 update public.tarifas set general = false where general;
 insert into public.tarifas (id, nombre, importe, cada_dias, general) values ('32000000-0000-0000-0000-000000000001', 'Normal', 500, 30, true);
-update privado.datos_cobro set tarjeta = '0000111122223333', telefono = '50000000';
+\ir _tarjeta.sql
 create function pg_temp.limpio() returns void language plpgsql as $$
 declare todos uuid[] := array[pg_temp.id('a1'), pg_temp.id('a2'), pg_temp.id('a3')];
 begin

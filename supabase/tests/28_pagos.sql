@@ -40,7 +40,9 @@ update public.revisiones r set resuelta_en = now(), decision = 'dar_prueba' wher
 -- Llevan su teléfono desde hace tiempo.
 update privado.telefonos_desde set desde = now() - interval '50 days' where usuario_id in (select id from public.perfiles where ciudad = 'Pagolandia');
 update public.tarifas set general = false where general;
-update privado.datos_cobro set tarjeta = '0000111122223333', titular = 'Titular Inventado', telefono = '50000000', whatsapp = '5350000001';
+\ir _tarjeta.sql
+update privado.tarjetas_cobro set titular = 'Titular Inventado';
+update privado.datos_cobro set whatsapp = '5350000001';
 insert into public.tarifas (id, nombre, importe, cada_dias, general) values ('28000000-0000-0000-0000-000000000001', 'Normal', 500, 30, true);
 
 -- Un mensaje: el número, quién paga y lo que cambie.
