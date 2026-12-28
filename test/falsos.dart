@@ -615,6 +615,12 @@ class GpsFalso implements Gps {
   @override
   Stream<void> encendida() => encendidos.stream;
 
+  /// La apagan sin salir de la app.
+  final apagados = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> apagada() => apagados.stream;
+
   @override
   Future<void> abrirAjustes(AjustesGps cuales) async =>
       ajustesAbiertos.add(cuales);

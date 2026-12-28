@@ -336,8 +336,8 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
     }
 
     /**
-     * Cada aviso de Android con la ubicación encendida, sin recordar el anterior: el de geolocator calla los repetidos, y con
-     * dos pantallas a la escucha comparte esa memoria. No enciende el GPS.
+     * Cada aviso de Android sobre la ubicación (true: encendida), sin recordar el anterior: el de geolocator calla los
+     * repetidos, y con dos pantallas a la escucha comparte esa memoria. No enciende el GPS.
      */
     private inner class Encendidos : EventChannel.StreamHandler {
         private var ajuste: BroadcastReceiver? = null
@@ -346,7 +346,7 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
             callar()
             val receptor = object : BroadcastReceiver() {
                 override fun onReceive(contexto: Context?, aviso: Intent?) {
-                    if (encendida()) sucesos.success(true)
+                    sucesos.success(encendida())
                 }
             }
             val avisos = IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION)

@@ -138,6 +138,9 @@ abstract class Gps {
   /// GPS.
   Stream<void> encendida();
 
+  /// Al apagarse la ubicación del teléfono, y puede que más de una vez. Como [encendida], no enciende nada.
+  Stream<void> apagada();
+
   Future<void> abrirAjustes(AjustesGps cuales);
 
   /// Si vale ofrecer la «Precisión de ubicación» de Google: hay servicios de Google e internet, y está apagada. No enseña nada.
@@ -169,7 +172,7 @@ class GeolocatorGps implements Gps {
   static const _senal = EventChannel('soliciviajemoto/gps/senal');
 
   /// Uno para toda la app: el inicio sigue escuchando debajo de «Mi ubicación».
-  static final Stream<Object?> _encendidos = const EventChannel(
+  static final Stream<Object?> _ajuste = const EventChannel(
     'soliciviajemoto/gps/encendida',
   ).receiveBroadcastStream();
 
@@ -394,7 +397,10 @@ class GeolocatorGps implements Gps {
   );
 
   @override
-  Stream<void> encendida() => _encendidos;
+  Stream<void> encendida() => _ajuste.where((si) => si == true);
+
+  @override
+  Stream<void> apagada() => _ajuste.where((si) => si == false);
 
   @override
   Future<void> abrirAjustes(AjustesGps cuales) async {

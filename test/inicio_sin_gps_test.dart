@@ -102,6 +102,33 @@ void main() {
     expect(_pildora, findsOneWidget);
   });
 
+  testWidgets('se apaga con el inicio abierto: se dice sin tocar nada, sin '
+      'leer el GPS ni consultar', (tester) async {
+    movil(tester);
+    final gps = GpsFalso();
+    final cercania = CercaniaFalsa();
+    await arrancar(
+      tester,
+      _sesion(),
+      gps: gps,
+      cercania: cercania,
+      escalaTexto: 1.4,
+    );
+    final (lecturas, consultas) = (gps.lecturas, cercania.consultas);
+    gps.apagados.add(null);
+    await tester.pumpAndSettle();
+    expect(_pildora, findsOneWidget);
+    expect(find.text('La ubicación está apagada'), findsOneWidget);
+    expect(find.text('No sabemos si sigues ahí'), findsOneWidget);
+    expect(find.text('Tú'), findsOneWidget);
+    expect((gps.lecturas, cercania.consultas), (lecturas, consultas));
+    // Y al encenderla se quita.
+    gps.encendidos.add(null);
+    await tester.pumpAndSettle();
+    expect(_pildora, findsNothing);
+    expect(find.text('No sabemos si sigues ahí'), findsNothing);
+  });
+
   testWidgets('del registro con la calle escrita al inicio, sin GPS', (
     tester,
   ) async {

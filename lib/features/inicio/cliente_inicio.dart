@@ -113,6 +113,11 @@ class _ClienteInicioState extends _Base
     unawaited(_recordar());
     unawaited(_ensenarPunto());
     unawaited(_actualizar());
+    _oyeApagar = ref
+        .read(gpsProvider)
+        .apagada()
+        // Sin aviso queda como antes: se sabe al tocar «Actualizar».
+        .listen((_) => unawaited(_alApagar()), onError: (Object _) {});
   }
 
   @override
@@ -142,6 +147,7 @@ class _ClienteInicioState extends _Base
     _esperaGps.cancel();
     _refresco.cerrar();
     _vigia.mirar(si: false);
+    unawaited(_oyeApagar?.cancel());
     unawaited(_pasos?.cancel());
     _espera.dejar();
     super.dispose();

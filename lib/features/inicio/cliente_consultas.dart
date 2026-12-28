@@ -180,6 +180,9 @@ mixin _Consultas on _Base {
     alEncender: _alEncender,
   );
 
+  /// Con la app abierta se puede apagar desde la cortina de ajustes: se dice sin esperar a «Actualizar».
+  StreamSubscription<void>? _oyeApagar;
+
   /// La encendió con una consulta en marcha: se lee el GPS al acabar.
   bool _encendio = false;
 
@@ -295,6 +298,23 @@ mixin _Consultas on _Base {
     final salio = _salio;
     _salio = false;
     if (salio || _errorGps != null || _fallo == Fallo.red) _alVolver();
+  }
+
+  /// Lo mismo que al pedir una posición y encontrarla apagada, pero sin leer el GPS ni consultar: «Tú» y los conductores
+  /// siguen donde estaban. Si ya faltaba algo, se sigue diciendo eso.
+  Future<void> _alApagar() async {
+    if (!mounted || _errorGps != null) return;
+    setState(() => _errorGps = gpsApagado);
+    _seguirme();
+    final sabido = await ref.read(sitioSabidoProvider.future);
+    // Pudo encenderla mientras tanto.
+    if (!mounted || !(_errorGps?.apagada ?? false)) return;
+    setState(() => _sabido = sabido);
+    final punto = sabido.confirmado;
+    final leida = _leida;
+    if (punto != null && (leida == null || punto.en.isAfter(leida))) {
+      _ponerConfirmado(punto);
+    }
   }
 
   void _alEncender() {
