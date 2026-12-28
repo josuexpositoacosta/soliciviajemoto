@@ -46,6 +46,9 @@ final recordatoriosProvider = Provider<List<Recordatorio>?>((ref) {
   }
   final l = licencia.value;
   if (l?.estado == EstadoLicencia.sinComprobar) return null;
-  final ahora = ref.read(relojProvider)();
-  return recordatorios(l, ahora, enRevision: guardado.enRevision(ahora));
+  return recordatorios(
+    l,
+    ref.read(relojProvider)(),
+    enRevision: guardado.enRevision,
+  );
 });

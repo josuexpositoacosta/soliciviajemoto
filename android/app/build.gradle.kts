@@ -58,6 +58,8 @@ dependencies {
     // Para leer la ubicación sin el cuadro de Google (CanalGps.kt). La misma versión que ya trae geolocator_android: si
     // se cambia una, mirar la otra.
     implementation("com.google.android.gms:play-services-location:21.2.0")
+    // Para esperar el SMS del pago sin permiso de leer mensajes (EsperaSms.kt).
+    implementation("com.google.android.gms:play-services-auth-api-phone:18.3.1")
 }
 
 flutter {

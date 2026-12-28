@@ -3,7 +3,10 @@ library;
 
 /// La tarjeta de quien cobra. Solo vive en la memoria de la pantalla de pago: no se guarda ni se escribe en registros.
 class DatosCobro {
-  const new({this.tarjeta, this.titular, this.telefono});
+  const new({this.id, this.tarjeta, this.titular, this.telefono});
+
+  /// Cuál es, para apuntar la que se enseñó. El servidor aún no lo manda (8B2).
+  final String? id;
 
   final String? tarjeta;
   final String? titular;
@@ -38,6 +41,7 @@ class MiPago {
   const new({
     this.gratis = false,
     this.debe = false,
+    this.deuda,
     this.plan,
     this.despues,
     this.vence,
@@ -55,6 +59,7 @@ class MiPago {
     return MiPago(
       gratis: f['gratis'] == true,
       debe: f['debe'] == true,
+      deuda: f['deuda'] as String?,
       plan: plan == null
           ? null
           : Plan(
@@ -70,6 +75,7 @@ class MiPago {
       cobro: cobro == null
           ? null
           : DatosCobro(
+              id: cobro['id'] as String?,
               tarjeta: cobro['tarjeta'] as String?,
               titular: cobro['titular'] as String?,
               telefono: cobro['telefono'] as String?,
@@ -97,6 +103,9 @@ class MiPago {
 
   final bool gratis;
   final bool debe;
+
+  /// Cuál es la deuda. El servidor aún no la manda (8B2).
+  final String? deuda;
   final Plan? plan;
 
   /// Lo que se pagará después, si lo de ahora es de otro plan.

@@ -26,31 +26,8 @@ class RecordatorioPago : BroadcastReceiver() {
             }
             return
         }
-        val avisos = contexto.getSystemService(NotificationManager::class.java)
-        val base = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            avisos.createNotificationChannel(
-                NotificationChannel(CANAL, "Tu plan", NotificationManager.IMPORTANCE_DEFAULT),
-            )
-            Notification.Builder(contexto, CANAL)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(contexto)
-        }
-        val abrir = contexto.packageManager.getLaunchIntentForPackage(contexto.packageName)?.let {
-            PendingIntent.getActivity(contexto, 0, it, PendingIntent.FLAG_IMMUTABLE)
-        }
         // Uno solo en la barra: el segundo sustituye al primero.
-        avisos.notify(
-            AVISO,
-            base
-                .setSmallIcon(R.drawable.ic_aviso)
-                .setContentTitle(titulo)
-                .setContentText(texto)
-                .setStyle(Notification.BigTextStyle().bigText(texto))
-                .setContentIntent(abrir)
-                .setAutoCancel(true)
-                .build(),
-        )
+        mostrar(contexto, AVISO, titulo, texto)
     }
 
     /** La copia de los viajes que guarda Dart (`ParteCopia.viajes`): sin viajes, no está. */
@@ -68,6 +45,34 @@ class RecordatorioPago : BroadcastReceiver() {
         private const val APLAZADO = "aplazado"
         private const val APLAZAMIENTOS = 4
         private const val ESPERA_MS = 3 * 60 * 60 * 1000L
+
+        /** Una notificación sobre el plan que abre la app. [numero]: la que sustituye. */
+        fun mostrar(contexto: Context, numero: Int, titulo: String, texto: String) {
+            val avisos = contexto.getSystemService(NotificationManager::class.java)
+            val base = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                avisos.createNotificationChannel(
+                    NotificationChannel(CANAL, "Tu plan", NotificationManager.IMPORTANCE_DEFAULT),
+                )
+                Notification.Builder(contexto, CANAL)
+            } else {
+                @Suppress("DEPRECATION")
+                Notification.Builder(contexto)
+            }
+            val abrir = contexto.packageManager.getLaunchIntentForPackage(contexto.packageName)?.let {
+                PendingIntent.getActivity(contexto, 0, it, PendingIntent.FLAG_IMMUTABLE)
+            }
+            avisos.notify(
+                numero,
+                base
+                    .setSmallIcon(R.drawable.ic_aviso)
+                    .setContentTitle(titulo)
+                    .setContentText(texto)
+                    .setStyle(Notification.BigTextStyle().bigText(texto))
+                    .setContentIntent(abrir)
+                    .setAutoCancel(true)
+                    .build(),
+            )
+        }
 
         /** Los pendientes pasan a ser [avisos]; si ya no hay, se quita también el que estuviera a la vista. */
         fun programar(contexto: Context, avisos: List<Map<String, Any>>) {

@@ -1,158 +1,500 @@
-/// Lo del pago que se recuerda en el teléfono: lo último visto (sin la tarjeta), si está en revisión y por dónde iba, para
-/// no perderse al cambiar a Transfermóvil aunque Android cierre la app. Del SMS pegado aquí no llega nada: solo el número.
+/// El diario del pago (docs/17, «Si se interrumpe el pago»): cada paso se escribe en el teléfono y se comprueba antes de
+/// darlo, para volver al mismo sitio aunque se apague. Una ficha solo se borra cuando el servidor la tiene cerrada: ni al
+/// salir de la cuenta ni por la hora. Del SMS pegado aquí no llega nada: solo el número.
 library;
 
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
+import 'package:soliciviajemoto/core/fallos.dart';
+import 'package:soliciviajemoto/core/red/aviso_red.dart';
+import 'package:soliciviajemoto/core/red/espera_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pago/almacen_pago.dart';
+import 'package:soliciviajemoto/features/pago/envio_pago.dart';
+import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
+import 'package:soliciviajemoto/features/pago/mi_pago.dart';
+import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart'
+    show nuevoIdProvider;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 class PagoGuardado {
   const new({
     this.cargado = false,
     this.datos,
-    this.revisionDesde,
-    this.pagandoDesde,
-    this.adelantado = false,
-    this.hechos = const {},
-    this.numero = '',
+    this.fichas = const [],
+    this.sinEscribir = const {},
+    this.respuestasSolas = 0,
   });
-
-  factory desde(Map<String, dynamic> f) {
-    DateTime? hora(String campo) => f[campo] is int
-        ? DateTime.fromMillisecondsSinceEpoch(f[campo] as int)
-        : null;
-    return PagoGuardado(
-      cargado: true,
-      datos: f['datos'] as Map<String, dynamic>?,
-      revisionDesde: hora('revision'),
-      pagandoDesde: hora('pagando'),
-      adelantado: f['adelantado'] == true,
-      hechos: {...(f['hechos'] as List? ?? const []).cast<String>()},
-      numero: f['numero'] as String? ?? '',
-    );
-  }
-
-  /// Lo que dura «en revisión»: lo mismo que lo da por bueno el servidor.
-  static const revision = Duration(days: 3);
-
-  /// Cuánto se ofrece seguir un pago a medias.
-  static const aMediasDurante = Duration(hours: 24);
 
   final bool cargado;
 
-  /// Lo último de `mi_pago`, sin `cobro`.
+  /// Lo último de `mi_pago`, sin `cobro`. Es solo una copia: al salir de la cuenta se borra.
   final Map<String, dynamic>? datos;
-  final DateTime? revisionDesde;
-  final DateTime? pagandoDesde;
-  final bool adelantado;
+
+  /// Los pagos sin cerrar de esta cuenta, del más viejo al más nuevo.
+  final List<FichaPago> fichas;
+
+  /// Los que el teléfono no pudo guardar: solo están en la memoria.
+  final Set<String> sinEscribir;
+
+  /// Cuántas veces contestó el servidor a algo que se mandó solo.
+  final int respuestasSolas;
+
+  /// Por dónde iba: el último a medias o, si no hay, el último.
+  FichaPago? get enCurso =>
+      fichas.where((f) => f.aMedias).lastOrNull ?? fichas.lastOrNull;
+
+  bool get enRevision =>
+      datos?['estado'] == 'en_revision' ||
+      fichas.any((f) => f.servidor == ServidorPago.loTiene);
+
+  bool get aMedias => enCurso?.aMedias ?? false;
+
+  bool get adelantado => aMedias && enCurso!.datos.adelantado;
 
   /// Los pasos ya dados.
-  final Set<String> hechos;
+  Set<String> get hechos => aMedias ? enCurso!.pasos : const {};
 
   /// El número escrito y aún sin enviar.
-  final String numero;
+  String get numero => aMedias ? enCurso!.numero : '';
 
-  bool enRevision(DateTime ahora) =>
-      revisionDesde != null && ahora.difference(revisionDesde!) < revision;
-
-  bool aMedias(DateTime ahora) =>
-      pagandoDesde != null && ahora.difference(pagandoDesde!) < aMediasDurante;
-
-  Map<String, dynamic> aMapa() => {
-    'datos': ?datos,
-    'revision': ?revisionDesde?.millisecondsSinceEpoch,
-    'pagando': ?pagandoDesde?.millisecondsSinceEpoch,
-    'adelantado': adelantado,
-    'hechos': [...hechos],
-    'numero': numero,
-  };
+  PagoGuardado _con({
+    Map<String, dynamic>? datos,
+    List<FichaPago>? fichas,
+    Set<String>? sinEscribir,
+    int? respuestasSolas,
+  }) => PagoGuardado(
+    cargado: cargado,
+    datos: datos ?? this.datos,
+    fichas: fichas ?? this.fichas,
+    sinEscribir: sinEscribir ?? this.sinEscribir,
+    respuestasSolas: respuestasSolas ?? this.respuestasSolas,
+  );
 }
 
+/// Ya no se puede mandar: salió de la cuenta o entró otra. La ficha se queda para cuando vuelva.
+class AvisoAnulado implements Exception {
+  const new();
+}
+
+typedef _Cuenta = ({Ref r, String usuario, AlmacenPago almacen});
+
 class PagoGuardadoControl extends Notifier<PagoGuardado> {
+  /// Con estos códigos el servidor dice que no a este aviso. Los demás fallos se vuelven a intentar.
+  static const _negativas = {'22023', '22P02', '23514', 'PT409', 'PT412'};
+
   late Future<void> _carga;
+  EsperaRed? _espera;
+  Future<void>? _ronda;
+
+  /// Los avisos salen de uno en uno.
+  Future<void> _cola = Future.value();
+  ({Ref r, String id, String numero, Future<ResultadoAviso> resultado})? _vuelo;
+
+  /// Cuántos avisos ha contestado el servidor: lo que se le preguntó antes de uno ya no vale.
+  int _contestados = 0;
+
+  /// La pantalla de pago mira ella la licencia al cerrarse: hacerlo antes la cerraría.
+  bool pantallaAbierta = false;
 
   /// Termina cuando ya se leyó lo guardado.
   Future<void> get listo => _carga;
 
   @override
   PagoGuardado build() {
-    final id = ref.watch(usuarioConPerfilProvider);
-    _carga = _leer(id);
+    final r = ref;
+    final id = r.watch(usuarioConPerfilProvider);
+    _ronda = null;
+    r
+      ..onDispose(() {
+        _espera?.dejar();
+        _espera = null;
+      })
+      ..listen(licenciaProvider, (_, _) => unawaited(_segunLicencia()));
+    _carga = _leer(r, id);
+    if (id != null) unawaited(enviarPendientes());
     return const PagoGuardado();
   }
 
-  Future<void> _leer(String? id) async {
-    final r = ref;
-    final copia = id == null
-        ? null
-        : await r.read(copiaLocalProvider).leer(id, ParteCopia.pago);
+  Future<void> _leer(Ref r, String? id) async {
+    Map<String, dynamic>? datos;
+    var fichas = const <FichaPago>[];
+    if (id != null) {
+      final copia = r.read(copiaLocalProvider);
+      final almacen = r.read(almacenPagoProvider);
+      final viejo = await almacen.pasarViejo(id, copia);
+      datos = await copia.leer(id, ParteCopia.pagoVisto) ?? viejo?.datos;
+      fichas = await almacen.leer(id);
+      final pasada = viejo?.ficha;
+      if (pasada != null && !fichas.any((f) => f.id == pasada.id)) {
+        fichas = _ordenadas([...fichas, pasada]);
+      }
+      try {
+        if (datos != null) MiPago.desde(datos);
+      } on Object {
+        // Guardado por otra versión de la app: se vuelve a pedir.
+        datos = null;
+      }
+    }
     await null;
     if (!r.mounted) return;
+    state = PagoGuardado(cargado: true, datos: datos, fichas: fichas);
+  }
+
+  static List<FichaPago> _ordenadas(List<FichaPago> fichas) =>
+      fichas..sort((a, b) => a.orden.compareTo(b.orden));
+
+  /// La cuenta abierta, con lo suyo ya leído. null sin cuenta o si cambió mientras se leía.
+  Future<_Cuenta?> _abierta() async {
+    final r = ref;
+    await _carga;
+    if (!r.mounted) return null;
+    final usuario = r.read(usuarioConPerfilProvider);
+    if (usuario == null) return null;
+    return (r: r, usuario: usuario, almacen: r.read(almacenPagoProvider));
+  }
+
+  /// Cambia la ficha aquí y en el teléfono; [f] null la borra, porque el servidor la tiene cerrada. false: no se escribió.
+  Future<bool> _poner(_Cuenta c, String id, FichaPago? f) async {
+    if (c.r.mounted) {
+      state = state._con(
+        fichas: _ordenadas([
+          for (final otra in state.fichas)
+            if (otra.id != id) otra,
+          ?f,
+        ]),
+      );
+    }
+    final bien = f == null
+        ? await c.almacen.quitar(c.usuario, id)
+        : await c.almacen.escribir(c.usuario, f);
+    if (c.r.mounted) {
+      final falta = !bien && f != null;
+      if (falta != state.sinEscribir.contains(id)) {
+        state = state._con(
+          sinEscribir: falta
+              ? {...state.sinEscribir, id}
+              : ({...state.sinEscribir}..remove(id)),
+        );
+      }
+    }
+    return bien;
+  }
+
+  FichaPago? _ficha(String id) =>
+      state.fichas.where((f) => f.id == id).firstOrNull;
+
+  FichaPago _nueva(_Cuenta c) => FichaPago(
+    id: c.r.read(nuevoIdProvider)(),
+    orden: (state.fichas.lastOrNull?.orden ?? 0) + 1,
+  );
+
+  /// Antes de dar [paso]: hay que esperarla y después hacerlo. false: no quedó escrito; se puede seguir y se dice.
+  ///
+  /// Si lo anterior ya lo tiene el servidor, esto es otro pago.
+  Future<bool> paso(String paso, DatosVistos vistos) async {
+    final c = await _abierta();
+    if (c == null) return false;
+    final antes = state.enCurso;
+    final f = antes == null || antes.recibida ? _nueva(c) : antes;
+    return await _poner(c, f.id, f.conPaso(paso, vistos));
+  }
+
+  /// Tiene su número de transacción, todavía sin mandar. Vacío: lo quitó.
+  Future<bool> anotarNumero(
+    String numero,
+    DatosVistos vistos, {
+    String? origen,
+  }) async {
+    final c = await _abierta();
+    if (c == null) return false;
+    final antes = state.enCurso;
+    if (antes == null && numero.isEmpty) return true;
+    final f = antes ?? _nueva(c);
+    return await _poner(
+      c,
+      f.id,
+      f.conNumero(numero, vistos, origen: origen),
+    );
+  }
+
+  /// Contestó a «¿Llegaste a pagar?». Se escribe y, escrito o no, se intenta mandar enseguida. Para «Ya pagué» con la persona
+  /// esperando la respuesta, [avisar].
+  Future<bool> responder(RespuestaPago respuesta, DatosVistos vistos) async {
+    final c = await _abierta();
+    if (c == null) return false;
+    final arranque = await c.r.read(arranqueProvider)();
+    if (!c.r.mounted) return false;
+    final antes = state.enCurso ?? _nueva(c);
+    final f = antes
+        .conNumero(antes.numero, vistos)
+        .contestada(respuesta, arranque);
+    final escrito = await _poner(c, f.id, f);
+    if (f.porMandar) unawaited(enviarPendientes());
+    return escrito;
+  }
+
+  /// «Ya pagué»: lo escribe y lo manda ahora. Lanza lo que lance el envío; la ficha se queda y, si fue la red, sale sola.
+  Future<ResultadoAviso> avisar(
+    DatosVistos vistos, {
+    String? numero,
+    String? origen,
+  }) async {
+    final c = await _abierta();
+    if (c == null) throw const AvisoAnulado();
+    final arranque = await c.r.read(arranqueProvider)();
+    if (!c.r.mounted) throw const AvisoAnulado();
+    final antes = state.enCurso ?? _nueva(c);
+    final f = antes
+        .conNumero(
+          // Sin número no se borra uno que ya había dado, salvo que el servidor ya lo sepa.
+          numero ?? (antes.recibida ? '' : antes.numero),
+          vistos,
+          origen: origen,
+        )
+        .contestada(RespuestaPago.si, arranque);
+    await _poner(c, f.id, f);
     try {
-      state = PagoGuardado.desde(copia ?? const {});
-    } on Object {
-      // Guardado por otra versión de la app.
-      state = const PagoGuardado(cargado: true);
+      return await _mandar(c, f);
+    } on Exception catch (e) {
+      if (e is! AvisoAnulado && Fallo.de(e) == Fallo.red) _esperarRed(c.r);
+      rethrow;
     }
   }
 
-  DateTime get _ahora => ref.read(relojProvider)();
+  /// Manda lo que el servidor aún no sabe: al abrir, al volver la red, o cuando se le pida. Nunca lanza.
+  Future<void> enviarPendientes() => _ronda ??= _rondar(ref);
 
-  Future<void> _poner(PagoGuardado Function(PagoGuardado antes) cambio) async {
-    await _carga;
-    if (!ref.mounted) return;
-    state = cambio(state);
-    final id = ref.read(usuarioConPerfilProvider);
-    if (id == null) return;
-    await ref
-        .read(copiaLocalProvider)
-        .guardar(id, ParteCopia.pago, state.aMapa());
+  Future<void> _rondar(Ref r) async {
+    try {
+      final c = await _abierta();
+      if (c == null) return;
+      for (final id in state.sinEscribir) {
+        final f = _ficha(id);
+        if (f != null) await _poner(c, id, f);
+        if (!r.mounted) return;
+      }
+      final servidor = r.read(servidorAvisosProvider);
+      final probadas = <String>{};
+      var contestadas = 0;
+      var sinRed = false;
+      while (r.mounted && !sinRed) {
+        final f = state.fichas
+            .where(
+              (f) =>
+                  f.porMandar &&
+                  (servidor.aceptaId || f.numero.isNotEmpty) &&
+                  !probadas.contains('${f.id} ${f.numero}'),
+            )
+            .firstOrNull;
+        if (f == null) break;
+        probadas.add('${f.id} ${f.numero}');
+        try {
+          await _mandar(c, f);
+          contestadas++;
+        } on AvisoAnulado {
+          return;
+        } on Exception catch (e) {
+          sinRed = Fallo.de(e) == Fallo.red;
+        }
+      }
+      if (!r.mounted) return;
+      if (sinRed) {
+        _esperarRed(r);
+      } else {
+        _espera?.dejar();
+      }
+      if (contestadas > 0) {
+        state = state._con(
+          respuestasSolas: state.respuestasSolas + contestadas,
+        );
+        if (!pantallaAbierta) {
+          unawaited(r.read(licenciaProvider.notifier).volverAComprobar());
+        }
+      }
+    } finally {
+      // Con otra cuenta, la ronda ya es otra.
+      if (r.mounted) _ronda = null;
+    }
   }
 
-  /// Lo que acaba de contestar el servidor, ya sin la tarjeta.
-  Future<void> visto(Map<String, dynamic> datos, {required bool enRevision}) =>
-      _poner(
-        (a) => PagoGuardado(
-          cargado: true,
-          datos: datos,
-          revisionDesde: enRevision
-              ? (a.enRevision(_ahora) ? a.revisionDesde : _ahora)
-              : null,
-          pagandoDesde: a.pagandoDesde,
-          adelantado: a.adelantado,
-          hechos: a.hechos,
-          numero: a.numero,
-        ),
-      );
+  void _esperarRed(Ref r) {
+    if (!r.mounted) return;
+    (_espera ??= EsperaRed(
+      vuelve: () => r.read(avisoRedProvider).vuelve,
+      ahora: r.read(relojProvider),
+      intentar: () => unawaited(enviarPendientes()),
+    )).falto();
+  }
 
-  /// Dio un paso del pago, o escribió su número.
-  Future<void> pagando({
+  /// Nunca dos a la vez: el mismo aviso comparte el viaje y otro espera a que acabe.
+  Future<ResultadoAviso> _mandar(_Cuenta c, FichaPago f) {
+    final otro = _vuelo;
+    if (otro != null &&
+        identical(otro.r, c.r) &&
+        otro.id == f.id &&
+        otro.numero == f.numero) {
+      return otro.resultado;
+    }
+    final resultado = _cola.then((_) => _enviar(c, f));
+    _vuelo = (r: c.r, id: f.id, numero: f.numero, resultado: resultado);
+    void fin() {
+      if (identical(_vuelo?.resultado, resultado)) _vuelo = null;
+    }
+
+    _cola = resultado.then((_) => fin(), onError: (_) => fin());
+    return resultado;
+  }
+
+  Future<ResultadoAviso> _enviar(_Cuenta c, FichaPago f) async {
+    // Con otra cuenta abierta no se manda: iría a su nombre.
+    if (!c.r.mounted ||
+        c.r.read(authRepositorioProvider).actual?.id != c.usuario) {
+      throw const AvisoAnulado();
+    }
+    final arranque = await c.r.read(arranqueProvider)();
+    if (!c.r.mounted) throw const AvisoAnulado();
+    try {
+      final r = await c.r
+          .read(servidorAvisosProvider)
+          .avisar(AvisoPago.de(f, hace: f.hace(arranque)));
+      _contestados++;
+      await _alContestar(c, f.id, (a) => a.conRespuesta(r, f.numero));
+      if (c.r.mounted) await _apuntarEstado(c, r);
+      return r;
+    } on PostgrestException catch (e) {
+      if (_negativas.contains(e.code)) {
+        await _alContestar(
+          c,
+          f.id,
+          (a) => a.numero == f.numero ? a.conNegativa(e.code!) : a,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  /// La respuesta es de quien lo mandó, aunque ya haya otra cuenta: entonces se apunta solo en su diario.
+  Future<void> _alContestar(
+    _Cuenta c,
+    String id,
+    FichaPago? Function(FichaPago a) cambio,
+  ) async {
+    final fichas = c.r.mounted
+        ? state.fichas
+        : await c.almacen.leer(c.usuario);
+    final antes = fichas.where((f) => f.id == id).firstOrNull;
+    if (antes == null) return;
+    await _poner(c, id, cambio(antes));
+  }
+
+  Future<void> _apuntarEstado(_Cuenta c, ResultadoAviso r) async {
+    final antes = state.datos;
+    if (antes == null) return;
+    await _verDatos(
+      c,
+      {...antes}
+        ..remove('estado')
+        ..remove('motivo')
+        ..addAll({
+          if (r.estado != 'confirmado') 'estado': r.estado,
+          'motivo': ?r.motivo,
+        }),
+    );
+  }
+
+  Future<void> _verDatos(_Cuenta c, Map<String, dynamic> datos) async {
+    state = state._con(datos: datos);
+    await c.r
+        .read(copiaLocalProvider)
+        .guardar(c.usuario, ParteCopia.pagoVisto, datos);
+  }
+
+  /// Pregunta al servidor cómo va (`mi_pago`) y pone al día el diario. `confirmado`: lo que estaba en revisión ya está
+  /// pagado. Lanza lo que lance la red.
+  Future<({MiPago pago, bool confirmado})> mirar({
     required bool adelantado,
-    String? hecho,
-    String? numero,
-  }) => _poner(
-    (a) => PagoGuardado(
-      cargado: true,
-      datos: a.datos,
-      revisionDesde: a.revisionDesde,
-      pagandoDesde: _ahora,
-      adelantado: adelantado,
-      hechos: {...a.hechos, ?hecho},
-      numero: numero ?? a.numero,
-    ),
-  );
+  }) async {
+    final repositorio = ref.read(pagoRepositorioProvider);
+    final c = await _abierta();
+    while (true) {
+      final antes = _contestados;
+      final datos = await repositorio.miPago(adelantado: adelantado);
+      final pago = MiPago.desde(datos);
+      if (c == null || !c.r.mounted) return (pago: pago, confirmado: false);
+      // Avisó mientras se preguntaba: esta respuesta es de antes y volvería a pedirle que pague.
+      if (antes != _contestados) continue;
+      final confirmado = await _segunServidor(c, pago);
+      if (c.r.mounted) await _verDatos(c, MiPago.sinTarjeta(datos));
+      if (c.r.mounted) unawaited(enviarPendientes());
+      return (pago: pago, confirmado: confirmado);
+    }
+  }
 
-  /// Ya avisó o ya se confirmó: no hay nada a medias.
-  Future<void> terminado({required bool enRevision}) => _poner(
-    (a) => PagoGuardado(
-      cargado: true,
-      datos: a.datos,
-      revisionDesde: enRevision ? _ahora : null,
-    ),
-  );
+  Future<bool> _segunServidor(_Cuenta c, MiPago pago) async {
+    final guardado = state;
+    final aceptaId = c.r.read(servidorAvisosProvider).aceptaId;
+    var confirmado = false;
+    for (final FichaPago(:id) in guardado.fichas) {
+      // La de ahora: pudo dar otro paso mientras se escribía la anterior.
+      final f = _ficha(id);
+      if (f == null) continue;
+      final nueva = f.conMiPago(pago, aceptaId: aceptaId);
+      if (nueva == null && f.servidor == ServidorPago.loTiene) {
+        confirmado = true;
+      }
+      if (!identical(nueva, f)) await _poner(c, f.id, nueva);
+      if (!c.r.mounted) return false;
+    }
+    // Avisó desde otro teléfono: aquí no hay ficha, solo lo que dijo el servidor la otra vez.
+    final datos = guardado.datos;
+    if (guardado.fichas.isEmpty && datos?['estado'] == 'en_revision') {
+      final deAntes = FichaPago(
+        id: '',
+        orden: 0,
+        datos: DatosVistos.de(MiPago.desde(datos!), adelantado: false),
+        servidor: ServidorPago.loTiene,
+      );
+      confirmado = deAntes.conMiPago(pago, aceptaId: aceptaId) == null;
+    }
+    return confirmado;
+  }
+
+  /// La licencia trae otra fecha de pago: lo que estaba en revisión era del mes anterior.
+  Future<void> _segunLicencia() async {
+    final c = await _abierta();
+    if (c == null) return;
+    final pagarAntes = c.r.read(licenciaProvider).value?.pagarAntes;
+    if (pagarAntes == null) return;
+    for (final FichaPago(:id) in state.fichas) {
+      final f = _ficha(id);
+      if (f == null) continue;
+      final nueva = f.conFechaDePago(pagarAntes);
+      if (!identical(nueva, f)) await _poner(c, f.id, nueva);
+      if (!c.r.mounted) return;
+    }
+    final datos = state.datos;
+    final para = datos?['para'];
+    if (datos?['estado'] == 'en_revision' &&
+        para is String &&
+        FichaPago.esOtroMes(DateTime.tryParse(para), pagarAntes)) {
+      await _verDatos(c, {...datos!}..remove('estado'));
+    }
+  }
+
+  /// Al borrar la cuenta, no al salir de ella. false: el teléfono no pudo quitarlo todo.
+  Future<bool> borrarCuenta() async {
+    final c = await _abierta();
+    if (c == null) return false;
+    state = const PagoGuardado(cargado: true);
+    return await c.almacen.borrarCuenta(c.usuario);
+  }
 }
 
 final pagoGuardadoProvider =
