@@ -34,7 +34,7 @@ pantalla dice cuál construye («P01»…«P12») y se compara con su captura al
 - **Prioridad:** P1 = sin esto no se puede pedir un viaje con mala conexión · P2 = hace falta para repartir la app ·
   P3 = hace falta para cobrar o es mejora.
 - **Peso:** 🪶 liviana (SQL, documentos, código sin compilar) · 🏋️ pesada (compilar, pruebas de Flutter o Angular, teléfono).
-- **En paralelo:** las livianas de una ola van a la vez, cada una en su rama y carpeta. Las pesadas pasan por la cola
+- **En paralelo:** las livianas de una ola van a la vez, cada una en su rama y carpeta. La carpeta se quita al unir la rama. Las pesadas pasan por la cola
   `turno-pesado`. Solo una tarea a la vez cambia la base de datos, y solo una usa el teléfono.
 - **Comprobación (V):** cada ola termina con un subagente **distinto del que la hizo**: pruebas automáticas, uso en el
   Redmi, Supabase y consumo de datos. Sin su visto bueno la ola no se cierra.
@@ -417,6 +417,9 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F17 | Menores: si se apaga la ubicación con el inicio abierto no avisa hasta tocar «Actualizar»; la tarjeta dice «Unos 1 minutos» al lector de pantalla; «© OpenStreetMap» tapa la etiqueta «Tú»; al 140 % la hora se parte en dos líneas en «Va por ti» y, con el aviso rojo de «Mi ubicación», «Escribir mi calle» queda bajo la pantalla. También la píldora «2 cerca», que tapaba «Tú» con la hoja a media altura | `inicio/`, `ubicacion/`, `pedidos/viaje_pantalla.dart` | ✅ Redmi, 28-12 |
 | S-F18 | Menor: con una fecha de otro año («28 dic 2026, 3:35 p. m.») el precio baja a otra línea en unas tarjetas de Mis viajes y en otras no. Se verá al cambiar de año. **Hecha y en verde (28-12-2026):** con letra normal al lado, con letra grande debajo en todas | `archivo/lista_viajes.dart` | 🧪 |
 | S-F19 | Control: con letra al 200 %, la fila de un conductor de nombre largo ocupa casi dos pantallas en las pruebas. **Hecha:** con la letra de la app, de 678 a 560 puntos como mucho | `conductores_pantalla.dart` | 🧪 |
+| S-F20 | Las dos apps leen la misma cola de novedades de la cuenta: con una cuenta que es administradora y usuaria, una app puede llevarse y borrar el aviso que iba para la otra. Cada aviso tiene que decir para qué app es, y cada app borrar solo los suyos | base, `mis_novedades` | ⬜ |
+| S-F21 | Control: buscar en Conductores no filtra al dejar de escribir, solo al tocar la lupa del teclado | `conductores_pantalla.dart` | ⬜ |
+| S-F22 | Control, menores: el «?» de «Pago» habla de una función apagada y siempre está encendida; en Pagos, las dos filas de botones se ven iguales y no se nota que la segunda filtra la primera; el Resumen no dice que el teléfono para cobrar se pone en la tarjeta | `funciones/`, `pagos/`, `resumen/` | ⬜ |
 
 Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
 
