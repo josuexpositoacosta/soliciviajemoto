@@ -347,14 +347,20 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
         valor: _acepto,
         alCambiar: (v) => setState(() => _acepto = v),
       ),
-      if (_intentado && !_acepto)
+      // Se dice antes de tocar el botón; marcarla es cosa del conductor.
+      if (!_acepto)
         Semantics(
-          liveRegion: true,
+          liveRegion: _intentado,
           child: Text(
-            'Para recibir viajes tus clientes tienen que poder llamarte: '
-            'marca la casilla.',
-            key: const Key('error-casilla'),
-            style: TextStyle(fontSize: Letra.pequeno, color: p.peligro),
+            _intentado
+                ? 'Para recibir viajes tus clientes tienen que poder llamarte: '
+                      'marca la casilla.'
+                : 'Hace falta: tus clientes tienen que poder llamarte.',
+            key: Key(_intentado ? 'error-casilla' : 'porque-casilla'),
+            style: TextStyle(
+              fontSize: Letra.pequeno,
+              color: _intentado ? p.peligro : p.tenue,
+            ),
           ),
         ),
     ];

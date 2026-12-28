@@ -150,6 +150,15 @@ void main() {
       expect(r.first.metros, lessThan(3000));
     });
 
+    for (final q in const ['parque cespedes', 'parke sespedes']) {
+      test('«$q»: los que se llaman así, antes que un parque de Céspedes', () {
+        // El parque Infantil del municipio Céspedes, a más de 300 km, salía el segundo.
+        final r = busca(q);
+        expect(r.take(4).map((l) => l.nombre).toSet(), {'Parque Céspedes'});
+        expect(r.first.grupo, GrupoLugar.tuMunicipio);
+      });
+    }
+
     test('se puede decir dónde: «hospital bayamo»', () {
       final r = busca('hospital bayamo').first;
       expect((r.tipo, r.ciudad), (TipoLugar.hospital, 'Bayamo'));

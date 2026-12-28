@@ -409,7 +409,9 @@ class IndiceLugares {
         if (pedido) valor += 0.1;
         // La terminal de Santa Clara antes que una parada que se llama «Santa Clara». La ciudad, entera: «villa clara» no es
         // una villa de Santa Clara.
-        if (enSuSitio && loDice && dichoCiudad > 0.8 * _pesoNombre[ciudad]) {
+        final deEseSitio =
+            enSuSitio && loDice && dichoCiudad > 0.8 * _pesoNombre[ciudad];
+        if (deEseSitio) {
           valor += 0.2 * porZona / total + 0.02;
           calidad += 0.2 * porZona / total + 0.02;
         }
@@ -427,9 +429,20 @@ class IndiceLugares {
                   ? 0.5
                   : 1);
         }
-        mejores.add(_Candidato(l, z, valor, metros, calidad, entero: entero));
+        mejores.add(
+          _Candidato(
+            l,
+            z,
+            valor,
+            metros,
+            calidad,
+            entero: entero,
+            porSitio: deEseSitio && !entero,
+          ),
+        );
       }
     }
+    _loEscritoAntes(mejores);
     final salida = yo == null
         ? _elige(mejores, max)
         : _porGrupos(mejores, yo, max);
@@ -508,6 +521,27 @@ class IndiceLugares {
           if (es(p.nombre) || oficiales.contains(p.nombre))
             hallazgo(p, ClaseAmbito.provincia, null),
     ];
+  }
+
+  /// «parque céspedes» también puede ser «un parque de Céspedes», pero el que se llama así y queda más cerca va antes.
+  void _loEscritoAntes(List<_Candidato> candidatos) {
+    final enteros = [
+      for (final c in candidatos)
+        if (c.entero && c.metros != null) c,
+    ];
+    if (enteros.isEmpty) return;
+    for (var i = 0; i < candidatos.length; i++) {
+      final c = candidatos[i];
+      if (!c.porSitio || c.metros == null) continue;
+      var tope = c.valor;
+      for (final e in enteros) {
+        if (e.metros! < c.metros! &&
+            (_tipo[e.lugar] & 15) == (_tipo[c.lugar] & 15)) {
+          tope = math.min(tope, e.valor - 0.001);
+        }
+      }
+      if (tope < c.valor) candidatos[i] = c.con(tope);
+    }
   }
 
   /// Primero lo del municipio [yo], luego lo de su provincia, el resto y lo flojo, cada uno por su valor. Cada grupo con
@@ -915,6 +949,7 @@ class _Candidato {
     this.metros,
     this.calidad, {
     this.entero = false,
+    this.porSitio = false,
   });
 
   final int lugar;
@@ -925,6 +960,12 @@ class _Candidato {
 
   /// Lo escrito es su nombre entero.
   final bool entero;
+
+  /// No se llama así: sube porque es de ese tipo y está en el sitio que se nombra.
+  final bool porSitio;
+
+  _Candidato con(double valor) =>
+      _Candidato(lugar, zona, valor, metros, calidad, porSitio: porSitio);
 }
 
 /// Distancias desde un punto en las unidades del índice. En plano: en Cuba el error no llega al 1 %.

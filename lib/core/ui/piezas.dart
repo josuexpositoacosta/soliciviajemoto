@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 
@@ -159,9 +161,13 @@ class ChipOpcion extends StatelessWidget {
     this.icono,
     this.muestra,
     this.descripcion,
+    this.margen = Medidas.m,
   });
 
   final String texto;
+
+  /// Hueco a cada lado.
+  final double margen;
 
   /// Para el lector de pantalla, si [texto] se queda corto.
   final String? descripcion;
@@ -190,8 +196,8 @@ class ChipOpcion extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: Medidas.altoToque),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Medidas.m,
+              padding: EdgeInsets.symmetric(
+                horizontal: margen,
                 vertical: Medidas.s,
               ),
               child: Row(
@@ -236,7 +242,8 @@ class ChipOpcion extends StatelessWidget {
   }
 }
 
-/// Control segmentado: varias [ChipOpcion] a partes iguales dentro de una pista.
+/// Control segmentado: varias [ChipOpcion] a partes iguales dentro de una pista. Si con la letra grande alguna palabra no
+/// cabe entera en su parte, van una debajo de otra: ninguna se parte por la mitad.
 class Segmentado<T> extends StatelessWidget {
   const new({
     required this.opciones,
@@ -249,31 +256,76 @@ class Segmentado<T> extends StatelessWidget {
   final T valor;
   final ValueChanged<T> alCambiar;
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(Medidas.xs),
-      decoration: BoxDecoration(
-        color: Paleta.de(context).superficie,
-        borderRadius: BorderRadius.circular(Medidas.radioPildora),
-      ),
-      child: Row(
-        children: [
-          for (final (i, o) in opciones.indexed) ...[
-            if (i > 0) const SizedBox(width: Medidas.xs),
-            Expanded(
-              child: ChipOpcion(
-                texto: o.texto,
-                icono: o.icono,
-                seleccionado: o.valor == valor,
-                alPulsar: () => alCambiar(o.valor),
-              ),
-            ),
-          ],
-        ],
-      ),
+  /// Lo que pide la opción con la palabra más larga para no partirla: su icono y sus huecos incluidos.
+  double _minimo(BuildContext context) {
+    final base = Theme.of(context).textTheme.bodyMedium ?? const TextStyle();
+    final medidor = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
     );
+    var minimo = 0.0;
+    for (final o in opciones) {
+      // El icono mide 18 y lleva un hueco detrás.
+      final icono = o.icono == null ? 0.0 : 18 + Medidas.s;
+      for (final palabra in o.texto.split(' ')) {
+        medidor
+          ..text = TextSpan(
+            text: palabra,
+            style: base.copyWith(
+              fontSize: Letra.cuerpo,
+              fontWeight: FontWeight.w600,
+            ),
+          )
+          ..layout();
+        minimo = math.max(minimo, medidor.width + icono + 2 * Medidas.s);
+      }
+    }
+    medidor.dispose();
+    return minimo;
   }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, hueco) {
+      final parte =
+          (hueco.maxWidth - Medidas.xs * (opciones.length + 1)) /
+          opciones.length;
+      final apiladas = _minimo(context) > parte;
+      final chips = [
+        for (final o in opciones)
+          ChipOpcion(
+            texto: o.texto,
+            icono: o.icono,
+            margen: Medidas.s,
+            seleccionado: o.valor == valor,
+            alPulsar: () => alCambiar(o.valor),
+          ),
+      ];
+      return Container(
+        padding: const EdgeInsets.all(Medidas.xs),
+        decoration: BoxDecoration(
+          color: Paleta.de(context).superficie,
+          borderRadius: BorderRadius.circular(
+            apiladas ? Medidas.radioHoja : Medidas.radioPildora,
+          ),
+        ),
+        child: Flex(
+          direction: apiladas ? Axis.vertical : Axis.horizontal,
+          mainAxisSize: apiladas ? MainAxisSize.min : MainAxisSize.max,
+          crossAxisAlignment: apiladas
+              ? CrossAxisAlignment.stretch
+              : CrossAxisAlignment.center,
+          children: [
+            for (final (i, chip) in chips.indexed) ...[
+              if (i > 0)
+                const SizedBox(width: Medidas.xs, height: Medidas.xs),
+              if (apiladas) chip else Expanded(child: chip),
+            ],
+          ],
+        ),
+      );
+    },
+  );
 }
 
 /// Campo de texto del diseño: etiqueta SIEMPRE visible encima, caja gris que crece con la letra, error debajo.
