@@ -14,15 +14,25 @@ mixin _Acciones on _Base, _Consultas, _Camara {
   @override
   void initState() {
     super.initState();
-    // Al acabar el viaje no queda abierta la ficha de quien se eligió para pedirlo.
+    // Al acabar el viaje o cancelar el pedido no queda abierta la lista ni la ficha desde la que se pidió.
     ref.listenManual(
-      pedidoEnCursoProvider.select((e) => e.value?.asignada ?? false),
+      pedidoEnCursoProvider.select(
+        (e) => (e.value?.abierta ?? false) || (e.value?.asignada ?? false),
+      ),
       (antes, ahora) {
-        if (antes != true || ahora || _elegido == null) return;
-        _quitarTarjeta();
-        _hoja.ir(AlturaHoja.recogida);
+        // Después: puede avisar mientras se construye algo.
+        if (antes == true && !ahora) scheduleMicrotask(_alCerrarPedido);
       },
     );
+  }
+
+  void _alCerrarPedido() {
+    if (!mounted) return;
+    // Solo sale de ella: la próxima vez la app se abrirá como prefiere.
+    if (_vista == _Vista.lista) return _cerrarLista(recordar: false);
+    if (_elegido == null) return;
+    _quitarTarjeta();
+    _hoja.ir(AlturaHoja.recogida);
   }
 
   /// El botón de ubicarse: a «Tú» y otra lectura. Sin GPS no lleva al punto que confirmó, que parecería que lo encontró.
