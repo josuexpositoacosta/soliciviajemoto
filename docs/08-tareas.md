@@ -49,7 +49,7 @@ Todo va en la primera entrega. Este es el orden; el detalle de cada tarea está 
 | Etapa | Qué | A la vez | Hace falta del usuario |
 |---|---|---|---|
 | 0 · Aprobar | 8.0 y 8.0b | Prueba del SMS (8B1) y aviso real de Firebase (7.1): no tocan la app | Aprobar con su socio; su PIN y una transferencia pequeña; mandar un aviso desde la web de Firebase |
-| 1 · Arreglar | S-F1 a S-F8 y 8B14 | 🪶 S-F1, S-F6 y S-F8 en una rama; 🏋️ S-F2, S-F3, S-F4, S-F5 y S-F7 en otra (mismas pantallas). Mientras, V4 y V5 en el teléfono | Prestar el teléfono |
+| 1 · Arreglar | S-F1 a S-F13 y 8B14 | 🪶 S-F1, S-F6, S-F8 y S-F9 en una rama; 🏋️ S-F2 a S-F5, S-F7 y S-F10 a S-F13 en otra (mismas pantallas). Mientras, V4 y V5 en el teléfono | Prestar el teléfono |
 | 2 · Construir | Ola 8, vueltas 1 a 5 | Tres frentes: base, app y control, según la [tabla de vueltas](#orden-y-qué-va-a-la-vez). La 7.1 entra antes de la vuelta 4 | — |
 | 3 · Comprobar | V6 con V8B, 8I1, 8I2, V8I y un ciclo entero de actualización | V8I y las capturas de las guías (H4) | Dos personas para V6 |
 | 4 · Preparar | G8 (clave de firma), H4, copia de la base en la PC, plazos de borrado y limpieza de los datos de prueba | H4 y la limpieza | Guardar la clave; aprobar plazos y copia |
@@ -66,7 +66,7 @@ Todo va en la primera entrega. Este es el orden; el detalle de cada tarea está 
 |---|---|---|---|---|---|
 | 1.1–1.3 | Tema, base del alta, alta en dos pasos (P01–P03) | P1 | — | — | ✅ |
 | 1.4 | Confirmar ubicación (P04) | P1 | 🏋️ | Redmi | 🧪 |
-| 1.5 | Inicio del cliente y del conductor (P05, P10) | P1 | 🏋️ | Redmi | 🧪 |
+| 1.5 | Inicio del cliente y del conductor (P05, P10) | P1 | 🏋️ | Redmi | ✅ |
 | 1.6 | Registro del teléfono y del uso | P2 | 🏋️ | Redmi | 🧪 |
 | 2.1–2.2 | Licencias en el servidor | P2 | 🪶 | — | 🧪 |
 | 2.3 | Pantalla de licencia (P12) y aviso de días | P2 | 🏋️ | Redmi | 🧪 |
@@ -401,6 +401,11 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F6 | «Mi plan» dice que las llamadas cuentan «una por cliente y día»; la regla ([15](15-control-cobro-y-ayuda.md#contar-el-uso)) es una por cliente cada 30 días. Parece que cuenta de más | `uso/mi_uso.dart` | ⬜ |
 | S-F7 | La primera vez como conductor, el mapa abre con toda Cuba hasta ponerse disponible | inicio del conductor | ⬜ |
 | S-F8 | «Mostrar mi teléfono a mis clientes» es obligatoria y viene sin marcar: el primer «Guardar» falla. Explicarlo antes de tocar, no después | alta del conductor | ⬜ |
+| S-F9 | Redmi, letra al 140 %: la pestaña «Conductores» se parte en «Conductore / s» | `archivo/pestana_conductores.dart` | ⬜ |
+| S-F10 | Redmi, letra al 140 %: «Trabajo» queda tapado por el botón de filtros en el inicio del cliente | `inicio/` | ⬜ |
+| S-F11 | Con el GPS encendido e impreciso, tras corregir el punto y confirmar, el inicio sigue con «Tú» en el sitio del GPS y «GPS impreciso · corregir»; el pedido sí recoge en el punto corregido. Falta la causa y saber con qué punto se pide después de reabrir (se parece a F5) | `inicio/cliente_consultas.dart` | ⬜ |
+| S-F12 | Tarjeta de un punto: repite el barrio («… (Veguita de Galo), Veguita de Galo») y con letra grande el segundo botón queda bajo la barra | `inicio/tarjetas_mapa.dart` | ⬜ |
+| S-F13 | Al encender la ubicación con la app delante sigue diciendo «apagada» hasta tocar «Buscar mi ubicación». Visto encendiéndola por adb; repetir desde los ajustes | `inicio/` | ⬜ |
 
 Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
 
@@ -449,7 +454,6 @@ automáticas, SQL contra Supabase y la app en modo web. Una tarea solo pasa de �
 | Tarea | Qué probar |
 |---|---|
 | 1.4 | Permiso de ubicación, GPS real, ciudad detectada y corregir el punto |
-| 1.5 | Inicio del cliente y del conductor; «Disponible» cambia en Supabase |
 | 1.6 | El arranque registra el teléfono y el evento `inicio` |
 | 2.1–2.3 | La cuenta recibe la prueba de 30 días; P12 al desactivarla y «Volver a comprobar» |
 | A1–A6 | Alta con cada transporte, envío al moverse, corte de red y consumo de datos |
@@ -460,6 +464,11 @@ automáticas, SQL contra Supabase y la app en modo web. Una tarea solo pasa de �
 | C6, 4.2 | Viaje entero con dos teléfonos: «Ya llegué» suena y se ve en el del cliente; terminar y cancelar desde los dos lados; abrir la app de mapas; reabrir la app en modo avión y llamar |
 | C7 | «Mi día» tras terminar un viaje, y sin red |
 | C8 | Compartir por WhatsApp y por SMS: llega el texto que se enseñó |
+
+**Ronda del 28-12-2026** (Redmi Note 8, app 0.2.0, letra al 140 %): sin cierres ni errores en el registro. Bien: entrar con Google, buscador con
+faltas, pedir y cancelar, pasar a conductor y volver, y «Disponible» (cambia en Supabase y se para). Primera posición bajo techo entre 20 y 80 s, con
+300 a 500 m de error. Memoria: 204 MB. La 1.5 pasa a ✅. La 1.4 funciona, pero espera a S-F11. De «Ubicación», comprobado el paso 5; el cuadro de Google
+no salió, pero con el Wi-Fi encendido. Faltan un segundo teléfono (viaje entero), la calle y la pantalla apagada.
 
 ### Ubicación con el Wi-Fi apagado
 
