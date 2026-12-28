@@ -250,7 +250,7 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 
 ## Ola 8 · Pago, domicilio, referidos, auxilio, negocios, actividades y niveles
 
-Propuesta del usuario y su socio, 27-12-2026. Recorridos, reglas, ajustes y contratos: [17-ola-8.md](17-ola-8.md). **Aprobadas las pantallas el 28-12-2026: se programa.** Las del pago se enseñan al usuario antes de programarlas.
+Propuesta del usuario y su socio, 27-12-2026. Recorridos, reglas, ajustes y contratos: [17-ola-8.md](17-ola-8.md). **Aprobadas las pantallas el 28-12-2026: se programa.** También las del pago.
 
 **Todo lleva prueba (usuario, 28-12-2026):** cada tarea, también las de base y de control, dice cómo se prueba en un celular. Acabada en el código y con sus
 pruebas automáticas en verde queda en 🧪; solo pasa a ✅ después de probarla en un celular real.
@@ -259,18 +259,18 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8.0 | **El usuario aprueba las pantallas** (37 ids del encargo) y contestan lo que queda por decidir en [17](17-ola-8.md) . **27-12-2026: el usuario aprueba las pantallas de control (segunda pasada).** **28-12-2026: la app de viajes le parece bastante bien; pide ampliar Negocios con productos y servicios** (NE5 y NE6). **El mismo día aprueba el diseño de la app de viajes, con esas pantallas.** **Dice también que no hace falta el visto bueno de su socio:** **ve los recorridos arreglados, aprueba los iconos y ayudas y da el sí para programar.** Falta que vea las del pago, rehechas para cuando se interrumpe | P1 | 🪶 | Pantallas dibujadas | ✅ menos pago |
+| 8.0 | **El usuario aprueba las pantallas** (37 ids del encargo) y contestan lo que queda por decidir en [17](17-ola-8.md) . **27-12-2026: el usuario aprueba las pantallas de control (segunda pasada).** **28-12-2026: la app de viajes le parece bastante bien; pide ampliar Negocios con productos y servicios** (NE5 y NE6). **El mismo día aprueba el diseño de la app de viajes, con esas pantallas.** **Dice también que no hace falta el visto bueno de su socio:** **ve los recorridos arreglados, aprueba los iconos y ayudas y da el sí para programar.** Falta que vea las del pago, rehechas para cuando se interrumpe. **Aprobadas también las del pago (28-12-2026)** | P1 | 🪶 | Pantallas dibujadas | ✅ |
 | 8.0b | **28-12-2026: láminas corregidas en las dos apps.** Marca de «oculto» hecha y app de viajes unida; falta control. Corregir las láminas con lo que se apruebe: en control, al revisar un negocio, volver a enseñar el teléfono y si hace domicilios; mismo importe de ejemplo en las dos apps; [valores iniciales](17-ola-8.md#valores-iniciales-los-que-mandan) y el interruptor de domicilios en Perfil. Unir después las dos ramas `diseno/ola-8` | P1 | 🪶 | 8.0 | ⬜ |
 
 ### Grupo A · Funciones y ajustes
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8A0a | App: pieza común de lista que carga solo lo que se ve y por páginas ([regla 8](17-ola-8.md#reglas-comunes)), con su prueba de 1 000 filas. Pasar a ella las que ya existen y pueden crecer: archivo, Mis conductores, Mi día, buscar conductor, buscar lugar, Mis lugares y ofertas. **Hecha y en verde (28-12-2026):** `lib/core/ui/lista_por_partes.dart`; `test/listas_vigiladas_test.dart` avisa si aparece una lista nueva sin ella. En el celular: más de 10 viajes pasados, que lleguen solos y «Reintentar» sin red; Mis conductores, quitar y deshacer; buscar conductor y lugar con letra grande | P2 | 🏋️ | etapa 1 | 🧪 |
+| 8A0a | App: pieza común de lista que carga solo lo que se ve y por páginas ([regla 8](17-ola-8.md#reglas-comunes)), con su prueba de 1 000 filas. Pasar a ella las que ya existen y pueden crecer: archivo, Mis conductores, Mi día, buscar conductor, buscar lugar, Mis lugares y ofertas. **Hecha y en verde (28-12-2026):** `lib/core/ui/lista_por_partes.dart`; `test/listas_vigiladas_test.dart` avisa si aparece una lista nueva sin ella. En el celular: más de 10 viajes pasados, que lleguen solos y «Reintentar» sin red; Mis conductores, quitar y deshacer; buscar conductor y lugar con letra grande. **Visto en el Redmi:** 13 viajes que llegan solos, posición, buscadores y Mis lugares; 1,4 % de cuadros lentos. Falta quitar y «Deshacer», y «Reintentar» sin red | P2 | 🏋️ | etapa 1 | 🧪 |
 | 8A0c | Lo que queda de la regla 8, corto hoy: solicitudes del conductor y lista de «cerca» (hasta 30, dentro de la hoja del mapa: toca `mapa_con_hoja.dart`), y en la base páginas de 20 en `mis_viajes` y por partes en `mis_conductores` (hoy hasta 100 de una vez) | P3 | 🏋️ | 8A0a, 8A2 | ⬜ |
 | 8A0b | Control: la misma pieza. Hoy `core/ui/pantalla.dart` construye todas las filas; pasar Conductores, Pagos, Por revisar e historial | P2 | 🏋️ | 8.0 | 🔄 |
 | 8A1 | Base: funciones, campos con límites, historial, `control_funciones` y `control_cambiar_funcion`. **Hecha y aplicada en la nube (28-12-2026);** prueba 35 en verde también allí. Sin `desde_version` una función no se puede encender: cada grupo la pone en su migración, con su `privado.en_marcha_<clave>()`. Se ve en el celular con 8A4 | P2 | 🪶 | 8.0 | 🧪 |
-| 8A2 | Base: `funciones` y `novedades` en `abrir_app`, solo si cambió, y `funcion_vale` según la versión de la app. **Hecha y en verde (28-12-2026).** Una app ya instalada recibe lo mismo byte por byte | P2 | 🪶 | 8A1 | 🧪 |
+| 8A2 | Base: `funciones` y `novedades` en `abrir_app`, solo si cambió, y `funcion_vale` según la versión de la app. **Hecha y en verde (28-12-2026).** Una app ya instalada recibe lo mismo byte por byte. **Aplicada en la nube:** 10, 13, 21, 34, 35 y 36 en verde allí | P2 | 🪶 | 8A1 | 🧪 |
 | 8A3 | App: leer, guardar y aplicar las funciones; novedades; iconos con clave y «Otros» | P2 | 🏋️ | 8A2 | 🔄 |
 | 8A4 | Control: CF1 y CF2, con el formulario que se dibuja con lo que dice el servidor. **Hecha y en verde (28-12-2026),** en Más → Funciones. En el celular: cambiar un número, una lista y unas fichas con el teclado abierto, deshacer, historial, sin red y letra grande. Encender se prueba en V8A | P2 | 🏋️ | 8A1 | 🧪 |
 | V8A | Comprobación: encender, apagar con algo en marcha, límites, app vieja igual byte por byte y bytes al abrir | P2 | 🏋️ | 8A1–8A4 | ⬜ |
@@ -292,8 +292,8 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8B11 | Control: CP2, avisar del repaso, «Leer desde» una fecha y aviso de horas sin leer | P2 | 🏋️ | 8B7, 8B5 | ⬜ |
 | 8B12 | Control: CP3, escribiendo el número dos veces | P2 | 🏋️ | 8B6, 8A4 | ⬜ |
 | 8B13 | Control: CP4 y CP5 | P2 | 🏋️ | 8B8, 8A4 | ⬜ |
-| 8B14 | App: tiempo sin red medido con el contador interno de Android además de la hora, y su mensaje. **Hecho y en verde.** Si la hora no cuadra se sigue trabajando y se pregunta al servidor cada 5 min. En el celular, sin red: cambiar la hora adelante y atrás, y reiniciar; sigue trabajando, y al volver la red todo normal. Queda para el pago la lámina de la hora con «Abrir los ajustes» | P2 | 🪶 | 8.0 | 🧪 |
-| 8B15 | App: **diario del pago**: escribir y comprobar cada paso antes de darlo; no se pierde al salir, con la memoria llena ni al actualizar. Va antes que 8B3 | P2 | 🏋️ | 8.0 | ⬜ |
+| 8B14 | App: tiempo sin red medido con el contador interno de Android además de la hora, y su mensaje. **Hecho y en verde.** Si la hora no cuadra se sigue trabajando y se pregunta al servidor cada 5 min. En el celular, sin red: cambiar la hora adelante y atrás, y reiniciar; sigue trabajando, y al volver la red todo normal. Queda para el pago la lámina de la hora con «Abrir los ajustes». **Visto en el Redmi:** atrasada 3 horas y 400 días sigue funcionando, también al reabrir. Falta ver que se recupera al devolverla | P2 | 🪶 | 8.0 | 🧪 |
+| 8B15 | App: **diario del pago**: escribir y comprobar cada paso antes de darlo; no se pierde al salir, con la memoria llena ni al actualizar. Va antes que 8B3 | P2 | 🏋️ | 8.0 | 🔄 |
 | 8B16 | App y base: «Mi pago» también en «Tu cuenta está en otro teléfono» | P2 | 🏋️ | 8B2, 8B4 | ⬜ |
 | 8B17 | Base: cruce del SMS de quien cobra con el número del conductor, y ajuste `pago_a_mano` | P2 | 🪶 | 8B2 | ⬜ |
 | 8B18 | Control: leer y enviar con la app cerrada | P3 | 🏋️ | 8B11 | ⬜ |
@@ -415,6 +415,7 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F15 | Menores: minutos distintos en la lista y la tarjeta; tras cancelar sigue abierta la lista; «corregir» abre un momento toda Cuba | `inicio/`, `ubicacion/` | ✅ Redmi, 28-12 |
 | S-F16 | «Ver la lista» solo abre la primera vez: tras volver al mapa o cancelar un pedido hecho desde ella, la hoja no se mueve hasta reiniciar la app | `core/ui/mapa_con_hoja.dart`, `inicio/cliente_acciones.dart` | ✅ Redmi, 28-12 |
 | S-F17 | Menores: si se apaga la ubicación con el inicio abierto no avisa hasta tocar «Actualizar»; la tarjeta dice «Unos 1 minutos» al lector de pantalla; «© OpenStreetMap» tapa la etiqueta «Tú»; al 140 % la hora se parte en dos líneas en «Va por ti» y, con el aviso rojo de «Mi ubicación», «Escribir mi calle» queda bajo la pantalla. También la píldora «2 cerca», que tapaba «Tú» con la hoja a media altura | `inicio/`, `ubicacion/`, `pedidos/viaje_pantalla.dart` | ✅ Redmi, 28-12 |
+| S-F18 | Menor: con una fecha de otro año («28 dic 2026, 3:35 p. m.») el precio baja a otra línea en unas tarjetas de Mis viajes y en otras no. Se verá al cambiar de año | `archivo/lista_viajes.dart` | ⬜ |
 
 Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
 
