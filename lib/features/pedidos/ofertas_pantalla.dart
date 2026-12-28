@@ -14,6 +14,7 @@ import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
 import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/cerca/cerca_control.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
@@ -322,6 +323,9 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
     final vistas = estado.vistas;
     final orden = estado.ordenReal;
     final ocupado = estado.accion != null;
+    // Lo del teléfono: no consulta.
+    final cerca = ref.watch(cercaProvider).value?.guardado;
+    final recogida = enCurso.puntos?.recogida;
     return [
       SizedBox(key: _claveLista),
       // Sin ningún precio no hay «más barata» que elegir.
@@ -346,6 +350,16 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
         TarjetaOferta(
           key: Key('oferta-${o.id}'),
           oferta: o,
+          distancia: recogida == null
+              ? null
+              : cerca?.distanciaDeOferta(
+                  nombre: o.nombre,
+                  tipo: o.tipo,
+                  marca: o.marca,
+                  color: o.color,
+                  recogida: recogida,
+                  segunOferta: o.distancia,
+                ),
           mejor: i == 0,
           sigue: estado.sigue(o),
           etiqueta: _etiqueta(vistas, o, orden),
@@ -754,6 +768,7 @@ class TarjetaOferta extends StatelessWidget {
     required this.mejor,
     required this.alElegir,
     super.key,
+    this.distancia,
     this.etiqueta,
     this.sigue = true,
     this.cargando = false,
@@ -761,6 +776,9 @@ class TarjetaOferta extends StatelessWidget {
   });
 
   final Oferta oferta;
+
+  /// La misma que en la lista de conductores; null si solo se sabe la de la oferta.
+  final int? distancia;
   final bool mejor;
 
   /// En qué es la mejor: «Más barata». null si no hay con qué comparar.
@@ -903,7 +921,7 @@ class TarjetaOferta extends StatelessWidget {
                       semanticsLabel: 'Llega en $min minutos',
                       style: Letra.titular(Letra.subtitulo, color: p.texto),
                     ),
-                  Text(distanciaTexto(o.distancia), style: tenue),
+                  Text(distanciaTexto(distancia ?? o.distancia), style: tenue),
                 ],
               ),
             ],
