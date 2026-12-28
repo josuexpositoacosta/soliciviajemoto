@@ -83,7 +83,7 @@ begin
   return case when r #> '{0,razones}' ? 'cuenta' then 'no vale' else 'vale' end;
 end $$;
 create function pg_temp.sin_pagos() returns void language sql security definer as $$
-  delete from public.pagos where numero like 'FALSO37%'; delete from privado.tarjetas_vistas $$;
+  delete from privado.esperas_pago; delete from public.pagos where numero like 'FALSO37%'; delete from privado.tarjetas_vistas $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
 set local role authenticated;

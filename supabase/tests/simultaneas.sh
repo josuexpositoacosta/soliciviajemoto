@@ -335,7 +335,7 @@ insert into tarifas (id, nombre, importe, cada_dias, general) values ('80000000-
   ('80000000-0000-0000-0000-0000000000e2', 'Otra', 300, 30, false);
 SQL
 sin_pagos() {
-  sql -c "update ajustes set pago_automatico = $1; delete from pagos; delete from avisos_pago; delete from pagos_esperados;
+  sql -c "update ajustes set pago_automatico = $1; delete from privado.esperas_pago; delete from pagos; delete from avisos_pago; delete from pagos_esperados;
     update licencias set tipo = 'prueba', estado = 'activa', causa = null, sin_prueba = false, desde = now() - interval '50 days',
       conductor_desde = now() - interval '50 days', hasta = now() - interval '10 days'
     where usuario_id in (select id from perfiles where rol = 'conductor'); delete from licencias_cambios"
@@ -521,7 +521,7 @@ for v in 1 2 3 4 5 6 7 8; do
 done
 igual "8 vueltas de números cruzados" "0 16" "$(grep -c 40P01 "$DIR/cruces" || true) $(grep -c '"filas"' "$DIR/cruces" || true)"
 sql -c "update ajustes set comprobar_numero_sms = false, cobro_desde = null; delete from privado.codigos_numero; delete from revisiones;
-  delete from pagos_esperados; delete from pagos; update perfiles set telefono = '+53 5 800 000' || right(id::text, 1) where id::text like '%8a_'"
+  delete from privado.esperas_pago; delete from pagos_esperados; delete from pagos; update perfiles set telefono = '+53 5 800 000' || right(id::text, 1) where id::text like '%8a_'"
 
 # 11g. Las funciones de control (8A1). Recién aplicadas las migraciones, todas apagadas; aquí se pasa también su prueba SQL, que no usa distancias.
 igual "las funciones nacen apagadas" "6 0" "$(sql -c "select count(*) || ' ' || count(*) filter (where encendida) from funciones where con_interruptor")"
@@ -543,7 +543,7 @@ a_la_vez "$(ajustar aux_km 8) 1" "$(ajustar aux_km 8)"
 igual "el mismo ajuste dos veces a la vez" "bien bien 1 · 8 1" "$r1 $r2 $esperando · $(auxilio)"
 
 # 11h. Las tarjetas de cobro (8B6), con las pruebas del cobro que no usan distancias: lo de siempre tiene que seguir igual con varias tarjetas.
-for f in 27_tarifas 28_pagos 30_cobro_revision 33_numero_sms 37_tarjetas_cobro; do
+for f in 27_tarifas 28_pagos 30_cobro_revision 33_numero_sms 37_tarjetas_cobro 38_lista_espera; do
   if sql -f "$f.sql" >"$DIR/$f" 2>&1; then echo "✔ $f.sql"; else echo "✘ $f.sql"; cat "$DIR/$f"; fallos=$((fallos + 1)); fi
 done
 # tarjeta N DATOS: la guarda un administrador con la marca que había al empezar. La f3 es la que se enseña; la f4, la segunda.
@@ -575,6 +575,61 @@ sql -c "update privado.tarjetas_cobro set retirada_en = now() - interval '90 day
 igual "se le enseña y, a la vez, la retiran" "bien bien 0 · t f" "$r1 $r2 $esperando · $(sql -c "select concat_ws(' ', privado.tarjeta_vale('3333', now()::date, $a1), privado.tarjeta_vale('3333', now()::date, '00000000-0000-0000-0000-0000000008a2'))")"
 tarjetas
 sql -c "delete from privado.tarjetas_cobro where cifras = '4444'; delete from ajustes_cambios; delete from pagos_esperados; update ajustes set cobro_desde = null"
+
+# 11i. La lista de espera (8B2). aviso QUIÉN ID NÚMERO: «Ya pagué» de la app nueva; sin número, vacío.
+aviso() { echo "como $1 \"select public.avisar_pago($3, '$(id "$2")', 'si')\""; }
+esperas() { sql -c "select coalesce(string_agg(concat_ws(' ', right(usuario_id::text, 2), estado, right(numero, 1)), ', ' order by usuario_id, n), 'ninguna') from privado.esperas_pago"; }
+sql -c "update ajustes set cobro_desde = now() - interval '60 days'"
+sin_pagos false
+a_la_vez "$(aviso a1 a7 null) 1" "$(aviso a1 a7 null)"
+igual "el mismo aviso dos veces a la vez" "bien bien 1 · a1 esperando" "$r1 $r2 $esperando · $(esperas)"
+sin_pagos false
+a_la_vez "$(aviso a1 a7 "'FALSO00000001'") 1" "$(aviso a1 a8 "'FALSO00000001'")"
+igual "el mismo número con dos ids a la vez" "bien bien 1 · a1 esperando 1" "$r1 $r2 $esperando · $(esperas)"
+sin_pagos false
+a_la_vez "$(aviso a1 a7 "'FALSO00000001'") 1" "$(aviso a2 a7 "'FALSO00000001'")"
+igual "dos cuentas con el mismo id y número" "bien bien 1 · a1 esperando 1, a2 esperando 1" "$r1 $r2 $esperando · $(esperas)"
+llega "$(sms 1)" >/dev/null
+igual "y al llegar el SMS, lo mira una persona" "a1 a_mano 1, a2 a_mano 1 · 1 por_revisar" "$(esperas) · $(pagos)"
+sin_pagos true
+a_la_vez "$(aviso a1 a7 "'FALSO00000001'") 1" "llega '$(sms 1)'"
+igual "aviso con id y, a la vez, su SMS" "bien bien 1 · a1 confirmado 1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(esperas) · $(dias)"
+sin_pagos true
+a_la_vez "llega '$(sms 1)' 1" "$(aviso a1 a7 "'FALSO00000001'")"
+igual "el SMS y, a la vez, aviso con id" "bien bien 1 · a1 confirmado 1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(esperas) · $(dias)"
+sin_pagos false
+a_la_vez "como a1 \"select public.mi_pago(true, '$(id a7)')\" 1" "como a1 \"select public.mi_pago(true, '$(id a8)')\""
+igual "la pantalla de pago abierta dos veces a la vez" "bien bien 1 · a1 empezado" "$r1 $r2 $esperando · $(esperas)"
+# Rechazarlo mientras llega su dinero: gana el primero y no queda a medias.
+sin_pagos false; eval "$(aviso a1 a7 "'FALSO00000001'")" >/dev/null
+visto=$(sql -c "select n || ', ''' || cambiada_en || '''' from privado.esperas_pago")
+a_la_vez "llega '$(sms 1)' 1" "control \"select public.control_decidir_aviso($visto, 'rechazar', 'No aparece')\""
+igual "llega su SMS y, a la vez, lo rechazan" "bien error PT409 1 · a1 encontrado 1" "$r1 $r2 $codigo$esperando · $(esperas)"
+# Confirmar uno mientras avisa otro de la misma deuda: gane quien gane, el otro no vale para el mes siguiente.
+for orden in confirma avisa; do
+  sin_pagos false; eval "$(aviso a1 a7 "'FALSO00000001'")" >/dev/null; llega "$(sms 1)" >/dev/null
+  deuda=$(sql -c "select id from pagos_esperados where estado = 'abierto' and usuario_id = $a1")
+  confirma="control \"select public.control_confirmar_pago($(pago 1), $a1, $(marca 1))\""
+  avisa="como a1 \"select public.avisar_pago('FALSO00000002', '$(id a8)', 'si', null, '$deuda')\""
+  if [ $orden = confirma ]; then a_la_vez "$confirma 1" "$avisa"; else a_la_vez "$avisa 1" "$confirma"; fi
+  sql -c "update licencias set hasta = now() - interval '10 days' where usuario_id = $a1"
+  igual "confirmar uno mientras avisa otro, primero $orden" "bien bien 1 · a1 confirmado 1, a1 esperando 2 · sin_pagar" \
+    "$r1 $r2 $esperando · $(esperas) · $(sql -c "select causa from situacion_licencia($a1)")"
+done
+: >"$DIR/cruces"
+for v in 1 2 3 4 5 6 7 8; do
+  sin_pagos true
+  como a1 "select public.mi_pago(true, '$(id a7)')" >>"$DIR/cruces" 2>&1 &
+  eval "$(aviso a1 a8 "'FALSO00000001'")" >>"$DIR/cruces" 2>&1 &
+  eval "$(aviso a2 a7 "'FALSO00000002'")" >>"$DIR/cruces" 2>&1 &
+  llega "$(sms 1), $(sms 2)" >>"$DIR/cruces" 2>&1 &
+  sql -c "select privado.avisar_esperas()" >>"$DIR/cruces" 2>&1 &
+  wait
+done
+sql -c "delete from privado.esperas_pago where estado = 'empezado'"
+igual "8 vueltas de avisos cruzados" "0 · a1 confirmado 1, a2 confirmado 2 · a1=30 a2=30" "$(grep -c ERROR "$DIR/cruces" || true) · $(esperas) · $(dias)"
+sin_pagos false
+sql -c "delete from privado.tarjetas_vistas; update ajustes set cobro_desde = null"
 
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
 sql -c "delete from solicitudes; delete from realtime.messages"

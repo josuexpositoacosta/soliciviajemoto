@@ -25,6 +25,7 @@ select set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.id('ad
 -- Los dos en pausa desde hace 10 días. nuevo: entró con el cobro en marcha. repetido: además, sin prueba.
 create function pg_temp.limpio(nuevo boolean default false, repetido boolean default false) returns void language plpgsql as $$
 begin
+  delete from privado.esperas_pago where usuario_id in (pg_temp.id('con'), pg_temp.id('sin'));
   delete from public.pagos where usuario_id in (pg_temp.id('con'), pg_temp.id('sin'));
   delete from public.pagos_esperados where usuario_id in (pg_temp.id('con'), pg_temp.id('sin'));
   update public.ajustes set cobro_desde = now() - case when nuevo then interval '80 days' else interval '40 days' end, minimo_nuevo = 0, minimo_mes = 0,
