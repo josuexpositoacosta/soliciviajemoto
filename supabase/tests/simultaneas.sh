@@ -47,6 +47,11 @@ create function realtime.send(jsonb, text, text, boolean) returns void language 
 SQL
 
 for f in ../migrations/*.sql; do
+  # La que usan las apps instaladas: 36_abrir_funciones.sql comprueba que la nueva les contesta lo mismo, byte por byte.
+  if [[ $f == *_abrir_funciones.sql ]]; then
+    sql -c "do \$\$ begin execute replace(pg_get_functiondef('public.abrir_app(text, text, text)'::regprocedure),
+      'FUNCTION public.abrir_app(', 'FUNCTION public.abrir_app_de_antes('); end \$\$"
+  fi
   { echo 'set check_function_bodies = off;'
     sed -E -e '/^create extension/d' -e '/ using gist /d' \
         -e 's/extensions\.geography\(point(, 4326)?\)/extensions.geography/g' "$f"
@@ -508,6 +513,10 @@ sql -c "update ajustes set comprobar_numero_sms = false, cobro_desde = null; del
 igual "las funciones nacen apagadas" "6 0" "$(sql -c "select count(*) || ' ' || count(*) filter (where encendida) from funciones where con_interruptor")"
 if sql -f 35_funciones.sql >"$DIR/35" 2>&1; then echo "✔ 35_funciones.sql"; else
   echo "✘ 35_funciones.sql"; cat "$DIR/35"; fallos=$((fallos + 1)); fi
+# Y lo que de ellas viaja al abrir la app (8A2), con lo que pesa.
+igual "la abrir_app de antes está para comparar" 1 "$(sql -c "select count(*) from pg_proc where proname = 'abrir_app_de_antes'")"
+if sql -f 36_abrir_funciones.sql >"$DIR/36" 2>&1; then grep -E '✔|bytes' "$DIR/36"; else
+  echo "✘ 36_abrir_funciones.sql"; cat "$DIR/36"; fallos=$((fallos + 1)); fi
 # ajustar CLAVE VALOR: con la hora que tenía la función al empezar.
 funcion() { visto=$(sql -c "select cambiada_en from funciones where clave = 'auxilio'"); sql -c 'delete from funciones_cambios'; }
 ajustar() { echo "control \"select public.control_cambiar_funcion('auxilio', '$visto', '{\\\"$1\\\": $2}')\""; }
