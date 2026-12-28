@@ -281,14 +281,14 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 |---|---|---|---|---|---|
 | 8B1 | Adelantada a la 8.0 por el usuario. **27-12-2026: leer un solo SMS de PAGOxMOVIL funciona** con consultas de saldo. **28-12-2026: con una transferencia real también, en quien paga y en quien cobra, y los dos traen el número de transacción.** **Las últimas operaciones también contestan por SMS, con el número entero.** Quien cobra lo recibe igual sin la casilla, pero sin teléfono (tardó 31 min). Faltan: por código y sin datos. **Prueba que decide**, en el teléfono y con una transferencia real: los ocho puntos de [17](17-ola-8.md#leer-un-solo-sms-qué-dice-google). Si falla, `obligatoria` no se enciende y decide el usuario | P2 | 🏋️ | usuario | 🔄 |
 | 8B6 | Base: varias tarjetas de cobro con su teléfono, gracia de la retirada y aviso a los demás administradores. La de hoy pasa a ser la primera. **Hecha y aplicada en la nube (28-12-2026):** `control_tarjetas`, `control_guardar_tarjeta`, `control_ordenar_tarjetas`; 16 pruebas en verde allí. En el celular: que «Datos para cobrar» de control siga igual | P2 | 🪶 | 8A2 | 🧪 |
-| 8B2 | Base: ajustes del pago y **lista de espera**: avisos con id, estados, una espera por pago y `situacion_licencia` que deja trabajar mientras tanto | P2 | 🪶 | 8B6 | 🔄 |
+| 8B2 | Base: ajustes del pago y **lista de espera**: avisos con id, estados, una espera por pago y `situacion_licencia` que deja trabajar mientras tanto. Escrita y en verde; antes de aplicarla se cierra un caso: un aviso solo deja trabajar por la deuda de la que habla | P2 | 🪶 | 8B6 | 🔄 |
 | 8B7 | Base: repaso completo por teléfono de cobro; las horas no se cumplen sin él; el margen de fechas cuenta desde el aviso | P2 | 🪶 | 8B2 | ⬜ |
 | 8B8 | Base: contactos de ayuda, y días por avería a muchos con vista previa y deshacer | P2 | 🪶 | 8B2 | ⬜ |
 | 8B3 | App: esperar el SMS (Kotlin) y PA3, con el «no», el tiempo agotado y sin servicios de Google. **Hecha y en verde (28-12-2026).** La parte de Android no tiene pruebas automáticas: **decide el teléfono**, con una cuenta a la que le toque pagar: permitir, no permitir, con la app detrás, quitada de recientes (sobre todo en el Redmi), un SMS de saldo mientras espera, y más de 5 minutos | P2 | 🏋️ | 8B1, 8B2 | 🧪 |
-| 8B4 | App: PA1, PA2 y PA4: códigos en el marcador, QR y «No encuentro mi número» | P2 | 🏋️ | 8B1, 8B2, 8A3 | ⬜ |
+| 8B4 | App: PA1, PA2 y PA4: códigos en el marcador, QR y «No encuentro mi número» | P2 | 🏋️ | 8B1, 8B2, 8A3 | 🔄 |
 | 8B9 | App: aviso guardado sin red que sale solo, PA5 y PA6, recordatorio de buscar el número y aviso al salir de la cuenta | P2 | 🏋️ | 8B7, 8B4 | ⬜ |
 | 8B10 | App: PA7, y la tarjeta guardada con «vista hace…» | P2 | 🏋️ | 8B8, 8B4 | ⬜ |
-| 8B5 | Control: CP1, y bancos y códigos en Cobro | P2 | 🏋️ | 8B2, 8A4 | ⬜ |
+| 8B5 | Control: CP1, y bancos y códigos en Cobro | P2 | 🏋️ | 8B2, 8A4 | 🔄 |
 | 8B11 | Control: CP2, avisar del repaso, «Leer desde» una fecha y aviso de horas sin leer | P2 | 🏋️ | 8B7, 8B5 | ⬜ |
 | 8B12 | Control: CP3, escribiendo el número dos veces. Enseña también las novedades (`mis_novedades`), que hoy control no lee. **Hecha y en verde (28-12-2026).** «Cobrar en esta tarjeta» retira la anterior; para dejarla de reserva, las flechas. En el celular: que la segunda casilla no deje pegar, letra grande, sin red, y la tira al cambiarla otro administrador | P2 | 🏋️ | 8B6, 8A4 | 🧪 |
 | 8B13 | Control: CP4 y CP5 | P2 | 🏋️ | 8B8, 8A4 | ⬜ |
