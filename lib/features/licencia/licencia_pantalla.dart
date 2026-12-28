@@ -246,7 +246,7 @@ class AvisoLicencia extends ConsumerWidget {
     final aviso = texto(l, ahora);
     if (aviso == null) return const SizedBox.shrink();
     final guardado = ref.watch(pagoGuardadoProvider);
-    final revisando = l.pagarAntes != null && guardado.enRevision(ahora);
+    final revisando = l.pagarAntes != null && guardado.enRevision;
     final cobro = l.cobroDesde;
     final sePaga =
         l.pagarAntes != null && (cobro == null || !ahora.isBefore(cobro));
@@ -266,7 +266,7 @@ class AvisoLicencia extends ConsumerWidget {
             key: const Key('aviso-pagar'),
             texto: revisando
                 ? 'Ver mi pago'
-                : guardado.aMedias(ahora)
+                : guardado.aMedias
                 ? 'Seguir pagando donde lo dejaste'
                 : 'Pagar mi plan',
             icono: Icons.payments,
