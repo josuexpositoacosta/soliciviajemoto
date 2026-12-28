@@ -38,9 +38,9 @@ grant execute on all functions in schema pg_temp to authenticated, anon;
 
 insert into auth.users (id, email) select pg_temp.id(s), 'abrirf-' || s || '@prueba.test' from unnest(array['c1', 'c2', 'a1', 'f0']) s;
 insert into public.perfiles (id, nombre, rol, ciudad, telefono, telefono_visible, ubicacion, ubicacion_en)
-select pg_temp.id(s), s, case when s = 'a1' then 'conductor' else 'cliente' end::public.rol_usuario, 'Abrirlandia', '+53 5 360 00' || case s when 'c1' then '01' when 'c2' then '02' else '11' end, s = 'a1',
+select pg_temp.id(s), s, case when s = 'a1' then 'conductor' else 'cliente' end::public.rol_usuario, 'Abrirlandia', '+53 5 360 000' || n, s = 'a1',
        extensions.st_setsrid(extensions.st_makepoint(-79.95, 22.4), 4326), now()
-from unnest(array['c1', 'c2', 'a1']) s;
+from unnest(array['c1', 'c2', 'a1']) with ordinality t(s, n);
 insert into public.vehiculos (conductor_id, tipo, marca, chapa, color) values (pg_temp.id('a1'), 'moto', 'Suzuki', 'P936001', 'Roja');
 
 -- Se parte de cero, esté como esté la base. Las entiende la 0.3.0; actividades, la 0.4.0; niveles, ninguna.
