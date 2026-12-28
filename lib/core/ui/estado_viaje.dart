@@ -117,6 +117,13 @@ class LineaEstado extends StatelessWidget {
   }
 }
 
+/// Con las horas de 12 sin partir: «2:24 p. m.» pasa entero a la línea de abajo. Es solo para pintar; lo que se manda por
+/// SMS sigue con espacios normales, que caben en un mensaje más largo.
+String horaEntera(String texto) => texto.replaceAllMapped(
+  RegExp(r'(\d) ([ap])\. m\.'),
+  (m) => '${m[1]}\u00A0${m[2]}.\u00A0m.',
+);
+
 /// Lo siguiente que pasa, en una tarjeta sobre el mapa: «Yunior va por ti», «Visto hace 1 min».
 class TarjetaSiguiente extends StatelessWidget {
   const new({
@@ -160,7 +167,7 @@ class TarjetaSiguiente extends StatelessWidget {
                       container: true,
                       liveRegion: true,
                       child: Text(
-                        titulo,
+                        horaEntera(titulo),
                         style: TextStyle(
                           fontSize: Letra.grande,
                           fontWeight: FontWeight.w700,
@@ -171,7 +178,7 @@ class TarjetaSiguiente extends StatelessWidget {
                     if (detalle case final detalle?) ...[
                       const SizedBox(height: Medidas.xxs),
                       Text(
-                        detalle,
+                        horaEntera(detalle),
                         // Más líneas taparían el mapa.
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,

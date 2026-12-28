@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 
+import 'falsos.dart' show letraReal;
 import 'ui_test.dart' show pintar;
 
 Widget _todo(VoidCallback alTocar) => Column(
@@ -48,6 +53,47 @@ void main() {
       }
     });
   }
+
+  testWidgets('en «Va por ti», con la letra al 140 % y al 200 % la hora no se '
+      'parte', (t) async {
+    await letraReal();
+    final viaje = Viaje(
+      id: 'v1',
+      estado: EstadoSolicitud.asignada,
+      soyConductor: false,
+      nombre: 'Yunior Pérez',
+      precio: 100,
+      moneda: 'CUP',
+      recogidaEn: DateTime(2026, 12, 28, 14, 24),
+      recogida: const LatLng(22.4067, -79.9647),
+    );
+    for (final escala in [1.4, 2.0]) {
+      await pintar(
+        t,
+        PersonaViaje(viaje: viaje, detalle: 'Quedó a las 2:24 p. m.'),
+        escala: escala,
+        tema: Tema.claro,
+      );
+      final parrafo = t.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byKey(const Key('viaje-detalle')),
+          matching: find.byType(RichText),
+        ),
+      );
+      final texto = parrafo.text.toPlainText();
+      final lineas = {
+        for (final caja in parrafo.getBoxesForSelection(
+          TextSelection(
+            baseOffset: texto.indexOf('2:24'),
+            extentOffset: texto.length,
+          ),
+        ))
+          caja.top.round(),
+      };
+      expect(lineas, hasLength(1), reason: 'letra $escala');
+      expect(t.takeException(), isNull);
+    }
+  });
 
   testWidgets('el lector de pantalla dice el paso y la acción entera', (
     t,

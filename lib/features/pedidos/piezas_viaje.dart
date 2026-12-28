@@ -473,7 +473,7 @@ class PersonaViaje extends StatelessWidget {
               ),
               const SizedBox(height: Medidas.xxs),
               Text(
-                detalle,
+                horaEntera(detalle),
                 key: const Key('viaje-detalle'),
                 style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
               ),
@@ -514,7 +514,11 @@ Widget tarjetaViaje(
 Widget? detalleEnHoja(BuildContext context, String? detalle, IconData icono) =>
     detalle == null || !letraMuyGrande(context)
     ? null
-    : Nota(key: const Key('estado-detalle'), texto: detalle, icono: icono);
+    : Nota(
+        key: const Key('estado-detalle'),
+        texto: horaEntera(detalle),
+        icono: icono,
+      );
 
 /// Si lo de la hoja recogida, que tapa media pantalla como mucho, no cabe entero: entonces va delante lo que se toca.
 bool hojaApretada(BuildContext context) {
