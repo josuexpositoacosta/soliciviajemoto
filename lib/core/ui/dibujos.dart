@@ -45,10 +45,10 @@ class _PintorG extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Convierte un trazado SVG sencillo (M L H V C Z, absolutos y relativos, con repetición implícita) en un [Path].
+/// Convierte un trazado SVG sencillo (M L H V C Q A Z, absolutos y relativos, con repetición implícita) en un [Path].
 Path trazadoSvg(String d) {
   final path = Path();
-  final fichas = RegExp(r'[MLHVCZmlhvcz]|-?\d*\.?\d+')
+  final fichas = RegExp(r'[MLHVCQAZmlhvcqaz]|-?\d*\.?\d+')
       .allMatches(d)
       .map((m) => m.group(0)!)
       .toList();
@@ -86,6 +86,26 @@ Path trazadoSvg(String d) {
         x = ox + n();
         y = oy + n();
         path.cubicTo(x1, y1, x2, y2, x, y);
+      case 'Q':
+        final x1 = ox + n();
+        final y1 = oy + n();
+        x = ox + n();
+        y = oy + n();
+        path.quadraticBezierTo(x1, y1, x, y);
+      case 'A':
+        final radio = Radius.elliptical(n(), n());
+        final giro = n();
+        final largo = n() != 0;
+        final horario = n() != 0;
+        x = ox + n();
+        y = oy + n();
+        path.arcToPoint(
+          Offset(x, y),
+          radius: radio,
+          rotation: giro,
+          largeArc: largo,
+          clockwise: horario,
+        );
       case 'Z':
         path.close();
     }

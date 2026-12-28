@@ -5,17 +5,21 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 /// Fila que lleva a otro sitio o hace algo: icono, título, detalle y flecha. Se toca entera.
 class FilaAccion extends StatelessWidget {
   const new({
-    required this.icono,
     required this.titulo,
     required this.alPulsar,
     super.key,
+    this.icono,
+    this.dibujo,
     this.detalle,
     this.tono = Tono.neutro,
     this.cargando = false,
     this.suelta = false,
-  });
+  }) : assert(icono != null || dibujo != null);
 
-  final IconData icono;
+  final IconData? icono;
+
+  /// En lugar de [icono], un dibujo propio.
+  final Widget? dibujo;
   final String titulo;
   final String? detalle;
   final Tono tono;
@@ -44,7 +48,7 @@ class FilaAccion extends StatelessWidget {
           ),
           child: Row(
             children: [
-              IconoCirculo(icono: icono, tono: tono),
+              IconoCirculo(icono: icono, dibujo: dibujo, tono: tono),
               const SizedBox(width: Medidas.sm),
               Expanded(
                 child: Column(
