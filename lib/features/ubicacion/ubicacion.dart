@@ -134,7 +134,8 @@ abstract class Gps {
   /// Lo que va pasando con el GPS del teléfono: solo mientras se busca. No lo enciende.
   Stream<SenalGps> senal();
 
-  /// Cada vez que se enciende la ubicación del teléfono. Es un aviso de Android: escucharlo no enciende el GPS.
+  /// Al encenderse la ubicación del teléfono, y puede que más de una vez. Es un aviso de Android: escucharlo no enciende el
+  /// GPS.
   Stream<void> encendida();
 
   Future<void> abrirAjustes(AjustesGps cuales);
@@ -166,6 +167,11 @@ class GeolocatorGps implements Gps {
   static const _movimiento = EventChannel('soliciviajemoto/gps/movimiento');
 
   static const _senal = EventChannel('soliciviajemoto/gps/senal');
+
+  /// Uno para toda la app: el inicio sigue escuchando debajo de «Mi ubicación».
+  static final Stream<Object?> _encendidos = const EventChannel(
+    'soliciviajemoto/gps/encendida',
+  ).receiveBroadcastStream();
 
   /// Una posición guardada más vieja ya no dice dónde está (el mismo límite que en docs/09).
   static const _reciente = Duration(minutes: 30);
@@ -214,10 +220,21 @@ class GeolocatorGps implements Gps {
 
   /// Con [pedir] en false no enseña ningún cuadro: sin permiso, falla.
   Future<void> _permiso({required bool pedir}) async {
-    if (!await Geolocator.isLocationServiceEnabled()) {
-      throw gpsApagado;
-    }
+    if (!await _estaEncendida()) throw gpsApagado;
     await _soloPermiso(pedir: pedir);
+  }
+
+  /// Lo dice Android, igual que [encendida]. Geolocator se lo pregunta a Google, que recién encendida puede decir aún que no.
+  static Future<bool> _estaEncendida() async {
+    try {
+      final si = await _canal
+          .invokeMethod<bool>('encendida')
+          .timeout(const Duration(seconds: 2));
+      if (si != null) return si;
+    } on Exception {
+      // Queda geolocator.
+    }
+    return await Geolocator.isLocationServiceEnabled();
   }
 
   Future<void> _soloPermiso({required bool pedir}) async {
@@ -377,8 +394,7 @@ class GeolocatorGps implements Gps {
   );
 
   @override
-  Stream<void> encendida() => Geolocator.getServiceStatusStream()
-      .where((estado) => estado == ServiceStatus.enabled);
+  Stream<void> encendida() => _encendidos;
 
   @override
   Future<void> abrirAjustes(AjustesGps cuales) async {

@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
+
+import 'falsos.dart';
 
 Position _posicion(double lat, {Duration hace = Duration.zero}) => Position(
   latitude: lat,
@@ -78,12 +81,27 @@ class _Geolocator extends GeolocatorPlatform {
   }
 }
 
+/// Para la app entera: lee y avisa como el de verdad; lo demás, falso.
+class _GpsDeVerdad extends GpsFalso {
+  static const _gps = GeolocatorGps(plazo: Duration(milliseconds: 100));
+
+  @override
+  Future<bool> conPermiso() => _gps.conPermiso();
+
+  @override
+  Future<LecturaGps> leer({bool pedir = false}) => _gps.leer(pedir: pedir);
+
+  @override
+  Stream<void> encendida() => _gps.encendida();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const canal = MethodChannel('soliciviajemoto/gps');
   const lecturas = EventChannel('soliciviajemoto/gps/lecturas');
   const satelites = EventChannel('soliciviajemoto/gps/satelites');
   const busca = EventChannel('soliciviajemoto/gps/busca');
+  const ajuste = EventChannel('soliciviajemoto/gps/encendida');
   const gps = GeolocatorGps(plazo: Duration(milliseconds: 100));
   final mensajero =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -92,6 +110,9 @@ void main() {
   late bool conGoogle;
   late Map<String, double>? lectura;
   late List<String> llamadas;
+
+  /// Lo que dice Android de si está encendida; null, lo mismo que geolocator.
+  late bool? android;
 
   /// Google ni contesta ni falla.
   late bool googleMudo;
@@ -105,9 +126,10 @@ void main() {
     lectura = {'lat': 22.4, 'lon': -79.96, 'precision': 8};
     llamadas = [];
     googleMudo = false;
+    android = null;
     encendidos = {};
     veces = {};
-    for (final c in [satelites, busca]) {
+    for (final c in [satelites, busca, ajuste]) {
       mensajero.setMockStreamHandler(
         c,
         MockStreamHandler.inline(
@@ -120,6 +142,7 @@ void main() {
       );
     }
     mensajero.setMockMethodCallHandler(canal, (llamada) async {
+      if (llamada.method == 'encendida') return android ?? geolocator.encendida;
       llamadas.add(llamada.method);
       if (googleMudo && llamada.method != 'dejarDeLeer') {
         return await Completer<Object>().future;
@@ -136,6 +159,7 @@ void main() {
       ..setMockMethodCallHandler(canal, null)
       ..setMockStreamHandler(satelites, null)
       ..setMockStreamHandler(busca, null)
+      ..setMockStreamHandler(ajuste, null)
       ..setMockStreamHandler(lecturas, null);
   });
 
@@ -176,16 +200,65 @@ void main() {
   test('avisa al encender la ubicación, sin leer nada', () async {
     var veces = 0;
     final oye = gps.encendida().listen((_) => veces++);
-    geolocator.estados
-      ..add(ServiceStatus.disabled)
-      ..add(ServiceStatus.enabled);
+    // Otra pantalla debajo: se enteran las dos, y dejar una no calla a la otra.
+    final debajo = gps.encendida().listen((_) => veces++);
     await pumpEventQueue();
-    expect(veces, 1);
+    encendidos[ajuste]!.success(true);
+    await pumpEventQueue();
+    expect(veces, 2);
+    await debajo.cancel();
+    encendidos[ajuste]!.success(true);
+    await pumpEventQueue();
+    expect(veces, 3);
     expect(llamadas, isEmpty);
     expect(geolocator.pedidos, isEmpty);
     await oye.cancel();
-    expect(geolocator.estados.hasListener, isFalse);
+    await pumpEventQueue();
+    expect(encendidos, isEmpty);
   });
+
+  testWidgets(
+    'S-F13 · «Mi ubicación» se entera al encenderla, con el inicio debajo',
+    (tester) async {
+      movil(tester);
+      Future<void> tocar(String clave) async {
+        final f = find.byKey(Key(clave));
+        await tester.ensureVisible(f);
+        await tester.pumpAndSettle();
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
+
+      // Google, por quien pregunta geolocator, tarda en enterarse de que está encendida.
+      geolocator.encendida = android = false;
+      Future<void> encender() async {
+        android = true;
+        geolocator.estados.add(ServiceStatus.enabled);
+        encendidos[ajuste]?.success(true);
+        await tester.pumpAndSettle();
+      }
+
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        gps: _GpsDeVerdad(),
+        memoria: {
+          'copia.punto':
+              '{"usuario":"u1","datos":{"punto":[22.4063,-79.9649],"en":${ahoraPrueba.millisecondsSinceEpoch},"nombre":"Parque Vidal","ciudad":"Santa Clara"}}',
+        },
+      );
+      await tocar('cambiar-punto');
+      // Como en el teléfono: encenderla y apagarla antes de tocar nada. El inicio, tapado, lo oye y sigue a la escucha.
+      await encender();
+      android = false;
+      await tocar('boton-reintentar-gps');
+      expect(find.text('La ubicación está apagada'), findsOneWidget);
+      await encender();
+      expect(find.text('La ubicación está apagada'), findsNothing);
+      expect(find.text('Estás en Santa Clara'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   test('ubicación apagada: el aviso de la app, sin intentar leer', () async {
     geolocator.encendida = false;

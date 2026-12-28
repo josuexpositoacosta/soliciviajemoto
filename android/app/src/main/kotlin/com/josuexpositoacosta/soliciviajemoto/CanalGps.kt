@@ -49,6 +49,7 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
     private val busca = Lecturas()
     private val satelites = Satelites()
     private val senal = Senal()
+    private val encendidos = Encendidos()
     private val reloj = Handler(Looper.getMainLooper())
     private var leyendo: CancellationTokenSource? = null
 
@@ -60,6 +61,7 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
         EventChannel(mensajero, "soliciviajemoto/gps/busca").setStreamHandler(busca)
         EventChannel(mensajero, "soliciviajemoto/gps/satelites").setStreamHandler(satelites)
         EventChannel(mensajero, "soliciviajemoto/gps/senal").setStreamHandler(senal)
+        EventChannel(mensajero, "soliciviajemoto/gps/encendida").setStreamHandler(encendidos)
         motor.addEngineLifecycleListener(
             object : FlutterEngine.EngineLifecycleListener {
                 override fun onPreEngineRestart() = callarTodo()
@@ -81,6 +83,7 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
                 leyendo = null
                 resultado.success(null)
             }
+            "encendida" -> resultado.success(encendida())
             "conInternet" -> resultado.success(conInternet())
             "puedeAfinar" -> puedeAfinar(resultado)
             "afinar" -> afinar(resultado)
@@ -332,7 +335,36 @@ class CanalGps(private val contexto: Context, motor: FlutterEngine) : MethodChan
         }
     }
 
+    /**
+     * Cada aviso de Android con la ubicación encendida, sin recordar el anterior: el de geolocator calla los repetidos, y con
+     * dos pantallas a la escucha comparte esa memoria. No enciende el GPS.
+     */
+    private inner class Encendidos : EventChannel.StreamHandler {
+        private var ajuste: BroadcastReceiver? = null
+
+        override fun onListen(argumentos: Any?, sucesos: EventChannel.EventSink) {
+            callar()
+            val receptor = object : BroadcastReceiver() {
+                override fun onReceive(contexto: Context?, aviso: Intent?) {
+                    if (encendida()) sucesos.success(true)
+                }
+            }
+            val avisos = IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION)
+            avisos.addAction(LocationManager.MODE_CHANGED_ACTION)
+            contexto.registerReceiver(receptor, avisos)
+            ajuste = receptor
+        }
+
+        override fun onCancel(argumentos: Any?) = callar()
+
+        fun callar() {
+            ajuste?.let { contexto.unregisterReceiver(it) }
+            ajuste = null
+        }
+    }
+
     private fun callarTodo() {
+        encendidos.callar()
         senal.callar()
         turno.callar()
         movimiento.callar()
