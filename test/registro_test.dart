@@ -168,6 +168,49 @@ void main() {
     expect(find.text('No disponible'), findsOneWidget);
   });
 
+  for (final escala in const [1.4, 2.0]) {
+    testWidgets(
+      'la casilla dice por qué hace falta antes de guardar, con letra al ${(escala * 100).round()} %',
+      (tester) async {
+        movil(tester);
+        await arrancar(
+          tester,
+          AuthFalso(conSesion: AuthFalso.yunior),
+          perfil: PerfilFalso(registroCompleto: false),
+          escalaTexto: escala,
+        );
+        await tocar(tester, 'opcion-conductor');
+        final porque = find.byKey(const Key('porque-casilla'));
+        await tester.ensureVisible(porque);
+        await tester.pumpAndSettle();
+        expect(porque, findsOneWidget);
+        expect(find.byKey(const Key('error-casilla')), findsNothing);
+        expect(tester.takeException(), isNull);
+
+        // Con todo puesto menos ella, «Continuar» la deja delante y sin marcar.
+        await rellenarTransporte(tester);
+        await tester.tap(find.byKey(const Key('boton-guardar-transporte')));
+        await tester.pumpAndSettle();
+        final falta = find.byKey(const Key('error-casilla'));
+        expect(falta, findsOneWidget);
+        expect(porque, findsNothing);
+        expect(
+          find.byKey(const Key('casilla-telefono')).hitTestable(),
+          findsOneWidget,
+        );
+        expect(
+          tester.widget<Casilla>(find.byType(Casilla)).valor,
+          isFalse,
+        );
+        expect(tester.takeException(), isNull);
+
+        await tocar(tester, 'casilla-telefono');
+        expect(falta, findsNothing);
+        expect(porque, findsNothing);
+      },
+    );
+  }
+
   testWidgets(
     'F25 · con su ficha activa, la vista previa enseña lo que él enseña',
     (tester) async {
