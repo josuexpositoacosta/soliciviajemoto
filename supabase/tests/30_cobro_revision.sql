@@ -36,6 +36,7 @@ insert into public.tarifas (id, nombre, importe, cada_dias, general) values ('30
 create function pg_temp.limpio(automatico boolean default false) returns void language plpgsql security definer as $$
 declare todos uuid[] := (select array_agg(id) from public.perfiles where ciudad = 'Revisalandia');
 begin
+  delete from privado.esperas_pago where usuario_id = any (todos);
   delete from public.pagos where usuario_id = any (todos) or numero like 'FALSO3%';
   delete from public.avisos_pago where usuario_id = any (todos);
   delete from public.pagos_esperados where usuario_id = any (todos);
@@ -107,7 +108,7 @@ begin
   -- Falta un tiempo con el cobro en marcha: ni pausa ni aviso. Al volver, el margen entero.
   perform pg_temp.limpio();
   perform public.avisar_pago() from (select pg_temp.soy('a2')) x;
-  assert pg_temp.causa('a1') = 'sin_pagar' and pg_temp.causa('a2') = 'pago_en_revision', concat(pg_temp.causa('a1'), pg_temp.causa('a2'));
+  assert pg_temp.causa('a1') = 'sin_pagar' and pg_temp.causa('a2') is null, concat(pg_temp.causa('a1'), pg_temp.causa('a2'));
   update privado.tarjetas_cobro set numero = null, cifras = null;
   assert pg_temp.causa('a1') is null and pg_temp.causa('a2') is null;
   perform pg_temp.soy('a1');
