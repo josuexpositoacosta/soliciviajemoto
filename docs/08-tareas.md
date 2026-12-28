@@ -284,7 +284,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8B2 | Base: ajustes del pago y **lista de espera**: avisos con id, estados, una espera por pago y `situacion_licencia` que deja trabajar mientras tanto | P2 | 🪶 | 8B6 | 🔄 |
 | 8B7 | Base: repaso completo por teléfono de cobro; las horas no se cumplen sin él; el margen de fechas cuenta desde el aviso | P2 | 🪶 | 8B2 | ⬜ |
 | 8B8 | Base: contactos de ayuda, y días por avería a muchos con vista previa y deshacer | P2 | 🪶 | 8B2 | ⬜ |
-| 8B3 | App: esperar el SMS (Kotlin) y PA3, con el «no», el tiempo agotado y sin servicios de Google | P2 | 🏋️ | 8B1, 8B2 | 🔄 |
+| 8B3 | App: esperar el SMS (Kotlin) y PA3, con el «no», el tiempo agotado y sin servicios de Google. **Hecha y en verde (28-12-2026).** La parte de Android no tiene pruebas automáticas: **decide el teléfono**, con una cuenta a la que le toque pagar: permitir, no permitir, con la app detrás, quitada de recientes (sobre todo en el Redmi), un SMS de saldo mientras espera, y más de 5 minutos | P2 | 🏋️ | 8B1, 8B2 | 🧪 |
 | 8B4 | App: PA1, PA2 y PA4: códigos en el marcador, QR y «No encuentro mi número» | P2 | 🏋️ | 8B1, 8B2, 8A3 | ⬜ |
 | 8B9 | App: aviso guardado sin red que sale solo, PA5 y PA6, recordatorio de buscar el número y aviso al salir de la cuenta | P2 | 🏋️ | 8B7, 8B4 | ⬜ |
 | 8B10 | App: PA7, y la tarjeta guardada con «vista hace…» | P2 | 🏋️ | 8B8, 8B4 | ⬜ |
