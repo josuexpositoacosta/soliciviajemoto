@@ -11,6 +11,7 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/fila.dart';
+import 'package:soliciviajemoto/core/ui/lista_por_partes.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/buscar_guardados.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
@@ -174,19 +175,13 @@ class _BuscarConductorPantallaState
         ],
       ),
     );
-    final abajo = Padding(
+    final abajo = SliverPadding(
       padding: const EdgeInsets.fromLTRB(Medidas.m, 0, Medidas.m, Medidas.m),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: _cuerpo(),
-      ),
+      sliver: SliverMainAxisGroup(slivers: _cuerpo()),
     );
-    Widget desplazable(List<Widget> hijos) => SingleChildScrollView(
+    Widget desplazable(List<Widget> slivers) => CustomScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: hijos,
-      ),
+      slivers: slivers,
     );
     // El campo y el botón se desplazan con lo encontrado: fijos, con el teclado abierto no dejarían verlo.
     return Scaffold(
@@ -195,11 +190,20 @@ class _BuscarConductorPantallaState
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
             child: PantallaConPie.esBaja(context)
-                ? desplazable([cabecera, arriba, abajo])
+                ? desplazable([
+                    const SliverToBoxAdapter(child: cabecera),
+                    SliverToBoxAdapter(child: arriba),
+                    abajo,
+                  ])
                 : Column(
                     children: [
                       cabecera,
-                      Expanded(child: desplazable([arriba, abajo])),
+                      Expanded(
+                        child: desplazable([
+                          SliverToBoxAdapter(child: arriba),
+                          abajo,
+                        ]),
+                      ),
                     ],
                   ),
           ),
@@ -208,40 +212,58 @@ class _BuscarConductorPantallaState
     );
   }
 
+  /// Lo que no crece, en un solo bloque.
+  Widget _fijo(List<Widget> hijos) => SliverToBoxAdapter(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: hijos,
+    ),
+  );
+
   List<Widget> _sinEscribir() {
     final mios =
         ref.watch(misConductoresProvider.select((e) => e.visibles)) ??
         const <ConductorGuardado>[];
     return [
-      const Nota(
-        key: Key('que-sale'),
-        texto: 'Solo salen los que enseñan su ficha. Por nombre, en tu ciudad; por teléfono o chapa, en todas y enteros.',
-        icono: Icons.info,
-      ),
-      if (mios.isNotEmpty) ...[
-        const SizedBox(height: Medidas.m),
-        const _Titulo('Tus guardados'),
-        ListaFilas(
-          filas: [
-            for (final g in mios)
-              FilaAccion(
-                key: Key('mio-${g.id}'),
-                icono: g.tipo?.icono ?? Icons.person,
-                titulo: g.nombre,
-                detalle: [
-                  ?g.tipo?.nombre,
-                  ?g.marca,
-                  ?g.color?.toLowerCase(),
-                ].join(' · '),
-                alPulsar: () {
-                  FocusScope.of(context).unfocus();
-                  _campo.text = g.nombre;
-                  _alEscribir();
-                },
-              ),
-          ],
+      _fijo([
+        const Nota(
+          key: Key('que-sale'),
+          texto: 'Solo salen los que enseñan su ficha. Por nombre, en tu ciudad; por teléfono o chapa, en todas y enteros.',
+          icono: Icons.info,
         ),
-      ],
+        if (mios.isNotEmpty) ...[
+          const SizedBox(height: Medidas.m),
+          const _Titulo('Tus guardados'),
+        ],
+      ]),
+      if (mios.isNotEmpty)
+        ListaPorPartes<ConductorGuardado>(
+          filas: mios,
+          clave: (g) => g.id,
+          tarjeta: const EdgeInsets.symmetric(vertical: Medidas.xs),
+          separador: Divider(
+            height: 1,
+            thickness: 1,
+            indent: Medidas.m,
+            endIndent: Medidas.m,
+            color: Paleta.de(context).borde,
+          ),
+          fila: (context, g, _) => FilaAccion(
+            key: Key('mio-${g.id}'),
+            icono: g.tipo?.icono ?? Icons.person,
+            titulo: g.nombre,
+            detalle: [
+              ?g.tipo?.nombre,
+              ?g.marca,
+              ?g.color?.toLowerCase(),
+            ].join(' · '),
+            alPulsar: () {
+              FocusScope.of(context).unfocus();
+              _campo.text = g.nombre;
+              _alEscribir();
+            },
+          ),
+        ),
     ];
   }
 
@@ -249,65 +271,82 @@ class _BuscarConductorPantallaState
     if (_texto.isEmpty) return _sinEscribir();
     if (_larga || _clase == ClaseBusqueda.corta) {
       return [
-        Nota(
-          key: const Key('aviso-letras'),
-          texto: _larga
-              ? 'Escribe como mucho $_maximoLetras letras.'
-              : 'Escribe al menos ${ClaseBusqueda.minimo} letras o números.',
-          icono: Icons.info,
-        ),
+        _fijo([
+          Nota(
+            key: const Key('aviso-letras'),
+            texto: _larga
+                ? 'Escribe como mucho $_maximoLetras letras.'
+                : 'Escribe al menos ${ClaseBusqueda.minimo} letras o números.',
+            icono: Icons.info,
+          ),
+        ]),
       ];
     }
     final numero = _clase == ClaseBusqueda.numero;
     final (guardados, encontrados) = _hallados(numero: numero);
     final preguntado = _delServidor != null;
     return [
-      if (numero && !preguntado) ...[
-        const Nota(
-          key: Key('aviso-entero'),
-          texto:
-              'Escribe el teléfono o la chapa enteros: por partes no aparecen.',
-          icono: Icons.info,
-        ),
-        const SizedBox(height: Medidas.sm),
-      ],
-      if (_fallo case final fallo?) ...[
-        _notaFallo(fallo, numero: numero),
-        const SizedBox(height: Medidas.sm),
-      ],
-      if (guardados.isNotEmpty) ...[
-        const _Titulo('En tu teléfono'),
-        for (final (i, h) in guardados.indexed) _tarjeta(h, primero: i == 0),
-      ],
-      if (encontrados.isNotEmpty) ...[
-        _Titulo(_donde(numero: numero)),
-        for (final (i, h) in encontrados.indexed)
-          _tarjeta(h, primero: guardados.isEmpty && i == 0),
-        if (_delServidor!.length >= _maximoFichas)
+      _fijo([
+        if (numero && !preguntado) ...[
           const Nota(
+            key: Key('aviso-entero'),
             texto:
-                'Salen los $_maximoFichas más parecidos. Añade el apellido para ver otros.',
+                'Escribe el teléfono o la chapa enteros: por partes no aparecen.',
             icono: Icons.info,
           ),
-      ] else if (preguntado)
-        guardados.isEmpty
-            ? _NoAparece(texto: _texto, numero: numero)
-            : Semantics(
-                liveRegion: true,
-                child: const Nota(
-                  key: Key('nadie-mas'),
-                  texto: 'No aparece nadie más.',
-                  icono: Icons.search_off,
-                ),
-              )
-      else if (!numero && _fallo == null && !_buscando)
-        Nota(
-          key: const Key('toca-buscar'),
-          texto: guardados.isEmpty
-              ? 'No está entre los de tu teléfono. Toca «Buscar» para mirar en toda tu ciudad.'
-              : '¿No es ninguno? Toca «Buscar» para mirar en toda tu ciudad.',
-          icono: Icons.info,
+          const SizedBox(height: Medidas.sm),
+        ],
+        if (_fallo case final fallo?) ...[
+          _notaFallo(fallo, numero: numero),
+          const SizedBox(height: Medidas.sm),
+        ],
+        if (guardados.isNotEmpty) const _Titulo('En tu teléfono'),
+      ]),
+      if (guardados.isNotEmpty)
+        ListaPorPartes<_Hallado>(
+          filas: guardados,
+          clave: (h) => h.clave,
+          fila: (context, h, i) => _tarjeta(h, primero: i == 0),
         ),
+      if (encontrados.isNotEmpty) ...[
+        _fijo([_Titulo(_donde(numero: numero))]),
+        ListaPorPartes<_Hallado>(
+          filas: encontrados,
+          clave: (h) => h.clave,
+          fila: (context, h, i) =>
+              _tarjeta(h, primero: guardados.isEmpty && i == 0),
+          fin: _delServidor!.length >= _maximoFichas
+              ? const Nota(
+                  texto:
+                      'Salen los $_maximoFichas más parecidos. Añade el apellido para ver otros.',
+                  icono: Icons.info,
+                )
+              : null,
+        ),
+      ] else if (preguntado)
+        _fijo([
+          if (guardados.isEmpty)
+            _NoAparece(texto: _texto, numero: numero)
+          else
+            Semantics(
+              liveRegion: true,
+              child: const Nota(
+                key: Key('nadie-mas'),
+                texto: 'No aparece nadie más.',
+                icono: Icons.search_off,
+              ),
+            ),
+        ])
+      else if (!numero && _fallo == null && !_buscando)
+        _fijo([
+          Nota(
+            key: const Key('toca-buscar'),
+            texto: guardados.isEmpty
+                ? 'No está entre los de tu teléfono. Toca «Buscar» para mirar en toda tu ciudad.'
+                : '¿No es ninguno? Toca «Buscar» para mirar en toda tu ciudad.',
+            icono: Icons.info,
+          ),
+        ]),
     ];
   }
 

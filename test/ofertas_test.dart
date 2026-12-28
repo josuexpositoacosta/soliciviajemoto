@@ -737,7 +737,9 @@ void main() {
           expect(tester.takeException(), isNull);
           for (final clave in ['elegir-o2', 'mas-opciones']) {
             expect(
-              tester.getSize(find.byKey(Key(clave))).height,
+              tester
+                  .getSize(find.byKey(Key(clave), skipOffstage: false))
+                  .height,
               greaterThanOrEqualTo(48),
               reason: clave,
             );

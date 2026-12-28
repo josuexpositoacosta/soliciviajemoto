@@ -75,35 +75,54 @@ class _MisViajes extends ConsumerWidget {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-        child: ListView(
-          padding: const EdgeInsets.all(Medidas.m),
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      'Mis viajes',
-                      style: Theme.of(context).textTheme.headlineSmall,
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.all(Medidas.m),
+              sliver: SliverMainAxisGroup(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Semantics(
+                                header: true,
+                                child: Text(
+                                  'Mis viajes',
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineSmall,
+                                ),
+                              ),
+                            ),
+                            if (!cargando)
+                              BotonRedondo(
+                                key: const Key('actualizar-viajes'),
+                                icono: Icons.refresh,
+                                descripcion: 'Actualizar',
+                                alPulsar: () => unawaited(
+                                  ref
+                                      .read(archivoProvider.notifier)
+                                      .actualizar(),
+                                ),
+                              ),
+                            const SizedBox(width: Medidas.s),
+                            const BotonAyuda(
+                              guia: guiaMisViajes,
+                              vidrio: false,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: Medidas.sm),
+                      ],
                     ),
                   ),
-                ),
-                if (!cargando)
-                  BotonRedondo(
-                    key: const Key('actualizar-viajes'),
-                    icono: Icons.refresh,
-                    descripcion: 'Actualizar',
-                    alPulsar: () => unawaited(
-                      ref.read(archivoProvider.notifier).actualizar(),
-                    ),
-                  ),
-                const SizedBox(width: Medidas.s),
-                const BotonAyuda(guia: guiaMisViajes, vidrio: false),
-              ],
+                  const ListaViajes(),
+                ],
+              ),
             ),
-            const SizedBox(height: Medidas.sm),
-            const ListaViajes(),
           ],
         ),
       ),

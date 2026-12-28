@@ -88,6 +88,7 @@ Future<ConductoresFalso> abrir(
 }
 
 Future<void> escribir(WidgetTester tester, String texto) async {
+  await traer(tester, 'campo-buscar-conductor');
   await tester.enterText(
     find.byKey(const Key('campo-buscar-conductor')),
     texto,
@@ -462,6 +463,19 @@ void main() {
           await tocar(tester, 'boton-buscar');
           expect(tester.takeException(), isNull);
           for (final c in ['ver-en-mapa', 'boton-llamar', 'boton-sms']) {
+            // La tarjeta solo se construye al acercarse.
+            if (en('g1', c).evaluate().isEmpty) {
+              await tester.scrollUntilVisible(
+                en('g1', c),
+                80,
+                scrollable: find
+                    .descendant(
+                      of: find.byType(CustomScrollView),
+                      matching: find.byType(Scrollable),
+                    )
+                    .first,
+              );
+            }
             expect(
               tester.getSize(en('g1', c)).height,
               greaterThanOrEqualTo(48),
@@ -471,11 +485,17 @@ void main() {
           conductores.encontrados = const [];
           await escribir(tester, 'P999999');
           await tocar(tester, 'boton-buscar');
-          expect(find.byKey(const Key('no-aparece')), findsOneWidget);
+          expect(
+            find.byKey(const Key('no-aparece'), skipOffstage: false),
+            findsOneWidget,
+          );
           conductores.sinConexion = true;
           await escribir(tester, 'P999998');
           await tocar(tester, 'boton-buscar');
-          expect(find.byKey(const Key('fallo-buscar')), findsOneWidget);
+          expect(
+            find.byKey(const Key('fallo-buscar'), skipOffstage: false),
+            findsOneWidget,
+          );
           expect(tester.takeException(), isNull);
         },
       );

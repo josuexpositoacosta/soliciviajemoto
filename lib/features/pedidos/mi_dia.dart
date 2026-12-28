@@ -226,63 +226,76 @@ class MiDiaPantalla extends ConsumerWidget {
                     ),
                   ),
                 Expanded(
-                  child: ListView(
-                    padding: EdgeInsets.fromLTRB(
-                      Medidas.m,
-                      Medidas.s,
-                      Medidas.m,
-                      Medidas.m + MediaQuery.paddingOf(context).bottom,
-                    ),
-                    children: [
-                      if (fallo != null) ...[
-                        Nota(
-                          key: const Key('fallo-mi-dia'),
-                          texto: hora == null
-                              ? fallo.mensaje
-                              : '${fallo.mensaje} Esto es lo último que se sabe.',
-                          icono: fallo.motivo == MotivoFallo.sinRed
-                              ? Icons.cloud_off
-                              : Icons.error,
-                          tono: TonoNota.error,
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          Medidas.m,
+                          Medidas.s,
+                          Medidas.m,
+                          Medidas.m + MediaQuery.paddingOf(context).bottom,
                         ),
-                        const SizedBox(height: Medidas.m),
-                      ],
-                      _Resumen(
-                        key: const Key('resumen-hoy'),
-                        titulo: 'Hoy',
-                        periodo: estado.hoy(ahora),
-                        cargando: estado.cargando,
-                      ),
-                      const SizedBox(height: Medidas.m),
-                      _Resumen(
-                        key: const Key('resumen-semana'),
-                        titulo: 'Esta semana',
-                        periodo: estado.semana(ahora),
-                        cargando: estado.cargando,
-                      ),
-                      const SizedBox(height: Medidas.m),
-                      Text(
-                        [
-                          if (hora != null)
-                            // La hora puede acabar ya en punto: «a. m.».
-                            'Actualizado ${pasadoTexto(hora, ahora).toLowerCase()} '
-                                    '${aLasTexto(hora, de24: MediaQuery.alwaysUse24HourFormatOf(context))}.'
-                                .replaceFirst('..', '.'),
-                          'Son los precios acordados o apuntados de los viajes terminados. La semana empieza el lunes.',
-                          if (faltaApuntar) 'Para apuntar lo que cobraste, toca el viaje en «Viajes pasados» (hasta 7 días).',
-                        ].join(' '),
-                        style: TextStyle(
-                          fontSize: Letra.pequeno,
-                          color: p.tenue,
+                        sliver: SliverMainAxisGroup(
+                          slivers: [
+                            SliverToBoxAdapter(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (fallo != null) ...[
+                                    Nota(
+                                      key: const Key('fallo-mi-dia'),
+                                      texto: hora == null
+                                          ? fallo.mensaje
+                                          : '${fallo.mensaje} Esto es lo último que se sabe.',
+                                      icono: fallo.motivo == MotivoFallo.sinRed
+                                          ? Icons.cloud_off
+                                          : Icons.error,
+                                      tono: TonoNota.error,
+                                    ),
+                                    const SizedBox(height: Medidas.m),
+                                  ],
+                                  _Resumen(
+                                    key: const Key('resumen-hoy'),
+                                    titulo: 'Hoy',
+                                    periodo: estado.hoy(ahora),
+                                    cargando: estado.cargando,
+                                  ),
+                                  const SizedBox(height: Medidas.m),
+                                  _Resumen(
+                                    key: const Key('resumen-semana'),
+                                    titulo: 'Esta semana',
+                                    periodo: estado.semana(ahora),
+                                    cargando: estado.cargando,
+                                  ),
+                                  const SizedBox(height: Medidas.m),
+                                  Text(
+                                    [
+                                      if (hora != null)
+                                        // La hora puede acabar ya en punto: «a. m.».
+                                        'Actualizado ${pasadoTexto(hora, ahora).toLowerCase()} '
+                                                '${aLasTexto(hora, de24: MediaQuery.alwaysUse24HourFormatOf(context))}.'
+                                            .replaceFirst('..', '.'),
+                                      'Son los precios acordados o apuntados de los viajes terminados. La semana empieza el lunes.',
+                                      if (faltaApuntar) 'Para apuntar lo que cobraste, toca el viaje en «Viajes pasados» (hasta 7 días).',
+                                    ].join(' '),
+                                    style: TextStyle(
+                                      fontSize: Letra.pequeno,
+                                      color: p.tenue,
+                                    ),
+                                  ),
+                                  const SizedBox(height: Medidas.m),
+                                  const EtiquetaGrupo(
+                                    'Viajes pasados',
+                                    key: Key('titulo-viajes-pasados'),
+                                  ),
+                                  const SizedBox(height: Medidas.s),
+                                ],
+                              ),
+                            ),
+                            const ListaViajes(),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: Medidas.m),
-                      const EtiquetaGrupo(
-                        'Viajes pasados',
-                        key: Key('titulo-viajes-pasados'),
-                      ),
-                      const SizedBox(height: Medidas.s),
-                      const ListaViajes(),
                     ],
                   ),
                 ),

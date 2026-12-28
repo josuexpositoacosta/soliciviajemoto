@@ -10,6 +10,7 @@ import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/fila.dart';
+import 'package:soliciviajemoto/core/ui/lista_por_partes.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
@@ -111,106 +112,144 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-          child: ListView(
+          child: CustomScrollView(
             key: const Key('mis-conductores'),
-            padding: const EdgeInsets.all(Medidas.m),
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        'Mis conductores',
-                        style: Theme.of(context).textTheme.headlineSmall,
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.all(Medidas.m),
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Semantics(
+                                  header: true,
+                                  child: Text(
+                                    'Mis conductores',
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.headlineSmall,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: Medidas.s),
+                              const BotonAyuda(
+                                guia: guiaMisConductores,
+                                vidrio: false,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: Medidas.sm),
+                          if (sugerido != null) ...[
+                            _Sugerido(
+                              key: ValueKey(sugerido.solicitud),
+                              viaje: sugerido,
+                            ),
+                            const SizedBox(height: Medidas.sm),
+                          ],
+                          if (!vacia) ...[
+                            _buscar('Buscar conductor'),
+                            const SizedBox(height: Medidas.sm),
+                          ],
+                          if (fallo != null) ...[
+                            Nota(
+                              key: const Key('fallo-mis-conductores'),
+                              texto: lista == null
+                                  ? fallo.mensaje
+                                  : lista.isEmpty
+                                  ? '${sinRed ? 'Sin conexión' : 'No se pudo consultar'}: puede faltar alguno.'
+                                  : sinRed
+                                  ? 'Sin conexión: esto es lo guardado en tu teléfono. Llamar y SMS funcionan sin internet.'
+                                  : 'No se pudo consultar: esto es lo guardado en tu teléfono. Llamar y SMS funcionan igual.',
+                              icono: sinRed ? Icons.cloud_off : Icons.error,
+                              tono: TonoNota.aviso,
+                            ),
+                            const SizedBox(height: Medidas.s),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: ChipOpcion(
+                                key: const Key('reintentar-mis-conductores'),
+                                texto: 'Reintentar',
+                                icono: Icons.refresh,
+                                seleccionado: false,
+                                alPulsar: ref
+                                    .read(misConductoresProvider.notifier)
+                                    .actualizar,
+                              ),
+                            ),
+                            const SizedBox(height: Medidas.m),
+                          ],
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(width: Medidas.s),
-                  const BotonAyuda(guia: guiaMisConductores, vidrio: false),
-                ],
-              ),
-              const SizedBox(height: Medidas.sm),
-              if (sugerido != null) ...[
-                _Sugerido(key: ValueKey(sugerido.solicitud), viaje: sugerido),
-                const SizedBox(height: Medidas.sm),
-              ],
-              if (!vacia) ...[
-                _buscar('Buscar conductor'),
-                const SizedBox(height: Medidas.sm),
-              ],
-              if (fallo != null) ...[
-                Nota(
-                  key: const Key('fallo-mis-conductores'),
-                  texto: lista == null
-                      ? fallo.mensaje
-                      : lista.isEmpty
-                      ? '${sinRed ? 'Sin conexión' : 'No se pudo consultar'}: puede faltar alguno.'
-                      : sinRed
-                      ? 'Sin conexión: esto es lo guardado en tu teléfono. Llamar y SMS funcionan sin internet.'
-                      : 'No se pudo consultar: esto es lo guardado en tu teléfono. Llamar y SMS funcionan igual.',
-                  icono: sinRed ? Icons.cloud_off : Icons.error,
-                  tono: TonoNota.aviso,
-                ),
-                const SizedBox(height: Medidas.s),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: ChipOpcion(
-                    key: const Key('reintentar-mis-conductores'),
-                    texto: 'Reintentar',
-                    icono: Icons.refresh,
-                    seleccionado: false,
-                    alPulsar: ref
-                        .read(misConductoresProvider.notifier)
-                        .actualizar,
-                  ),
-                ),
-                const SizedBox(height: Medidas.m),
-              ],
-              if (lista == null) ...[
-                // Solo mientras se pregunta: en la pestaña tapada gastaría batería girando.
-                if (estado.cargando)
-                  const Padding(
-                    padding: EdgeInsets.all(Medidas.xl),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-              ] else if (vacia) ...[
-                const MensajeCentrado(
-                  icono: Icons.bookmark_add,
-                  titulo: 'Aún no tienes ninguno',
-                  detalle: 'Al terminar un viaje podrás guardar al conductor. Si enseña su teléfono, le llamas aunque no haya internet.',
-                ),
-                _buscar('Buscar un conductor', tipo: TipoBoton.primario),
-              ] else ...[
-                for (final (i, c) in lista.indexed) ...[
-                  if (estado.quitando[c.id] case final quitando?)
-                    _Quitado(
-                      key: Key('quitado-${c.id}'),
-                      conductor: c,
-                      enviando: quitando == Quitando.enviando,
-                    )
-                  else
-                    _Conductor(
-                      key: Key('conductor-${c.id}'),
-                      conductor: c,
-                      disponible: estado.reciente(ahora) ? c.disponible : null,
-                      fallo: estado.sinQuitar[c.id],
-                      primero: i == 0,
+                    // El servidor los manda todos (100 como mucho): aquí solo se construyen los que se ven.
+                    ListaPorPartes<ConductorGuardado>(
+                      filas: lista,
+                      clave: (c) => c.id,
+                      separador: const SizedBox(height: Medidas.sm),
+                      fila: (context, c, i) => switch (estado.quitando[c.id]) {
+                        final quitando? => _Quitado(
+                          key: Key('quitado-${c.id}'),
+                          conductor: c,
+                          enviando: quitando == Quitando.enviando,
+                        ),
+                        null => _Conductor(
+                          key: Key('conductor-${c.id}'),
+                          conductor: c,
+                          disponible: estado.reciente(ahora)
+                              ? c.disponible
+                              : null,
+                          fallo: estado.sinQuitar[c.id],
+                          primero: i == 0,
+                        ),
+                      },
+                      // Solo mientras se pregunta: en la pestaña tapada gastaría batería girando.
+                      mientras: estado.cargando
+                          ? const Padding(
+                              padding: EdgeInsets.all(Medidas.xl),
+                              child: Center(child: CircularProgressIndicator()),
+                            )
+                          : null,
+                      vacio: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const MensajeCentrado(
+                            icono: Icons.bookmark_add,
+                            titulo: 'Aún no tienes ninguno',
+                            detalle: 'Al terminar un viaje podrás guardar al conductor. Si enseña su teléfono, le llamas aunque no haya internet.',
+                          ),
+                          _buscar(
+                            'Buscar un conductor',
+                            tipo: TipoBoton.primario,
+                          ),
+                        ],
+                      ),
+                      fin: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: Medidas.sm),
+                          if (lista?.any((c) => c.telefono != null) ??
+                              false) ...[
+                            const NotaToques(),
+                            const SizedBox(height: Medidas.s),
+                          ],
+                          if (hora != null)
+                            Nota(
+                              texto:
+                                  'Actualizado: ${pasadoTexto(hora, ahora)} a las '
+                                  '${horaTexto(hora, de24: MediaQuery.alwaysUse24HourFormatOf(context))}',
+                              icono: Icons.schedule,
+                            ),
+                        ],
+                      ),
                     ),
-                  const SizedBox(height: Medidas.sm),
-                ],
-                if (lista.any((c) => c.telefono != null)) ...[
-                  const NotaToques(),
-                  const SizedBox(height: Medidas.s),
-                ],
-                if (hora != null)
-                  Nota(
-                    texto:
-                        'Actualizado: ${pasadoTexto(hora, ahora)} a las '
-                        '${horaTexto(hora, de24: MediaQuery.alwaysUse24HourFormatOf(context))}',
-                    icono: Icons.schedule,
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -232,74 +271,118 @@ class ConductoresSoloVer extends StatelessWidget {
         isScrollControlled: true,
         useSafeArea: true,
         backgroundColor: Colors.transparent,
-        builder: (context) => SingleChildScrollView(
-          child: Hoja(
-            children: [
-              ConductoresSoloVer(lista: lista),
-              Boton(
-                texto: 'Cerrar',
-                tipo: TipoBoton.tonal,
-                alPulsar: () => Navigator.of(context).pop(),
-              ),
-              SizedBox(height: MediaQuery.paddingOf(context).bottom),
-            ],
-          ),
+        builder: (context) => CustomScrollView(
+          // La hoja mide lo que ocupa: con la altura acotada sigue construyendo solo lo que se ve.
+          shrinkWrap: true,
+          slivers: [ConductoresSoloVer(lista: lista)],
         ),
       ).ignore();
 
+  /// La hoja entera, como `Hoja`, pero con los guardados por partes.
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                'Mis conductores',
-                key: const Key('solo-guardados'),
-                style: Theme.of(context).textTheme.titleLarge,
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return DecoratedSliver(
+      decoration: BoxDecoration(
+        color: p.superficie,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(Medidas.radioHoja),
+        ),
+        boxShadow: p.sombraHoja,
+      ),
+      sliver: SliverPadding(
+        padding: const EdgeInsets.fromLTRB(Medidas.m, 0, Medidas.m, Medidas.m),
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Medidas.s),
+                    child: Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: p.borde,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            'Mis conductores',
+                            key: const Key('solo-guardados'),
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: Medidas.s),
+                      const BotonAyuda(guia: guiaGuardados, vidrio: false),
+                    ],
+                  ),
+                  const SizedBox(height: Medidas.s),
+                  const NotaToques(),
+                  const SizedBox(height: Medidas.sm),
+                ],
               ),
             ),
-          ),
-          const SizedBox(width: Medidas.s),
-          const BotonAyuda(guia: guiaGuardados, vidrio: false),
-        ],
-      ),
-      const SizedBox(height: Medidas.s),
-      const NotaToques(),
-      for (final c in lista) ...[
-        const SizedBox(height: Medidas.sm),
-        Tarjeta(
-          // La del botón «Llamar» es la más alta: que se distinga.
-          color: Paleta.de(context).fondo,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              DatosConductor(
-                nombre: c.nombre,
-                tipo: c.tipo,
-                marca: c.marca,
-                color: c.color,
-              ),
-              const SizedBox(height: Medidas.s),
-              if (c.telefono case final telefono?) ...[
-                TelefonoEscrito(telefono),
-                const SizedBox(height: Medidas.s),
-                Contacto(
-                  telefono: telefono,
-                  principal: false,
-                  origen: Origen.guardado(c.id),
+            ListaPorPartes<ConductorGuardado>(
+              filas: lista,
+              clave: (c) => c.id,
+              separador: const SizedBox(height: Medidas.sm),
+              fila: (context, c, _) => Tarjeta(
+                // La del botón «Llamar» es la más alta: que se distinga.
+                color: p.fondo,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DatosConductor(
+                      nombre: c.nombre,
+                      tipo: c.tipo,
+                      marca: c.marca,
+                      color: c.color,
+                    ),
+                    const SizedBox(height: Medidas.s),
+                    if (c.telefono case final telefono?) ...[
+                      TelefonoEscrito(telefono),
+                      const SizedBox(height: Medidas.s),
+                      Contacto(
+                        telefono: telefono,
+                        principal: false,
+                        origen: Origen.guardado(c.id),
+                      ),
+                    ] else
+                      const _SinTelefono(),
+                  ],
                 ),
-              ] else
-                const _SinTelefono(),
-            ],
-          ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: Medidas.m),
+                  Boton(
+                    texto: 'Cerrar',
+                    tipo: TipoBoton.tonal,
+                    alPulsar: () => Navigator.of(context).pop(),
+                  ),
+                  SizedBox(height: MediaQuery.paddingOf(context).bottom),
+                ],
+              ),
+            ),
+          ],
         ),
-      ],
-    ],
-  );
+      ),
+    );
+  }
 }
 
 class _SinTelefono extends StatelessWidget {

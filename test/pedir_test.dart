@@ -33,15 +33,14 @@ Future<void> abrirPedir(
 
 Future<void> tocar(WidgetTester tester, String clave) async {
   final f = find.byKey(Key(clave));
-  await tester.ensureVisible(f);
-  await tester.pumpAndSettle();
+  await traer(tester, clave);
   await tester.tap(f);
   await tester.pumpAndSettle();
 }
 
 Future<void> escribir(WidgetTester tester, String clave, String texto) async {
   final f = find.byKey(Key(clave));
-  await tester.ensureVisible(f);
+  await traer(tester, clave);
   await tester.enterText(f, texto);
   await tester.pumpAndSettle();
 }

@@ -6,6 +6,7 @@ import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
+import 'package:soliciviajemoto/core/ui/lista_por_partes.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/lugares/guardar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
@@ -108,65 +109,81 @@ class MisLugaresPantalla extends ConsumerWidget {
         alPulsar: () => _menu(context, ref, g),
       ),
     );
+    Widget anadir(ClaseLugar clase) => _Fila(
+      key: Key('anadir-${clase.name}'),
+      icono: clase.icono,
+      titulo: 'Añadir ${clase.nombre.toLowerCase()}',
+      detalle: 'Para pedir un viaje allí con un toque.',
+      alPulsar: () =>
+          GuardarLugarPantalla.abrir(context, clase: clase, cerca: cerca),
+    );
+    Widget fijado(ClaseLugar clase) => switch (mios.de(clase)) {
+      final g? => guardado(g),
+      null => anadir(clase),
+    };
+    final otros = mios.otros;
     return PantallaConPie(
       cabecera: const Cabecera(
         titulo: 'Mis lugares',
         accion: BotonAyuda(guia: guiaMisLugares, vidrio: false),
       ),
-      cuerpo: [
-        KeyedSubtree(
-          key: const Key('lugares-guardados'),
-          child: _tarjeta([
-            for (final clase in [ClaseLugar.casa, ClaseLugar.trabajo])
-              if (mios.de(clase) case final g?)
-                guardado(g)
-              else
-                _Fila(
-                  key: Key('anadir-${clase.name}'),
-                  icono: clase.icono,
-                  titulo: 'Añadir ${clase.nombre.toLowerCase()}',
-                  detalle: 'Para pedir un viaje allí con un toque.',
-                  alPulsar: () => GuardarLugarPantalla.abrir(
-                    context,
-                    clase: clase,
-                    cerca: cerca,
-                  ),
+      porPartes: [
+        ListaPorPartes<int>(
+          // La primera fila son Casa y Trabajo, juntas: es lo que señala la ayuda.
+          filas: List.generate(otros.length + 1, (i) => i),
+          tarjeta: const EdgeInsets.symmetric(horizontal: Medidas.m),
+          separador: const Divider(height: 1),
+          fila: (context, i, _) => i == 0
+              ? Column(
+                  key: const Key('lugares-guardados'),
+                  children: [
+                    fijado(ClaseLugar.casa),
+                    const Divider(height: 1),
+                    fijado(ClaseLugar.trabajo),
+                  ],
+                )
+              : guardado(otros[i - 1]),
+        ),
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: Medidas.s),
+              EnlaceAccion(
+                key: const Key('boton-anadir-lugar'),
+                texto: 'Añadir otro lugar',
+                icono: Icons.add,
+                alPulsar: () => GuardarLugarPantalla.abrir(
+                  context,
+                  clase: ClaseLugar.otro,
+                  cerca: cerca,
                 ),
-            for (final g in mios.otros) guardado(g),
-          ]),
-        ),
-        const SizedBox(height: Medidas.s),
-        EnlaceAccion(
-          key: const Key('boton-anadir-lugar'),
-          texto: 'Añadir otro lugar',
-          icono: Icons.add,
-          alPulsar: () => GuardarLugarPantalla.abrir(
-            context,
-            clase: ClaseLugar.otro,
-            cerca: cerca,
-          ),
-        ),
-        if (mios.recientes.isNotEmpty) ...[
-          const SizedBox(height: Medidas.m),
-          const EtiquetaGrupo('Últimos destinos'),
-          const SizedBox(height: Medidas.s),
-          _tarjeta([
-            for (final d in mios.recientes)
-              _Fila(
-                icono: Icons.history,
-                titulo: d.texto,
-                punto: d.punto,
-                alPulsar: () => ir(d),
               ),
-          ]),
-          const SizedBox(height: Medidas.s),
-          EnlaceAccion(
-            key: const Key('olvidar-recientes'),
-            texto: 'Borrar los últimos destinos',
-            icono: Icons.delete,
-            alPulsar: () => _olvidar(context, ref),
+              if (mios.recientes.isNotEmpty) ...[
+                const SizedBox(height: Medidas.m),
+                const EtiquetaGrupo('Últimos destinos'),
+                const SizedBox(height: Medidas.s),
+                // Cinco como mucho.
+                _tarjeta([
+                  for (final d in mios.recientes)
+                    _Fila(
+                      icono: Icons.history,
+                      titulo: d.texto,
+                      punto: d.punto,
+                      alPulsar: () => ir(d),
+                    ),
+                ]),
+                const SizedBox(height: Medidas.s),
+                EnlaceAccion(
+                  key: const Key('olvidar-recientes'),
+                  texto: 'Borrar los últimos destinos',
+                  icono: Icons.delete,
+                  alPulsar: () => _olvidar(context, ref),
+                ),
+              ],
+            ],
           ),
-        ],
+        ),
       ],
       pie: const [
         Nota(

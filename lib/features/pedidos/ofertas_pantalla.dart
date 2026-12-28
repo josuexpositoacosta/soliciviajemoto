@@ -13,6 +13,7 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
 import 'package:soliciviajemoto/core/ui/fila.dart';
+import 'package:soliciviajemoto/core/ui/lista_por_partes.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/cerca_control.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
@@ -234,7 +235,8 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
           _resumen(titulo, enCurso, estado),
         ],
       ),
-      cuerpo: esperando ? _espera(enCurso, estado) : _lista(enCurso, estado),
+      cuerpo: esperando ? _espera(enCurso, estado) : const [],
+      porPartes: esperando ? null : _lista(enCurso, estado),
       pie: esperando ? _pieEspera(estado) : _pieLista(estado),
     );
   }
@@ -327,27 +329,36 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
     final cerca = ref.watch(cercaProvider).value?.guardado;
     final recogida = enCurso.puntos?.recogida;
     return [
-      SizedBox(key: _claveLista),
-      // Sin ningún precio no hay «más barata» que elegir.
-      if (vistas.length > 1 &&
-          !estado.variasMonedas &&
-          vistas.any((o) => o.precio != null)) ...[
-        Segmentado<Orden>(
-          valor: orden,
-          opciones: const [
-            (valor: Orden.barata, texto: 'Más barata', icono: null),
-            (valor: Orden.antes, texto: 'Llega antes', icono: null),
+      SliverToBoxAdapter(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(key: _claveLista),
+            // Sin ningún precio no hay «más barata» que elegir.
+            if (vistas.length > 1 &&
+                !estado.variasMonedas &&
+                vistas.any((o) => o.precio != null)) ...[
+              Segmentado<Orden>(
+                valor: orden,
+                opciones: const [
+                  (valor: Orden.barata, texto: 'Más barata', icono: null),
+                  (valor: Orden.antes, texto: 'Llega antes', icono: null),
+                ],
+                alCambiar: (o) {
+                  _control.ordenar(o);
+                  _arriba();
+                },
+              ),
+              const SizedBox(height: Medidas.sm),
+            ],
           ],
-          alCambiar: (o) {
-            _control.ordenar(o);
-            _arriba();
-          },
         ),
-        const SizedBox(height: Medidas.sm),
-      ],
-      for (final (i, o) in vistas.indexed) ...[
-        if (i > 0) const SizedBox(height: Medidas.sm),
-        TarjetaOferta(
+      ),
+      ListaPorPartes<Oferta>(
+        filas: vistas,
+        clave: (o) => o.id,
+        separador: const SizedBox(height: Medidas.sm),
+        fila: (context, o, i) => TarjetaOferta(
           key: Key('oferta-${o.id}'),
           oferta: o,
           distancia: recogida == null
@@ -369,12 +380,14 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
               ? null
               : () => unawaited(_elegir(o, repetir: estado.reintentar == o.id)),
         ),
-      ],
-      // Debajo: al acabar su minuto se quita, y encima movería las ofertas.
-      if (_soloEl(enCurso)) ...[
-        const SizedBox(height: Medidas.m),
-        _preferente(enCurso),
-      ],
+        // Debajo: al acabar su minuto se quita, y encima movería las ofertas.
+        fin: _soloEl(enCurso)
+            ? Padding(
+                padding: const EdgeInsets.only(top: Medidas.m),
+                child: _preferente(enCurso),
+              )
+            : null,
+      ),
     ];
   }
 
