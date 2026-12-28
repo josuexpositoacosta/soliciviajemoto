@@ -336,6 +336,31 @@ void main() {
     }
   });
 
+  for (final escala in [1.0, 1.4, 2.0]) {
+    testWidgets('S-F10 · «Trabajo» no queda bajo los filtros, letra '
+        '${(escala * 100).round()} %', (tester) async {
+      movil(tester);
+      await abrir(tester, escala: escala);
+      final casa = tester.getRect(clave('acceso-anadir-casa'));
+      final trabajo = tester.getRect(clave('acceso-anadir-trabajo'));
+      final filtros = tester.getRect(clave('abrir-filtros'));
+      expect(casa.right, lessThan(trabajo.left));
+      expect(trabajo.right, lessThan(filtros.left));
+      expect(filtros.right, lessThanOrEqualTo(344));
+      for (final (caja, texto) in [
+        (casa, 'Añadir casa'),
+        (trabajo, 'Trabajo'),
+      ]) {
+        expect(caja.height, greaterThanOrEqualTo(48));
+        // Encogido para caber, nunca se lee más pequeño que con la letra normal.
+        final alto = tester.getRect(find.text(texto)).height;
+        expect(alto, greaterThanOrEqualTo(17), reason: texto);
+      }
+      expect(clave('acceso-anadir-trabajo').hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('sin animaciones, la lista aparece de golpe', (tester) async {
     movil(tester);
     tester.platformDispatcher.accessibilityFeaturesTestValue =
