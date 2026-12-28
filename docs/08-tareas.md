@@ -271,7 +271,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8A0b | Control: la misma pieza. Hoy `core/ui/pantalla.dart` construye todas las filas; pasar Conductores, Pagos, Por revisar e historial | P2 | 🏋️ | 8.0 | 🔄 |
 | 8A1 | Base: funciones, campos con límites, historial, `control_funciones` y `control_cambiar_funcion`. **Hecha y aplicada en la nube (28-12-2026);** prueba 35 en verde también allí. Sin `desde_version` una función no se puede encender: cada grupo la pone en su migración, con su `privado.en_marcha_<clave>()`. Se ve en el celular con 8A4 | P2 | 🪶 | 8.0 | 🧪 |
 | 8A2 | Base: `funciones` y `novedades` en `abrir_app`, solo si cambió, y `funcion_vale` según la versión de la app. **Hecha y en verde (28-12-2026).** Una app ya instalada recibe lo mismo byte por byte. **Aplicada en la nube:** 10, 13, 21, 34, 35 y 36 en verde allí | P2 | 🪶 | 8A1 | 🧪 |
-| 8A3 | App: leer, guardar y aplicar las funciones; novedades; iconos con clave y «Otros» | P2 | 🏋️ | 8A2 | 🔄 |
+| 8A3 | App: leer, guardar y aplicar las funciones; novedades; iconos con clave y «Otros». **Hecha y en verde (28-12-2026).** `funcionesProvider`; en el celular: el inicio igual que antes, y con una novedad de prueba, la tira y «Entendido» con letra grande | P2 | 🏋️ | 8A2 | 🧪 |
 | 8A4 | Control: CF1 y CF2, con el formulario que se dibuja con lo que dice el servidor. **Hecha y en verde (28-12-2026),** en Más → Funciones. En el celular: cambiar un número, una lista y unas fichas con el teclado abierto, deshacer, historial, sin red y letra grande. Encender se prueba en V8A | P2 | 🏋️ | 8A1 | 🧪 |
 | V8A | Comprobación: encender, apagar con algo en marcha, límites, app vieja igual byte por byte y bytes al abrir | P2 | 🏋️ | 8A1–8A4 | ⬜ |
 
