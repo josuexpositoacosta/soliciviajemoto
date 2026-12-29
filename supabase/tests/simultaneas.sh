@@ -110,6 +110,13 @@ begin
 end $$;
 SQL
   fi
+  # Un conductor con 3 viajes terminados y uno a medias, de antes de los niveles (8H1): se mira en 11q que se contaron.
+  if [[ $f == *_niveles.sql ]]; then
+    sql -c "insert into auth.users (id) values ('00000000-0000-0000-0000-0000000590f0')" \
+      -c "insert into perfiles (id, nombre, rol) values ('00000000-0000-0000-0000-0000000590f0', 'De antes', 'conductor')" \
+      -c "insert into solicitudes (id, cliente_id, conductor_id, origen, ciudad, estado, cerrada_en) select gen_random_uuid(), '00000000-0000-0000-0000-0000000590f0',
+        '00000000-0000-0000-0000-0000000590f0', '-79.96 22.4', 'Pedilandia', case when n < 4 then 'completada' else 'asignada' end::estado_solicitud, now() from generate_series(1, 4) n"
+  fi
   # Las primeras no pasan la revisión con la base imitada. Las nuevas sí, y la nube las revisa: sin esto, una falló solo allí.
   revisar=off; [[ ${f##*/} < 20261229110000 ]] || revisar=on
   { echo "set check_function_bodies = $revisar;"
@@ -1175,6 +1182,46 @@ done
 igual "8 vueltas de premios cruzados" "0 1 de 1, gastados 1" "$(grep -c 40P01 "$DIR/cruces" || true) $(premios)"
 sin_pagos false
 sql -c "update ajustes set dias_margen = 5, cobro_desde = null; update funciones set valores = '{}' where clave = 'referidos'; delete from licencias_cambios"
+
+# 11q. Los niveles (8H1). La prueba SQL usa distancias y va en «SQL con PostGIS»; aquí, lo de a la vez. Su nivel: nivel, viajes y novedades de a2.
+igual "los viajes de antes se cuentan al aplicarla" "3 1" "$(sql -c "select viajes || ' ' || nivel from privado.niveles where usuario_id = '00000000-0000-0000-0000-0000000590f0'")"
+sql -c "delete from auth.users where id = '00000000-0000-0000-0000-0000000590f0'; update funciones set encendida = true, desde_version = '0.3.0' where clave = 'niveles'"
+su_nivel() { sql -c "select nivel || ' ' || viajes || ' · ' || (select count(*) from privado.novedades where tipo = 'niveles') from privado.niveles where usuario_id::text like '%8a2'"; }
+repasa() { servidor "select privado.repasar_niveles()" "${1:-0}"; }
+# con_nivel NIVEL VIAJES DÍAS: así está a2, con dos viajes en marcha; con más de 90 días, ya avisado y le toca bajar.
+con_nivel() {
+  le_faltan 2
+  sql -c "delete from privado.niveles; insert into privado.niveles (usuario_id, nivel, viajes, ultimo_viaje, desde, avisado_en, baja_en)
+    select '00000000-0000-0000-0000-0000000008a2', $1, $2, d, d, case when $3 > 90 then now() - interval '16 days' end, case when $3 > 90 then now() - interval '1 day' end
+    from (select now() - interval '$3 days' as d) x"
+}
+con_nivel 1 48 0
+a_la_vez "terminar a2 c1 1" "terminar c2 d1"
+igual "dos viajes a la vez: cuentan los dos y sube una vez" "bien bien 1 · 2 50 · 1" "$r1 $r2 $esperando · $(su_nivel)"
+con_nivel 1 49 0
+a_la_vez "terminar a2 c1 1" "terminar c1 c1"
+igual "el mismo viaje, terminado por los dos: cuenta uno" "bien bien 1 · 2 50 · 1" "$r1 $r2 $esperando · $(su_nivel)"
+con_nivel 1 50 0
+a_la_vez "como a2 'select public.mi_nivel()' 1" "repasa"
+igual "subir al mirarlo y en el repaso, a la vez" "bien bien 1 · 2 50 · 1" "$r1 $r2 $esperando · $(su_nivel)"
+con_nivel 3 300 95
+a_la_vez "repasa 1" "terminar a2 c1"
+igual "un viaje mientras el repaso le baja: vuelve a subir" "bien bien 1 · 3 301 · 2" "$r1 $r2 $esperando · $(su_nivel)"
+con_nivel 3 300 95
+a_la_vez "terminar a2 c1 1" "repasa"
+igual "y si el viaje va antes, no baja" "bien bien 1 · 3 301 · 0" "$r1 $r2 $esperando · $(su_nivel)"
+: >"$DIR/cruces"
+for v in 1 2 3 4 5 6; do
+  con_nivel 3 300 95
+  repasa >>"$DIR/cruces" 2>&1 &
+  terminar a2 c1 >>"$DIR/cruces" 2>&1 &
+  terminar c2 d1 >>"$DIR/cruces" 2>&1 &
+  como a2 'select public.mi_nivel()' >>"$DIR/cruces" 2>&1 &
+  como a1 'select public.mi_nivel()' >>"$DIR/cruces" 2>&1 &
+  wait
+done
+igual "6 vueltas de viajes, repaso y «Mi nivel» cruzados" "0 3 302" "$(grep -c 'ERROR' "$DIR/cruces" || true) $(su_nivel | cut -d· -f1 | xargs)"
+sql -c "update funciones set encendida = false, desde_version = null where clave = 'niveles'; delete from privado.niveles"
 sin_invitados
 sql -c "delete from privado.codigos_invitar; delete from dispositivos; update funciones set encendida = false, desde_version = null where clave = 'referidos'"
 
@@ -1599,5 +1646,25 @@ medir "quitar un premio, vista previa" "public.control_vista_previa_deshacer_pre
 huella=$(control "select public.control_vista_previa_deshacer_premio('$uno') ->> 'huella'" | primera)
 medir "quitarlo" "public.control_deshacer_premio('$uno', '$huella', 'Prueba')"
 medir "quitar la fecha de cobro, con 5.000 premios" "public.control_cambiar_ajustes('{\"cobro_desde\": null}')"
+
+# 19. Los niveles con muchos: los 5.000 suben a la vez, y lo que añaden a lo que se debe, a la lista de solicitudes y a la de control.
+sql <<'SQL'
+update ajustes set cobro_desde = now() - interval '200 days';
+delete from pagos_esperados; delete from privado.novedades;
+insert into privado.niveles (usuario_id, viajes, ultimo_viaje) select id, 300, now() from perfiles where id::text like '00000000-0000-0000-0001-%' and rol = 'conductor'
+on conflict (usuario_id) do update set viajes = 300, nivel = 1;
+analyze;
+SQL
+echo "  Niveles:"
+medir "repasar, apagada" "privado.repasar_niveles()"
+sql -c "update funciones set encendida = true, desde_version = '0.3.0' where clave = 'niveles'"
+medir "subir a los primeros 500" "privado.repasar_niveles()"
+for _ in $(seq 10); do sql -c "select privado.repasar_niveles()" >/dev/null; done
+medir "repasar otra vez, sin nada que hacer" "privado.repasar_niveles()"
+igual "los 5.000 en el tercero" "5000" "$(sql -c "select count(*) from privado.niveles where nivel = 3 and usuario_id::text like '00000000-0000-0000-0001-%'")"
+medir "«Mi nivel»" "public.mi_nivel()" "$(persona 9)"
+medir "lo que deben los 5.000, con los dos descuentos" "(select count(privado.esperado_ahora(id)) from perfiles where rol = 'conductor')"
+medir "solicitudes cerca, con km de más" "$(cerca)" "$(persona 9)"
+medir "control, los del tercer nivel" "public.control_conductores('{\"nivel\": \"3\"}')"
 
 [ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }
