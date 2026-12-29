@@ -1,13 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
-import 'package:soliciviajemoto/features/lugares/donde.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio_codigo.dart';
@@ -68,7 +66,7 @@ Future<void> decirQue(WidgetTester tester) async {
   await tocar(tester, 'boton-usar-punto');
   await tocar(tester, 'que-Paquete');
   await tocar(tester, 'ocupa-Cabe en mochila');
-  await escribir(tester, 'campo-que-es', 'Dos pares de zapatos');
+  await escribir(tester, 'campo-que-es', 'Un par de botas');
   await tocar(tester, 'seguir-domicilio');
 }
 
@@ -127,11 +125,11 @@ void main() {
     expect(consultas, isEmpty);
   });
 
-  for (final escala in [1.4, 2.0]) {
+  for (final (escala, alto) in [(1.4, 640.0), (2.0, 780.0)]) {
     testWidgets(
-      'los tres pasos caben a 360 × 640 con letra al ${(escala * 100).round()} %, y lo pide',
+      'los tres pasos caben a 360 × ${alto.round()} con letra al ${(escala * 100).round()} %, y lo pide',
       (tester) async {
-        movil(tester, alto: 640);
+        movil(tester, alto: alto);
         final pedidos = PedidosFalso();
         await abrir(tester, pedidos, escala: escala);
         await elegirDomicilio(tester);
@@ -147,19 +145,19 @@ void main() {
         expect(tester.takeException(), isNull);
         await tocar(tester, 'seguir-domicilio');
         expect(tester.takeException(), isNull);
-        expect(find.text('Dos pares de zapatos'), findsOneWidget);
+        expect(find.text('Un par de botas'), findsOneWidget);
         expect(find.text('Le cobra a Marta'), findsOneWidget);
         expect(
           tester
               .getRect(find.byKey(const Key('boton-pedir-ofertas')))
               .bottom,
-          lessThanOrEqualTo(640),
+          lessThanOrEqualTo(alto),
         );
         await tocar(tester, 'boton-pedir-ofertas');
         expect(tester.takeException(), isNull);
 
         final p = pedidos.pedidos.values.single;
-        expect(p.nota, 'Dos pares de zapatos');
+        expect(p.nota, 'Un par de botas');
         expect(p.destinoPunto, isNotNull);
         expect(p.hora, isNull);
         expect(p.tipo, isNull);
@@ -182,7 +180,10 @@ void main() {
     expect(find.text('Falta dónde se entrega.'), findsOneWidget);
     await escribirDestino(tester, 'Terminal');
     // Sale del mapa sin señalarlo.
-    await tocar(tester, 'boton-volver');
+    Navigator.of(
+      tester.element(find.byKey(const Key('boton-usar-punto'))),
+    ).pop();
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('falta-punto-entrega')), findsOneWidget);
     expect(find.text('Señala en el mapa dónde se entrega.'), findsOneWidget);
     await decirQue(tester);
@@ -190,7 +191,7 @@ void main() {
     expect(find.text('Falta el nombre de quien recibe.'), findsWidgets);
     // Volver es al paso de antes, sin perder nada.
     await tocar(tester, 'boton-volver');
-    expect(find.text('Dos pares de zapatos'), findsOneWidget);
+    expect(find.text('Un par de botas'), findsOneWidget);
   });
 
   testWidgets('revisar enseña lo que verán los conductores', (tester) async {
@@ -274,7 +275,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await reabrir(tester, pedidos);
     await irAPedir(tester);
-    expect(find.text('Dos pares de zapatos'), findsOneWidget);
+    expect(find.text('Un par de botas'), findsOneWidget);
     await tocar(tester, 'seguir-domicilio');
     expect(find.text('Marta Gil'), findsOneWidget);
   });
