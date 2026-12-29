@@ -3,6 +3,8 @@ package com.josuexpositoacosta.soliciviajemoto
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -16,6 +18,7 @@ class CanalPago(contexto: Context, motor: FlutterEngine) {
                     "hayTransfermovil" -> respuesta.success(transfermovil(contexto) != null)
                     "abrirTransfermovil" -> respuesta.success(abrir(contexto))
                     "marcar" -> respuesta.success(marcar(contexto, llamada.arguments as? String))
+                    "hayInternet" -> respuesta.success(hayInternet(contexto))
                     "recordar" -> {
                         @Suppress("UNCHECKED_CAST")
                         RecordatorioPago.programar(contexto, llamada.arguments as List<Map<String, Any>>)
@@ -41,6 +44,13 @@ class CanalPago(contexto: Context, motor: FlutterEngine) {
         } catch (_: ActivityNotFoundException) {
             false
         }
+    }
+
+    /** Conectado a algo que da internet, aunque Android no haya podido comprobarlo: con datos solo nacionales no puede. */
+    private fun hayInternet(contexto: Context): Boolean {
+        val redes = contexto.getSystemService(ConnectivityManager::class.java)
+        return redes.getNetworkCapabilities(redes.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ?: false
     }
 
     private fun transfermovil(contexto: Context): Intent? =

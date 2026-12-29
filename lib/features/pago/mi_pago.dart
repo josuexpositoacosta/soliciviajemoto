@@ -17,7 +17,7 @@ List<T> _filas<T>(Object? lista, T? Function(Map<dynamic, dynamic> f) leer) => [
       if (f is Map) ?leer(f),
 ];
 
-/// Una tarjeta de quien cobra. Solo vive en la memoria de la pantalla de pago: no se guarda ni se escribe en registros.
+/// Una tarjeta de quien cobra. En el teléfono solo la guarda `TarjetaGuardada`, unos días. Nunca se escribe en registros.
 class DatosCobro {
   const new({
     this.id,
@@ -46,6 +46,60 @@ class DatosCobro {
   final String? tarjeta;
   final String? titular;
   final String? telefono;
+}
+
+enum CanalAyuda {
+  whatsapp('WhatsApp'),
+  telegram('Telegram'),
+  sms('SMS'),
+  llamada('Llamar');
+
+  new(this.titulo);
+
+  final String titulo;
+
+  /// Sin internet no sale nada por ahí.
+  bool get pideInternet => this == whatsapp || this == telegram;
+}
+
+/// Con quién hablar si necesita ayuda con su pago (PA7). Los pone el administrador.
+class ContactoAyuda {
+  const new({required this.canal, required this.dato, this.nombre, this.horario});
+
+  static final _numero = RegExp(r'^\+?\d{8,15}$');
+  static final _usuario = RegExp(r'^[A-Za-z][A-Za-z0-9_]{3,31}$');
+
+  /// null si es de un canal que esta versión no conoce o el dato no se puede abrir.
+  static ContactoAyuda? desde(Map<dynamic, dynamic> f) {
+    final canal = CanalAyuda.values.asNameMap()[f['canal']];
+    final dato = f['dato'];
+    if (canal == null || dato is! String) return null;
+    final vale =
+        _numero.hasMatch(dato) ||
+        canal == CanalAyuda.telegram && _usuario.hasMatch(dato);
+    return vale
+        ? ContactoAyuda(
+            canal: canal,
+            dato: dato,
+            nombre: _campo(f, 'nombre'),
+            horario: _campo(f, 'horario'),
+          )
+        : null;
+  }
+
+  final CanalAyuda canal;
+
+  /// El número o, en Telegram, también el usuario sin «@».
+  final String dato;
+  final String? nombre;
+  final String? horario;
+
+  /// Para escribirlo a mano en la otra app.
+  String get aLaVista => !_numero.hasMatch(dato)
+      ? '@$dato'
+      : dato.startsWith('+')
+      ? dato
+      : '+$dato';
 }
 
 /// Lo que se marca para pagar sin internet. En [entrar], «XX» es el número del banco.
@@ -220,6 +274,7 @@ class MiPago {
     this.codigos,
     this.bancos = const [],
     this.avisos = const [],
+    this.contactos = const [],
     this.whatsapp,
     this.historial = const [],
   });
@@ -255,6 +310,7 @@ class MiPago {
           : null,
       bancos: _filas(f['bancos'], BancoPago.desde),
       avisos: _filas(f['avisos'], AvisoServidor.desde),
+      contactos: _filas(f['contactos'], ContactoAyuda.desde),
       whatsapp: _campo(f, 'whatsapp'),
       historial: _filas(f['historial'], PagoHecho.desde),
     );
@@ -263,14 +319,31 @@ class MiPago {
   static const _seGuarda = {
     'gratis', 'debe', 'deuda', 'plan', 'despues', 'vence', 'para', //
     'estado', 'motivo', 'confirmacion', 'buscar_h', 'codigos', 'bancos',
-    'avisos', 'whatsapp', 'historial',
+    'avisos', 'contactos', 'whatsapp', 'historial',
   };
 
-  /// Lo que se puede guardar en el teléfono: nunca a dónde pagar (`cobro` y `tarjetas`) ni nada que no se conozca.
+  static const _deTarjeta = {
+    'id', 'nombre', 'banco', 'tarjeta', 'titular', 'telefono', //
+  };
+
+  /// Lo que se guarda sin límite de días: nunca a dónde pagar (`cobro` y `tarjetas`) ni nada que no se conozca.
   static Map<String, dynamic> sinTarjeta(Map<String, dynamic> f) => {
     for (final e in f.entries)
       if (_seGuarda.contains(e.key)) e.key: e.value,
   };
+
+  /// Solo a dónde pagar, para `TarjetaGuardada`.
+  static Map<String, dynamic> soloTarjetas(Map<String, dynamic> f) {
+    Map<String, dynamic> una(Map<dynamic, dynamic> t) => {
+      for (final campo in _deTarjeta)
+        if (t[campo] case final String v) campo: v,
+    };
+    final cobro = f['cobro'];
+    return {
+      if (cobro is Map) 'cobro': una(cobro),
+      'tarjetas': _filas(f['tarjetas'], una),
+    };
+  }
 
   /// Un estado que esta versión no conoce cuenta como que el servidor lo tiene.
   static bool revisando(Object? estado) =>
@@ -310,6 +383,9 @@ class MiPago {
 
   /// Los que siguen abiertos y el rechazado de lo que aún debe, el último primero.
   final List<AvisoServidor> avisos;
+
+  /// Con quién hablar, por el orden que puso el administrador. Vacío con un servidor sin 8B8: entonces, solo [whatsapp].
+  final List<ContactoAyuda> contactos;
   final String? whatsapp;
   final List<PagoHecho> historial;
 
@@ -338,6 +414,7 @@ class MiPago {
     codigos: codigos,
     bancos: bancos,
     avisos: avisos,
+    contactos: contactos,
     whatsapp: whatsapp,
     historial: historial,
   );
@@ -361,6 +438,7 @@ class MiPago {
     codigos: codigos,
     bancos: bancos,
     avisos: avisos,
+    contactos: contactos,
     whatsapp: whatsapp,
     historial: historial,
   );

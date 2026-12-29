@@ -27,6 +27,7 @@ import 'package:soliciviajemoto/features/pago/mi_pago.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
 import 'package:soliciviajemoto/features/pago/recordatorios.dart';
+import 'package:soliciviajemoto/features/pago/tarjeta_guardada.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart'
     show nuevoIdProvider;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -502,17 +503,59 @@ void main() {
       expect(await escrito(), isNot(contains('diario_pago')));
     });
 
-    test('las tarjetas no se guardan, y lo que no se conoce tampoco', () async {
+    test('la tarjeta se guarda aparte y con su fecha; lo que no se conoce, no', () async {
       servidor.datos = {...porPagar, 'cobro_nuevo': '0000111122225555'};
       final app = await abrir();
       await diario(app).mirar(adelantado: false);
       final todo = await escrito();
-      for (final t in ['3333', '4444', '5555']) {
-        expect(todo, isNot(contains('000011112222$t')));
+      expect(todo, isNot(contains('0000111122225555')));
+      final datos = jsonEncode(ver(app).datos);
+      for (final t in ['0000111122223333', '0000111122224444', 'Titular']) {
+        expect(datos, isNot(contains(t)));
       }
-      expect(todo, isNot(contains('Titular Inventado')));
-      expect(todo, isNot(contains('50000001')));
+      // Al abrir otra vez sin internet, sigue ahí.
+      final otra = await abrir();
+      final tarjeta = ver(otra).tarjeta!;
+      expect(tarjeta.vista.toLocal(), DateTime(2027, 7));
+      final p = ver(otra).vistoConTarjeta!;
+      expect(p.cobro?.tarjeta, '0000111122223333');
+      expect(p.cobro?.id, 'tarjeta-1');
+      expect(p.tarjetas.single.tarjeta, '0000111122224444');
       expect(ver(app).datos?['codigos'], isNotNull);
+    });
+
+    test('la tarjeta se quita si el servidor deja de enseñarla', () async {
+      for (final datos in <Map<String, dynamic>>[
+        {'gratis': true},
+        buscando([
+          {'id': 'f1', 'estado': 'esperando'},
+        ]),
+        {...porPagar}..remove('cobro'),
+      ]) {
+        servidor.datos = porPagar;
+        final app = await abrir();
+        await diario(app).mirar(adelantado: false);
+        expect(ver(app).tarjeta, isNotNull);
+        servidor.datos = datos;
+        await diario(app).mirar(adelantado: false);
+        expect(ver(app).tarjeta, isNull);
+        expect(await escrito(), isNot(contains('0000111122223333')));
+      }
+    });
+
+    test('caducada no se lee, y se borra del teléfono', () async {
+      final vieja = TarjetaGuardada(
+        datos: MiPago.soloTarjetas(porPagar),
+        vista: DateTime(2027, 7).subtract(const Duration(days: 7)),
+      );
+      await memoria.setValue(
+        'String',
+        'flutter.copia.tarjetaPago',
+        jsonEncode({'usuario': 'a', 'datos': vieja.aMapa()}),
+      );
+      final app = await abrir();
+      expect(ver(app).tarjeta, isNull);
+      expect(await escrito(), isNot(contains('0000111122223333')));
     });
 
     test('«espera» y «antes» se guardan y se leen', () async {
@@ -847,6 +890,7 @@ void main() {
         final app = await abrir();
         await diario(app).mirar(adelantado: false);
         expect(servidor.vistos, [null]);
+        expect(await escrito(), isNot(contains('0000111122223333')));
         await diario(app).avisar(vistos, numero: numero);
         expect(servidor.deAntes, [numero]);
         expect(ver(app).enRevision, isTrue);

@@ -18,6 +18,12 @@ abstract class TelefonoPago {
   /// El chat de [numero] con [texto] ya escrito, solo en la app de WhatsApp: sin ella, false (no se abre ninguna web).
   Future<bool> whatsapp(String numero, String texto);
 
+  /// Lo mismo en Telegram. [quien]: su usuario, o su número con «+».
+  Future<bool> telegram(String quien, String texto);
+
+  /// El teléfono está conectado a alguna red. No comprueba que llegue a ninguna parte ni gasta datos; si no se sabe, true.
+  Future<bool> hayInternet();
+
   /// Los avisos pendientes pasan a ser estos; vacío, ninguno. No pide permiso de notificaciones: sin él no salen.
   Future<void> recordar(List<Recordatorio> avisos);
 
@@ -51,18 +57,36 @@ class TelefonoPagoAndroid implements TelefonoPago {
   @override
   Future<bool> marcar(String codigo) => _si('marcar', codigo);
 
-  @override
-  Future<bool> whatsapp(String numero, String texto) async {
-    final cifras = numero.replaceAll(RegExp('[^0-9]'), '');
+  static Future<bool> _abrir(Uri uri) async {
     try {
-      return await launchUrl(
-        Uri.parse(
-          'whatsapp://send?phone=$cifras&text=${Uri.encodeComponent(texto)}',
-        ),
-        mode: LaunchMode.externalApplication,
-      );
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
     } on Exception {
       return false;
+    }
+  }
+
+  @override
+  Future<bool> whatsapp(String numero, String texto) {
+    final cifras = numero.replaceAll(RegExp('[^0-9]'), '');
+    return _abrir(
+      Uri.parse(
+        'whatsapp://send?phone=$cifras&text=${Uri.encodeComponent(texto)}',
+      ),
+    );
+  }
+
+  @override
+  Future<bool> telegram(String quien, String texto) =>
+      _abrir(uriTelegram(quien, texto));
+
+  @override
+  Future<bool> hayInternet() async {
+    try {
+      return await _canal.invokeMethod<bool>('hayInternet') ?? true;
+    } on PlatformException {
+      return true;
+    } on MissingPluginException {
+      return true;
     }
   }
 
@@ -81,6 +105,14 @@ class TelefonoPagoAndroid implements TelefonoPago {
   Future<void> recordarPago(Recordatorio? aviso) async {
     await _si('recordarPago', aviso == null ? null : _datos(aviso));
   }
+}
+
+/// El enlace oficial que abre la app y no una web (core.telegram.org/api/links).
+Uri uriTelegram(String quien, String texto) {
+  final a = quien.startsWith('+')
+      ? 'phone=${quien.substring(1)}'
+      : 'domain=$quien';
+  return Uri.parse('tg://resolve?$a&text=${Uri.encodeComponent(texto)}');
 }
 
 final telefonoPagoProvider = Provider<TelefonoPago>(

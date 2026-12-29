@@ -26,6 +26,9 @@ enum VistaPago {
   /// PA2, paso 2: por código.
   codigo,
 
+  /// PA1, paso 2: el QR, para pagar desde otro teléfono.
+  otroTelefono,
+
   /// Paso 3: «¿Llegaste a pagar?».
   pregunta,
 
@@ -63,7 +66,7 @@ enum VistaPago {
   int? get paso => switch (this) {
     cargando || gratis || noToca || sinCobro => null,
     sinRed || prepara => 1,
-    rellena || codigo => 2,
+    rellena || codigo || otroTelefono => 2,
     pregunta || noSe => 3,
     confirmado => 5,
     _ => 4,
@@ -117,6 +120,7 @@ VistaPago vistaPago({
         VistaPago.prepara,
         VistaPago.rellena,
         VistaPago.codigo,
+        VistaPago.otroTelefono,
       }.contains(elegida)) {
     return elegida!;
   }
@@ -126,7 +130,11 @@ VistaPago vistaPago({
       return VistaPago.pregunta;
     }
     if (sePuede && f.pasos.isNotEmpty) {
-      return f.porCodigo ? VistaPago.codigo : VistaPago.rellena;
+      return f.porCodigo
+          ? VistaPago.codigo
+          : f.desdeOtro
+          ? VistaPago.otroTelefono
+          : VistaPago.rellena;
     }
   }
   if (pago == null) return cargando ? VistaPago.cargando : VistaPago.sinRed;
@@ -134,7 +142,7 @@ VistaPago vistaPago({
   if (pago.gratis) return VistaPago.gratis;
   if (!pago.debe && !adelantado) return VistaPago.noToca;
   if (sePuede) return VistaPago.prepara;
-  // Lo guardado en el teléfono no lleva la tarjeta: que falte no dice nada hasta preguntar.
+  // Si no hay tarjeta guardada, que falte no dice nada hasta preguntar.
   return cargando
       ? VistaPago.cargando
       : sinRed

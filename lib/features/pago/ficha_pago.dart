@@ -28,6 +28,9 @@ abstract final class PasoPago {
   /// Tocó «No puedo ahora»: lo busca otro rato.
   static const luego = 'luego';
 
+  /// Abrió el QR para que pague otra persona, u otro teléfono suyo.
+  static const otroTelefono = 'otro_telefono';
+
   /// De qué banco es su tarjeta, por el número del banco. De la tarjeta no se guarda nada.
   static String banco(String codigo) => 'banco_$codigo';
 }
@@ -322,6 +325,9 @@ class FichaPago {
   bool get porCodigo =>
       pasos.contains(PasoPago.codigoEntrar) ||
       pasos.contains(PasoPago.codigoTransferir);
+
+  /// Se paga desde otro teléfono: el SMS y las últimas operaciones están allí, no en este.
+  bool get desdeOtro => pasos.length == 1 && pasos.contains(PasoPago.otroTelefono);
 
   /// Ya abrió donde se paga: pudo llegar a pagar.
   bool get salioAPagar =>

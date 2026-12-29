@@ -20,6 +20,8 @@ dependencies:
   latlong2: ^0.10.1
   maplibre: 0.5.0
   package_info_plus: ^10.2.2
+  # Calcula los cuadros del QR para pagar desde otro teléfono. Solo Dart: ni cámara ni permisos.
+  qr: ^4.0.1
   shared_preferences: ^2.5.6
   supabase_flutter: ^2.18.5
   url_launcher: ^6.3.3

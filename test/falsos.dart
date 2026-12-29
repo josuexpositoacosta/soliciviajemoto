@@ -550,6 +550,17 @@ class TelefonoPagoFalso implements TelefonoPago {
     return hayWhatsapp;
   }
 
+  bool internet = true;
+
+  @override
+  Future<bool> telegram(String quien, String texto) async {
+    mensajes.add('telegram $quien $texto');
+    return true;
+  }
+
+  @override
+  Future<bool> hayInternet() async => internet;
+
   @override
   Future<void> recordar(List<Recordatorio> avisos) async => recordados = avisos;
 

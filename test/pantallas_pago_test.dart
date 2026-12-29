@@ -525,7 +525,7 @@ void main() {
     await abrir(tester, Pago(), telefono: telefono);
     await hastaLaPregunta(tester);
     await pulsar(tester, 'si-pague');
-    await pulsar(tester, 'captura-whatsapp');
+    await pulsar(tester, 'pedir-ayuda');
     expect(telefono.mensajes.single, startsWith('5350000001 Hola.'));
     expect(telefono.mensajes.single, isNot(contains('3333')));
     expect(clave('dicho-whatsapp'), findsOneWidget);
@@ -680,6 +680,25 @@ void main() {
       await pulsar(t, 'boton-volver');
       p.sinRed = true;
       await pulsar(t, 'pagar-mi-plan');
+      expect(clave('tarjeta-guardada'), findsOneWidget);
+    },
+    'sin internet, por código': (t, p) async {
+      await pulsar(t, 'boton-volver');
+      p.sinRed = true;
+      await pulsar(t, 'pagar-mi-plan');
+      await pulsar(t, 'pagar-por-codigo');
+      await pulsar(t, 'banco-01');
+      await pulsar(t, 'marcar');
+      expect(clave('tarjeta-vista'), findsOneWidget);
+    },
+    'desde otro teléfono': (t, p) async {
+      await pulsar(t, 'pagar-desde-otro');
+      expect(clave('qr-pago'), findsOneWidget);
+    },
+    'pagó otra persona': (t, p) async {
+      await pulsar(t, 'pagar-desde-otro');
+      await pulsar(t, 'ya-esta-pagado');
+      await pulsar(t, 'no-lo-tengo');
     },
   };
   for (final MapEntry(key: nombre, value: ir) in sitios.entries) {

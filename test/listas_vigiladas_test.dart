@@ -55,6 +55,8 @@ const recorridos = <String, Set<String>>{
   'lib/features/lugares/mis_lugares.dart': {r"f['guardados'] as List", r"f['recientes'] as List", 'guardados', 'm.guardados', 'm.recientes', 'recientes'},
   // Los últimos destinos son 5 como mucho.
   'lib/features/lugares/mis_lugares_pantalla.dart': {'filas.indexed', 'mios.recientes'},
+  // Los contactos de ayuda: diez como mucho, lo limita el servidor.
+  'lib/features/pago/ayuda_pago_pantalla.dart': {'contactos'},
   // Las que cuadran con su pago, de diez como mucho.
   'lib/features/pago/confirma_sms.dart': {'espera.opciones'},
   // Números para comparar.

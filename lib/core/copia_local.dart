@@ -66,6 +66,9 @@ enum ParteCopia {
   /// Lo último visto del pago del plan, sin la tarjeta. Por dónde iba está en el diario, que no se borra al salir.
   pagoVisto,
 
+  /// A dónde se paga y cuándo se vio (`TarjetaGuardada`): vale unos días sin internet.
+  tarjetaPago,
+
   /// Si falta comprobar el número y hasta cuándo.
   numero,
 
