@@ -67,6 +67,7 @@ const conAyuda = <String, Map<String, GuiaAyuda>>{
   'AyudarPantalla': {'guiaAyudar': guiaAyudar},
   'MiDiaPantalla': {'guiaMiDia': guiaMiDia},
   'TarifaPantalla': {'guiaTarifa': guiaTarifa},
+  'NivelPantalla': {'guiaNivel': guiaNivel},
   'MiLicenciaPantalla': {'guiaPlan': guiaPlan},
   'VistaFicha': {'guiaFicha': guiaFicha},
   'PagarPantalla': {

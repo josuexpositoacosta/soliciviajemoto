@@ -10,6 +10,7 @@ class Ficha {
     this.marca,
     this.color,
     this.disponible = false,
+    this.nivel,
   });
 
   /// Una fila de `fichas` o de `buscar_conductor`, o lo guardado en el teléfono.
@@ -20,6 +21,7 @@ class Ficha {
     marca: f['marca'] as String?,
     color: f['color'] as String?,
     disponible: (f['disponible'] as bool?) ?? false,
+    nivel: f['nivel'] as String?,
   );
 
   /// No es el de su cuenta, y cambia si la apaga y la vuelve a encender.
@@ -32,12 +34,16 @@ class Ficha {
   /// Al preguntar por ella. No se guarda: de lo guardado manda cuándo se le vio.
   final bool disponible;
 
+  /// El nombre de su nivel, si lo enseña y no es el primero.
+  final String? nivel;
+
   Map<String, dynamic> aMapa() => {
     'id': id,
     'nombre': nombre,
     'tipo': tipo.name,
     'marca': ?marca,
     'color': ?color,
+    'nivel': ?nivel,
   };
 }
 

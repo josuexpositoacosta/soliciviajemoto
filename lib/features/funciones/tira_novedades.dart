@@ -82,10 +82,25 @@ class TiraNovedades extends ConsumerWidget {
     List<Novedad> textos,
   ) async {
     final control = ref.read(novedadesProvider.notifier);
-    final deMiNegocio =
-        ref.read(funcionesProvider).negocios &&
-        textos.any((n) => n.tipo == 'negocios');
-    var alNegocio = false;
+    final funciones = ref.read(funcionesProvider);
+    // A dónde lleva cada tipo de novedad que tiene pantalla.
+    final destinos = [
+      if (funciones.niveles && textos.any((n) => n.tipo == 'niveles'))
+        (
+          'novedades-mi-nivel',
+          'Ver mi nivel',
+          Icons.workspace_premium,
+          Rutas.miNivel,
+        ),
+      if (funciones.negocios && textos.any((n) => n.tipo == 'negocios'))
+        (
+          'novedades-mi-negocio',
+          'Ver mi negocio',
+          Icons.storefront,
+          Rutas.miNegocio,
+        ),
+    ];
+    String? ir;
     final leidas = await abrirHoja<bool>(
       context,
       titulo: 'Novedades',
@@ -98,14 +113,14 @@ class TiraNovedades extends ConsumerWidget {
         ],
       ),
       pie: (context) => [
-        if (deMiNegocio) ...[
+        for (final (clave, texto, icono, ruta) in destinos) ...[
           Boton(
-            key: const Key('novedades-mi-negocio'),
-            texto: 'Ver mi negocio',
-            icono: Icons.storefront,
+            key: Key(clave),
+            texto: texto,
+            icono: icono,
             tipo: TipoBoton.tonal,
             alPulsar: () {
-              alNegocio = true;
+              ir = ruta;
               Navigator.of(context).pop(true);
             },
           ),
@@ -119,8 +134,8 @@ class TiraNovedades extends ConsumerWidget {
       ],
     );
     // Cerrada de otra forma, siguen ahí.
-    if (alNegocio && context.mounted) {
-      context.push(Rutas.miNegocio).ignore();
+    if (ir case final ruta? when context.mounted) {
+      context.push(ruta).ignore();
     }
     if (leidas ?? false) await control.vistas(textos);
   }

@@ -37,6 +37,7 @@ import 'package:soliciviajemoto/features/invitar/invitar.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
+import 'package:soliciviajemoto/features/niveles/nivel.dart';
 import 'package:soliciviajemoto/features/numero/numero.dart';
 import 'package:soliciviajemoto/features/pago/lector_sms.dart';
 import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
@@ -1054,6 +1055,9 @@ Future<void> arrancar(
   /// Lo que contestan las funciones de «Invitar».
   ServidorInvitar? invitar,
 
+  /// Lo que contestan las funciones de «Mi nivel».
+  ServidorNivel? nivel,
+
   /// Lo que contestan las funciones de los negocios.
   ServidorNegocios? negocios,
 
@@ -1131,6 +1135,7 @@ Future<void> arrancar(
         if (listasAuxilio != null)
           pedirListasAuxilioProvider.overrideWithValue(listasAuxilio),
         if (invitar != null) servidorInvitarProvider.overrideWithValue(invitar),
+        if (nivel != null) servidorNivelProvider.overrideWithValue(nivel),
         if (negocios != null)
           servidorNegociosProvider.overrideWithValue(negocios),
         nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),

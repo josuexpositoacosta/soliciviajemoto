@@ -23,6 +23,7 @@ import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/invitar/invitar.dart';
+import 'package:soliciviajemoto/features/niveles/nivel.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
 import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
@@ -102,6 +103,11 @@ Future<void> main() async {
               .timeout(SupabaseUso.espera),
         ),
         servidorInvitarProvider.overrideWithValue(
+          (funcion, datos) => supabase
+              .rpc<dynamic>(funcion, params: datos)
+              .timeout(SupabaseUso.espera),
+        ),
+        servidorNivelProvider.overrideWithValue(
           (funcion, datos) => supabase
               .rpc<dynamic>(funcion, params: datos)
               .timeout(SupabaseUso.espera),

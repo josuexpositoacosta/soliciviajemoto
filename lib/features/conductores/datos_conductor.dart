@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/niveles/insignia.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
@@ -15,6 +16,7 @@ class DatosConductor extends StatelessWidget {
     this.color,
     this.disponible,
     this.alFinal,
+    this.nivel,
   });
 
   final String nombre;
@@ -27,6 +29,9 @@ class DatosConductor extends StatelessWidget {
 
   /// Botón a la derecha del nombre («Más opciones»).
   final Widget? alFinal;
+
+  /// Su insignia, si la enseña.
+  final String? nivel;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +47,7 @@ class DatosConductor extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(nombre, style: Theme.of(context).textTheme.titleMedium),
+              if (nivel case final nivel?) InsigniaNivel(nivel),
               if (transporte.isNotEmpty) ...[
                 const SizedBox(height: Medidas.xxs),
                 Text.rich(
