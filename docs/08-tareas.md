@@ -303,7 +303,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8C1 | Base: pedir un domicilio, verlo y ofertar, aceptar o no domicilios, y apps viejas sin ellos | P2 | 🪶 | 8A2 | ⬜ |
+| 8C1 | Base: pedir un domicilio, verlo y ofertar, aceptar o no domicilios, y apps viejas sin ellos | P2 | 🪶 | 8A2 | 🔄 |
 | 8C2 | Base: recogido, entregar con y sin código, por aclarar, archivo y borrado de los datos de quien recibe | P2 | 🪶 | 8C1 | ⬜ |
 | 8C3 | App: DO1, y mandar el código | P2 | 🏋️ | 8C1, 8A3 | ⬜ |
 | 8C4 | App: DO2 en la lista, el mapa y «Tu oferta»; interruptor del perfil | P2 | 🏋️ | 8C1, 8A3 | ⬜ |
@@ -445,8 +445,8 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F21 | Control: buscar en Conductores no filtra al dejar de escribir, solo al tocar la lupa del teclado | `conductores_pantalla.dart`, con 8J4 | 🧪 |
 | S-F22 | Control, menores: el «?» de «Pago» habla de una función apagada y siempre está encendida; en Pagos, las dos filas de botones se ven iguales y no se nota que la segunda filtra la primera; el Resumen no dice que el teléfono para cobrar se pone en la tarjeta | Con 8J2, 8J3 y 8J8 | ⬜ |
 | S-F23 | Si dos conductores guardan la misma chapa en el mismo instante, puede que ninguno vea al otro y no salga el aviso de chapa repetida. Comprobado con una prueba a la vez y arreglado: el segundo espera al primero. Aplicado en la nube con 8B17 | Con 8B17 | ✅ |
-| S-F24 | Control: dos administradores que guardan el mismo ajuste, tarifa o WhatsApp de cobro casi a la vez pueden pisarse. La app ya mira justo antes de guardar; para cerrarlo del todo tiene que comprobarlo el servidor, como ya hace con funciones y tarjetas | Base, después de 8B17 | ⬜ |
-| S-F25 | Deshacer los días dados por una avería a 5.000 conductores tardó una vez 7,4 s, cerca del corte de 8 s; lo normal es de 0,4 a 2,1 s. Buscar por qué y que no dependa del plan que elija la base | Base, después de 8B17 | ⬜ |
+| S-F24 | Control: dos administradores que guardan el mismo ajuste, tarifa o WhatsApp de cobro casi a la vez pueden pisarse. La app ya mira justo antes de guardar; para cerrarlo del todo tiene que comprobarlo el servidor, como ya hace con funciones y tarjetas | Base, después de 8B17 | 🔄 |
+| S-F25 | Deshacer los días dados por una avería a 5.000 conductores tardó una vez 7,4 s, cerca del corte de 8 s; lo normal es de 0,4 a 2,1 s. Buscar por qué y que no dependa del plan que elija la base | Base, después de 8B17 | 🔄 |
 
 Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
 
