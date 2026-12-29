@@ -251,8 +251,7 @@ void main() {
   ) async {
     movil(tester);
     await _abrir(tester, ServidorFalso(), memoria: _memoria(domicilio: true));
-    // Con dos servicios se elige.
-    await tocar(tester, 'servicio-negocios');
+    // Con Domicilio encendido tampoco hay que elegir: tiene su botón en el inicio.
     await tocar(tester, 'negocio-n1');
     await tocar(tester, 'pedir-domicilio-negocio');
     expect(find.byKey(const Key('fichas-tipo')), findsOneWidget);
@@ -296,7 +295,6 @@ void main() {
           memoria: _memoria(domicilio: true),
           escala: escala,
         );
-        await tocar(tester, 'servicio-negocios');
         expect(tester.takeException(), isNull);
         await traer(tester, 'negocio-n1');
         await tocar(tester, 'negocio-n1');

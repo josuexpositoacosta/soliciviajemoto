@@ -430,7 +430,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
               icono: Icons.apps,
               titulo: 'Más servicios',
               detalle: 'Negocios cerca',
-              alPulsar: () => abrirServicios(context, ref),
+              alPulsar: () => abrirServicios(context),
             ),
         ],
         [?pregunta, ?suyo],
@@ -467,7 +467,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
               icono: Icons.apps,
               color: Paleta.de(context).primarioTexto,
               ayuda: 'Ver los negocios cerca',
-              alPulsar: () => abrirServicios(context, ref),
+              alPulsar: () => abrirServicios(context),
             )
           : null,
       aviso: aviso,

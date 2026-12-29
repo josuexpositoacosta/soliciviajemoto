@@ -680,6 +680,9 @@ class _ClienteInicioState extends _Base
                 : buscarYPedir(context, ref, cerca: _yo),
           );
     final negocios = ref.watch(funcionesProvider.select((f) => f.negocios));
+    final domicilios = ref.watch(
+      funcionesProvider.select((f) => f.domicilio != null),
+    );
     return Hoja(
       separacion: Medidas.s,
       recogidos: 1,
@@ -705,6 +708,10 @@ class _ClienteInicioState extends _Base
               )
             else
               pedir,
+            if (domicilios && !conPedido) ...[
+              const SizedBox(height: Medidas.sm),
+              PedirDomicilio(cerca: _yo),
+            ],
             if (!apretado && trasBoton) ...[
               const SizedBox(height: Medidas.sm),
               ?bloque,

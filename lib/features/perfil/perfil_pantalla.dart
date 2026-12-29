@@ -31,7 +31,8 @@ import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
-/// Pestaña «Perfil»: el conductor ve primero lo que enseña de sí; después, para los dos, sus datos, cambiar de tipo y salir.
+/// Pestaña «Perfil»: el conductor ve primero qué quiere recibir, invitar y lo que enseña de sí; después, para los dos,
+/// sus datos, cambiar de tipo y salir.
 class PerfilPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -94,6 +95,16 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
     final perfil = ref.watch(perfilProvider).value;
     if (usuario == null) return const SizedBox.shrink();
     final conductor = perfil?.rol == Rol.conductor;
+    final actualizar = ref.watch(nivelVersionProvider) != null;
+    final (domicilios, auxilio, referidos) = ref.watch(
+      funcionesProvider.select(
+        (f) => (
+          conductor && f.domicilio != null,
+          conductor && f.auxilio != null,
+          conductor && f.referidos != null,
+        ),
+      ),
+    );
     return SafeArea(
       bottom: false,
       child: Align(
@@ -127,13 +138,32 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                 ),
                 const SizedBox(height: Medidas.m),
                 if (conductor) ...[
+                  // Actualizar no puede quedar abajo del todo.
+                  if (actualizar) ...[
+                    const ListaFilas(filas: [FilaActualizar()]),
+                    const SizedBox(height: Medidas.sm),
+                  ],
+                  if (domicilios || auxilio) ...[
+                    ListaFilas(
+                      key: const Key('que-recibes'),
+                      titulo: 'Qué quieres recibir',
+                      filas: [
+                        if (domicilios) const _FilaDomicilios(),
+                        if (auxilio) const FilaQuieroAyudar(),
+                      ],
+                    ),
+                    const SizedBox(height: Medidas.sm),
+                  ],
+                  if (referidos) ...[
+                    const ListaFilas(filas: [_FilaInvitar()]),
+                    const SizedBox(height: Medidas.sm),
+                  ],
                   const VisibilidadConductor(),
                   const SizedBox(height: Medidas.sm),
                 ],
                 ListaFilas(
                   filas: [
-                    if (ref.watch(nivelVersionProvider) != null)
-                      const FilaActualizar(),
+                    if (!conductor && actualizar) const FilaActualizar(),
                     if (conductor)
                       const _FilaTransporte()
                     else
@@ -165,21 +195,6 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                       alPulsar: conductor ? _aCliente : _aConductor,
                     ),
                     const FilaPasarApp(),
-                    if (conductor &&
-                        ref.watch(
-                          funcionesProvider.select((f) => f.referidos != null),
-                        ))
-                      const _FilaInvitar(),
-                    if (conductor &&
-                        ref.watch(
-                          funcionesProvider.select((f) => f.domicilio != null),
-                        ))
-                      const _FilaDomicilios(),
-                    if (conductor &&
-                        ref.watch(
-                          funcionesProvider.select((f) => f.auxilio != null),
-                        ))
-                      const FilaQuieroAyudar(),
                   ],
                 ),
                 if (_error case final error?) ...[
