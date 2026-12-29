@@ -341,14 +341,14 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | 8F1 | Base: categorías, ficha, estados, revisión y «papeles vistos». Hecha en `feat/negocios-base`, sin aplicar. Decidido el 29-12-2026: teléfono, WhatsApp y descripción de uno publicado se ven al momento | P3 | 🪶 | 8A2 | 🔄 |
-| 8F2 | Base: buscar por páginas, productos con fecha, visitas y llamadas, denuncias, vencer, limpieza, y que cuente como referido. Y que el dueño pueda borrar su negocio, confirmando antes (decidido el 29-12-2026) | P3 | 🪶 | 8F1, 8D1 | 🔄 |
-| 8F3 | App: NE1 y NE2, y «Pedir domicilio» desde la ficha | P3 | 🏋️ | 8F2, 8A3, 8C3 | ⬜ |
+| 8F2 | Base: buscar por páginas, productos con fecha, visitas y llamadas, denuncias, vencer, limpieza, y que cuente como referido. Y que el dueño pueda borrar su negocio, confirmando antes (decidido el 29-12-2026). Hecha en `feat/negocios-buscar`, sin aplicar | P3 | 🪶 | 8F1, 8D1 | 🔄 |
+| 8F3 | App: NE1 y NE2, y «Pedir domicilio» desde la ficha | P3 | 🏋️ | 8F2, 8A3, 8C3 | 🔄 |
 | 8F4 | App: NE3 con borrador, y NE4 | P3 | 🏋️ | 8F2, 8A3 | ⬜ |
 | 8F5 | Base y app: foto opcional, ligera y borrada con el negocio | P3 | 🏋️ | 8F4 | ⬜ |
-| 8F6 | Control: CN1, CN2 y CN3 | P3 | 🏋️ | 8F2, 8A4 | ⬜ |
+| 8F6 | Control: CN1, CN2 y CN3 | P3 | 🏋️ | 8F2, 8A4 | 🔄 |
 | 8F7 | Base: tarifa de negocio y poder deber dos cosas a la vez (plan y negocio) | P3 | 🪶 | 8F2, 8D2, V6 | ⬜ |
 | 8F8 | App y control: pagar y cobrar el negocio. `neg_cobro` no se enciende antes | P3 | 🏋️ | 8F7, V8B | ⬜ |
-| 8F9 | Base: [productos y servicios](17-ola-8.md#lo-que-vende-y-los-servicios-que-ofrece-ne5-y-ne6): clase, sección, unidad, «Hay», por páginas, buscar por producto y ocultar uno | P3 | 🪶 | 8F2 | ⬜ |
+| 8F9 | Base: [productos y servicios](17-ola-8.md#lo-que-vende-y-los-servicios-que-ofrece-ne5-y-ne6): clase, sección, unidad, «Hay», por páginas, buscar por producto y ocultar uno. También las ofertas de la ficha («Poner una oferta»), que estaban dibujadas sin tarea | P3 | 🪶 | 8F2 | 🔄 |
 | 8F10 | App: NE5, el producto en la fila de NE1, «Ver todo» en NE2, y marcar uno o varios artículos para preguntar o pedir a domicilio, sin cobro | P3 | 🏋️ | 8F3, 8F9, 8A0a | ⬜ |
 | 8F11 | App: NE6, añadir y cambiar artículos, «Hay» de un toque y cambios guardados sin red | P3 | 🏋️ | 8F4, 8F9, 8A0a | ⬜ |
 | 8F12 | Control: ver el catálogo en CN2 y ocultar un artículo con su motivo | P3 | 🪶 | 8F6, 8F9, 8A0b | ⬜ |
