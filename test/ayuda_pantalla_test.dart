@@ -90,14 +90,15 @@ void main() {
       expect(servidor.llamadas, isEmpty);
     });
 
-    testWidgets('en el mapa y en la lista', (tester) async {
-      movil(tester);
-      await abrir(tester);
-      expect(clave('necesito-ayuda').hitTestable(), findsOneWidget);
-      await tocar(tester, 'ver-lista');
-      await tocar(tester, 'necesito-ayuda');
-      expect(clave('boton-pedir-ayuda'), findsOneWidget);
-    });
+    for (final lista in [false, true]) {
+      testWidgets(lista ? 'en la lista' : 'en el mapa', (tester) async {
+        movil(tester);
+        await abrir(tester, lista: lista);
+        expect(clave('necesito-ayuda').hitTestable(), findsOneWidget);
+        await tocar(tester, 'necesito-ayuda');
+        expect(clave('boton-pedir-ayuda'), findsOneWidget);
+      });
+    }
 
     testWidgets('en pausa por no pagar también se puede pedir', (tester) async {
       movil(tester);
