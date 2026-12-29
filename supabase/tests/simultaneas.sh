@@ -98,7 +98,9 @@ SQL
     sql -c "do \$\$ begin execute replace(pg_get_functiondef('public.solicitudes_cercanas()'::regprocedure),
       'FUNCTION public.solicitudes_cercanas(', 'FUNCTION public.solicitudes_cercanas_de_antes('); end \$\$"
   fi
-  { echo 'set check_function_bodies = off;'
+  # Las primeras no pasan la revisión con la base imitada. Las nuevas sí, y la nube las revisa: sin esto, una falló solo allí.
+  revisar=off; [[ ${f##*/} < 20261229110000 ]] || revisar=on
+  { echo "set check_function_bodies = $revisar;"
     sed -E -e '/^create extension/d' -e '/ using gist /d' \
         -e 's/extensions\.geography\(point(, 4326)?\)/extensions.geography/g' "$f"
   } | sql -1 -f - >/dev/null
