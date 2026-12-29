@@ -66,6 +66,8 @@ do $$ begin
 end $$;
 delete from public.negocios;
 delete from privado.negocios_cambios;
+-- Lo que pide «precio» se prueba en 55_negocios_buscar.sql, con sus artículos.
+update public.negocio_categorias set pide = '{}' where pide = '{precio}';
 update public.funciones set encendida = false, valores = '{}', desde_version = '0.4.0' where clave = 'negocios';
 delete from public.funciones_cambios where funcion = 'negocios';
 set local role authenticated;

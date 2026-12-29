@@ -60,7 +60,8 @@ begin
   assert f @> '{"con_interruptor": false, "encendida": true, "desde_version": null}', f::text;
   assert f -> 'valores' = '{"lim_viajes_meses": 12, "lim_eventos_dias": 90, "lim_posicion_dias": 30, "lim_telefonos_meses": 12, "lim_contactos_meses": 13,
     "lim_auxilios_dias": 90, "lim_referidos_meses": 12, "lim_pagos_anos": 5, "lim_esperas_meses": 12, "lim_avisos_dias": 90, "lim_licencias_meses": 12,
-    "lim_bloque_meses": 12, "lim_ajustes_anos": 5, "lim_notas_meses": 12, "lim_novedades_dias": 30, "lim_codigos_dias": 30, "lim_ayuda_dias": 90}', f ->> 'valores';
+    "lim_bloque_meses": 12, "lim_ajustes_anos": 5, "lim_notas_meses": 12, "lim_novedades_dias": 30, "lim_codigos_dias": 30, "lim_ayuda_dias": 90,
+    "lim_borradores_dias": 90, "lim_vencidos_meses": 12, "lim_denuncias_meses": 12, "lim_visitas_meses": 13}', f ->> 'valores';
   assert (select array_agg(distinct x.clave order by x.clave) from privado.reglas_limpieza() x)
        = (select array_agg(c.clave order by c.clave) from privado.campos_funcion c where c.funcion = 'limpieza');
   select string_agg(c.clave, ', ') into mal from privado.campos_funcion c
