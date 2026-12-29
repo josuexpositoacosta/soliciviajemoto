@@ -52,7 +52,7 @@ begin
   delete from public.avisos_pago where usuario_id = any (todos);
   delete from public.pagos_esperados where usuario_id = any (todos);
   delete from privado.tarjetas_vistas; delete from privado.novedades;
-  update public.funciones set valores = '{}' where clave = 'pago';
+  update public.funciones set valores = case when automatico then '{"pago_a_mano": "solo"}' else '{}' end::jsonb where clave = 'pago';
   update public.tarifas set importe = 500 where id = '38000000-0000-0000-0000-000000000001';
   update public.ajustes set cobro_desde = now() - interval '60 days', minimo_nuevo = 0, minimo_mes = 0, dias_margen = 5, dias_prueba = 30,
     dias_aviso_previo = 15, dias_aviso = '{7,3,1}', pago_automatico = automatico, pago_automatico_max = null, version_minima = null, comprobar_numero_sms = false where unica;
