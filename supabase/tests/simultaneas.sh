@@ -6,10 +6,23 @@
 # pg_cron y Realtime imitados: aquí se prueban los bloqueos y la política del canal, no las distancias.
 #
 # Uso: supabase/tests/simultaneas.sh     (necesita initdb, pg_ctl y psql)
-set -euo pipefail
+set -Eeuo pipefail
 cd "$(dirname "$0")"
 
 DIR=$(mktemp -d)
+# Una orden suelta que falla corta la prueba: dice dónde y qué contestó la base, aunque su salida fuera a /dev/null o a una variable.
+# Las que corren de fondo no pasan por aquí: esas las mira cada prueba.
+al_fallar() {
+  local codigo=$1 orden=$2 i
+  [ "$BASHPID" = "$$" ] || return 0
+  {
+    echo "✘ Se corta aquí con código $codigo: $orden"
+    for ((i = 1; i < ${#FUNCNAME[@]}; i++)); do echo "  línea ${BASH_LINENO[i - 1]}, en ${FUNCNAME[i]}"; done
+    if [ -s "$DIR/error" ]; then echo "Lo último que falló en psql:"; cat "$DIR/error"; fi
+    echo "Lo último que apuntó el servidor:"; tail -n 20 "$DIR/registro" || true
+  } >&2
+}
+trap 'al_fallar "$?" "$BASH_COMMAND"' ERR
 trap 'pg_ctl -D "$DIR/datos" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$DIR"' EXIT
 initdb -D "$DIR/datos" -U postgres -A trust --no-sync --locale=C -E UTF8 >/dev/null
 pg_ctl -D "$DIR/datos" -w -l "$DIR/registro" -o "-c listen_addresses='' -k $DIR -c fsync=off -c deadlock_timeout=200ms" start >/dev/null
@@ -80,9 +93,19 @@ insert into public.licencias (usuario_id, hasta) select id, now() + interval '30
 update public.perfiles set disponible = true where rol = 'conductor';
 SQL
 
+# hablar: psql con el SQL que le llega. Primero lo que devuelve y después lo que avisa; si falla, queda también en $DIR/error.
+hablar() {
+  local orden dijo="$DIR/dijo.$BASHPID" r=0
+  orden=$(cat)
+  sql -v VERBOSITY=verbose 2>"$dijo" <<<"$orden" || r=$?
+  if [ $r != 0 ]; then { echo "código $r"; cat "$dijo"; echo "$orden"; } >"$dijo.error"; mv "$dijo.error" "$DIR/error"; fi
+  cat "$dijo" || true
+  rm -f "$dijo"
+  return $r
+}
 # como QUIÉN ORDEN SEGUNDOS: la ejecuta como la app, con ese usuario, y la mantiene SEGUNDOS sin confirmar.
 como() {
-  sql -v VERBOSITY=verbose 2>&1 <<SQL
+  hablar <<SQL
 begin;
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000008$1", "role": "authenticated"}';
@@ -299,7 +322,7 @@ igual "mismo número a la vez" "1 1" "$(sql -c "select (select count(*) from tel
 
 # 11c. La app de control: alargar dos veces a la vez cuenta una, y quien abre la app durante la desactivación en bloque se salva.
 control() {
-  sql -v VERBOSITY=verbose 2>&1 <<SQL
+  hablar <<SQL
 begin;
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000008c2", "role": "authenticated", "app_metadata": {"rol": "admin"}}';
@@ -668,7 +691,11 @@ sql -c "delete from privado.repasos_cobro; delete from privado.novedades"
 # 11k. Días por avería (8B8). a1 y a2 en pausa desde hace 10 días; «huella» es lo que vio el administrador.
 sin_averias() { sin_pagos false; sql -c "delete from privado.plazos; delete from privado.averias"; huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | head -1); }
 da() { echo "control \"select public.control_dar_dias('$(id "$1")', '$huella', 3, 'Se cayó la red', null, '{}')\""; }
-quita() { echo "control \"select public.control_deshacer_dias('$(id "$1")', '$(control "select public.control_vista_previa_deshacer_dias('$(id "$1")') ->> 'huella'" | head -1)')\""; }
+quita() {
+  local vista
+  vista=$(control "select public.control_vista_previa_deshacer_dias('$(id "$1")') ->> 'huella'" | head -1) || return
+  echo "control \"select public.control_deshacer_dias('$(id "$1")', '$vista')\""
+}
 averias() { sql -c "select count(*) || ' ' || count(deshecha_en) from privado.averias"; }
 sin_averias
 a_la_vez "$(da d1) 1" "$(da d1)"
