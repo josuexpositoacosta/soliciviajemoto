@@ -409,6 +409,55 @@ for f in 45_domicilio 46_entrega_domicilio; do
   if sql -f $f.sql >"$DIR/$f" 2>&1; then grep -E '✔|bytes' "$DIR/$f"; else echo "✘ $f.sql"; cat "$DIR/$f"; fallos=$((fallos + 1)); fi
 done
 
+# 11a. Auxilio (8E1). a1 pide; a2 y a3, que solo está aquí, pueden ir. Encendido solo para esto.
+igual "auxilio nace apagado y aún no se puede encender" "f t" "$(sql -c "select concat_ws(' ', encendida::text::char, (desde_version is null)::text::char) from funciones where clave = 'auxilio'")"
+sql <<'SQL'
+insert into auth.users (id) values ('00000000-0000-0000-0000-0000000008a3');
+insert into perfiles (id, nombre, rol, ciudad, ubicacion, ubicacion_en, telefono, telefono_visible)
+values ('00000000-0000-0000-0000-0000000008a3', 'a3', 'conductor', 'Pedilandia', '-79.96 22.4', now(), '+53 5 000 0000', true);
+insert into vehiculos (conductor_id, tipo, marca, chapa, color) values ('00000000-0000-0000-0000-0000000008a3', 'moto', 'Suzuki', 'P800003', 'Roja');
+insert into licencias (usuario_id, hasta) values ('00000000-0000-0000-0000-0000000008a3', now() + interval '30 days') on conflict do nothing;
+update perfiles set disponible = true, quiere_ayudar = true, ubicacion_en = now() where rol = 'conductor';
+update funciones set encendida = true, desde_version = '0.3.0', valores = '{"aux_dia": 20}' where clave = 'auxilio';
+insert into dispositivos (usuario_id, instalacion_id, version_app) select id, 'auxilio-' || right(id::text, 2), '0.3.0' from perfiles where rol = 'conductor';
+SQL
+socorro() { como "$1" "select public.pedir_auxilio('$(id "$2")', 'Ponche', null, true, 22.4, -79.96) ->> 'estado'" "${3:-0}"; }
+va() { como "$1" "select public.voy('$(id "$2")') ->> 'estado'" "${3:-0}"; }
+deja() { como "$1" "select public.dejar_auxilio('$(id "$2")')" "${3:-0}"; }
+cierra() { como "$1" "select public.cerrar_auxilio('$(id "$2")', p_cancelar => ${4:-false})" "${3:-0}"; }
+como_va() { sql -c "select coalesce(string_agg(concat_ws(' ', estado, right(ayuda_id::text, 2)), ',' order by id), 'nada') from auxilios"; }
+sin_auxilios() { sql -c "delete from auxilios; delete from realtime.messages"; }
+a_la_vez "socorro a1 b1 1" "socorro a1 b1"
+igual "la misma ayuda dos veces a la vez" "bien bien 1 · buscando · auxilio=1" "$r1 $r2 $esperando · $(como_va) · $(avisos conductor a2)"
+a_la_vez "va a2 b1 1" "va a3 b1"
+igual "dos «Voy» a la vez: gana uno" "bien error PT409 1 · en_camino a2 · auxilio=1" "$r1 $r2 $codigo$esperando · $(como_va) · $(avisos conductor a1)"
+a_la_vez "deja a2 b1 1" "va a3 b1"
+igual "«No puedo ir» y, a la vez, otro «Voy»" "bien bien 1 · en_camino a3" "$r1 $r2 $esperando · $(como_va)"
+a_la_vez "cierra a1 b1 1 true" "deja a3 b1"
+igual "cancelar y, a la vez, «No puedo ir»" "bien bien 1 · cancelado a3" "$r1 $r2 $esperando · $(como_va)"
+sin_auxilios; socorro a1 b1 >/dev/null
+a_la_vez "cierra a1 b1 1" "va a2 b1"
+igual "cancelar y, a la vez, «Voy»" "bien error PT409 1 · cancelado" "$r1 $r2 $codigo$esperando · $(como_va)"
+sin_auxilios; socorro a1 b1 >/dev/null
+a_la_vez "va a2 b1 1" "socorro a2 b2"
+igual "ir y pedir a la vez, la misma persona" "bien error PT409 1 · en_camino a2" "$r1 $r2 $codigo$esperando · $(como_va)"
+a_la_vez "cierra a1 b1 1" "cierra a2 b1"
+igual "terminan los dos a la vez, un aviso" "bien bien 1 · terminado a2 · auxilio=2" "$r1 $r2 $esperando · $(como_va) · $(avisos conductor a2)"
+sin_auxilios; socorro a1 b1 >/dev/null; socorro a2 b2 >/dev/null
+a_la_vez "va a3 b1 1" "va a3 b2"
+igual "la misma persona a dos ayudas a la vez" "bien error PT409 1 · en_camino a3,buscando" "$r1 $r2 $codigo$esperando · $(como_va)"
+# Caducar no espera a quien lo está cerrando.
+sql -c "update auxilios set caduca_en = now() - interval '1 minute'"
+cierra a1 b1 3 >/dev/null & lento=$!
+espera_a PgSleep
+r=$(sql -c "set statement_timeout = '1500ms'; select privado.caducar_auxilios()")
+wait $lento
+igual "caducar con uno ocupado" "1 0 · terminado a3,caducado" "$r $(sql -c "select privado.caducar_auxilios()") · $(como_va)"
+sin_auxilios
+sql -c "update funciones set encendida = false, desde_version = null, valores = '{}' where clave = 'auxilio'; delete from dispositivos;
+  delete from auth.users where id::text like '%08a3'; update perfiles set quiere_ayudar = false"
+if sql -f 48_auxilio.sql >"$DIR/48" 2>&1; then grep -E '✔|bytes' "$DIR/48"; else echo "✘ 48_auxilio.sql"; cat "$DIR/48"; fallos=$((fallos + 1)); fi
+
 # 11b. Dos que se registran a la vez con el mismo número: solo uno queda por revisar.
 registrarse() { como "$1" "select id from public.completar_registro('conductor', '+53 5 777 0001', true, 'MZ', 'P7$2', 'Gris', 'moto', 1)" "${3:-0}"; }
 a_la_vez "registrarse c3 001 1" "registrarse c4 002"
@@ -1319,5 +1368,68 @@ medir "cuentas por decidir, la app instalada" "public.control_cuentas_por_decidi
 medir "resumen, con 1.000 invitados dudosos" "public.control_resumen()"
 sql -c "update referidos set puesto_en = now() - interval '14 months', hasta = now() - interval '13 months' where estado = 'apuntado'"
 medir "limpiar 500 referidos" "privado.olvidar_referidos()"
+
+# 17. enviar_posicion() con y sin auxilios (8E1): los 5.000 conductores mandan la suya con la de siempre, que no cambió, y preguntando por
+# auxilios; tres vueltas de cada una, alternadas, y cuenta la mejor. Los bytes de la respuesta entera, con sus cabeceras, los mide posicion_http.sh.
+sql <<'SQL'
+update dispositivos set version_app = '0.3.0';
+update licencias set estado = 'activa', causa = null, hasta = now() + interval '30 days';
+delete from solicitudes where estado = 'asignada';
+delete from auxilios;
+update perfiles set ubicacion_en = now(), disponible = rol = 'conductor', quiere_ayudar = false;
+update funciones set encendida = true, desde_version = '0.3.0' where clave = 'auxilio';
+create function todos_mandan(mas text, out ms numeric, out bytes bigint) language plpgsql as $$
+declare r text; t timestamptz := clock_timestamp();
+begin
+  bytes := 0;
+  for n in 1..5000 loop
+    perform set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0001-' || lpad(n::text, 12, '0') || '"}', true);
+    execute 'select public.enviar_posicion(22.4, -79.96' || mas || ')::text' into r;
+    bytes := bytes + coalesce(octet_length(r), 0);
+  end loop;
+  ms := extract(epoch from clock_timestamp() - t) * 1000;
+end $$;
+vacuum analyze perfiles, auxilios;
+SQL
+# mandan NOMBRE: µs por envío de la de siempre y preguntando, y bytes de las 5.000 respuestas (en «pesan»).
+mandan() {
+  local siempre='' pregunta='' r
+  for _ in 1 2 3; do
+    r=$(sql -c "set jit = off" -c "select round(ms / 5, 1) from todos_mandan('')"); siempre+="$r"$'\n'
+    r=$(sql -c "set jit = off" -c "select round(ms / 5, 1) || ' ' || bytes from todos_mandan(', true')"); pregunta+="$r"$'\n'
+  done
+  pesan=$(printf '%s' "$pregunta" | sed -n '1s/.* //p')
+  echo "  $1: la de siempre $(printf '%s' "$siempre" | sort -n | sed -n 1p) µs, preguntando $(printf '%s' "$pregunta" | sort -n | sed -n '1s/ .*//p') µs por envío; 5.000 respuestas, $pesan bytes"
+}
+abiertos() { # abiertos CUÁNTOS: los piden los últimos conductores
+  sql -c "delete from auxilios" -c "insert into auxilios (id, conductor_id, tipo, icono, pago, punto, caduca_en)
+    select gen_random_uuid(), ('00000000-0000-0000-0001-' || lpad((5001 - n)::text, 12, '0'))::uuid, 'Ponche', 'ponche', true, '-79.96 22.4', now() + interval '1 hour'
+    from generate_series(1, $1) n" -c "analyze auxilios"
+}
+echo "  Auxilio:"
+mandan "posición, sin ningún auxilio"
+igual "sin auxilios, ni un byte" 0 "$pesan"
+abiertos 1
+mandan "posición, con uno abierto y nadie que quiera ayudar"
+igual "solo se entera quien lo pidió" t "$(sql -c "select $pesan < 120")"
+abiertos 20
+sql -c "update perfiles set quiere_ayudar = true where rol = 'conductor'"
+mandan "posición, con 20 abiertos y los 5.000 queriendo ayudar"
+sql -c "delete from auxilios"
+medir "pedir ayuda, 5.000 cerca" "public.pedir_auxilio('$(id b1)', 'Ponche', 'Rueda de atrás', true, 22.4, -79.96)" "$(persona 1)"
+igual "al momento, a los 20 más cercanos" "20 20" "$(sql -c "select avisados || ' ' || (select count(*) from realtime.messages where event = 'auxilio') from auxilios")"
+sql -c "update licencias set estado = 'desactivada', causa = 'bloqueado' where usuario_id between '$(persona 3)' and '$(persona 5000)'"
+medir "pedir ayuda, 5.000 cerca y ninguno puede" "public.pedir_auxilio('$(id b2)', 'Ponche', null, true, 22.4, -79.96)" "$(persona 2)"
+sql -c "update licencias set estado = 'activa', causa = null"
+medir "el auxilio que puedo ayudar" "public.auxilio_actual()" "$(persona 3)"
+medir "«Voy»" "public.voy('$(id b1)')" "$(persona 3)"
+medir "«No puedo ir», y avisar a otros 20" "public.dejar_auxilio('$(id b1)')" "$(persona 3)"
+# 90 días a 200 al día, los de las últimas 24 h por limpiar.
+sql -c "insert into auxilios (id, conductor_id, tipo, icono, nota, pago, punto, estado, creado_en, caduca_en, cerrado_en)
+  select gen_random_uuid(), ('00000000-0000-0000-0001-' || lpad((10 + n % 4000)::text, 12, '0'))::uuid, 'Ponche', 'ponche', 'La nota', true, '-79.96 22.4', 'terminado', t, t, t
+  from (select n, now() - make_interval(secs => n * 432) as t from generate_series(1, 18000) n) x" -c "analyze auxilios"
+mandan "posición, dos abiertos y 18.000 ya cerrados"
+medir "control, auxilios de hoy" "public.control_auxilios()"
+medir "borrar el punto de 500" "privado.olvidar_auxilios()"
 
 [ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }
