@@ -146,8 +146,6 @@ const enteros = <String, List<int>>{
   'lib/features/negocios/negocio_pantalla.dart': [0, 1, 0, 0],
   // La fila de categorías.
   'lib/features/negocios/negocios_pantalla.dart': [0, 1, 0, 0],
-  // Dos servicios.
-  'lib/features/negocios/mas_servicios.dart': [0, 1, 0, 0],
   // Formulario.
   'lib/features/perfil/perfil_pantalla.dart': [0, 1, 0, 0],
 };
