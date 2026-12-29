@@ -13,6 +13,7 @@ import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
+import 'package:soliciviajemoto/features/pedidos/entregas.dart';
 import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/pedidos/ofertar_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/ofertas_pantalla.dart';
@@ -73,6 +74,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           !v.olvidado(ahora)) {
         return encima;
       }
+    }
+    // Uno entregado del que falta llevar el dinero.
+    for (final id in ref.read(entregasProvider).keys) {
+      final encima = Rutas.licenciaViajeConductor(id);
+      if (aqui == Rutas.viajeConductor(id) || aqui == encima) return encima;
     }
     return null;
   }

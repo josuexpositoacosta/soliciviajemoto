@@ -40,7 +40,7 @@ const recorridos = <String, Set<String>>{
   // Datos.
   'lib/features/inicio/compartir_posicion.dart': {'ref.read(recogidasProvider)'},
   // Avisos y lo que hay que contestar: muy pocos. Las solicitudes van por partes.
-  'lib/features/inicio/conductor_inicio.dart': {'[…]', 'avisos', 'primero', 'viajes'},
+  'lib/features/inicio/conductor_inicio.dart': {'[…]', 'avisos', 'primero', 'ref.watch(entregasProvider).values', 'viajes'},
   // Llamar sin red: los que quepan según «maximo».
   'lib/features/inicio/hojas_inicio.dart': {'guardados'},
   // PENDIENTE: los de cerca, de diez en diez con «Ver más», dentro de la hoja del mapa.
@@ -63,10 +63,14 @@ const recorridos = <String, Set<String>>{
   'lib/features/pago/espera_sms.dart': {'r.read(pagoGuardadoProvider).fichas'},
   // Datos del diario; no son filas.
   'lib/features/pago/pago_guardado.dart': {'state.fichas'},
+  // Las 4 casillas y las 11 teclas del código.
+  'lib/features/pedidos/entregar_pantalla.dart': {"const ['123', '456', '789', ' 0<']", "fila.split('')", 'var i = 0; i < _EntregarPantallaState._cifras; i++'},
   // Monedas fijas.
   'lib/features/pedidos/hoja_moneda.dart': {'_monedas'},
   // Sumas: una por moneda.
   'lib/features/pedidos/mi_dia.dart': {r"copia['ganado'] as List", 'filas', 'ganado', 'ganado!'},
+  // Cinco líneas de cuentas, como mucho.
+  'lib/features/pedidos/piezas_domicilio.dart': {'cuentas.indexed'},
   // Precios y minutos rápidos.
   'lib/features/pedidos/ofertar_pantalla.dart': {'({ ..._minutos, ?_llega, }.toList()..sort()).indexed', '_rapidos.indexed', 'const [1, 2, 5, 10]'},
   // Datos y las líneas de estado; las ofertas van por partes.
@@ -77,8 +81,8 @@ const recorridos = <String, Set<String>>{
   'lib/features/pedidos/pedir_pantalla.dart': {'TipoTransporte.values', 'dias.indexed', 'var i = 0; i < 7; i++'},
   // Botones.
   'lib/features/pedidos/piezas_viaje.dart': {'redondos'},
-  // Los viajes en curso, muy pocos.
-  'lib/features/pedidos/solicitudes_conductor.dart': {'estado.viajes ?? const <Viaje>[]'},
+  // Los viajes en curso y los domicilios sin cerrar cuentas, muy pocos.
+  'lib/features/pedidos/solicitudes_conductor.dart': {'estado.viajes ?? const <Viaje>[]', 'ref.watch(entregasProvider).values'},
   // PENDIENTE: marcas y pie del mapa de solicitudes: las que haya cargado, de 20 en 20.
   'lib/features/pedidos/solicitudes_mapa.dart': {'hijos.indexed', 'mirada.nuevas', 'sitios.entries', 'widget.pie.indexed'},
   // Nombres de los lugares, para una frase.

@@ -13,18 +13,25 @@ import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
-import 'package:soliciviajemoto/core/ui/estado_viaje.dart' show PasosViaje;
+import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
+import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart' show Hoja;
 import 'package:soliciviajemoto/features/archivo/apuntar_cobrado.dart';
+import 'package:soliciviajemoto/features/conductores/contactar.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/inicio/ritmo_envio.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio_conductor.dart';
 import 'package:soliciviajemoto/features/pedidos/en_primer_plano.dart';
+import 'package:soliciviajemoto/features/pedidos/entregar_pantalla.dart';
+import 'package:soliciviajemoto/features/pedidos/entregas.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
@@ -36,6 +43,8 @@ import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// Un viaje conseguido, para el conductor: ir a la recogida, «Ya llegué» y «Terminar viaje». Una acción principal cada vez.
 /// Al inicio del conductor le toca escuchar si el cliente cancela.
+///
+/// En un domicilio: recogerlo, llevarlo y entregarlo. No se termina: se entrega.
 ///
 /// El camino sale del teléfono y su posición, del GPS mientras mira la pantalla: nada de esto usa la red. Al moverse solo
 /// cambian el mapa y la línea de los minutos.
@@ -80,6 +89,13 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
   /// El que acaba de terminar aquí.
   Viaje? _terminado;
 
+  /// Por qué deja el domicilio: para reintentarlo sin volver a preguntar.
+  MotivoNoLlevar? _porQueNo;
+
+  /// Ya va hacia el destino y no a la recogida.
+  static bool _alDestino(Viaje? v) =>
+      (v?.domicilio == null ? v?.llegadaEn : v?.domicilio?.recogidoEn) != null;
+
   @override
   void initState() {
     super.initState();
@@ -95,7 +111,7 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
       ..listenManual(
         conductorProvider.select((e) {
           final v = e.viaje(widget.solicitudId);
-          return (v?.recogida, v?.destinoPunto, v?.llegadaEn != null);
+          return (v?.recogida, v?.destinoPunto, _alDestino(v));
         }),
         (_, _) => _ir(),
       );
@@ -153,7 +169,7 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
     if (v == null || tipo == null) return;
     _camino.ir(
       desde: yo?.punto,
-      hasta: v.llegadaEn == null ? v.recogida : v.destinoPunto,
+      hasta: _alDestino(v) ? v.destinoPunto : v.recogida,
       tipo: tipo,
       precision: yo?.precision ?? 0,
     );
@@ -186,22 +202,39 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
     }
   }
 
-  /// [preguntar] en false: ya dijo que sí y solo se repite.
-  Future<void> _llegar(Viaje v, {bool preguntar = true}) async {
+  /// Está cerca de la recogida, o dice que sí aunque su posición diga que no.
+  Future<bool> _enLaRecogida(
+    Viaje v, {
+    required String titulo,
+    required String alConfirmar,
+    required String si,
+  }) async {
     final yo = _yo?.punto;
     final metros = yo == null ? 0 : const Distance()(yo, v.recogida);
-    if (preguntar && metros > _lejos) {
-      final si = await confirmar(
-        context,
-        titulo: '¿Ya llegaste?',
-        detalle:
-            'Según tu última ubicación, estás ${distanciaTexto((metros / 100).round() * 100)} de la recogida. '
-            'Al confirmar, avisamos a ${primerNombre(v.nombre)}.',
-        si: 'Sí, ya llegué',
-        no: 'Todavía no',
-        peligro: false,
-      );
-      if (!si || !mounted) return;
+    if (metros <= _lejos) return true;
+    final dijo = await confirmar(
+      context,
+      titulo: titulo,
+      detalle:
+          'Según tu última ubicación, estás ${distanciaTexto((metros / 100).round() * 100)} de la recogida. '
+          'Al confirmar, $alConfirmar.',
+      si: si,
+      no: 'Todavía no',
+      peligro: false,
+    );
+    return dijo && mounted;
+  }
+
+  /// [preguntar] en false: ya dijo que sí y solo se repite.
+  Future<void> _llegar(Viaje v, {bool preguntar = true}) async {
+    if (preguntar &&
+        !await _enLaRecogida(
+          v,
+          titulo: '¿Ya llegaste?',
+          alConfirmar: 'avisamos a ${primerNombre(v.nombre)}',
+          si: 'Sí, ya llegué',
+        )) {
+      return;
     }
     await _hacer(
       _Accion.llegar,
@@ -263,6 +296,35 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
     if (que != null && mounted) await _cerrar(v, que);
   }
 
+  /// Sin internet se guarda y se manda después: no hay nada que esperar ni reintentar.
+  Future<void> _recoger(Viaje v) async {
+    if (!await _enLaRecogida(
+      v,
+      titulo: '¿Ya lo tienes?',
+      alConfirmar: 'el domicilio ya no se podrá cancelar',
+      si: 'Sí, ya lo tengo',
+    )) {
+      return;
+    }
+    await ref.read(entregasProvider.notifier).recogido(v);
+  }
+
+  Future<void> _dejar(Viaje v, {bool preguntar = true}) async {
+    if (preguntar) {
+      _porQueNo = await preguntarPorQueNo(
+        context,
+        nombre: primerNombre(v.nombre),
+      );
+    }
+    final motivo = _porQueNo;
+    if (motivo == null || !mounted) return;
+    final hecho = await _hacer(
+      _Accion.cancelar,
+      () => ref.read(conductorProvider.notifier).cancelar(v, motivo: motivo),
+    );
+    if (hecho && mounted) context.go(Rutas.inicio);
+  }
+
   void _volver() => Navigator.of(context).canPop()
       ? Navigator.of(context).pop()
       : context.go(Rutas.inicio);
@@ -287,7 +349,14 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
         (e) => (e.viaje(widget.solicitudId), e.falloViajes, e.noticia),
       ),
     );
+    final entrega = ref.watch(
+      entregasProvider.select((e) => e[widget.solicitudId]),
+    );
     if (_terminado case final hecho?) return _Terminado(hecho);
+    if (entrega != null && entrega.cerrado) return DomicilioEntregado(entrega);
+    if (v?.domicilio case final d?) {
+      return _conDomicilio(v!, d, entrega, sinRed: sinRed);
+    }
     if (v != null) return _conViaje(v, sinRed: sinRed);
     return PantallaConPie(
       cabecera: const Cabecera(titulo: 'Tu viaje'),
@@ -431,6 +500,217 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
                     '$nombre te ve venir en su mapa desde ${Cadencia.margenRecogida.inMinutes} min antes de la '
                     'recogida y hasta que toques «Ya llegué».',
                 icono: Icons.visibility,
+              ),
+            if (telefono != null) TelefonoEscrito(telefono),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Recogerlo y llevarlo: una acción principal cada vez, como en un viaje.
+  Widget _conDomicilio(
+    Viaje v,
+    Domicilio d,
+    EntregaLocal? entrega, {
+    required bool sinRed,
+  }) {
+    final manda = primerNombre(v.nombre);
+    final lleva = _alDestino(v);
+    final destino = v.destinoPunto;
+    final telefono = lleva ? d.telefono : v.telefono;
+    final aQuien = lleva ? d.aQuien : manda;
+    final dejando = _haciendo != null;
+    final pasos = PasosViaje(
+      paso: lleva ? 1 : 0,
+      pasos: const ['Recoger', 'En camino', 'Entrega'],
+    );
+    final fila = lleva && destino == null
+        ? null
+        : FilaCamino(
+            _camino.resumen,
+            alLlegar: lleva ? 'estás en la entrega' : 'estás en la recogida',
+            sinCamino: 'Buscando dónde estás…',
+          );
+    final persona = PersonaViaje(
+      viaje: v,
+      recibe: lleva ? d.recibe ?? d.aQuien : null,
+      detalle: lleva ? 'Recibe el paquete' : 'Lo manda · ${_cuando(v)}',
+    );
+    final punto = lleva ? destino : v.recogida;
+    final acciones = FilaAcciones(
+      acciones: [
+        if (telefono != null) ...[
+          AccionRedonda(
+            clave: const Key('boton-llamar'),
+            icono: Icons.call,
+            texto: 'Llamar',
+            descripcion: 'Llamar a $aQuien',
+            tono: TonoRedondo.exito,
+            alPulsar: () => contactar(
+              context,
+              ref,
+              Medio.llamada,
+              telefono,
+              origen: null,
+            ),
+          ),
+          if (lleva)
+            AccionRedonda(
+              clave: const Key('boton-sms'),
+              icono: Icons.sms,
+              texto: 'SMS',
+              descripcion: 'Enviar SMS a $aQuien',
+              alPulsar: () => contactar(
+                context,
+                ref,
+                Medio.sms,
+                telefono,
+                origen: null,
+              ),
+            ),
+        ],
+        if (punto != null)
+          AccionRedonda(
+            clave: const Key('como-llegar'),
+            icono: Icons.directions,
+            texto: 'Cómo llegar',
+            descripcion: 'Cómo llegar, en tu app de mapas',
+            alPulsar: () => comoLlegar(
+              context,
+              ref,
+              punto,
+              lleva ? v.destino ?? 'Entrega' : 'Recogida',
+            ),
+          ),
+        if (!lleva)
+          AccionRedonda(
+            clave: const Key('no-lo-llevo'),
+            icono: Icons.close,
+            texto: 'No lo llevo',
+            alPulsar: dejando ? null : () => _dejar(v),
+          ),
+      ],
+    );
+    final avisos = [
+      if (dejando) const CerrandoViaje(Cierre.cancelar, domicilio: true),
+      if (_fallo case (_, final fallo)) ...[
+        ErrorViaje(falloTexto(fallo)),
+        if (fallo.dudoso && !lleva)
+          Boton(
+            key: const Key('boton-reintentar'),
+            texto: 'Reintentar dejarlo',
+            icono: Icons.refresh,
+            tipo: TipoBoton.tonal,
+            alPulsar: () => _dejar(v, preguntar: false),
+          ),
+      ] else if (entrega?.rechazo == Rechazo.pronto && !lleva)
+        Nota(
+          key: const Key('aun-es-pronto'),
+          texto:
+              'Aún es pronto: la recogida es ${enMedio(cuandoTexto(context, v.recogidaEn, ref.read(relojProvider)()))}. '
+              'Toca «Ya tengo el paquete» cuando lo tengas.',
+          icono: Icons.schedule,
+          tono: TonoNota.error,
+        )
+      else if (sinRed)
+        const Nota(
+          key: Key('domicilio-sin-red'),
+          texto: 'Sin internet puedes seguir: lo que toques se guarda y se manda solo.',
+          icono: Icons.cloud_off,
+          tono: TonoNota.aviso,
+        ),
+      if (entrega != null && !ref.read(entregasProvider.notifier).escrito)
+        const NotaSinGuardar(),
+    ];
+    final donde = lleva
+        ? v.destino ?? 'Pregunta la dirección a ${d.aQuien}'
+        : v.referencia ?? 'No dio referencia de la recogida';
+    final enHoja = detalleEnHoja(context, donde, Icons.place);
+    final boton = lleva
+        ? Boton(
+            key: const Key('boton-entregar'),
+            texto: 'Ya llegué: entregar',
+            icono: Icons.check_circle,
+            alPulsar: () => EntregarPantalla.abrir(context, v),
+          )
+        : Boton(
+            key: const Key('boton-ya-lo-tengo'),
+            texto: 'Ya tengo el paquete',
+            inicio: const DibujoPropio(IconoPropio.recoger, lado: 22),
+            alPulsar: dejando ? null : () => _recoger(v),
+          );
+    final cuenta = lleva
+        ? QueHacerAlEntregar(v, key: const Key('que-cobrar'))
+        : Nota(texto: d.resumen, icono: iconoDeClave(d.icono));
+    final aLaVista = hojaApretada(context)
+        ? [boton, ...avisos, ?enHoja, ?fila, acciones, cuenta, persona, pasos]
+        : [
+            pasos,
+            ...avisos,
+            ?enHoja,
+            ?fila,
+            persona,
+            cuenta,
+            boton,
+            acciones,
+          ];
+    return Scaffold(
+      body: MapaViaje(
+        puntos: [punto ?? v.recogida],
+        encuadre: lleva,
+        movil: _tu,
+        buscando: _buscaTu,
+        trazo: _camino.trazo,
+        alVolver: _volver,
+        ayuda: const BotonAyuda(guia: guiaDomicilioConductor),
+        estado: tarjetaViaje(
+          context,
+          titulo: lleva ? 'Llévalo a ${d.aQuien}' : 'Ve a recogerlo',
+          detalle: donde,
+        ),
+        marcadores: [
+          if (lleva && destino != null)
+            marcadorMeta(destino)
+          else ...[
+            if (destino != null) marcadorDestino(destino),
+            marcadorRecogida(v.recogida, paquete: true),
+          ],
+        ],
+        hoja: Hoja(
+          separacion: Medidas.sm,
+          recogidos: aLaVista.length,
+          children: [
+            ...aLaVista,
+            if (v.precio == null && !lleva)
+              Nota(
+                key: const Key('acordar-precio'),
+                texto: 'Acuerda el precio del envío con $manda antes de llevártelo.',
+                icono: Icons.handshake,
+                tono: TonoNota.aviso,
+              ),
+            if (v.nota case final nota?)
+              Nota(texto: nota, icono: Icons.sticky_note_2),
+            Nota(
+              key: const Key('te-ve-venir'),
+              texto: lleva
+                  ? '$manda te ve en su mapa hasta que lo entregues.'
+                  : '$manda te ve en su mapa desde ${Cadencia.margenRecogida.inMinutes} min antes de la recogida y hasta '
+                        'que lo entregues.',
+              icono: Icons.visibility,
+            ),
+            if (v.telefono case final suyo? when lleva)
+              EnlaceAccion(
+                key: const Key('llamar-manda'),
+                texto: 'Llamar a $manda, que lo manda',
+                icono: Icons.call,
+                alPulsar: () => contactar(
+                  context,
+                  ref,
+                  Medio.llamada,
+                  suyo,
+                  origen: null,
+                ),
               ),
             if (telefono != null) TelefonoEscrito(telefono),
           ],

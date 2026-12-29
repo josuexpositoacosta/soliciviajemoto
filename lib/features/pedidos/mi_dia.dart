@@ -158,6 +158,11 @@ class MiDiaPantalla extends ConsumerWidget {
     final ahora = ref.read(relojProvider)();
     final hora = estado.hora;
     final fallo = estado.fallo;
+    final conDomicilios = ref.watch(
+      archivoProvider.select(
+        (a) => a.lista?.any((v) => v.domicilio != null) ?? false,
+      ),
+    );
     final faltaApuntar = (estado.semana(ahora)?.sinImporte ?? 0) > 0;
     final actualizar = estado.cargando
         ? const SizedBox.square(
@@ -276,6 +281,7 @@ class MiDiaPantalla extends ConsumerWidget {
                                                 '${aLasTexto(hora, de24: MediaQuery.alwaysUse24HourFormatOf(context))}.'
                                             .replaceFirst('..', '.'),
                                       'Son los precios acordados o apuntados de los viajes terminados. La semana empieza el lunes.',
+                                      if (conDomicilios) 'De un domicilio cuenta solo tu envío, no el dinero que le llevas a quien lo manda.',
                                       if (faltaApuntar) 'Para apuntar lo que cobraste, toca el viaje en «Viajes pasados» (hasta 7 días).',
                                     ].join(' '),
                                     style: TextStyle(
