@@ -10,8 +10,11 @@ import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
+import 'package:soliciviajemoto/features/negocios/negocio.dart';
+import 'package:soliciviajemoto/features/negocios/negocio_hojas.dart'
+    show elegirDia;
 import 'package:soliciviajemoto/features/pedidos/formato.dart'
-    show diaTexto, fechaLargaTexto;
+    show fechaLargaTexto;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 
 enum _Vuelve { manana, otroDia, noSabe }
@@ -35,16 +38,17 @@ class _CerrarNegocioPantallaState extends ConsumerState<CerrarNegocioPantalla> {
 
   DateTime get _ahora => ref.read(relojProvider)();
 
-  DateTime get _manana => DateTime(_ahora.year, _ahora.month, _ahora.day + 1);
+  DateTime get _manana => diaEnCuba(_ahora, 1);
 
   Future<void> _elegirDia() async {
-    final desde = _manana.add(const Duration(days: 1));
-    final dia = await showDatePicker(
-      context: context,
-      initialDate: _dia ?? desde,
-      firstDate: desde,
-      lastDate: DateTime(_ahora.year + 1, _ahora.month, _ahora.day),
-      helpText: '¿Qué día vuelves a abrir?',
+    final desde = diaEnCuba(_ahora, 2);
+    final dia = await elegirDia(
+      context,
+      titulo: '¿Qué día vuelves a abrir?',
+      hoy: _ahora,
+      desde: desde,
+      hasta: diaEnCuba(_ahora, 365),
+      puesto: _dia ?? desde,
     );
     if (dia == null || !mounted) return;
     setState(() {
@@ -117,7 +121,7 @@ class _CerrarNegocioPantallaState extends ConsumerState<CerrarNegocioPantalla> {
               _Vuelve.manana,
               Icons.today,
               'Mañana',
-              diaTexto(_manana, DateTime(2000)),
+              fechaLargaTexto(_manana, _ahora),
               () => setState(() => _vuelve = _Vuelve.manana),
             ),
             opcion(

@@ -107,12 +107,22 @@ List<Oferta> leerOfertas(Object? f) => [
   if (f is List)
     for (final o in f)
       if (o is Map)
-        if ((_texto(o['texto']), DateTime.tryParse('${o['hasta']}')) case (
+        if ((_texto(o['texto']), diaSuelto(o['hasta'])) case (
           final texto?,
           final hasta?,
         ))
           (id: _texto(o['id']), texto: texto, hasta: hasta),
 ];
+
+/// Un día suelto del servidor; null si no lo es.
+DateTime? diaSuelto(Object? v) =>
+    v is String && DateTime.tryParse(v) != null ? diaDeCuba(v) : null;
+
+/// El día que es en Cuba, o [mas] días después.
+DateTime diaEnCuba(DateTime ahora, [int mas = 0]) {
+  final c = enCuba(ahora);
+  return momentoEnCuba(c.ano, c.mes, c.dia + mas);
+}
 
 String? _texto(Object? v) => v is String && v.isNotEmpty ? v : null;
 
@@ -131,12 +141,11 @@ class Articulo {
     if (f is! Map) return null;
     final nombre = _texto(f['nombre']);
     if (nombre == null) return null;
-    final de = _texto(f['de']);
     return Articulo(
       nombre: nombre,
       id: _texto(f['id']),
       precio: f['precio'] is int ? f['precio'] as int : null,
-      de: de == null || DateTime.tryParse(de) == null ? null : diaDeCuba(de),
+      de: diaSuelto(f['de']),
     );
   }
 }
@@ -233,12 +242,13 @@ class Horario {
         1 => 'mañana',
         _ => 'el ${_nombresDia[dia - 1]}',
       };
-      return 'Abre $cuando a las ${_hora(primera, de24)}';
+      return 'Abre $cuando a las ${hora(primera, de24: de24)}';
     }
     return null;
   }
 
-  static String _hora(int min, bool de24) => horaTexto(
+  /// La hora de un tramo, escrita.
+  static String hora(int min, {required bool de24}) => horaTexto(
     momentoEnCuba(2027, 5, 5, min ~/ 60 % 24, min % 60),
     de24: de24,
   );
@@ -260,7 +270,7 @@ class Horario {
       .map((t) {
         final horas = t.de == 0 && t.a == 24 * 60
             ? 'todo el día'
-            : 'de ${_hora(t.de, de24)} a ${_hora(t.a, de24)}';
+            : 'de ${hora(t.de, de24: de24)} a ${hora(t.a, de24: de24)}';
         return '${_dias(t.dias)}, $horas';
       })
       .join('\n');

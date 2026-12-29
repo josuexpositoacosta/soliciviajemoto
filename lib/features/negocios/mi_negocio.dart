@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
@@ -76,10 +77,7 @@ class MiNegocio {
       _pausa['motivo'] is String ? _pausa['motivo'] as String : null;
 
   /// El día que vuelve a abrir solo.
-  DateTime? get abreEl => switch (_pausa['hasta']) {
-    final String d => DateTime.tryParse(d),
-    _ => null,
-  };
+  DateTime? get abreEl => diaSuelto(_pausa['hasta']);
 
   ({int visitas, int llamadas})? get semana => switch (crudo['semana']) {
     final Map<dynamic, dynamic> s => (
@@ -103,7 +101,7 @@ class MiNegocio {
 
   /// El último día que se ve el que antes caduca.
   DateTime? get preciosHasta => switch (crudo['articulos']) {
-    {'hasta': final String d} => DateTime.tryParse(d),
+    {'hasta': final hasta} => diaSuelto(hasta),
     _ => null,
   };
 
@@ -137,9 +135,7 @@ class MiNegocio {
     }
     final hasta = preciosHasta;
     if (hasta == null) return null;
-    final dias = DateTime.utc(hasta.year, hasta.month, hasta.day)
-        .difference(DateTime.utc(ahora.year, ahora.month, ahora.day))
-        .inDays;
+    final dias = enCuba(hasta).fecha.difference(enCuba(ahora).fecha).inDays;
     final cuando = dias <= 0
         ? 'hoy'
         : dias == 1

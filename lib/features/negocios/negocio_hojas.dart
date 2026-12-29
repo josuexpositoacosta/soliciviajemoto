@@ -2,11 +2,11 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
-import 'package:soliciviajemoto/features/pedidos/formato.dart' show horaTexto;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 
 Future<T?> _hoja<T>(BuildContext context, Widget hoja) =>
@@ -17,6 +17,27 @@ Future<T?> _hoja<T>(BuildContext context, Widget hoja) =>
       showDragHandle: true,
       builder: (_) => hoja,
     );
+
+/// El calendario, con los días de Cuba.
+Future<DateTime?> elegirDia(
+  BuildContext context, {
+  required String titulo,
+  required DateTime hoy,
+  required DateTime desde,
+  required DateTime hasta,
+  required DateTime puesto,
+}) async {
+  final dia = await showDatePicker(
+    context: context,
+    currentDate: enCuba(hoy).fecha,
+    initialDate: enCuba(puesto).fecha,
+    firstDate: enCuba(desde).fecha,
+    lastDate: enCuba(hasta).fecha,
+    helpText: titulo,
+  );
+  // Contesta un día en la zona del teléfono: solo valen el año, el mes y el día.
+  return dia == null ? null : diaDeCuba('$dia');
+}
 
 /// El cuerpo de las dos: se desplaza entero y deja sitio al teclado.
 class _Cuerpo extends StatelessWidget {
@@ -92,7 +113,7 @@ class _HorarioHojaState extends State<HorarioHoja> {
   Future<void> _elegirHora(int i, {required bool abre}) async {
     final t = _tramos[i];
     final min = abre ? t.de : t.a;
-    final h = await showTimePicker(
+    final elegida = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: min ~/ 60 % 24, minute: min % 60),
       helpText: abre ? '¿A qué hora abres?' : '¿A qué hora cierras?',
@@ -102,8 +123,8 @@ class _HorarioHojaState extends State<HorarioHoja> {
       minuteLabelText: 'Minutos',
       errorInvalidText: 'Escribe una hora correcta',
     );
-    if (h == null || !mounted) return;
-    final m = h.hour * 60 + h.minute;
+    if (elegida == null || !mounted) return;
+    final m = elegida.hour * 60 + elegida.minute;
     _poner(i, (dias: t.dias, de: abre ? m : t.de, a: abre ? t.a : m));
   }
 
@@ -122,8 +143,7 @@ class _HorarioHojaState extends State<HorarioHoja> {
   Widget _tramo(int i, Tramo t) {
     final de24 = MediaQuery.alwaysUse24HourFormatOf(context);
     final siempre = t.de == 0 && t.a == _todoElDia;
-    String hora(int min) =>
-        horaTexto(DateTime(2000, 5, 5, min ~/ 60 % 24, min % 60), de24: de24);
+    String hora(int min) => Horario.hora(min, de24: de24);
     return Tarjeta(
       key: Key('tramo-$i'),
       child: Column(

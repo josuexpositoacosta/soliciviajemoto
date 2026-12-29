@@ -11,6 +11,8 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
+import 'package:soliciviajemoto/features/negocios/negocio_hojas.dart'
+    show elegirDia;
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart'
     show fechaLargaTexto;
@@ -61,26 +63,15 @@ class _OfertaPantallaState extends ConsumerState<OfertaPantalla> {
   bool _quitando = false;
   String? _error;
 
-  DateTime get _hoy {
-    final a = ref.read(relojProvider)();
-    return DateTime(a.year, a.month, a.day);
-  }
+  DateTime get _hoy => diaEnCuba(ref.read(relojProvider)());
 
-  DateTime get _ultimo {
-    final hoy = _hoy;
-    return DateTime(
-      hoy.year,
-      hoy.month,
-      hoy.day + ref.read(listasNegociosProvider).diasOferta,
-    );
-  }
+  DateTime get _ultimo =>
+      diaEnCuba(_hoy, ref.read(listasNegociosProvider).diasOferta);
 
   @override
   void initState() {
     super.initState();
-    final hoy = _hoy;
-    final semana = DateTime(hoy.year, hoy.month, hoy.day + 7);
-    final propuesta = widget.oferta?.hasta ?? semana;
+    final propuesta = widget.oferta?.hasta ?? diaEnCuba(_hoy, 7);
     _hasta = propuesta.isAfter(_ultimo) ? _ultimo : propuesta;
   }
 
@@ -103,12 +94,13 @@ class _OfertaPantallaState extends ConsumerState<OfertaPantalla> {
 
   Future<void> _elegirDia() async {
     FocusScope.of(context).unfocus();
-    final dia = await showDatePicker(
-      context: context,
-      initialDate: _hasta.isBefore(_hoy) ? _hoy : _hasta,
-      firstDate: _hoy,
-      lastDate: _ultimo,
-      helpText: 'El último día de la oferta',
+    final dia = await elegirDia(
+      context,
+      titulo: 'El último día de la oferta',
+      hoy: _hoy,
+      desde: _hoy,
+      hasta: _ultimo,
+      puesto: _hasta.isBefore(_hoy) ? _hoy : _hasta,
     );
     if (dia != null && mounted) setState(() => _hasta = dia);
   }

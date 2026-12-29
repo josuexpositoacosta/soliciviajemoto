@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
@@ -108,7 +109,7 @@ class NegociosRepositorio {
   Future<void> borrar(String id) => _servidor('borrar_negocio', {'p_id': id});
 
   static String _dia(DateTime d) =>
-      '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+      enCuba(d).fecha.toIso8601String().substring(0, 10);
 }
 
 final negociosRepositorioProvider = Provider<NegociosRepositorio>(

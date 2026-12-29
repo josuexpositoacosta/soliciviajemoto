@@ -175,7 +175,7 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
         ref.watch(misNegociosProvider.select((m) => m.fila(n.id) != null));
     final ahora = ref.read(relojProvider)();
     final de24 = MediaQuery.alwaysUse24HourFormatOf(context);
-    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+    final hoy = diaEnCuba(ahora);
     final ofertas = [
       ...?ficha?.ofertas.where((o) => !o.hasta.isBefore(hoy)),
     ];

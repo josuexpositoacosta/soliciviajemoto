@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
@@ -137,7 +138,9 @@ class ServidorDueno {
           if (publicado && d.containsKey('nombre')) 'cambios': 'sin_enviar',
         });
       case 'guardar_articulos':
-        return {'cuantos': (datos['p_lote'] as List).length};
+        return poner({
+          'articulos': {'cuantos': (datos['p_lote'] as List).length},
+        })['articulos'];
       case 'enviar_negocio':
         return filas[id]!['estado'] == 'publicado'
             ? poner({'cambios': 'por_revisar'})
@@ -430,7 +433,7 @@ void main() {
     movil(tester);
     final servidor = ServidorDueno()..sinRed = true;
     await _miNegocio(tester, servidor);
-    await escribir(tester, 'nombre-negocio', 'Taller Los Pinos');
+    await escribir(tester, 'nombre-negocio', 'Ponchera de Ana');
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     final antes = await guardado();
@@ -438,9 +441,9 @@ void main() {
 
     await _miNegocio(tester, servidor, memoria: antes);
     expect(find.text('Sin terminar'), findsOneWidget);
-    expect(find.text('Taller Los Pinos'), findsOneWidget);
+    expect(find.text('Ponchera de Ana'), findsOneWidget);
     await tocar(tester, 'seguir-borrador');
-    expect(find.text('Taller Los Pinos'), findsOneWidget);
+    expect(find.text('Ponchera de Ana'), findsOneWidget);
     Navigator.of(tester.element(_clave('nombre-negocio'))).pop();
     await tester.pumpAndSettle();
     await tocar(tester, 'borrar-negocio');
@@ -559,6 +562,31 @@ void main() {
     expect(find.text('Cerrado por ahora'), findsOneWidget);
     await tocar(tester, 'abrir-negocio');
     expect(find.text('Publicado'), findsOneWidget);
+  });
+
+  testWidgets('los días son los de Cuba, no los del teléfono', (tester) async {
+    movil(tester);
+    final deLaMaquina = cambiosDeHora;
+    addTearDown(() => cambiosDeHora = deLaMaquina);
+    // La prueba empieza el 1-1-2015 a las 0:00 UTC: en Cuba aún es 31.
+    cambiosDeHora = [-300];
+    final servidor = ServidorDueno()..filas['n1'] = _fila('publicado');
+    await _miNegocio(tester, servidor);
+    await tocar(tester, 'cerrar-unos-dias');
+    expect(find.text('1 de enero de 2015'), findsOneWidget);
+    await tocar(tester, 'vuelve-otroDia');
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(DatePickerDialog),
+            matching: find.byType(TextButton),
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
+    await tocar(tester, 'cerrar-negocio');
+    expect(servidor.de('pausar_negocio').single['p_hasta'], '2015-01-02');
+    expect(find.text('Cerrado hasta el 2 de enero de 2015'), findsOneWidget);
   });
 
   testWidgets('cambiar datos: lo que va al momento y lo que se revisa', (
