@@ -837,6 +837,7 @@ declare
   v privado.averias;
   ids uuid[];
   filas privado.vuelta_averia[];
+  r record;
 begin
   perform public.solo_admin();
   perform public.turno_de_cobro();
@@ -856,16 +857,20 @@ begin
   end if;
 
   -- Lo que vino después, como si no se hubieran dado. Los pagos conservan todos sus días: solo cambia entre qué fechas van.
-  with repaso as materialized (
-    select x.orden as quitado, r.* from privado.plazos x cross join lateral privado.repasar_plazos(x.orden) r where x.averia_id = p_id
-  ), los_pagos as (
-    update public.pagos g set hasta_antes = r.n_antes, hasta_despues = r.n_despues from repaso r
-    where g.id = r.n_pago and (g.hasta_antes, g.hasta_despues) is distinct from (r.n_antes, r.n_despues)
-  ), los_plazos as (
-    update privado.plazos x set hasta_antes = r.n_antes, hasta_despues = r.n_despues, guardado = r.n_guardado from repaso r
-    where x.orden = r.n_orden and r.n_orden <> r.quitado
-  )
-  delete from privado.plazos x using repaso r where x.orden = r.quitado and r.n_orden = r.quitado;
+  -- Fila a fila y por su clave: en una sola orden, con las estadísticas de antes de darlos, se cruzaban todos con todos.
+  for r in
+    select x.orden as quitado, y.* from privado.plazos x cross join lateral privado.repasar_plazos(x.orden) y where x.averia_id = p_id
+  loop
+    if r.n_orden = r.quitado then
+      delete from privado.plazos x where x.orden = r.quitado;
+      continue;
+    end if;
+    if r.n_pago is not null then
+      update public.pagos g set hasta_antes = r.n_antes, hasta_despues = r.n_despues
+      where g.id = r.n_pago and (g.hasta_antes, g.hasta_despues) is distinct from (r.n_antes, r.n_despues);
+    end if;
+    update privado.plazos x set hasta_antes = r.n_antes, hasta_despues = r.n_despues, guardado = r.n_guardado where x.orden = r.n_orden;
+  end loop;
   perform set_config('cobro.plazo', 'si', true), set_config('cobro.averia', format('Se quitaron %s días: %s', v.dias, v.motivo), true);
   update public.licencias l
      set hasta = f.hasta, guardado = f.guardado, mes_decidido = case when l.mes_decidido = f.antes then f.despues else l.mes_decidido end

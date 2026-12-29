@@ -810,14 +810,21 @@ medir "clientes con pedidos" "public.control_conductores('{\"rol\": \"cliente\",
 medir "tarifa a 250, vista previa" "public.control_vista_previa_tarifa(null, null, '{\"ciudad\": \"ciudad 7\"}')"
 # A los 5.000 a la vez, con sus triggers, y deshacerlo.
 sql -c "alter table licencias enable trigger user"
-huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | head -1)
-medir "días por avería a todos, vista previa" "public.control_vista_previa_dias(3, null, '{}')"
-medir "días por avería a todos" "public.control_dar_dias('$(id d9)', '$huella', 3, 'Se cayó la red', null, '{}')"
-igual "a todos los que tienen plazo" "t" "$(sql -c "select personas >= 5000 from privado.averias where id = '$(id d9)'")"
-medir "deshacerlos, vista previa" "public.control_vista_previa_deshacer_dias('$(id d9)')"
-huella=$(control "select public.control_vista_previa_deshacer_dias('$(id d9)') ->> 'huella'" | head -1)
-medir "deshacerlos" "public.control_deshacer_dias('$(id d9)', '$huella')"
-igual "y vuelven todos a su fecha" "0 t" "$(sql -c "select concat_ws(' ', count(*), (select deshecha_en is not null from privado.averias where id = '$(id d9)')) from privado.averias_usuarios u join licencias l using (usuario_id), ajustes a, plazo_licencia(l, a) z where z.vence <> u.antes")"
+# Dos veces: con las estadísticas de antes de darlos, sin ninguna avería, y con las de después. PostgreSQL no hace el mismo plan.
+for cuando in antes después; do
+  [ $cuando = antes ] && averia=$(id d9) || averia=$(id d8)
+  echo "  Con las estadísticas de $cuando:"
+  sql -c "analyze"
+  huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | head -1)
+  medir "días por avería a todos, vista previa" "public.control_vista_previa_dias(3, null, '{}')"
+  medir "días por avería a todos" "public.control_dar_dias('$averia', '$huella', 3, 'Se cayó la red', null, '{}')"
+  igual "a todos los que tienen plazo" "t" "$(sql -c "select personas >= 5000 from privado.averias where id = '$averia'")"
+  [ $cuando = antes ] || sql -c "analyze"
+  medir "deshacerlos, vista previa" "public.control_vista_previa_deshacer_dias('$averia')"
+  huella=$(control "select public.control_vista_previa_deshacer_dias('$averia') ->> 'huella'" | head -1)
+  medir "deshacerlos" "public.control_deshacer_dias('$averia', '$huella')"
+  igual "y vuelven todos a su fecha" "0 t" "$(sql -c "select concat_ws(' ', count(*), (select deshecha_en is not null from privado.averias where id = '$averia')) from privado.averias_usuarios u join licencias l using (usuario_id), ajustes a, plazo_licencia(l, a) z where z.vence <> u.antes")"
+done
 sql -c "alter table licencias disable trigger user"
 medir "pagos por revisar" "public.control_pagos('por_revisar')"
 medir "pagos confirmados" "public.control_pagos('confirmado', 5)"
