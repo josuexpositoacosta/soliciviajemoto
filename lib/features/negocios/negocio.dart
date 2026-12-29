@@ -1,0 +1,284 @@
+/// Los negocios que se buscan y su ficha, tal como los manda el servidor. Lo vacío no viaja. «Mi negocio» y el catálogo
+/// amplían estas clases.
+library;
+
+import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/actualizar/textos.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart';
+
+typedef CategoriaNegocio = ({int id, String nombre, String? icono});
+
+/// Un motivo para «Denunciar»; [nombre] es lo que se manda.
+typedef MotivoDenuncia = ({String nombre, String? dato, String? icono});
+
+/// Lo que control decide de los negocios (`negocio_listas`).
+class ListasNegocios {
+  const new({
+    this.categorias = const [],
+    this.km = 5,
+    this.kmLejos = 20,
+    this.denuncias = const [],
+    this.version,
+  });
+
+  final List<CategoriaNegocio> categorias;
+  final int km;
+  final int kmLejos;
+  final List<MotivoDenuncia> denuncias;
+  final String? version;
+
+  /// null si no trae categorías (ya se tiene esa versión).
+  static ListasNegocios? leer(Object? f) {
+    if (f is! Map || f['categorias'] is! List) return null;
+    final km = f['km'];
+    return ListasNegocios(
+      categorias: [
+        for (final c in f['categorias'] as List)
+          if (c is Map)
+            if (c case {'id': final int id, 'nombre': final String nombre})
+              (id: id, nombre: nombre, icono: _texto(c['icono'])),
+      ],
+      km: km is List && km.length == 2 && km[0] is int ? km[0] as int : 5,
+      kmLejos: km is List && km.length == 2 && km[1] is int ? km[1] as int : 20,
+      denuncias: [
+        if (f['denuncias'] case final List<dynamic> d)
+          for (final m in d)
+            if (m is Map)
+              if (m case {'nombre': final String nombre})
+                (
+                  nombre: nombre,
+                  dato: _texto(m['dato']),
+                  icono: _texto(m['icono']),
+                ),
+      ],
+      version: _texto(f['v']),
+    );
+  }
+
+  CategoriaNegocio? categoria(int? id) =>
+      categorias.where((c) => c.id == id).firstOrNull;
+}
+
+String? _texto(Object? v) => v is String && v.isNotEmpty ? v : null;
+
+/// Algo que vende o que hace. [precio] en CUP; sin él no se ha dicho o ya caducó.
+class Articulo {
+  const new({required this.nombre, this.id, this.precio, this.de});
+
+  final String? id;
+  final String nombre;
+  final int? precio;
+
+  /// El día del precio.
+  final DateTime? de;
+
+  static Articulo? leer(Object? f) {
+    if (f is! Map) return null;
+    final nombre = _texto(f['nombre']);
+    if (nombre == null) return null;
+    final de = _texto(f['de']);
+    return Articulo(
+      nombre: nombre,
+      id: _texto(f['id']),
+      precio: f['precio'] is int ? f['precio'] as int : null,
+      de: de == null ? null : DateTime.tryParse(de),
+    );
+  }
+}
+
+/// «de hoy», «de ayer», «de hace 3 días».
+String edadDePrecio(DateTime de, DateTime ahora) {
+  final dias = DateTime.utc(ahora.year, ahora.month, ahora.day)
+      .difference(DateTime.utc(de.year, de.month, de.day))
+      .inDays;
+  return dias <= 0
+      ? 'de hoy'
+      : dias == 1
+      ? 'de ayer'
+      : 'de hace $dias días';
+}
+
+/// «de hoy a las 6:40 p. m.», «de ayer a las…», «del 3 de enero»: de cuándo es lo que se enseña sin internet.
+String deCuandoTexto(DateTime visto, DateTime ahora, {required bool de24}) {
+  final v = visto.toLocal();
+  final a = ahora.toLocal();
+  final dias = DateTime.utc(a.year, a.month, a.day)
+      .difference(DateTime.utc(v.year, v.month, v.day))
+      .inDays;
+  if (dias > 1) return 'del ${fechaTexto(v)}';
+  return 'de ${dias <= 0 ? 'hoy' : 'ayer'} a las ${horaTexto(v, de24: de24)}';
+}
+
+const _nombresDia = [
+  'lunes',
+  'martes',
+  'miércoles',
+  'jueves',
+  'viernes',
+  'sábado',
+  'domingo',
+];
+
+/// Un tramo de horario: días (lunes = 1) y minutos del día. Si [a] no es mayor que [de], cierra al día siguiente.
+typedef Tramo = ({List<int> dias, int de, int a});
+
+int? _minutos(Object? v) {
+  if (v is! String) return null;
+  final p = v.split(':');
+  if (p.length != 2) return null;
+  final h = int.tryParse(p[0]);
+  final m = int.tryParse(p[1]);
+  return h == null || m == null ? null : h * 60 + m;
+}
+
+class Horario {
+  const new(this.tramos);
+
+  factory leer(Object? f) => Horario([
+    if (f is List)
+      for (final t in f)
+        if (t is Map && t['dias'] is List)
+          if ((_minutos(t['de']), _minutos(t['a'])) case (final de?, final a?))
+            (dias: (t['dias'] as List).whereType<int>().toList(), de: de, a: a),
+  ]);
+
+  final List<Tramo> tramos;
+
+  bool get vacio => tramos.isEmpty;
+
+  bool abierto(DateTime ahora) {
+    final min = ahora.hour * 60 + ahora.minute;
+    final hoy = ahora.weekday;
+    final ayer = hoy == 1 ? 7 : hoy - 1;
+    return tramos.any((t) {
+      final pasaDeDia = t.a <= t.de;
+      return t.dias.contains(hoy) && min >= t.de && (pasaDeDia || min < t.a) ||
+          pasaDeDia && t.dias.contains(ayer) && min < t.a;
+    });
+  }
+
+  /// «Abre hoy a las…», «Abre mañana a las…», «Abre el lunes a las…»; null si no tiene horario.
+  String? proximaApertura(DateTime ahora, {required bool de24}) {
+    final min = ahora.hour * 60 + ahora.minute;
+    for (var faltan = 0; faltan <= 7; faltan++) {
+      final dia = (ahora.weekday - 1 + faltan) % 7 + 1;
+      int? primera;
+      for (final t in tramos) {
+        if (!t.dias.contains(dia) || faltan == 0 && t.de <= min) continue;
+        if (primera == null || t.de < primera) primera = t.de;
+      }
+      if (primera == null) continue;
+      final cuando = switch (faltan) {
+        0 => 'hoy',
+        1 => 'mañana',
+        _ => 'el ${_nombresDia[dia - 1]}',
+      };
+      return 'Abre $cuando a las ${_hora(primera, de24)}';
+    }
+    return null;
+  }
+
+  static String _hora(int min, bool de24) =>
+      horaTexto(DateTime(2000, 5, 5, min ~/ 60 % 24, min % 60), de24: de24);
+
+  static String _dias(List<int> dias) {
+    final d = [...dias]..sort();
+    if (d.length == 7) return 'Todos los días';
+    final seguidos = d.length > 2 && d.last - d.first == d.length - 1;
+    final texto = seguidos
+        ? '${_nombresDia[d.first - 1]} a ${_nombresDia[d.last - 1]}'
+        : d.map((i) => _nombresDia[i - 1]).join(', ');
+    return texto.isEmpty
+        ? ''
+        : '${texto[0].toUpperCase()}${texto.substring(1)}';
+  }
+
+  /// Un renglón por tramo: «Lunes a sábado, de 8:00 a. m. a 6:00 p. m.».
+  String resumen({required bool de24}) => tramos
+      .map((t) {
+        final horas = t.de == 0 && t.a == 24 * 60
+            ? 'todo el día'
+            : 'de ${_hora(t.de, de24)} a ${_hora(t.a, de24)}';
+        return '${_dias(t.dias)}, $horas';
+      })
+      .join('\n');
+}
+
+/// Uno de la búsqueda o su ficha: la ficha trae además lo que no cabe en la lista.
+class Negocio {
+  const new({
+    required this.id,
+    required this.nombre,
+    required this.punto,
+    this.categoria,
+    this.otras = const [],
+    this.horario = const Horario([]),
+    this.direccion,
+    this.ciudad,
+    this.telefono,
+    this.whatsapp,
+    this.descripcion,
+    this.domicilios = false,
+    this.articulo,
+    this.articulos = const [],
+    this.cuantosArticulos = 0,
+  });
+
+  final String id;
+  final String nombre;
+  final LatLng punto;
+  final int? categoria;
+  final List<int> otras;
+  final Horario horario;
+  final String? direccion;
+  final String? ciudad;
+  final String? telefono;
+  final String? whatsapp;
+  final String? descripcion;
+  final bool domicilios;
+
+  /// En la lista, el que mejor cuadra con lo buscado o el primero con precio.
+  final Articulo? articulo;
+
+  /// En la ficha, los primeros; [cuantosArticulos], todos los que tiene.
+  final List<Articulo> articulos;
+  final int cuantosArticulos;
+
+  static Negocio? leer(Object? f) {
+    if (f is! Map) return null;
+    final id = _texto(f['id']);
+    final nombre = _texto(f['nombre']);
+    final lat = f['lat'];
+    final lon = f['lon'];
+    if (id == null || nombre == null || lat is! num || lon is! num) return null;
+    final articulos = f['articulos'];
+    return Negocio(
+      id: id,
+      nombre: nombre,
+      punto: LatLng(lat.toDouble(), lon.toDouble()),
+      categoria: f['categoria'] is int ? f['categoria'] as int : null,
+      otras: [if (f['otras'] case final List<dynamic> o) ...o.whereType<int>()],
+      horario: Horario.leer(f['horario']),
+      direccion: _texto(f['direccion']),
+      ciudad: _texto(f['ciudad']),
+      telefono: _texto(f['telefono']),
+      whatsapp: _texto(f['whatsapp']),
+      descripcion: _texto(f['descripcion']),
+      domicilios: f['domicilios'] == true,
+      articulo: Articulo.leer(f['articulo']),
+      articulos: [
+        if (articulos case {'filas': final List<dynamic> filas})
+          for (final a in filas) ?Articulo.leer(a),
+      ],
+      cuantosArticulos: switch (articulos) {
+        {'cuantos': final int n} => n,
+        _ => 0,
+      },
+    );
+  }
+
+  static List<Negocio> lista(Object? filas) => [
+    if (filas is List)
+      for (final f in filas) ?Negocio.leer(f),
+  ];
+}
