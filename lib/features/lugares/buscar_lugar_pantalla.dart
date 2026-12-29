@@ -29,9 +29,13 @@ class BuscarLugarPantalla extends ConsumerStatefulWidget {
     this.texto,
     this.sugeridos = const [],
     this.paraViaje = false,
+    this.nota,
   });
 
   final String titulo;
+
+  /// Qué se está eligiendo, debajo del campo.
+  final String? nota;
 
   /// Se busca a dónde ir: salen también Casa, Trabajo, Mis lugares y los últimos destinos.
   final bool paraViaje;
@@ -57,6 +61,7 @@ class BuscarLugarPantalla extends ConsumerStatefulWidget {
     String? texto,
     List<LugarMapa> sugeridos = const [],
     bool paraViaje = false,
+    String? nota,
   }) => Navigator.of(context).push<LugarMapa>(
     MaterialPageRoute(
       builder: (_) => BuscarLugarPantalla(
@@ -66,6 +71,7 @@ class BuscarLugarPantalla extends ConsumerStatefulWidget {
         sugeridos: sugeridos,
         // Quien pasa los suyos también los quiere.
         paraViaje: paraViaje || sugeridos.isNotEmpty,
+        nota: nota,
       ),
     ),
   );
@@ -396,6 +402,10 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
     );
     return [
       _fijo([
+        if (widget.nota case final nota?) ...[
+          Nota(texto: nota, icono: Icons.inventory_2),
+          const SizedBox(height: Medidas.sm),
+        ],
         Wrap(
           spacing: Medidas.s,
           runSpacing: Medidas.s,

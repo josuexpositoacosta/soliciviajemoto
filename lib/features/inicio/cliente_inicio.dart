@@ -27,6 +27,7 @@ import 'package:soliciviajemoto/features/cerca/conductor_elegido.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/cerca/filtro_control.dart';
 import 'package:soliciviajemoto/features/cerca/filtros_cerca.dart';
+import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/accesos_rapidos.dart';
 import 'package:soliciviajemoto/features/inicio/barra_buscar.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
@@ -42,6 +43,7 @@ import 'package:soliciviajemoto/features/lugares/guardar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
+import 'package:soliciviajemoto/features/negocios/mas_servicios.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart'
     show primerNombre;
@@ -677,6 +679,10 @@ class _ClienteInicioState extends _Base
                 ? abrirPedido(context, ref)
                 : buscarYPedir(context, ref, cerca: _yo),
           );
+    final negocios = ref.watch(funcionesProvider.select((f) => f.negocios));
+    final domicilios = ref.watch(
+      funcionesProvider.select((f) => f.domicilio != null),
+    );
     return Hoja(
       separacion: Medidas.s,
       recogidos: 1,
@@ -692,7 +698,20 @@ class _ClienteInicioState extends _Base
               bloque,
               const SizedBox(height: Medidas.sm),
             ],
-            pedir,
+            if (negocios)
+              Row(
+                children: [
+                  Expanded(child: pedir),
+                  const SizedBox(width: Medidas.sm),
+                  const SizedBox(width: 88, child: BotonServicios()),
+                ],
+              )
+            else
+              pedir,
+            if (domicilios && !conPedido) ...[
+              const SizedBox(height: Medidas.sm),
+              PedirDomicilio(cerca: _yo),
+            ],
             if (!apretado && trasBoton) ...[
               const SizedBox(height: Medidas.sm),
               ?bloque,

@@ -1,0 +1,219 @@
+/// Lo que se le pide al servidor de los negocios y lo último visto, que se enseña sin internet diciendo de cuándo es.
+library;
+
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/copia_local.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/features/funciones/funciones.dart';
+import 'package:soliciviajemoto/features/negocios/negocio.dart';
+import 'package:soliciviajemoto/features/perfil/perfil.dart';
+
+/// Una función del servidor con sus parámetros. main.dart pone la de verdad.
+typedef ServidorNegocios =
+    Future<Object?> Function(String funcion, Map<String, dynamic> datos);
+
+final servidorNegociosProvider = Provider<ServidorNegocios>(
+  (ref) =>
+      (_, _) async => null,
+);
+
+/// Lo que se busca. [punto] es el mismo en todas las páginas, aunque la persona se mueva.
+typedef Busqueda = ({
+  LatLng punto,
+  int? categoria,
+  String texto,
+  bool lejos,
+});
+
+/// Lo que llegó de una búsqueda o de una ficha, sin tocar: así se guarda.
+typedef Pagina = ({List<dynamic> filas, Object? tras});
+
+class NegociosRepositorio {
+  new(this._servidor);
+
+  final ServidorNegocios _servidor;
+
+  Future<Object?> listas(String? tiene) =>
+      _servidor('negocio_listas', {'p_tiene': tiene});
+
+  Future<Pagina> cerca(Busqueda b, {Object? tras}) async {
+    final r = await _servidor('negocios_cerca', {
+      'p_lat': b.punto.latitude,
+      'p_lon': b.punto.longitude,
+      'p_categoria': ?b.categoria,
+      // Con una letra sola el servidor no busca.
+      if (b.texto.runes.length >= 2) 'p_texto': b.texto,
+      if (b.lejos) 'p_lejos': true,
+      'p_tras': ?tras,
+    });
+    if (r is Map && r['filas'] is List) {
+      return (filas: r['filas'] as List, tras: r['tras']);
+    }
+    return (filas: const <dynamic>[], tras: null);
+  }
+
+  Future<Object?> ficha(String id) => _servidor('negocio', {'p_id': id});
+
+  Future<void> denunciar(Map<String, dynamic> datos) =>
+      _servidor('denunciar_negocio', datos);
+}
+
+final negociosRepositorioProvider = Provider<NegociosRepositorio>(
+  (ref) => NegociosRepositorio(ref.watch(servidorNegociosProvider)),
+);
+
+typedef BusquedaGuardada = ({
+  Busqueda busqueda,
+  List<dynamic> filas,
+  Object? tras,
+  DateTime en,
+});
+
+/// La última búsqueda y las fichas abiertas en los últimos 7 días, de la cuenta con sesión.
+class NegociosGuardados {
+  new(this._usuario, this._copia, this._ahora);
+
+  final String? Function() _usuario;
+  final CopiaLocal _copia;
+  final DateTime Function() _ahora;
+
+  static const duran = Duration(days: 7);
+  static const fichas = 20;
+
+  Future<BusquedaGuardada?> busqueda() async {
+    final usuario = _usuario();
+    if (usuario == null) return null;
+    final d = await _copia.leer(usuario, ParteCopia.negocios);
+    if (d == null) return null;
+    if (d case {
+      'en': final int en,
+      'lat': final num lat,
+      'lon': final num lon,
+      'filas': final List<dynamic> filas,
+    }) {
+      return (
+        busqueda: (
+          punto: LatLng(lat.toDouble(), lon.toDouble()),
+          categoria: d['categoria'] as int?,
+          texto: d['texto'] as String? ?? '',
+          lejos: d['lejos'] == true,
+        ),
+        filas: filas,
+        tras: d['tras'],
+        en: DateTime.fromMillisecondsSinceEpoch(en),
+      );
+    }
+    return null;
+  }
+
+  Future<void> guardarBusqueda(Busqueda b, Pagina p) async {
+    final usuario = _usuario();
+    if (usuario == null) return;
+    await _copia.guardar(usuario, ParteCopia.negocios, {
+      'en': _ahora().millisecondsSinceEpoch,
+      'lat': b.punto.latitude,
+      'lon': b.punto.longitude,
+      'categoria': b.categoria,
+      'texto': b.texto,
+      'lejos': b.lejos,
+      'filas': p.filas,
+      'tras': p.tras,
+    });
+  }
+
+  Future<Map<String, dynamic>> _fichas(String usuario) async {
+    final d = await _copia.leer(usuario, ParteCopia.negociosFichas);
+    final limite = _ahora().subtract(duran).millisecondsSinceEpoch;
+    return {
+      for (final MapEntry(:key, :value) in (d ?? const {}).entries)
+        if (value case {'en': final int en} when en >= limite) key: value,
+    };
+  }
+
+  Future<({Object? ficha, DateTime en})?> ficha(String id) async {
+    final usuario = _usuario();
+    if (usuario == null) return null;
+    final f = (await _fichas(usuario))[id] as Map<String, dynamic>?;
+    return f == null
+        ? null
+        : (
+            ficha: f['ficha'],
+            en: DateTime.fromMillisecondsSinceEpoch(f['en'] as int),
+          );
+  }
+
+  /// Con [ficha] null se olvida: ese negocio ya no está.
+  Future<void> guardarFicha(String id, Object? ficha) async {
+    final usuario = _usuario();
+    if (usuario == null) return;
+    final todas = await _fichas(usuario)
+      ..remove(id);
+    if (ficha != null) {
+      todas[id] = {'en': _ahora().millisecondsSinceEpoch, 'ficha': ficha};
+    }
+    // Las más viejas salen primero: la última abierta va al final.
+    final claves = todas.keys.toList();
+    claves.take(max(0, claves.length - fichas)).forEach(todas.remove);
+    await _copia.guardar(usuario, ParteCopia.negociosFichas, todas);
+  }
+}
+
+final negociosGuardadosProvider = Provider<NegociosGuardados>(
+  (ref) => NegociosGuardados(
+    () => ref.read(usuarioConPerfilProvider),
+    ref.watch(copiaLocalProvider),
+    ref.watch(relojProvider),
+  ),
+);
+
+/// Las categorías y los motivos: las guardadas y, al pedirlas, las que hayan cambiado.
+class ListasNegociosControl extends Notifier<ListasNegocios> {
+  bool _pedidas = false;
+
+  @override
+  ListasNegocios build() {
+    ref.watch(usuarioConPerfilProvider);
+    _pedidas = false;
+    return const ListasNegocios();
+  }
+
+  /// Una vez por arranque basta. Sin red vale lo que hay.
+  Future<void> pedir() async {
+    final id = ref.read(usuarioConPerfilProvider);
+    if (id == null || _pedidas) return;
+    _pedidas = true;
+    final r = ref;
+    final copia = r.read(copiaLocalProvider);
+    final guardadas = ListasNegocios.leer(
+      await copia.leer(id, ParteCopia.negociosListas),
+    );
+    if (!r.mounted) return;
+    if (guardadas != null) state = guardadas;
+    try {
+      final datos = await r
+          .read(negociosRepositorioProvider)
+          .listas(guardadas?.version);
+      final nuevas = ListasNegocios.leer(datos);
+      if (!r.mounted || nuevas == null) return;
+      state = nuevas;
+      await copia.guardar(
+        id,
+        ParteCopia.negociosListas,
+        datos! as Map<String, dynamic>,
+      );
+    } on Exception catch (e) {
+      if (!r.mounted) return;
+      _pedidas = false;
+      r.read(funcionesProvider.notifier).siSeApago(e);
+    }
+  }
+}
+
+final listasNegociosProvider =
+    NotifierProvider<ListasNegociosControl, ListasNegocios>(
+      ListasNegociosControl.new,
+    );

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/cerca/filtros_cerca.dart';
@@ -75,6 +76,32 @@ class OtraVez extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// «Pedir domicilio», debajo de «Pedir viaje»: sin esto no se ve que se puede mandar un paquete.
+class PedirDomicilio extends ConsumerWidget {
+  const new({super.key, this.cerca});
+
+  final LatLng? cerca;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Material(
+    color: Paleta.de(context).superficieAlta,
+    borderRadius: BorderRadius.circular(Medidas.radioControl),
+    clipBehavior: Clip.antiAlias,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Medidas.sm),
+      child: FilaAccion(
+        key: const Key('pedir-domicilio'),
+        icono: Icons.inventory_2,
+        tono: Tono.primario,
+        titulo: 'Pedir domicilio',
+        detalle: 'Manda o recibe un paquete',
+        suelta: true,
+        alPulsar: () => buscarYMandar(context, ref, cerca: cerca),
+      ),
+    ),
+  );
 }
 
 /// «Pedido sin enviar»: a dónde iba y cómo dejarlo. Mientras se envía lo dice, y ya no se puede dejar.

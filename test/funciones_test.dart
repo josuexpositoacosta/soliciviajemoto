@@ -340,8 +340,22 @@ void main() {
           perfil: perfil(),
           memoria: _enElTelefono(funciones: _todo),
         );
-        // Al conductor, la ayuda entre conductores: lo único que ya tiene pantalla en el inicio.
-        expect(loQueSeVe(), [
+        // Lo que ya tiene entrada en el inicio: la ayuda entre conductores, los negocios en «Más servicios» y, del
+        // cliente, «Pedir domicilio».
+        final nuevos = [
+          for (final t in loQueSeVe())
+            if (t != null && t.startsWith('Más') && t.endsWith('servicios')) t,
+          if (rol == 'cliente') ...[
+            'Pedir domicilio',
+            'Manda o recibe un paquete',
+          ],
+        ];
+        expect(nuevos, hasLength(rol == 'cliente' ? 3 : 1));
+        final ahora = loQueSeVe();
+        for (final nuevo in nuevos) {
+          expect(ahora.remove(nuevo), isTrue, reason: nuevo);
+        }
+        expect(ahora, [
           if (rol == 'conductor') 'Necesito ayuda',
           ...antes,
         ]);

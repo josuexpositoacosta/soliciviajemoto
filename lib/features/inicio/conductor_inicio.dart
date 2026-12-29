@@ -23,11 +23,14 @@ import 'package:soliciviajemoto/features/auxilio/auxilio_control.dart';
 import 'package:soliciviajemoto/features/auxilio/avisos_ayuda.dart';
 import 'package:soliciviajemoto/features/auxilio/ayudar_pantalla.dart';
 import 'package:soliciviajemoto/features/auxilio/piezas_auxilio.dart';
+import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
+import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
+import 'package:soliciviajemoto/features/negocios/mas_servicios.dart';
 import 'package:soliciviajemoto/features/numero/numero.dart';
 import 'package:soliciviajemoto/features/numero/numero_avisos.dart';
 import 'package:soliciviajemoto/features/pago/aviso_pago.dart';
@@ -337,6 +340,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         .where((v) => !v.recogidaEn.isAfter(ahora.add(_enBreve)))
         .firstOrNull;
     final conAyuda = AccesoAyuda.hay(ref);
+    final negocios = ref.watch(funcionesProvider.select((f) => f.negocios));
     final ayudaAbierta = ref.watch(auxilioProvider.select((e) => e.hay));
     final enLista = _enLista ?? false;
     final avisos = <Widget>[
@@ -417,7 +421,18 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
           ],
         ),
         aviso,
-        [if (conAyuda) const AccesoAyuda(), ...avisos],
+        [
+          if (conAyuda) const AccesoAyuda(),
+          ...avisos,
+          if (negocios)
+            FilaAbrir(
+              key: const Key('mas-servicios'),
+              icono: Icons.apps,
+              titulo: 'Más servicios',
+              detalle: 'Negocios cerca',
+              alPulsar: () => abrirServicios(context),
+            ),
+        ],
         [?pregunta, ?suyo],
         sinLista,
         mirada,
@@ -444,6 +459,17 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
           : interruptor,
       ayuda: ayuda,
       auxilio: conAyuda && !ayudaAbierta ? const PildoraAyuda() : null,
+      // Con un viaje delante el mapa es suyo.
+      servicios: negocios && enMarcha == null
+          ? PildoraMapa(
+              key: const Key('mas-servicios'),
+              texto: 'Más servicios',
+              icono: Icons.apps,
+              color: Paleta.de(context).primarioTexto,
+              ayuda: 'Ver los negocios cerca',
+              alPulsar: () => abrirServicios(context),
+            )
+          : null,
       aviso: aviso,
       viaje: enMarcha,
       antes: avisos,

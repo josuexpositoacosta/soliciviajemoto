@@ -89,6 +89,10 @@ const recorridos = <String, Set<String>>{
   'lib/features/pedidos/piezas_viaje.dart': {'redondos'},
   // Los viajes en curso y los domicilios sin cerrar cuentas, muy pocos.
   'lib/features/pedidos/solicitudes_conductor.dart': {'estado.viajes ?? const <Viaje>[]', 'ref.watch(entregasProvider).values'},
+  // Cuatro motivos y las categorías (30 como mucho) en sus fichas; los primeros artículos de una ficha; los tres huecos
+  // de «Buscando». Las filas de la búsqueda van por partes.
+  'lib/features/negocios/negocio_pantalla.dart': {'[…]', 'negocio.articulos', 'widget.motivos'},
+  'lib/features/negocios/negocios_pantalla.dart': {'filas', 'listas.categorias', 'var i = 0; i < 3; i++'},
   // PENDIENTE: marcas y pie del mapa de solicitudes: las que haya cargado, de 20 en 20.
   'lib/features/pedidos/solicitudes_mapa.dart': {'hijos.indexed', 'mirada.nuevas', 'sitios.entries', 'widget.pie.indexed'},
   // Nombres de los lugares, para una frase.
@@ -138,6 +142,10 @@ const enteros = <String, List<int>>{
   'lib/features/pedidos/piezas_pedido.dart': [0, 3, 0, 0],
   // Una hoja fija.
   'lib/features/pedidos/piezas_viaje.dart': [0, 1, 0, 0],
+  // La hoja de la denuncia.
+  'lib/features/negocios/negocio_pantalla.dart': [0, 1, 0, 0],
+  // La fila de categorías.
+  'lib/features/negocios/negocios_pantalla.dart': [0, 1, 0, 0],
   // Formulario.
   'lib/features/perfil/perfil_pantalla.dart': [0, 1, 0, 0],
 };

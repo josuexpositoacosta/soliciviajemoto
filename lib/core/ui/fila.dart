@@ -98,9 +98,12 @@ class FilaAccion extends StatelessWidget {
 
 /// Varias [FilaAccion] en una tarjeta, con una línea entre ellas.
 class ListaFilas extends StatelessWidget {
-  const new({required this.filas, super.key});
+  const new({required this.filas, super.key, this.titulo});
 
   final List<Widget> filas;
+
+  /// Cómo se llama el grupo, encima de la primera.
+  final String? titulo;
 
   @override
   Widget build(BuildContext context) {
@@ -114,6 +117,25 @@ class ListaFilas extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (titulo case final titulo?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Medidas.m,
+                  Medidas.s,
+                  Medidas.m,
+                  Medidas.xs,
+                ),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    titulo,
+                    style: const TextStyle(
+                      fontSize: Letra.grande,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
             for (final (i, fila) in filas.indexed) ...[
               if (i > 0)
                 Divider(

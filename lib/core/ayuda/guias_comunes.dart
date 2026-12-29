@@ -263,3 +263,49 @@ const guiaPasarApp = GuiaAyuda(
     ),
   ],
 );
+
+const guiaNegocios = GuiaAyuda(
+  id: 'negocios',
+  orden: 450,
+  pantalla: 'Negocios',
+  pasos: [
+    PasoAyuda(
+      'campo-buscar-negocio',
+      'Busca',
+      'Escribe el nombre de un negocio o lo que necesitas, como «ponche».',
+    ),
+    PasoAyuda(
+      'categorias-negocio',
+      'Por clase',
+      'Toca una para ver solo esos. Toca «Todos» para quitarla.',
+    ),
+    PasoAyuda(
+      'lista-o-mapa',
+      'Lista o mapa',
+      'Salen del más cerca al más lejos. En el mapa ves dónde están.',
+    ),
+  ],
+);
+
+const guiaNegocio = GuiaAyuda(
+  id: 'negocio',
+  orden: 460,
+  pantalla: 'La ficha de un negocio',
+  pasos: [
+    PasoAyuda(
+      'llamar-negocio',
+      'Llama',
+      'Pregunta antes de ir: el horario y los precios pueden haber cambiado.',
+    ),
+    PasoAyuda(
+      'como-llegar-negocio',
+      'Cómo llegar',
+      'Se abre tu app de mapas con el sitio marcado.',
+    ),
+    PasoAyuda(
+      'denunciar-negocio',
+      'Si algo está mal',
+      'Dinos qué: lo revisa una persona.',
+    ),
+  ],
+);

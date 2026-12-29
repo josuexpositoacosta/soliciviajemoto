@@ -61,6 +61,10 @@ const iconosClave = <String, IconData>{
   'bicicleta': Icons.pedal_bike,
   'carro': Icons.directions_car,
   'agua': Icons.water_drop,
+  // Denuncias de un negocio
+  'sitio': Icons.wrong_location,
+  'telefono': Icons.phone_disabled,
+  'prohibido': Icons.gpp_bad,
 };
 
 IconData iconoDeClave(String? clave) =>

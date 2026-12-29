@@ -19,6 +19,9 @@ abstract final class Rutas {
   static const String invitar = '/invitar';
   static const String ponerCodigo = '/invitar/codigo';
 
+  /// Buscar negocios cerca.
+  static const String negocios = '/negocios';
+
   /// Conductor: lo ganado hoy y esta semana.
   static const String miDia = '/mi-dia';
 

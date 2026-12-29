@@ -1,0 +1,331 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soliciviajemoto/features/negocios/negocio.dart';
+import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
+import 'package:soliciviajemoto/features/pedidos/telefono.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+
+import 'falsos.dart';
+import 'inicio_test.dart' show conductor;
+import 'pedidos_falso.dart';
+import 'pedir_test.dart' show tocar;
+
+class ServidorFalso {
+  final llamadas = <(String, Map<String, dynamic>)>[];
+  bool sinRed = false;
+  PostgrestException? rechaza;
+  List<Map<String, dynamic>> filas = [_fila];
+
+  static const Map<String, dynamic> _fila = {
+    'id': 'n1',
+    'nombre': 'Taller Los Pinos',
+    'categoria': 1,
+    'lat': 22.4075,
+    'lon': -79.9647,
+    'horario': [
+      {
+        'dias': [1, 2, 3, 4, 5, 6, 7],
+        'de': '00:00',
+        'a': '24:00',
+      },
+    ],
+    'articulo': {'nombre': 'Coger un ponche', 'precio': 200},
+  };
+
+  Iterable<String> get funciones => llamadas.map((l) => l.$1);
+
+  Future<Object?> call(String funcion, Map<String, dynamic> datos) async {
+    llamadas.add((funcion, datos));
+    if (sinRed) throw http.ClientException('sin red');
+    if (rechaza case final r?) throw r;
+    return switch (funcion) {
+      'negocio_listas' => {
+        'v': '1',
+        'categorias': [
+          {'id': 1, 'nombre': 'Ponchera', 'icono': 'ponchera'},
+          {'id': 2, 'nombre': 'Combustible', 'icono': 'combustible'},
+        ],
+        'km': [5, 20],
+        'denuncias': [
+          {'nombre': 'El precio no es ese', 'icono': 'dinero'},
+        ],
+      },
+      'negocios_cerca' => {'filas': filas},
+      'negocio' => {
+        ..._fila,
+        'direccion': 'Calle Maceo 320',
+        'telefono': '50000000',
+        'whatsapp': '5350000000',
+        'domicilios': true,
+        'articulos': {
+          'cuantos': 6,
+          'filas': [
+            {'nombre': 'Coger un ponche', 'precio': 200},
+          ],
+        },
+      },
+      _ => null,
+    };
+  }
+}
+
+Map<String, Object> _memoria({bool negocios = true, bool domicilio = false}) => {
+  'copia.funciones': jsonEncode({
+    'usuario': 'u1',
+    'datos': {
+      'v': '1',
+      if (negocios) 'negocios': <String, dynamic>{},
+      if (domicilio) 'domicilio': {'dom_cobro_max': 5000},
+    },
+  }),
+};
+
+Future<void> _abrir(
+  WidgetTester tester,
+  ServidorFalso servidor, {
+  TelefonoFalso? telefono,
+  Map<String, Object>? memoria,
+  double escala = 1,
+}) async {
+  await arrancar(
+    tester,
+    AuthFalso(conSesion: AuthFalso.yunior),
+    negocios: servidor.call,
+    telefono: telefono,
+    memoria: memoria ?? _memoria(),
+    escalaTexto: escala,
+  );
+  await tocar(tester, 'mas-servicios');
+}
+
+void main() {
+  test('el horario: abierto, cerrado, el que pasa de medianoche y cuándo abre', () {
+    final h = Horario.leer([
+      {
+        'dias': [1, 2, 3, 4, 5, 6],
+        'de': '08:00',
+        'a': '18:00',
+      },
+    ]);
+    // El 8 de marzo de 2027 es lunes.
+    expect(h.abierto(DateTime(2027, 3, 8, 8)), isTrue);
+    expect(h.abierto(DateTime(2027, 3, 8, 18)), isFalse);
+    expect(h.abierto(DateTime(2027, 3, 14, 12)), isFalse);
+    expect(
+      h.proximaApertura(DateTime(2027, 3, 8, 19), de24: true),
+      'Abre mañana a las 8:00',
+    );
+    expect(
+      h.proximaApertura(DateTime(2027, 3, 13, 19), de24: true),
+      'Abre el lunes a las 8:00',
+    );
+    expect(h.resumen(de24: true), 'Lunes a sábado, de 8:00 a 18:00');
+
+    final noche = Horario.leer([
+      {
+        'dias': [1],
+        'de': '20:00',
+        'a': '02:00',
+      },
+    ]);
+    expect(noche.abierto(DateTime(2027, 3, 8, 23)), isTrue);
+    expect(noche.abierto(DateTime(2027, 3, 9, 1)), isTrue);
+    expect(noche.abierto(DateTime(2027, 3, 8, 1)), isFalse);
+  });
+
+  test('de cuándo es un precio, y el enlace de WhatsApp', () {
+    final ahora = DateTime(2027, 3, 8, 9);
+    expect(edadDePrecio(DateTime(2027, 3, 8), ahora), 'de hoy');
+    expect(edadDePrecio(DateTime(2027, 3, 5), ahora), 'de hace 3 días');
+    expect('${uriWhatsapp('50000000')}', 'https://wa.me/5350000000');
+    expect('${uriWhatsapp('+53 5000 0000')}', 'https://wa.me/5350000000');
+  });
+
+  group('visitas y llamadas', () {
+    late DateTime ahora;
+    late ServidorFalso servidor;
+    late PorMandar porMandar;
+
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+      ahora = DateTime(2027);
+      servidor = ServidorFalso();
+      porMandar = PorMandar(
+        usuario: () => 'u1',
+        servidor: servidor.call,
+        ahora: () => ahora,
+        arranque: () async => null,
+      );
+    });
+
+    test('se juntan: no sale una petición por toque', () async {
+      await porMandar.apuntar('n1', 'visita');
+      await porMandar.enviar();
+      expect(servidor.llamadas, isEmpty);
+      ahora = ahora.add(const Duration(minutes: 11));
+      await porMandar.apuntar('n1', 'llamada');
+      await porMandar.enviar();
+      expect(servidor.llamadas.single.$2['p_lote'], [
+        {'negocio': 'n1', 'que': 'visita', 'hace_s': 660},
+        {'negocio': 'n1', 'que': 'llamada', 'hace_s': 0},
+      ]);
+      await porMandar.enviar();
+      expect(servidor.llamadas, hasLength(1));
+    });
+
+    test('apagado, se tiran', () async {
+      await porMandar.apuntar('n1', 'visita');
+      ahora = ahora.add(const Duration(minutes: 11));
+      servidor.rechaza = const PostgrestException(message: '', code: 'PT410');
+      await porMandar.enviar();
+      servidor.rechaza = null;
+      ahora = ahora.add(const Duration(minutes: 11));
+      await porMandar.enviar();
+      expect(servidor.llamadas, hasLength(1));
+    });
+
+    test('la denuncia sin red sale al volver', () async {
+      await porMandar.apuntarDenuncia({'p_id': 'd1', 'p_negocio': 'n1'});
+      servidor.sinRed = true;
+      await porMandar.enviar();
+      servidor.sinRed = false;
+      ahora = ahora.add(const Duration(minutes: 11));
+      await porMandar.enviar();
+      await porMandar.enviar();
+      expect(servidor.funciones, ['denunciar_negocio', 'denunciar_negocio']);
+    });
+  });
+
+  testWidgets('apagados no se ve nada', (tester) async {
+    movil(tester);
+    final servidor = ServidorFalso();
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      negocios: servidor.call,
+      memoria: _memoria(negocios: false, domicilio: true),
+    );
+    expect(find.byKey(const Key('mas-servicios')), findsNothing);
+    expect(find.textContaining('Negocios'), findsNothing);
+    expect(servidor.llamadas, isEmpty);
+  });
+
+  testWidgets('se busca, se abre la ficha, se llama y se denuncia', (
+    tester,
+  ) async {
+    movil(tester);
+    final servidor = ServidorFalso();
+    final telefono = TelefonoFalso();
+    await _abrir(tester, servidor, telefono: telefono);
+    expect(find.text('Taller Los Pinos'), findsOneWidget);
+    expect(find.text('Abierto'), findsOneWidget);
+    expect(find.text('Coger un ponche 200 CUP'), findsOneWidget);
+
+    await tocar(tester, 'categoria-1');
+    expect(servidor.llamadas.last.$2['p_categoria'], 1);
+    await tocar(tester, 'buscar-mas-lejos');
+    expect(servidor.llamadas.last.$2['p_lejos'], isTrue);
+
+    await tocar(tester, 'negocio-n1');
+    expect(find.text('Y 5 más: pregunta por teléfono.'), findsOneWidget);
+    // Sin Domicilio encendido no se ofrece.
+    expect(find.byKey(const Key('pedir-domicilio-negocio')), findsNothing);
+    await tocar(tester, 'llamar-negocio');
+    await tocar(tester, 'whatsapp-negocio');
+    expect(telefono.llamadas, ['tel 50000000', 'whatsapp 5350000000']);
+
+    await tocar(tester, 'denunciar-negocio');
+    await tocar(tester, 'motivo-El precio no es ese');
+    await tocar(tester, 'mandar-denuncia');
+    expect(servidor.llamadas.last.$2['p_motivo'], 'El precio no es ese');
+    expect(find.text('Gracias por avisar'), findsOneWidget);
+  });
+
+  testWidgets('pedir a domicilio pone la recogida en el negocio', (
+    tester,
+  ) async {
+    movil(tester);
+    await _abrir(tester, ServidorFalso(), memoria: _memoria(domicilio: true));
+    // Con Domicilio encendido tampoco hay que elegir: tiene su botón en el inicio.
+    await tocar(tester, 'negocio-n1');
+    await tocar(tester, 'pedir-domicilio-negocio');
+    expect(find.byKey(const Key('fichas-tipo')), findsOneWidget);
+    expect(find.text('Taller Los Pinos'), findsWidgets);
+  });
+
+  testWidgets('sin internet se enseña lo último, diciendo de cuándo es', (
+    tester,
+  ) async {
+    movil(tester);
+    final servidor = ServidorFalso();
+    await _abrir(tester, servidor);
+    Navigator.of(tester.element(find.text('Taller Los Pinos'))).pop();
+    await tester.pumpAndSettle();
+    servidor.sinRed = true;
+    await tocar(tester, 'mas-servicios');
+    expect(find.byKey(const Key('negocios-guardados')), findsOneWidget);
+    expect(find.textContaining('Sin internet. Esto es de '), findsOneWidget);
+    expect(find.text('¿Abierto?'), findsOneWidget);
+    expect(find.byKey(const Key('buscar-otra-vez')), findsOneWidget);
+  });
+
+  testWidgets('vacío y sin internet sin nada guardado', (tester) async {
+    movil(tester);
+    final servidor = ServidorFalso()..filas = [];
+    await _abrir(tester, servidor);
+    expect(find.text('No hay ninguno a menos de 5 km'), findsOneWidget);
+    servidor.sinRed = true;
+    await tocar(tester, 'categoria-2');
+    expect(find.text('Sin internet'), findsOneWidget);
+  });
+
+  for (final escala in [1.4, 2.0]) {
+    testWidgets(
+      'a 360 con letra al ${(escala * 100).round()} %, lista, mapa y ficha caben',
+      (tester) async {
+        movil(tester, alto: 640);
+        await _abrir(
+          tester,
+          ServidorFalso(),
+          memoria: _memoria(domicilio: true),
+          escala: escala,
+        );
+        expect(tester.takeException(), isNull);
+        await traer(tester, 'negocio-n1');
+        await tocar(tester, 'negocio-n1');
+        expect(tester.takeException(), isNull);
+        await traer(tester, 'denunciar-negocio');
+        await tocar(tester, 'denunciar-negocio');
+        expect(tester.takeException(), isNull);
+        Navigator.of(tester.element(find.byKey(const Key('mandar-denuncia'))))
+          ..pop()
+          ..pop();
+        await tester.pumpAndSettle();
+        await traer(tester, 'lista-o-mapa');
+        await tester.tap(find.text('Mapa'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('marca-n1')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('el conductor entra igual desde su inicio', (tester) async {
+    movil(tester);
+    final servidor = ServidorFalso();
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      perfil: conductor(),
+      negocios: servidor.call,
+      memoria: _memoria(),
+    );
+    await tocar(tester, 'mas-servicios');
+    expect(find.text('Taller Los Pinos'), findsOneWidget);
+  });
+}
