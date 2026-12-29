@@ -247,7 +247,12 @@ begin
   insert into privado.niveles as n (usuario_id, viajes, ultimo_viaje) values (new.conductor_id, 1, clock_timestamp())
   on conflict (usuario_id) do update
     set viajes = n.viajes + 1, ultimo_viaje = clock_timestamp(), avisado_en = null, baja_en = null;
-  perform privado.revisar_nivel(new.conductor_id);
+  -- El viaje termina pase lo que pase con el nivel: si falla, lo da el repaso de la madrugada.
+  begin
+    perform privado.revisar_nivel(new.conductor_id);
+  exception when others then
+    raise warning 'No se pudo revisar el nivel: %', sqlerrm;
+  end;
   return null;
 end;
 $$;

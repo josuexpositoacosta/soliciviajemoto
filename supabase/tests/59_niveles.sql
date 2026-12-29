@@ -407,6 +407,24 @@ begin
   assert public.control_cambiar_funcion('niveles', cambiada, '{"niv_dias_aviso": 20}')::text ~ '"niv_dias_aviso": 20';
 end $$;
 
+-- 10 bis. Si el nivel falla, el viaje termina y se cuenta igual; el nivel lo da el repaso.
+alter table privado.novedades add constraint prueba_falla check (tipo <> 'niveles') not valid;
+do $$
+declare v uuid;
+begin
+  perform pg_temp.ajusta('{}');
+  perform pg_temp.pon('a2', (privado.valores_funcion('niveles') ->> 'niv_plata_viajes')::integer - 1);
+  v := pg_temp.viaja('a2');
+  assert (select s.estado from public.solicitudes s where s.id = v) = 'completada';
+  assert (pg_temp.n('a2')).viajes = (privado.valores_funcion('niveles') ->> 'niv_plata_viajes')::integer and (pg_temp.n('a2')).nivel = 1, pg_temp.n('a2')::text;
+end $$;
+alter table privado.novedades drop constraint prueba_falla;
+do $$
+begin
+  perform privado.repasar_niveles();
+  assert (pg_temp.n('a2')).nivel = 2, pg_temp.n('a2')::text;
+end $$;
+
 -- 11. Nadie lo toca por fuera, y al borrar la cuenta se va.
 do $$
 declare f text;
