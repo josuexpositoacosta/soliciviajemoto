@@ -21,8 +21,11 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 
-/** Lo que dice la notificación fija; con [pregunta], además, un aviso con sonido y el botón «Sigo trabajando». */
-class Aviso(val titulo: String, val texto: String, val pregunta: String?)
+/**
+ * Lo que dice la notificación fija; con [pregunta], además, un aviso con sonido y el botón «Sigo trabajando». [dejar]: lleva el
+ * botón «Dejar de estar disponible».
+ */
+class Aviso(val titulo: String, val texto: String, val pregunta: String? = null, val dejar: Boolean = true)
 
 /**
  * Mantiene viva la app mientras el conductor está disponible. No decide nada ni lee el GPS: avisa a Dart de la red, de
@@ -127,7 +130,10 @@ class ServicioTurno : Service() {
         unregisterReceiver(receptor)
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(red)
         getSystemService(AlarmManager::class.java).cancel(orden(DESPERTAR))
-        getSystemService(NotificationManager::class.java).cancel(PREGUNTA)
+        getSystemService(NotificationManager::class.java).run {
+            cancel(PREGUNTA)
+            cancel(AYUDA)
+        }
         soltar()
         if (!pedido) {
             enMarcha = false
@@ -175,8 +181,8 @@ class ServicioTurno : Service() {
         .setContentText(aviso.texto)
         .setStyle(Notification.BigTextStyle().bigText(aviso.texto))
         .setOngoing(true)
-        .addAction(boton("Dejar de estar disponible", DEJAR))
         .apply {
+            if (aviso.dejar) addAction(boton("Dejar de estar disponible", DEJAR))
             // Sin esto, Android 12 o más tarda hasta 10 s en enseñarla.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
@@ -185,7 +191,7 @@ class ServicioTurno : Service() {
         .build()
 
     private fun pregunta(texto: String): Notification =
-        nueva(CANAL_PREGUNTA, "¿Sigues trabajando?", NotificationManager.IMPORTANCE_HIGH)
+        nueva(CANAL_PREGUNTA, NOMBRE_PREGUNTA, NotificationManager.IMPORTANCE_HIGH)
             .setContentTitle("¿Sigues trabajando?")
             .setContentText(texto)
             .setStyle(Notification.BigTextStyle().bigText(texto))
@@ -193,6 +199,21 @@ class ServicioTurno : Service() {
             .addAction(boton("Sigo trabajando", SEGUIR))
             .addAction(boton("Dejar de estar disponible", DEJAR))
             .build()
+
+    /** Al tocarla, [MainActivity] se lo cuenta a Dart, que abre la pantalla. */
+    private fun ayuda(aviso: Aviso, suena: Boolean): Notification {
+        val abrir = Intent(this, MainActivity::class.java)
+            .setAction(ABRIR_AYUDA)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return nueva(CANAL_PREGUNTA, NOMBRE_PREGUNTA, NotificationManager.IMPORTANCE_HIGH)
+            .setContentTitle(aviso.titulo)
+            .setContentText(aviso.texto)
+            .setStyle(Notification.BigTextStyle().bigText(aviso.texto))
+            .setOnlyAlertOnce(!suena)
+            .setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(this, 0, abrir, PendingIntent.FLAG_IMMUTABLE))
+            .build()
+    }
 
     private fun nueva(canal: String, nombre: String, importancia: Int): Notification.Builder {
         val base = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -229,8 +250,11 @@ class ServicioTurno : Service() {
         private const val SEGUIR = "$PAQUETE.SEGUIR"
         private const val CANAL_FIJO = "turno"
         private const val CANAL_PREGUNTA = "turno-pregunta"
+        private const val NOMBRE_PREGUNTA = "Avisos mientras estás disponible"
+        const val ABRIR_AYUDA = "$PAQUETE.ABRIR_AYUDA"
         private const val FIJA = 7300
         private const val PREGUNTA = 7301
+        private const val AYUDA = 7302
 
         /** Un poco más que el plazo de un envío (30 s) para dar tiempo también a la lectura del GPS. */
         private const val SOSTENER_MS = 60_000L
@@ -240,7 +264,7 @@ class ServicioTurno : Service() {
             private set
 
         private var actual: ServicioTurno? = null
-        private var aviso = Aviso("", "", null)
+        private var aviso = Aviso("", "")
         private var alSuceder: ((String) -> Unit)? = null
 
         /** Hora de la alarma, en tiempo desde que se encendió el teléfono. */
@@ -269,6 +293,15 @@ class ServicioTurno : Service() {
             this.aviso = aviso
             actual?.mostrar()
         }
+
+        /** Una sola: la nueva sustituye a la anterior y null la quita. */
+        fun ayuda(aviso: Aviso?, suena: Boolean) {
+            val servicio = actual ?: return
+            val avisos = servicio.getSystemService(NotificationManager::class.java)
+            if (aviso == null) avisos.cancel(AYUDA) else avisos.notify(AYUDA, servicio.ayuda(aviso, suena))
+        }
+
+        fun tocaronAyuda() = contar("ayuda")
 
         fun despertarEn(ms: Long) {
             despertarA = SystemClock.elapsedRealtime() + ms

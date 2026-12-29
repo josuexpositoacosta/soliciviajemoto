@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/router/router.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/features/auxilio/avisos_ayuda.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/pago/espera_sms.dart';
 import 'package:soliciviajemoto/features/pago/pagar_pantalla.dart';
@@ -21,6 +22,15 @@ class SoliciViajeMotoApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Aquí y no en el inicio: tapado por otra pantalla, el inicio pondría en pausa el envío de la posición.
     ref.listen(compartirPosicionProvider, (_, _) {});
+    // Tocó la notificación de una ayuda. Si ya estaba en esa pantalla, no se abre otra.
+    ref.listen(avisosAyudaProvider, (_, _) {
+      final router = ref.read(routerProvider);
+      final a = ref.read(avisosAyudaProvider.notifier).destino;
+      final delante = router.routerDelegate.currentConfiguration.lastOrNull;
+      if (a != null && delante?.matchedLocation != a) {
+        router.push(a).ignore();
+      }
+    });
     ref.listen(recordatoriosProvider, (antes, avisos) {
       if (avisos == null || listEquals(antes, avisos)) return;
       unawaited(ref.read(telefonoPagoProvider).recordar(avisos));

@@ -328,6 +328,30 @@ const guiaAyudaEnCamino = GuiaAyuda(
   ],
 );
 
+const guiaAyudar = GuiaAyuda(
+  id: 'ayudar',
+  rol: RolGuia.conductor,
+  orden: 349,
+  pantalla: 'Alguien necesita ayuda cerca',
+  pasos: [
+    PasoAyuda(
+      'ayudar-que',
+      'Qué le pasa y a cuánto está',
+      'El sitio es aproximado. El exacto lo verás si dices que vas.',
+    ),
+    PasoAyuda(
+      'voy-a-ayudar',
+      'Si puedes ir',
+      'Se lo decimos y te ve venir. Si dos lo tocan, va el primero.',
+    ),
+    PasoAyuda(
+      'ahora-no',
+      'Si no puedes',
+      'No se lo decimos a nadie, y ese aviso no te vuelve a salir.',
+    ),
+  ],
+);
+
 const guiaMiDia = GuiaAyuda(
   id: 'mi_dia',
   rol: RolGuia.conductor,

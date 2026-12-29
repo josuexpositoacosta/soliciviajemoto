@@ -55,6 +55,7 @@ const guiasAyuda = [
   guiaDomicilioCuentas,
   guiaPedirAyuda,
   guiaAyudaEnCamino,
+  guiaAyudar,
   guiaMiDia,
   guiaPerfilConductor,
   guiaFicha,

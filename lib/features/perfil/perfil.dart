@@ -31,6 +31,7 @@ class Perfil {
     this.ciudad,
     this.disponible = false,
     this.aceptaDomicilios = true,
+    this.quiereAyudar = false,
   });
 
   factory desde(Map<String, dynamic> fila) => Perfil(
@@ -44,6 +45,8 @@ class Perfil {
     disponible: (fila['disponible'] as bool?) ?? false,
     // Al abrir la app solo viene cuando es que no.
     aceptaDomicilios: (fila['acepta_domicilios'] as bool?) ?? true,
+    // Y este, cuando es que sí.
+    quiereAyudar: (fila['quiere_ayudar'] as bool?) ?? false,
   );
 
   final String id;
@@ -58,6 +61,9 @@ class Perfil {
   /// Conductor: le salen los domicilios con las demás solicitudes.
   final bool aceptaDomicilios;
 
+  /// Conductor: le avisan si otro pide ayuda cerca. Lo que vale es lo que diga `quiereAyudar()`.
+  final bool quiereAyudar;
+
   Map<String, dynamic> aMapa() => {
     'id': id,
     'nombre': nombre,
@@ -68,6 +74,7 @@ class Perfil {
     'ciudad': ciudad,
     'disponible': disponible,
     'acepta_domicilios': aceptaDomicilios,
+    'quiere_ayudar': quiereAyudar,
   };
 
   Perfil conCiudad(String ciudad) =>
@@ -75,6 +82,9 @@ class Perfil {
 
   Perfil conDomicilios({required bool acepta}) =>
       Perfil.desde({...aMapa(), 'acepta_domicilios': acepta});
+
+  Perfil conAyudar({required bool si}) =>
+      Perfil.desde({...aMapa(), 'quiere_ayudar': si});
 
   Perfil sinDisponible() => Perfil.desde({...aMapa(), 'disponible': false});
 }
@@ -151,7 +161,7 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
   final Apertura? _apertura;
 
   static const _columnas =
-      'id, nombre, rol, telefono, telefono_visible, registro_completo, ciudad, disponible, acepta_domicilios';
+      'id, nombre, rol, telefono, telefono_visible, registro_completo, ciudad, disponible, acepta_domicilios, quiere_ayudar';
 
   @override
   Future<Perfil> leer(Usuario usuario) async {
@@ -510,6 +520,11 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
     if (state.value case final perfil?) {
       _poner(perfil.conDomicilios(acepta: acepta));
     }
+  }
+
+  /// El servidor ya sabe si quiere ayudar a otros.
+  void ponerAyudar({required bool si}) {
+    if (state.value case final perfil?) _poner(perfil.conAyudar(si: si));
   }
 
   /// Conductor: deja de aparecer. Nunca falla: aquí es al momento y, si no hay red, el servidor se entera después.

@@ -20,6 +20,8 @@ import 'package:soliciviajemoto/core/ui/lista_por_partes.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/auxilio/auxilio_control.dart';
+import 'package:soliciviajemoto/features/auxilio/avisos_ayuda.dart';
+import 'package:soliciviajemoto/features/auxilio/ayudar_pantalla.dart';
 import 'package:soliciviajemoto/features/auxilio/piezas_auxilio.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
@@ -351,6 +353,8 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       for (final e in ref.watch(entregasProvider).values)
         if (e.porHacer) FilaEntrega(e),
       if (estado.falloViajes && estado.viajes == null) const SinSaberViajes(),
+      // La última: si no cabe todo, las solicitudes van antes.
+      if (ref.watch(ayudaCercaProvider) case final cerca?) FilaAyudar(cerca),
     ];
 
     // Lo que hay que contestar ocupa el sitio de la solicitud; al contestar, vuelve la que había.

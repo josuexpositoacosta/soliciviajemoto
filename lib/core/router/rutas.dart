@@ -33,6 +33,9 @@ abstract final class Rutas {
   /// Conductor: pedir ayuda a otros y la que haya en marcha.
   static const String ayuda = '/ayuda';
 
+  /// Conductor: la de otro que está cerca, para decir si va.
+  static const String ayudar = '/ayudar';
+
   /// Los mismos, encima de la pantalla de licencia: se puede acabar el viaje acordado antes de que dejara de valer.
   static const String licenciaViaje = '$licencia$viaje';
   static const String licenciaAyuda = '$licencia$ayuda';

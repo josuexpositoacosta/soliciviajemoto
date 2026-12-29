@@ -8,6 +8,7 @@ import 'package:soliciviajemoto/features/archivo/viaje_pasado_pantalla.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/entrada_pantalla.dart';
 import 'package:soliciviajemoto/features/auxilio/ayuda_pantalla.dart';
+import 'package:soliciviajemoto/features/auxilio/ayudar_pantalla.dart';
 import 'package:soliciviajemoto/features/conductores/buscar_conductor_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/cargando_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
@@ -224,6 +225,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Rutas.ayuda,
         builder: (context, state) => const AyudaPantalla(),
+      ),
+      GoRoute(
+        path: Rutas.ayudar,
+        builder: (context, state) => const AyudarPantalla(),
       ),
       GoRoute(
         path: Rutas.invitar,

@@ -1,3 +1,4 @@
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/auxilio/auxilio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_supabase.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -55,4 +56,19 @@ class SupabaseAuxilio implements AuxilioRepositorio {
   @override
   Future<void> quieroAyudar({required bool si}) =>
       _sinRespuesta('quiero_ayudar', {'p_si': si});
+
+  @override
+  Future<AuxilioDicho?> enviarPosicion(LatLng punto) async {
+    if (_supabase.auth.currentUser == null) return null;
+    return leerDicho(
+      await _supabase.rpc<dynamic>(
+        'enviar_posicion',
+        params: {
+          'p_lat': punto.latitude,
+          'p_lon': punto.longitude,
+          'p_auxilio': true,
+        },
+      ),
+    );
+  }
 }
