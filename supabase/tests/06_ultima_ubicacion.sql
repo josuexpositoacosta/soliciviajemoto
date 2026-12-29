@@ -88,7 +88,7 @@ end $$;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000006a5", "role": "authenticated"}', true) \g /dev/null
 do $$
 begin
-  perform public.enviar_posicion(22.4000, -79.9610);
+  assert public.enviar_posicion(22.4000, -79.9610) is null and current_setting('response.status') = '204', 'sin auxilios (48) no devuelve nada';
 end $$;
 reset role;
 do $$
@@ -100,8 +100,6 @@ begin
   select count(*) into n from public.perfiles
   where id::text like '00000000-0000-0000-0000-0000000006a_' and ubicacion_en = now();
   assert n = 2, format('solo deberían ser de ahora la propia y la de a2; hay %s', n);
-  assert (select pg_get_function_result(p.oid) from pg_proc p where p.proname = 'enviar_posicion') = 'void',
-    'enviar_posicion no debería devolver nada';
 end $$;
 
 -- 6. Al mandarla, el que estaba perdido vuelve a salir.
