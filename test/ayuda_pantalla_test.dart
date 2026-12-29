@@ -121,7 +121,6 @@ void main() {
             estado: EstadoLicencia.desactivada,
             tipo: TipoLicencia.prueba,
             dias: 0,
-            enPausaPor: 'bloqueado',
           ),
         ),
       );
