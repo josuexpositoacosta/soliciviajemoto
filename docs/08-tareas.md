@@ -23,6 +23,9 @@ Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfo
 11. **Repaso de seguridad de las cuentas antes de cobrar:** está en el informe privado; pide un sí para empezar.
 12. **Actividades que se repiten:** cambiar la hora la cambia en todas las semanas. ¿Vale así?
 13. **Propuesta de actividad que nadie revisó a tiempo:** sale «pasada», sin aviso. ¿Basta?
+14. **Niveles, viajes con el mismo cliente:** ¿cuántos cuentan? (Recomendado: un tope, configurable en control. Hace falta antes de encender Niveles.)
+15. **Niveles, volver a subir:** a quien bajó por no trabajar le basta un viaje para recuperar su nivel. ¿Vale?
+16. **Niveles, al apagarlos:** se pierde el descuento de nivel en los cobros siguientes; lo que ya se debe no cambia. ¿Vale?
 
 ## Fase 0 · Cimientos ✅ (cerrada el 21-12-2026, probada en el teléfono)
 
@@ -374,7 +377,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8G1 | Base: actividades, repetición semanal, propuestas y limpieza | P3 | 🪶 | 8A2 | 🔄 |
+| 8G1 | Base: actividades, repetición semanal, propuestas y limpieza | P3 | 🪶 | 8A2 | 🧪 |
 | 8G2 | App: AC1, AC2, proponer, capa del mapa y «Avisarme antes» | P3 | 🏋️ | 8G1, 8A3 | 🔄 |
 | 8G3 | Control: CA1 | P3 | 🏋️ | 8G1, 8A4 | 🔄 |
 | V8G | Comprobación: aviso sin red y con la app cerrada, repetir, borrar sola, y mapa sin gasto con la capa apagada | P3 | 🏋️ | 8G1–8G3 | ⬜ |
@@ -384,8 +387,8 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | 8H1 | Base: contador de viajes propio, subir, bajar avisando, km de más, descuento e insignia | P3 | 🪶 | 8D2, 8C2 | 🔄 |
-| 8H2 | App: NI1, aviso de subida e insignia en la ficha y la oferta | P3 | 🏋️ | 8H1, 8A3 | ⬜ |
-| 8H3 | Control: nivel y su porqué en la ficha del conductor, y filtro | P3 | 🏋️ | 8H1, 8A4 | ⬜ |
+| 8H2 | App: NI1, aviso de subida e insignia en la ficha y la oferta | P3 | 🏋️ | 8H1, 8A3 | 🔄 |
+| 8H3 | Control: nivel y su porqué en la ficha del conductor, y filtro | P3 | 🏋️ | 8H1, 8A4 | 🔄 |
 | V8H | Comprobación: subir por viajes y por referidos, bajar, cambiar metas y que al nuevo no se le quite nada | P3 | 🏋️ | 8H1–8H3 | ⬜ |
 
 ### Grupo J · Control fácil de entender y con recorrido
