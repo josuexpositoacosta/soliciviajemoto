@@ -68,10 +68,7 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
   static const _cadaPaso = Duration(seconds: 5);
   static const _metrosPaso = 10;
 
-  late final _camino = Camino(
-    ref.read(rutasProvider),
-    reloj: ref.read(relojProvider),
-  );
+  late final Camino _camino;
   final _tu = ValueNotifier<MarcadorMapa?>(null);
 
   /// El GPS está encendido y aún no se sabe dónde está.
@@ -99,6 +96,8 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
   @override
   void initState() {
     super.initState();
+    // Aquí y no al usarlo: un domicilio entregado no lo usa, y al cerrar ya no se puede crear.
+    _camino = Camino(ref.read(rutasProvider), reloj: ref.read(relojProvider));
     unawaited(_leerTipo());
     ref
       ..listenManual(
@@ -134,9 +133,12 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
   @override
   void alCambiarPlano({required bool visible}) {
     unawaited(_pasos?.cancel());
-    _escuchando = visible;
+    // Con el domicilio entregado no hay mapa que mover.
+    _escuchando =
+        visible &&
+        !(ref.read(entregasProvider)[widget.solicitudId]?.cerrado ?? false);
     // No pide permiso: si no lo hay, vale la posición del turno.
-    _pasos = !visible
+    _pasos = !_escuchando
         ? null
         : ref
               .read(gpsProvider)

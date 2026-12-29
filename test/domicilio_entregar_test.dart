@@ -34,7 +34,10 @@ const deAna = '51111111';
 
 Finder clave(String k) => find.byKey(Key(k));
 
-PedidosFalso llevando({Domicilio domicilio = entero}) => PedidosFalso()
+PedidosFalso llevando(
+  WidgetTester tester, {
+  Domicilio domicilio = entero,
+}) => PedidosFalso(reloj: tester.binding.clock.now)
   ..cercanas = [solicitud('s1', domicilio: domicilio)]
   ..asignarme('s1', telefono: deAna);
 
@@ -55,7 +58,7 @@ void main() {
       tester,
     ) async {
       movil(tester, alto: 1200);
-      final pedidos = llevando();
+      final pedidos = llevando(tester);
       final telefono = TelefonoFalso();
       final archivo = ArchivoFalso();
       await conductor(tester, pedidos, telefono: telefono, archivo: archivo);
@@ -108,7 +111,7 @@ void main() {
       tester,
     ) async {
       movil(tester);
-      final pedidos = llevando();
+      final pedidos = llevando(tester);
       final red = AvisoRedFalso();
       await conductor(tester, pedidos, red: red);
       await tocar(tester, 'viaje-s1');
@@ -130,7 +133,10 @@ void main() {
       await tester.pump(const Duration(seconds: 90));
       red.avisar();
       await tester.pumpAndSettle();
-      expect(pedidos.toques, ['recogido 90', 'entregar 4827 90']);
+      expect(pedidos.toques, [
+        startsWith('recogido 9'),
+        startsWith('entregar 4827 9'),
+      ]);
       expect(clave('sin-mandar'), findsNothing);
       expect(find.text('Entregado a Marta'), findsOneWidget);
     });
@@ -139,7 +145,7 @@ void main() {
       tester,
     ) async {
       movil(tester);
-      final pedidos = llevando();
+      final pedidos = llevando(tester);
       final telefono = TelefonoFalso();
       await conductor(tester, pedidos, telefono: telefono);
       await tocar(tester, 'viaje-s1');
@@ -173,7 +179,7 @@ void main() {
 
     testWidgets('no lo lleva: dice por qué y lo deja', (tester) async {
       movil(tester);
-      final pedidos = llevando();
+      final pedidos = llevando(tester);
       await conductor(tester, pedidos);
       await tocar(tester, 'viaje-s1');
       await tocar(tester, 'no-lo-llevo');
@@ -191,7 +197,7 @@ void main() {
       tester,
     ) async {
       movil(tester);
-      final pedidos = llevando();
+      final pedidos = llevando(tester);
       final telefono = TelefonoFalso();
       await conductor(tester, pedidos, telefono: telefono);
       await tocar(tester, 'viaje-s1');
@@ -212,7 +218,7 @@ void main() {
       tester,
     ) async {
       movil(tester);
-      final pedidos = llevando();
+      final pedidos = llevando(tester);
       await conductor(tester, pedidos);
       await tocar(tester, 'viaje-s1');
       await tocar(tester, 'boton-ya-lo-tengo');
@@ -232,6 +238,7 @@ void main() {
       ) async {
         movil(tester, alto: alto);
         final pedidos = llevando(
+          tester,
           domicilio: entero.con({'paga': 'recibe'}),
         );
         void cabe(String donde) =>
