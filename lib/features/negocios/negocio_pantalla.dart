@@ -14,9 +14,12 @@ import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
+import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
+import 'package:soliciviajemoto/features/negocios/oferta_pantalla.dart'
+    show NotaOferta;
 import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart' show precioTexto;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
@@ -28,22 +31,43 @@ import 'package:uuid/uuid.dart';
 
 /// NE2 · La ficha. Se abre con lo de la lista y se completa; sin internet, con la guardada de los últimos 7 días.
 class NegocioPantalla extends ConsumerStatefulWidget {
-  const new({required this.negocio, super.key, this.desde});
+  const new({
+    required this.negocio,
+    super.key,
+    this.desde,
+    this.mia = false,
+    this.sinPublicar = false,
+  });
 
   final Negocio negocio;
 
   /// Desde dónde se mide la distancia.
   final LatLng? desde;
 
-  static void abrir(BuildContext context, Negocio negocio, {LatLng? desde}) =>
-      Navigator.of(context)
-          .push<void>(
-            MaterialPageRoute(
-              builder: (_) =>
-                  NegocioPantalla(negocio: negocio, desde: desde),
-            ),
-          )
-          .ignore();
+  /// La abre su dueño: no cuenta como visita.
+  final bool mia;
+
+  /// Aún no está para nadie: se enseña lo que hay en [negocio], sin pedir nada.
+  final bool sinPublicar;
+
+  static void abrir(
+    BuildContext context,
+    Negocio negocio, {
+    LatLng? desde,
+    bool mia = false,
+    bool sinPublicar = false,
+  }) => Navigator.of(context)
+      .push<void>(
+        MaterialPageRoute(
+          builder: (_) => NegocioPantalla(
+            negocio: negocio,
+            desde: desde,
+            mia: mia,
+            sinPublicar: sinPublicar,
+          ),
+        ),
+      )
+      .ignore();
 
   @override
   ConsumerState<NegocioPantalla> createState() => _NegocioPantallaState();
@@ -61,8 +85,18 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
   @override
   void initState() {
     super.initState();
-    unawaited(ref.read(porMandarProvider).apuntar(widget.negocio.id, 'visita'));
+    if (widget.sinPublicar) {
+      _ficha = widget.negocio;
+      _cargando = false;
+      return;
+    }
+    _apuntar('visita');
     unawaited(_cargar());
+  }
+
+  void _apuntar(String que) {
+    if (widget.mia) return;
+    unawaited(ref.read(porMandarProvider).apuntar(widget.negocio.id, que));
   }
 
   Future<void> _cargar() async {
@@ -136,8 +170,15 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
     }
     final p = Paleta.de(context);
     final listas = ref.watch(listasNegociosProvider);
+    final mia =
+        widget.mia ||
+        ref.watch(misNegociosProvider.select((m) => m.fila(n.id) != null));
     final ahora = ref.read(relojProvider)();
     final de24 = MediaQuery.alwaysUse24HourFormatOf(context);
+    final hoy = diaEnCuba(ahora);
+    final ofertas = [
+      ...?ficha?.ofertas.where((o) => !o.hasta.isBefore(hoy)),
+    ];
     final categorias = [
       for (final id in [?n.categoria, ...n.otras]) ?listas.categoria(id)?.nombre,
     ].join(' y ');
@@ -244,15 +285,30 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
             const SizedBox(height: Medidas.sm),
             Text(d, style: const TextStyle(fontSize: Letra.cuerpo)),
           ],
+          for (final o in ofertas) ...[
+            const SizedBox(height: Medidas.sm),
+            NotaOferta(
+              key: const Key('oferta-negocio'),
+              texto: o.texto,
+              hasta: o.hasta,
+            ),
+          ],
           const SizedBox(height: Medidas.sm),
-          if (ficha.articulos.isEmpty)
+          if (widget.sinPublicar && ficha.cuantosArticulos > 0)
+            Nota(
+              key: const Key('saldran-articulos'),
+              texto:
+                  'Aquí saldrá lo que ofreces: ${ficha.cuantosArticulos == 1 ? 'una cosa' : '${ficha.cuantosArticulos} cosas'}.',
+              icono: Icons.list_alt,
+            )
+          else if (ficha.articulos.isEmpty)
             const Nota(
               key: Key('sin-articulos'),
               texto: 'Pregunta por teléfono qué tiene y a cuánto.',
               icono: Icons.call,
             )
           else
-            _Precios(ficha),
+            _Precios(ficha, cuantos: ofertas.isEmpty ? 3 : 2),
           const SizedBox(height: Medidas.sm),
           ListaFilas(
             filas: [
@@ -276,7 +332,7 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
                 ),
             ],
           ),
-          if (listas.denuncias.isNotEmpty) ...[
+          if (!mia && listas.denuncias.isNotEmpty) ...[
             const SizedBox(height: Medidas.xs),
             EnlaceAccion(
               key: const Key('denunciar-negocio'),
@@ -319,7 +375,7 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
       ref.read(telefonoProvider).llamar(numero),
       siNo: 'No se pudo abrir. Marca tú al $numero.',
     ).ignore();
-    unawaited(ref.read(porMandarProvider).apuntar(widget.negocio.id, 'llamada'));
+    _apuntar('llamada');
   }
 
   void _whatsapp(String numero) {
@@ -328,7 +384,7 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
       ref.read(telefonoProvider).whatsapp(numero),
       siNo: 'No se pudo abrir WhatsApp. Su número es el $numero.',
     ).ignore();
-    unawaited(ref.read(porMandarProvider).apuntar(widget.negocio.id, 'llamada'));
+    _apuntar('llamada');
   }
 
   /// Un domicilio con la recogida puesta en el negocio. Lo demás lo dice quien pide.
@@ -381,21 +437,25 @@ class _Accion extends StatelessWidget {
 
 /// Los primeros que puso, con de cuándo es cada precio.
 class _Precios extends ConsumerWidget {
-  const new(this.negocio);
+  const new(this.negocio, {required this.cuantos});
 
   final Negocio negocio;
+
+  /// Cuántos se ven aquí.
+  final int cuantos;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = Paleta.de(context);
     final ahora = ref.read(relojProvider)();
-    final mas = negocio.cuantosArticulos - negocio.articulos.length;
+    final articulos = negocio.articulos.take(cuantos).toList();
+    final mas = negocio.cuantosArticulos - articulos.length;
     return Tarjeta(
       key: const Key('precios-negocio'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final a in negocio.articulos) ...[
+          for (final a in articulos) ...[
             // El precio baja de renglón si no cabe al lado.
             Wrap(
               alignment: WrapAlignment.spaceBetween,

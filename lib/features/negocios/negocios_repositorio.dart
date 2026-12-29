@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
@@ -60,6 +61,55 @@ class NegociosRepositorio {
 
   Future<void> denunciar(Map<String, dynamic> datos) =>
       _servidor('denunciar_negocio', datos);
+
+  // Lo del dueño. Repetir cualquiera de estas no cambia nada: el id lo pone el teléfono.
+
+  Future<Object?> mios() => _servidor('mis_negocios', {});
+
+  Future<Object?> guardar(String id, Map<String, dynamic> datos) =>
+      _servidor('guardar_negocio', {'p_id': id, 'p_datos': datos});
+
+  Future<Object?> guardarArticulos(
+    String id,
+    List<Map<String, dynamic>> lote,
+  ) => _servidor('guardar_articulos', {'p_id': id, 'p_lote': lote});
+
+  Future<Object?> enviar(String id) =>
+      _servidor('enviar_negocio', {'p_id': id});
+
+  /// Sin [hasta], hasta que lo abra.
+  Future<Object?> pausar(String id, DateTime? hasta) => _servidor(
+    'pausar_negocio',
+    {'p_id': id, 'p_hasta': hasta == null ? null : _dia(hasta)},
+  );
+
+  Future<Object?> abrir(String id) => _servidor('abrir_negocio', {'p_id': id});
+
+  Future<Object?> renovar(String id) =>
+      _servidor('renovar_negocio', {'p_id': id});
+
+  Future<Object?> confirmarPrecios(String id) =>
+      _servidor('confirmar_precios', {'p_id': id});
+
+  Future<Object?> ponerOferta(
+    String id, {
+    required String oferta,
+    required String texto,
+    required DateTime hasta,
+  }) => _servidor('poner_oferta_negocio', {
+    'p_id': id,
+    'p_oferta': oferta,
+    'p_texto': texto,
+    'p_hasta': _dia(hasta),
+  });
+
+  Future<Object?> quitarOferta(String id, String oferta) =>
+      _servidor('quitar_oferta_negocio', {'p_id': id, 'p_oferta': oferta});
+
+  Future<void> borrar(String id) => _servidor('borrar_negocio', {'p_id': id});
+
+  static String _dia(DateTime d) =>
+      enCuba(d).fecha.toIso8601String().substring(0, 10);
 }
 
 final negociosRepositorioProvider = Provider<NegociosRepositorio>(

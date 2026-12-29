@@ -22,6 +22,9 @@ abstract final class Rutas {
   /// Buscar negocios cerca.
   static const String negocios = '/negocios';
 
+  /// El negocio propio, o ponerlo.
+  static const String miNegocio = '/mi-negocio';
+
   /// Conductor: lo ganado hoy y esta semana.
   static const String miDia = '/mi-dia';
 

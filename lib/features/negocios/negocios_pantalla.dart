@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
 import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
@@ -18,6 +20,7 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
+import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
@@ -294,6 +297,8 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
         pie: [],
       );
     }
+    // Quien ya tiene uno, o lo dejó a medias, lo ve arriba.
+    final mio = ref.watch(misNegociosProvider.select((m) => m.hay));
     final filas = _filas;
     if (_vista == _Vista.mapa && filas != null && filas.isNotEmpty) {
       return _enMapa(listas, filas);
@@ -301,8 +306,10 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
     return PantallaConPie(
       cabecera: const _Cabecera(),
       porPartes: [
-        SliverToBoxAdapter(child: _arriba(listas)),
+        SliverToBoxAdapter(child: _arriba(listas, mio: mio)),
         ..._cuerpo(listas),
+        if (!mio && (_sinSitio || _fallo != null || filas != null))
+          SliverToBoxAdapter(child: _ponerElTuyo(filas)),
       ],
       pie: _pie(listas),
     );
@@ -370,7 +377,26 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
     alCambiar: (v) => setState(() => _vista = v),
   );
 
-  Widget _arriba(ListasNegocios listas) => Column(
+  void _miNegocio() {
+    FocusScope.of(context).unfocus();
+    context.push(Rutas.miNegocio).ignore();
+  }
+
+  Widget _ponerElTuyo(List<Negocio>? filas) => Padding(
+    padding: const EdgeInsets.only(top: Medidas.s),
+    child: EnlaceAccion(
+      key: const Key('poner-negocio'),
+      texto: filas == null || filas.isNotEmpty
+          ? '¿Tienes un negocio? Ponlo aquí'
+          : _campo.text.trim().isEmpty
+          ? '¿Tienes uno? Ponlo aquí'
+          : '¿Lo vendes tú? Ponlo aquí',
+      icono: Icons.add_business,
+      alPulsar: _miNegocio,
+    ),
+  );
+
+  Widget _arriba(ListasNegocios listas, {required bool mio}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (_de case final de?) ...[
@@ -395,6 +421,15 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
           texto: 'Cerca de $sitio · Cambiar',
           icono: Icons.place,
           alPulsar: _elegirSitio,
+        ),
+      ],
+      if (mio) ...[
+        const SizedBox(height: Medidas.xs),
+        EnlaceAccion(
+          key: const Key('mi-negocio'),
+          texto: 'Mi negocio',
+          icono: Icons.storefront,
+          alPulsar: _miNegocio,
         ),
       ],
       const SizedBox(height: Medidas.sm),
