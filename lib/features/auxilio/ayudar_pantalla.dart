@@ -110,7 +110,7 @@ class _AyudarPantallaState extends ConsumerState<AyudarPantalla> {
   void _abrirAyuda() {
     if (_saliendo) return;
     _saliendo = true;
-    context.pushReplacement(Rutas.ayuda).ignore();
+    context.pushReplacement(Rutas.ayuda);
   }
 
   Future<void> _voy(String id) async {
