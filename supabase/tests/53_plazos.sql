@@ -162,7 +162,7 @@ insert into privado.contactos_ayuda (id, canal, dato, orden, activo, apagado_en)
 create function pg_temp.mas(clave text, cambios jsonb default null) returns integer language sql as $$
   select (privado.contar_limpieza(cambios) ->> clave)::integer - (select (h.v ->> clave)::integer from habia h) $$;
 do $$
-declare antes text; esperado jsonb := '{"lim_viajes_meses": 1, "lim_eventos_dias": 1, "lim_posicion_dias": 1, "lim_telefonos_meses": 1, "lim_contactos_meses": 1,
+declare antes text; esperado jsonb := '{"lim_viajes_meses": 1, "lim_eventos_dias": 1, "lim_posicion_dias": 2, "lim_telefonos_meses": 1, "lim_contactos_meses": 1,
   "lim_auxilios_dias": 1, "lim_referidos_meses": 1, "lim_pagos_anos": 2, "lim_esperas_meses": 0, "lim_avisos_dias": 1, "lim_licencias_meses": 1, "lim_bloque_meses": 3,
   "lim_ajustes_anos": 2, "lim_notas_meses": 1, "lim_novedades_dias": 1, "lim_codigos_dias": 1, "lim_ayuda_dias": 1}';
 begin
@@ -193,7 +193,7 @@ begin
   assert (select string_agg(right(e.usuario_id::text, 2), ',' order by e.usuario_id) from public.eventos_uso e
           where e.usuario_id in (pg_temp.id('a1'), pg_temp.id('a2'))) = 'a1,a2', 'eventos: el de dentro y el de quien debe';
   assert (select string_agg(right(p.id::text, 2), ',' order by p.id) from public.perfiles p join gente g on p.id = pg_temp.id(g.quien)
-          where p.ubicacion is null) = 'a3', 'solo la posición de quien no la abre ni debe';
+          where p.ubicacion is null) = 'a2,a3', 'la posición de quien no la abre, también si debe';
   assert (select ubicacion_en is not null from public.perfiles where id = pg_temp.id('a3')) and public.ultimo_uso(pg_temp.id('a3')) is not null, 'se sabe cuándo la usó';
   assert (select array_agg(right(d.id::text, 3) order by d.id) from public.dispositivos d where d.usuario_id in (pg_temp.id('a2'), pg_temp.id('a3'))) = '{201,203,204}', 'teléfonos';
   assert (select dispositivo_id from public.licencias where usuario_id = pg_temp.id('a3')) = pg_temp.n(201), 'el de su licencia: una sola prueba';

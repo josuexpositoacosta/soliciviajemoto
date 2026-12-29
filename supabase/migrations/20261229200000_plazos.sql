@@ -113,9 +113,9 @@ as $$
         and x.cliente_id <> all ($2) and coalesce(x.conductor_id <> all ($2), true)
         and not exists (select 1 from public.domicilios d where d.solicitud_id = x.id and d.entrega = 'por_aclarar' and d.aclarado_en is null)$r$),
     (2, 'lim_eventos_dias', true, 'public.eventos_uso', null, 'x.momento < $1 and x.usuario_id <> all ($2)'),
-    -- Cuándo fue se queda: dice cuándo usó la app por última vez.
+    -- Cuándo fue se queda: dice cuándo usó la app por última vez. También la de quien debe: para cobrarle no hace falta.
     (3, 'lim_posicion_dias', true, 'public.perfiles', 'update public.perfiles x set ubicacion = null',
-     $r$x.ubicacion is not null and coalesce(x.ubicacion_en, '-infinity') < $1 and x.id <> all ($2)
+     $r$x.ubicacion is not null and coalesce(x.ubicacion_en, '-infinity') < $1
         and coalesce(public.ultimo_uso(x.id), x.creado_en) < $1$r$),
     (4, 'lim_telefonos_meses', true, 'public.dispositivos', 'delete from public.dispositivos x',
      $r$x.ultimo_acceso < $1 and x.usuario_id <> all ($2) and not exists (select 1 from public.licencias l where l.dispositivo_id = x.id)$r$),
