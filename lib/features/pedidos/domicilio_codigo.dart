@@ -15,7 +15,7 @@ import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 
 /// Lo que le llega a quien recibe: quién lo manda y, si [pagas] no es null, cuánto paga.
 ///
-/// Sin á, í, ó ni ú a propósito («Clave» y no «Código»): con ellas un SMS baja de 160 letras a 70 y se paga doble.
+/// Sin á, í, ó ni ú a propósito («Codigo», sin tilde): con ellas un SMS baja de 160 letras a 70 y se paga doble.
 String textoCodigo(String codigo, {String? nombre, String? pagas}) {
   final quien = _sinTildes(primerNombre(nombre ?? ''));
   return [
@@ -28,7 +28,7 @@ String textoCodigo(String codigo, {String? nombre, String? pagas}) {
       pagas.contains('envío')
           ? 'Pagas al recibirlo.'
           : 'Pagas ${_sinTildes(pagas)} al recibirlo.',
-    'Clave $codigo: dila solo cuando lo tengas.',
+    'Codigo $codigo: dilo solo cuando lo tengas.',
   ].join(' ');
 }
 

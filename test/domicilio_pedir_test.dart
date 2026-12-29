@@ -419,7 +419,7 @@ void main() {
       await tocar(tester, 'codigo-sms');
       expect(telefono.llamadas.single, startsWith('sms 50000000 '));
       expect(telefono.llamadas.single, contains('te manda un domicilio.'));
-      expect(telefono.llamadas.single, contains('Clave 4827'));
+      expect(telefono.llamadas.single, contains('Codigo 4827'));
     });
 
     testWidgets('sin código no hay nada que mandar', (tester) async {
@@ -459,12 +459,12 @@ void main() {
       expect(
         textoCodigo('4827', nombre: 'Raúl Pérez', pagas: '1\u00A0500 CUP'),
         'Raul te manda un domicilio. Pagas 1 500 CUP al recibirlo. '
-        'Clave 4827: dila solo cuando lo tengas.',
+        'Codigo 4827: dilo solo cuando lo tengas.',
       );
       expect(
         textoCodigo('4827', pagas: 'el envío'),
         'Te mandan un domicilio. Pagas al recibirlo. '
-        'Clave 4827: dila solo cuando lo tengas.',
+        'Codigo 4827: dilo solo cuando lo tengas.',
       );
       final largo = textoCodigo(
         '4827',
