@@ -411,7 +411,12 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
     ].nonNulls.where((d) => d.codigo != null).firstOrNull;
     final codigo = conCodigo == null
         ? null
-        : CodigoDomicilio(domicilio: conCodigo, codigo: conCodigo.codigo!);
+        : CodigoDomicilio(
+            domicilio: conCodigo,
+            codigo: conCodigo.codigo!,
+            precio: viaje.precio,
+            moneda: viaje.moneda,
+          );
     final aLaVista = [
       // Lo que toca hacer ahora: darle el paquete y, cuando lo lleve, el código.
       if (lleva)
@@ -439,6 +444,9 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       ] else if (sinRed)
         NotaSinRed(conTelefono: telefono != null),
       if (llegada == null) ?detalleEnHoja(context, detalle, Icons.schedule),
+      // Quedaron a una hora: que no la compare con la de su teléfono.
+      if (llegada == null && !lleva && enCurso.solicitud.hora != null)
+        ?notaHoraCuba(ahora),
       // Sin red ya no dice cuándo llega: antes van Llamar y SMS.
       if (!sinRed) ?fila,
       if (apretada) ...[

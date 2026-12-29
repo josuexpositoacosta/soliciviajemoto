@@ -49,8 +49,8 @@ create function extensions.st_distance(text, text) returns float8 language sql i
 create function extensions.st_dwithin(text, text, float8) returns boolean language sql immutable as $$ select true $$;
 create function extensions.st_x(text) returns float8 language sql immutable as $$ select split_part($1, ' ', 1)::float8 $$;
 create function extensions.st_y(text) returns float8 language sql immutable as $$ select split_part($1, ' ', 2)::float8 $$;
-create table cron.job (jobname text);
-create function cron.schedule(text, text, text) returns bigint language sql as $$ insert into cron.job values ($1) returning 1::bigint $$;
+create table cron.job (jobname text primary key);
+create function cron.schedule(text, text, text) returns bigint language sql as $$ insert into cron.job values ($1) on conflict do nothing returning 1::bigint $$;
 create table realtime.messages (topic text, extension text, payload jsonb, event text, private boolean);
 alter table realtime.messages enable row level security;
 grant select, insert on realtime.messages to authenticated;
@@ -1105,6 +1105,7 @@ for s in 01 02 03 04 05 06 07 08 09 10; do
 done
 igual "250 vueltas de premios quitados" "" "$azar"
 if sql -f 51_cerca_y_solos.sql >"$DIR/51" 2>&1; then grep -E '✔|bytes' "$DIR/51"; else echo "✘ 51_cerca_y_solos.sql"; cat "$DIR/51"; fallos=$((fallos + 1)); fi
+if sql -f 57_hora_de_cuba.sql >"$DIR/57" 2>&1; then grep -E '✔|bytes' "$DIR/57"; else echo "✘ 57_hora_de_cuba.sql"; cat "$DIR/57"; fallos=$((fallos + 1)); fi
 # con_invitados META N: cobrando, a1 y a2 en pausa, y a a1 le faltan por contar N invitados (f1, f2…), con esa meta.
 con_invitados() {
   sin_invitados; sin_pagos false
@@ -1176,6 +1177,22 @@ sin_pagos false
 sql -c "update ajustes set dias_margen = 5, cobro_desde = null; update funciones set valores = '{}' where clave = 'referidos'; delete from licencias_cambios"
 sin_invitados
 sql -c "delete from privado.codigos_invitar; delete from dispositivos; update funciones set encendida = false, desde_version = null where clave = 'referidos'"
+
+# 11r. Los negocios (8F1): el tope por persona y una categoría que se apaga mientras alguien la elige.
+sql -c "update funciones set encendida = true, desde_version = '0.4.0' where clave = 'negocios'" \
+  -c "insert into dispositivos (usuario_id, instalacion_id, version_app) select id, 'negocio-tel-' || right(id::text, 2), '0.4.0' from perfiles where right(id::text, 2) in ('c1', 'c2')"
+negocio() { echo "00000000-0000-0000-0000-0000000541$1"; }
+comida=$(sql -c "select id from negocio_categorias where nombre = 'Comida'")
+a_la_vez "como c1 \"select public.guardar_negocio('$(negocio 01)', '{}')\" 1" "como c1 \"select public.guardar_negocio('$(negocio 02)', '{}')\""
+igual "dos negocios a la vez, con sitio para uno" "bien error PT409 1 · 1" "$r1 $r2 $codigo$esperando · $(sql -c "select count(*) from negocios")"
+apagar="control \"select public.control_categorias('{\\\"categoria\\\": {\\\"id\\\": $comida, \\\"activa\\\": false}}', (public.control_categorias() ->> 'cambiada_en')::timestamptz)\""
+elegir="como c2 \"select public.guardar_negocio('$(negocio 03)', '{\\\"categoria\\\": $comida}')\""
+a_la_vez "$elegir 1" "$apagar"
+igual "apagar la categoría que alguien está eligiendo" "bien bien 1 · Otros" "$r1 $r2 $esperando · $(sql -c "select c.nombre from negocios n join negocio_categorias c on c.id = n.categoria_id")"
+sql -c "delete from negocios" -c "update negocio_categorias set activa = true"
+a_la_vez "$apagar 1" "$elegir"
+igual "y elegirla cuando se está apagando" "bien error 23514 1 · 0" "$r1 $r2 $codigo$esperando · $(sql -c "select count(*) from negocios")"
+sql -c "update negocio_categorias set activa = true" -c "update funciones set encendida = false, desde_version = null where clave = 'negocios'" -c "delete from dispositivos"
 
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
 sql -c "delete from solicitudes; delete from realtime.messages"
@@ -1346,6 +1363,14 @@ wait
 igual "limpiar con un pedido ocupado" "1 1 0" "$r $(sql -c "select privado.olvidar_viajes()") $(sql -c "select privado.olvidar_viajes()")"
 # Y una pasada llena con muchos datos.
 sql -c "update solicitudes set cerrada_en = cerrada_en - interval '6 months'; update eventos_uso set momento = momento - interval '6 months'; analyze"
+medir "cuánto se borraría" "public.control_vista_previa_limpieza()"
+medir "cuánto se borraría con todo al mínimo" "public.control_vista_previa_limpieza((select jsonb_object_agg(c.clave, c.minimo) from privado.campos_funcion c where c.funcion = 'limpieza'))"
+medir "limpiar lo que no tenía tarea" "privado.olvidar_lo_demas()"
+# Los 5.000 esperan un pago: lo suyo no se toca hasta que se decide.
+igual "lo de quien espera un pago se queda" "true 0" "$(sql -c "create temp table antes as select s.id from solicitudes s join privado.esperas_pago e on e.usuario_id in (s.cliente_id, s.conductor_id) and e.estado = 'esperando' where s.cerrada_en < now() - interval '12 months'" \
+  -c "do \$\$ begin perform privado.olvidar_viajes(); end \$\$" -c "select (count(*) > 100) || ' ' || count(*) filter (where not exists (select 1 from solicitudes s where s.id = a.id)) from antes a")"
+sql -c "alter table privado.esperas_pago disable trigger user; delete from privado.esperas_pago; alter table privado.esperas_pago enable trigger user" \
+  -c "alter table pagos_esperados disable trigger user; update pagos_esperados set estado = 'pagado' where estado = 'abierto'; alter table pagos_esperados enable trigger user"
 medir "limpiar 500 pedidos" "privado.olvidar_viajes()"
 medir "limpiar 5000 eventos" "privado.olvidar_eventos()"
 igual "pasadas apuntadas" "eventos 5000,viajes 500" "$(sql -c "select string_agg(que || ' ' || filas, ',' order by que) from privado.limpiezas where filas >= 500")"

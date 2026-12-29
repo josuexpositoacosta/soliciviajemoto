@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -306,9 +307,9 @@ class _FechaPrecio extends StatelessWidget {
     final textoPrecio = Text(precio, style: estiloPrecio);
     final de24 = MediaQuery.alwaysUse24HourFormatOf(context);
     // La fecha con año más ancha que puede salir.
-    final muestra = DateTime(2028, 5, 28, 12, 48);
+    final muestra = momentoEnCuba(2028, 5, 28, 12, 48);
     final fechaLarga =
-        '${fechaPasadaTexto(muestra, DateTime(2030))}, '
+        '${fechaPasadaTexto(muestra, momentoEnCuba(2030, 1, 1))}, '
         '${horaTexto(muestra, de24: de24)}';
     return LayoutBuilder(
       builder: (context, medidas) {

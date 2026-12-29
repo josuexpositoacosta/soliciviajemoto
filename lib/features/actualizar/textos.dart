@@ -1,3 +1,4 @@
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/features/actualizar/actualizar_control.dart';
 import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 
@@ -27,8 +28,8 @@ const _meses = [
 
 /// «10 de enero».
 String fechaTexto(DateTime dia) {
-  final d = dia.toLocal();
-  return '${d.day} de ${_meses[d.month - 1]}';
+  final d = enCuba(dia);
+  return '${d.dia} de ${_meses[d.mes - 1]}';
 }
 
 /// Título y explicación del aviso.

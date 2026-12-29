@@ -24,11 +24,12 @@ begin
   perform pg_temp.soy(quien);
   return public.abrir_app(p_instalacion_id => 'abrirf-' || quien, p_modelo => 'Redmi', p_version_app => version)::text;
 end $$;
+-- Sin la hora de Cuba, que sale siempre: la mira 57_hora_de_cuba.sql.
 create function pg_temp.nueva(quien text, version text, tiene text, novedad bigint default 0) returns jsonb language plpgsql as $$
 begin
   perform pg_temp.soy(quien);
   return public.abrir_app(p_instalacion_id => 'abrirf-' || quien, p_modelo => 'Redmi', p_version_app => version,
-    p_funciones => tiene, p_novedad => novedad);
+    p_funciones => tiene, p_novedad => novedad) - 'hora_cuba';
 end $$;
 create function pg_temp.textos(r jsonb) returns text language sql as $$
   select string_agg(n ->> 'texto', ',' order by o) from jsonb_array_elements(r -> 'novedades') with ordinality t(n, o);
@@ -130,7 +131,7 @@ declare
   mas jsonb;
 begin
   assert r - 'v' = '{"referidos": {"ref_dias_codigo": 7, "ref_viajes": 5, "ref_plazo": 60, "ref_meta": 10, "ref_premio_dias": 30},
-    "domicilio": {"dom_cobro_max": 5000}, "auxilio": {"aux_km": 5, "aux_min": 60}, "negocios": {}}', r::text;
+    "domicilio": {"dom_cobro_max": 9999999}, "auxilio": {"aux_km": 5, "aux_min": 60}, "negocios": {}}', r::text;
   assert r ->> 'v' ~ '^[0-9a-f]{8}$', r::text;
   assert not pg_temp.nueva('c1', '0.3.0', r ->> 'v') ? 'funciones', 'la misma no vuelve';
   assert pg_temp.nueva('a1', '0.3.9', '0') -> 'funciones' = r, 'igual para todos los que entienden lo mismo';
@@ -153,7 +154,7 @@ begin
   reset role;
   update public.funciones set valores = '{"dom_dias_datos": 9}' where clave = 'domicilio';
   assert not pg_temp.nueva('c1', '0.3.0', v0) ? 'funciones', 'no viaja';
-  update public.funciones set valores = '{"dom_dias_datos": 9, "dom_cobro_max": 0}' where clave = 'domicilio';
+  update public.funciones set valores = '{"dom_dias_datos": 9, "dom_cobro_max": 0, "dom_sin_tope": false}' where clave = 'domicilio';
   r := pg_temp.nueva('c1', '0.3.0', v0) -> 'funciones';
   assert r -> 'domicilio' = '{"dom_cobro_max": 0}' and r ->> 'v' <> v0, r::text;
   update public.funciones set encendida = false where clave = 'negocios';
@@ -212,7 +213,7 @@ do $$
 begin
   assert not exists (select 1 from privado.novedades where usuario_id = pg_temp.id('c1')), 'lo visto no se guarda';
   perform pg_temp.falla($q$insert into privado.novedades (usuario_id, app, tipo, texto) values (pg_temp.id('c1'), 'viajes', 'referidos', ' ')$q$, '23514');
-  perform pg_temp.falla($q$insert into privado.novedades (usuario_id, app, tipo, texto) values (pg_temp.id('c1'), 'viajes', 'referidos', repeat('a', 201))$q$, '23514');
+  perform pg_temp.falla($q$insert into privado.novedades (usuario_id, app, tipo, texto) values (pg_temp.id('c1'), 'viajes', 'referidos', repeat('a', 221))$q$, '23514');
 end $$;
 
 -- 8. La limpieza se lleva las que nadie recogió, justo a los 30 días y por lotes.
@@ -222,10 +223,10 @@ insert into privado.novedades (usuario_id, app, tipo, texto, creada_en) values
   (pg_temp.id('c1'), 'viajes', 'referidos', 'más vieja', now() - interval '60 days');
 do $$
 begin
-  perform privado.olvidar_viajes(0);
+  perform privado.olvidar_lo_viejo('lim_novedades_dias', 0);
   assert (select count(*) from privado.novedades where usuario_id = pg_temp.id('c1')) = 3;
   loop
-    perform privado.olvidar_viajes(1);
+    perform privado.olvidar_lo_viejo('lim_novedades_dias', 1);
     exit when not exists (select 1 from privado.novedades where creada_en < now() - interval '30 days');
   end loop;
   assert (select string_agg(texto, ',') from privado.novedades where usuario_id = pg_temp.id('c1')) = 'justo';

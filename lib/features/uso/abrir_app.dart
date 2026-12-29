@@ -1,4 +1,5 @@
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
@@ -22,6 +23,7 @@ Apertura aperturaSupabase(
             params: {...await SupabaseUso.telefono(), ...tiene},
           )
           .timeout(SupabaseUso.espera);
+      if (r is Map<String, dynamic>) await recibirHoraCuba(r['hora_cuba']);
       // Sin perfil (la primera entrada falló a medias) no hay nada que juntar.
       if (r is! Map<String, dynamic> || r['perfil'] == null) return null;
       // Si entretanto salió de la cuenta, no se guarda.

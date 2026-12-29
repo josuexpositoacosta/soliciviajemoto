@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
 import 'package:soliciviajemoto/core/ayuda/pasos.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
@@ -212,14 +213,12 @@ class AvisoLicencia extends ConsumerWidget {
   const new({super.key});
 
   /// En los días de margen, lo que falta para la pausa, por días del calendario.
-  static String _quedan(DateTime antes, DateTime ahora) {
-    DateTime dia(DateTime d) => DateTime.utc(d.year, d.month, d.day);
-    return switch (dia(antes.toLocal()).difference(dia(ahora)).inDays) {
-      <= 0 => 'Es hoy.',
-      1 => 'Queda 1 día.',
-      final n => 'Quedan $n días.',
-    };
-  }
+  static String _quedan(DateTime antes, DateTime ahora) =>
+      switch (enCuba(antes).fecha.difference(enCuba(ahora).fecha).inDays) {
+        <= 0 => 'Es hoy.',
+        1 => 'Queda 1 día.',
+        final n => 'Quedan $n días.',
+      };
 
   /// null = no hay nada que avisar.
   static String? texto(Licencia l, DateTime ahora) {

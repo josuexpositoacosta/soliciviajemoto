@@ -15,6 +15,8 @@ insert into public.perfiles (id, nombre, rol, ciudad, telefono, telefono_visible
 insert into public.vehiculos (conductor_id, tipo, marca, chapa, color, plazas) values
   ('00000000-0000-0000-0000-000000000da1', 'moto', 'Suzuki', 'P111-001', 'Roja', 1),
   ('00000000-0000-0000-0000-000000000da2', 'moto', 'MZ', 'P111002', 'Gris', 1);
+insert into public.licencias (usuario_id, hasta)
+select id, now() + interval '30 days' from public.perfiles where ciudad = 'Archivolandia' and rol = 'conductor';
 -- Con las reglas del alta no se puede ocultar el teléfono siendo conductor: se hace como la base, después.
 set local session_replication_role = replica;
 update public.perfiles set telefono_visible = false, ficha_chapa = false, guardable = false

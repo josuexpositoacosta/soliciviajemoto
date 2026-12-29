@@ -767,6 +767,10 @@ class _Trayecto extends ConsumerWidget {
               texto: cuandoTexto(context, s.hora, ref.read(relojProvider)()),
               icono: Icons.schedule,
             ),
+            if (notaHoraCuba(ref.read(relojProvider)()) case final nota?) ...[
+              const SizedBox(height: Medidas.s),
+              nota,
+            ],
           ],
           if (s.recogida != null) ...[
             const SizedBox(height: Medidas.s),

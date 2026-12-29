@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/core/ui/dibujos.dart';
 import 'package:soliciviajemoto/core/ui/iconos.dart';
@@ -217,13 +218,17 @@ void main() {
         'perfil': {'id': 'u1'},
         'funciones': _todo,
         'novedades': [_novedad(412, 'Ana ya cuenta.')],
+        'hora_cuba': [-300, 1772946000, -240],
       });
+      final deLaMaquina = cambiosDeHora;
+      addTearDown(() => cambiosDeHora = deLaMaquina);
       await aperturaSupabase(supabase, almacen).tomar(
         ParteApertura.perfil,
         'u1',
       );
       expect(enviado.single['p_funciones'], '0');
       expect(enviado.single['p_novedad'], 0);
+      expect(cambiosDeHora, [-300, 1772946000, -240]);
       expect(await almacen.funciones('u1'), _todo);
 
       // La siguiente vez que se abre: nada nuevo.

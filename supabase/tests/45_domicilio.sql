@@ -111,7 +111,7 @@ begin
   assert r -> 'tamanos' = '["Cabe en mochila", "Una caja", "No cabe en moto"]' and r #>> '{no_se_lleva,3,nombre}' = 'Animales vivos', r::text;
   assert public.domicilio_listas(r ->> 'v') is null, 'la misma no vuelve';
   perform set_config('prueba.listas', octet_length(r::text)::text, true);
-  perform pg_temp.base($q$update public.funciones set valores = '{"dom_no_se_lleva": [], "dom_tipos": [
+  perform pg_temp.base($q$update public.funciones set valores = '{"dom_sin_tope": false, "dom_no_se_lleva": [], "dom_tipos": [
     {"nombre": "Paquete", "icono": "paquete", "orden": 2, "activa": true}, {"nombre": "Flores", "icono": "otros", "orden": 1, "activa": true},
     {"nombre": "Comida", "icono": "comida", "orden": 0, "activa": false}]}' where clave = 'domicilio'$q$);
   r := public.domicilio_listas(r ->> 'v');

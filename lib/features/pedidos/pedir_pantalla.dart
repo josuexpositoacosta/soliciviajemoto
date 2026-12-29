@@ -10,6 +10,7 @@ import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/red/aviso_red.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -494,21 +495,23 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
 
   /// La próxima hora en punto o cuarto que deje al menos 30 min.
   DateTime _horaPropuesta() {
-    final t = ref.read(relojProvider)().add(const Duration(minutes: 30));
-    return DateTime(
-      t.year,
-      t.month,
-      t.day,
-      t.hour,
-      (t.minute / 15).ceil() * 15,
+    final t = enCuba(
+      ref.read(relojProvider)().add(const Duration(minutes: 30)),
+    );
+    return momentoEnCuba(
+      t.ano,
+      t.mes,
+      t.dia,
+      t.hora,
+      (t.minuto / 15).ceil() * 15,
     );
   }
 
   Future<void> _elegirHora() async {
-    final actual = _b.hora!;
+    final actual = enCuba(_b.hora!);
     final elegida = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(actual),
+      initialTime: TimeOfDay(hour: actual.hora, minute: actual.minuto),
       helpText: 'Hora de recogida',
       cancelText: 'Cancelar',
       confirmText: 'Aceptar',
@@ -517,10 +520,10 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       errorInvalidText: 'Escribe una hora correcta',
     );
     if (elegida == null) return;
-    _b.hora = DateTime(
-      actual.year,
-      actual.month,
-      actual.day,
+    _b.hora = momentoEnCuba(
+      actual.ano,
+      actual.mes,
+      actual.dia,
       elegida.hour,
       elegida.minute,
     );
@@ -1047,7 +1050,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
                   ? 'Buscando la dirección…'
                   : _b.recogidaEnMapa || _enSuPunto
                   ? 'Punto elegido en el mapa'
-                  : 'Tu posición por GPS');
+                  : 'Tu ubicación actual');
     final precision = _precision;
     final destino = _b.destino.trim();
     return Tarjeta(
@@ -1083,7 +1086,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
                   : '${busqueda.titulo} ${busqueda.consejo}',
               icono: Icons.satellite_alt,
             ),
-            const BotonBajoTecho(),
+            const BotonBajoTecho(guardarSitio: true),
           ] else if (error != null) ...[
             const SizedBox(height: Medidas.s),
             Nota(texto: error.mensaje, icono: Icons.gps_off, error: true),
@@ -1260,9 +1263,10 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   Widget _cuando(BuildContext context, StateSetter poner) {
     final hora = _b.hora;
     final ahora = ref.read(relojProvider)();
+    final hoy = enCuba(ahora);
     final dias = [
       for (var i = 0; i < 7; i++)
-        DateTime(ahora.year, ahora.month, ahora.day + i),
+        momentoEnCuba(hoy.ano, hoy.mes, hoy.dia + i),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1287,14 +1291,14 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
                   key: Key('dia-$i'),
                   texto: diaCorto(dia, ahora),
                   descripcion: diaTexto(dia, ahora),
-                  seleccionado: DateUtils.isSameDay(dia, hora),
+                  seleccionado: enCuba(dia).fecha == enCuba(hora).fecha,
                   alPulsar: () => poner(
-                    () => _b.hora = DateTime(
-                      dia.year,
-                      dia.month,
-                      dia.day,
-                      hora.hour,
-                      hora.minute,
+                    () => _b.hora = momentoEnCuba(
+                      enCuba(dia).ano,
+                      enCuba(dia).mes,
+                      enCuba(dia).dia,
+                      enCuba(hora).hora,
+                      enCuba(hora).minuto,
                     ),
                   ),
                 ),
@@ -1312,6 +1316,10 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
               if (context.mounted) poner(() {});
             },
           ),
+          if (notaHoraCuba(ahora) case final nota?) ...[
+            const SizedBox(height: Medidas.s),
+            nota,
+          ],
           if (_b.errorHora case final error?) ...[
             const SizedBox(height: Medidas.s),
             Nota(texto: error, icono: Icons.error, error: true),

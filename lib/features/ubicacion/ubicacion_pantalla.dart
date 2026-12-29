@@ -776,7 +776,7 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
             )
           : _enGps && gps != null
           ? Etiqueta(
-              texto: 'GPS activo · precisión ${gps.precision.round()} m',
+              texto: 'Ubicación activa · precisión ${gps.precision.round()} m',
               icono: Icons.gps_fixed,
             )
           : const Etiqueta(

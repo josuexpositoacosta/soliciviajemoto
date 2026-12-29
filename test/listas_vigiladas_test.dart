@@ -82,7 +82,7 @@ const recorridos = <String, Set<String>>{
   // Datos y las líneas de estado; las ofertas van por partes.
   'lib/features/pedidos/ofertas_pantalla.dart': {'estado.vistas', 'lineas.indexed'},
   // Tipos (12 como mucho) y tamaños (5), lo limita el servidor.
-  'lib/features/pedidos/pedir_domicilio.dart': {'listas.tamanos', 'listas.tipos'},
+  'lib/features/pedidos/pedir_domicilio.dart': {'listas.tamanos', 'listas.tipos', 'widget.fichas.indexed'},
   // Siete días y los transportes.
   'lib/features/pedidos/pedir_pantalla.dart': {'TipoTransporte.values', 'dias.indexed', 'var i = 0; i < 7; i++'},
   // Botones.

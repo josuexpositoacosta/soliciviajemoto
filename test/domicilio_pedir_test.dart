@@ -194,6 +194,27 @@ void main() {
     expect(find.text('Un par de botas'), findsOneWidget);
   });
 
+  testWidgets('al volver al primer paso se ve lo elegido en «¿Qué se lleva?»', (
+    tester,
+  ) async {
+    movil(tester);
+    await abrir(tester, PedidosFalso(), escala: 2);
+    await elegirDomicilio(tester);
+    await escribirDestino(tester, 'Casa de Marta, número 118');
+    await tocar(tester, 'boton-usar-punto');
+    // La última de la fila, fuera de la vista al empezar.
+    await tocar(tester, 'que-Otro');
+    await tocar(tester, 'ocupa-Cabe en mochila');
+    await escribir(tester, 'campo-que-es', 'Un par de botas');
+    await tocar(tester, 'seguir-domicilio');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    final x = tester.getCenter(find.byKey(const Key('que-Otro'))).dx;
+    final ancho =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    expect(x, inExclusiveRange(0, ancho));
+  });
+
   testWidgets('revisar enseña lo que verán los conductores', (tester) async {
     movil(tester);
     await abrir(tester, PedidosFalso());
@@ -396,7 +417,9 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(telefono.llamadas, isEmpty);
       await tocar(tester, 'codigo-sms');
-      expect(telefono.llamadas, ['sms 50000000 ${textoCodigo('4827')}']);
+      expect(telefono.llamadas.single, startsWith('sms 50000000 '));
+      expect(telefono.llamadas.single, contains('te manda un domicilio.'));
+      expect(telefono.llamadas.single, contains('Codigo 4827'));
     });
 
     testWidgets('sin código no hay nada que mandar', (tester) async {
@@ -432,8 +455,25 @@ void main() {
       expect(telefono.mensajes.single, contains('4827'));
     });
 
-    test('cabe en un solo SMS con tildes', () {
-      expect(textoCodigo('4827').length, lessThanOrEqualTo(70));
+    test('dice quién manda y cuánto se paga, en un solo SMS', () {
+      expect(
+        textoCodigo('4827', nombre: 'Raúl Pérez', pagas: '1\u00A0500 CUP'),
+        'Raul te manda un domicilio. Pagas 1 500 CUP al recibirlo. '
+        'Codigo 4827: dilo solo cuando lo tengas.',
+      );
+      expect(
+        textoCodigo('4827', pagas: 'el envío'),
+        'Te mandan un domicilio. Pagas al recibirlo. '
+        'Codigo 4827: dilo solo cuando lo tengas.',
+      );
+      final largo = textoCodigo(
+        '4827',
+        nombre: 'Maximiliano' * 3,
+        pagas: '100\u00A0000 CUP y 1\u00A0000 USD',
+      );
+      // Alfabeto corto del SMS: 160 letras.
+      expect(largo.length, lessThanOrEqualTo(160));
+      expect(largo, matches(RegExp(r'^[A-Za-z0-9ñÑéü .,:]+$')));
       expect(numeroConPais('+53 5000 0000'), '5350000000');
     });
   });

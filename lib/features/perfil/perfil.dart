@@ -252,7 +252,7 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
             .from('perfiles')
             .update({
               'ubicacion': puntoPostgis(punto),
-              'ubicacion_en': DateTime.now().toUtc().toIso8601String(),
+              'ubicacion_en': ahoraDeVerdad().toUtc().toIso8601String(),
               'ciudad': ciudad,
             })
             .eq('id', id)

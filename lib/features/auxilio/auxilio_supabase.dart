@@ -1,4 +1,5 @@
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/auxilio/auxilio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_supabase.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -14,7 +15,7 @@ class SupabaseAuxilio implements AuxilioRepositorio {
           funcion,
           params: datos,
         );
-        return f == null ? null : Auxilio.desde(f, ahora: DateTime.now());
+        return f == null ? null : Auxilio.desde(f, ahora: ahoraDeVerdad());
       });
 
   Future<void> _sinRespuesta(String funcion, Map<String, dynamic> datos) =>

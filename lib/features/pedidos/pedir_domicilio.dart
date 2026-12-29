@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
@@ -65,6 +67,7 @@ class PasoQue extends StatelessWidget {
         _Fichas(
           key: const Key('fichas-tipo'),
           pregunta: '¿Qué se lleva?',
+          elegida: listas.tipos.indexWhere((t) => t.nombre == d.tipo),
           fichas: [
             for (final t in listas.tipos)
               ChipOpcion(
@@ -83,6 +86,7 @@ class PasoQue extends StatelessWidget {
         hueco,
         _Fichas(
           pregunta: '¿Cuánto ocupa?',
+          elegida: listas.tamanos.indexOf(d.tamano),
           fichas: [
             for (final t in listas.tamanos)
               ChipOpcion(
@@ -128,21 +132,61 @@ class PasoQue extends StatelessWidget {
 }
 
 /// Una pregunta y sus opciones en una fila que se desplaza.
-class _Fichas extends StatelessWidget {
-  const new({required this.pregunta, required this.fichas, super.key});
+class _Fichas extends StatefulWidget {
+  const new({
+    required this.pregunta,
+    required this.fichas,
+    required this.elegida,
+    super.key,
+  });
 
   final String pregunta;
   final List<Widget> fichas;
+
+  /// La marcada, o -1.
+  final int elegida;
+
+  @override
+  State<_Fichas> createState() => _FichasState();
+}
+
+class _FichasState extends State<_Fichas> {
+  final _clave = GlobalKey();
+
+  /// La que ya venía marcada: al volver a este paso se ve. Tocar otra no mueve la fila.
+  late final int _alAbrir = widget.elegida;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ficha = _clave.currentContext;
+      if (ficha == null) return;
+      // Solo la fila: `Scrollable.ensureVisible` movería también la pantalla.
+      unawaited(
+        Scrollable.of(ficha).position.ensureVisible(
+          ficha.findRenderObject()!,
+          alignment: 0.5,
+        ),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _Pregunta(pregunta),
+      _Pregunta(widget.pregunta),
       const SizedBox(height: Medidas.s),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        child: Row(spacing: Medidas.s, children: fichas),
+        child: Row(
+          spacing: Medidas.s,
+          children: [
+            for (final (i, ficha) in widget.fichas.indexed)
+              i == _alAbrir ? KeyedSubtree(key: _clave, child: ficha) : ficha,
+          ],
+        ),
       ),
     ],
   );

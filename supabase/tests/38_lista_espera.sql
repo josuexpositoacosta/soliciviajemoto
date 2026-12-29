@@ -686,6 +686,9 @@ begin
   assert pg_temp.lista('a1') = 'nada' and pg_temp.lista('a2') = 'esperando 2' and pg_temp.lista('a3') = 'rechazado', concat_ws(' · ', pg_temp.lista('a1'), pg_temp.lista('a2'), pg_temp.lista('a3'));
   update privado.esperas_pago set avisado_en = now() - interval '13 months';
   perform public.olvidar_pagos();
+  assert pg_temp.lista('a2') = 'esperando 2' and pg_temp.lista('a3') = 'rechazado', 'lo de quien aún debe se queda';
+  delete from public.pagos_esperados where usuario_id = pg_temp.id('a3');
+  perform public.olvidar_pagos();
   assert pg_temp.lista('a2') = 'esperando 2' and pg_temp.lista('a3') = 'nada';
   -- Borrar la cuenta se lleva sus avisos.
   delete from auth.users where id = pg_temp.id('a2');

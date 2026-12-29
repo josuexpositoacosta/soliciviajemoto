@@ -1,5 +1,7 @@
-/// Textos de precios, distancias y horas de los pedidos.
+/// Textos de precios, distancias y horas de los pedidos. Las horas llegan como un momento y salen en la de Cuba.
 library;
+
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 
 /// «unos 4 min»; con uno, «cerca de 1 min».
 String unosMin(int minutos) =>
@@ -53,15 +55,16 @@ const _dias = [
   'domingo',
 ];
 
-DateTime _dia(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+DateTime _dia(DateTime d) => enCuba(d).fecha;
 
 /// «Hoy», «Mañana», «Viernes 25».
 String diaTexto(DateTime dia, DateTime ahora) {
   final faltan = _dia(dia).difference(_dia(ahora)).inDays;
   if (faltan == 0) return 'Hoy';
   if (faltan == 1) return 'Mañana';
-  final nombre = _dias[dia.weekday - 1];
-  return '${nombre[0].toUpperCase()}${nombre.substring(1)} ${dia.day}';
+  final d = enCuba(dia);
+  final nombre = _dias[d.diaSemana - 1];
+  return '${nombre[0].toUpperCase()}${nombre.substring(1)} ${d.dia}';
 }
 
 /// «Hoy», «Ayer», «Viernes 18».
@@ -90,8 +93,9 @@ String fechaPasadaTexto(DateTime dia, DateTime ahora) {
   final hace = _dia(ahora).difference(_dia(dia)).inDays;
   if (hace == 0) return 'Hoy';
   if (hace == 1) return 'Ayer';
-  final fecha = '${dia.day} ${_meses[dia.month - 1]}';
-  return dia.year == ahora.year ? fecha : '$fecha ${dia.year}';
+  final d = enCuba(dia);
+  final fecha = '${d.dia} ${_meses[d.mes - 1]}';
+  return d.ano == enCuba(ahora).ano ? fecha : '$fecha ${d.ano}';
 }
 
 const _mesesEnteros = [
@@ -109,19 +113,20 @@ const _mesesEnteros = [
   'diciembre',
 ];
 
-/// Para un plazo, con la hora del teléfono: «23 de julio» y, de otro año, «23 de julio de 2027».
+/// Para un plazo: «23 de julio» y, de otro año, «23 de julio de 2027».
 String fechaLargaTexto(DateTime dia, DateTime ahora) {
-  final d = dia.toLocal();
-  final fecha = '${d.day} de ${_mesesEnteros[d.month - 1]}';
-  return d.year == ahora.year ? fecha : '$fecha de ${d.year}';
+  final d = enCuba(dia);
+  final fecha = '${d.dia} de ${_mesesEnteros[d.mes - 1]}';
+  return d.ano == enCuba(ahora).ano ? fecha : '$fecha de ${d.ano}';
 }
 
 /// «15:30» o «3:30 p. m.», según el ajuste del teléfono.
 String horaTexto(DateTime hora, {required bool de24}) {
-  final minutos = '${hora.minute}'.padLeft(2, '0');
-  if (de24) return '${hora.hour}:$minutos';
-  final h = hora.hour % 12 == 0 ? 12 : hora.hour % 12;
-  return '$h:$minutos ${hora.hour < 12 ? 'a. m.' : 'p. m.'}';
+  final c = enCuba(hora);
+  final minutos = '${c.minuto}'.padLeft(2, '0');
+  if (de24) return '${c.hora}:$minutos';
+  final h = c.hora % 12 == 0 ? 12 : c.hora % 12;
+  return '$h:$minutos ${c.hora < 12 ? 'a. m.' : 'p. m.'}';
 }
 
 /// Lo que falta para caducar: «28 min» y, en el último minuto, «45 s».
@@ -160,7 +165,8 @@ String inicialesDe(String nombre) {
 
 /// «a las 15:04», «a la 1:05».
 String aLasTexto(DateTime hora, {required bool de24}) {
-  final esLaUna = hora.hour == 1 || (!de24 && hora.hour == 13);
+  final h = enCuba(hora).hora;
+  final esLaUna = h == 1 || (!de24 && h == 13);
   return 'a ${esLaUna ? 'la' : 'las'} ${horaTexto(hora, de24: de24)}';
 }
 

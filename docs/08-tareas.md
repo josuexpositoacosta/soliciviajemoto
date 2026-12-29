@@ -8,6 +8,14 @@ que se fusiona en `develop`. `main` solo recibe versiones etiquetadas. Sin firma
 
 Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfono · ⏸️ en espera del usuario · ✅ hecha y probada
 
+## Esperan a Josué (29-12-2026)
+
+1. **Desbloquear el Samsung** y ponerlo a cargar: pasada de las dos apps nuevas (arreglos de hoy, «Pedir domicilio», Perfil, hora de Cuba, Negocios).
+2. **«Prueba 2» de Firebase:** Wi-Fi del Samsung apagado, donde haya internet por datos; Claude la envía desde la consola (7.1).
+3. **Tarifa del cobro:** la pone Josué en control, Ajustes → Cobro. Sin ella no se cobra.
+4. **Clave de firma (G8):** cuando se cree, Josué sube la copia cifrada a su Drive.
+5. **Dos teléfonos a la vez:** falta el Xiaomi encendido.
+
 ## Fase 0 · Cimientos ✅ (cerrada el 21-12-2026, probada en el teléfono)
 
 | # | Tarea | Repo | Necesita del usuario | Estado |
@@ -182,7 +190,7 @@ servidor, lo que se pinta en el mapa y el cálculo, **sin quitar funciones ya de
 | 4.2 | Datos cruzados tras aceptar, llamar y SMS (P08) | P1 | 🏋️ | 4.1 | 🧪 |
 | B1 | Conductor disponible en segundo plano o con la pantalla apagada: servicio con notificación fija y permisos de Android. Ver [09](09-ahorro-de-datos.md#en-segundo-plano-b1-y-b2) | P1 | 🏋️ | A4 | 🧪 |
 | B2 | Sin internet, GPS y envíos en pausa; al volver, una lectura nueva y un solo envío (idea del usuario, 22-12-2026) | P1 | 🏋️ | B1 | 🧪 |
-| 7.1 | Avisos con la app cerrada. **Decidido por el usuario (23-12-2026):** primero Firebase; la conexión propia (WebSocket) solo si de verdad no funciona en Cuba. Investigado: un artículo de dos ingenieros de XETID (revista *Tono* de ETECSA, 2024) dice que en Cuba no hay acceso a las principales plataformas de avisos y elige ntfy para Platel, EnZona y Ticket; no aclara si lo que falla es la consola o la llegada al teléfono. **Visto en el Samsung, en Cuba y sin VPN (23-12-2026):** por Wi-Fi el teléfono se registró en Firebase en 3 s, se suscribió al tema y mantiene abierta la conexión de avisos (`mtalk.google.com:5228`). Falta ver llegar un aviso y repetirlo con datos móviles: ese día había LTE sin internet, ni google.com respondía. App de prueba: rama `prueba/avisos-fcm`. **Prueba que decide, en Cuba, con datos móviles y sin VPN:** (1) qué apps cubanas instaladas usan Firebase y si el teléfono mantiene la conexión de avisos de Google; (2) un aviso real a una app de prueba, con la app cerrada; (3) si nuestro servidor puede enviarlo. Si (2) o (3) falla, plan B: avisos de la propia app, solo mientras el conductor está «Disponible» o el cliente tiene un pedido abierto, midiendo antes datos y batería | P1 | 🏋️ | 3.2 | ⏸️ |
+| 7.1 | Avisos con la app cerrada. **Decidido por el usuario (23-12-2026):** primero Firebase; la conexión propia (WebSocket) solo si de verdad no funciona en Cuba. Investigado: un artículo de dos ingenieros de XETID (revista *Tono* de ETECSA, 2024) dice que en Cuba no hay acceso a las principales plataformas de avisos y elige ntfy para Platel, EnZona y Ticket; no aclara si lo que falla es la consola o la llegada al teléfono. **Visto en el Samsung, en Cuba y sin VPN (23-12-2026):** por Wi-Fi el teléfono se registró en Firebase en 3 s, se suscribió al tema y mantiene abierta la conexión de avisos (`mtalk.google.com:5228`). Falta ver llegar un aviso y repetirlo con datos móviles: ese día había LTE sin internet, ni google.com respondía. App de prueba: rama `prueba/avisos-fcm`. **Prueba que decide, en Cuba, con datos móviles y sin VPN:** (1) qué apps cubanas instaladas usan Firebase y si el teléfono mantiene la conexión de avisos de Google; (2) un aviso real a una app de prueba, con la app cerrada; (3) si nuestro servidor puede enviarlo. Si (2) o (3) falla, plan B: avisos de la propia app, solo mientras el conductor está «Disponible» o el cliente tiene un pedido abierto, midiendo antes datos y batería **29-12-2026, Samsung, en Cuba, por Wi-Fi y sin VPN:** la «Prueba 1», enviada desde la consola, llegó con la app cerrada, 0,6 s después de salir de Firebase (la consola tardó 90 s en soltarla). **Firebase sirve por Wi-Fi.** Falta: con datos móviles, con la pantalla apagada un buen rato y desde nuestro servidor. Hasta entonces, el aviso de ayuda se queda como está (hasta 10 min con la app escondida), por decisión de Josué | P1 | 🏋️ | 3.2 | ⏸️ |
 | 4.3 | Archivo de viajes (P09). «Mis conductores» se adelanta: D6 (ola 2c) | P2 | 🏋️ | 4.1 | 🧪 |
 | 4.4 | Limpieza por plazos (`pg_cron`) | P3 | 🪶 | 3.1 | 🧪 |
 | V3 | Comprobación: viaje completo, pantalla apagada y cortes de red | P1 | 🏋️ | todo lo anterior | ⬜ |
@@ -206,7 +214,7 @@ Reglas, ajustes y contratos de las olas 4 a 6: [15-control-cobro-y-ayuda.md](15-
 | T1 | Base: «Precio a acordar» en la oferta, tarifa orientativa en la ficha y permisos generales o por conductor | P2 | 🪶 | G4 | 🧪 |
 | G10 | Bajar un mapa de Cuba nuevo aparte, sin la app. Hoy el mapa solo se renueva instalando una APK con mapa. Hace falta la primera vez que cambie el mapa, no para repartir | P3 | 🏋️ | G7 | ⬜ |
 | T2 | App: elegir precio o «a acordar», aviso al cliente antes de aceptar, apuntar lo cobrado, y tarifa en la ficha con su interruptor | P2 | 🏋️ | T1 | 🧪 |
-| G8 | Clave de firma definitiva y APK ligeras (antes 7.4). En cada versión, subir el número tras el «+» de `pubspec.yaml` y guardar siempre sus dos APK, con y sin mapa: sin ellas no hay parches. El usuario guarda la copia de la clave y añade la SHA-1 en Google Cloud. **Antes de repartir**: cambiarla después obliga a desinstalar. **27-12-2026:** también antes de encender los referidos, porque al cambiar la firma cambia el identificador del teléfono; y la ola 8 usa el número de versión para saber qué funciones entiende cada app | P1 | 🏋️ | usuario | ⬜ |
+| G8 | Clave de firma definitiva y APK ligeras (antes 7.4). En cada versión, subir el número tras el «+» de `pubspec.yaml` y guardar siempre sus dos APK, con y sin mapa: sin ellas no hay parches. El usuario guarda la copia de la clave y añade la SHA-1 en Google Cloud. **Antes de repartir**: cambiarla después obliga a desinstalar. **27-12-2026:** también antes de encender los referidos, porque al cambiar la firma cambia el identificador del teléfono; y la ola 8 usa el número de versión para saber qué funciones entiende cada app **29-12-2026, decidido por Josué:** la copia de la clave va a su Drive, cifrada con contraseña; la sube Josué y guarda la contraseña fuera de Drive | P1 | 🏋️ | usuario | ⬜ |
 | H1 | Pieza común de la ayuda «?» y sus pasos como datos | P2 | 🏋️ | — | 🧪 |
 | H2 | Ayuda en todas las pantallas del cliente y del conductor; recorrido la primera vez | P2 | 🏋️ | H1, G6 | 🧪 |
 | V4 | Comprobación en Actions y en el teléfono | P1 | 🏋️ | todo lo anterior | ⬜ |
@@ -340,18 +348,18 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8F1 | Base: categorías, ficha, estados, revisión y «papeles vistos». Hecha en `feat/negocios-base`, sin aplicar. Decidido el 29-12-2026: teléfono, WhatsApp y descripción de uno publicado se ven al momento | P3 | 🪶 | 8A2 | 🔄 |
-| 8F2 | Base: buscar por páginas, productos con fecha, visitas y llamadas, denuncias, vencer, limpieza, y que cuente como referido. Y que el dueño pueda borrar su negocio, confirmando antes (decidido el 29-12-2026) | P3 | 🪶 | 8F1, 8D1 | 🔄 |
-| 8F3 | App: NE1 y NE2, y «Pedir domicilio» desde la ficha | P3 | 🏋️ | 8F2, 8A3, 8C3 | ⬜ |
-| 8F4 | App: NE3 con borrador, y NE4 | P3 | 🏋️ | 8F2, 8A3 | ⬜ |
+| 8F1 | Base: categorías, ficha, estados, revisión y «papeles vistos». Hecha en `feat/negocios-base`. Decidido el 29-12-2026: teléfono, WhatsApp y descripción de uno publicado se ven al momento **Aplicada en la nube (29-12-2026), apagada.** | P3 | 🪶 | 8A2 | 🧪 |
+| 8F2 | Base: buscar por páginas, productos con fecha, visitas y llamadas, denuncias, vencer, limpieza, y que cuente como referido. Y que el dueño pueda borrar su negocio, confirmando antes (decidido el 29-12-2026). Hecha en `feat/negocios-buscar` **Aplicada en la nube (29-12-2026), apagada.** | P3 | 🪶 | 8F1, 8D1 | 🧪 |
+| 8F3 | App: NE1 y NE2, y «Pedir domicilio» desde la ficha | P3 | 🏋️ | 8F2, 8A3, 8C3 | 🔄 |
+| 8F4 | App: NE3 con borrador, y NE4 | P3 | 🏋️ | 8F2, 8A3 | 🔄 |
 | 8F5 | Base y app: foto opcional, ligera y borrada con el negocio | P3 | 🏋️ | 8F4 | ⬜ |
-| 8F6 | Control: CN1, CN2 y CN3 | P3 | 🏋️ | 8F2, 8A4 | ⬜ |
+| 8F6 | Control: CN1, CN2 y CN3 **Unida (29-12-2026).** Falta verla en el celular | P3 | 🏋️ | 8F2, 8A4 | 🧪 |
 | 8F7 | Base: tarifa de negocio y poder deber dos cosas a la vez (plan y negocio) | P3 | 🪶 | 8F2, 8D2, V6 | ⬜ |
 | 8F8 | App y control: pagar y cobrar el negocio. `neg_cobro` no se enciende antes | P3 | 🏋️ | 8F7, V8B | ⬜ |
-| 8F9 | Base: [productos y servicios](17-ola-8.md#lo-que-vende-y-los-servicios-que-ofrece-ne5-y-ne6): clase, sección, unidad, «Hay», por páginas, buscar por producto y ocultar uno | P3 | 🪶 | 8F2 | ⬜ |
+| 8F9 | Base: [productos y servicios](17-ola-8.md#lo-que-vende-y-los-servicios-que-ofrece-ne5-y-ne6): clase, sección, unidad, «Hay», por páginas, buscar por producto y ocultar uno. También las ofertas de la ficha («Poner una oferta»), que estaban dibujadas sin tarea **Aplicada en la nube (29-12-2026), apagada.** | P3 | 🪶 | 8F2 | 🧪 |
 | 8F10 | App: NE5, el producto en la fila de NE1, «Ver todo» en NE2, y marcar uno o varios artículos para preguntar o pedir a domicilio, sin cobro | P3 | 🏋️ | 8F3, 8F9, 8A0a | ⬜ |
 | 8F11 | App: NE6, añadir y cambiar artículos, «Hay» de un toque y cambios guardados sin red | P3 | 🏋️ | 8F4, 8F9, 8A0a | ⬜ |
-| 8F12 | Control: ver el catálogo en CN2 y ocultar un artículo con su motivo | P3 | 🪶 | 8F6, 8F9, 8A0b | ⬜ |
+| 8F12 | Control: ver el catálogo en CN2 y ocultar un artículo con su motivo | P3 | 🪶 | 8F6, 8F9, 8A0b | 🔄 |
 | V8F | Comprobación: alta, rechazo, publicación, precio viejo, vencimiento, categoría nueva sin cambiar la app, negocio con 300 artículos, agotar uno sin red, mandar una lista de varios y bytes por página. 8F7 y 8F8 no la frenan: se comprueban aparte | P3 | 🏋️ | 8F1–8F6, 8F9–8F12 | ⬜ |
 
 ### Grupo G · Actividades
@@ -454,8 +462,8 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F25 | Deshacer los días dados por una avería a 5.000 conductores tardó una vez 7,4 s, cerca del corte de 8 s; lo normal es de 0,4 a 2,1 s. Buscar por qué y que no dependa del plan que elija la base. **Hecha y en la nube (29-12-2026)** | Base, después de 8B17 | ✅ |
 | S-F26 | Pagos de control: «Puede ser de…» ya se enseña (con 8J8); falta, en el botón de la lista, hasta qué día quedaría pagado (falta que `control_pagos` mande `hasta` en los pendientes). **Hecha y en la nube (29-12-2026).** En el celular: el botón de un pago de un toque dice «Confirmar con N días, hasta el …», y al confirmar queda ese día | Con 8J8; la base, después de 8C1 | 🧪 |
 | S-F27 | Actions no pasa las pruebas SQL con distancias (07 a 17, 22 y 25), y por eso un texto perdido en 8C1 solo se vio en la nube. Pasarlas con PostGIS de verdad. **Hecha (29-12-2026):** trabajo «SQL con PostGIS», 1 min 27 s | Base, después de S-F24 | ✅ |
-| S-F28 | Base: arreglos del repaso de seguridad del cobro (29-12-2026). El detalle no va en este repositorio. Además, el teléfono de un conductor en pausa no lo ven los clientes que lo guardaron, y los cancelados que cuentan como uso cuentan también para el descuento (decidido el 29-12-2026). Hecha en `fix/repaso-cobro`, sin aplicar | `supabase/` | 🔄 |
-| S-F29 | Base y control: plazos de borrado aprobados y cambiables desde control; los días por avería se avisan al conductor con su motivo; sin tope al cobrar una entrega (decidido el 29-12-2026). La base, en `feat/plazos-configurables`, sin aplicar. Control ya dice cuánto se borraría antes de acortar uno. **Falta verlo en el celular** con la migración puesta | `supabase/`, control | 🔄 |
+| S-F28 | Base: arreglos del repaso de seguridad del cobro (29-12-2026). El detalle no va en este repositorio. Además, el teléfono de un conductor en pausa no lo ven los clientes que lo guardaron, y los cancelados que cuentan como uso cuentan también para el descuento (decidido el 29-12-2026). Hecha en `fix/repaso-cobro`, sin aplicar **Aplicado en la nube (29-12-2026).** | `supabase/` | 🧪 |
+| S-F29 | Base y control: plazos de borrado aprobados y cambiables desde control; los días por avería se avisan al conductor con su motivo; sin tope al cobrar una entrega (decidido el 29-12-2026). La base, en `feat/plazos-configurables`, sin aplicar. Control ya dice cuánto se borraría antes de acortar uno. **Falta verlo en el celular** con la migración puesta **Aplicado en la nube (29-12-2026).** | `supabase/`, control | 🧪 |
 
 Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
 
