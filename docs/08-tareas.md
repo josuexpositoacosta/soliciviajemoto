@@ -321,7 +321,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8D4 | Control: CF3 y el tipo nuevo en Por revisar. Unida; los premios, el buscador y «Cerca del premio» de la lámina esperan a la 8D2. **Falta ver en el celular:** Funciones → Invitar, anular uno, decidir un dudoso, y las dos con letra grande | P2 | 🏋️ | 8D2, 8A4 | 🧪 |
 | 8D5 | App: el premio ganado, la segunda meta con su descuento y el importe rebajado en «Mi pago». Unida. **Falta ver en el celular:** Invitar con un premio en cada estado, la fila de Perfil, y «Tu pago» con descuento, con red y sin ella y con letra grande | P2 | 🏋️ | 8D2, 8D3 | 🧪 |
 | 8D6 | Control: los premios de cada uno, quitar uno con motivo, y el descuento en Pagos, la ficha y Tarifas. Unida. **Falta ver en el celular:** Invitar → Quién invitó a quién → uno con premio → Sus premios → Quitar; su ficha y su historial; y un pago con descuento | P2 | 🏋️ | 8D2, 8D4 | 🧪 |
-| 8D7 | Base: quien ya ganó el descuento por invitar lo conserva si se apaga «Invitar» (decidido por Josué el 29-12-2026) | P2 | 🪶 | 8D2 | 🔄 |
+| 8D7 | Base: quien ya ganó el descuento por invitar lo conserva si se apaga «Invitar» (decidido por Josué el 29-12-2026) | P2 | 🪶 | 8D2 | ✅ |
 | 8D8 | Base y control: «Cerca del premio», a quien le faltan 2 invitados o menos (decidido el 29-12-2026). Los clientes también invitan | P3 | 🪶 | 8D2, 8D6 | 🔄 |
 | V8D | Comprobación: del código al premio, gratis y cobrando, cambio de meta a mitad y borrar una cuenta | P2 | 🏋️ | 8D1–8D4 | ⬜ |
 
@@ -333,7 +333,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8E2 | App: AU1 y AU3, con los números de emergencia sin red. Unida. «¿Le pagas?» viene en «Sí, pago» (decidido el 29-12-2026). **Falta ver en el celular:** el botón en el mapa y en la hoja; en modo avión, pedir, el SMS y el marcador con el 104, y volver la red; cerrar la app y abrirla; con dos teléfonos, «Voy», «No puedo ir», cancelar y las gracias | P2 | 🏋️ | 8E1, 8A3 | 🧪 |
 | 8E3 | App: AU2, «Quiero ayudar» y su notificación con la pantalla apagada | P2 | 🏋️ | 8E1, 8A3 | 🔄 |
 | 8E4 | Control: CX1. Unida. De la lámina no están lo que el servidor no da: calle y km, «Quedan 35» y las pestañas «Ahora / Terminados hoy» (sale todo en una lista, lo más nuevo primero). **Falta ver en el celular:** Funciones → Ayuda entre conductores, y llamar, WhatsApp y la ficha desde una ayuda | P3 | 🏋️ | 8E1, 8A4 | 🧪 |
-| 8E5 | Base y control: en «Ayudas de hoy», primero quien sigue solo, y una línea en Inicio a los 10 min sin que nadie vaya: visible y sin molestar. La pantalla espera el visto bueno de Josué al diseño | P2 | 🪶 | 8E1, 8E4 | 🔄 |
+| 8E5 | Base y control: en «Ayudas de hoy», primero quien sigue solo, y una línea en Inicio a los 10 min sin que nadie vaya: visible y sin molestar. Diseño aprobado (CX2): si es una sola persona, la fila abre directo su ayuda; si son varias, la lista | P2 | 🪶 | 8E1, 8E4 | 🔄 |
 | V8E | Comprobación con dos teléfonos: pantalla apagada, dos «Voy» a la vez, sin red y cuánto tarda el aviso. Con la app cerrada, solo si la 7.1 está hecha | P2 | 🏋️ | 8E1–8E4 | ⬜ |
 
 ### Grupo F · Negocios
@@ -454,6 +454,8 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F25 | Deshacer los días dados por una avería a 5.000 conductores tardó una vez 7,4 s, cerca del corte de 8 s; lo normal es de 0,4 a 2,1 s. Buscar por qué y que no dependa del plan que elija la base. **Hecha y en la nube (29-12-2026)** | Base, después de 8B17 | ✅ |
 | S-F26 | Pagos de control: «Puede ser de…» ya se enseña (con 8J8); falta, en el botón de la lista, hasta qué día quedaría pagado (falta que `control_pagos` mande `hasta` en los pendientes). **Hecha y en la nube (29-12-2026).** En el celular: el botón de un pago de un toque dice «Confirmar con N días, hasta el …», y al confirmar queda ese día | Con 8J8; la base, después de 8C1 | 🧪 |
 | S-F27 | Actions no pasa las pruebas SQL con distancias (07 a 17, 22 y 25), y por eso un texto perdido en 8C1 solo se vio en la nube. Pasarlas con PostGIS de verdad. **Hecha (29-12-2026):** trabajo «SQL con PostGIS», 1 min 27 s | Base, después de S-F24 | ✅ |
+| S-F28 | Base: arreglos del repaso de seguridad del cobro (29-12-2026). El detalle no va en este repositorio | `supabase/` | 🔄 |
+| S-F29 | Base y control: plazos de borrado aprobados y cambiables desde control; los días por avería se avisan al conductor con su motivo; sin tope al cobrar una entrega (decidido el 29-12-2026) | `supabase/`, control | 🔄 |
 
 Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
 

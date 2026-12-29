@@ -60,9 +60,9 @@ Valores propuestos que el admin puede cambiar en la tabla `ajustes` (fase 6) o q
 5. **Moneda del viaje**: la moneda local de la ciudad, que elige el motorista al ofertar (por defecto la del país del teléfono); sin precio mínimo; se muestra un rango orientativo según la distancia.
 6. **Ayuda**: preguntas frecuentes cortas dentro de la app (en Perfil), además de `docs/`.
 
-## Plazos por aprobar (4.4, propuestos por Claude el 23-12-2026)
+## Plazos aprobados (4.4, propuestos el 23-12-2026 y aprobados por Josué el 29-12-2026)
 
-**Sin aprobar no se borra nada de esto.** Los decididos y cómo se limpian: [03](03-datos.md#limpieza-por-plazos-44).
+**Aprobados tal cual y cambiables desde control (S-F29).** Los decididos y cómo se limpian: [03](03-datos.md#limpieza-por-plazos-44).
 
 | Qué | Hoy | Propuesta | Por qué |
 |---|---|---|---|
