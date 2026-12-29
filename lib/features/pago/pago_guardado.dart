@@ -65,13 +65,16 @@ class PagoGuardado {
 
   /// El servidor busca su pago y mientras puede trabajar, con lo que se sabe de su licencia [l]. Recién avisado, la licencia
   /// aún dice que debe: vale igual, salvo que ya se le hubiera rechazado uno.
-  bool sigueTrabajando(Licencia? l) {
-    if (l == null || !((espera ?? l.espera)?.loTiene ?? false)) return false;
-    return l.valida ||
-        l.esteTelefono &&
-            l.enPausaPor == 'sin_pagar' &&
-            !fichas.any((f) => f.tuvoRechazo);
-  }
+  bool sigueTrabajando(Licencia? l) =>
+      ((espera ?? l?.espera)?.loTiene ?? false) && trabajaSiAvisa(l);
+
+  /// Lo mismo, en cuanto el servidor tenga su aviso.
+  bool trabajaSiAvisa(Licencia? l) =>
+      l != null &&
+      (l.valida ||
+          l.esteTelefono &&
+              l.enPausaPor == 'sin_pagar' &&
+              !fichas.any((f) => f.tuvoRechazo));
 
   bool get aMedias => enCurso?.aMedias ?? false;
 
@@ -225,6 +228,14 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     final antes = state.enCurso;
     final f = antes == null || antes.recibida ? _nueva(c) : antes;
     return await _poner(c, f.id, f.conPaso(paso, vistos));
+  }
+
+  /// Apunta [paso] en el pago de ahora, también si el servidor ya lo tiene: no empieza otro.
+  Future<bool> pasoDeEste(String paso) async {
+    final c = await _abierta();
+    final f = state.enCurso;
+    if (c == null || f == null) return false;
+    return await _poner(c, f.id, f.conPaso(paso, f.datos));
   }
 
   /// Tiene su número de transacción, todavía sin mandar. Vacío: lo quitó.
@@ -499,7 +510,15 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
         pago,
         adelantado: adelantado,
       );
-      if (c.r.mounted) await _verDatos(c, MiPago.sinTarjeta(datos));
+      if (c.r.mounted) {
+        // Sin tarjeta que enseñar el servidor no manda los códigos, y hacen falta para mirar sus últimas operaciones.
+        final vistos = pago.cobro == null ? state.datos : null;
+        await _verDatos(c, {
+          'codigos': ?vistos?['codigos'],
+          'bancos': ?vistos?['bancos'],
+          ...MiPago.sinTarjeta(datos),
+        });
+      }
       if (c.r.mounted) unawaited(enviarPendientes());
       return (pago: pago, confirmado: confirmado);
     }

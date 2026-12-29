@@ -1,0 +1,793 @@
+part of 'pagar_pantalla.dart';
+
+/// Lo que sabe la pantalla del pago y lo que hace cada botón.
+abstract class _Acciones extends ConsumerState<PagarPantalla> {
+  /// Sin SMS todo este tiempo, se le propone buscarlo.
+  static const _yaTarda = Duration(minutes: 10);
+
+  final _numero = TextEditingController();
+  late final AppLifecycleListener _ciclo;
+  late final LicenciaControl _licencia;
+  late final PagoGuardadoControl _guardado;
+  late final EsperaSmsControl _sms;
+
+  MiPago? _pago;
+  bool _cargando = true;
+
+  /// La última vez no se pudo preguntar, y por qué.
+  Fallo? _fallo;
+  bool _adelantado = false;
+  bool _hayTransfermovil = true;
+
+  /// Lo confirmado en esta visita, y hasta cuándo.
+  bool _confirmado = false;
+  DateTime? _hasta;
+
+  /// Tocó «Escribir el número»: la casilla sale con el teclado puesto.
+  bool _escribirYa = false;
+
+  /// A dónde fue tocando.
+  VistaPago? _elegida;
+
+  /// Lo que pegó o escribió, por revisar.
+  EsperaSms? _leido;
+
+  /// La tarjeta que eligió entre varias, por sus 4 últimas cifras.
+  String? _aEsta;
+
+  /// La que copió ya no se usa.
+  bool _cambioTarjeta = false;
+
+  /// Lo copiado antes de decir «No», para que lo vea marcado.
+  Set<String> _copiadoAntes = const {};
+
+  /// Lo que hay que copiar otra vez, porque es de otra tarjeta.
+  final _porCopiar = <String>{};
+
+  /// Las casillas de Transfermóvil que ya marcó.
+  final _casillas = <String>{};
+
+  /// Abrió donde se paga y falta preguntarle.
+  bool _salio = false;
+  BancoPago? _banco;
+
+  /// Entrar en Transfermóvil le falló.
+  bool _entrarOtraVez = false;
+
+  /// Ya pidió sus últimas operaciones.
+  bool _pidioLista = false;
+  bool _tarda = false;
+
+  /// El código que el teléfono no pudo poner en el marcador.
+  String? _aMano;
+  String? _errorNumero;
+  String? _notaNumero;
+  String? _errorEnvio;
+  String? _dichoWhatsapp;
+  String _escrito = '';
+  bool _enviando = false;
+
+  /// Lo que acaba de avisar es de algo ya pagado.
+  bool _deMas = false;
+
+  /// Al salir hay que volver a mirar la licencia. Antes no: si vuelve a valer, el router cerraría esta pantalla.
+  bool _cambio = false;
+
+  DateTime get _ahora => ref.read(relojProvider)();
+
+  String _fecha(DateTime d) => fechaLargaTexto(d, _ahora);
+
+  @override
+  void initState() {
+    super.initState();
+    _licencia = ref.read(licenciaProvider.notifier);
+    _guardado = ref.read(pagoGuardadoProvider.notifier)
+      ..pantallaAbierta = true;
+    _sms = ref.read(esperaSmsProvider.notifier);
+    _ciclo = AppLifecycleListener(onResume: _alVolver);
+    unawaited(_empezar());
+  }
+
+  @override
+  void dispose() {
+    _ciclo.dispose();
+    _numero.dispose();
+    _guardado.pantallaAbierta = false;
+    scheduleMicrotask(_sms.alSalir);
+    if (_cambio) {
+      scheduleMicrotask(() => unawaited(_licencia.volverAComprobar()));
+    }
+    super.dispose();
+  }
+
+  Future<void> _empezar() async {
+    unawaited(_mirarTransfermovil());
+    await _guardado.listo;
+    if (!mounted) return;
+    final guardado = ref.read(pagoGuardadoProvider);
+    if (guardado.aMedias) _adelantado = guardado.adelantado;
+    unawaited(_sms.alAbrir());
+    await _cargar();
+  }
+
+  /// Entró otra cuenta: nada de lo que hay aquí es suyo.
+  void _otraCuenta(String? id) {
+    if (!mounted) return;
+    _numero.clear();
+    setState(() {
+      _pago = null;
+      _elegida = null;
+      _leido = null;
+      _aEsta = null;
+      _banco = null;
+      _hasta = null;
+      _copiadoAntes = const {};
+      _porCopiar.clear();
+      _casillas.clear();
+      _escrito = '';
+      _errorNumero = _notaNumero = _errorEnvio = _dichoWhatsapp = _aMano = null;
+      _confirmado = _adelantado = _deMas = _salio = _pidioLista = false;
+      _cambioTarjeta = _entrarOtraVez = _tarda = false;
+    });
+    if (id != null) unawaited(_empezar());
+  }
+
+  Future<void> _mirarTransfermovil() async {
+    final hay = await ref.read(telefonoPagoProvider).hayTransfermovil();
+    if (mounted) setState(() => _hayTransfermovil = hay);
+  }
+
+  /// Vuelve de otra app. Si ya pudo pagar, se le pregunta; si le quedan datos por copiar, sigue copiando.
+  void _alVolver() {
+    unawaited(_mirarTransfermovil());
+    // Quizá encendió los datos.
+    if (_fallo != null && !_cargando) unawaited(_cargar());
+    if (!_salio) return;
+    final toca = switch (_elegida) {
+      VistaPago.rellena => _faltaCopiar.isEmpty,
+      VistaPago.codigo => true,
+      _ => false,
+    };
+    if (toca) _preguntar();
+  }
+
+  void _preguntar() => setState(() {
+    _salio = false;
+    _elegida = VistaPago.pregunta;
+  });
+
+  void _ir(VistaPago vista, {bool escribir = false}) => setState(() {
+    _elegida = vista;
+    _escribirYa = escribir;
+    _errorNumero = _notaNumero = null;
+  });
+
+  Future<void> _cargar() async {
+    setState(() {
+      _cargando = true;
+      _fallo = null;
+    });
+    try {
+      final (:pago, :confirmado) = await _guardado.mirar(
+        adelantado: _adelantado,
+      );
+      final tarda = await _estaTardando();
+      if (!mounted) return;
+      final l = ref.read(licenciaProvider).value;
+      setState(() {
+        _pago = _conSuTarjeta(pago);
+        _tarda = tarda;
+        _cargando = false;
+        if (confirmado) {
+          _confirmado = true;
+          _hasta = pago.vence;
+        }
+        // La licencia guardada dice que debe y el servidor que no.
+        if (!pago.debe && l != null && (!l.valida || l.pagarAntes != null)) {
+          _cambio = true;
+        }
+        // Lo tiene el servidor y aquí sigue en pausa: puede que ya le deje trabajar.
+        if (pago.enRevision && l != null && !l.valida) _cambio = true;
+      });
+    } on Exception catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _cargando = false;
+        _fallo = Fallo.de(e);
+      });
+    }
+  }
+
+  Future<bool> _estaTardando() async {
+    final f = ref.read(pagoGuardadoProvider).enCurso;
+    if (f == null || f.numero.isNotEmpty || f.numeroServidor != null) {
+      return false;
+    }
+    final hace = f.hace(await ref.read(arranqueProvider)());
+    return hace != null && hace >= _yaTarda;
+  }
+
+  /// [pago] con la tarjeta que eligió o que estaba copiando. Si ya no está, la de ahora, y se le dice.
+  MiPago _conSuTarjeta(MiPago pago) {
+    final f = ref.read(pagoGuardadoProvider).enCurso;
+    final aMedias = f != null && f.aMedias;
+    final suya = _aEsta ?? (aMedias ? f.datos.tarjetaFin : null);
+    final cobro = pago.cobro;
+    _cambioTarjeta = false;
+    if (suya == null || cobro == null) return pago;
+    bool es(DatosCobro t) => DatosVistos.ultimas4(t.tarjeta) == suya;
+    if (es(cobro)) return pago;
+    final otra = pago.tarjetas.where(es).firstOrNull;
+    if (otra != null) return pago.pagandoA(otra);
+    if (aMedias && f.pasos.contains(PasoPago.tarjeta)) _cambioTarjeta = true;
+    _porCopiar.addAll(const [PasoPago.tarjeta, PasoPago.telefono]);
+    _aEsta = null;
+    return pago;
+  }
+
+  /// Lo último que se guardó en el teléfono, sin la tarjeta.
+  MiPago? get _visto {
+    final datos = ref.read(pagoGuardadoProvider).datos;
+    return datos == null ? null : MiPago.desde(datos);
+  }
+
+  MiPago? get _loUltimo => _pago ?? _visto;
+
+  /// Lo que tiene delante. Sin internet, lo último que se vio.
+  DatosVistos get _vistos =>
+      DatosVistos.de(_loUltimo, adelantado: _adelantado);
+
+  /// Lo que se le enseñó al pagar, para comparar el SMS.
+  DatosVistos get _pagado {
+    final datos = ref.read(pagoGuardadoProvider).enCurso?.datos;
+    return datos?.importe == null ? _vistos : datos!;
+  }
+
+  CodigosPago? get _codigos => _pago?.codigos ?? _visto?.codigos;
+
+  List<BancoPago> get _bancos => switch (_pago?.bancos) {
+    final b? when b.isNotEmpty => b,
+    _ => _visto?.bancos ?? const [],
+  };
+
+  bool get _hayCodigo {
+    final c = _codigos;
+    if (CodigosPago.limpio(c?.transferir) == null) return false;
+    return c!.entrar == null ||
+        (c.pideBanco ? _bancos.isNotEmpty : c.entrarCon(null) != null);
+  }
+
+  /// Los pasos dados, para marcarlos.
+  Set<String> get _hechos => {
+    ...ref.read(pagoGuardadoProvider).hechos,
+    ..._copiadoAntes,
+  }..removeAll(_porCopiar);
+
+  Set<String> get _faltaCopiar => {
+    PasoPago.tarjeta,
+    PasoPago.importe,
+    if (_pago?.cobro?.telefono != null) PasoPago.telefono,
+  }.difference(_hechos);
+
+  Future<void> _copiar(String paso, String valor) async {
+    await _guardado.paso(paso, _vistos);
+    await Clipboard.setData(ClipboardData(text: valor));
+    // Quien abre Transfermóvil por su cuenta no pasa por el botón: se espera desde que copia.
+    unawaited(_sms.empezar(_vistos));
+    if (!mounted) return;
+    setState(() {
+      _porCopiar.remove(paso);
+      if (paso == PasoPago.tarjeta) _cambioTarjeta = false;
+    });
+  }
+
+  /// Escribe [paso] y empieza a esperar el SMS, en ese orden y antes de abrir nada: el que llegue antes no se puede pedir.
+  /// false: no hay que abrir nada, porque ya hay uno por mirar o se cerró la pantalla.
+  Future<bool> _antesDeSalir(String paso) async {
+    final vistos = _vistos;
+    await _sms.empezar(vistos);
+    if (!mounted || ref.read(esperaSmsProvider).fase.tapa) return false;
+    await _guardado.paso(paso, vistos);
+    return mounted;
+  }
+
+  Future<void> _abrirTransfermovil() async {
+    setState(() => _elegida = VistaPago.rellena);
+    if (!await _antesDeSalir(PasoPago.abrir)) return;
+    final abrio = await ref.read(telefonoPagoProvider).abrirTransfermovil();
+    if (!mounted) return;
+    setState(() {
+      _hayTransfermovil = abrio;
+      _salio = abrio;
+    });
+  }
+
+  Future<void> _poner(String codigo) async {
+    final abrio = await ref.read(telefonoPagoProvider).marcar(codigo);
+    if (mounted) setState(() => _aMano = abrio ? null : codigo);
+  }
+
+  Future<void> _entrar(String codigo, BancoPago? banco) async {
+    setState(() => _elegida = VistaPago.codigo);
+    if (banco != null) {
+      await _guardado.paso(PasoPago.banco(banco.codigo), _vistos);
+      if (!mounted) return;
+    }
+    if (!await _antesDeSalir(PasoPago.codigoEntrar)) return;
+    setState(() => _entrarOtraVez = false);
+    await _poner(codigo);
+  }
+
+  Future<void> _transferir(String codigo) async {
+    setState(() => _elegida = VistaPago.codigo);
+    if (!await _antesDeSalir(PasoPago.codigoTransferir)) return;
+    setState(() => _salio = true);
+    await _poner(codigo);
+  }
+
+  Future<void> _salirDeTransfermovil(String codigo) async {
+    await _guardado.pasoDeEste(PasoPago.codigoSalir);
+    if (mounted) await _poner(codigo);
+  }
+
+  Future<void> _pedirLista(String codigo) async {
+    await _sms.empezarABuscar();
+    if (!mounted || ref.read(esperaSmsProvider).fase.tapa) return;
+    setState(() => _pidioLista = true);
+    await _poner(codigo);
+  }
+
+  Future<void> _listaEnTransfermovil() async {
+    await _sms.empezarABuscar();
+    if (!mounted || ref.read(esperaSmsProvider).fase.tapa) return;
+    final abrio = await ref.read(telefonoPagoProvider).abrirTransfermovil();
+    if (!mounted) return;
+    setState(() {
+      _pidioLista = true;
+      _hayTransfermovil = abrio;
+    });
+  }
+
+  Future<void> _elegirTarjeta() async {
+    final pago = _pago;
+    if (pago == null) return;
+    final otra = await abrirHoja<DatosCobro>(
+      context,
+      titulo: '¿A qué tarjeta pagas?',
+      cuerpo: (context, _) => ListaFilas(
+        filas: [
+          for (final t in [?pago.cobro, ...pago.tarjetas])
+            FilaAccion(
+              key: Key('tarjeta-${DatosVistos.ultimas4(t.tarjeta)}'),
+              icono: identical(t, pago.cobro) ? Icons.check : Icons.credit_card,
+              tono: Tono.primario,
+              titulo: t.banco ?? t.nombre ?? 'Otra tarjeta',
+              detalle: [
+                'Termina en ${DatosVistos.ultimas4(t.tarjeta)}',
+                ?t.titular,
+              ].join(' · '),
+              alPulsar: () => Navigator.of(context).pop(t),
+            ),
+        ],
+      ),
+      pie: (_) => const [],
+    );
+    if (!mounted || otra == null || identical(otra, _pago?.cobro)) return;
+    setState(() {
+      _pago = pago.pagandoA(otra);
+      _aEsta = DatosVistos.ultimas4(otra.tarjeta);
+      _cambioTarjeta = false;
+      _porCopiar.addAll(const [PasoPago.tarjeta, PasoPago.telefono]);
+    });
+  }
+
+  /// Lo que se escribe o se pega en la casilla. De un mensaje entero solo queda el número, a la vista.
+  void _alEscribir(String texto) {
+    final pegado =
+        texto.length > largoMaximoNumero || texto.length - _escrito.length > 6;
+    if (pegado) {
+      _tomar(texto);
+      return;
+    }
+    setState(() {
+      _escrito = texto;
+      _errorNumero = _notaNumero = null;
+    });
+    _apuntarNumero(numeroValido(texto) ?? '');
+  }
+
+  void _apuntarNumero(String numero, [String origen = 'escrito']) =>
+      unawaited(_guardado.anotarNumero(numero, _vistos, origen: origen));
+
+  void _malNumero(String porQue) {
+    _numero.clear();
+    // Mientras lo escribía pudo quedar apuntado.
+    _apuntarNumero('');
+    setState(() {
+      _escrito = '';
+      _notaNumero = null;
+      _errorNumero = porQue;
+    });
+  }
+
+  /// Lo pegado: un SMS entero, la lista de sus últimas operaciones o solo el número. [revisar]: pasa ya a «¿Es este tu pago?».
+  void _tomar(String texto, {bool revisar = false}) {
+    if (leerLista(texto) case final lista?) return _tomarLista(lista);
+    final sms = leerSms(texto);
+    if (sms.tipo == TipoSms.fallo) {
+      _malNumero(
+        'Ese SMS dice que ese intento no se cobró${sms.motivo == null ? '' : ': «${sms.motivo}»'}. '
+        'Si hiciste otro, pega el suyo.',
+      );
+      return;
+    }
+    final numero = numeroDelSms(texto);
+    final cobro = _pago?.cobro;
+    if (numero != null &&
+        (numero == cobro?.tarjeta || numero == cobro?.telefono)) {
+      _malNumero(
+        'Eso es la tarjeta o el teléfono, no el número de transacción. Copia el SMS que te llegó al pagar.',
+      );
+      return;
+    }
+    if (numero == null) {
+      _malNumero(
+        'No encontré el número. Copia un solo SMS, el del pago, o escribe el número.',
+      );
+      return;
+    }
+    final eraMas = texto.trim().length > largoMaximoNumero;
+    _numero.value = TextEditingValue(
+      text: numero,
+      selection: TextSelection.collapsed(offset: numero.length),
+    );
+    setState(() {
+      _escrito = numero;
+      _errorNumero = null;
+      _notaNumero = eraMas
+          ? 'Del mensaje solo tomé el número: $numero. Lo demás no se guarda ni se envía.'
+          : null;
+    });
+    if (revisar) {
+      _revisar(
+        sms.tipo == TipoSms.pago
+            ? sms
+            : SmsPago(TipoSms.pago, numero: numero),
+      );
+    } else {
+      _apuntarNumero(numero);
+    }
+  }
+
+  void _tomarLista(List<SmsPago> lista) {
+    final suyas = lasQueCuadran(lista, _pagado, usados: _yaDados);
+    _numero.clear();
+    _escrito = '';
+    if (suyas.isEmpty) {
+      _malNumero(
+        'En esa lista no vemos tu pago. Puede tardar en salir: mira otra vez en un rato y no pagues de nuevo.',
+      );
+    } else if (suyas.length == 1) {
+      _revisar(suyas.single, origen: 'lista');
+    } else {
+      setState(
+        () => _leido = EsperaSms(
+          fase: FaseSms.elegir,
+          opciones: suyas,
+          origen: 'lista',
+        ),
+      );
+    }
+  }
+
+  /// Los números que el servidor ya tiene.
+  Set<String> get _yaDados => {
+    for (final f in ref.read(pagoGuardadoProvider).fichas)
+      ?f.numeroServidor,
+  };
+
+  void _revisar(SmsPago sms, {String origen = 'escrito'}) {
+    if (_yaDados.contains(sms.numero)) {
+      setState(
+        () => _errorNumero = 'Ese número ya nos lo diste. Mira en tu SMS si le falta o le cambia una letra.',
+      );
+      return;
+    }
+    final mal = descuadre(sms, _pagado);
+    // Si no cuadra se apunta cuando diga que es el suyo.
+    if (mal == null) _apuntarNumero(sms.numero, origen);
+    setState(() {
+      _errorNumero = _notaNumero = null;
+      _leido = EsperaSms(
+        fase: FaseSms.revisar,
+        sms: sms,
+        descuadre: mal,
+        origen: origen,
+      );
+    });
+  }
+
+  Future<void> _pegar() async {
+    final texto = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+    if (!mounted) return;
+    if (texto == null || texto.trim().isEmpty) {
+      setState(
+        () => _errorNumero = 'No hay nada copiado. En tus mensajes, deja el dedo sobre el SMS del pago y toca «Copiar».',
+      );
+      return;
+    }
+    _tomar(texto, revisar: true);
+  }
+
+  void _revisarEscrito() {
+    final numero = numeroDelSms(_numero.text.trim());
+    if (numero == null) {
+      setState(
+        () => _errorNumero = 'Ese número no está completo. Míralo en tu SMS, junto a «Nro. Transaccion».',
+      );
+      return;
+    }
+    _tomar(numero, revisar: true);
+  }
+
+  /// El número que quedó apuntado y sin mandar: se apagó antes de decir que era el suyo.
+  EsperaSms _deLaFicha(FichaPago f) => EsperaSms(
+    fase: FaseSms.revisar,
+    sms: SmsPago(TipoSms.pago, numero: f.numero),
+    origen: f.origen ?? 'escrito',
+  );
+
+  /// «Sí, es mi pago», con lo que trajo el SMS o con lo que puso él.
+  Future<void> _esMiPago(EsperaSms? suyo) async {
+    if (_enviando) return;
+    final EsperaSms leido = suyo ?? ref.read(esperaSmsProvider);
+    final numero = leido.sms?.numero;
+    if (numero == null) return;
+    setState(() => _enviando = true);
+    if (suyo == null) {
+      await _sms.aceptar();
+      if (!mounted) return;
+    }
+    await _enviar(numero, origen: leido.origen);
+    if (mounted && suyo == null) _sms.cerrar();
+  }
+
+  /// «No es este».
+  void _noEsEste(EsperaSms? suyo) {
+    if (suyo == null) {
+      unawaited(_sms.noEsEste());
+      return;
+    }
+    _numero.clear();
+    _escrito = '';
+    _apuntarNumero('');
+    setState(() {
+      _leido = null;
+      _elegida = VistaPago.numero;
+    });
+  }
+
+  void _elegir(EsperaSms? suyo, SmsPago? cual) {
+    if (suyo == null) {
+      unawaited(_sms.elegir(cual));
+    } else if (cual != null) {
+      _revisar(cual, origen: 'lista');
+    } else {
+      setState(() => _leido = null);
+      _malNumero(
+        'Si ninguna es la tuya, puede tardar en salir. Mira otra vez en un rato y no pagues de nuevo.',
+      );
+    }
+  }
+
+  /// Deja lo que se decía del SMS y va a [vista].
+  void _trasElSms(VistaPago vista, {bool escribir = false}) {
+    _sms.cerrar();
+    _ir(vista, escribir: escribir);
+  }
+
+  /// «Sí»: con su número, si lo tiene.
+  Future<void> _enviar(String? numero, {String? origen}) async {
+    setState(() {
+      _enviando = true;
+      _deMas = false;
+      _leido = null;
+      _errorNumero = _notaNumero = _errorEnvio = null;
+    });
+    try {
+      final r = await _guardado.avisar(
+        _vistos,
+        numero: numero,
+        origen: numero == null ? null : origen ?? 'escrito',
+      );
+      if (!mounted) return;
+      _cambio = true;
+      final antes = _loUltimo;
+      _limpiar();
+      if (r.deMas) {
+        setState(() {
+          _enviando = false;
+          _deMas = true;
+        });
+        // Lo que debe ahora es otra cosa, y se puede pagar.
+        await _cargar();
+        return;
+      }
+      setState(() {
+        _enviando = false;
+        _confirmado = r.confirmado;
+        _hasta = r.hasta;
+        _pago = (antes ?? const MiPago()).conResultado(r);
+      });
+    } on PostgrestException catch (e) {
+      _noEnviado(textoRechazo(e));
+    } on Exception catch (e) {
+      final fallo = Fallo.de(e);
+      _noEnviado(
+        e is AvisoAnulado || fallo == Fallo.red ? null : fallo.mensaje,
+      );
+    }
+  }
+
+  /// Ese pago ya está contestado: el siguiente empieza de cero.
+  void _limpiar() {
+    _numero.clear();
+    _escrito = '';
+    _elegida = null;
+    _copiadoAntes = const {};
+    _porCopiar.clear();
+    _casillas.clear();
+    _salio = _pidioLista = _tarda = false;
+  }
+
+  void _noEnviado(String? porQue) {
+    if (!mounted) return;
+    setState(() {
+      _enviando = false;
+      _elegida = null;
+      _errorEnvio = porQue;
+    });
+  }
+
+  /// «No sé»: el servidor también lo busca, y mientras puede trabajar igual que con «Sí».
+  Future<void> _noSe() async {
+    if (_enviando) return;
+    setState(() {
+      _enviando = true;
+      _errorEnvio = null;
+    });
+    await _guardado.responder(RespuestaPago.noSe, _vistos);
+    await _acabarDeMandar();
+  }
+
+  /// Lo que quedó sin mandar. Si tampoco se pudo guardar, primero se intenta escribir.
+  Future<void> _mandarAhora() async {
+    if (_enviando) return;
+    setState(() {
+      _enviando = true;
+      _errorEnvio = null;
+    });
+    await _acabarDeMandar();
+  }
+
+  Future<void> _acabarDeMandar() async {
+    await _guardado.enviarPendientes();
+    if (!mounted) return;
+    final guardado = ref.read(pagoGuardadoProvider);
+    final falta = guardado.aMedias && guardado.enCurso!.porMandar;
+    setState(() {
+      _enviando = false;
+      if (falta) {
+        _elegida = null;
+      } else {
+        _cambio = true;
+        _limpiar();
+      }
+    });
+    if (!falta) await _cargar();
+  }
+
+  /// «No»: se cierra lo empezado y vuelve a los datos, con lo copiado marcado.
+  Future<void> _noPague() async {
+    if (_enviando) return;
+    final guardado = ref.read(pagoGuardadoProvider);
+    final porCodigo = guardado.enCurso?.porCodigo ?? false;
+    final copiado = _hechos.intersection(const {
+      PasoPago.tarjeta,
+      PasoPago.importe,
+      PasoPago.telefono,
+    });
+    setState(() {
+      _enviando = true;
+      _errorEnvio = null;
+    });
+    await _guardado.responder(RespuestaPago.no, _vistos);
+    if (!mounted) return;
+    _limpiar();
+    _copiadoAntes = copiado;
+    // Lo cierra en el servidor antes de pedir otra vez a dónde pagar.
+    await _cargar();
+    if (!mounted) return;
+    setState(() {
+      _enviando = false;
+      _entrarOtraVez = false;
+      _elegida = porCodigo && _hayCodigo
+          ? VistaPago.codigo
+          : VistaPago.rellena;
+    });
+  }
+
+  Future<void> _whatsapp(String numero) async {
+    final perfil = ref.read(perfilProvider).value;
+    final tel = perfil?.telefono;
+    final aviso = _suAviso?.corto;
+    final transaccion = _suNumero;
+    final plan = _loUltimo?.plan;
+    final abrio = await ref
+        .read(telefonoPagoProvider)
+        .whatsapp(
+          numero,
+          [
+            'Hola. Soy ${perfil?.nombre ?? ''}${tel == null ? '' : ', teléfono $tel'}.',
+            'Necesito ayuda con el pago de mi plan${plan == null ? '' : ' (${dinero(plan.importe, plan.moneda)})'}.',
+            if (aviso != null) 'Aviso $aviso.',
+            if (transaccion != null) 'Transacción $transaccion.',
+          ].join(' '),
+        );
+    if (!mounted) return;
+    setState(
+      () => _dichoWhatsapp = abrio
+          ? 'En WhatsApp, toca enviar. No mandes nunca tu PIN ni tu tarjeta.'
+          : 'No encontramos WhatsApp en este teléfono. Escríbenos al $numero.',
+    );
+  }
+
+  /// El aviso del servidor que es este pago.
+  AvisoServidor? get _suAviso {
+    final avisos = _loUltimo?.avisos ?? const <AvisoServidor>[];
+    final id = ref.read(pagoGuardadoProvider).enCurso?.idAviso;
+    return avisos.where((a) => a.id == id).firstOrNull ??
+        avisos.where((a) => a.paso.loTiene && !a.deMas).firstOrNull;
+  }
+
+  /// El número de transacción que tiene el servidor, o el que se dio aquí.
+  String? get _suNumero {
+    final f = ref.read(pagoGuardadoProvider).enCurso;
+    final n = f?.numeroServidor ?? _suAviso?.numero ?? f?.numero;
+    return n == null || n.isEmpty ? null : n;
+  }
+
+  String? get _suImporte {
+    final aviso = _suAviso;
+    final datos = ref.read(pagoGuardadoProvider).enCurso?.datos;
+    final plan = _loUltimo?.plan;
+    return switch ((aviso?.importe, datos?.importe, plan?.importe)) {
+      (final num n, _, _) => dinero(n, aviso?.moneda ?? 'CUP'),
+      (_, final num n, _) => dinero(n, datos?.moneda ?? 'CUP'),
+      (_, _, final num n) => dinero(n, plan?.moneda ?? 'CUP'),
+      _ => null,
+    };
+  }
+
+  bool get _trabaja {
+    final licencia = ref.read(licenciaProvider);
+    return licencia.vale ||
+        ref.read(pagoGuardadoProvider).sigueTrabajando(licencia.value);
+  }
+
+  /// Avisar le basta para seguir trabajando. Con un servidor que no lo dice, no se promete.
+  bool get _trabajaria =>
+      _loUltimo?.confirmacion != null &&
+      ref
+          .read(pagoGuardadoProvider)
+          .trabajaSiAvisa(ref.read(licenciaProvider).value);
+
+  /// Quien puede trabajar va a sus solicitudes; quien no, a donde estaba.
+  void _seguir() {
+    if (_trabaja) {
+      ref.read(volverAlInicioProvider.notifier).ir(context);
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+}

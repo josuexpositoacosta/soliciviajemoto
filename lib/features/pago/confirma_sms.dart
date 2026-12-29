@@ -12,6 +12,8 @@ import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pago/espera_sms.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
+import 'package:soliciviajemoto/features/pago/piezas_pago.dart';
+import 'package:soliciviajemoto/features/pago/sms_pago.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
     show Nota, TonoNota;
@@ -26,8 +28,15 @@ class ConfirmaSms extends ConsumerWidget {
     required this.alPegar,
     required this.alEscribir,
     required this.alVolverAPagar,
+    required this.alBuscar,
+    required this.alElegir,
+    required this.alSeguir,
     super.key,
+    this.leido,
   });
+
+  /// Lo que pegó o escribió él, para que diga si es el suyo igual que el SMS leído. null: lo que diga la espera.
+  final EsperaSms? leido;
 
   final bool enviando;
 
@@ -40,21 +49,37 @@ class ConfirmaSms extends ConsumerWidget {
   final VoidCallback alEscribir;
   final VoidCallback alVolverAPagar;
 
-  static const _hueco = SizedBox(height: Medidas.sm);
+  /// «Buscar en mis últimas operaciones».
+  final VoidCallback alBuscar;
 
-  Widget _pegar(String detalle) => ListaFilas(
-    key: const Key('sms-otra-via'),
-    filas: [
-      FilaAccion(
-        key: const Key('sms-pegar'),
-        icono: Icons.content_paste,
-        tono: Tono.primario,
-        titulo: 'Pegar mi SMS',
-        detalle: detalle,
-        alPulsar: alPegar,
-      ),
-    ],
-  );
+  /// Cuál es la suya entre varias; null, ninguna.
+  final void Function(SmsPago? cual) alElegir;
+  final VoidCallback alSeguir;
+
+  /// Los dos caminos de siempre. Sin [pegar], solo buscar.
+  Widget _vias({String? pegar, String buscar = 'Pides un SMS con las 10 últimas'}) =>
+      ListaFilas(
+        key: const Key('sms-otra-via'),
+        filas: [
+          if (pegar != null)
+            FilaAccion(
+              key: const Key('sms-pegar'),
+              icono: Icons.content_paste,
+              tono: Tono.primario,
+              titulo: 'Pegar mi SMS',
+              detalle: pegar,
+              alPulsar: alPegar,
+            ),
+          FilaAccion(
+            key: const Key('sms-buscar'),
+            icono: Icons.search,
+            tono: Tono.primario,
+            titulo: 'Buscar en mis últimas operaciones',
+            detalle: buscar,
+            alPulsar: alBuscar,
+          ),
+        ],
+      );
 
   static Widget _boton(
     String clave,
@@ -74,7 +99,6 @@ class ConfirmaSms extends ConsumerWidget {
 
   /// Un mensaje, lo que lo explica y los botones.
   (List<Widget>, List<Widget>) _partes(
-    BuildContext context,
     EsperaSms espera, {
     required bool trabaja,
     required DateTime ahora,
@@ -97,9 +121,9 @@ class ConfirmaSms extends ConsumerWidget {
     );
     Widget seguir() => _boton(
       'sms-seguir',
-      'Seguir',
-      Icons.arrow_forward,
-      () => Navigator.of(context).maybePop(),
+      trabaja ? 'Ver solicitudes' : 'Volver',
+      trabaja ? Icons.notifications : Icons.arrow_back,
+      alSeguir,
     );
     // Mientras el servidor no deje trabajar a quien espera (8B2), solo se promete a quien ya puede.
     final tranquilo = Nota(
@@ -128,25 +152,28 @@ class ConfirmaSms extends ConsumerWidget {
         final sms = espera.sms!;
         final mal = espera.descuadre;
         final moneda = sms.moneda ?? 'CUP';
+        final soloNumero = sms.importe == null && sms.fecha == null;
         return (
           [
             mensaje(
               Icons.receipt_long,
               '¿Es este tu pago?',
-              'Mira el importe y la fecha.',
+              soloNumero
+                  ? 'Compáralo con tu SMS, letra a letra. Se confunden el 0 y la O.'
+                  : 'Mira el importe y la fecha.',
             ),
-            if (mal?.importe != null) ...[
+            if (mal?.importe != null && debe != null) ...[
               Nota(
                 key: const Key('sms-otro-importe'),
                 texto:
-                    'Pagaste otro importe: tu plan es de ${dinero(debe!, monedaDebe ?? 'CUP')}. Si es tu pago, mándalo y una persona '
+                    'Pagaste otro importe: tu plan es de ${dinero(debe, monedaDebe ?? 'CUP')}. Si es tu pago, mándalo y una persona '
                     'decide cuántos días te tocan. No mandes lo que falta ni pagues otra vez.',
                 icono: Icons.warning,
                 tono: TonoNota.aviso,
               ),
-              _hueco,
+              huecoPago,
             ],
-            if (mal?.tarjetaFin != null) ...[
+            if (mal?.tarjetaFin != null && tarjetaNuestra != null) ...[
               Nota(
                 key: const Key('sms-otra-tarjeta'),
                 texto:
@@ -155,7 +182,7 @@ class ConfirmaSms extends ConsumerWidget {
                 icono: Icons.credit_card,
                 tono: TonoNota.error,
               ),
-              _hueco,
+              huecoPago,
             ],
             Tarjeta(
               key: const Key('sms-datos'),
@@ -163,18 +190,24 @@ class ConfirmaSms extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (sms.importe case final importe?)
-                    _Dato('Importe', dinero(importe, moneda), grande: true),
+                    DatoPago(
+                      'Importe',
+                      dinero(importe, moneda),
+                      grande: true,
+                    ),
                   if (sms.fecha case final fecha?)
-                    _Dato('Fecha', fechaLargaTexto(fecha, ahora)),
+                    DatoPago('Fecha', fechaLargaTexto(fecha, ahora)),
                   if (sms.tarjetaFin case final fin?)
-                    _Dato('Tarjeta', 'termina en $fin'),
-                  _Dato('Número', sms.numero),
+                    DatoPago('Tarjeta', 'termina en $fin'),
+                  DatoPago('Número', sms.numero),
                 ],
               ),
             ),
-            _hueco,
-            const Nota(
-              texto: 'Solo mandamos estos datos. Tu saldo, nunca.',
+            huecoPago,
+            Nota(
+              texto: espera.origen == 'lista'
+                  ? 'Solo usamos esta línea. Las demás no se guardan ni salen de tu teléfono.'
+                  : 'Solo mandamos estos datos. Tu saldo, nunca.',
               icono: Icons.lock,
             ),
           ],
@@ -196,6 +229,74 @@ class ConfirmaSms extends ConsumerWidget {
             ),
           ],
         );
+      case FaseSms.elegir:
+        return (
+          [
+            mensaje(
+              Icons.receipt_long,
+              debe == null
+                  ? 'Hay varias iguales'
+                  : 'Hay ${espera.opciones.length} de ${dinero(debe, monedaDebe ?? 'CUP')}',
+              'Toca la de tu plan.',
+            ),
+            ListaFilas(
+              key: const Key('sms-opciones'),
+              filas: [
+                for (final o in espera.opciones)
+                  FilaAccion(
+                    key: Key('sms-opcion-${o.numero}'),
+                    icono: Icons.receipt_long,
+                    tono: Tono.primario,
+                    titulo: [
+                      if (o.importe case final importe?)
+                        dinero(importe, o.moneda ?? 'CUP'),
+                      if (o.fecha case final fecha?)
+                        fechaLargaTexto(fecha, ahora),
+                    ].join(' · '),
+                    detalle: o.numero,
+                    alPulsar: () => alElegir(o),
+                  ),
+              ],
+            ),
+            huecoPago,
+            const Nota(
+              texto: '¿No sabes cuál? Elige la que creas: nosotros miramos cuál llegó a nuestra tarjeta.',
+              icono: Icons.info,
+            ),
+          ],
+          [
+            _boton(
+              'sms-ninguna',
+              'Ninguna es de mi plan',
+              Icons.close,
+              () => alElegir(null),
+              segundo: true,
+            ),
+          ],
+        );
+      case FaseSms.noEsta:
+        return (
+          [
+            mensaje(
+              Icons.search_off,
+              'No está entre las 10 últimas',
+              'Puede tardar en salir. Mira otra vez en un rato.',
+            ),
+            tranquilo,
+            huecoPago,
+            const Nota(
+              texto: 'No pagues otra vez todavía.',
+              icono: Icons.back_hand,
+              tono: TonoNota.aviso,
+            ),
+            huecoPago,
+            _vias(
+              pegar: 'Si ya te llegó',
+              buscar: 'Mejor dentro de un rato',
+            ),
+          ],
+          [seguir()],
+        );
       case FaseSms.noPermitio:
         return (
           [
@@ -205,8 +306,8 @@ class ConfirmaSms extends ConsumerWidget {
               'No leímos el mensaje. Puedes darnos tu pago tú mismo.',
               Tono.exito,
             ),
-            _pegar('Eliges tú qué mensaje'),
-            _hueco,
+            _vias(pegar: 'Eliges tú qué mensaje'),
+            huecoPago,
             const Nota(
               texto: 'Si ya pagaste, no pagues otra vez.',
               icono: Icons.info,
@@ -223,6 +324,8 @@ class ConfirmaSms extends ConsumerWidget {
               'Android solo deja unos minutos. El mensaje sigue en tu teléfono.',
             ),
             tranquilo,
+            huecoPago,
+            _vias(),
           ],
           [
             _boton(
@@ -275,14 +378,14 @@ class ConfirmaSms extends ConsumerWidget {
               texto: 'Prueba con otra tarjeta tuya, o pregunta a tu banco.',
               icono: Icons.credit_card,
             ),
-            _hueco,
+            huecoPago,
             const Nota(
-              texto: '¿Lo intentaste más de una vez? Mira antes tus mensajes: pudo salir otro intento.',
+              texto: '¿Lo intentaste más de una vez? Busca antes tu pago: pudo salir otro intento.',
               icono: Icons.back_hand,
               tono: TonoNota.aviso,
             ),
-            _hueco,
-            _pegar('Si otro intento sí salió'),
+            huecoPago,
+            _vias(pegar: 'Si otro intento sí salió'),
           ],
           [
             _boton(
@@ -298,11 +401,12 @@ class ConfirmaSms extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final datos = ref.watch(pagoGuardadoProvider).enCurso?.datos;
+    final guardado = ref.watch(pagoGuardadoProvider);
+    final datos = guardado.enCurso?.datos;
+    final licencia = ref.watch(licenciaProvider);
     final (cuerpo, pie) = _partes(
-      context,
-      ref.watch(esperaSmsProvider),
-      trabaja: ref.watch(licenciaProvider).vale,
+      leido ?? ref.watch(esperaSmsProvider),
+      trabaja: licencia.vale || guardado.sigueTrabajando(licencia.value),
       ahora: ref.read(relojProvider)(),
       debe: datos?.importe,
       monedaDebe: datos?.moneda,
@@ -315,60 +419,10 @@ class ConfirmaSms extends ConsumerWidget {
         accion: BotonAyuda(guia: guiaSms, vidrio: false),
       ),
       cuerpo: [
-        const Text(
-          'Paso 4 de 4: confirma',
-          style: TextStyle(
-            fontSize: Letra.pequeno,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: Medidas.s),
-        const ExcludeSemantics(
-          child: ProgresoPasos(paso: 4, total: 4, hechosEnVerde: true),
-        ),
-        const SizedBox(height: Medidas.sm),
+        const BarraPago(4),
         ...cuerpo,
       ],
       pie: pie,
-    );
-  }
-}
-
-/// Un dato con su nombre. Con la letra grande, el valor baja a otra línea.
-class _Dato extends StatelessWidget {
-  const new(this.nombre, this.valor, {this.grande = false});
-
-  final String nombre;
-  final String valor;
-  final bool grande;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Medidas.s),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: Medidas.sm,
-          children: [
-            Text(
-              nombre,
-              style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
-            ),
-            Text(
-              valor,
-              style: grande
-                  ? Letra.titular(Letra.titulo, color: p.primarioTexto)
-                  : const TextStyle(
-                      fontSize: Letra.cuerpo,
-                      fontWeight: FontWeight.w700,
-                    ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

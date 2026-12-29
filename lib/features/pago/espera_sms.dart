@@ -21,6 +21,12 @@ enum FaseSms {
 
   /// Leído: «¿Es este tu pago?».
   revisar,
+
+  /// En sus últimas operaciones hay varias que pueden ser: elige él.
+  elegir,
+
+  /// Llegaron sus últimas operaciones y ninguna cuadra. No quiere decir que no pagara.
+  noEsta,
   noPermitio,
   tarde,
   sinEntender,
@@ -46,7 +52,14 @@ enum NotaSms {
 }
 
 class EsperaSms {
-  const new({this.fase = FaseSms.nada, this.sms, this.descuadre, this.nota});
+  const new({
+    this.fase = FaseSms.nada,
+    this.sms,
+    this.descuadre,
+    this.nota,
+    this.opciones = const [],
+    this.origen = 'sms',
+  });
 
   final FaseSms fase;
 
@@ -56,6 +69,12 @@ class EsperaSms {
   /// Lo que no coincide con lo que se debe. Se explica y se deja seguir.
   final Descuadre? descuadre;
   final NotaSms? nota;
+
+  /// Entre las que elige, en [FaseSms.elegir].
+  final List<SmsPago> opciones;
+
+  /// De dónde salió el número: `sms`, `lista` o `escrito`.
+  final String origen;
 }
 
 class EsperaSmsControl extends Notifier<EsperaSms> {
@@ -116,6 +135,15 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
     if (r.mounted && !_ocupado) await _esperar(r);
   }
 
+  /// Va a pedir sus últimas operaciones: su SMS se espera igual que el del pago, también si el servidor ya tiene el aviso.
+  Future<void> empezarABuscar() async {
+    final r = ref;
+    await r
+        .read(pagoGuardadoProvider.notifier)
+        .pasoDeEste(PasoPago.esperarSms);
+    if (r.mounted && !_ocupado) await _esperar(r);
+  }
+
   /// Al abrir la pantalla del pago se vuelve a esperar aunque hiciera mucho.
   Future<void> alAbrir() => _mirar(renovar: true);
 
@@ -137,7 +165,10 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
     if (f != null && (renovar || e.viva)) await _esperar(r);
   }
 
-  bool get _sinHueco => _ocupado || state.fase == FaseSms.revisar;
+  bool get _sinHueco =>
+      _ocupado ||
+      state.fase == FaseSms.revisar ||
+      state.fase == FaseSms.elegir;
 
   Future<void> _esperar(Ref r, {NotaSms? nota}) async {
     final f = _ficha;
@@ -182,7 +213,7 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
         case RespuestaSms.tarde:
           state = const EsperaSms(fase: FaseSms.tarde);
         case RespuestaSms.permitido:
-          await _leido(r, f.id, leerSms(respuesta.texto));
+          await _leido(r, f.id, respuesta.texto);
       }
     } finally {
       if (r.mounted) {
@@ -193,13 +224,15 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
     }
   }
 
-  Future<void> _leido(Ref r, String id, SmsPago sms) async {
+  Future<void> _leido(Ref r, String id, String texto) async {
     final f = _ficha;
     // Mientras se preguntaba, ese pago se cerró o empezó otro.
     if (f == null || f.id != id) {
       state = const EsperaSms();
       return;
     }
+    if (leerLista(texto) case final lista?) return await _deLaLista(r, f, lista);
+    final sms = leerSms(texto);
     switch (sms.tipo) {
       case TipoSms.otro:
         state = const EsperaSms(fase: FaseSms.esperando, nota: NotaSms.otro);
@@ -227,11 +260,55 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
     }
   }
 
-  Future<void> _apuntar(Ref r, FichaPago f, String numero) async {
+  Future<void> _deLaLista(Ref r, FichaPago f, List<SmsPago> lista) async {
+    final suyas = lasQueCuadran(
+      lista,
+      f.datos,
+      usados: {
+        for (final o in r.read(pagoGuardadoProvider).fichas)
+          ?o.numeroServidor,
+      },
+    );
+    switch (suyas) {
+      case []:
+        state = const EsperaSms(fase: FaseSms.noEsta);
+        await _esperar(r);
+      case [final una]:
+        await _apuntar(r, f, una.numero, 'lista');
+        if (!r.mounted) return;
+        state = EsperaSms(fase: FaseSms.revisar, sms: una, origen: 'lista');
+      case _:
+        state = EsperaSms(
+          fase: FaseSms.elegir,
+          opciones: suyas,
+          origen: 'lista',
+        );
+    }
+  }
+
+  /// Dice cuál de las [EsperaSms.opciones] es la suya. null: ninguna.
+  Future<void> elegir(SmsPago? cual) async {
+    final r = ref;
+    final f = _ficha;
+    if (state.fase != FaseSms.elegir) return;
+    if (cual == null || f == null) {
+      state = const EsperaSms(fase: FaseSms.noEsta);
+      return await _esperar(r);
+    }
+    state = EsperaSms(fase: FaseSms.revisar, sms: cual, origen: 'lista');
+    await _apuntar(r, f, cual.numero, 'lista');
+  }
+
+  Future<void> _apuntar(
+    Ref r,
+    FichaPago f,
+    String numero, [
+    String origen = 'sms',
+  ]) async {
     _antes = (numero: f.numero, origen: f.origen);
     await r
         .read(pagoGuardadoProvider.notifier)
-        .anotarNumero(numero, f.datos, origen: 'sms');
+        .anotarNumero(numero, f.datos, origen: origen);
   }
 
   /// «Sí, es mi pago»: queda apuntado. Lo manda la pantalla, que después llama a [cerrar].
@@ -240,7 +317,9 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
     final f = _ficha;
     final sms = state.sms;
     if (state.fase != FaseSms.revisar || f == null || sms == null) return;
-    if (f.numero != sms.numero) await _apuntar(r, f, sms.numero);
+    if (f.numero != sms.numero) {
+      await _apuntar(r, f, sms.numero, state.origen);
+    }
   }
 
   /// «No es este»: se quita y se espera otro.

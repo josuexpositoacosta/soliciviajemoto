@@ -1,0 +1,126 @@
+/// Qué se ve en «Tu pago» en cada momento (docs/17, «Un solo camino para volver»). Lógica pura: con lo que sabe el servidor y lo
+/// que quedó escrito en el teléfono sale siempre el mismo sitio, también tras apagarse.
+library;
+
+import 'package:soliciviajemoto/features/pago/mi_pago.dart';
+import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
+
+enum VistaPago {
+  cargando,
+
+  /// Hace falta internet para saber a dónde se paga.
+  sinRed,
+  gratis,
+  noToca,
+
+  /// Debe, pero quien cobra aún no puso tarjeta o precio.
+  sinCobro,
+
+  /// PA1, paso 1: cuánto es y qué va a pasar.
+  prepara,
+
+  /// PA1, paso 2: «Así se rellena».
+  rellena,
+
+  /// PA2, paso 2: por código.
+  codigo,
+
+  /// Paso 3: «¿Llegaste a pagar?».
+  pregunta,
+
+  /// PA4: pegar el SMS o escribir el número.
+  numero,
+
+  /// PA4: sus últimas operaciones.
+  buscar,
+
+  /// Puso el número y falta que diga que es el suyo.
+  revisar,
+  mandando,
+
+  /// Contestó y el servidor aún no lo sabe.
+  guardado,
+
+  /// Lo mismo, y además el teléfono no pudo escribirlo.
+  noGuardado,
+
+  /// El servidor no aceptó el aviso.
+  negado,
+
+  /// El servidor lo tiene y lo busca.
+  esperando,
+  rechazado,
+  confirmado;
+
+  /// El paso de la barra. 5: los cuatro, hechos. null: no se está pagando.
+  int? get paso => switch (this) {
+    cargando || gratis || noToca || sinCobro => null,
+    sinRed || prepara => 1,
+    rellena || codigo => 2,
+    pregunta => 3,
+    confirmado => 5,
+    _ => 4,
+  };
+}
+
+/// [elegida]: a dónde quiso ir la persona. Se respeta mientras no haya algo más urgente que decirle.
+VistaPago vistaPago({
+  required MiPago? pago,
+  required PagoGuardado guardado,
+  VistaPago? elegida,
+  bool cargando = false,
+  bool sinRed = false,
+  bool mandando = false,
+  bool confirmado = false,
+  bool adelantado = false,
+}) {
+  if (mandando) return VistaPago.mandando;
+  if (confirmado) return VistaPago.confirmado;
+  if (elegida == VistaPago.numero || elegida == VistaPago.buscar) {
+    return elegida!;
+  }
+  final f = guardado.enCurso;
+  if (f != null && f.aMedias) {
+    if (f.porMandar) {
+      return guardado.sinEscribir.contains(f.id)
+          ? VistaPago.noGuardado
+          : VistaPago.guardado;
+    }
+    if (f.negado != null) return VistaPago.negado;
+    if (f.numeroSinMandar) return VistaPago.revisar;
+  }
+  // El servidor ya tiene su pago: ni se le pregunta ni se le enseña a dónde pagar.
+  if (guardado.enRevision || (pago?.enRevision ?? false)) {
+    return VistaPago.esperando;
+  }
+  if (elegida == VistaPago.pregunta) return VistaPago.pregunta;
+  final sePuede = pago?.sePuedePagar ?? false;
+  if (sePuede &&
+      const {
+        VistaPago.prepara,
+        VistaPago.rellena,
+        VistaPago.codigo,
+      }.contains(elegida)) {
+    return elegida!;
+  }
+  if (f != null && f.aMedias) {
+    // Pudo pagar y no consta: antes de nada se le pregunta, también sin internet.
+    if (f.porPreguntar && (f.salioAPagar || f.respuesta != null)) {
+      return VistaPago.pregunta;
+    }
+    if (sePuede && f.pasos.isNotEmpty) {
+      return f.porCodigo ? VistaPago.codigo : VistaPago.rellena;
+    }
+  }
+  if (pago == null) return cargando ? VistaPago.cargando : VistaPago.sinRed;
+  if (pago.rechazado) return VistaPago.rechazado;
+  if (pago.gratis) return VistaPago.gratis;
+  if (!pago.debe && !adelantado) return VistaPago.noToca;
+  if (sePuede) return VistaPago.prepara;
+  // Lo guardado en el teléfono no lleva la tarjeta: que falte no dice nada hasta preguntar.
+  return cargando
+      ? VistaPago.cargando
+      : sinRed
+      ? VistaPago.sinRed
+      : VistaPago.sinCobro;
+}

@@ -1,0 +1,665 @@
+/// 8B4 · PA1, PA2 y PA4: cada sitio de «Tu pago» y cómo se llega y se vuelve. Todos los datos son inventados.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pago/en_espera.dart';
+import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
+import 'package:soliciviajemoto/features/pago/mi_pago.dart';
+import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
+import 'package:soliciviajemoto/features/pago/vista_pago.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+
+import 'esperar_sms_test.dart' show smsFallo, smsLista;
+import 'falsos.dart' hide guardado;
+import 'falsos.dart' as falsos show guardado;
+import 'inicio_test.dart' as inicio;
+import 'pago_servidor_test.dart' show buscando, porPagar;
+import 'pago_test.dart' show clave, guardado, portapapeles, pulsar;
+import 'pausa_test.dart' show pausa;
+
+const numero = 'FALSO00000001';
+
+/// El servidor de verdad, que entiende el id de cada pago. [no]: con qué rechaza los avisos.
+class Pago extends PagoFalso {
+  new([Map<String, dynamic>? datos]) {
+    conId = true;
+    this.datos = datos ?? {...porPagar, 'whatsapp': '5350000001'};
+    respuesta = {'estado': 'en_revision', 'espera': 'esperando'};
+  }
+
+  PostgrestException? no;
+
+  @override
+  Future<Map<String, dynamic>> avisarConId(Map<String, dynamic> datos) {
+    if (no != null) throw no!;
+    return super.avisarConId(datos);
+  }
+}
+
+const activa = Licencia(
+  estado: EstadoLicencia.activa,
+  tipo: TipoLicencia.suscripcion,
+  dias: 3,
+);
+
+void main() {
+  Future<void> abrir(
+    WidgetTester tester,
+    PagoFalso pago, {
+    TelefonoPagoFalso? telefono,
+    LectorSmsFalso? lector,
+    double escala = 1,
+    double alto = 780,
+    Map<String, Object> memoria = const {},
+  }) async {
+    movil(tester, alto: alto);
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      perfil: inicio.conductor(),
+      licencia: LicenciaFalsa(pausa('sin_pagar')),
+      pago: pago,
+      telefonoPago: telefono,
+      lectorSms: lector,
+      escalaTexto: escala,
+      memoria: memoria,
+    );
+    await pulsar(tester, 'pagar-mi-plan');
+  }
+
+  /// La app de cero, con lo que quedó escrito.
+  Future<Map<String, Object>> apagar(WidgetTester tester) async {
+    final antes = await falsos.guardado();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    return antes;
+  }
+
+  Future<void> copiarTodo(WidgetTester tester) async {
+    for (final dato in ['tarjeta', 'importe', 'telefono']) {
+      await pulsar(tester, 'copiar-$dato');
+    }
+  }
+
+  Future<void> irYVolver(WidgetTester tester) async {
+    salirYVolver(tester);
+    await tester.pumpAndSettle();
+  }
+
+  /// Hasta «¿Llegaste a pagar?», por Transfermóvil.
+  Future<void> hastaLaPregunta(WidgetTester tester) async {
+    await pulsar(tester, 'empezar-a-pagar');
+    await copiarTodo(tester);
+    await pulsar(tester, 'abrir-transfermovil');
+    await irYVolver(tester);
+  }
+
+  group('qué se ve', () {
+    final debe = MiPago.desde(porPagar);
+    PagoGuardado con(FichaPago f, {bool escrito = true}) => PagoGuardado(
+      cargado: true,
+      fichas: [f],
+      sinEscribir: escrito ? const {} : {f.id},
+    );
+    FichaPago ficha({
+      Set<String> pasos = const {PasoPago.tarjeta, PasoPago.abrir},
+      RespuestaPago? respuesta,
+      String numero = '',
+      bool porMandar = false,
+      String? negado,
+      ServidorPago servidor = ServidorPago.nada,
+    }) => FichaPago(
+      id: 'p1',
+      orden: 1,
+      pasos: pasos,
+      respuesta: respuesta,
+      numero: numero,
+      porMandar: porMandar,
+      negado: negado,
+      servidor: servidor,
+    );
+
+    test('por dónde iba, también sin internet', () {
+      VistaPago ver(FichaPago f, {MiPago? pago, bool escrito = true}) =>
+          vistaPago(pago: pago, guardado: con(f, escrito: escrito), sinRed: true);
+      expect(ver(ficha()), VistaPago.pregunta);
+      expect(ver(ficha(respuesta: RespuestaPago.noSe)), VistaPago.pregunta);
+      expect(ver(ficha(numero: numero)), VistaPago.revisar);
+      expect(
+        ver(ficha(respuesta: RespuestaPago.si, porMandar: true)),
+        VistaPago.guardado,
+      );
+      expect(
+        ver(
+          ficha(respuesta: RespuestaPago.si, porMandar: true),
+          escrito: false,
+        ),
+        VistaPago.noGuardado,
+      );
+      expect(
+        ver(ficha(respuesta: RespuestaPago.si, negado: '22023')),
+        VistaPago.negado,
+      );
+      expect(ver(ficha(servidor: ServidorPago.loTiene)), VistaPago.esperando);
+      // Solo copió la tarjeta: sigue copiando, y sin tenerla hace falta internet.
+      final copiando = ficha(pasos: {PasoPago.tarjeta});
+      expect(ver(copiando, pago: debe), VistaPago.rellena);
+      expect(ver(copiando), VistaPago.sinRed);
+      expect(
+        ver(ficha(pasos: {PasoPago.codigoEntrar}), pago: debe),
+        VistaPago.codigo,
+      );
+    });
+
+    test('con un pago en el servidor nunca se vuelve a pagar', () {
+      final guardado = con(ficha(servidor: ServidorPago.loTiene));
+      for (final a in [
+        VistaPago.prepara,
+        VistaPago.rellena,
+        VistaPago.codigo,
+        VistaPago.pregunta,
+      ]) {
+        expect(
+          vistaPago(pago: debe, guardado: guardado, elegida: a),
+          VistaPago.esperando,
+        );
+      }
+    });
+
+    test('sin nada empezado', () {
+      VistaPago ver(MiPago? p, {bool cargando = false, bool red = true}) =>
+          vistaPago(
+            pago: p,
+            guardado: const PagoGuardado(cargado: true),
+            cargando: cargando,
+            sinRed: !red,
+          );
+      expect(ver(debe), VistaPago.prepara);
+      expect(ver(null, cargando: true), VistaPago.cargando);
+      expect(ver(null, red: false), VistaPago.sinRed);
+      expect(ver(const MiPago(gratis: true)), VistaPago.gratis);
+      expect(ver(const MiPago()), VistaPago.noToca);
+      expect(ver(const MiPago(debe: true)), VistaPago.sinCobro);
+      expect(ver(const MiPago(debe: true), red: false), VistaPago.sinRed);
+      expect(ver(const MiPago(estado: 'rechazado')), VistaPago.rechazado);
+    });
+  });
+
+  testWidgets('«Sí»: lo sabe el servidor y puede seguir trabajando', (
+    tester,
+  ) async {
+    portapapeles(tester);
+    final pago = Pago();
+    await abrir(tester, pago);
+    await hastaLaPregunta(tester);
+    expect(find.text('Paso 3 de 4: avisa'), findsOneWidget);
+    expect(clave('sigues-trabajando'), findsOneWidget);
+    await pulsar(tester, 'si-pague');
+    expect(pago.conIds.single['p_respuesta'], 'si');
+    expect(pago.conIds.single['p_tarjeta'], 'tarjeta-1');
+    expect(find.text('Puedes seguir trabajando'), findsOneWidget);
+    expect(clave('sms-obligatorio'), findsOneWidget);
+    expect(clave('pegar-sms'), findsOneWidget);
+    expect(clave('buscar-pago'), findsOneWidget);
+    expect(clave('abrir-transfermovil'), findsNothing);
+    await pulsar(tester, 'ver-solicitudes');
+    expect(clave('estado-pago'), findsNothing);
+  });
+
+  testWidgets('a quien ya le rechazaron uno no se le promete trabajar', (
+    tester,
+  ) async {
+    portapapeles(tester, hay: numero);
+    final pago = Pago()
+      ..respuesta = {'estado': 'rechazado', 'motivo': 'Motivo inventado'};
+    await abrir(tester, pago);
+    await pulsar(tester, 'ya-esta-pagado');
+    await pulsar(tester, 'pegar-sms');
+    await pulsar(tester, 'sms-es-mio');
+    expect(find.text('No pudimos confirmarlo'), findsOneWidget);
+    await pulsar(tester, 'pagar-tras-rechazo');
+    await hastaLaPregunta(tester);
+    expect(find.text('¿Llegaste a pagar?'), findsOneWidget);
+    expect(clave('sigues-trabajando'), findsNothing);
+  });
+
+  testWidgets('«No»: se cierra y vuelve a los datos, con lo copiado marcado', (
+    tester,
+  ) async {
+    portapapeles(tester);
+    final pago = Pago()..respuesta = {'estado': 'cerrado'};
+    await abrir(tester, pago);
+    await hastaLaPregunta(tester);
+    await pulsar(tester, 'no-pague');
+    expect(pago.conIds.single['p_respuesta'], 'no');
+    expect(pago.pedidos, hasLength(2));
+    expect(clave('seguimos'), findsOneWidget);
+    expect(find.text('Ya copiado: 0000 1111 2222 3333'), findsOneWidget);
+    expect(clave('abrir-transfermovil'), findsOneWidget);
+  });
+
+  testWidgets('«No sé»: el servidor lo busca y nadie le dice que pague', (
+    tester,
+  ) async {
+    portapapeles(tester);
+    final pago = Pago();
+    await abrir(tester, pago);
+    await hastaLaPregunta(tester);
+    pago.datos = buscando([
+      {'id': 'p1', 'estado': 'esperando'},
+    ]);
+    await pulsar(tester, 'no-se');
+    expect(pago.conIds.single['p_respuesta'], 'no_se');
+    expect(find.text('No pagues otra vez todavía'), findsOneWidget);
+    expect(clave('buscar-pago'), findsOneWidget);
+  });
+
+  testWidgets('se apaga con Transfermóvil abierta: al volver, la pregunta, y '
+      'sin internet también', (tester) async {
+    portapapeles(tester);
+    final pago = Pago();
+    await abrir(tester, pago);
+    await pulsar(tester, 'empezar-a-pagar');
+    await pulsar(tester, 'abrir-transfermovil');
+    // Le faltan datos por copiar: vuelve por ellos y no se le pregunta.
+    await irYVolver(tester);
+    expect(clave('copiar-tarjeta'), findsOneWidget);
+    final memoria = await apagar(tester);
+    pago.sinRed = true;
+    await abrir(tester, pago, memoria: memoria);
+    expect(find.text('¿Llegaste a pagar?'), findsOneWidget);
+    await pulsar(tester, 'no-se');
+    expect(find.text('Guardado en tu teléfono'), findsOneWidget);
+    expect(find.text('No sé si pagué'), findsOneWidget);
+    pago
+      ..sinRed = false
+      ..datos = buscando([
+        {'id': 'p1', 'estado': 'esperando'},
+      ]);
+    await pulsar(tester, 'mandar-ahora');
+    expect(pago.conIds.single['p_respuesta'], 'no_se');
+    expect(find.text('No pagues otra vez todavía'), findsOneWidget);
+  });
+
+  testWidgets('se apaga copiando: vuelve a los datos con lo copiado marcado', (
+    tester,
+  ) async {
+    portapapeles(tester);
+    await abrir(tester, Pago());
+    await pulsar(tester, 'empezar-a-pagar');
+    await pulsar(tester, 'copiar-tarjeta');
+    final memoria = await apagar(tester);
+    await abrir(tester, Pago(), memoria: memoria);
+    expect(find.text('Ya copiado: 0000 1111 2222 3333'), findsOneWidget);
+    expect(find.text('500 CUP'), findsOneWidget);
+  });
+
+  testWidgets('por código: banco, entrar, transferir y la misma pregunta', (
+    tester,
+  ) async {
+    final telefono = TelefonoPagoFalso();
+    final lector = LectorSmsFalso();
+    final pago = Pago();
+    await abrir(tester, pago, telefono: telefono, lector: lector);
+    await pulsar(tester, 'pagar-por-codigo');
+    // Sin saber el banco no hay qué marcar.
+    expect(find.text('Elige tu banco'), findsOneWidget);
+    await pulsar(tester, 'marcar');
+    expect(telefono.marcados, isEmpty);
+    await pulsar(tester, 'banco-02');
+    await pulsar(tester, 'marcar');
+    expect(telefono.marcados, ['*444*40*02#']);
+    // Se espera el SMS desde antes de marcar.
+    expect(lector.clave, 'u1/p1');
+    await irYVolver(tester);
+    expect(find.text('Ya lo marcaste'), findsOneWidget);
+    expect(clave('copiar-tarjeta'), findsOneWidget);
+
+    // Se apaga: vuelve al mismo sitio.
+    final memoria = await apagar(tester);
+    await abrir(tester, pago, telefono: telefono, memoria: memoria);
+    expect(find.text('Marcar *444*45#'), findsOneWidget);
+    await pulsar(tester, 'no-entro');
+    await pulsar(tester, 'marcar');
+    expect(telefono.marcados.last, '*444*40*02#');
+    await pulsar(tester, 'marcar');
+    expect(telefono.marcados.last, '*444*45#');
+    await irYVolver(tester);
+    expect(find.text('¿Llegaste a pagar?'), findsOneWidget);
+    await pulsar(tester, 'si-pague');
+    await pulsar(tester, 'marcar-salir');
+    expect(telefono.marcados.last, '*444*70#');
+    expect(clave('marcar-salir'), findsNothing);
+    expect(clave('estado-pago'), findsOneWidget);
+  });
+
+  testWidgets('si no se abre el teléfono, el código se ve para marcarlo', (
+    tester,
+  ) async {
+    final telefono = TelefonoPagoFalso()..marcador = false;
+    await abrir(tester, Pago(), telefono: telefono);
+    await pulsar(tester, 'pagar-por-codigo');
+    await pulsar(tester, 'banco-01');
+    await pulsar(tester, 'marcar');
+    expect(find.textContaining('Marca tú *444*40*01#'), findsOneWidget);
+  });
+
+  testWidgets('sin códigos no se ofrece pagar por código', (tester) async {
+    await abrir(tester, Pago({...porPagar}..remove('codigos')));
+    expect(clave('empezar-a-pagar'), findsOneWidget);
+    expect(clave('pagar-por-codigo'), findsNothing);
+  });
+
+  testWidgets('un código raro no llega al marcador', (tester) async {
+    await abrir(
+      tester,
+      Pago({
+        ...porPagar,
+        'codigos': {'entrar': '*444*40*XX#', 'transferir': 'tel:50000000'},
+      }),
+    );
+    expect(clave('pagar-por-codigo'), findsNothing);
+  });
+
+  testWidgets('pagar a otro banco: cambia la tarjeta y se avisa de esa', (
+    tester,
+  ) async {
+    final copiado = portapapeles(tester);
+    final pago = Pago();
+    await abrir(tester, pago);
+    await pulsar(tester, 'empezar-a-pagar');
+    await pulsar(tester, 'copiar-tarjeta');
+    await pulsar(tester, 'otro-banco');
+    await pulsar(tester, 'tarjeta-4444');
+    expect(find.text('0000 1111 2222 4444'), findsOneWidget);
+    await copiarTodo(tester);
+    expect(copiado, contains('0000111122224444'));
+    await pulsar(tester, 'abrir-transfermovil');
+    await irYVolver(tester);
+    await pulsar(tester, 'si-pague');
+    expect(pago.conIds.single['p_tarjeta'], 'tarjeta-2');
+  });
+
+  testWidgets('la tarjeta cambió mientras pagaba: se le dice', (tester) async {
+    portapapeles(tester);
+    final pago = Pago();
+    await abrir(tester, pago);
+    await pulsar(tester, 'empezar-a-pagar');
+    await pulsar(tester, 'copiar-tarjeta');
+    final memoria = await apagar(tester);
+    pago.datos = {
+      ...porPagar,
+      'cobro': {'id': 'tarjeta-9', 'tarjeta': '0000111122225555'},
+      'tarjetas': <Object>[],
+    };
+    await abrir(tester, pago, memoria: memoria);
+    expect(clave('tarjeta-cambio'), findsOneWidget);
+    // La nueva está sin copiar.
+    expect(find.text('0000 1111 2222 5555'), findsOneWidget);
+    await pulsar(tester, 'pague-a-la-de-antes');
+    expect(find.text('¿Llegaste a pagar?'), findsOneWidget);
+  });
+
+  testWidgets('avisado y sin SMS: se busca en sus últimas operaciones', (
+    tester,
+  ) async {
+    portapapeles(tester);
+    final telefono = TelefonoPagoFalso();
+    final lector = LectorSmsFalso();
+    final pago = Pago();
+    await abrir(tester, pago, telefono: telefono, lector: lector);
+    await hastaLaPregunta(tester);
+    await pulsar(tester, 'si-pague');
+    // El servidor ya no manda los códigos, y siguen haciendo falta.
+    pago.datos = buscando([
+      {'id': 'p1', 'estado': 'esperando'},
+    ]);
+    await pulsar(tester, 'comprobar-pago');
+    await pulsar(tester, 'buscar-pago');
+    await pulsar(tester, 'marcar');
+    expect(telefono.marcados, ['*444*48#']);
+    expect(clave('lista-pedida'), findsOneWidget);
+    expect(lector.clave, 'u1/p1');
+    lector.llegaTexto(smsLista);
+    await tester.pumpAndSettle();
+    await pulsar(tester, 'sms-es-mio');
+    expect(pago.conIds.last['p_numero'], numero);
+    expect(pago.conIds.last['p_origen'], 'lista');
+    expect(pago.conIds.last['p_id'], pago.conIds.first['p_id']);
+    expect(find.text('Tu pago está apuntado'), findsOneWidget);
+    expect(await guardado(), isNot(contains('FALSO00000005')));
+  });
+
+  testWidgets('pegado que no sirve: dice por qué y no se manda', (
+    tester,
+  ) async {
+    portapapeles(tester);
+    final pago = Pago();
+    await abrir(tester, pago);
+    await pulsar(tester, 'ya-esta-pagado');
+    await pulsar(tester, 'pegar-sms');
+    expect(find.textContaining('No hay nada copiado'), findsOneWidget);
+    Future<void> poner(String texto) async {
+      await tester.ensureVisible(clave('numero-transaccion'));
+      await tester.enterText(clave('numero-transaccion'), texto);
+      await tester.pumpAndSettle();
+    }
+
+    await poner(smsFallo);
+    expect(find.textContaining('no se cobró'), findsOneWidget);
+    await poner('0000111122223333');
+    expect(find.textContaining('Eso es la tarjeta'), findsOneWidget);
+    // Tecla a tecla también, y no se queda apuntado.
+    for (var i = 1; i <= 8; i++) {
+      await poner('50000000'.substring(0, i));
+    }
+    await pulsar(tester, 'revisar-numero');
+    expect(find.textContaining('Eso es la tarjeta'), findsOneWidget);
+    expect(await guardado(), isNot(contains('"numero":"50000000"')));
+    await poner('FALSO');
+    await pulsar(tester, 'revisar-numero');
+    expect(find.textContaining('no está completo'), findsOneWidget);
+    expect(pago.conIds, isEmpty);
+  });
+
+  testWidgets('el servidor no lo acepta: se explica y se manda otra vez', (
+    tester,
+  ) async {
+    portapapeles(tester, hay: numero);
+    final pago = Pago()
+      ..no = const PostgrestException(
+        message: 'inventado',
+        code: 'PT409',
+        details: 'avisos_abiertos',
+      );
+    await abrir(tester, pago);
+    await pulsar(tester, 'ya-esta-pagado');
+    await pulsar(tester, 'pegar-sms');
+    await pulsar(tester, 'sms-es-mio');
+    expect(find.text('Tu aviso no salió todavía'), findsOneWidget);
+    expect(find.textContaining('varios pagos tuyos'), findsOneWidget);
+    expect(find.text(numero), findsOneWidget);
+    pago.no = null;
+    await pulsar(tester, 'mandar-otra-vez');
+    expect(pago.conIds.single['p_numero'], numero);
+    expect(find.text('Tu pago está apuntado'), findsOneWidget);
+  });
+
+  for (final (paso, titulo) in [
+    ('encontrado', 'Tu pago llegó'),
+    ('a_mano', 'Sigue trabajando'),
+  ]) {
+    testWidgets('en el servidor, $paso', (tester) async {
+      await abrir(
+        tester,
+        Pago(
+          buscando([
+            {'id': 'x1', 'estado': paso, 'numero': numero},
+          ]),
+        ),
+      );
+      expect(find.text(titulo), findsOneWidget);
+      expect(find.text(numero), findsOneWidget);
+      expect(clave('empezar-a-pagar'), findsNothing);
+    });
+  }
+
+  testWidgets('mientras es gratis no hay nada que pagar', (tester) async {
+    await abrir(tester, Pago({'gratis': true}));
+    expect(find.text('Ahora es gratis'), findsOneWidget);
+    expect(clave('paso-pago'), findsNothing);
+    expect(clave('empezar-a-pagar'), findsNothing);
+  });
+
+  testWidgets('escribe por WhatsApp sin mandar la tarjeta', (tester) async {
+    portapapeles(tester);
+    final telefono = TelefonoPagoFalso();
+    await abrir(tester, Pago(), telefono: telefono);
+    await hastaLaPregunta(tester);
+    await pulsar(tester, 'si-pague');
+    await pulsar(tester, 'captura-whatsapp');
+    expect(telefono.mensajes.single, startsWith('5350000001 Hola.'));
+    expect(telefono.mensajes.single, isNot(contains('3333')));
+    expect(clave('dicho-whatsapp'), findsOneWidget);
+  });
+
+  testWidgets('entra otra cuenta: no ve nada del pago de la anterior', (
+    tester,
+  ) async {
+    portapapeles(tester);
+    movil(tester);
+    final auth = AuthFalso(conSesion: AuthFalso.yunior);
+    await arrancar(
+      tester,
+      auth,
+      perfil: inicio.conductor(),
+      licencia: LicenciaFalsa(pausa('sin_pagar')),
+      pago: Pago(),
+    );
+    await pulsar(tester, 'pagar-mi-plan');
+    await pulsar(tester, 'empezar-a-pagar');
+    await auth.salir();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('0000 1111 2222'), findsNothing);
+    expect(await guardado(), isNot(contains('0000111122223333')));
+  });
+
+  test('avisar solo promete trabajar si es verdad', () {
+    const nada = PagoGuardado(cargado: true);
+    expect(nada.trabajaSiAvisa(null), isFalse);
+    expect(nada.trabajaSiAvisa(activa), isTrue);
+    expect(nada.trabajaSiAvisa(pausa('sin_pagar')), isTrue);
+    expect(nada.trabajaSiAvisa(pausa('bloqueado')), isFalse);
+    const rechazada = PagoGuardado(
+      cargado: true,
+      fichas: [FichaPago(id: 'p1', orden: 1, tuvoRechazo: true)],
+    );
+    expect(rechazada.trabajaSiAvisa(pausa('sin_pagar')), isFalse);
+    // Y con el pago ya en el servidor, igual.
+    const conEspera = PagoGuardado(
+      cargado: true,
+      fichas: [
+        FichaPago(
+          id: 'p1',
+          orden: 1,
+          servidor: ServidorPago.loTiene,
+          espera: EnEspera(PasoEspera.esperando),
+        ),
+      ],
+    );
+    expect(conEspera.sigueTrabajando(pausa('sin_pagar')), isTrue);
+  });
+
+  final sitios = <String, Future<void> Function(WidgetTester tester, Pago p)>{
+    'prepara': (t, p) async {},
+    'rellena': (t, p) => pulsar(t, 'empezar-a-pagar'),
+    'otro banco': (t, p) async {
+      await pulsar(t, 'empezar-a-pagar');
+      await pulsar(t, 'otro-banco');
+    },
+    'por código, entrar': (t, p) => pulsar(t, 'pagar-por-codigo'),
+    'por código, transferir': (t, p) async {
+      await pulsar(t, 'pagar-por-codigo');
+      await pulsar(t, 'banco-01');
+      await pulsar(t, 'marcar');
+    },
+    'pregunta': (t, p) => hastaLaPregunta(t),
+    'avisado': (t, p) async {
+      await hastaLaPregunta(t);
+      await pulsar(t, 'si-pague');
+    },
+    'buscar': (t, p) async {
+      await hastaLaPregunta(t);
+      await pulsar(t, 'si-pague');
+      await pulsar(t, 'buscar-pago');
+      await pulsar(t, 'marcar');
+    },
+    'pegar': (t, p) => pulsar(t, 'ya-esta-pagado'),
+    'escrito y mal': (t, p) async {
+      await pulsar(t, 'ya-esta-pagado');
+      await t.enterText(clave('numero-transaccion'), 'FALSO');
+      await t.pumpAndSettle();
+      await pulsar(t, 'revisar-numero');
+    },
+    'guardado': (t, p) async {
+      await hastaLaPregunta(t);
+      p.sinRed = true;
+      await pulsar(t, 'si-pague');
+    },
+    'negado': (t, p) async {
+      p.no = const PostgrestException(message: 'Inventado', code: '22023');
+      await hastaLaPregunta(t);
+      await pulsar(t, 'si-pague');
+    },
+    'rechazado': (t, p) async {
+      p.respuesta = {'estado': 'rechazado', 'motivo': 'Motivo inventado'};
+      await hastaLaPregunta(t);
+      await pulsar(t, 'si-pague');
+    },
+    'confirmado': (t, p) async {
+      p.respuesta = {
+        'estado': 'confirmado',
+        'hasta': '2027-08-01T16:00:00+00:00',
+      };
+      await hastaLaPregunta(t);
+      await pulsar(t, 'si-pague');
+    },
+    'sin internet': (t, p) async {
+      await pulsar(t, 'boton-volver');
+      p.sinRed = true;
+      await pulsar(t, 'pagar-mi-plan');
+    },
+  };
+  for (final MapEntry(key: nombre, value: ir) in sitios.entries) {
+    for (final brillo in Brightness.values) {
+      for (final escala in [1.4, 2.0]) {
+        testWidgets(
+          '$nombre en 360 dp, letra al ${(escala * 100).round()} %, ${brillo.name}',
+          (tester) async {
+            portapapeles(tester);
+            tester.platformDispatcher.platformBrightnessTestValue = brillo;
+            addTearDown(
+              tester.platformDispatcher.clearPlatformBrightnessTestValue,
+            );
+            final semantica = tester.ensureSemantics();
+            final pago = Pago();
+            await abrir(tester, pago, escala: escala, alto: 640);
+            await ir(tester, pago);
+            expect(tester.takeException(), isNull);
+            await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+            await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+            for (final t in tester.widgetList<Text>(find.byType(Text))) {
+              expect(
+                (t.data ?? '').toLowerCase(),
+                isNot(anyOf(contains('no pagaste'), contains('paga otra vez'))),
+              );
+            }
+            semantica.dispose();
+          },
+        );
+      }
+    }
+  }
+}
