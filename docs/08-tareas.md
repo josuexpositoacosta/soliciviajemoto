@@ -320,7 +320,8 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8D3 | App: RE1 y RE2. «Premio ganado» y la segunda meta esperan a la 8D2. **Falta ver en el celular:** que «Mandar por WhatsApp» deje elegir a quién; que «¿Te invitó alguien?» salga al registrarse, después de la ubicación; las dos en claro y oscuro con letra grande | P2 | 🏋️ | 8D1, 8A3 | 🧪 |
 | 8D4 | Control: CF3 y el tipo nuevo en Por revisar. Unida; los premios, el buscador y «Cerca del premio» de la lámina esperan a la 8D2. **Falta ver en el celular:** Funciones → Invitar, anular uno, decidir un dudoso, y las dos con letra grande | P2 | 🏋️ | 8D2, 8A4 | 🧪 |
 | 8D5 | App: el premio ganado, la segunda meta con su descuento y el importe rebajado en «Mi pago» | P2 | 🏋️ | 8D2, 8D3 | 🔄 |
-| 8D6 | Control: los premios de cada uno, quitar uno con motivo, y el descuento en Pagos, la ficha y Tarifas | P2 | 🏋️ | 8D2, 8D4 | 🔄 |
+| 8D6 | Control: los premios de cada uno, quitar uno con motivo, y el descuento en Pagos, la ficha y Tarifas. Unida. **Falta ver en el celular:** Invitar → Quién invitó a quién → uno con premio → Sus premios → Quitar; su ficha y su historial; y un pago con descuento | P2 | 🏋️ | 8D2, 8D4 | 🧪 |
+| 8D7 | Base: quien ya ganó el descuento por invitar lo conserva si se apaga «Invitar» (decidido por Josué el 29-12-2026) | P2 | 🪶 | 8D2 | 🔄 |
 | V8D | Comprobación: del código al premio, gratis y cobrando, cambio de meta a mitad y borrar una cuenta | P2 | 🏋️ | 8D1–8D4 | ⬜ |
 
 ### Grupo E · Auxilio
