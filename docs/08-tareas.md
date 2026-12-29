@@ -26,6 +26,7 @@ Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfo
 14. **Niveles, viajes con el mismo cliente:** ¿cuántos cuentan? (Recomendado: un tope, configurable en control. Hace falta antes de encender Niveles.)
 15. **Niveles, volver a subir:** a quien bajó por no trabajar le basta un viaje para recuperar su nivel. ¿Vale?
 16. **Niveles, al apagarlos:** se pierde el descuento de nivel en los cobros siguientes; lo que ya se debe no cambia. ¿Vale?
+17. **Actividades en control:** permiso para subir la rama `feat/actividades-control` al repositorio privado. El arreglo está hecho, sin comprobar.
 
 ## Fase 0 · Cimientos ✅ (cerrada el 21-12-2026, probada en el teléfono)
 
@@ -386,9 +387,10 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8H1 | Base: contador de viajes propio, subir, bajar avisando, km de más, descuento e insignia | P3 | 🪶 | 8D2, 8C2 | 🔄 |
-| 8H2 | App: NI1, aviso de subida e insignia en la ficha y la oferta | P3 | 🏋️ | 8H1, 8A3 | 🔄 |
-| 8H3 | Control: nivel y su porqué en la ficha del conductor, y filtro | P3 | 🏋️ | 8H1, 8A4 | 🔄 |
+| 8H1 | Base: contador de viajes propio, subir, bajar avisando, km de más, descuento e insignia. **Hecha y aplicada (29-12-2026)**, apagada | P3 | 🪶 | 8D2, 8C2 | 🧪 |
+| 8H2 | App: NI1, aviso de subida e insignia en la ficha y la oferta. **Hecha y unida (29-12-2026).** En el celular: las tres columnas con letra grande y que la insignia no empuje el precio | P3 | 🏋️ | 8H1, 8A3 | 🧪 |
+| 8H3 | Control: nivel y su porqué en la ficha del conductor, y filtro. **Hecha y unida (29-12-2026).** En el celular: la ficha, el filtro y cambiar los tres nombres | P3 | 🏋️ | 8H1, 8A4 | 🧪 |
+| 8H4 | Base y pantallas: tope de viajes que cuentan con el mismo cliente (pregunta 14), de dónde sale el descuento en la ficha de control, contar aparte los descuentos por nivel y por invitar en la vista previa de una tarifa, y el nivel al buscar un conductor. **Antes de encender Niveles** | P3 | 🏋️ | 8H1–8H3 | ⬜ |
 | V8H | Comprobación: subir por viajes y por referidos, bajar, cambiar metas y que al nuevo no se le quite nada | P3 | 🏋️ | 8H1–8H3 | ⬜ |
 
 ### Grupo J · Control fácil de entender y con recorrido
