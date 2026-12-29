@@ -98,11 +98,6 @@ SQL
     sql -c "do \$\$ begin execute replace(pg_get_functiondef('public.solicitudes_cercanas()'::regprocedure),
       'FUNCTION public.solicitudes_cercanas(', 'FUNCTION public.solicitudes_cercanas_de_antes('); end \$\$"
   fi
-  # La posición de antes del auxilio (8E1): en 16 se compara cuánto tarda cada una.
-  if [[ $f == *_auxilio.sql ]]; then
-    sql -c "do \$\$ begin execute replace(pg_get_functiondef('public.enviar_posicion(double precision, double precision)'::regprocedure),
-      'FUNCTION public.enviar_posicion(', 'FUNCTION public.enviar_posicion_de_antes('); end \$\$"
-  fi
   # Las primeras no pasan la revisión con la base imitada. Las nuevas sí, y la nube las revisa: sin esto, una falló solo allí.
   revisar=off; [[ ${f##*/} < 20261229110000 ]] || revisar=on
   { echo "set check_function_bodies = $revisar;"
@@ -1262,8 +1257,8 @@ medir "control, 20 por aclarar de 5.000" "public.control_domicilios()"
 medir "borrar los datos de 500" "privado.olvidar_domicilios()"
 igual "borrados de una pasada" "500" "$(sql -c "select count(*) from domicilios where solicitud_id::text like '46000000-0000-0000-0001-%' and recibe_nombre is null")"
 
-# 16. enviar_posicion() con y sin auxilios (8E1): los 5.000 conductores mandan la suya con la de antes y con la nueva, tres vueltas cada una,
-# alternadas; cuenta la mejor. Los bytes de la respuesta entera, con sus cabeceras, los mide posicion_http.sh.
+# 16. enviar_posicion() con y sin auxilios (8E1): los 5.000 conductores mandan la suya con la de siempre, que no cambió, y preguntando por
+# auxilios; tres vueltas de cada una, alternadas, y cuenta la mejor. Los bytes de la respuesta entera, con sus cabeceras, los mide posicion_http.sh.
 sql <<'SQL'
 update dispositivos set version_app = '0.3.0';
 update licencias set estado = 'activa', causa = null, hasta = now() + interval '30 days';
@@ -1271,28 +1266,28 @@ delete from solicitudes where estado = 'asignada';
 delete from auxilios;
 update perfiles set ubicacion_en = now(), disponible = rol = 'conductor', quiere_ayudar = false;
 update funciones set encendida = true, desde_version = '0.3.0' where clave = 'auxilio';
-create function todos_mandan(cual text, out ms numeric, out bytes bigint) language plpgsql as $$
+create function todos_mandan(mas text, out ms numeric, out bytes bigint) language plpgsql as $$
 declare r text; t timestamptz := clock_timestamp();
 begin
   bytes := 0;
   for n in 1..5000 loop
     perform set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0001-' || lpad(n::text, 12, '0') || '"}', true);
-    execute 'select public.' || cual || '(22.4, -79.96)::text' into r;
+    execute 'select public.enviar_posicion(22.4, -79.96' || mas || ')::text' into r;
     bytes := bytes + coalesce(octet_length(r), 0);
   end loop;
   ms := extract(epoch from clock_timestamp() - t) * 1000;
 end $$;
 vacuum analyze perfiles, auxilios;
 SQL
-# mandan NOMBRE: µs por envío de la de antes y de la nueva, y bytes de las 5.000 respuestas de la nueva (en «pesan»).
+# mandan NOMBRE: µs por envío de la de siempre y preguntando, y bytes de las 5.000 respuestas (en «pesan»).
 mandan() {
-  local antes='' ahora='' r
+  local siempre='' pregunta='' r
   for _ in 1 2 3; do
-    r=$(sql -c "set jit = off" -c "select round(ms / 5, 1) from todos_mandan('enviar_posicion_de_antes')"); antes+="$r"$'\n'
-    r=$(sql -c "set jit = off" -c "select round(ms / 5, 1) || ' ' || bytes from todos_mandan('enviar_posicion')"); ahora+="$r"$'\n'
+    r=$(sql -c "set jit = off" -c "select round(ms / 5, 1) from todos_mandan('')"); siempre+="$r"$'\n'
+    r=$(sql -c "set jit = off" -c "select round(ms / 5, 1) || ' ' || bytes from todos_mandan(', true')"); pregunta+="$r"$'\n'
   done
-  pesan=$(printf '%s' "$ahora" | sed -n '1s/.* //p')
-  echo "  $1: antes $(printf '%s' "$antes" | sort -n | sed -n 1p) µs, ahora $(printf '%s' "$ahora" | sort -n | sed -n '1s/ .*//p') µs por envío; 5.000 respuestas, $pesan bytes"
+  pesan=$(printf '%s' "$pregunta" | sed -n '1s/.* //p')
+  echo "  $1: la de siempre $(printf '%s' "$siempre" | sort -n | sed -n 1p) µs, preguntando $(printf '%s' "$pregunta" | sort -n | sed -n '1s/ .*//p') µs por envío; 5.000 respuestas, $pesan bytes"
 }
 abiertos() { # abiertos CUÁNTOS: los piden los últimos conductores
   sql -c "delete from auxilios" -c "insert into auxilios (id, conductor_id, tipo, icono, pago, punto, caduca_en)

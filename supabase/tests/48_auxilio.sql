@@ -48,7 +48,7 @@ $$;
 create function pg_temp.pide(cual text, tipo text default 'Ponche', nota text default 'Rueda de atrás') returns jsonb language sql as $$
   select public.pedir_auxilio(pg_temp.aux(cual), tipo, nota, true, 22.41234, -79.96123);
 $$;
-create function pg_temp.mando() returns jsonb language sql as $$ select public.enviar_posicion(22.41301, -79.96102) $$;
+create function pg_temp.mando() returns jsonb language sql as $$ select public.enviar_posicion(22.41301, -79.96102, true) $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
 -- a1 y a5 piden; a2, a3 y a4 pueden ayudar; c1, cliente; d0, administrador.
@@ -88,7 +88,7 @@ begin
   perform pg_temp.falla('select public.quiero_ayudar(true)', 'PT410', 'auxilio');
   perform pg_temp.falla('select public.auxilio_listas()', 'PT410', 'auxilio');
   perform public.quiero_ayudar(false);
-  assert public.auxilio_actual() is null and pg_temp.mando() is null and current_setting('response.status') = '204';
+  assert public.auxilio_actual() is null and pg_temp.mando() is null;
   perform pg_temp.base($q$update public.funciones set encendida = true, desde_version = '0.3.0', valores = '{}' where clave = 'auxilio'$q$);
 end $$;
 
@@ -165,6 +165,7 @@ begin
     'pago', true, 'm', r -> 'm'), corto::text;
   assert octet_length(corto::text) < 200, corto::text;
   perform set_config('prueba.aviso', octet_length(corto::text)::text, true);
+  assert public.enviar_posicion(22.41301, -79.96102, false) is null, 'solo a quien lo pregunta';
   assert pg_temp.mando() = corto, 'sigue saliendo mientras siga abierto: así el teléfono sabe cuándo quitarlo';
   -- Encendida o no, lo pedido se avisa.
   perform pg_temp.con('update public.funciones set encendida = false where clave = ''auxilio''', format('pg_temp.mando() = %L', corto));
@@ -210,8 +211,8 @@ begin
   -- A unos 7 km: con 5 no, con 8 sí.
   if (select de_verdad from distancias) then
     perform pg_temp.con('update public.perfiles set ubicacion = extensions.st_setsrid(extensions.st_makepoint(-79.96, 22.475), 4326) where id = pg_temp.id(''a2'')',
-      'public.auxilio_actual() is null and public.enviar_posicion(22.475, -79.96) is null');
-    perform pg_temp.con('update public.funciones set valores = ''{"aux_km": 8}'' where clave = ''auxilio''', 'public.enviar_posicion(22.475, -79.96) is not null');
+      'public.auxilio_actual() is null and public.enviar_posicion(22.475, -79.96, true) is null');
+    perform pg_temp.con('update public.funciones set valores = ''{"aux_km": 8}'' where clave = ''auxilio''', 'public.enviar_posicion(22.475, -79.96, true) is not null');
   end if;
 end $$;
 

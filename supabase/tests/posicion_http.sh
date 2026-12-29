@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Lo que baja de verdad en cada enviar_posicion(), con sus cabeceras: con el servidor de la API de Supabase (PostgREST) delante de la base local.
-# Es la llamada que más se repite: sin auxilios tiene que pesar lo mismo que cuando no devolvía nada. Deja datos: solo para la base de usar y
-# tirar de Actions, después de ejecutar.sh.
+# Es la llamada que más se repite: la de las apps instaladas tiene que seguir sin cuerpo y no confundirse con la que pregunta por auxilios.
+# Deja datos: solo para la base de usar y tirar de Actions, después de ejecutar.sh.
 #
 # Uso: SUPABASE_DB_URL=postgresql://postgres:…@127.0.0.1:54322/postgres supabase/tests/posicion_http.sh     (necesita docker, psql y curl)
 set -euo pipefail
@@ -11,8 +11,6 @@ yo=00000000-0000-0000-0000-0000000489a1
 otro=00000000-0000-0000-0000-0000000489a2
 
 sql <<SQL
--- La de antes no devolvía nada; esta tampoco, y pesa lo mismo.
-create function public.posicion_de_antes(p_lat double precision, p_lon double precision) returns void language sql as 'select';
 insert into auth.users (id, email) values ('$yo', 'posicion-1@prueba.test'), ('$otro', 'posicion-2@prueba.test');
 insert into public.perfiles (id, nombre, rol, ciudad, telefono, telefono_visible, ubicacion, ubicacion_en)
 select id, 'Posición', 'conductor', 'Posilandia', '+53 5 948 900' || right(id::text, 1), true, 'SRID=4326;POINT(-79.96 22.4)', now() from auth.users where id in ('$yo', '$otro');
@@ -32,17 +30,18 @@ api=$(docker run -d --rm --network host -e PGRST_DB_URI="$SUPABASE_DB_URL" -e PG
   -e PGRST_JWT_SECRET="$secreto" -e PGRST_SERVER_PORT=3999 postgrest/postgrest:v14.18)
 trap 'docker logs "$api" 2>&1 | tail -n 20; docker stop "$api" >/dev/null' EXIT
 
-# manda FUNCIÓN: código, bytes de cabeceras y bytes de cuerpo. Las cabeceras y el cuerpo, en /tmp/posicion.
+# manda [MÁS DATOS]: código, bytes de cabeceras y bytes de cuerpo. Las cabeceras y el cuerpo, en /tmp/posicion.
 manda() {
   curl -sS -i -o /tmp/posicion -w '%{http_code} %{size_header} %{size_download}' --retry 20 --retry-connrefused --retry-delay 1 \
-    -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d '{"p_lat": 22.4, "p_lon": -79.96}' "http://127.0.0.1:3999/rpc/$1"
+    -H "Authorization: Bearer $token" -H 'Content-Type: application/json' -d "{\"p_lat\": 22.4, \"p_lon\": -79.96${1:-}}" http://127.0.0.1:3999/rpc/enviar_posicion
 }
-manda posicion_de_antes >/dev/null
-antes=$(manda posicion_de_antes); echo "  antes: $antes"; cat /tmp/posicion
-ahora=$(manda enviar_posicion); echo "  ahora, sin auxilios: $ahora"; cat /tmp/posicion
+manda >/dev/null
+instalada=$(manda); echo "  la de siempre: $instalada"; cat /tmp/posicion
+ninguno=$(manda ', "p_auxilio": true'); echo "  preguntando, sin auxilios: $ninguno"; cat /tmp/posicion; echo
 sql -c "insert into public.auxilios (id, conductor_id, tipo, icono, pago, punto, caduca_en)
   values (gen_random_uuid(), '$otro', 'Ponche', 'ponche', true, 'SRID=4326;POINT(-79.96 22.4)', now() + interval '1 hour')"
-con_uno=$(manda enviar_posicion); echo "  ahora, con uno cerca: $con_uno"; cat /tmp/posicion; echo
+con_uno=$(manda ', "p_auxilio": true'); echo "  preguntando, con uno cerca: $con_uno"; cat /tmp/posicion; echo
 [[ $con_uno == "200 "* ]] && grep -q '"auxilio"' /tmp/posicion || { echo "✘ con uno cerca tenía que venir"; exit 1; }
-[ "$ahora" = "$antes" ] || { echo "✘ sin auxilios pesa distinto que antes"; exit 1; }
-echo "✔ sin auxilios, la misma respuesta que antes"
+[[ $ninguno == "200 "*" 4" ]] || { echo "✘ sin auxilios tenía que venir «null»"; exit 1; }
+[[ $instalada == "204 "*" 0" && $(manda) == "$instalada" ]] || { echo "✘ la app instalada tiene que recibir lo mismo de siempre, haya o no auxilios"; exit 1; }
+echo "✔ la app instalada, 204 y sin cuerpo"
