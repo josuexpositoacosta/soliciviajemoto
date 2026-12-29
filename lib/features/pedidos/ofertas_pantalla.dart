@@ -29,6 +29,8 @@ import 'package:soliciviajemoto/features/pedidos/pedido_cerrado.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart'
+    show letraMuyGrande;
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 /// P07 · Las ofertas del pedido abierto.
