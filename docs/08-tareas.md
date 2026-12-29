@@ -17,6 +17,8 @@ Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfo
 5. **Dos teléfonos a la vez:** falta el Xiaomi encendido.
 6. **Plazos de Versiones en control:** si guardó alguno desde noviembre, mirar que la fecha sea la que quería (el fallo de la hora la adelantaba un día; ya corregido).
 7. **Ayuda «?» del inicio:** «Pedir domicilio» no sale en ella porque ya tiene los 5 pasos que caben. ¿Quitar «Tus conductores» para ponerlo?
+8. **Horario y «Hago domicilios» de un negocio:** hoy cambian al momento, como el teléfono y la descripción. ¿Se quedan así o los revisa control?
+9. **Negocio rechazado:** qué contacto se le da al dueño para preguntar. Hoy solo puede corregir y volver a mandar.
 
 ## Fase 0 · Cimientos ✅ (cerrada el 21-12-2026, probada en el teléfono)
 
@@ -353,14 +355,14 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8F1 | Base: categorías, ficha, estados, revisión y «papeles vistos». Hecha en `feat/negocios-base`. Decidido el 29-12-2026: teléfono, WhatsApp y descripción de uno publicado se ven al momento **Aplicada en la nube (29-12-2026), apagada.** | P3 | 🪶 | 8A2 | 🧪 |
 | 8F2 | Base: buscar por páginas, productos con fecha, visitas y llamadas, denuncias, vencer, limpieza, y que cuente como referido. Y que el dueño pueda borrar su negocio, confirmando antes (decidido el 29-12-2026). Hecha en `feat/negocios-buscar` **Aplicada en la nube (29-12-2026), apagada.** | P3 | 🪶 | 8F1, 8D1 | 🧪 |
 | 8F3 | App: NE1 y NE2, y «Pedir domicilio» desde la ficha. **Hecha y unida (29-12-2026)**, con «Pedir domicilio» como botón propio en el inicio, «Más servicios» que abre Negocios, y el Perfil del conductor con lo que quiere recibir e Invitar arriba. En el celular: cuánto mapa queda, también con letra grande | P3 | 🏋️ | 8F2, 8A3, 8C3 | 🧪 |
-| 8F4 | App: NE3 con borrador, y NE4 | P3 | 🏋️ | 8F2, 8A3 | 🔄 |
+| 8F4 | App: NE3 con borrador, y NE4. **Hecha y unida (29-12-2026)**, con las ofertas. En el celular: los 4 pasos con teclado, cerrar la app a mitad, mandar con mala conexión, el mapa y los calendarios | P3 | 🏋️ | 8F2, 8A3 | 🧪 |
 | 8F5 | Base y app: foto opcional, ligera y borrada con el negocio | P3 | 🏋️ | 8F4 | ⬜ |
 | 8F6 | Control: CN1, CN2 y CN3 **Unida (29-12-2026).** Falta verla en el celular | P3 | 🏋️ | 8F2, 8A4 | 🧪 |
 | 8F7 | Base: tarifa de negocio y poder deber dos cosas a la vez (plan y negocio) | P3 | 🪶 | 8F2, 8D2, V6 | ⬜ |
 | 8F8 | App y control: pagar y cobrar el negocio. `neg_cobro` no se enciende antes | P3 | 🏋️ | 8F7, V8B | ⬜ |
 | 8F9 | Base: [productos y servicios](17-ola-8.md#lo-que-vende-y-los-servicios-que-ofrece-ne5-y-ne6): clase, sección, unidad, «Hay», por páginas, buscar por producto y ocultar uno. También las ofertas de la ficha («Poner una oferta»), que estaban dibujadas sin tarea **Aplicada en la nube (29-12-2026), apagada.** | P3 | 🪶 | 8F2 | 🧪 |
 | 8F10 | App: NE5, el producto en la fila de NE1, «Ver todo» en NE2, y marcar uno o varios artículos para preguntar o pedir a domicilio, sin cobro | P3 | 🏋️ | 8F3, 8F9, 8A0a | 🔄 |
-| 8F11 | App: NE6, añadir y cambiar artículos, «Hay» de un toque y cambios guardados sin red | P3 | 🏋️ | 8F4, 8F9, 8A0a | ⬜ |
+| 8F11 | App: NE6, añadir y cambiar artículos, «Hay» de un toque y cambios guardados sin red | P3 | 🏋️ | 8F4, 8F9, 8A0a | 🔄 |
 | 8F12 | Control: ver el catálogo en CN2 y ocultar un artículo con su motivo. **Hecha y unida (29-12-2026).** En el celular: ocultar, deshacer, quitar una oferta y llegar desde una denuncia | P3 | 🪶 | 8F6, 8F9, 8A0b | 🧪 |
 | V8F | Comprobación: alta, rechazo, publicación, precio viejo, vencimiento, categoría nueva sin cambiar la app, negocio con 300 artículos, agotar uno sin red, mandar una lista de varios y bytes por página. 8F7 y 8F8 no la frenan: se comprueban aparte | P3 | 🏋️ | 8F1–8F6, 8F9–8F12 | ⬜ |
 
