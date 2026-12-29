@@ -190,7 +190,7 @@ Los plazos los fija [07](07-decisiones.md#tomadas-21-12-2026) y **se cambian des
 | `lim_codigos_dias` | 30 días | 8–90 | `privado.codigos_numero` | `revisar-numeros` |
 | `lim_ayuda_dias` | 90 días | 7–365 | `privado.contactos_ayuda` apagados | `olvidar-pagos` |
 
-- **Lo de quien debe, espera respuesta de un pago o tiene algo por revisar no se borra** (`privado.con_algo_abierto()`), ni una solicitud `abierta`, un viaje en curso
+- **Lo de quien debe, espera respuesta de un pago o tiene algo por revisar no se borra** (`privado.con_algo_abierto()`), salvo su última posición, ni una solicitud `abierta`, un viaje en curso
   o un domicilio por aclarar. Sí se van sus códigos, novedades, números de pago, y las órdenes de días por avería, que ya no cambian su cuenta.
 - El mínimo de cada uno es lo que necesita otra función: el mes que se cuenta, los 6 meses de la ficha, los 60 días para poner un código, un año de tarifa ya pagado.
 - `control_vista_previa_limpieza(p_cambios)` dice cuántas filas se irían, sin borrar: con `{"lim_viajes_meses": 6}`, solo ese plazo como si ya valiera; sin nada, todos con lo de ahora.
