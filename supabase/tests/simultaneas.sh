@@ -1104,6 +1104,7 @@ for s in 01 02 03 04 05 06 07 08 09 10; do
   salida=$(sql -v vueltas=25 -v semilla=0.$s -f 50_premios.sql 2>&1) || azar="$azar 0.$s: $(grep -m1 ERROR <<<"$salida")"
 done
 igual "250 vueltas de premios quitados" "" "$azar"
+if sql -f 51_cerca_y_solos.sql >"$DIR/51" 2>&1; then grep -E '✔|bytes' "$DIR/51"; else echo "✘ 51_cerca_y_solos.sql"; cat "$DIR/51"; fallos=$((fallos + 1)); fi
 # con_invitados META N: cobrando, a1 y a2 en pausa, y a a1 le faltan por contar N invitados (f1, f2…), con esa meta.
 con_invitados() {
   sin_invitados; sin_pagos false
@@ -1521,6 +1522,11 @@ sql -c "insert into auxilios (id, conductor_id, tipo, icono, nota, pago, punto, 
   from (select n, now() - make_interval(secs => n * 432) as t from generate_series(1, 18000) n) x" -c "analyze auxilios"
 mandan "posición, dos abiertos y 18.000 ya cerrados"
 medir "control, auxilios de hoy" "public.control_auxilios()"
+sql -c "insert into auxilios (id, conductor_id, tipo, icono, pago, punto, creado_en, caduca_en)
+  select gen_random_uuid(), ('00000000-0000-0000-0001-' || lpad((4100 + n)::text, 12, '0'))::uuid, 'Ponche', 'ponche', true, '-79.96 22.4',
+    now() - interval '20 minutes', now() + interval '1 hour' from generate_series(1, 200) n"
+medir "control, auxilios de hoy, con 200 que siguen solos" "public.control_auxilios()"
+medir "resumen, con 200 que siguen solos" "public.control_resumen()"
 medir "borrar el punto de 500" "privado.olvidar_auxilios()"
 
 # 18. Los premios con muchos: los 5.000 conductores con 50 invitados cada uno, 250.000. Todos ganan los días y todos tienen descuento.
@@ -1540,8 +1546,14 @@ mira_pago="public.mi_pago(true, '$(id d6)')"
 medir "mi pago, sin invitados" "$mira_pago" "$(persona 9)"
 medir "repasar sin nada que sumar" "privado.repartir_premios()"
 medir "lo que deben los 5.000, sin invitados" "(select count(privado.esperado_ahora(id)) from perfiles where rol = 'conductor')"
-sql -c "insert into referidos (invita_id, clase, estado, viajes, viajes_meta, puesto_en, hasta, contado_en)
-  select c.usuario_id, 'conductor', 'cuenta', 5, 5, now() - make_interval(days => n), now(), now() from privado.codigos_invitar c, generate_series(1, 50) n" -c "analyze"
+invitados() { # invitados DESDE HASTA: esos más a cada uno, y ya cuentan
+  sql -c "insert into referidos (invita_id, clase, estado, viajes, viajes_meta, puesto_en, hasta, contado_en)
+    select c.usuario_id, 'conductor', 'cuenta', 5, 5, now() - make_interval(days => n), now(), now() from privado.codigos_invitar c, generate_series($1, $2) n" -c "analyze"
+}
+invitados 1 8
+medir "control, quién ha invitado, con los 5.000 cerca del premio" "public.control_referidos()"
+igual "salen 20" "20" "$(control "select jsonb_array_length(public.control_referidos() -> 'cerca')" | primera)"
+invitados 9 50
 medir "sumar los primeros 200 premios" "privado.repartir_premios()"
 for _ in $(seq 23); do sql -c "select privado.repartir_premios()" >/dev/null; done
 medir "sumar los últimos 200" "privado.repartir_premios()"
