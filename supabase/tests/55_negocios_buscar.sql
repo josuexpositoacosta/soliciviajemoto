@@ -398,7 +398,7 @@ begin
   perform pg_temp.decide(6, 'publicar');
   perform pg_temp.base('select privado.repasar_negocios()');
   perform pg_temp.soy('ad');
-  r := public.control_cuentas_por_decidir(null, true) -> 'filas' -> 0 -> 'referido';
+  r := jsonb_path_query_first(public.control_cuentas_por_decidir(null, true), '$.filas[*].referido');  -- en la nube hay otras delante
   assert r @> '{"clase": "negocio", "dudas": ["negocio"]}', r::text;
 end $$;
 reset role;

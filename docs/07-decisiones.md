@@ -74,3 +74,10 @@ Valores propuestos que el admin puede cambiar en la tabla `ajustes` (fase 6) o q
 | Lo que debía y ya pagó (`pagos_esperados`) | Sin plazo | **5 años**, como los pagos | Es parte de la misma cuenta |
 | Nota de lo ya revisado (`revisiones`) | Sin plazo | Borrar la nota a los **12 meses** | La decisión se queda, para que no vuelva a salir |
 | Última posición de una persona (`perfiles`) | Mientras exista la cuenta | Borrarla tras **30 días** sin usar la app | A los 30 días apenas sirve y dice dónde estuvo |
+
+## Decididas por Josué el 29-12-2026
+
+- **Cobro para empezar:** 30 días de prueba, mínimo 5 viajes o llamadas al mes y 5 días de margen. El precio lo pone Josué en control (Ajustes → Cobro → Tarifa); hasta entonces no se cobra a nadie.
+- **«Pedir domicilio»** tiene su propio botón en el inicio del cliente, debajo de «Pedir viaje», que siempre pide un viaje.
+- **Perfil del conductor:** arriba, «Acepto domicilios», «Quiero ayudar a otros» e «Invitar»; después, «Lo que ven los clientes».
+- **Aviso de ayuda con la app escondida:** no se acelera; se espera a Firebase.
