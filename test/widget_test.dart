@@ -19,6 +19,8 @@ void main() {
       tester.element(find.text('Continuar con Google')),
     );
     expect(textos.pasteButtonLabel, 'Pegar');
+    // Lo que TalkBack lee en la sombra de una hoja.
+    expect(textos.scrimLabel, 'Sombreado');
   });
 
   testWidgets('al entrar va al inicio con el nombre, y al salir vuelve', (

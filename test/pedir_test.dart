@@ -279,7 +279,7 @@ void main() {
     movil(tester);
     final pedidos = PedidosFalso();
     await abrirPedir(tester, pedidos: pedidos, geo: GeoFalso()..sinRed = true);
-    expect(find.text('Tu posición por GPS'), findsOneWidget);
+    expect(find.text('Tu ubicación actual'), findsOneWidget);
     await escribirDestino(tester, 'Terminal');
     await tocar(tester, 'boton-pedir-ofertas');
     expect(pedidos.pedidos.values.single.ciudad, 'Santa Clara');
