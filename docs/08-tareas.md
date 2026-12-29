@@ -362,7 +362,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8F8 | App y control: pagar y cobrar el negocio. `neg_cobro` no se enciende antes | P3 | 🏋️ | 8F7, V8B | ⬜ |
 | 8F9 | Base: [productos y servicios](17-ola-8.md#lo-que-vende-y-los-servicios-que-ofrece-ne5-y-ne6): clase, sección, unidad, «Hay», por páginas, buscar por producto y ocultar uno. También las ofertas de la ficha («Poner una oferta»), que estaban dibujadas sin tarea **Aplicada en la nube (29-12-2026), apagada.** | P3 | 🪶 | 8F2 | 🧪 |
 | 8F10 | App: NE5, el producto en la fila de NE1, «Ver todo» en NE2, y marcar uno o varios artículos para preguntar o pedir a domicilio, sin cobro. **Hecha y unida (29-12-2026).** En el celular: el mensaje entero con 20 artículos, volver de WhatsApp y pedir a domicilio con la lista | P3 | 🏋️ | 8F3, 8F9, 8A0a | 🧪 |
-| 8F11 | App: NE6, añadir y cambiar artículos, «Hay» de un toque y cambios guardados sin red | P3 | 🏋️ | 8F4, 8F9, 8A0a | 🔄 |
+| 8F11 | App: NE6, añadir y cambiar artículos, «Hay» de un toque y cambios guardados sin red. **Hecha y unida (29-12-2026).** En el celular: sin datos, tocar «No hay», cambiar un precio, cerrar, abrir y volver a poner datos; «Deshacer»; más de 30 artículos | P3 | 🏋️ | 8F4, 8F9, 8A0a | 🧪 |
 | 8F12 | Control: ver el catálogo en CN2 y ocultar un artículo con su motivo. **Hecha y unida (29-12-2026).** En el celular: ocultar, deshacer, quitar una oferta y llegar desde una denuncia | P3 | 🪶 | 8F6, 8F9, 8A0b | 🧪 |
 | V8F | Comprobación: alta, rechazo, publicación, precio viejo, vencimiento, categoría nueva sin cambiar la app, negocio con 300 artículos, agotar uno sin red, mandar una lista de varios y bytes por página. 8F7 y 8F8 no la frenan: se comprueban aparte | P3 | 🏋️ | 8F1–8F6, 8F9–8F12 | ⬜ |
 
