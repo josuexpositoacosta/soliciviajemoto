@@ -8,6 +8,14 @@ que se fusiona en `develop`. `main` solo recibe versiones etiquetadas. Sin firma
 
 Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfono · ⏸️ en espera del usuario · ✅ hecha y probada
 
+## Esperan a Josué (29-12-2026)
+
+1. **Desbloquear el Samsung** y ponerlo a cargar: pasada de las dos apps nuevas (arreglos de hoy, «Pedir domicilio», Perfil, hora de Cuba, Negocios).
+2. **«Prueba 2» de Firebase:** Wi-Fi del Samsung apagado, donde haya internet por datos; Claude la envía desde la consola (7.1).
+3. **Tarifa del cobro:** la pone Josué en control, Ajustes → Cobro. Sin ella no se cobra.
+4. **Clave de firma (G8):** cuando se cree, Josué sube la copia cifrada a su Drive.
+5. **Dos teléfonos a la vez:** falta el Xiaomi encendido.
+
 ## Fase 0 · Cimientos ✅ (cerrada el 21-12-2026, probada en el teléfono)
 
 | # | Tarea | Repo | Necesita del usuario | Estado |
