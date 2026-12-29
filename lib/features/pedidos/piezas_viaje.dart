@@ -41,6 +41,13 @@ MarcadorMapa marcadorMeta(LatLng punto) => MarcadorMapa(
   hijo: const _MarcadorParada(Icons.flag, 'Destino'),
 );
 
+/// Quien pidió ayuda, para el que va.
+MarcadorMapa marcadorAyuda(LatLng punto, String nombre) => MarcadorMapa(
+  punto: punto,
+  tamano: const Size.square(44),
+  hijo: _MarcadorParada(Icons.sos, nombre),
+);
+
 class _MarcadorParada extends StatelessWidget {
   const new(this.icono, this.nombre);
 

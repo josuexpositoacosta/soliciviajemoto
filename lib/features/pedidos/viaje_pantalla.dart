@@ -100,7 +100,10 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
         if ((a.solicitudId, a.punto) case (final id?, final punto?)) {
           ref.read(pedidoEnCursoProvider.notifier).moverConductor(id, punto);
         }
-      case TipoAviso.ofertas || TipoAviso.pedido:
+      case TipoAviso.ofertas ||
+          TipoAviso.pedido ||
+          TipoAviso.auxilio ||
+          TipoAviso.auxilioPosicion:
         break;
     }
   }

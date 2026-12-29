@@ -12,6 +12,7 @@ import 'package:soliciviajemoto/features/actualizar/aviso_version.dart';
 import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/confirmar_salir.dart';
+import 'package:soliciviajemoto/features/auxilio/piezas_auxilio.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
@@ -143,9 +144,11 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
           detalle: texto,
         ),
         // Un viaje acordado antes se puede acabar.
-        if (rol == Rol.conductor)
-          const ViajesConductor()
-        else if (rol == Rol.cliente)
+        if (rol == Rol.conductor) ...[
+          const ViajesConductor(),
+          if (l?.enPausaPor != 'bloqueado' && AccesoAyuda.hay(ref))
+            const AccesoAyuda(),
+        ] else if (rol == Rol.cliente)
           const AvisoPedidoEnCurso(soloViaje: true),
         const SizedBox(height: Medidas.m),
         Nota(

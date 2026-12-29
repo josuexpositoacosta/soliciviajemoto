@@ -81,6 +81,12 @@ enum ParteCopia {
   /// Lo que se puede elegir al pedir un domicilio, con su versión.
   listasDomicilio,
 
+  /// Qué pudo pasar y los números de emergencia, con su versión.
+  listasAuxilio,
+
+  /// Conductor: la ayuda que pidió o a la que va, y lo que falte por mandar de ella (`AuxilioControl`).
+  auxilio,
+
   /// Conductor: los domicilios que lleva o acaba de entregar, con los toques sin mandar (`EntregasControl`).
   entregas,
 }

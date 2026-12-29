@@ -273,7 +273,10 @@ class OfertasControl extends Notifier<OfertasEstado> {
       case TipoAviso.viaje:
         _comprobar = true;
         unawaited(consultar());
-      case TipoAviso.pedido || TipoAviso.posicion:
+      case TipoAviso.pedido ||
+          TipoAviso.posicion ||
+          TipoAviso.auxilio ||
+          TipoAviso.auxilioPosicion:
         break;
     }
   }

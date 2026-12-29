@@ -7,6 +7,7 @@ import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
 import 'package:soliciviajemoto/features/archivo/viaje_pasado_pantalla.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/entrada_pantalla.dart';
+import 'package:soliciviajemoto/features/auxilio/ayuda_pantalla.dart';
 import 'package:soliciviajemoto/features/conductores/buscar_conductor_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/cargando_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
@@ -56,7 +57,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         : Acceso.licenciaNoValida;
   }
 
-  /// Sin licencia solo se abre un viaje ya acordado y en marcha, para acabarlo. Si [aqui] es uno, su ruta encima de la
+  /// Sin licencia solo se abre un viaje ya acordado y en marcha, para acabarlo, y la ayuda en el camino. Si [aqui] lo es, su ruta encima de la
   /// pantalla de licencia; si no, null.
   String? viajePorAcabar(String aqui) {
     final ahora = ref.read(relojProvider)();
@@ -64,6 +65,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       final suyo = ref.read(pedidoEnCursoProvider).value;
       return suyo != null && suyo.viajeEnMarcha(ahora)
           ? Rutas.licenciaViaje
+          : null;
+    }
+    // En pausa también se puede quedar tirado: si no puede pedirla, lo dice el servidor.
+    if (aqui == Rutas.ayuda || aqui == Rutas.licenciaAyuda) {
+      return ref.read(perfilProvider).value?.rol == Rol.conductor
+          ? Rutas.licenciaAyuda
           : null;
     }
     // Lo mantiene vivo el inicio del conductor o la pantalla de licencia.
@@ -168,6 +175,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const LicenciaPantalla(),
         routes: [
           GoRoute(
+            path: 'ayuda',
+            builder: (context, state) => const AyudaPantalla(),
+          ),
+          GoRoute(
             path: 'viaje',
             builder: (context, state) => const ViajePantalla(),
           ),
@@ -207,6 +218,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Rutas.buscarConductor,
         builder: (context, state) => const BuscarConductorPantalla(),
+      ),
+      GoRoute(
+        path: Rutas.ayuda,
+        builder: (context, state) => const AyudaPantalla(),
       ),
       GoRoute(
         path: Rutas.miDia,

@@ -25,6 +25,8 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/auxilio/auxilio.dart';
+import 'package:soliciviajemoto/features/auxilio/auxilio_listas.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
@@ -50,6 +52,7 @@ import 'package:soliciviajemoto/features/uso/uso.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import 'archivo_falso.dart';
+import 'auxilio_falso.dart';
 import 'conductores_falso.dart';
 import 'pedidos_falso.dart';
 
@@ -1030,6 +1033,10 @@ Future<void> arrancar(
   /// Lo que contesta `domicilio_listas`.
   PedirListas? listas,
 
+  /// La ayuda entre conductores, y lo que contesta `auxilio_listas`.
+  AuxilioFalso? auxilio,
+  PedirListas? listasAuxilio,
+
   /// Lo que dice el servidor de la versión nueva. La instalada es la 0.1.0.
   VersionFalsa? version,
 
@@ -1098,6 +1105,11 @@ Future<void> arrancar(
         avisosPedidosProvider.overrideWithValue(avisos ?? AvisosFalsos()),
         telefonoProvider.overrideWithValue(telefono ?? TelefonoFalso()),
         if (listas != null) pedirListasProvider.overrideWithValue(listas),
+        auxilioRepositorioProvider.overrideWithValue(
+          (auxilio ?? AuxilioFalso())..reloj = tester.binding.clock.now,
+        ),
+        if (listasAuxilio != null)
+          pedirListasAuxilioProvider.overrideWithValue(listasAuxilio),
         nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),
         memoriaAyudaProvider.overrideWithValue(ayuda ?? const AyudaYaVista()),
       ],

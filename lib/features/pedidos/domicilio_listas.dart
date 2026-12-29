@@ -9,6 +9,24 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 /// Una línea de las listas; [dato] solo en lo que no se lleva.
 typedef FichaDomicilio = ({String nombre, String? dato, String? icono});
 
+/// Las líneas de una lista de control; lo que no se entienda se salta.
+List<FichaDomicilio> leerFichas(Object? f) => [
+  if (f is List)
+    for (final x in f)
+      if (x case {'nombre': final String nombre})
+        (
+          nombre: nombre,
+          dato: switch (x) {
+            {'dato': final String d} => d,
+            _ => null,
+          },
+          icono: switch (x) {
+            {'icono': final String i} => i,
+            _ => null,
+          },
+        ),
+];
+
 /// Lo que se puede elegir en DO1, puesto desde control (`domicilio_listas`).
 @immutable
 class ListasDomicilio {
@@ -22,7 +40,7 @@ class ListasDomicilio {
   /// null si no trae qué elegir.
   static ListasDomicilio? leer(Object? f) {
     if (f is! Map) return null;
-    final tipos = _fichas(f['tipos']);
+    final tipos = leerFichas(f['tipos']);
     final tamanos = [
       if (f['tamanos'] case final List<dynamic> t) ...t.whereType<String>(),
     ];
@@ -30,30 +48,13 @@ class ListasDomicilio {
     return ListasDomicilio(
       tipos: tipos,
       tamanos: tamanos,
-      noSeLleva: _fichas(f['no_se_lleva']),
+      noSeLleva: leerFichas(f['no_se_lleva']),
       version: switch (f['v']) {
         final String v => v,
         _ => null,
       },
     );
   }
-
-  static List<FichaDomicilio> _fichas(Object? f) => [
-    if (f is List)
-      for (final x in f)
-        if (x case {'nombre': final String nombre})
-          (
-            nombre: nombre,
-            dato: switch (x) {
-              {'dato': final String d} => d,
-              _ => null,
-            },
-            icono: switch (x) {
-              {'icono': final String i} => i,
-              _ => null,
-            },
-          ),
-  ];
 
   /// Las de fábrica: para rellenar sin internet antes de haberlas bajado nunca. El servidor comprueba lo elegido.
   static const fabrica = ListasDomicilio(
