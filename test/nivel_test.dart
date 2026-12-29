@@ -7,7 +7,6 @@ import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/niveles/nivel.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
-import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 import 'falsos.dart';
 import 'registro_test.dart' show tocar;
