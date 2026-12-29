@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/conductores/guardar_conductor.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio_recibido.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
@@ -26,15 +27,25 @@ class PedidoCerrado extends ConsumerWidget {
     final enCurso = ref.watch(pedidoEnCursoProvider).value?.viaje;
     final viaje = enCurso?.id == solicitud.id ? enCurso : null;
     final terminado = solicitud.estado == EstadoSolicitud.completada;
+    final domicilio = solicitud.domicilio;
+    if (terminado && domicilio != null) {
+      return DomicilioRecibido(solicitud: solicitud, viaje: viaje);
+    }
+    final conductor = viaje == null
+        ? 'El conductor'
+        : primerNombre(viaje.nombre);
     final (icono, titulo, detalle) = switch (solicitud.estado) {
       EstadoSolicitud.cancelada
           when solicitud.canceladaPor == ParteViaje.conductor =>
         (
           Icons.cancel,
-          viaje == null
-              ? 'El conductor canceló el viaje'
-              : '${primerNombre(viaje.nombre)} canceló el viaje',
-          'Tu destino y tu nota siguen guardados.',
+          domicilio == null
+              ? '$conductor canceló el viaje'
+              : '$conductor no puede llevarlo',
+          domicilio == null
+              ? 'Tu destino y tu nota siguen guardados.'
+              : '${domicilio.porQue == null ? '' : '${domicilio.porQue}. '}Lo que escribiste sigue guardado: pídelo otra '
+                    'vez y elige a otro.',
         ),
       EstadoSolicitud.cancelada => (
         Icons.cancel,

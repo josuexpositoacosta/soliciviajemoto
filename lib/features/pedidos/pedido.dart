@@ -569,6 +569,9 @@ class Viaje {
     'domicilio': ?domicilio?.aMapa(),
   };
 
+  Viaje conDomicilio(Domicilio d) =>
+      Viaje.desde({...aMapa(), 'domicilio': d.aMapa()});
+
   Viaje conLlegada(DateTime hora) =>
       Viaje.desde({...aMapa(), 'llegada_en': hora.toUtc().toIso8601String()});
 }

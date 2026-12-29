@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/pedidos/canal_persistente.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -13,11 +14,15 @@ PedidoFallido falloDe(Object error) {
   if (error is PedidoFallido) return error;
   if (error is PostgrestException) {
     final mensaje = error.message;
+    final campo = switch (error.details) {
+      final String campo => campo,
+      _ => null,
+    };
     switch (error.code) {
       case 'PT404' || '404':
         return PedidoFallido(MotivoFallo.noExiste, mensaje);
       case 'PT409' || '409':
-        return PedidoFallido(MotivoFallo.yaNoSePuede, mensaje);
+        return PedidoFallido(MotivoFallo.yaNoSePuede, mensaje, campo: campo);
       case '23514':
         // Los motivos de las funciones ya vienen para el usuario; los de una restricción de la tabla, no.
         return PedidoFallido(
@@ -26,10 +31,7 @@ PedidoFallido falloDe(Object error) {
               ? 'Revisa los datos: alguno no es correcto.'
               : mensaje,
           faltaPrecio: error.details == 'falta_precio',
-          campo: switch (error.details) {
-            final String campo => campo,
-            _ => null,
-          },
+          campo: campo,
         );
       case codigoApagada:
         return const PedidoFallido(MotivoFallo.apagada, yaNoEsta);
@@ -62,6 +64,22 @@ Future<T> conFallo<T>(Future<T> Function() operacion) async {
   }
 }
 
+RespuestaEntrega leerEntrega(Map<String, dynamic> r) => switch (r['estado']) {
+  'codigo_mal' => (
+    entrega: null,
+    en: null,
+    quedan: (r['quedan'] as num?)?.toInt() ?? 0,
+  ),
+  final estado => (
+    // Algo que esta app no conozca está cerrado igual, pero no se da por comprobado.
+    entrega: estado == Entrega.entregado.clave
+        ? Entrega.entregado
+        : Entrega.porAclarar,
+    en: DateTime.tryParse('${r['en']}')?.toLocal(),
+    quedan: 0,
+  ),
+};
+
 class SupabasePedidos implements PedidosRepositorio {
   new(this._supabase, [this._apertura]);
 
@@ -90,7 +108,10 @@ class SupabasePedidos implements PedidosRepositorio {
       'pedir_domicilio' ||
       'aceptar_oferta' ||
       'cancelar_solicitud' => const [ParteApertura.solicitud],
-      'cancelar_viaje' || 'terminar_viaje' => const [
+      'cancelar_viaje' ||
+      'terminar_viaje' ||
+      'recogido' ||
+      'entregar' => const [
         ParteApertura.solicitud,
         ParteApertura.viajes,
         ParteApertura.dia,
@@ -269,8 +290,53 @@ class SupabasePedidos implements PedidosRepositorio {
       _sinRespuesta('retirar_oferta', {'p_id': ofertaId});
 
   @override
-  Future<void> cancelarViaje(String solicitudId) =>
-      _sinRespuesta('cancelar_viaje', {'p_id': solicitudId});
+  Future<void> cancelarViaje(String solicitudId, {MotivoNoLlevar? motivo}) =>
+      _sinRespuesta('cancelar_viaje', {
+        'p_id': solicitudId,
+        'p_motivo': ?motivo?.clave,
+      });
+
+  @override
+  Future<DateTime?> recogido(String solicitudId, {required Duration hace}) =>
+      conFallo(() async {
+        _alLlamar('recogido');
+        final hora = await _supabase.rpc<String?>(
+          'recogido',
+          params: {'p_id': solicitudId, 'p_hace_s': hace.inSeconds},
+        );
+        return hora == null ? null : DateTime.parse(hora).toLocal();
+      });
+
+  @override
+  Future<RespuestaEntrega> entregar(
+    String solicitudId, {
+    String? codigo,
+    MotivoSinCodigo? motivo,
+    Duration? hace,
+  }) => conFallo(() async {
+    _alLlamar('entregar');
+    final r = await _supabase.rpc<Map<String, dynamic>>(
+      'entregar',
+      params: {
+        'p_id': solicitudId,
+        'p_codigo': ?codigo,
+        'p_motivo': ?motivo?.clave,
+        'p_hace_s': ?hace?.inSeconds,
+      },
+    );
+    return leerEntrega(r);
+  });
+
+  @override
+  Future<void> dineroDevuelto(
+    String solicitudId, {
+    required bool devuelto,
+    required Duration hace,
+  }) => _sinRespuesta('dinero_devuelto', {
+    'p_id': solicitudId,
+    'p_devuelto': devuelto,
+    'p_hace_s': hace.inSeconds,
+  });
 
   @override
   Future<DateTime> yaLlegue(String solicitudId) => conFallo(() async {

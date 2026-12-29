@@ -375,6 +375,64 @@ const guiaViajeCliente = GuiaAyuda(
   ],
 );
 
+const guiaDomicilioEnMarcha = GuiaAyuda(
+  id: 'domicilio_en_marcha',
+  rol: RolGuia.cliente,
+  orden: 203,
+  pantalla: 'Tu domicilio en camino',
+  pasos: [
+    PasoAyuda(
+      'dale-el-paquete',
+      'Dale el paquete',
+      'Que toque «Ya tengo el paquete» delante de ti. Desde ahí no se cancela.',
+    ),
+    PasoAyuda(
+      'mandar-codigo',
+      'Mándale el código',
+      'A quien recibe, no al conductor. Lo dice solo al recibir el paquete.',
+    ),
+    PasoAyuda(
+      'boton-llamar',
+      'Llamar',
+      'Abre tu teléfono con el número del conductor. No hace falta internet.',
+    ),
+    PasoAyuda(
+      'boton-compartir',
+      'Compartir',
+      'Manda a quien tú elijas quién lo lleva.',
+    ),
+    PasoAyuda(
+      'boton-cancelar-viaje',
+      'Cancelar',
+      'Solo antes de que lo recoja. Antes te lo preguntamos.',
+    ),
+  ],
+);
+
+const guiaDomicilioRecibido = GuiaAyuda(
+  id: 'domicilio_recibido',
+  rol: RolGuia.cliente,
+  orden: 206,
+  pantalla: 'Tu domicilio entregado',
+  pasos: [
+    PasoAyuda(
+      'cuentas-recibido',
+      'Las cuentas',
+      'Lo que te trae y lo que le pagas. Se lo dan en la mano.',
+    ),
+    PasoAyuda(
+      'problema-dinero',
+      'Si algo no cuadra',
+      'Te ayuda a llamarlo o escribirle. La app no guarda ni reclama dinero.',
+    ),
+    PasoAyuda(
+      'boton-guardar-conductor',
+      'Guardarlo',
+      'Queda en «Conductores» para llamarle otro día.',
+    ),
+  ],
+);
+
 const guiaMisConductores = GuiaAyuda(
   id: 'mis_conductores',
   rol: RolGuia.cliente,

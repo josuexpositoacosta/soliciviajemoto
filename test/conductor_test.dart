@@ -48,6 +48,7 @@ Future<PerfilFalso> conductor(
   bool lista = false,
   Map<String, Object> memoria = const {},
   double escala = 1,
+  AvisoRedFalso? red,
 }) async {
   final perfil = inicio.conductor()..disponible = disponible;
   await arrancar(
@@ -60,6 +61,7 @@ Future<PerfilFalso> conductor(
     gps: gps,
     rutas: rutas,
     archivo: archivo,
+    red: red,
     memoria: {if (lista) MemoriaVista.clave: true, ...memoria},
     escalaTexto: escala,
   );

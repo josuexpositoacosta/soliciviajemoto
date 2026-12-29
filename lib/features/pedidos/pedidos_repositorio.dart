@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:uuid/uuid.dart';
 
@@ -34,7 +35,7 @@ class PedidoFallido implements Exception {
   /// La oferta «a acordar» no vale para esta solicitud: hay que ponerle un precio.
   final bool faltaPrecio;
 
-  /// Qué dato del domicilio no vale: «telefono», «cobro»… null si no lo dice.
+  /// Del domicilio, qué dato no vale («telefono», «cobro»…) o qué lo impide («cancelado», «pronto»…). null si no lo dice.
   final String? campo;
 
   final MotivoFallo motivo;
@@ -56,6 +57,9 @@ class PedidoFallido implements Exception {
 ///
 /// [lista] null = no tenía una posición reciente del conductor: no se sabe, que no es lo mismo que ninguna.
 typedef SolicitudesAlAbrir = ({List<SolicitudCercana>? lista, LatLng? desde});
+
+/// Lo que contesta `entregar`. Con [entrega] null el código no era ese, y [quedan] intentos.
+typedef RespuestaEntrega = ({Entrega? entrega, DateTime? en, int quedan});
 
 /// Pedidos y ofertas. Todo lanza [PedidoFallido]. En las pruebas se sustituye por `PedidosFalso`.
 abstract class PedidosRepositorio {
@@ -94,8 +98,29 @@ abstract class PedidosRepositorio {
 
   Future<void> retirarOferta(String ofertaId);
 
-  /// El conductor asignado cancela el viaje. No reabre el pedido.
-  Future<void> cancelarViaje(String solicitudId);
+  /// El conductor asignado cancela el viaje. No reabre el pedido. Un domicilio, solo antes de recogerlo y con [motivo].
+  Future<void> cancelarViaje(String solicitudId, {MotivoNoLlevar? motivo});
+
+  // Los tres de un domicilio, en este orden. [hace]: cuánto hace que se tocó. Repetirlos no hace daño.
+
+  /// Ya lo tiene. null si para el servidor ya estaba entregado.
+  Future<DateTime?> recogido(String solicitudId, {required Duration hace});
+
+  /// Con el código o con el motivo de no tenerlo. Con [hace] null, delante de quien recibe: si el código no es, se puede
+  /// probar otro. Con valor ya se entregó y se cuenta después: se cierra siempre.
+  Future<RespuestaEntrega> entregar(
+    String solicitudId, {
+    String? codigo,
+    MotivoSinCodigo? motivo,
+    Duration? hace,
+  });
+
+  /// Apunta, solo para el conductor, que dio el dinero; con [devuelto] false lo deshace.
+  Future<void> dineroDevuelto(
+    String solicitudId, {
+    required bool devuelto,
+    required Duration hace,
+  });
 
   /// Avisa al cliente de que está en la recogida. Devuelve la hora que quedó; repetirlo no la cambia ni avisa otra vez.
   Future<DateTime> yaLlegue(String solicitudId);

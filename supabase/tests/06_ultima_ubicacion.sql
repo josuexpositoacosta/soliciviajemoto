@@ -100,7 +100,7 @@ begin
   select count(*) into n from public.perfiles
   where id::text like '00000000-0000-0000-0000-0000000006a_' and ubicacion_en = now();
   assert n = 2, format('solo deberían ser de ahora la propia y la de a2; hay %s', n);
-  assert (select pg_get_function_result(p.oid) from pg_proc p where p.proname = 'enviar_posicion') = 'void',
+  assert pg_get_function_result('public.enviar_posicion(double precision, double precision)'::regprocedure) = 'void',
     'enviar_posicion no debería devolver nada';
 end $$;
 

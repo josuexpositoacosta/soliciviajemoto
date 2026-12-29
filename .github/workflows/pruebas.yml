@@ -74,6 +74,10 @@ jobs:
       - run: supabase/tests/ejecutar.sh
         env:
           SUPABASE_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      - name: Lo que baja en cada posición
+        run: supabase/tests/posicion_http.sh
+        env:
+          SUPABASE_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
 
   apk:
     name: APK

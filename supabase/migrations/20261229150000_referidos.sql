@@ -734,7 +734,7 @@ as $$
 $$;
 
 alter table privado.limpiezas drop constraint limpiezas_que_check,
-  add constraint limpiezas_que_check check (que in ('viajes', 'eventos', 'domicilios', 'referidos'));
+  add constraint limpiezas_que_check check (que in ('viajes', 'eventos', 'domicilios', 'auxilios', 'referidos'));
 
 -- Lo que no llegó a contar, a los 12 meses de acabarse; lo que cuenta, cuando ya no queda ninguna de las dos cuentas.
 create function privado.olvidar_referidos(p_tope integer default 500)
