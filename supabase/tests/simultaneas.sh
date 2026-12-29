@@ -819,6 +819,30 @@ igual "un tercero se la pone mientras se quita" "bien bien 0 · 1 2 3" "$r1 $r2 
 misma_chapa
 a_la_vez "como a2 \"update public.vehiculos set chapa = 'P800002' where conductor_id = auth.uid()\" 1" "$quitar"
 igual "uno se la quita mientras se decide" "bien bien 0 · 0 2 -" "$r1 $r2 $esperando · $(revisiones)"
+# 11m. Dos que guardan la misma chapa a la vez (S-F23): el segundo espera, ve al primero y queda apuntado. Con otra chapa, nadie espera.
+chapa() { echo "como $1 \"update public.vehiculos set chapa = '$2' where conductor_id = auth.uid()\""; }
+chapas_distintas() {
+  sql -c "delete from revisiones" -c "update vehiculos set chapa = 'P8000' || right(conductor_id::text, 2) where conductor_id::text like '%08__'" -c "delete from revisiones"
+}
+for quienes in "a1 a2" "a2 a1"; do
+  read -r uno_de otro_de <<<"$quienes"
+  chapas_distintas
+  a_la_vez "$(chapa "$uno_de" 'P800088') 1" "$(chapa "$otro_de" 'p-800 088')"
+  igual "la misma chapa guardada a la vez, primero $uno_de" "bien bien 1 · 1 0 2 · $otro_de" \
+    "$r1 $r2 $esperando · $(revisiones) · $(sql -c "select string_agg(right(usuario_id::text, 2), ' ') from revisiones")"
+done
+chapas_distintas
+a_la_vez "$(chapa a1 'P800088') 1" "$(chapa a2 'P800089')"
+igual "dos chapas distintas a la vez, sin esperar" "bien bien 0 · 0 0 -" "$r1 $r2 $esperando · $(revisiones)"
+: >"$DIR/cruces"
+for v in 1 2 3 4 5 6 7 8; do
+  chapas_distintas
+  for quien in a1 a2 c3; do eval "$(chapa $quien 'P800088')" >>"$DIR/cruces" 2>&1 & done
+  wait
+  revisiones >>"$DIR/cruces"
+done
+igual "8 vueltas de tres con la misma chapa, sin esperas" "0 8" "$(grep -c ERROR "$DIR/cruces" || true) $(grep -c '^2 0 3$' "$DIR/cruces" || true)"
+sql -c "delete from revisiones"
 sql -c "delete from revisiones"
 
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
@@ -953,6 +977,13 @@ quitar=$(sql -c "select id::text || ''', ''' || md5(gente::text) from privado.ca
 medir "quitar una chapa repetida" "public.control_quitar_chapa_repetida('$quitar')"
 igual "y queda un caso menos" "1499" "$(sql -c "select count(*) from privado.casos_por_decidir()")"
 sql -c "delete from revisiones" -c "alter table vehiculos enable trigger user" -c "alter table privado.esperas_pago enable trigger user"
+# Guardar la chapa (S-F23), con 5.000 transportes: una que nadie lleva y una repetida.
+sql -c "create function guardar_chapa(p_quien uuid, p_chapa text) returns text language sql volatile as
+  'update public.vehiculos set chapa = p_chapa where conductor_id = p_quien returning chapa'"
+medir "guardar una chapa" "guardar_chapa('00000000-0000-0000-0001-000000000007', 'Z000001')"
+medir "guardar una chapa que ya lleva otro" "guardar_chapa('00000000-0000-0000-0001-000000000008', 'P004000')"
+igual "y solo la repetida avisa" "1" "$(sql -c "select count(*) from revisiones")"
+sql -c "delete from revisiones" -c "drop function guardar_chapa(uuid, text)"
 
 # 14. La limpieza (4.4) no espera a quien está usando la app: salta el pedido ocupado y lo borra en la pasada siguiente.
 sql -c "update solicitudes set cerrada_en = now() - interval '13 months' where id in ('$(id c1)', '$(id c2)')"
