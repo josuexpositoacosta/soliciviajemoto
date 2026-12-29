@@ -367,6 +367,9 @@ begin
   assert g.estado = 'confirmado' and g.importe = 500 and num_nonnulls(g.usuario_id, g.telefono, g.nota, g.motivo) = 0, g::text;
   assert not exists (select 1 from public.avisos_pago where usuario_id = pg_temp.id('a3'));
   update public.pagos set recibido_en = now() - interval '5 years 1 day' where numero = 'FALSO00000060';
+  perform public.olvidar_pagos();
+  assert (select usuario_id is not null from public.pagos where numero = 'FALSO00000060'), 'lo que pagó aún no ha acabado';
+  update public.pagos set hasta_despues = now() where numero = 'FALSO00000060';
   update public.pagos set recibido_en = now() - interval '91 days' where numero in ('FALSO00000071', 'FALSO00000042');
   insert into public.pagos (id, medio, estado, importe, moneda, numero, telefono, fecha, recibido_en)
   values (gen_random_uuid(), 'transferencia', 'por_revisar', 5, 'CUP', 'FALSO00000080', '50007777', '2020-01-01', now() - interval '91 days');
