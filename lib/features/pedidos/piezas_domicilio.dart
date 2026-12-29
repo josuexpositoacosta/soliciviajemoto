@@ -215,7 +215,7 @@ class TablaCuentas extends StatelessWidget {
 String? queCobrar(Viaje v) =>
     queCobrarDe(v.domicilio!, v.precio, v.moneda);
 
-String? queCobrarDe(Domicilio d, double? precio, String moneda) {
+String? queCobrarDe(Domicilio d, double? precio, String? moneda) {
   final cobro = d.cobro?.toDouble();
   final paquete = cobro == null ? null : importeTexto(cobro, 'CUP');
   if (d.paga == PagaEnvio.manda) return paquete;
