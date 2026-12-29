@@ -10,7 +10,7 @@ Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfo
 
 ## Esperan a Josué (29-12-2026)
 
-1. **Desbloquear el Samsung** y ponerlo a cargar: pasada de las dos apps nuevas (arreglos de hoy, «Pedir domicilio», Perfil, hora de Cuba, Negocios).
+1. **Conectar el Samsung a la Wi-Fi, desbloquearlo** y ponerlo a cargar (el 29-12 por la tarde ya no estaba en la red): pasada de las dos apps nuevas (arreglos de hoy, «Pedir domicilio», Perfil, hora de Cuba, Negocios).
 2. **«Prueba 2» de Firebase:** Wi-Fi del Samsung apagado, donde haya internet por datos; Claude la envía desde la consola (7.1).
 3. **Tarifa del cobro:** la pone Josué en control, Ajustes → Cobro. Sin ella no se cobra.
 4. **Clave de firma (G8):** cuando se cree, Josué sube la copia cifrada a su Drive.
@@ -19,6 +19,10 @@ Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfo
 7. **Ayuda «?» del inicio:** «Pedir domicilio» no sale en ella porque ya tiene los 5 pasos que caben. ¿Quitar «Tus conductores» para ponerlo?
 8. **Horario y «Hago domicilios» de un negocio:** hoy cambian al momento, como el teléfono y la descripción. ¿Se quedan así o los revisa control?
 9. **Negocio rechazado:** qué contacto se le da al dueño para preguntar. Hoy solo puede corregir y volver a mandar.
+10. **Cuenta abierta en otro teléfono:** además del pago, ahí siguen los viajes ya acordados y el botón de ayuda. ¿Se dejan? (Recomendado: sí.)
+11. **Repaso de seguridad de las cuentas antes de cobrar:** está en el informe privado; pide un sí para empezar.
+12. **Actividades que se repiten:** cambiar la hora la cambia en todas las semanas. ¿Vale así?
+13. **Propuesta de actividad que nadie revisó a tiempo:** sale «pasada», sin aviso. ¿Basta?
 
 ## Fase 0 · Cimientos ✅ (cerrada el 21-12-2026, probada en el teléfono)
 
@@ -218,7 +222,7 @@ Reglas, ajustes y contratos de las olas 4 a 6: [15-control-cobro-y-ayuda.md](15-
 | T1 | Base: «Precio a acordar» en la oferta, tarifa orientativa en la ficha y permisos generales o por conductor | P2 | 🪶 | G4 | 🧪 |
 | G10 | Bajar un mapa de Cuba nuevo aparte, sin la app. Hoy el mapa solo se renueva instalando una APK con mapa. Hace falta la primera vez que cambie el mapa, no para repartir | P3 | 🏋️ | G7 | ⬜ |
 | T2 | App: elegir precio o «a acordar», aviso al cliente antes de aceptar, apuntar lo cobrado, y tarifa en la ficha con su interruptor | P2 | 🏋️ | T1 | 🧪 |
-| G8 | Clave de firma definitiva y APK ligeras (antes 7.4). En cada versión, subir el número tras el «+» de `pubspec.yaml` y guardar siempre sus dos APK, con y sin mapa: sin ellas no hay parches. El usuario guarda la copia de la clave y añade la SHA-1 en Google Cloud. **Antes de repartir**: cambiarla después obliga a desinstalar. **27-12-2026:** también antes de encender los referidos, porque al cambiar la firma cambia el identificador del teléfono; y la ola 8 usa el número de versión para saber qué funciones entiende cada app **29-12-2026, decidido por Josué:** la copia de la clave va a su Drive, cifrada con contraseña; la sube Josué y guarda la contraseña fuera de Drive | P1 | 🏋️ | usuario | ⬜ |
+| G8 | Clave de firma definitiva y APK ligeras (antes 7.4). En cada versión, subir el número tras el «+» de `pubspec.yaml` y guardar siempre sus dos APK, con y sin mapa: sin ellas no hay parches. El usuario guarda la copia de la clave y añade la SHA-1 en Google Cloud. **Antes de repartir:** decir desde qué versión de la app vale cada función nueva (`desde_version`): auxilio, referidos, negocios, actividades y niveles aún no la tienen y no se pueden encender desde control. **Antes de repartir**: cambiarla después obliga a desinstalar. **27-12-2026:** también antes de encender los referidos, porque al cambiar la firma cambia el identificador del teléfono; y la ola 8 usa el número de versión para saber qué funciones entiende cada app **29-12-2026, decidido por Josué:** la copia de la clave va a su Drive, cifrada con contraseña; la sube Josué y guarda la contraseña fuera de Drive | P1 | 🏋️ | usuario | ⬜ |
 | H1 | Pieza común de la ayuda «?» y sus pasos como datos | P2 | 🏋️ | — | 🧪 |
 | H2 | Ayuda en todas las pantallas del cliente y del conductor; recorrido la primera vez | P2 | 🏋️ | H1, G6 | 🧪 |
 | V4 | Comprobación en Actions y en el teléfono | P1 | 🏋️ | todo lo anterior | ⬜ |
@@ -306,7 +310,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8B13 | Control: CP4 y CP5, ya con el diseño nuevo de control. **Hecha y unida (29-12-2026).** En el celular: «Probar» con los cuatro canales sin mandar ni llamar, letra grande en la vista previa y al elegir varios, y cortar internet justo al dar los días | P2 | 🏋️ | 8B8, 8A4, 8J1 | 🧪 |
 | 8B14 | App: tiempo sin red medido con el contador interno de Android además de la hora, y su mensaje. **Hecho y en verde.** Si la hora no cuadra se sigue trabajando y se pregunta al servidor cada 5 min. En el celular, sin red: cambiar la hora adelante y atrás, y reiniciar; sigue trabajando, y al volver la red todo normal. Queda para el pago la lámina de la hora con «Abrir los ajustes». **Visto en el Redmi:** atrasada 3 horas y 400 días sigue funcionando, también al reabrir. **Al devolver la fecha, Mis viajes entra bien** | P2 | 🪶 | 8.0 | ✅ |
 | 8B15 | App: **diario del pago**: escribir y comprobar cada paso antes de darlo; no se pierde al salir, con la memoria llena ni al actualizar. Va antes que 8B3. **Hecha y en verde (28-12-2026).** `pagoGuardadoProvider`; falta mandar el id cuando esté 8B2. En el celular, con una cuenta a la que le toque pagar: forzar el cierre a mitad, salir y entrar, avisar sin red y actualizar con un pago a medias | P2 | 🏋️ | 8.0 | 🧪 |
-| 8B16 | App y base: «Mi pago» también en «Tu cuenta está en otro teléfono» | P2 | 🏋️ | 8B2, 8B4 | ⬜ |
+| 8B16 | App y base: «Mi pago» también en «Tu cuenta está en otro teléfono». **Hecha, unida y aplicada (29-12-2026).** Falta verla con dos teléfonos | P2 | 🏋️ | 8B2, 8B4 | 🧪 |
 | 8B17 | Base: cruce del SMS de quien cobra con el número del conductor, y ajuste `pago_a_mano`. Además, `mi_pago` manda `tarjeta_gracia_dias`: hoy la app usa 7 días fijos. **Hecha y aplicada en la nube (29-12-2026), 43 de 43 pruebas.** En el celular: «Tu pago» con internet y sin él, y el texto de `pago_a_mano` en control. Control todavía no pinta «Puede ser de…» (`puede_ser` en cada pago) | P2 | 🪶 | 8B2 | 🧪 |
 | 8B18 | Control: leer y enviar con la app cerrada | P3 | 🏋️ | 8B11 | ⬜ |
 | V8B | Comprobación con una transferencia real: permitir, negar, tarde, sin datos y viaje en marcha al cumplirse las horas. Además: teléfono de cobro apagado más horas que el tope, pago cortado a mitad, dos pagos, tarjeta cambiada, control reinstalado y app vieja. Se hace junto a V6 | P2 | 🏋️ | 8B1–8B13 | ⬜ |
@@ -370,16 +374,16 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8G1 | Base: actividades, repetición semanal, propuestas y limpieza | P3 | 🪶 | 8A2 | ⬜ |
-| 8G2 | App: AC1, AC2, proponer, capa del mapa y «Avisarme antes» | P3 | 🏋️ | 8G1, 8A3 | ⬜ |
-| 8G3 | Control: CA1 | P3 | 🏋️ | 8G1, 8A4 | ⬜ |
+| 8G1 | Base: actividades, repetición semanal, propuestas y limpieza | P3 | 🪶 | 8A2 | 🔄 |
+| 8G2 | App: AC1, AC2, proponer, capa del mapa y «Avisarme antes» | P3 | 🏋️ | 8G1, 8A3 | 🔄 |
+| 8G3 | Control: CA1 | P3 | 🏋️ | 8G1, 8A4 | 🔄 |
 | V8G | Comprobación: aviso sin red y con la app cerrada, repetir, borrar sola, y mapa sin gasto con la capa apagada | P3 | 🏋️ | 8G1–8G3 | ⬜ |
 
 ### Grupo H · Niveles
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8H1 | Base: contador de viajes propio, subir, bajar avisando, km de más, descuento e insignia | P3 | 🪶 | 8D2, 8C2 | ⬜ |
+| 8H1 | Base: contador de viajes propio, subir, bajar avisando, km de más, descuento e insignia | P3 | 🪶 | 8D2, 8C2 | 🔄 |
 | 8H2 | App: NI1, aviso de subida e insignia en la ficha y la oferta | P3 | 🏋️ | 8H1, 8A3 | ⬜ |
 | 8H3 | Control: nivel y su porqué en la ficha del conductor, y filtro | P3 | 🏋️ | 8H1, 8A4 | ⬜ |
 | V8H | Comprobación: subir por viajes y por referidos, bajar, cambiar metas y que al nuevo no se le quite nada | P3 | 🏋️ | 8H1–8H3 | ⬜ |

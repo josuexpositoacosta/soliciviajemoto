@@ -789,6 +789,9 @@ sin_pagos false
 a_la_vez "$(aviso a1 a7 "'FALSO00000001'") 1" "$(aviso a1 a8 "'FALSO00000001'")"
 igual "el mismo número con dos ids a la vez" "bien bien 1 · a1 esperando 1" "$r1 $r2 $esperando · $(esperas)"
 sin_pagos false
+a_la_vez "$(aviso a1 a7 null) 1" "$(aviso a1 a8 "'FALSO00000001'")"
+igual "«Ya pagué» en un teléfono y, a la vez, el número en otro" "bien bien 1 · a1 esperando 1" "$r1 $r2 $esperando · $(esperas)"
+sin_pagos false
 a_la_vez "$(aviso a1 a7 "'FALSO00000001'") 1" "$(aviso a2 a7 "'FALSO00000001'")"
 igual "dos cuentas con el mismo id y número" "bien bien 1 · a1 esperando 1, a2 esperando 1" "$r1 $r2 $esperando · $(esperas)"
 llega "$(sms 1)" >/dev/null

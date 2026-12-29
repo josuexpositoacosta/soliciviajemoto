@@ -145,6 +145,8 @@ mixin _Vistas on _Acciones {
   }
 
   List<Widget> _historial() {
+    // En un teléfono que no es el de la cuenta, solo el pago de ahora.
+    if (_enOtro) return const [];
     final pagos = _loUltimo?.historial ?? const <PagoHecho>[];
     final avisos = _loUltimo?.avisos ?? const <AvisoServidor>[];
     final todos = EnlaceAccion(
@@ -802,14 +804,18 @@ mixin _Vistas on _Acciones {
   }
 
   _Partes _pregunta() {
+    final fuera =
+        ref.read(pagoGuardadoProvider).enCurso?.empezadaFuera ?? false;
     return (
       [
-        const MensajeCentrado(
-          dibujo: DibujoPropio(IconoPropio.volverAlPago),
+        MensajeCentrado(
+          dibujo: const DibujoPropio(IconoPropio.volverAlPago),
           titulo: '¿Llegaste a pagar?',
-          detalle: 'Dínoslo aunque todavía no te llegue el SMS.',
+          detalle:
+              '${fuera ? 'Este pago ya estaba empezado. ' : ''}'
+              'Dínoslo aunque todavía no te llegue el SMS.',
           tono: Tono.primario,
-          claveTitulo: Key('titulo-pago'),
+          claveTitulo: const Key('titulo-pago'),
         ),
         Boton(
           key: const Key('si-pague'),
@@ -1618,19 +1624,28 @@ mixin _Vistas on _Acciones {
       EstadoPago(
         icono: Icons.verified,
         titulo: 'Pago confirmado',
-        texto: _hasta == null
-            ? 'Gracias. Ya puedes trabajar.'
-            : 'Tu plan llega hasta el ${_fecha(_hasta!)}.',
+        texto: [
+          if (_hasta case final hasta?)
+            'Tu plan llega hasta el ${_fecha(hasta)}.'
+          else if (_enOtro)
+            'Gracias.'
+          else
+            'Gracias. Ya puedes trabajar.',
+          if (_enOtro) 'Para trabajar, usa tu otro teléfono.',
+        ].join(' '),
       ),
       ..._historial(),
     ],
     [
-      Boton(
-        key: const Key('ver-solicitudes'),
-        texto: 'Ver solicitudes',
-        icono: Icons.notifications,
-        alPulsar: () => ref.read(volverAlInicioProvider.notifier).ir(context),
-      ),
+      if (_enOtro)
+        _verSolicitudes()
+      else
+        Boton(
+          key: const Key('ver-solicitudes'),
+          texto: 'Ver solicitudes',
+          icono: Icons.notifications,
+          alPulsar: () => ref.read(volverAlInicioProvider.notifier).ir(context),
+        ),
     ],
   );
 
@@ -1649,7 +1664,7 @@ mixin _Vistas on _Acciones {
           ].join(' ').trim(),
         ),
         huecoPago,
-        if (plan != null && _pago != null)
+        if (plan != null && _pago != null && !_enOtro)
           Boton(
             key: const Key('pagar-antes'),
             texto: 'Pagar antes de tiempo',

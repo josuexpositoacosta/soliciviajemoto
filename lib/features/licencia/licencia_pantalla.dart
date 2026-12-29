@@ -123,9 +123,23 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
     final (titulo, texto) = LicenciaPantalla.textos(l, conductor: conductor);
     final actualizar =
         ref.watch(nivelVersionProvider) == NivelVersion.obligatoria;
+    final enOtro = conductor && l != null && !l.esteTelefono;
+    // Con la cuenta en otro teléfono, aquí se termina el pago y nada más: solo si hay uno que hacer o a medias.
+    final pagarAqui =
+        enOtro &&
+        l.estado == EstadoLicencia.activa &&
+        (l.sePaga(ref.read(relojProvider)()) ||
+            l.espera != null ||
+            ref.watch(
+              pagoGuardadoProvider.select(
+                (g) => g.enRevision || g.aMedias || g.pendientes.isNotEmpty,
+              ),
+            ));
     final pagar =
+        pagarAqui ||
         conductor &&
-        (l?.enPausaPor == 'sin_pagar' || l?.enPausaPor == 'pago_en_revision');
+            (l?.enPausaPor == 'sin_pagar' ||
+                l?.enPausaPor == 'pago_en_revision');
     final numero = conductor && l?.enPausaPor == 'numero_sin_comprobar';
     return PantallaConPie(
       cuerpo: [
@@ -152,6 +166,14 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
         ] else if (rol == Rol.cliente)
           const AvisoPedidoEnCurso(soloViaje: true),
         const SizedBox(height: Medidas.m),
+        if (enOtro && pagar) ...[
+          const Nota(
+            key: Key('pago-desde-aqui'),
+            texto: 'Tu pago sí lo puedes terminar aquí. Para trabajar, usa tu otro teléfono.',
+            icono: Icons.payments,
+          ),
+          const SizedBox(height: Medidas.s),
+        ],
         Nota(
           texto: rol == Rol.conductor
               ? 'Tus datos y tu transporte siguen ahí.'
@@ -163,7 +185,7 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
         const BotonActualizar(),
         if (pagar) ...[
           BotonPagar(
-            tipo: l?.enPausaPor == 'sin_pagar' && !actualizar
+            tipo: (pagarAqui || l?.enPausaPor == 'sin_pagar') && !actualizar
                 ? TipoBoton.primario
                 : TipoBoton.tonal,
           ),
@@ -182,7 +204,10 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
         VolverAComprobar(
           // Si hay que actualizar, o que pagar, eso es lo primero.
           tipo:
-              actualizar || numero || l?.enPausaPor == 'sin_pagar' && conductor
+              actualizar ||
+                  numero ||
+                  pagarAqui ||
+                  l?.enPausaPor == 'sin_pagar' && conductor
               ? TipoBoton.tonal
               : TipoBoton.primario,
         ),
@@ -252,10 +277,7 @@ class AvisoLicencia extends ConsumerWidget {
     final guardado = ref.watch(pagoGuardadoProvider);
     final revisando =
         l.esperando || l.pagarAntes != null && guardado.enRevision;
-    final cobro = l.cobroDesde;
-    final sePaga =
-        l.esperando ||
-        l.pagarAntes != null && (cobro == null || !ahora.isBefore(cobro));
+    final sePaga = l.esperando || l.sePaga(ahora);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
