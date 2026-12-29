@@ -328,33 +328,202 @@ const guiaPlan = GuiaAyuda(
 const guiaPagar = GuiaAyuda(
   id: 'pagar_plan',
   rol: RolGuia.conductor,
-  orden: 390,
-  pantalla: 'Pagar mi plan',
+  orden: 382,
+  pantalla: 'Tu pago: prepara',
   pasos: [
     PasoAyuda(
       'resumen-pago',
       'Cuánto y cuándo',
-      'Lo que te toca pagar, hasta cuándo, o cómo va tu pago.',
+      'Lo que cuesta tu plan y hasta cuándo tienes para pagarlo.',
     ),
     PasoAyuda(
-      'paso-tarjeta',
-      'La tarjeta',
-      'Cópiala. En Transfermóvil, deja el dedo en la casilla y toca «Pegar».',
+      'pasos-pago',
+      'Qué va a pasar',
+      'Pagas en Transfermóvil, vuelves aquí y nos dices. Si se apaga el teléfono, sigues donde ibas.',
     ),
     PasoAyuda(
-      'paso-importe',
-      'Cuánto poner',
-      'El importe exacto y el teléfono. Cópialos o escríbelos.',
+      'pagar-por-codigo',
+      'Sin internet',
+      'También puedes pagar llamando a un código. Solo hace falta cobertura.',
     ),
     PasoAyuda(
-      'paso-abrir',
-      'Pagar',
-      'Haz una transferencia normal y vuelve aquí: te esperamos.',
+      'ya-esta-pagado',
+      'Si ya pagaste',
+      'Toca aquí tú, o si pagó otra persona por ti. No pagues dos veces.',
     ),
     PasoAyuda(
-      'ya-pague',
-      'Ya pagué',
-      'Pega el SMS o escribe el número de transacción. Solo se envía el número.',
+      'empezar-a-pagar',
+      'Empezar',
+      'Te lleva a los datos para copiar. Aquí nunca te pedimos el PIN.',
+    ),
+  ],
+);
+
+const guiaRellenar = GuiaAyuda(
+  id: 'pago_rellenar',
+  rol: RolGuia.conductor,
+  orden: 384,
+  pantalla: 'Tu pago: rellena',
+  pasos: [
+    PasoAyuda(
+      'asi-se-rellena',
+      'Así se rellena',
+      'Los mismos nombres y el mismo orden que en Transfermóvil. Copia uno, pégalo allí y vuelve por el siguiente.',
+    ),
+    PasoAyuda(
+      'casilla-movil',
+      'Las dos casillas',
+      'Márcalas allí. Con la primera sabemos que eres tú; con la segunda nadie ve tu saldo.',
+    ),
+    PasoAyuda(
+      'otro-banco',
+      'Otro banco',
+      'Si te viene mejor, hay otra tarjeta donde pagar.',
+    ),
+    PasoAyuda(
+      'abrir-transfermovil',
+      'Transfermóvil',
+      'La abrimos y tú pagas allí. Nosotros no hacemos la transferencia.',
+    ),
+    PasoAyuda(
+      'ya-termine',
+      'Al terminar',
+      'Tócalo cuando acabes. Te preguntamos si llegaste a pagar.',
+    ),
+  ],
+);
+
+const guiaCodigo = GuiaAyuda(
+  id: 'pago_codigo',
+  rol: RolGuia.conductor,
+  orden: 386,
+  pantalla: 'Tu pago: por código',
+  pasos: [
+    PasoAyuda(
+      'elegir-banco',
+      'Tu banco',
+      'El de tu tarjeta, de donde sale el dinero. El código cambia según el banco.',
+    ),
+    PasoAyuda(
+      'copiar-codigo',
+      'Lo que te va a pedir',
+      'La tarjeta, el monto y el móvil a confirmar. Cópialos o apúntalos.',
+    ),
+    PasoAyuda(
+      'pasos-codigo',
+      'En orden',
+      'Primero entras, después transfieres y al final sales.',
+    ),
+    PasoAyuda(
+      'marcar',
+      'Marcar',
+      'Ponemos el código en el teléfono y tú tocas llamar. No gasta datos.',
+    ),
+  ],
+);
+
+const guiaAvisar = GuiaAyuda(
+  id: 'pago_avisar',
+  rol: RolGuia.conductor,
+  orden: 388,
+  pantalla: 'Tu pago: avisa',
+  pasos: [
+    PasoAyuda(
+      'si-pague',
+      'Sí, pagué',
+      'Nos avisas y buscamos tu pago, aunque todavía no te llegue el SMS.',
+    ),
+    PasoAyuda(
+      'no-pague',
+      'No',
+      'Vuelves a los datos para pagar.',
+    ),
+    PasoAyuda(
+      'no-se',
+      'No sé',
+      'Si se cortó o dio error, no pagues otra vez: te ayudamos a buscarlo.',
+    ),
+  ],
+);
+
+const guiaConfirmar = GuiaAyuda(
+  id: 'pago_confirmar',
+  rol: RolGuia.conductor,
+  orden: 389,
+  pantalla: 'Tu pago: confirma',
+  pasos: [
+    PasoAyuda(
+      'estado-pago',
+      'Cómo va',
+      'En qué está tu pago y si tienes que hacer algo.',
+    ),
+    PasoAyuda(
+      'pegar-sms',
+      'Si te llegó el SMS',
+      'Cópialo de tus mensajes y pégalo. Así lo encontramos antes.',
+    ),
+    PasoAyuda(
+      'buscar-pago',
+      'Si no te llegó',
+      'Pide un SMS con tus 10 últimas operaciones: ahí sale tu pago.',
+    ),
+    PasoAyuda(
+      'corregir-numero',
+      'Corregir el número',
+      'Si lo escribiste mal, cámbialo. No empieza otro pago.',
+    ),
+    PasoAyuda(
+      'captura-whatsapp',
+      'Hablar con nosotros',
+      'Se abre WhatsApp con el mensaje ya escrito. No mandes nunca tu PIN.',
+    ),
+  ],
+);
+
+const guiaNumeroPago = GuiaAyuda(
+  id: 'pago_numero',
+  rol: RolGuia.conductor,
+  orden: 390,
+  pantalla: 'Tu pago: tu SMS o tu número',
+  pasos: [
+    PasoAyuda(
+      'pasos-pegar',
+      'Cómo se copia',
+      'En tus mensajes, deja el dedo sobre el de PAGOxMOVIL y toca «Copiar».',
+    ),
+    PasoAyuda(
+      'numero-transaccion',
+      'El número',
+      'También puedes escribirlo. Está al final del SMS, junto a «Nro. Transaccion».',
+    ),
+    PasoAyuda(
+      'no-lo-tengo',
+      'Si no lo tienes',
+      'No pasa nada: hay otra forma de encontrarlo.',
+    ),
+  ],
+);
+
+const guiaBuscarPago = GuiaAyuda(
+  id: 'pago_buscar',
+  rol: RolGuia.conductor,
+  orden: 391,
+  pantalla: 'Tu pago: buscarlo',
+  pasos: [
+    PasoAyuda(
+      'pasos-buscar',
+      'Tus últimas operaciones',
+      'Llamas a un código y te llega un SMS con las 10 últimas. Buscamos la tuya.',
+    ),
+    PasoAyuda(
+      'marcar',
+      'Marcar',
+      'Ponemos el código y tú tocas llamar. No gasta datos.',
+    ),
+    PasoAyuda(
+      'pegar-sms',
+      'Si ya te llegó',
+      'Pega el mensaje aquí y lo miramos igual.',
     ),
   ],
 );
@@ -384,6 +553,11 @@ const guiaSms = GuiaAyuda(
       'sms-pegar',
       'Pegar mi SMS',
       'Copia el mensaje de PAGOxMOVIL y pégalo tú. Sirve igual.',
+    ),
+    PasoAyuda(
+      'sms-buscar',
+      'Buscar tu pago',
+      'Pide un SMS con tus 10 últimas operaciones: ahí sale.',
     ),
   ],
 );

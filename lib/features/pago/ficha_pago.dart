@@ -19,6 +19,14 @@ abstract final class PasoPago {
 
   /// Se empezó a esperar el SMS, siempre antes de [abrir].
   static const esperarSms = 'esperar_sms';
+
+  /// Por código: lo que ya marcó.
+  static const codigoEntrar = 'codigo_entrar';
+  static const codigoTransferir = 'codigo_transferir';
+  static const codigoSalir = 'codigo_salir';
+
+  /// De qué banco es su tarjeta, por el número del banco. De la tarjeta no se guarda nada.
+  static String banco(String codigo) => 'banco_$codigo';
 }
 
 /// Lo que contestó a «¿Llegaste a pagar?».
@@ -289,6 +297,16 @@ class FichaPago {
 
   /// El mismo en todos los envíos de este pago.
   String get idAviso => idServidor ?? id;
+
+  /// Iba pagando por código, sin internet.
+  bool get porCodigo =>
+      pasos.contains(PasoPago.codigoEntrar) ||
+      pasos.contains(PasoPago.codigoTransferir);
+
+  /// Ya abrió donde se paga: pudo llegar a pagar.
+  bool get salioAPagar =>
+      pasos.contains(PasoPago.abrir) ||
+      pasos.contains(PasoPago.codigoTransferir);
 
   bool get recibida => servidor != ServidorPago.nada;
 

@@ -34,7 +34,7 @@ pantalla dice cuál construye («P01»…«P12») y se compara con su captura al
 - **Prioridad:** P1 = sin esto no se puede pedir un viaje con mala conexión · P2 = hace falta para repartir la app ·
   P3 = hace falta para cobrar o es mejora.
 - **Peso:** 🪶 liviana (SQL, documentos, código sin compilar) · 🏋️ pesada (compilar, pruebas de Flutter o Angular, teléfono).
-- **En paralelo:** las livianas de una ola van a la vez, cada una en su rama y carpeta. Las pesadas pasan por la cola
+- **En paralelo:** las livianas de una ola van a la vez, cada una en su rama y carpeta. La carpeta se quita al unir la rama. Las pesadas pasan por la cola
   `turno-pesado`. Solo una tarea a la vez cambia la base de datos, y solo una usa el teléfono.
 - **Comprobación (V):** cada ola termina con un subagente **distinto del que la hizo**: pruebas automáticas, uso en el
   Redmi, Supabase y consumo de datos. Sin su visto bueno la ola no se cierra.
@@ -244,7 +244,7 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | H3 | Ayuda «?» en la app de control | P2 | 🏋️ | H1, S6, P4 | 🧪 |
-| H4 | Tres guías en PDF (cliente, conductor y control), por un subagente, con capturas reales y datos inventados. **27-12-2026:** esperan a los grupos de la ola 8 que vayan en la primera entrega, para no repetir capturas; cada grupo posterior añade su capítulo | P2 | 🏋️ | H2, H3, V6, V8B, V8C, V8D | ⬜ |
+| H4 | Tres guías en PDF (cliente, conductor y control), por un subagente, con capturas reales y datos inventados. **27-12-2026:** esperan a los grupos de la ola 8 que vayan en la primera entrega, para no repetir capturas; cada grupo posterior añade su capítulo | P2 | 🏋️ | H2, H3, V6, V8B, V8C, V8D, V8J | ⬜ |
 | Z2 | **Recordar al usuario** ver lo de Firebase y los avisos (7.1, ola 3) cuando todo lo demás esté terminado. Lo pidió el 23-12-2026. **27-12-2026:** se adelanta a antes del grupo E (ola 8): con la app cerrada, el auxilio depende de estos avisos | P2 | 🪶 | V8D | ⬜ |
 | Z1 | Publicar en Apklis | P3 | 🪶 | G8, registro del usuario | ⏸️ |
 
@@ -285,13 +285,13 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8B7 | Base: repaso completo por teléfono de cobro; las horas no se cumplen sin él; el margen de fechas cuenta desde el aviso. **Hecha y aplicada en la nube (28-12-2026), con las 39 pruebas en verde allí.** Hasta que control mande el repaso (8B11), las horas se cumplen igual, pero dice que nadie leyó los SMS | P2 | 🪶 | 8B2 | 🧪 |
 | 8B8 | Base: contactos de ayuda, y días por avería a muchos con vista previa y deshacer | P2 | 🪶 | 8B2 | 🔄 |
 | 8B3 | App: esperar el SMS (Kotlin) y PA3, con el «no», el tiempo agotado y sin servicios de Google. **Hecha y en verde (28-12-2026).** La parte de Android no tiene pruebas automáticas: **decide el teléfono**, con una cuenta a la que le toque pagar: permitir, no permitir, con la app detrás, quitada de recientes (sobre todo en el Redmi), un SMS de saldo mientras espera, y más de 5 minutos | P2 | 🏋️ | 8B1, 8B2 | 🧪 |
-| 8B4 | App: PA1, PA2 y PA4: códigos en el marcador, QR y «No encuentro mi número». **Primera parte unida (28-12-2026):** avisar y mirar cada pago con su id. Faltan las pantallas | P2 | 🏋️ | 8B1, 8B2, 8A3 | 🔄 |
-| 8B9 | App: aviso guardado sin red que sale solo, PA5 y PA6, recordatorio de buscar el número y aviso al salir de la cuenta | P2 | 🏋️ | 8B7, 8B4 | ⬜ |
-| 8B10 | App: PA7, y la tarjeta guardada con «vista hace…» | P2 | 🏋️ | 8B8, 8B4 | ⬜ |
+| 8B4 | App: PA1, PA2 y PA4: códigos en el marcador, QR y «No encuentro mi número». **Primera parte unida (28-12-2026):** avisar y mirar cada pago con su id. **Pantallas hechas y unidas (28-12-2026), con Actions en verde.** El QR pasa a 8B10. En el celular, con una cuenta a la que le toque pagar: copiar los tres datos, volver de Transfermóvil sin pagar, cerrar la app a mitad, que el marcador lleve el «#» final sin llamar, modo avión, letra grande, y con una transferencia real el SMS y las últimas operaciones | P2 | 🏋️ | 8B1, 8B2, 8A3 | 🧪 |
+| 8B9 | App: aviso guardado sin red que sale solo, PA5 y PA6, recordatorio de buscar el número y aviso al salir de la cuenta | P2 | 🏋️ | 8B7, 8B4 | 🔄 |
+| 8B10 | App: PA7, y la tarjeta guardada con «vista hace…», y el QR | P2 | 🏋️ | 8B8, 8B4 | ⬜ |
 | 8B5 | Control: CP1, y bancos y códigos en Cobro. **Hecha y unida (28-12-2026), con Actions en verde.** Falta verla en un teléfono | P2 | 🏋️ | 8B2, 8A4 | 🧪 |
-| 8B11 | Control: CP2, avisar del repaso, «Leer desde» una fecha y aviso de horas sin leer | P2 | 🏋️ | 8B7, 8B5 | 🔄 |
+| 8B11 | Control: CP2, avisar del repaso, «Leer desde» una fecha y aviso de horas sin leer. **Hecha y unida (28-12-2026), con Actions en verde.** Un SMS que no se entendió deja ese rato «sin leer», nunca «no aparece». En el celular: elegir qué teléfono es cada SIM, «Leer ahora», «Leer desde una fecha» sin repetidos, en modo avión, y con la hora cambiada. La parte de Android no tiene pruebas automáticas | P2 | 🏋️ | 8B7, 8B5 | 🧪 |
 | 8B12 | Control: CP3, escribiendo el número dos veces. Enseña también las novedades (`mis_novedades`), que hoy control no lee. **Hecha y en verde (28-12-2026).** «Cobrar en esta tarjeta» retira la anterior; para dejarla de reserva, las flechas. En el celular: que la segunda casilla no deje pegar, letra grande, sin red, y la tira al cambiarla otro administrador | P2 | 🏋️ | 8B6, 8A4 | 🧪 |
-| 8B13 | Control: CP4 y CP5 | P2 | 🏋️ | 8B8, 8A4 | ⬜ |
+| 8B13 | Control: CP4 y CP5, ya con el diseño nuevo de control | P2 | 🏋️ | 8B8, 8A4, 8J1 | ⬜ |
 | 8B14 | App: tiempo sin red medido con el contador interno de Android además de la hora, y su mensaje. **Hecho y en verde.** Si la hora no cuadra se sigue trabajando y se pregunta al servidor cada 5 min. En el celular, sin red: cambiar la hora adelante y atrás, y reiniciar; sigue trabajando, y al volver la red todo normal. Queda para el pago la lámina de la hora con «Abrir los ajustes». **Visto en el Redmi:** atrasada 3 horas y 400 días sigue funcionando, también al reabrir. **Al devolver la fecha, Mis viajes entra bien** | P2 | 🪶 | 8.0 | ✅ |
 | 8B15 | App: **diario del pago**: escribir y comprobar cada paso antes de darlo; no se pierde al salir, con la memoria llena ni al actualizar. Va antes que 8B3. **Hecha y en verde (28-12-2026).** `pagoGuardadoProvider`; falta mandar el id cuando esté 8B2. En el celular, con una cuenta a la que le toque pagar: forzar el cierre a mitad, salir y entrar, avisar sin red y actualizar con un pago a medias | P2 | 🏋️ | 8.0 | 🧪 |
 | 8B16 | App y base: «Mi pago» también en «Tu cuenta está en otro teléfono» | P2 | 🏋️ | 8B2, 8B4 | ⬜ |
@@ -367,6 +367,27 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8H3 | Control: nivel y su porqué en la ficha del conductor, y filtro | P3 | 🏋️ | 8H1, 8A4 | ⬜ |
 | V8H | Comprobación: subir por viajes y por referidos, bajar, cambiar metas y que al nuevo no se le quite nada | P3 | 🏋️ | 8H1–8H3 | ⬜ |
 
+### Grupo J · Control fácil de entender y con recorrido
+
+Pedido del usuario (28-12-2026): «quiero que uses ux-ui pro max y mejores la experiencia y ui de la apk de control, está muy poco intuitiva, y esta también lleva un recorrido».
+Lo visto en el teléfono: en el inicio todo pesa igual y no se sabe qué toca hacer; en Pagos hay siete filtros iguales; el cobro está en cuatro sitios; «Cambiar la tarifa a todos»
+está junto a filtrar y ordenar; Por revisar repite cada pareja; los ajustes del pago son una lista larga sin grupos; y el «?» describe piezas, no enseña a hacer las cosas.
+**Reglas:** ninguna función se pierde; un solo nombre para cada cosa; una acción principal por pantalla; lo que afecta a todos, apartado y con vista previa. Cambia cómo se ve y se llega, no
+las reglas del negocio. Las piezas y su reparto se ajustan con el diseño aprobado.
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 8J0 | Diseño con ui-ux-pro-max: tareas y toques de antes y después, menú, pantallas con vacío, cargando, sin internet y error, recorrido, y textos nuevos. **Lo aprueba el usuario antes de programar** | P1 | 🪶 | 8B5 | 🔄 |
+| 8J1 | Control: menú nuevo, cada pantalla en su sitio, un solo nombre para cada cosa y las piezas comunes que usan las demás | P1 | 🏋️ | 8J0, 8B11 | ⬜ |
+| 8J2 | Control: inicio que diga si todo va bien o qué toca hacer, con los números detrás. Ajusta el aviso de que falta para cobrar (S-F22) | P1 | 🏋️ | 8J1 | ⬜ |
+| 8J3 | Control: Pagos, con un solo nivel de filtros y la lectura de los SMS a la vista (S-F22) | P1 | 🏋️ | 8J1 | ⬜ |
+| 8J4 | Control: Conductores y su ficha: buscar al escribir (S-F21), elegir varios sin mantener pulsado, y los cambios a muchos aparte | P1 | 🏋️ | 8J1 | ⬜ |
+| 8J5 | Control: cuentas por revisar, una vez por pareja, y qué pasa al tocar cada botón | P2 | 🏋️ | 8J1 | ⬜ |
+| 8J6 | Control: todo el cobro junto (tarifas, tarjetas, teléfono que lee los SMS e inicio), y ajustes de las funciones por grupos | P1 | 🏋️ | 8J1 | ⬜ |
+| 8J7 | Control: guía de la primera vez, que pone en marcha el cobro haciendo las cosas de verdad: con su avance, se deja, se retoma y se repite | P1 | 🏋️ | 8J2, 8J3, 8J6 | ⬜ |
+| 8J8 | Control: el «?» de cada pantalla, reescrito: qué hago aquí y qué pasa si toco esto | P2 | 🪶 | 8J2 a 8J6 | ⬜ |
+| V8J | Comprobación en un celular, por alguien que no la hizo: cada tarea de la 8J0 sin ayuda y contando toques, la guía desde cero y dejada a medias, letra al 200 %, claro y oscuro, sin internet, y que no falta ninguna función. Con ella se cierra V5 | P1 | 🏋️ | 8J1–8J8 | ⬜ |
+
 ### Grupo I · Cierre
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
@@ -382,13 +403,15 @@ Una sola tarea cambia la base y una sola usa el teléfono. Lo 🏋️ pasa por l
 | Vuelta | Base (de una en una) | A la vez, en ramas aparte | Teléfono |
 |---|---|---|---|
 | 1 | 8A1 → 8A2 (después de la etapa 1) | Primero 8A0a y 8A0b, que no tocan la base. Después, 8A4 al acabar 8A1; 8A3 al acabar 8A2 | 8B1, después V8A |
-| 2 | 8B6 → 8B2 → 8B7 → 8B8 → 8C1 → 8C2 | App: 8B3 → 8B4 → 8B9 → 8B10. Control: 8B12, 8B5 → 8B11 y 8B13. Aparte, 8C3 y 8C4 al acabar 8C1 | V8B |
+| 2 | 8B6 → 8B2 → 8B7 → 8B8 → 8C1 → 8C2 | App: 8B3 → 8B4 → 8B9 → 8B10. Control: 8B12, 8B5 → 8B11 → 8J1 → 8J2 a 8J6 y 8B13 → 8J7 y 8J8; la 8J0, mientras. Aparte, 8C3 y 8C4 al acabar 8C1 | V8B, V8J |
 | 3 | 8D1 → 8D2 | 8C5 y 8C6; 8D3 y 8D4 | V8C, después V8D |
 | 4 | 8E1 → 8F1 → 8F2 → 8F9 | 8E2, 8E3 y 8E4; 8F3, 8F4 y 8F6 al acabar 8F2 | V8E |
 | 5 | 8G1 → 8H1 | 8F5 (su parte de base espera turno); 8F10, 8F11 y 8F12; 8G2 y 8G3; 8H2 y 8H3 | V8F, V8G, V8H |
 | 6 | 8F7, cuando se quiera cobrar a negocios | 8F8; 8I1 → 8I2 | V8I |
 
 - 8B3, 8B4, 8B9 y 8B10 tocan la misma pantalla: van en ese orden. Igual 8C4 con 8E3 en el inicio del conductor, y 8D3 con 8H2 en el perfil.
+- Control: 8J1 va sola porque mueve todas las pantallas; 8J2 a 8J6 van a la vez, cada una en su pantalla. Lo de control que viene después (8C6, 8D4, 8E4, 8F6, 8G3, 8H3) ya nace con el diseño nuevo.
+- S-F20 (avisos que se lleva la otra app) toca la base: entra después de 8B8.
 - Domicilio y referidos no esperan a V8B; solo 8D2 necesita 8B2.
 - Cada migración entra antes que la app que la usa. Un grupo se enciende con su V en verde; los demás no lo esperan.
 
@@ -417,6 +440,9 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F17 | Menores: si se apaga la ubicación con el inicio abierto no avisa hasta tocar «Actualizar»; la tarjeta dice «Unos 1 minutos» al lector de pantalla; «© OpenStreetMap» tapa la etiqueta «Tú»; al 140 % la hora se parte en dos líneas en «Va por ti» y, con el aviso rojo de «Mi ubicación», «Escribir mi calle» queda bajo la pantalla. También la píldora «2 cerca», que tapaba «Tú» con la hoja a media altura | `inicio/`, `ubicacion/`, `pedidos/viaje_pantalla.dart` | ✅ Redmi, 28-12 |
 | S-F18 | Menor: con una fecha de otro año («28 dic 2026, 3:35 p. m.») el precio baja a otra línea en unas tarjetas de Mis viajes y en otras no. Se verá al cambiar de año. **Hecha y en verde (28-12-2026):** con letra normal al lado, con letra grande debajo en todas | `archivo/lista_viajes.dart` | 🧪 |
 | S-F19 | Control: con letra al 200 %, la fila de un conductor de nombre largo ocupa casi dos pantallas en las pruebas. **Hecha:** con la letra de la app, de 678 a 560 puntos como mucho | `conductores_pantalla.dart` | 🧪 |
+| S-F20 | Las dos apps leen la misma cola de novedades de la cuenta: con una cuenta que es administradora y usuaria, una app puede llevarse y borrar el aviso que iba para la otra. Cada aviso tiene que decir para qué app es, y cada app borrar solo los suyos | base, `mis_novedades`, después de 8B8 | ⬜ |
+| S-F21 | Control: buscar en Conductores no filtra al dejar de escribir, solo al tocar la lupa del teclado | `conductores_pantalla.dart`, con 8J4 | ⬜ |
+| S-F22 | Control, menores: el «?» de «Pago» habla de una función apagada y siempre está encendida; en Pagos, las dos filas de botones se ven iguales y no se nota que la segunda filtra la primera; el Resumen no dice que el teléfono para cobrar se pone en la tarjeta | Con 8J2, 8J3 y 8J8 | ⬜ |
 
 Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
 

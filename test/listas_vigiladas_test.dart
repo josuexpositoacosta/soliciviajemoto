@@ -55,8 +55,10 @@ const recorridos = <String, Set<String>>{
   'lib/features/lugares/mis_lugares.dart': {r"f['guardados'] as List", r"f['recientes'] as List", 'guardados', 'm.guardados', 'm.recientes', 'recientes'},
   // Los últimos destinos son 5 como mucho.
   'lib/features/lugares/mis_lugares_pantalla.dart': {'filas.indexed', 'mios.recientes'},
-  // Los 6 últimos pagos.
-  'lib/features/pago/pagar_pantalla.dart': {'pagos'},
+  // Las que cuadran con su pago, de diez como mucho.
+  'lib/features/pago/confirma_sms.dart': {'espera.opciones'},
+  // Números para comparar.
+  'lib/features/pago/espera_sms.dart': {'r.read(pagoGuardadoProvider).fichas'},
   // Monedas fijas.
   'lib/features/pedidos/hoja_moneda.dart': {'_monedas'},
   // Sumas: una por moneda.

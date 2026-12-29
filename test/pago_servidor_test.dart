@@ -37,7 +37,8 @@ import 'diario_pago_test.dart'
     show AuthDe, Cuenta, LicenciaFija, Memoria, cuentaProvider;
 import 'falsos.dart' hide guardado;
 import 'inicio_test.dart' as inicio;
-import 'pago_test.dart' show abrirPago, clave, guardado, portapapeles, pulsar;
+import 'pago_test.dart'
+    show abrirPago, clave, guardado, pegarYMandar, portapapeles, pulsar;
 import 'pausa_test.dart' show pausa;
 
 const numero = 'FALSO00000001';
@@ -1033,12 +1034,11 @@ void main() {
         ..conId = true
         ..respuesta = {'estado': 'en_revision', 'espera': 'esperando'};
       await abrirPago(tester, pago);
-      expect(find.text('Te toca pagar 500 CUP'), findsOneWidget);
-      await pulsar(tester, 'pegar-sms');
-      await pulsar(tester, 'boton-ya-pague');
+      expect(find.text('500 CUP'), findsOneWidget);
+      await pegarYMandar(tester);
       expect(pago.conIds.single['p_numero'], numero);
       expect(pago.avisados, isEmpty);
-      expect(find.text('Estamos revisando tu pago'), findsOneWidget);
+      expect(find.text('Tu pago está apuntado'), findsOneWidget);
       expect(find.textContaining('Sigue trabajando'), findsOneWidget);
       expect(await guardado(), isNot(contains('0000111122223333')));
     });
@@ -1054,10 +1054,10 @@ void main() {
           'de_mas': true,
         };
       await abrirPago(tester, pago);
-      await pulsar(tester, 'pegar-sms');
-      await pulsar(tester, 'boton-ya-pague');
+      await pegarYMandar(tester);
       expect(clave('pago-de-mas'), findsOneWidget);
-      expect(find.text('Te toca pagar 500 CUP'), findsOneWidget);
+      expect(find.text('500 CUP'), findsOneWidget);
+      await pulsar(tester, 'empezar-a-pagar');
       expect(find.text('0000 1111 2222 3333'), findsOneWidget);
       expect(find.textContaining('Sigue trabajando'), findsNothing);
     });
@@ -1067,10 +1067,9 @@ void main() {
       portapapeles(tester, hay: numero);
       final pago = PagoFalso();
       await abrirPago(tester, pago);
-      await pulsar(tester, 'pegar-sms');
-      await pulsar(tester, 'boton-ya-pague');
+      await pegarYMandar(tester);
       expect(pago.avisados, [numero]);
-      expect(find.textContaining('Puede tardar unos minutos'), findsOneWidget);
+      expect(find.text('Tu pago está apuntado'), findsOneWidget);
       expect(find.textContaining('Sigue trabajando'), findsNothing);
     });
 

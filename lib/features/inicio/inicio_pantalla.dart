@@ -11,6 +11,7 @@ import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
 import 'package:soliciviajemoto/features/funciones/tira_novedades.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/conductor_inicio.dart';
+import 'package:soliciviajemoto/features/inicio/volver_al_inicio.dart';
 import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/perfil/perfil_pantalla.dart';
@@ -81,6 +82,7 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
       perfilProvider.select((p) => p.value?.rol),
       (_, _) => _ponerAlDia(),
     );
+    ref.listen(volverAlInicioProvider, (_, _) => _ir(0));
     // Aquí y no en el inicio de cada uno: puede llegar con otra pestaña o el pedido delante.
     ref.listen(ciudadGpsProvider, (_, nueva) {
       if (nueva != null) avisarGps(context, 'Estás en ${nueva.ciudad}.');

@@ -12,6 +12,9 @@ abstract class TelefonoPago {
   /// false si no se pudo abrir.
   Future<bool> abrirTransfermovil();
 
+  /// El marcador con [codigo] ya puesto. Llamar lo toca la persona. false si no se pudo abrir.
+  Future<bool> marcar(String codigo);
+
   /// El chat de [numero] con [texto] ya escrito, solo en la app de WhatsApp: sin ella, false (no se abre ninguna web).
   Future<bool> whatsapp(String numero, String texto);
 
@@ -40,6 +43,9 @@ class TelefonoPagoAndroid implements TelefonoPago {
 
   @override
   Future<bool> abrirTransfermovil() => _si('abrirTransfermovil');
+
+  @override
+  Future<bool> marcar(String codigo) => _si('marcar', codigo);
 
   @override
   Future<bool> whatsapp(String numero, String texto) async {
