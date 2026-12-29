@@ -254,6 +254,13 @@ void main() {
               const Duration(minutes: 40),
             );
             final pedidos = PedidosFalso(reloj: tester.binding.clock.now);
+            final s = Solicitud(
+              id: 's1',
+              estado: EstadoSolicitud.asignada,
+              caducaEn: hora,
+              hora: hora,
+            );
+            pedidos.solicitudes['s1'] = s;
             if (conduce) {
               pedidos.viajes['s1'] = Viaje(
                 id: 's1',
@@ -267,13 +274,6 @@ void main() {
                 recogida: GpsFalso().lectura.punto,
               );
             } else {
-              final s = Solicitud(
-                id: 's1',
-                estado: EstadoSolicitud.asignada,
-                caducaEn: hora,
-                hora: hora,
-              );
-              pedidos.solicitudes['s1'] = s;
               pedidos.viajes['s1'] = pedidos.viajeCon(oferta('o1', 150), s);
             }
             await arrancar(
