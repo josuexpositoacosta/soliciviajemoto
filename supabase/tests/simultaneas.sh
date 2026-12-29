@@ -968,6 +968,76 @@ dos_ven; a_la_vez "$(el_whatsapp 1) 1" "$(el_whatsapp 2)"
 igual "dos en el WhatsApp de cobro" "bien error PT409 1 · 30 5 100+100 1 1" "$r1 $r2 $codigo$esperando · $(quedo)"
 sql -c "delete from tarifas where id in ('$(id e6)', '$(id e7)'); delete from privado.contactos_ayuda; delete from ajustes_cambios"
 
+# 11o. Invitar (8D1), con su prueba SQL. a1 y c3 invitan; a2 es el nuevo. Todos con su aparato y su chapa.
+if sql -f 49_referidos.sql >"$DIR/49" 2>&1; then grep -E '✔|bytes' "$DIR/49"; else echo "✘ 49_referidos.sql"; cat "$DIR/49"; fallos=$((fallos + 1)); fi
+sql <<'SQL'
+update ajustes set cobro_desde = null;
+delete from dispositivos;
+insert into dispositivos (usuario_id, instalacion_id, version_app) select id, 'invitar-' || right(id::text, 2), '0.3.0' from perfiles where id::text like '%0000000008__';
+update licencias set conductor_desde = now() - case when usuario_id::text like '%8a2' then interval '1 day' else interval '100 days' end;
+update vehiculos set chapa = 'P8100' || right(conductor_id::text, 2);
+update funciones set encendida = true, desde_version = '0.3.0' where clave = 'referidos';
+insert into privado.codigos_invitar (usuario_id, codigo) values ('00000000-0000-0000-0000-0000000008a1', 'CFHJKM'), ('00000000-0000-0000-0000-0000000008c3', 'CFHJKP');
+SQL
+sin_invitados() { de_cero; sql -c "delete from referidos; delete from revisiones; delete from privado.codigos_probados; delete from privado.novedades"; }
+poner_codigo() { como a2 "select public.poner_codigo('$1') ->> 'estado'" "${2:-0}"; }
+quitar_codigo() { como a2 "select public.quitar_codigo()" "${1:-0}"; }
+terminar() { como "$1" "select public.terminar_viaje('$(id "$2")')" "${3:-0}"; }
+# le_faltan N: a2 ya hizo los demás de sus 5 y tiene N en marcha: el c1 con c1 y el d1 con c2.
+le_faltan() {
+  sin_invitados
+  sql <<SQL
+insert into referidos (invita_id, invitado_id, clase, viajes, viajes_meta, puesto_en, hasta)
+values ('00000000-0000-0000-0000-0000000008a1', '00000000-0000-0000-0000-0000000008a2', 'conductor', 5 - $1, 5, now() - interval '1 day', now() + interval '59 days');
+insert into solicitudes (id, cliente_id, conductor_id, origen, ciudad, estado, creada_en, recogida_en, cerrada_en)
+select ('80000000-0000-0000-0000-0000000000' || v)::uuid, ('00000000-0000-0000-0000-0000000008' || c)::uuid, '00000000-0000-0000-0000-0000000008a2', '-79.96 22.4', 'Pedilandia',
+  case when n <= $1 then 'asignada' else 'completada' end::estado_solicitud, now() - interval '5 hours', now() - interval '4 hours', case when n > $1 then now() - interval '3 hours' end
+from (values (1, 'c1', 'c1'), (2, 'd1', 'c2'), (3, 'd2', 'c3'), (4, 'd3', 'c4'), (5, 'd4', 'c1')) x(n, v, c);
+SQL
+}
+invitado() { sql -c "select coalesce((select concat_ws(' ', right(invita_id::text, 2), estado, causa, viajes) from referidos), 'nadie') || ' · ' || (select count(*) from privado.novedades)"; }
+sin_invitados
+a_la_vez "poner_codigo CFHJKM 1" "poner_codigo cfhjkm"
+igual "el mismo código dos veces a la vez" "bien bien 1 · a1 apuntado 0 · 0" "$r1 $r2 $esperando · $(invitado)"
+sin_invitados
+a_la_vez "poner_codigo CFHJKM 1" "poner_codigo CFHJKP"
+igual "dos códigos distintos a la vez" "bien error PT409 1 · a1 apuntado 0 · 0" "$r1 $r2 $codigo$esperando · $(invitado)"
+le_faltan 1
+a_la_vez "terminar a2 c1 1" "quitar_codigo"
+igual "quitarlo mientras se cuenta el último viaje" "bien error PT409 1 · a1 cuenta 5 · 1" "$r1 $r2 $codigo$esperando · $(invitado)"
+le_faltan 1
+a_la_vez "quitar_codigo 1" "terminar a2 c1"
+igual "contar el último mientras lo quita: el viaje termina igual" "bien bien 1 · nadie · 0 completada" \
+  "$r1 $r2 $esperando · $(invitado) $(sql -c "select estado from solicitudes where id = '$(id c1)'")"
+le_faltan 2
+a_la_vez "terminar a2 c1 1" "terminar c2 d1"
+igual "los dos últimos viajes a la vez" "bien bien 1 · a1 cuenta 5 · 1" "$r1 $r2 $esperando · $(invitado)"
+le_faltan 1
+a_la_vez "terminar a2 c1 1" "terminar c1 c1"
+igual "el mismo viaje, terminado por los dos a la vez" "bien bien 1 · a1 cuenta 5 · 1" "$r1 $r2 $esperando · $(invitado)"
+# Dos administradores con el mismo invitado dudoso: uno lo decide y el otro lo anula.
+invitado_dudoso() {
+  le_faltan 1
+  sql -c "update vehiculos set chapa = 'P810000' where conductor_id::text like '%8a_'" -c "delete from revisiones"
+  terminar a2 c1 >/dev/null
+  decidir="control \"select public.control_resolver_revision('$(sql -c "select id from revisiones where tipo = 'referido_dudoso'")', 'cuenta')\""
+  anular="control \"select public.control_anular_referido('$(sql -c "select id::text || ''', ''' || cambiada_en from referidos")', 'Prueba')\""
+}
+invitado_dudoso
+igual "la misma chapa queda por revisar" "a1 por_revisar 5 · 0" "$(invitado)"
+a_la_vez "$decidir 1" "$decidir"
+igual "decidirlo dos veces a la vez" "bien bien 1 · a1 cuenta 5 · 1" "$r1 $r2 $esperando · $(invitado)"
+invitado_dudoso
+a_la_vez "$decidir 1" "$anular"
+igual "decidirlo y, a la vez, anularlo" "bien error PT409 1 · a1 cuenta 5 · 1" "$r1 $r2 $codigo$esperando · $(invitado)"
+invitado_dudoso
+a_la_vez "$anular 1" "$decidir"
+igual "y al revés" "bien error PT409 1 · a1 no_cuenta anulado 5 · 0" "$r1 $r2 $codigo$esperando · $(invitado)"
+a_la_vez "como a2 \"select public.mis_referidos() ->> 'codigo'\" 1" "como a2 \"select public.mis_referidos() ->> 'codigo'\""
+igual "crear su código dos veces a la vez" "bien bien 1 iguales" "$r1 $r2 $esperando $([ "$(primera <"$DIR/1")" = "$(primera <"$DIR/2")" ] && echo iguales)"
+sin_invitados
+sql -c "delete from privado.codigos_invitar; delete from dispositivos; update funciones set encendida = false, desde_version = null where clave = 'referidos'"
+
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
 sql -c "delete from solicitudes; delete from realtime.messages"
 sql <<'SQL'
@@ -1207,5 +1277,47 @@ SQL
 medir "control, 20 por aclarar de 5.000" "public.control_domicilios()"
 medir "borrar los datos de 500" "privado.olvidar_domicilios()"
 igual "borrados de una pasada" "500" "$(sql -c "select count(*) from domicilios where solicitud_id::text like '46000000-0000-0000-0001-%' and recibe_nombre is null")"
+
+# 16. Invitar con muchos: del 201 al 5.000 los invitó el 1. Lo que añade contar a terminar un viaje, de 100 en 100: sin invitados, a mitad, y con
+# el último viaje de cada uno, que es cuando se mira todo lo suyo.
+sql <<'SQL'
+alter table solicitudes enable trigger user;
+update dispositivos set version_app = '0.3.0';
+update licencias set conductor_desde = now() - interval '300 days';
+update funciones set encendida = true, desde_version = '0.3.0' where clave = 'referidos';
+delete from revisiones; delete from referidos;
+insert into referidos (invita_id, invitado_id, clase, viajes, viajes_meta, puesto_en, hasta)
+select '00000000-0000-0000-0001-000000000001', ('00000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid, 'conductor', case when n between 301 and 401 then 4 else 0 end, 5,
+  now() - interval '700 days' + make_interval(secs => n), now() + interval '60 days' from generate_series(201, 5000) n;
+insert into solicitudes (id, cliente_id, conductor_id, origen, ciudad, estado, creada_en, recogida_en, es_domicilio)
+select ('47000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid, '00000000-0000-0000-0001-000000006500', ('00000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid,
+  '-79.96 22.4', 'Pedilandia', 'asignada', now() - interval '1 hour', now() - interval '1 hour', n in (100, 401) from generate_series(100, 401) n;
+insert into domicilios (solicitud_id, tipo, icono, tamano, codigo, paga)
+select id, 'Otro', 'otros', 'Una caja', '1234', 'manda' from solicitudes where es_domicilio and id::text like '47000000-0000-0000-0001-%';
+create function terminar_uno(p uuid) returns text language sql volatile as 'select public.terminar_viaje(p)::text';
+analyze;
+SQL
+de_la_tanda() { echo "47000000-0000-0000-0001-$(printf %012d "$1")"; }
+terminar_cien() { echo "(select string_agg(terminar_uno(x.id), '') from (select id from solicitudes where id between '$(de_la_tanda "$1")' and '$(de_la_tanda "$2")' offset 0) x)"; }
+echo "  Invitar:"
+medir "terminar 100 viajes sin invitados" "$(terminar_cien 101 200)" "$(persona 6500)"
+medir "terminar 100 viajes que suman" "$(terminar_cien 201 300)" "$(persona 6500)"
+medir "terminar 100 viajes, el último de cada invitado" "$(terminar_cien 301 400)" "$(persona 6500)"
+medir "entregar un domicilio, sin invitar" "public.entregar('$(de_la_tanda 100)', '1234')" "$(persona 100)"
+medir "entregar un domicilio, el último de un invitado" "public.entregar('$(de_la_tanda 401)', '1234')" "$(persona 401)"
+igual "suman y cuentan los que tocan" "100 101" "$(sql -c "select count(*) filter (where viajes = 1) || ' ' || count(*) filter (where estado = 'cuenta' and viajes = 5) from referidos")"
+medir "«Invitar», con 4.800 invitados" "public.mis_referidos()" "$(persona 1)"
+sql -c "delete from referidos where invitado_id = '$(persona 5000)'; update licencias set conductor_desde = now() - interval '1 day' where usuario_id = '$(persona 5000)'"
+medir "poner un código que no es" "public.poner_codigo('CCCCCC')" "$(persona 5000)"
+medir "poner el código" "public.poner_codigo('$(sql -c "select codigo from privado.codigos_invitar where usuario_id = '$(persona 1)'")')" "$(persona 5000)"
+sql -c "update referidos set estado = 'por_revisar', dudas = '{viajes}' where invitado_id between '$(persona 1001)' and '$(persona 2000)'" \
+  -c "insert into revisiones (usuario_id, tipo, resumen) select invitado_id, 'referido_dudoso', resumen(id::text) from referidos where estado = 'por_revisar'" -c "analyze"
+medir "control, quién ha invitado" "public.control_referidos()"
+medir "control, los invitados de uno" "public.control_referidos('{\"invita\": \"$(persona 1)\"}')"
+medir "cuentas por decidir, con 1.000 invitados dudosos" "public.control_cuentas_por_decidir(null, true)"
+medir "cuentas por decidir, la app instalada" "public.control_cuentas_por_decidir()"
+medir "resumen, con 1.000 invitados dudosos" "public.control_resumen()"
+sql -c "update referidos set hasta = now() - interval '13 months' where estado = 'apuntado'"
+medir "limpiar 500 referidos" "privado.olvidar_referidos()"
 
 [ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }
