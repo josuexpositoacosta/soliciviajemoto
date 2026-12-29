@@ -340,8 +340,8 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8F1 | Base: categorías, ficha, estados, revisión y «papeles vistos» | P3 | 🪶 | 8A2 | ⬜ |
-| 8F2 | Base: buscar por páginas, productos con fecha, visitas y llamadas, denuncias, vencer, limpieza, y que cuente como referido | P3 | 🪶 | 8F1, 8D1 | ⬜ |
+| 8F1 | Base: categorías, ficha, estados, revisión y «papeles vistos». Hecha en `feat/negocios-base`, sin aplicar. Decidido el 29-12-2026: teléfono, WhatsApp y descripción de uno publicado se ven al momento | P3 | 🪶 | 8A2 | 🔄 |
+| 8F2 | Base: buscar por páginas, productos con fecha, visitas y llamadas, denuncias, vencer, limpieza, y que cuente como referido. Y que el dueño pueda borrar su negocio, confirmando antes (decidido el 29-12-2026) | P3 | 🪶 | 8F1, 8D1 | 🔄 |
 | 8F3 | App: NE1 y NE2, y «Pedir domicilio» desde la ficha | P3 | 🏋️ | 8F2, 8A3, 8C3 | ⬜ |
 | 8F4 | App: NE3 con borrador, y NE4 | P3 | 🏋️ | 8F2, 8A3 | ⬜ |
 | 8F5 | Base y app: foto opcional, ligera y borrada con el negocio | P3 | 🏋️ | 8F4 | ⬜ |
@@ -454,8 +454,8 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F25 | Deshacer los días dados por una avería a 5.000 conductores tardó una vez 7,4 s, cerca del corte de 8 s; lo normal es de 0,4 a 2,1 s. Buscar por qué y que no dependa del plan que elija la base. **Hecha y en la nube (29-12-2026)** | Base, después de 8B17 | ✅ |
 | S-F26 | Pagos de control: «Puede ser de…» ya se enseña (con 8J8); falta, en el botón de la lista, hasta qué día quedaría pagado (falta que `control_pagos` mande `hasta` en los pendientes). **Hecha y en la nube (29-12-2026).** En el celular: el botón de un pago de un toque dice «Confirmar con N días, hasta el …», y al confirmar queda ese día | Con 8J8; la base, después de 8C1 | 🧪 |
 | S-F27 | Actions no pasa las pruebas SQL con distancias (07 a 17, 22 y 25), y por eso un texto perdido en 8C1 solo se vio en la nube. Pasarlas con PostGIS de verdad. **Hecha (29-12-2026):** trabajo «SQL con PostGIS», 1 min 27 s | Base, después de S-F24 | ✅ |
-| S-F28 | Base: arreglos del repaso de seguridad del cobro (29-12-2026). El detalle no va en este repositorio | `supabase/` | 🔄 |
-| S-F29 | Base y control: plazos de borrado aprobados y cambiables desde control; los días por avería se avisan al conductor con su motivo; sin tope al cobrar una entrega (decidido el 29-12-2026) | `supabase/`, control | 🔄 |
+| S-F28 | Base: arreglos del repaso de seguridad del cobro (29-12-2026). El detalle no va en este repositorio. Además, el teléfono de un conductor en pausa no lo ven los clientes que lo guardaron, y los cancelados que cuentan como uso cuentan también para el descuento (decidido el 29-12-2026). Hecha en `fix/repaso-cobro`, sin aplicar | `supabase/` | 🔄 |
+| S-F29 | Base y control: plazos de borrado aprobados y cambiables desde control; los días por avería se avisan al conductor con su motivo; sin tope al cobrar una entrega (decidido el 29-12-2026). La base, en `feat/plazos-configurables`, sin aplicar; falta que control diga cuánto se perdería al acortar | `supabase/`, control | 🔄 |
 
 Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
 
