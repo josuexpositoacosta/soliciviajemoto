@@ -316,9 +316,9 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | 8D1 | Base: código, apuntarse, contar viajes, estados y Por revisar | P2 | 🪶 | 8A2 | 🔄 |
-| 8D2 | Base: premios guardados mientras es gratis, días y descuento en lo que debe, y deshacer | P2 | 🪶 | 8D1, 8B2 | ⬜ |
-| 8D3 | App: RE1 y RE2 | P2 | 🏋️ | 8D1, 8A3 | ⬜ |
-| 8D4 | Control: CF3 y el tipo nuevo en Por revisar | P2 | 🏋️ | 8D2, 8A4 | ⬜ |
+| 8D2 | Base: premios guardados mientras es gratis, días y descuento en lo que debe, y deshacer | P2 | 🪶 | 8D1, 8B2 | 🔄 |
+| 8D3 | App: RE1 y RE2 | P2 | 🏋️ | 8D1, 8A3 | 🔄 |
+| 8D4 | Control: CF3 y el tipo nuevo en Por revisar | P2 | 🏋️ | 8D2, 8A4 | 🔄 |
 | V8D | Comprobación: del código al premio, gratis y cobrando, cambio de meta a mitad y borrar una cuenta | P2 | 🏋️ | 8D1–8D4 | ⬜ |
 
 ### Grupo E · Auxilio
