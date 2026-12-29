@@ -135,7 +135,7 @@ begin
         execute 'select (to_jsonb(n) - ''descuento'' - ''importe_entero'')::text, (to_jsonb(a) - ''descuento'' - ''importe_entero'')::text
           from public.esperar_pago($1) n, public.esperar_pago_de_antes($1) a' into uno, otro using pg_temp.id(quien);
         assert uno = otro, uno || otro;
-        execute 'select x::text, y::text from public.tarifa_de($1) x, public.tarifa_de_antes($1) y' into uno, otro using pg_temp.id(quien);
+        execute 'select x::text, y::text from public.tarifa_de($1) x, public.tarifa_de_de_antes($1) y' into uno, otro using pg_temp.id(quien);
         assert uno = otro, uno || otro;
       end if;
     end loop;

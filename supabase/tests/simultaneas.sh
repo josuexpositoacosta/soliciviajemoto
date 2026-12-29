@@ -98,6 +98,18 @@ SQL
     sql -c "do \$\$ begin execute replace(pg_get_functiondef('public.solicitudes_cercanas()'::regprocedure),
       'FUNCTION public.solicitudes_cercanas(', 'FUNCTION public.solicitudes_cercanas_de_antes('); end \$\$"
   fi
+  # Lo que se enseña y se debe, con las funciones de antes de los premios (8D2): 50_premios.sql comprueba que sin invitados es lo mismo.
+  if [[ $f == *160000_premios.sql ]]; then
+    sql <<'SQL'
+do $$
+declare f regprocedure;
+begin
+  foreach f in array array['public.tarifa_de(uuid)', 'privado.esperado_ahora(uuid)', 'public.esperar_pago(uuid)', 'public.mi_pago(boolean, uuid)']::regprocedure[] loop
+    execute regexp_replace(pg_get_functiondef(f), '\m(tarifa_de|esperado_ahora|esperar_pago|mi_pago)\(', '\1_de_antes(', 'g');
+  end loop;
+end $$;
+SQL
+  fi
   # Las primeras no pasan la revisión con la base imitada. Las nuevas sí, y la nube las revisa: sin esto, una falló solo allí.
   revisar=off; [[ ${f##*/} < 20261229110000 ]] || revisar=on
   { echo "set check_function_bodies = $revisar;"
@@ -1028,7 +1040,7 @@ update vehiculos set chapa = 'P8100' || right(conductor_id::text, 2);
 update funciones set encendida = true, desde_version = '0.3.0' where clave = 'referidos';
 insert into privado.codigos_invitar (usuario_id, codigo) values ('00000000-0000-0000-0000-0000000008a1', 'CFHJKM'), ('00000000-0000-0000-0000-0000000008c3', 'CFHJKP');
 SQL
-sin_invitados() { de_cero; sql -c "delete from referidos; delete from revisiones; delete from privado.codigos_probados; delete from privado.novedades"; }
+sin_invitados() { de_cero; sql -c "delete from referidos; delete from privado.premios; delete from revisiones; delete from privado.codigos_probados; delete from privado.novedades"; }
 poner_codigo() { como a2 "select public.poner_codigo('$1') ->> 'estado'" "${2:-0}"; }
 quitar_codigo() { como a2 "select public.quitar_codigo()" "${1:-0}"; }
 terminar() { como "$1" "select public.terminar_viaje('$(id "$2")')" "${3:-0}"; }
@@ -1084,6 +1096,83 @@ a_la_vez "$anular 1" "$decidir"
 igual "y al revés" "bien error PT409 1 · a1 no_cuenta anulado 5 · 0" "$r1 $r2 $codigo$esperando · $(invitado)"
 a_la_vez "como a2 \"select public.mis_referidos() ->> 'codigo'\" 1" "como a2 \"select public.mis_referidos() ->> 'codigo'\""
 igual "crear su código dos veces a la vez" "bien bien 1 iguales" "$r1 $r2 $esperando $([ "$(primera <"$DIR/1")" = "$(primera <"$DIR/2")" ] && echo iguales)"
+
+# 11p. Los premios por invitar (8D2), con su prueba SQL y más vueltas al azar.
+if sql -f 50_premios.sql >"$DIR/50" 2>&1; then grep -E '✔|bytes|vueltas' "$DIR/50"; else echo "✘ 50_premios.sql"; cat "$DIR/50"; fallos=$((fallos + 1)); fi
+azar=
+for s in 01 02 03 04 05 06 07 08 09 10; do
+  salida=$(sql -v vueltas=25 -v semilla=0.$s -f 50_premios.sql 2>&1) || azar="$azar 0.$s: $(grep -m1 ERROR <<<"$salida")"
+done
+igual "250 vueltas de premios quitados" "" "$azar"
+# con_invitados META N: cobrando, a1 y a2 en pausa, y a a1 le faltan por contar N invitados (f1, f2…), con esa meta.
+con_invitados() {
+  sin_invitados; sin_pagos false
+  sql -c "update ajustes set cobro_desde = now() - interval '60 days'; delete from privado.plazos; delete from licencias_cambios;
+    update funciones set valores = jsonb_build_object('ref_meta', $1) where clave = 'referidos';
+    insert into referidos (id, invita_id, clase, viajes_meta, puesto_en, hasta) select ('80000000-0000-0000-0000-0000000000f' || n)::uuid, $a1, 'conductor', 5,
+      now() - interval '1 day', now() + interval '59 days' from generate_series(1, $2) n"
+}
+servidor() {
+  hablar <<SQL
+begin;
+$1;
+select pg_sleep(${2:-0});
+commit;
+SQL
+}
+cuenta() { servidor "select privado.dar_por_contado('$(id "f$1")')" "${2:-0}"; }
+reparte() { servidor "select privado.repartir_premios()" "${1:-0}"; }
+premios() { sql -c "select count(*) || ' de ' || coalesce(sum(invitados), 0) || ', gastados ' || (select count(*) from referidos where premio_id is not null) from privado.premios"; }
+con_invitados 2 2
+a_la_vez "cuenta 1 1" "cuenta 2"
+igual "dos invitados llegan a la meta a la vez" "bien bien 1 · 1 de 2, gastados 2" "$r1 $r2 $esperando · $(premios)"
+con_invitados 1 2
+a_la_vez "cuenta 1 1" "cuenta 2"
+igual "con la meta en uno, los dos a la vez: un premio" "bien bien 1 · 1 de 1, gastados 1" "$r1 $r2 $esperando · $(premios)"
+a_la_vez "reparte 1" "reparte"
+igual "sumarlo dos veces a la vez" "bien bien 1 · 1 0 · a1=30 a2=-10" "$r1 $r2 $esperando · $(primera <"$DIR/1") $(primera <"$DIR/2") · $(dias)"
+con_invitados 1 1; cuenta 1 >/dev/null
+a_la_vez "reparte 1" "$efectivo"
+igual "sumarlo y, a la vez, pagar" "bien bien 1 · a1=60 a2=-10" "$r1 $r2 $esperando · $(dias)"
+con_invitados 1 1; cuenta 1 >/dev/null
+a_la_vez "$efectivo 1" "reparte"
+igual "pagar y, a la vez, sumarlo" "bien bien 1 · a1=60 a2=-10" "$r1 $r2 $esperando · $(dias)"
+# quitar: la orden de quitar el premio de a1, con lo que se ve ahora.
+quitar() {
+  local p; p=$(sql -c "select id from privado.premios")
+  echo "control \"select public.control_deshacer_premio('$p', '$(control "select public.control_vista_previa_deshacer_premio('$p') ->> 'huella'" | primera)', 'Prueba')\""
+}
+con_invitados 1 1; cuenta 1 >/dev/null; quita=$(quitar)
+a_la_vez "reparte 1" "$quita"
+igual "quitarlo mientras se suma: hay que mirarlo otra vez" "bien error PT409 1 · a1=30 a2=-10" "$r1 $r2 $codigo$esperando · $(dias)"
+quita=$(quitar)
+a_la_vez "$quita 1" "$quita"
+igual "quitarlo dos veces a la vez" "bien bien 1 · a1=-10 a2=-10 · 2" "$r1 $r2 $esperando · $(dias) · $(sql -c "select count(*) from licencias_cambios")"
+con_invitados 1 1; cuenta 1 >/dev/null
+a_la_vez "$(quitar) 1" "reparte"
+igual "sumarlo mientras se quita: no se suma" "bien bien 1 · 0 · a1=-10 a2=-10" "$r1 $r2 $esperando · $(primera <"$DIR/2") · $(dias)"
+# Con los pagos ocupados, el viaje que da el premio termina sin esperar.
+le_faltan 1
+sql -c "update vehiculos set chapa = 'P8100' || right(conductor_id::text, 2); update funciones set valores = '{\"ref_meta\": 1}' where clave = 'referidos'"
+a_la_vez "servidor 'select public.turno_de_cobro()' 3" "terminar a2 c1"
+igual "ganar con los pagos ocupados no espera" "bien bien 0 · 1 de 1, gastados 1" "$r1 $r2 $esperando · $(premios)"
+# Cruzadas y sin esperas: contar, sumar, pagar, anular, quitar y cambiar el margen. Nunca hay bloqueo mutuo.
+: >"$DIR/cruces"
+for v in 1 2 3 4 5 6 7 8; do
+  con_invitados 1 3; cuenta 1 >/dev/null; quita=$(quitar)
+  anula="control \"select public.control_anular_referido('$(sql -c "select id::text || ''', ''' || cambiada_en from referidos where estado = 'cuenta'")', 'Prueba')\""
+  cuenta 2 >>"$DIR/cruces" 2>&1 &
+  reparte >>"$DIR/cruces" 2>&1 &
+  cuenta 3 >>"$DIR/cruces" 2>&1 &
+  eval "$efectivo" >>"$DIR/cruces" 2>&1 &
+  eval "$anula" >>"$DIR/cruces" 2>&1 &
+  eval "$quita" >>"$DIR/cruces" 2>&1 &
+  control "select public.control_cambiar_ajustes('{\"dias_margen\": $v}')" >>"$DIR/cruces" 2>&1 &
+  wait
+done
+igual "8 vueltas de premios cruzados" "0 1 de 1, gastados 1" "$(grep -c 40P01 "$DIR/cruces" || true) $(premios)"
+sin_pagos false
+sql -c "update ajustes set dias_margen = 5, cobro_desde = null; update funciones set valores = '{}' where clave = 'referidos'; delete from licencias_cambios"
 sin_invitados
 sql -c "delete from privado.codigos_invitar; delete from dispositivos; update funciones set encendida = false, desde_version = null where clave = 'referidos'"
 
@@ -1431,5 +1520,43 @@ sql -c "insert into auxilios (id, conductor_id, tipo, icono, nota, pago, punto, 
 mandan "posición, dos abiertos y 18.000 ya cerrados"
 medir "control, auxilios de hoy" "public.control_auxilios()"
 medir "borrar el punto de 500" "privado.olvidar_auxilios()"
+
+# 18. Los premios con muchos: los 5.000 conductores con 50 invitados cada uno, 250.000. Todos ganan los días y todos tienen descuento.
+sql <<'SQL'
+alter table licencias enable trigger user;
+delete from revisiones; delete from referidos; delete from pagos_esperados; delete from privado.novedades; delete from privado.codigos_invitar;
+update ajustes set cobro_desde = now() - interval '200 days', minimo_mes = 0, minimo_nuevo = 0;
+insert into privado.codigos_invitar (usuario_id, codigo)
+select p.id, translate(lpad(to_hex(row_number() over (order by p.id)), 6, '0'), '0123456789abcdef', 'CFHJKMPRTWXY3467') from perfiles p
+where p.id::text like '00000000-0000-0000-0001-%' and p.rol = 'conductor';
+analyze;
+SQL
+echo "  Premios:"
+mira_pago="public.mi_pago(true, '$(id d6)')"
+medir "mi pago, sin invitados" "$mira_pago" "$(persona 9)"
+medir "repasar sin nada que sumar" "privado.repartir_premios()"
+medir "lo que deben los 5.000, sin invitados" "(select count(privado.esperado_ahora(id)) from perfiles where rol = 'conductor')"
+sql -c "insert into referidos (invita_id, clase, estado, viajes, viajes_meta, puesto_en, hasta, contado_en)
+  select c.usuario_id, 'conductor', 'cuenta', 5, 5, now() - make_interval(days => n), now(), now() from privado.codigos_invitar c, generate_series(1, 50) n" -c "analyze"
+medir "sumar los primeros 500 premios" "privado.repartir_premios()"
+for _ in 1 2 3 4 5 6 7 8; do sql -c "select privado.repartir_premios()" >/dev/null; done
+medir "sumar los últimos 500" "privado.repartir_premios()"
+igual "los 5.000, uno cada uno" "0 5000 5000 5000" "$(sql -c "select privado.repartir_premios()") $(sql -c "select concat_ws(' ', count(*), count(sumado_en), count(distinct usuario_id)) from privado.premios")"
+medir "repasar otra vez, con todos ya sumados" "privado.repartir_premios()"
+medir "mi pago, con descuento" "$mira_pago" "$(persona 9)"
+medir "lo que deben los 5.000, con descuento" "(select count(privado.esperado_ahora(id)) from perfiles where rol = 'conductor')"
+igual "con el 10 % menos" "t" "$(sql -c "select e.descuento = 10 and e.importe = floor(e.importe_entero * 0.9) from privado.esperado_ahora('$(persona 9)') e")"
+medir "«Invitar», con un premio" "public.mis_referidos()" "$(persona 9)"
+medir "control, quién ha invitado" "public.control_referidos()"
+medir "control, los premios de uno" "public.control_referidos('{\"invita\": \"$(persona 9)\"}')"
+medir "ficha, con un premio" "public.control_ficha('$(persona 9)')"
+otra=$(sql -c "select id from tarifas where not general and not archivada limit 1")
+mil="(select array_agg(id) from (select id from perfiles where id::text like '00000000-0000-0000-0001-%' and rol = 'conductor' order by id limit 1000) x)"
+medir "tarifa a 1.000 con descuento, vista previa" "public.control_vista_previa_tarifa('$otra', $mil)"
+uno=$(sql -c "select id from privado.premios where usuario_id = '$(persona 9)'")
+medir "quitar un premio, vista previa" "public.control_vista_previa_deshacer_premio('$uno')"
+huella=$(control "select public.control_vista_previa_deshacer_premio('$uno') ->> 'huella'" | primera)
+medir "quitarlo" "public.control_deshacer_premio('$uno', '$huella', 'Prueba')"
+medir "quitar la fecha de cobro, con 5.000 premios" "public.control_cambiar_ajustes('{\"cobro_desde\": null}')"
 
 [ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }
