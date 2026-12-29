@@ -4,7 +4,7 @@
 begin;
 \ir _turno.sql
 
--- d1 y d2 tienen negocio · c1 y c2 miran · m1 es conductor e invita · ad administra
+-- d1 y d2 tienen negocio · c1 y c2 miran · a1 es conductor e invita · ad administra
 create function pg_temp.id(quien text) returns uuid language sql as $$ select ('00000000-0000-0000-0000-000000550' || lpad(quien, 3, '0'))::uuid $$;
 create function pg_temp.neg(n integer) returns uuid language sql as $$ select ('00000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid $$;
 create function pg_temp.art(n integer) returns uuid language sql as $$ select ('00000000-0000-0000-0002-' || lpad(n::text, 12, '0'))::uuid $$;
@@ -54,15 +54,15 @@ create function pg_temp.busca(el_texto text default null, la_categoria text defa
 $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
-insert into auth.users (id, email) select pg_temp.id(s), 'buscar-' || s || '@prueba.test' from unnest(array['d1', 'd2', 'c1', 'c2', 'm1', 'ad']) s;
+insert into auth.users (id, email) select pg_temp.id(s), 'buscar-' || s || '@prueba.test' from unnest(array['d1', 'd2', 'c1', 'c2', 'a1', 'ad']) s;
 insert into public.perfiles (id, nombre, rol, ciudad, telefono, telefono_visible, registrado_en)
-select pg_temp.id(s), 'Persona ' || s, case when s = 'm1' then 'conductor' else 'cliente' end::public.rol_usuario, 'Negocilandia', '+53 5 955 00' || lpad(n::text, 2, '0'),
-       s = 'm1', now() - case when s = 'm1' then interval '400 days' else interval '300 days' end
-from unnest(array['d1', 'd2', 'c1', 'c2', 'm1', 'ad']) with ordinality t(s, n);
-insert into public.licencias (usuario_id, desde, hasta) select pg_temp.id('m1'), now(), now() + interval '30 days' on conflict do nothing;
-update public.licencias set conductor_desde = now() - interval '400 days' where usuario_id = pg_temp.id('m1');
+select pg_temp.id(s), 'Persona ' || s, case when s = 'a1' then 'conductor' else 'cliente' end::public.rol_usuario, 'Negocilandia', '+53 5 955 00' || lpad(n::text, 2, '0'),
+       s = 'a1', now() - case when s = 'a1' then interval '400 days' else interval '300 days' end
+from unnest(array['d1', 'd2', 'c1', 'c2', 'a1', 'ad']) with ordinality t(s, n);
+insert into public.licencias (usuario_id, desde, hasta) select pg_temp.id('a1'), now(), now() + interval '30 days' on conflict do nothing;
+update public.licencias set conductor_desde = now() - interval '400 days' where usuario_id = pg_temp.id('a1');
 insert into public.dispositivos (usuario_id, instalacion_id, modelo, version_app)
-select pg_temp.id(s), 'buscar-tel-' || s, 'Redmi', '0.4.0' from unnest(array['d1', 'd2', 'c1', 'c2', 'm1']) s;
+select pg_temp.id(s), 'buscar-tel-' || s, 'Redmi', '0.4.0' from unnest(array['d1', 'd2', 'c1', 'c2', 'a1']) s;
 delete from public.negocios;
 delete from public.referidos;
 delete from privado.novedades;
@@ -360,7 +360,7 @@ do $$
 declare r jsonb; codigo text;
 begin
   perform pg_temp.ajusta('{"encendida": true, "ref_dias_negocio": 3}', 'referidos');
-  perform pg_temp.soy('m1');
+  perform pg_temp.soy('a1');
   codigo := public.mis_referidos() ->> 'codigo';
   perform pg_temp.soy('c1');
   perform pg_temp.falla(format('select public.poner_codigo(%L)', codigo), '23514', 'rol');
@@ -369,7 +369,7 @@ begin
   r := public.poner_codigo(codigo);
   assert r @> '{"estado": "apuntado", "dias": 3, "faltan_dias": 3}' and not r ?| array['viajes', 'faltan'] and (r ->> 'hasta')::timestamptz > now() + interval '62 days', r::text;
   perform pg_temp.base('select privado.repasar_negocios(), privado.repasar_negocios()');
-  perform pg_temp.soy('m1');
+  perform pg_temp.soy('a1');
   r := public.mis_referidos() #> '{filas,0}';
   assert r -> 'faltan_dias' = '2' and not r ? 'faltan', 'un día, uno: ' || r::text;
   -- Un día sin verse no suma.
@@ -385,7 +385,7 @@ begin
   perform pg_temp.base('update public.referidos set contado_dia = contado_dia - 1');
   perform pg_temp.base('select privado.repasar_negocios()');
   assert pg_temp.cuantas('public.referidos where viajes = 3 and estado = ''cuenta''') = 1, (select 'no cuenta');
-  assert pg_temp.novedades('m1', 'referidos') ~ '^Persona ya cuenta', pg_temp.novedades('m1', 'referidos');
+  assert pg_temp.novedades('a1', 'referidos') ~ '^Persona ya cuenta', pg_temp.novedades('a1', 'referidos');
 
   -- Con algo raro lo mira una persona.
   perform pg_temp.ajusta('{"ref_dias_negocio": 1}', 'referidos');
