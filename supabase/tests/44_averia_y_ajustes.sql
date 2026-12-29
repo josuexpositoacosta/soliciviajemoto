@@ -51,7 +51,7 @@ begin
   end loop;
   perform pg_temp.soy('ad');
   perform pg_temp.falla('select privado.marcas_ajustes()', '42501');
-  perform pg_temp.falla('select * from privado.repasar_plazos(auth.uid(), 1)', '42501');
+  perform pg_temp.falla('select * from privado.repasar_averia(auth.uid())', '42501');
 end $$;
 
 -- 2. Ajustes: choca solo el que se toca. Repetir la orden tras un corte sale bien, y sin marcas todo va como antes.

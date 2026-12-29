@@ -1,15 +1,16 @@
 # TEMPORAL (S-F25): planes de la consulta de antes y de la de ahora, y tiempos forzando los planes malos. Se quita antes de entregar.
 sql -c "alter system set autovacuum = off" -c "select pg_reload_conf()" >/dev/null
-ceros() { sql -c "update pg_class set reltuples = 0, relpages = greatest(relpages, 1) where relkind in ('r', 'i') and relnamespace in ('public'::regnamespace, 'privado'::regnamespace) $1"; }
+ceros() { sql -c "update pg_class set reltuples = 0, relpages = greatest(relpages, 1) where relkind in ('r', 'i') and relnamespace in ('public'::regnamespace, 'privado'::regnamespace) ${1:-}"; }
 explica() {
   sql <<SQL | sed 's/^/    /'
 select orden as o, usuario_id as u from privado.plazos where averia_id = '$averia' order by orden offset 2500 limit 1 \gset
 \echo -- antes: orden = X
 explain (analyze, timing off) select * from privado.plazos x where x.orden = :o;
-\echo -- ahora: usuario_id = U and orden + 0 = X
-explain (analyze, timing off) select * from privado.plazos x where x.usuario_id = :'u' and x.orden + 0 = :o;
-\echo -- usuario_id = U and orden > X order by orden
-explain (analyze, timing off) select * from privado.plazos x where x.usuario_id = :'u' and x.orden > :o order by x.orden;
+\echo -- ahora: una lectura
+explain (analyze, timing off) select y.usuario_id, array_agg(y.fila order by y.orden) as filas
+from (select x as fila, x.usuario_id, x.orden, bool_or(x.averia_id = '$averia') over (partition by x.usuario_id order by x.orden) as desde_ahi
+      from privado.plazos x where x.orden >= (select min(q.orden) from privado.plazos q where q.averia_id = '$averia')) y
+where y.desde_ahi group by y.usuario_id;
 SQL
 }
 n_caso=0

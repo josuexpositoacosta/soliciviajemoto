@@ -18,32 +18,89 @@ $$;
 -- Deshacer días por avería (S-F25)
 -- ---------------------------------------------------------------------------------------------
 
--- Con las estadísticas de una tabla recién vaciada (páginas, pero 0 filas) todos los índices parecen costar lo mismo. Al buscar solo por
--- «orden», PostgreSQL cogía a veces plazos_usuario (usuario_id, orden) y lo recorría entero por cada conductor. Ahora se busca siempre por la
--- persona, y «orden + 0» no deja usar el índice de «orden» en su lugar: solo queda un camino, y es el corto.
+-- Se buscaba en «plazos» varias veces por cada conductor. Con las estadísticas de una tabla recién vaciada (páginas, pero 0 filas), recorrer
+-- entero cualquier índice parece gratis, y a veces PostgreSQL lo hacía en cada búsqueda: 5.000 veces 5.000. Ahora se lee una sola vez para
+-- todos y la cuenta de cada uno, que es la misma, recibe ya sus filas: ningún plan puede multiplicarlas.
 select pg_temp.cambiar('privado.repasar_plazos(bigint, integer, public.tipo_licencia)', 'privado.repasar_plazos(p_orden bigint,',
-  'privado.repasar_plazos(p_usuario uuid, p_orden bigint,');
-drop function privado.repasar_plazos(bigint, integer, public.tipo_licencia);
-select pg_temp.cambiar('privado.repasar_plazos(uuid, bigint, integer, public.tipo_licencia)', 'where x.orden = p_orden;',
-  'where x.usuario_id = p_usuario and x.orden + 0 = p_orden;');
-select pg_temp.cambiar('privado.repasar_plazos(uuid, bigint, integer, public.tipo_licencia)',
-  'where x.usuario_id = quitado.usuario_id and x.orden > p_orden and g.tipo_antes is not null order by x.orden limit 1)',
-  'where x.usuario_id = p_usuario and x.orden + 0 > p_orden and g.tipo_antes is not null order by x.orden + 0 limit 1)');
-select pg_temp.cambiar('privado.repasar_plazos(uuid, bigint, integer, public.tipo_licencia)',
-  'where x.usuario_id = quitado.usuario_id and x.orden > p_orden order by x.orden loop',
-  'where x.usuario_id = p_usuario and x.orden + 0 > p_orden order by x.orden + 0 loop');
-revoke execute on function privado.repasar_plazos from public, anon, authenticated;
+  'privado.repasar_filas(p_filas privado.plazos[],');
+select pg_temp.cambiar('privado.repasar_filas(privado.plazos[], integer, public.tipo_licencia)',
+  $v$select * into quitado from privado.plazos x where x.orden = p_orden;
+  if not found then$v$, $n$quitado := p_filas[1];
+  if quitado.orden is null then$n$);
+select pg_temp.cambiar('privado.repasar_filas(privado.plazos[], integer, public.tipo_licencia)', $v$tipo_sin := coalesce(p_tipo, (
+    select g.tipo_antes from privado.plazos x join public.pagos g on g.id = x.pago_id
+    where x.usuario_id = quitado.usuario_id and x.orden > p_orden and g.tipo_antes is not null order by x.orden limit 1), l.tipo);$v$,
+  $n$tipo_sin := p_tipo;
+  foreach s in array p_filas[2:] loop
+    exit when tipo_sin is not null;
+    if s.pago_id is not null then
+      select g.tipo_antes into tipo_sin from public.pagos g where g.id = s.pago_id;
+    end if;
+  end loop;
+  tipo_sin := coalesce(tipo_sin, l.tipo);$n$);
+select pg_temp.cambiar('privado.repasar_filas(privado.plazos[], integer, public.tipo_licencia)', 'n_orden := p_orden;', 'n_orden := quitado.orden;');
+select pg_temp.cambiar('privado.repasar_filas(privado.plazos[], integer, public.tipo_licencia)',
+  'for s in select * from privado.plazos x where x.usuario_id = quitado.usuario_id and x.orden > p_orden order by x.orden loop',
+  'foreach s in array p_filas[2:] loop');
+comment on function privado.repasar_filas is
+  'p_filas: las de una persona en privado.plazos, por orden; la primera es la que se quita. Cómo quedarían las demás sin ella.';
 
-select pg_temp.cambiar('public.quitar_dias(public.pagos)', 'privado.repasar_plazos(desde_orden,', 'privado.repasar_plazos(g.usuario_id, desde_orden,');
-select pg_temp.cambiar('privado.plan_deshacer(uuid)', 'privado.repasar_plazos(x.orden)', 'privado.repasar_plazos(x.usuario_id, x.orden)');
+-- De una persona: la usa quitar_dias() al deshacer un pago.
+create or replace function privado.repasar_plazos(p_orden bigint, p_dias integer default 0, p_tipo public.tipo_licencia default null)
+returns table (
+  n_orden bigint, n_pago uuid, n_antes timestamptz, n_despues timestamptz, n_guardado interval, n_dias integer, n_tipo public.tipo_licencia,
+  de_mas interval, guardado_de_mas interval
+)
+language sql
+stable
+set search_path = ''
+as $$
+  select * from privado.repasar_filas(array(
+    select x from privado.plazos x
+    where x.usuario_id = (select q.usuario_id from privado.plazos q where q.orden = p_orden) and x.orden >= p_orden order by x.orden), p_dias, p_tipo);
+$$;
+
+-- De todos los que tienen esos días, en una lectura desde el primero que se dio.
+create function privado.repasar_averia(p_id uuid)
+returns table (
+  usuario_id uuid, quitado bigint,
+  n_orden bigint, n_pago uuid, n_antes timestamptz, n_despues timestamptz, n_guardado interval, n_dias integer, n_tipo public.tipo_licencia,
+  de_mas interval, guardado_de_mas interval
+)
+language sql
+stable
+set search_path = ''
+as $$
+  select z.usuario_id, (z.filas[1]).orden, r.*
+  from (
+    select y.usuario_id, array_agg(y.fila order by y.orden) as filas
+    from (
+      select x as fila, x.usuario_id, x.orden, bool_or(x.averia_id = p_id) over (partition by x.usuario_id order by x.orden) as desde_ahi
+      from privado.plazos x where x.orden >= (select min(q.orden) from privado.plazos q where q.averia_id = p_id)) y
+    where y.desde_ahi group by y.usuario_id) z
+  cross join lateral privado.repasar_filas(z.filas) r;
+$$;
+revoke execute on function privado.repasar_filas, privado.repasar_averia from public, anon, authenticated;
+
+select pg_temp.cambiar('privado.plan_deshacer(uuid)', $v$from privado.plazos x
+  join public.licencias l on l.usuario_id = x.usuario_id$v$,
+  $n$from (select distinct on (y.usuario_id) y.* from privado.repasar_averia(p_id) y order by y.usuario_id, y.n_orden desc) r
+  join public.licencias l on l.usuario_id = r.usuario_id$n$);
+select pg_temp.cambiar('privado.plan_deshacer(uuid)', $v$
+  cross join lateral (select y.de_mas, y.guardado_de_mas from privado.repasar_plazos(x.orden) y order by y.n_orden desc limit 1) r$v$, '');
+select pg_temp.cambiar('privado.plan_deshacer(uuid)', $v$
+  cross join lateral public.situacion_licencia(l.usuario_id) s
+  where x.averia_id = p_id;$v$, $n$
+  cross join lateral public.situacion_licencia(l.usuario_id) s;$n$);
 select pg_temp.cambiar('public.control_deshacer_dias(uuid, text)',
-  'select x.orden as quitado, y.* from privado.plazos x cross join lateral privado.repasar_plazos(x.orden) y',
-  'select x.usuario_id, x.orden as quitado, y.* from privado.plazos x cross join lateral privado.repasar_plazos(x.usuario_id, x.orden) y');
+  'select x.orden as quitado, y.* from privado.plazos x cross join lateral privado.repasar_plazos(x.orden) y where x.averia_id = p_id',
+  'select y.* from privado.repasar_averia(p_id) y');
+-- Con la persona y el orden, valga el índice que valga, es una fila.
 select pg_temp.cambiar('public.control_deshacer_dias(uuid, text)', 'delete from privado.plazos x where x.orden = r.quitado;',
-  'delete from privado.plazos x where x.usuario_id = r.usuario_id and x.orden + 0 = r.quitado;');
+  'delete from privado.plazos x where x.usuario_id = r.usuario_id and x.orden = r.quitado;');
 select pg_temp.cambiar('public.control_deshacer_dias(uuid, text)', 'guardado = r.n_guardado where x.orden = r.n_orden;',
   'guardado = r.n_guardado
-    where x.usuario_id = r.usuario_id and x.orden + 0 = r.n_orden;');
+    where x.usuario_id = r.usuario_id and x.orden = r.n_orden;');
 
 -- ---------------------------------------------------------------------------------------------
 -- Dos administradores que guardan lo mismo a la vez (S-F24)
