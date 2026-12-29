@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/features/actualizar/aviso_version.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
@@ -12,6 +14,7 @@ import 'package:soliciviajemoto/features/funciones/tira_novedades.dart';
 import 'package:soliciviajemoto/features/inicio/cliente_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/conductor_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/volver_al_inicio.dart';
+import 'package:soliciviajemoto/features/invitar/invitar.dart';
 import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/perfil/perfil_pantalla.dart';
@@ -42,6 +45,16 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
         _ponerAlDia();
       },
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_invitar()));
+  }
+
+  /// Solo mira el teléfono; consulta únicamente si quedó un código sin mandar.
+  Future<void> _invitar() async {
+    if (!mounted || ref.read(perfilProvider).value?.rol != Rol.conductor) return;
+    final preguntar = await ref.read(invitarProvider.notifier).alEntrar();
+    if (preguntar && mounted) {
+      context.push(Rutas.ponerCodigo, extra: true).ignore();
+    }
   }
 
   @override
@@ -71,6 +84,21 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
     // Evento «inicio» para la app Admin, una vez por arranque.
     ref.watch(inicioRegistradoProvider);
     final conductor = rol == Rol.conductor;
+    // Un código puesto sin internet sale solo: se dice cómo quedó.
+    if (conductor) {
+      ref.listen(invitarProvider, (antes, ahora) {
+        if (antes?.pendiente == null || antes?.pendiente?.error != null) return;
+        // Con otra pantalla delante, lo dice ella.
+        if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
+        final texto = ahora.pendiente?.error != null
+            ? 'Tu código de invitación no valió: míralo en Perfil, «Invitar».'
+            : ahora.pendiente == null && ahora.puesta != null
+            ? 'Código puesto. Te invitó ${ahora.puesta!.nombre ?? 'un conductor'}.'
+            : null;
+        if (texto == null) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+      });
+    }
     // Si apagó su ficha sin red, hay que mandarlo aunque no abra el perfil.
     if (conductor) {
       ref

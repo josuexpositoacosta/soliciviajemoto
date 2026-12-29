@@ -15,6 +15,10 @@ abstract final class Rutas {
   /// Cliente: buscar conductores por nombre, teléfono o chapa.
   static const String buscarConductor = '/buscar-conductor';
 
+  /// «Invitar» y «¿Te invitó alguien?». Con `true` de `extra`, justo al registrarse.
+  static const String invitar = '/invitar';
+  static const String ponerCodigo = '/invitar/codigo';
+
   /// Conductor: lo ganado hoy y esta semana.
   static const String miDia = '/mi-dia';
 

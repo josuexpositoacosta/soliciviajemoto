@@ -80,6 +80,12 @@ enum ParteCopia {
 
   /// Lo que se puede elegir al pedir un domicilio, con su versión.
   listasDomicilio,
+
+  /// Lo último visto de «Invitar»: el código propio a mano sin red.
+  invitar,
+
+  /// El código de quien me invitó, puesto sin red y aún sin mandar.
+  invitarPendiente,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.
@@ -110,6 +116,9 @@ enum Marca {
 
   /// Lo último que eligió al pedir fue «Domicilio» y no «Viaje».
   pideDomicilio,
+
+  /// Acaba de registrarse como conductor: preguntarle una vez quién le invitó.
+  preguntarInvito,
 }
 
 /// Copia en el teléfono de los datos del usuario con sesión. Nunca guarda tokens ni contraseñas.
