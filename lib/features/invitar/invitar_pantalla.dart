@@ -126,8 +126,22 @@ class _InvitarPantallaState extends ConsumerState<InvitarPantalla> {
     }
     final p = Paleta.de(context);
     final ahora = ref.read(relojProvider)();
-    final faltan = ajustes.meta - datos.cuentan;
-    final vacio = datos.filas.isEmpty && datos.cuentan == 0;
+    // Sin «gana» (servidor o copia de antes), la meta de los ajustes, como siempre.
+    final gana = datos.gana;
+    final meta = gana?.meta ?? ajustes.meta;
+    final dias = gana?.dias ?? ajustes.premioDias;
+    final gano = gana != null && gana.faltan == null;
+    final faltan = gana == null ? meta - datos.cuentan : gana.faltan ?? 0;
+    final premios = datos.premios;
+    final celebra =
+        gano && premios.isNotEmpty && premios.first.estado != 'quitado';
+    final sinNadie = datos.filas.isEmpty && datos.cuentan == 0;
+    final vacio = sinNadie && !gano && premios.isEmpty;
+    final descuento = datos.descuento;
+    // Mientras va por la primera meta y aún no ganó nada, la segunda no se enseña (RE1).
+    final conSegunda =
+        descuento != null &&
+        (premios.isNotEmpty || faltan <= 0 || descuento.faltan == null);
     final regla =
         'Un invitado cuenta cuando termina ${viajesTexto(ajustes.viajes)} en ${ajustes.plazoDias} días.';
     final tenue = TextStyle(fontSize: Letra.pequeno, color: p.tenue);
@@ -156,69 +170,47 @@ class _InvitarPantallaState extends ConsumerState<InvitarPantalla> {
                 ),
                 const SizedBox(height: Medidas.sm),
               ],
-              if (vacio) ...[
+              if (celebra)
                 MensajeCentrado(
-                  titulo: 'Gana ${ajustes.premioDias} días gratis',
-                  detalle: 'Invita a ${ajustes.meta} conductores. $regla',
-                  icono: Icons.card_giftcard,
+                  key: const Key('premio-ganado'),
+                  titulo: '¡Ganaste ${_dias(premios.first.dias)} gratis!',
+                  detalle: datos.cuentan == 1
+                      ? '1 invitado tuyo ya cuenta.'
+                      : '${datos.cuentan} invitados tuyos ya cuentan.',
+                  icono: Icons.emoji_events,
                   tono: Tono.primario,
                 ),
-              ] else ...[
+              for (final premio in premios) ...[
+                _NotaPremio(premio, ahora),
+                const SizedBox(height: Medidas.sm),
+              ],
+              if (vacio)
+                MensajeCentrado(
+                  titulo: 'Gana ${_dias(dias)} gratis',
+                  detalle: 'Invita a $meta conductores. $regla',
+                  icono: Icons.card_giftcard,
+                  tono: Tono.primario,
+                )
+              else if (faltan > 0)
+                _Avance(
+                  cuantos: meta - faltan,
+                  meta: meta,
+                  premio: '${_dias(dias)} gratis',
+                  texto: '${_teFaltan(faltan)}. $regla',
+                  claveCuantos: const Key('invitar-cuantos'),
+                )
+              else if (!gano || premios.isEmpty)
+                // El premio lo dirá el servidor: aquí no se promete nada.
                 Tarjeta(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (faltan > 0) ...[
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: Medidas.s,
-                          children: [
-                            Text(
-                              '${datos.cuentan} de ${ajustes.meta}',
-                              key: const Key('invitar-cuantos'),
-                              style: Letra.titular(
-                                Letra.grande,
-                                color: p.texto,
-                              ),
-                            ),
-                            Text(
-                              '${ajustes.premioDias} días gratis',
-                              style: TextStyle(
-                                fontSize: Letra.cuerpo,
-                                fontWeight: FontWeight.w700,
-                                color: p.primarioTexto,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: Medidas.s),
-                        ExcludeSemantics(
-                          child: LinearProgressIndicator(
-                            value: datos.cuentan / ajustes.meta,
-                            minHeight: 8,
-                            borderRadius: BorderRadius.circular(
-                              Medidas.radioPildora,
-                            ),
-                            color: Colores.primario,
-                            backgroundColor: p.superficieAlta,
-                          ),
-                        ),
-                        const SizedBox(height: Medidas.s),
-                        Text(
-                          '${faltan == 1 ? 'Te falta 1' : 'Te faltan $faltan'}. $regla',
-                          style: tenue,
-                        ),
-                      ] else
-                        // El premio lo dirá el servidor: aquí no se promete nada.
-                        Text(
-                          'Ya cuentan ${datos.cuentan} invitados tuyos.',
-                          key: const Key('invitar-cuantos'),
-                          style: Letra.titular(Letra.grande, color: p.texto),
-                        ),
-                    ],
+                  child: Text(
+                    'Ya cuentan ${datos.cuentan} invitados tuyos.',
+                    key: const Key('invitar-cuantos'),
+                    style: Letra.titular(Letra.grande, color: p.texto),
                   ),
                 ),
+              if (conSegunda) ...[
+                const SizedBox(height: Medidas.sm),
+                _segunda(descuento),
               ],
               const SizedBox(height: Medidas.sm),
               Tarjeta(
@@ -284,7 +276,7 @@ class _InvitarPantallaState extends ConsumerState<InvitarPantalla> {
                   },
                   alPulsar: irAlCodigo,
                 ),
-              if (!vacio) ...[
+              if (!sinNadie) ...[
                 const SizedBox(height: Medidas.sm),
                 const EtiquetaGrupo('Tus invitados', key: Key('tus-invitados')),
                 const SizedBox(height: Medidas.s),
@@ -309,13 +301,50 @@ class _InvitarPantallaState extends ConsumerState<InvitarPantalla> {
       pie: [
         Boton(
           key: const Key('mandar-whatsapp'),
-          texto: 'Mandar por WhatsApp',
+          texto: gano && premios.isNotEmpty
+              ? 'Invitar a otro'
+              : 'Mandar por WhatsApp',
           icono: Icons.share,
           alPulsar: () => _mandar(datos.codigo),
         ),
       ],
     );
   }
+
+  static Widget _segunda(Descuento d) {
+    const clave = Key('segunda-meta');
+    final menos = '${d.porciento} % menos';
+    final conCuantos = 'Con ${d.meta} pagas un $menos mientras sigas activo.';
+    if (d.tiene) {
+      return Nota(
+        key: clave,
+        texto:
+            'Conseguido: tienes un ${d.porciento} % de descuento por tus invitados. Dura mientras sigas activo.',
+        icono: Icons.check_circle,
+        tono: TonoNota.exito,
+      );
+    }
+    final faltan = d.faltan;
+    if (faltan == null) {
+      return Nota(
+        key: clave,
+        texto:
+            'Ya llegaste a ${d.meta} invitados. Tu ${d.porciento} % de descuento vuelve en cuanto llegues al mínimo de '
+            'viajes del mes.',
+        icono: Icons.pause_circle,
+        tono: TonoNota.aviso,
+      );
+    }
+    return _Avance(
+      key: clave,
+      cuantos: d.meta - faltan,
+      meta: d.meta,
+      premio: menos,
+      texto: '${_teFaltan(faltan)}. $conCuantos',
+    );
+  }
+
+  static String _teFaltan(int n) => n == 1 ? 'Te falta 1' : 'Te faltan $n';
 
   static String _quedan(DateTime hasta, DateTime ahora) {
     final dias = hasta.difference(ahora).inDays;
@@ -324,6 +353,110 @@ class _InvitarPantallaState extends ConsumerState<InvitarPantalla> {
       1 => 'Te queda 1 día para poner su código',
       _ => 'Te quedan $dias días para poner su código',
     };
+  }
+}
+
+String _dias(int n) => n == 1 ? '1 día' : '$n días';
+
+/// Cuánto va de una meta, qué se gana y su barra.
+class _Avance extends StatelessWidget {
+  const new({
+    required this.cuantos,
+    required this.meta,
+    required this.premio,
+    required this.texto,
+    this.claveCuantos,
+    super.key,
+  });
+
+  final int cuantos;
+  final int meta;
+  final String premio;
+  final String texto;
+  final Key? claveCuantos;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Tarjeta(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: Medidas.s,
+            children: [
+              Text(
+                '$cuantos de $meta',
+                key: claveCuantos,
+                style: Letra.titular(Letra.grande, color: p.texto),
+              ),
+              Text(
+                premio,
+                style: TextStyle(
+                  fontSize: Letra.cuerpo,
+                  fontWeight: FontWeight.w700,
+                  color: p.primarioTexto,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: Medidas.s),
+          ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: cuantos / meta,
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(Medidas.radioPildora),
+              color: Colores.primario,
+              backgroundColor: p.superficieAlta,
+            ),
+          ),
+          const SizedBox(height: Medidas.s),
+          Text(
+            texto,
+            style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Un premio en palabras sencillas, según en qué está.
+class _NotaPremio extends StatelessWidget {
+  const new(this.premio, this.ahora);
+
+  final Premio premio;
+  final DateTime ahora;
+
+  @override
+  Widget build(BuildContext context) {
+    final desde = premio.desde;
+    final hasta = premio.hasta;
+    final de = 'Premio de ${_dias(premio.dias)} gratis';
+    final (texto, icono, tono) = switch (premio.estado) {
+      'en_espera' => (
+        '$de: aún no está sumado. Se suma en unos minutos, o cuando puedas volver a trabajar.',
+        Icons.hourglass_top,
+        TonoNota.aviso,
+      ),
+      'guardado' => (
+        '$de: guardado. Empieza cuando haya que pagar.',
+        Icons.savings,
+        TonoNota.exito,
+      ),
+      'sumado' => (
+        desde == null || hasta == null
+            ? '$de: ya sumado a tu plan.'
+            : '$de: ya sumado, del ${fechaLargaTexto(desde, ahora)} al ${fechaLargaTexto(hasta, ahora)}.',
+        Icons.event_available,
+        TonoNota.exito,
+      ),
+      'quitado' => ('$de: se quitó.', Icons.block, TonoNota.error),
+      _ => ('$de.', Icons.card_giftcard, TonoNota.exito),
+    };
+    return Nota(texto: texto, icono: icono, tono: tono);
   }
 }
 

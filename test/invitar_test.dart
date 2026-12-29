@@ -14,6 +14,9 @@ class ServidorFalso {
   final llamadas = <String>[];
   bool sinRed = false;
   Map<String, dynamic>? meInvito;
+
+  /// Lo de los premios (8D2), encima de la respuesta.
+  Map<String, dynamic> extra = {};
   List<Map<String, dynamic>> filas = [
     {'nombre': 'Alexis', 'estado': 'apuntado', 'faltan': 3},
     {'nombre': 'Yadira', 'estado': 'apuntado'},
@@ -57,6 +60,7 @@ class ServidorFalso {
           'premios': [
             {'dias': 30},
           ],
+          ...extra,
         };
     }
   }
@@ -299,6 +303,103 @@ void main() {
       await tocar(tester, 'fila-poner-codigo');
       await tester.enterText(_clave('texto-codigo-invitar'), 'BUENO');
       await tocar(tester, 'boton-usar-codigo');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('con «gana.faltan» el avance sale de él, no de cuántos cuentan', (
+    tester,
+  ) async {
+    movil(tester, alto: 1400);
+    final servidor = ServidorFalso()
+      ..extra = {
+        'gana': {'meta': 10, 'dias': 30, 'faltan': 7},
+        'descuento': {'meta': 50, 'porciento': 10, 'faltan': 46},
+        'premios': <Object>[],
+      };
+    await _arrancar(tester, servidor);
+    await _entrar(tester);
+    expect(find.text('3 de 10'), findsOneWidget);
+    expect(find.textContaining('Te faltan 7.'), findsOneWidget);
+    expect(_clave('segunda-meta'), findsNothing);
+    await tocar(tester, 'boton-volver');
+    expect(find.text('3 de 10 para 30 días gratis'), findsOneWidget);
+  });
+
+  testWidgets('premio ganado: ni barra de la primera meta ni «Gana», y cada premio según su estado', (
+    tester,
+  ) async {
+    movil(tester, alto: 2000);
+    final servidor = ServidorFalso()
+      ..extra = {
+        'gana': {'meta': 10, 'dias': 30},
+        'descuento': {'meta': 50, 'porciento': 10, 'faltan': 40},
+        'premios': [
+          {'dias': 30, 'estado': 'guardado'},
+          {'dias': 30, 'estado': 'en_espera'},
+          {
+            'dias': 30,
+            'estado': 'sumado',
+            'desde': '2020-01-03T12:00:00+00:00',
+            'hasta': '2020-02-02T12:00:00+00:00',
+          },
+          {'dias': 30, 'estado': 'quitado'},
+        ],
+      };
+    await _arrancar(tester, servidor);
+    await _entrar(tester);
+    for (final t in [
+      '¡Ganaste 30 días gratis!',
+      'Premio de 30 días gratis: guardado. Empieza cuando haya que pagar.',
+      'Premio de 30 días gratis: se quitó.',
+      'Invitar a otro',
+      '10 de 50',
+    ]) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+    expect(find.textContaining('aún no está sumado'), findsOneWidget);
+    expect(find.textContaining('del 3 de enero'), findsOneWidget);
+    expect(find.textContaining('Gana '), findsNothing);
+    expect(_clave('invitar-cuantos'), findsNothing);
+    await tocar(tester, 'boton-volver');
+    expect(find.textContaining('Gana '), findsNothing);
+    expect(find.text('Tu código y tus invitados'), findsOneWidget);
+  });
+
+  for (final (descuento, dice) in [
+    ({'meta': 50, 'porciento': 10, 'tiene': true}, 'Conseguido: tienes un 10 %'),
+    ({'meta': 50, 'porciento': 10}, 'vuelve en cuanto llegues al mínimo'),
+  ]) {
+    testWidgets('segunda meta: $dice', (tester) async {
+      movil(tester, alto: 1400);
+      final servidor = ServidorFalso()
+        ..extra = {
+          'gana': {'meta': 10, 'dias': 30},
+          'descuento': descuento,
+        };
+      await _arrancar(tester, servidor);
+      await _entrar(tester);
+      expect(find.textContaining(dice), findsOneWidget);
+    });
+  }
+
+  for (final escala in [1.4, 2.0]) {
+    testWidgets('los premios caben a 360 dp con letra al ${(escala * 100).round()} %', (
+      tester,
+    ) async {
+      movil(tester);
+      final servidor = ServidorFalso()
+        ..extra = {
+          'gana': {'meta': 10, 'dias': 30, 'faltan': 7, 'repetir': true},
+          'descuento': {'meta': 50, 'porciento': 10, 'faltan': 40},
+          'premios': [
+            {'dias': 30, 'estado': 'en_espera'},
+          ],
+        };
+      await _arrancar(tester, servidor, escala: escala);
+      await _entrar(tester);
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -600));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
   }

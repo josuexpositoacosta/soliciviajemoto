@@ -209,21 +209,57 @@ class AvisoServidor {
 }
 
 class Plan {
-  const new({required this.importe, required this.moneda, required this.dias});
+  const new({
+    required this.importe,
+    required this.moneda,
+    required this.dias,
+    this.descuento,
+  });
 
   static Plan? desde(Object? f) => switch (f) {
-    {
+    final Map<dynamic, dynamic> m && {
       'importe': final num importe,
       'moneda': final String moneda,
       'dias': final num dias,
     } =>
-      Plan(importe: importe, moneda: moneda, dias: dias.toInt()),
+      Plan(
+        importe: importe,
+        moneda: moneda,
+        dias: dias.toInt(),
+        descuento: switch (m['descuento']) {
+          final Map<dynamic, dynamic> d => _descuento(d),
+          _ => null,
+        },
+      ),
     _ => null,
   };
 
+  /// Ya rebajado: es el único que se paga y se compara.
   final num importe;
   final String moneda;
   final int dias;
+
+  /// Lo de antes de la rebaja. Solo se enseña.
+  final ({num antes, num porciento, Object? por})? descuento;
+
+  static ({num antes, num porciento, Object? por})? _descuento(
+    Map<dynamic, dynamic> d,
+  ) => switch (d) {
+    {'antes': final num antes, 'porciento': final num porciento} => (
+      antes: antes,
+      porciento: porciento,
+      por: d['por'],
+    ),
+    _ => null,
+  };
+
+  /// «Antes 500 CUP, con 10 % de descuento…». null si no hay rebaja.
+  String? get rebaja {
+    final d = descuento;
+    if (d == null) return null;
+    final por = d.por == 'invitados' ? ' por invitar' : '';
+    return 'Antes ${dinero(d.antes, moneda)}, con ${d.porciento} % de descuento$por: son ${dinero(importe, moneda)}.';
+  }
 }
 
 class PagoHecho {

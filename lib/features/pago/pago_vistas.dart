@@ -210,6 +210,10 @@ mixin _Vistas on _Acciones {
           key: const Key('tarjeta-guardada'),
         ),
         huecoPago,
+        if (plan.rebaja case final rebaja?) ...[
+          Nota(key: const Key('rebaja'), texto: rebaja, icono: Icons.sell),
+          huecoPago,
+        ],
         if (!aTiempo && _plazo(p).isNotEmpty) ...[
           Nota(texto: _plazo(p), icono: Icons.info),
           huecoPago,
@@ -279,6 +283,15 @@ mixin _Vistas on _Acciones {
                   color: Paleta.de(context).primarioTexto,
                 ),
               ),
+              if (plan.rebaja case final rebaja?)
+                Text(
+                  rebaja,
+                  key: const Key('rebaja'),
+                  style: const TextStyle(
+                    fontSize: Letra.cuerpo,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               Text(
                 '${p.debe ? 'Tu plan' : 'Pago por adelantado: tu plan'} de ${plan.dias} días. ${_plazo(p)}',
                 style: const TextStyle(fontSize: Letra.cuerpo),
@@ -419,6 +432,7 @@ mixin _Vistas on _Acciones {
         'Monto',
         monto,
         aLaVista: dinero(plan.importe, plan.moneda),
+        mas: plan.rebaja,
       ),
       if (enLaApp) ...[
         PasoNumerado(
@@ -509,6 +523,7 @@ mixin _Vistas on _Acciones {
                 numero: 2,
                 titulo: 'Escribe el monto: $monto',
                 detalle: 'El QR no lo lleva',
+                masDetalle: plan.rebaja,
               ),
               const PasoNumerado(
                 numero: 3,
@@ -671,6 +686,7 @@ mixin _Vistas on _Acciones {
             numero: hayEntrar ? 2 : 1,
             titulo: 'Transfiere $monto',
             detalle: transferir,
+            masDetalle: p.plan!.rebaja,
             ahora: entro,
           ),
           if (salir != null)
@@ -1628,6 +1644,7 @@ mixin _Vistas on _Acciones {
             _plazo(p),
             if (plan != null)
               'Tu plan: ${dinero(plan.importe, plan.moneda)} por ${plan.dias} días.',
+            ?plan?.rebaja,
           ].join(' ').trim(),
         ),
         huecoPago,

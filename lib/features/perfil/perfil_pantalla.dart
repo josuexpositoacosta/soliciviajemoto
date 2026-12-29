@@ -288,14 +288,25 @@ class _FilaInvitar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final a = ref.watch(funcionesProvider.select((f) => f.referidos))!;
-    final cuentan = ref.watch(invitarProvider.select((i) => i.datos?.cuentan));
+    final datos = ref.watch(invitarProvider.select((i) => i.datos));
+    // Con «gana», manda lo que diga; sin ello, los ajustes y cuántos cuentan.
+    final gana = datos?.gana;
+    final meta = gana?.meta ?? a.meta;
+    final dias = gana?.dias ?? a.premioDias;
+    final van = gana == null
+        ? datos?.cuentan
+        : gana.faltan == null
+        ? null
+        : meta - gana.faltan!;
     return FilaAccion(
       key: const Key('boton-invitar'),
       icono: Icons.group_add,
       titulo: 'Invitar',
-      detalle: cuentan != null && cuentan < a.meta
-          ? '$cuentan de ${a.meta} para ${a.premioDias} días gratis'
-          : 'Gana ${a.premioDias} días gratis',
+      detalle: gana != null && gana.faltan == null
+          ? 'Tu código y tus invitados'
+          : van != null && van < meta
+          ? '$van de $meta para $dias días gratis'
+          : 'Gana $dias días gratis',
       alPulsar: () => context.push(Rutas.invitar).ignore(),
     );
   }
