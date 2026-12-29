@@ -4,6 +4,9 @@
 \set ON_ERROR_STOP on
 begin;
 \ir _turno.sql
+-- Sin tarifa, tarjeta y teléfono no hay pausa por no pagar, y aquí se prueba.
+insert into public.tarifas (id, nombre, importe, cada_dias, general) values (gen_random_uuid(), 'Normal', 500, 30, true) on conflict do nothing;
+\ir _tarjeta.sql
 
 create function pg_temp.id(quien text) returns uuid language sql as $$ select ('00000000-0000-0000-0000-0000000480' || quien)::uuid $$;
 create function pg_temp.aux(cual text) returns uuid language sql as $$ select ('48000000-0000-0000-0000-0000000000' || cual)::uuid $$;

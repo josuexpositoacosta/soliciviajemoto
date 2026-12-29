@@ -116,12 +116,14 @@ as $$
   select a.id
   from public.auxilios a
   join public.perfiles p on p.id = p_usuario
+  -- «offset 0»: que se mida una vez por auxilio, y no una para filtrar y otra para ordenar.
+  cross join lateral (select public.distancia_aproximada(a.punto, p.ubicacion) as m offset 0) d
   where a.cerrado_en is null and a.estado = 'buscando' and a.caduca_en > now()
     and (p_id is null or a.id = p_id)
     and (select privado.puede_ayudar(p_usuario))
-    and public.distancia_aproximada(a.punto, p.ubicacion) <= (select privado.metros_auxilio())
+    and d.m <= (select privado.metros_auxilio())
     and not exists (select 1 from privado.auxilio_no n where n.auxilio_id = a.id and n.conductor_id = p_usuario)
-  order by public.distancia_aproximada(a.punto, p.ubicacion), a.creado_en, a.id
+  order by d.m, a.creado_en, a.id
   limit 1;
 $$;
 
