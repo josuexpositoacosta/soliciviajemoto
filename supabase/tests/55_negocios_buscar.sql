@@ -498,6 +498,9 @@ select pg_temp.mide('«cable», lo tienen 5', 'public.negocios_cerca(10, -140, n
 select pg_temp.mide('«pan», palabra corta', 'public.negocios_cerca(10, -140, null, ''pan'')');
 select pg_temp.mide('nadie lo tiene, más lejos', 'public.negocios_cerca(10, -140, null, ''helicóptero'', true)');
 reset role;
+explain (analyze, costs on, timing on) select a.negocio_id from public.negocio_productos a where a.busca operator(extensions.%>) 'kable';
+set enable_seqscan = off;
+explain (analyze) select a.negocio_id from public.negocio_productos a where a.busca operator(extensions.%>) 'kable';
 
 rollback;
 \echo '✔ 55 buscar negocios'

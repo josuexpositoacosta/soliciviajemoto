@@ -91,7 +91,8 @@ alter table public.negocios
 comment on column public.negocios.avisado is 'El «hasta» del que ya se le avisó. Al renovar cambia «hasta», y se vuelve a avisar.';
 comment on column public.negocios.busca is 'Nombre y descripción aprobados, tal como suenan.';
 create index negocios_punto_idx on public.negocios using gist (punto) where estado = 'publicado';
-create index negocios_busca_idx on public.negocios using gin (busca extensions.gin_trgm_ops) where estado = 'publicado';
+-- fastupdate apagado: con los cambios sin ordenar, cada búsqueda los repasa todos. Se busca mucho más de lo que se cambia.
+create index negocios_busca_idx on public.negocios using gin (busca extensions.gin_trgm_ops) with (fastupdate = off) where estado = 'publicado';
 
 -- ---------------------------------------------------------------------------------------------
 -- Tablas
@@ -112,7 +113,7 @@ create table public.negocio_productos (
 comment on table public.negocio_productos is 'Lo que vende y los servicios que ofrece cada negocio. La app no cobra: el precio lo dice el dueño.';
 comment on column public.negocio_productos.precio is 'En CUP. Vacío: no lo ha dicho.';
 comment on column public.negocio_productos.precio_de is 'El día de Cuba en que el dueño lo puso o dijo que sigue igual. A los «neg_dias_precio» deja de enseñarse.';
-create index negocio_productos_busca_idx on public.negocio_productos using gin (busca extensions.gin_trgm_ops);
+create index negocio_productos_busca_idx on public.negocio_productos using gin (busca extensions.gin_trgm_ops) with (fastupdate = off);
 
 create table public.negocio_visitas (
   negocio_id uuid not null references public.negocios (id) on delete cascade,
