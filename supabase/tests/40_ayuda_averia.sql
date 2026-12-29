@@ -120,7 +120,7 @@ begin
   perform pg_temp.soy('ad');
   foreach orden in array array['* from privado.contactos_ayuda', '* from privado.averias', '* from privado.averias_usuarios', '* from privado.whatsapp_en_uso()',
     'privado.contactos_del_conductor()', 'privado.poner_whatsapp(null)', '* from privado.plan_averia(''{}'', 3)', '* from privado.plan_deshacer(auth.uid())',
-    '* from privado.repasar_plazos(1)', 'privado.elegidos_averia(3, null, ''{}'')'] loop
+    '* from privado.repasar_plazos(auth.uid(), 1)', 'privado.elegidos_averia(3, null, ''{}'')'] loop
     perform pg_temp.falla('select ' || orden, '42501');
   end loop;
   -- Los contactos de ayuda, sin sesión, tampoco.

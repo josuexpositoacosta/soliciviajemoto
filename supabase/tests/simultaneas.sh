@@ -860,6 +860,39 @@ igual "8 vueltas de tres con la misma chapa, sin esperas" "0 8" "$(grep -c ERROR
 sql -c "delete from revisiones"
 sql -c "delete from revisiones"
 
+# 11n. Dos administradores que guardan a la vez (S-F24), con lo que veían los dos al empezar.
+if sql -f 44_averia_y_ajustes.sql >"$DIR/44" 2>&1; then echo "✔ 44_averia_y_ajustes.sql"; else echo "✘ 44_averia_y_ajustes.sql"; cat "$DIR/44"; fallos=$((fallos + 1)); fi
+dos_ven() {
+  sql -c "update ajustes set dias_prueba = 30, minimo_mes = 5; delete from privado.contactos_ayuda; delete from ajustes_cambios; delete from tarifas where id in ('$(id e6)', '$(id e7)');
+    insert into tarifas (id, nombre, importe, cada_dias) values ('$(id e6)', 'Una', 100, 30), ('$(id e7)', 'Otra', 100, 30)"
+  marcas=$(sql -c "select replace(privado.marcas_ajustes()::text, '\"', '\\\"')")
+  una_en=$(sql -c "select cambiada_en from tarifas where id = '$(id e6)'"); otra_en=$(sql -c "select cambiada_en from tarifas where id = '$(id e7)'")
+  la_general=$(sql -c "select id from tarifas where general")
+}
+un_ajuste() { echo "control \"select public.control_cambiar_ajustes('{\\\"$1\\\": $2}', '$marcas')\""; }
+la_tarifa() { echo "control \"select public.control_guardar_tarifa('$(id "$1")', '{\\\"$2\\\": $3}', '$4', '$la_general')\""; }
+el_whatsapp() { echo "control \"select public.control_datos_cobro('{\\\"whatsapp\\\": \\\"5000000$1\\\"}', '')\""; }
+quedo() {
+  sql -c "select concat_ws(' ', a.dias_prueba, a.minimo_mes, (select string_agg(trim_scale(importe)::text, '+' order by id) from tarifas where id in ('$(id e6)', '$(id e7)')),
+    coalesce((select right(dato, 1) from privado.contactos_ayuda), '-'), (select count(*) from ajustes_cambios)) from ajustes a"
+}
+dos_ven; a_la_vez "$(un_ajuste dias_prueba 31) 1" "$(un_ajuste dias_prueba 32)"
+igual "dos en el mismo ajuste" "bien error PT409 1 · 31 5 100+100 - 1" "$r1 $r2 $codigo$esperando · $(quedo)"
+dos_ven; a_la_vez "$(un_ajuste dias_prueba 31) 1" "$(un_ajuste dias_prueba 31)"
+igual "la misma orden de ajustes dos veces" "bien bien 1 · 31 5 100+100 - 1" "$r1 $r2 $esperando · $(quedo)"
+dos_ven; a_la_vez "$(un_ajuste dias_prueba 31) 1" "$(un_ajuste minimo_mes 6)"
+igual "dos ajustes distintos" "bien bien 1 · 31 6 100+100 - 2" "$r1 $r2 $esperando · $(quedo)"
+dos_ven; a_la_vez "$(la_tarifa e6 importe 200 "$una_en") 1" "$(la_tarifa e6 importe 300 "$una_en")"
+igual "dos en la misma tarifa" "bien error PT409 1 · 30 5 200+100 - 1" "$r1 $r2 $codigo$esperando · $(quedo)"
+dos_ven; a_la_vez "$(la_tarifa e6 importe 200 "$una_en") 1" "$(la_tarifa e7 importe 300 "$otra_en")"
+igual "dos tarifas distintas" "bien bien 1 · 30 5 200+300 - 2" "$r1 $r2 $esperando · $(quedo)"
+dos_ven; a_la_vez "$(la_tarifa e6 general true "$una_en") 1" "$(la_tarifa e7 general true "$otra_en")"
+igual "cada uno pone una general" "bien error PT409 1 · t f" "$r1 $r2 $codigo$esperando · $(sql -c "select string_agg(general::text, ' ' order by id) from tarifas where id in ('$(id e6)', '$(id e7)')" | sed 's/true/t/; s/false/f/')"
+sql -c "update tarifas set general = false where general" -c "update tarifas set general = true where id = '$la_general'"
+dos_ven; a_la_vez "$(el_whatsapp 1) 1" "$(el_whatsapp 2)"
+igual "dos en el WhatsApp de cobro" "bien error PT409 1 · 30 5 100+100 1 1" "$r1 $r2 $codigo$esperando · $(quedo)"
+sql -c "delete from tarifas where id in ('$(id e6)', '$(id e7)'); delete from privado.contactos_ayuda; delete from ajustes_cambios"
+
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
 sql -c "delete from solicitudes; delete from realtime.messages"
 sql <<'SQL'
@@ -936,22 +969,27 @@ medir "clientes con pedidos" "public.control_conductores('{\"rol\": \"cliente\",
 medir "tarifa a 250, vista previa" "public.control_vista_previa_tarifa(null, null, '{\"ciudad\": \"ciudad 7\"}')"
 # A los 5.000 a la vez, con sus triggers, y deshacerlo.
 sql -c "alter table licencias enable trigger user"
-sql -c "select c.relname, c.relpages, c.reltuples, s.last_autovacuum, s.last_autoanalyze, s.n_dead_tup from pg_class c left join pg_stat_all_tables s on s.relid = c.oid where c.relname like 'plazos%'"
-# Dos veces: con las estadísticas de antes de darlos, sin ninguna avería, y con las de después. PostgreSQL no hace el mismo plan.
-for cuando in antes después; do
-  [ $cuando = antes ] && averia=$(id d9) || averia=$(id d8)
+# Con las estadísticas de antes de darlos, sin ninguna avería, y con las de después: PostgreSQL no hace el mismo plan. Y con las de una tabla
+# recién vaciada y sin limpiar, páginas y 0 filas, que es con las que tardaba 7 s (S-F25): el limpiador solo no llega siempre a tiempo.
+sql -c "alter table privado.plazos set (autovacuum_enabled = false)"
+for cuando in antes después vaciada; do
+  case $cuando in antes) averia=$(id d9) ;; después) averia=$(id d8) ;; *) averia=$(id d7) ;; esac
   echo "  Con las estadísticas de $cuando:"
   sql -c "analyze"
   huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | primera)
   medir "días por avería a todos, vista previa" "public.control_vista_previa_dias(3, null, '{}')"
   medir "días por avería a todos" "public.control_dar_dias('$averia', '$huella', 3, 'Se cayó la red', null, '{}')"
   igual "a todos los que tienen plazo" "t" "$(sql -c "select personas >= 5000 from privado.averias where id = '$averia'")"
-  [ $cuando = antes ] || sql -c "analyze"
+  [ $cuando != después ] || sql -c "analyze"
+  if [ $cuando = vaciada ]; then
+    igual "páginas y 0 filas, según las estadísticas" "t" "$(sql -c "select relpages > 0 and reltuples = 0 from pg_class where relname = 'plazos'")"
+  fi
   medir "deshacerlos, vista previa" "public.control_vista_previa_deshacer_dias('$averia')"
   huella=$(control "select public.control_vista_previa_deshacer_dias('$averia') ->> 'huella'" | primera)
   medir "deshacerlos" "public.control_deshacer_dias('$averia', '$huella')"
   igual "y vuelven todos a su fecha" "0 t" "$(sql -c "select concat_ws(' ', count(*), (select deshecha_en is not null from privado.averias where id = '$averia')) from privado.averias_usuarios u join licencias l using (usuario_id), ajustes a, plazo_licencia(l, a) z where z.vence <> u.antes")"
 done
+sql -c "alter table privado.plazos reset (autovacuum_enabled)"
 . ./diagnostico.sh
 sql -c "alter table licencias disable trigger user"
 medir "pagos por revisar" "public.control_pagos('por_revisar')"

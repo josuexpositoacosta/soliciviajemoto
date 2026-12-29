@@ -1,50 +1,50 @@
-# TEMPORAL (S-F25): por qué deshacer días por avería a veces tarda. La incluye simultaneas.sh en la parte 13; se quita antes de entregar.
-tamanos() {
-  sql -c "select '    ' || c.relname || ' páginas=' || c.relpages || ' filas=' || c.reltuples || ' de verdad=' || pg_relation_size(c.oid) / 8192
-    from pg_class c where c.relname in ('plazos', 'plazos_pkey', 'plazos_usuario', 'plazos_averia', 'esperas_pago', 'averias_usuarios') order by 1"
-}
-usos() {
-  sql -c "select string_agg(i.indexrelname || '=' || i.idx_scan || '/' || i.idx_tup_read, ' ' order by i.indexrelname) || ' seq=' || (select seq_scan || '/' || seq_tup_read from pg_stat_user_tables where relname = 'plazos')
-    from pg_stat_user_indexes i where i.relname = 'plazos'"
-}
-planes() {
+# TEMPORAL (S-F25): planes de la consulta de antes y de la de ahora, y tiempos forzando los planes malos. Se quita antes de entregar.
+sql -c "alter system set autovacuum = off" -c "select pg_reload_conf()" >/dev/null
+ceros() { sql -c "update pg_class set reltuples = 0, relpages = greatest(relpages, 1) where relkind in ('r', 'i') and relnamespace in ('public'::regnamespace, 'privado'::regnamespace) $1"; }
+explica() {
   sql <<SQL | sed 's/^/    /'
-select min(orden) as o, (array_agg(usuario_id order by orden))[1] as u from privado.plazos where averia_id = '$averia' \gset
-prepare q(uuid, bigint) as select * from privado.plazos x where x.usuario_id = \$1 and x.orden > \$2 order by x.orden;
-\echo -- con los valores
-set plan_cache_mode = force_custom_plan;
-explain (analyze, buffers off, timing off) execute q(:'u', :o);
-\echo -- genérico
-set plan_cache_mode = force_generic_plan;
-explain (analyze, buffers off, timing off) execute q(:'u', :o);
+select orden as o, usuario_id as u from privado.plazos where averia_id = '$averia' order by orden offset 2500 limit 1 \gset
+\echo -- antes: orden = X
+explain (analyze, timing off) select * from privado.plazos x where x.orden = :o;
+\echo -- ahora: usuario_id = U and orden + 0 = X
+explain (analyze, timing off) select * from privado.plazos x where x.usuario_id = :'u' and x.orden + 0 = :o;
+\echo -- usuario_id = U and orden > X order by orden
+explain (analyze, timing off) select * from privado.plazos x where x.usuario_id = :'u' and x.orden > :o order by x.orden;
 SQL
 }
 n_caso=0
 caso() {
-  local nombre=$1 antes=$2 despues=$3
+  local nombre=$1 opciones=$2 cambio=$3
   n_caso=$((n_caso + 1)); averia="d9000000-0000-0000-0000-0000000001$(printf %02d $n_caso)"
   echo "== $nombre"
-  sql -c "delete from privado.plazos" -c "$antes"
-  [ -z "${4:-}" ] || sql -c "$4"
+  sql -c "delete from privado.plazos" -c "analyze"
   huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | primera)
-  medir "dar" "public.control_dar_dias('$averia', '$huella', 3, 'Se cayó la red', null, '{}')"
-  [ -z "$despues" ] || sql -c "$despues"
-  tamanos; planes
-  sql -c "select pg_stat_reset()" >/dev/null
-  medir "vista previa" "public.control_vista_previa_deshacer_dias('$averia')"
-  echo "    $(usos)"
+  eval "$cambio"
+  PGOPTIONS=$opciones medir "vista previa de dar" "public.control_vista_previa_dias(3, null, '{}')"
+  PGOPTIONS=$opciones medir "dar" "public.control_dar_dias('$averia', '$huella', 3, 'Se cayó la red', null, '{}')"
+  eval "$cambio"
+  [ $n_caso -gt 3 ] || explica
+  PGOPTIONS=$opciones medir "vista previa de deshacer" "public.control_vista_previa_deshacer_dias('$averia')"
   huella=$(control "select public.control_vista_previa_deshacer_dias('$averia') ->> 'huella'" | primera)
-  sql -c "select pg_stat_reset()" >/dev/null
-  medir "deshacer" "public.control_deshacer_dias('$averia', '$huella')"
-  echo "    $(usos)"
+  PGOPTIONS=$opciones medir "deshacer" "public.control_deshacer_dias('$averia', '$huella')"
 }
-sql -c "alter table privado.plazos set (autovacuum_enabled = false)"
-for vuelta in 1 2; do
-  caso "vacía, limpia y analizada (0 páginas)" "vacuum privado.plazos" "" "analyze privado.plazos"
-  caso "vacía y analizada, sin limpiar (con páginas)" "analyze privado.plazos" ""
-  caso "vacía, truncada y sin analizar" "truncate privado.plazos" ""
-  caso "vacía, truncada y analizada" "truncate privado.plazos" "" "analyze privado.plazos"
-  caso "vacía, truncada y analizada, limpia tras darlos" "truncate privado.plazos" "vacuum privado.plazos"  "analyze privado.plazos"
-  caso "al día" "truncate privado.plazos" "analyze privado.plazos"
-done
-sql -c "alter table privado.plazos reset (autovacuum_enabled)"
+caso "vaciada" "" ":"
+caso "al día" "" "sql -c analyze"
+caso "todas las tablas con 0 filas" "" "ceros"
+caso "todas menos licencias y perfiles con 0 filas" "" "ceros \"and relname !~ '^(licencias|perfiles)'\""
+for o in nestloop hashjoin mergejoin seqscan bitmapscan material memoize; do caso "vaciada, sin $o" "-c enable_$o=off" ":"; done
+caso "al día, sin nestloop" "-c enable_nestloop=off" "sql -c analyze"
+caso "al día, sin hashjoin ni mergejoin" "-c enable_hashjoin=off -c enable_mergejoin=off" "sql -c analyze"
+caso "planes genéricos" "-c plan_cache_mode=force_generic_plan" ":"
+caso "planes genéricos, todas con 0 filas" "-c plan_cache_mode=force_generic_plan" "ceros"
+sql <<'SQL'
+alter table privado.esperas_pago disable trigger user;
+insert into privado.esperas_pago (usuario_id, id, estado, deuda, importe, moneda, dias, empezado_en, avisado_en, desde, antes, vencida_en)
+select u, u, 'esperando', u, 500, 'CUP', 30, now(), now(), now(), now() + interval '24 hours', null
+from (select ('00000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid as u from generate_series(1, 5000) n) x;
+SQL
+caso "5.000 en espera, al día" "" "sql -c analyze"
+caso "5.000 en espera, esperas con 0 filas" "" "ceros \"and relname ~ '^esperas'\""
+caso "5.000 en espera, todas con 0 filas" "" "ceros"
+sql -c "delete from privado.esperas_pago" -c "alter table privado.esperas_pago enable trigger user" -c "analyze"
+sql -c "alter system reset autovacuum" -c "select pg_reload_conf()" >/dev/null
