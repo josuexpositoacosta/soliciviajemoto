@@ -446,10 +446,39 @@ const guiaAvisar = GuiaAyuda(
   ],
 );
 
+const guiaNoSe = GuiaAyuda(
+  id: 'pago_no_se',
+  rol: RolGuia.conductor,
+  orden: 389,
+  pantalla: 'Tu pago: no sé si pagué',
+  pasos: [
+    PasoAyuda(
+      'buscar-pago',
+      'Buscar mi pago',
+      'Pides un SMS con tus 10 últimas operaciones: ahí sale si se pagó. No gasta datos.',
+    ),
+    PasoAyuda(
+      'ahora-no',
+      'No puedo ahora',
+      'Lo dejas para luego. Nosotros también lo buscamos y te lo recordamos una vez.',
+    ),
+    PasoAyuda(
+      'pasos-luego',
+      'Cuándo buscarlo',
+      'Cuándo te avisa el teléfono y qué hacer entonces. No pagues otra vez hasta saberlo.',
+    ),
+    PasoAyuda(
+      'pegar-sms',
+      'Si te llegó un SMS',
+      'Cópialo de tus mensajes y pégalo: así lo encontramos antes.',
+    ),
+  ],
+);
+
 const guiaConfirmar = GuiaAyuda(
   id: 'pago_confirmar',
   rol: RolGuia.conductor,
-  orden: 389,
+  orden: 390,
   pantalla: 'Tu pago: confirma',
   pasos: [
     PasoAyuda(
@@ -483,7 +512,7 @@ const guiaConfirmar = GuiaAyuda(
 const guiaNumeroPago = GuiaAyuda(
   id: 'pago_numero',
   rol: RolGuia.conductor,
-  orden: 390,
+  orden: 391,
   pantalla: 'Tu pago: tu SMS o tu número',
   pasos: [
     PasoAyuda(
@@ -507,7 +536,7 @@ const guiaNumeroPago = GuiaAyuda(
 const guiaBuscarPago = GuiaAyuda(
   id: 'pago_buscar',
   rol: RolGuia.conductor,
-  orden: 391,
+  orden: 392,
   pantalla: 'Tu pago: buscarlo',
   pasos: [
     PasoAyuda(
@@ -521,6 +550,11 @@ const guiaBuscarPago = GuiaAyuda(
       'Ponemos el código y tú tocas llamar. No gasta datos.',
     ),
     PasoAyuda(
+      'buscar-luego',
+      'Si no contesta',
+      'Prueba más tarde: el teléfono te lo recuerda una vez.',
+    ),
+    PasoAyuda(
       'pegar-sms',
       'Si ya te llegó',
       'Pega el mensaje aquí y lo miramos igual.',
@@ -531,7 +565,7 @@ const guiaBuscarPago = GuiaAyuda(
 const guiaSms = GuiaAyuda(
   id: 'sms_pago',
   rol: RolGuia.conductor,
-  orden: 392,
+  orden: 393,
   pantalla: 'Tu pago',
   pasos: [
     PasoAyuda(
@@ -558,6 +592,30 @@ const guiaSms = GuiaAyuda(
       'sms-buscar',
       'Buscar tu pago',
       'Pide un SMS con tus 10 últimas operaciones: ahí sale.',
+    ),
+  ],
+);
+
+const guiaMisPagos = GuiaAyuda(
+  id: 'mis_pagos',
+  rol: RolGuia.conductor,
+  orden: 394,
+  pantalla: 'Mis pagos',
+  pasos: [
+    PasoAyuda(
+      'grupo-sin-mandar',
+      'Sin mandar',
+      'Lo que solo está en tu teléfono. Tócalo para terminarlo. No pagues otra vez.',
+    ),
+    PasoAyuda(
+      'mandar-ahora',
+      'Mandar ahora',
+      'Sale solo al volver internet. Con esto pruebas ya.',
+    ),
+    PasoAyuda(
+      'pagos-de-antes',
+      'Los de antes',
+      'Todos tus pagos, con cómo va cada uno y su número de aviso.',
     ),
   ],
 );

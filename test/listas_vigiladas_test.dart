@@ -59,6 +59,8 @@ const recorridos = <String, Set<String>>{
   'lib/features/pago/confirma_sms.dart': {'espera.opciones'},
   // Números para comparar.
   'lib/features/pago/espera_sms.dart': {'r.read(pagoGuardadoProvider).fichas'},
+  // Datos del diario; no son filas.
+  'lib/features/pago/pago_guardado.dart': {'state.fichas'},
   // Monedas fijas.
   'lib/features/pedidos/hoja_moneda.dart': {'_monedas'},
   // Sumas: una por moneda.

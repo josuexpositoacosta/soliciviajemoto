@@ -10,7 +10,11 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/volver_a_comprobar.dart';
 import 'package:soliciviajemoto/features/pago/boton_pagar.dart';
+import 'package:soliciviajemoto/features/pago/mis_pagos_pantalla.dart';
+import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
+    show EnlaceAccion;
 import 'package:soliciviajemoto/features/uso/mi_uso.dart';
 
 /// «Mi plan» del conductor, desde el perfil: si es gratis o hasta cuándo hay para pagar, y lo que se le cuenta. Cuando
@@ -88,6 +92,9 @@ class MiLicenciaPantalla extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = ref.watch(licenciaProvider).value;
+    final hayPagos = ref.watch(
+      pagoGuardadoProvider.select((g) => g.hayPagos),
+    );
     final (grande, detalle) = textos(l, ref.read(relojProvider)());
     return PantallaConPie(
       cabecera: const Cabecera(
@@ -110,6 +117,18 @@ class MiLicenciaPantalla extends ConsumerWidget {
                 l.tipo == TipoLicencia.suscripcion)) ...[
           const BotonPagar(),
           const SizedBox(height: 16),
+        ],
+        // Solo a quien ya pagó o avisó alguna vez.
+        if ((l?.esperando ?? false) ||
+            l?.tipo == TipoLicencia.suscripcion ||
+            hayPagos) ...[
+          EnlaceAccion(
+            key: const Key('mis-pagos'),
+            texto: MisPagosPantalla.titulo,
+            icono: Icons.receipt_long,
+            alPulsar: () => MisPagosPantalla.abrir(context),
+          ),
+          const SizedBox(height: 8),
         ],
         const MiUsoVista(),
       ],

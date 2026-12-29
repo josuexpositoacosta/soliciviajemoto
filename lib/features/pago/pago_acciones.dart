@@ -58,6 +58,9 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
   bool _pidioLista = false;
   bool _tarda = false;
 
+  /// Android deja enseñar avisos: sin eso no se le promete ninguno.
+  bool _dejaAvisar = true;
+
   /// El código que el teléfono no pudo poner en el marcador.
   String? _aMano;
   String? _errorNumero;
@@ -102,6 +105,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
 
   Future<void> _empezar() async {
     unawaited(_mirarTransfermovil());
+    unawaited(_mirarAvisos());
     await _guardado.listo;
     if (!mounted) return;
     final guardado = ref.read(pagoGuardadoProvider);
@@ -137,9 +141,15 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     if (mounted) setState(() => _hayTransfermovil = hay);
   }
 
+  Future<void> _mirarAvisos() async {
+    final deja = await ref.read(servicioTurnoProvider).notificaciones();
+    if (mounted) setState(() => _dejaAvisar = deja);
+  }
+
   /// Vuelve de otra app. Si ya pudo pagar, se le pregunta; si le quedan datos por copiar, sigue copiando.
   void _alVolver() {
     unawaited(_mirarTransfermovil());
+    unawaited(_mirarAvisos());
     // Quizá encendió los datos.
     if (_fallo != null && !_cargando) unawaited(_cargar());
     if (!_salio) return;
@@ -658,6 +668,16 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     });
     await _guardado.responder(RespuestaPago.noSe, _vistos);
     await _acabarDeMandar();
+  }
+
+  /// «No puedo ahora»: sigue igual, y el teléfono se lo recuerda una vez.
+  Future<void> _ahoraNo() async {
+    await _guardado.dejarParaLuego();
+    if (!mounted) return;
+    setState(() {
+      _pidioLista = false;
+      _elegida = null;
+    });
   }
 
   /// Lo que quedó sin mandar. Si tampoco se pudo guardar, primero se intenta escribir.

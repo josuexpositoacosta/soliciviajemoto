@@ -13,6 +13,10 @@ abstract class PagoRepositorio {
 
   /// `avisar_pago` con el id de este pago y lo demás que se sepa.
   Future<Map<String, dynamic>> avisarConId(Map<String, dynamic> datos);
+
+  /// `mis_avisos_pago`: todos los suyos, del último al primero y de 20 en 20. [desde]: el número corto del último que ya se
+  /// tiene. Un servidor sin 8B2 no la conoce y contesta `PGRST202`.
+  Future<Map<String, dynamic>> misAvisos({int? desde});
 }
 
 class SupabasePagoRepositorio implements PagoRepositorio {
@@ -44,6 +48,10 @@ class SupabasePagoRepositorio implements PagoRepositorio {
   @override
   Future<Map<String, dynamic>> avisarConId(Map<String, dynamic> datos) =>
       _pedir('avisar_pago', datos);
+
+  @override
+  Future<Map<String, dynamic>> misAvisos({int? desde}) =>
+      _pedir('mis_avisos_pago', {'p_desde': ?desde});
 }
 
 final pagoRepositorioProvider = Provider<PagoRepositorio>(

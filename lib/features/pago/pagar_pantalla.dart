@@ -13,6 +13,7 @@ import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/volver_al_inicio.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pago/confirma_sms.dart';
@@ -20,7 +21,9 @@ import 'package:soliciviajemoto/features/pago/en_espera.dart';
 import 'package:soliciviajemoto/features/pago/envio_pago.dart';
 import 'package:soliciviajemoto/features/pago/espera_sms.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
+import 'package:soliciviajemoto/features/pago/hora_recordatorio.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
+import 'package:soliciviajemoto/features/pago/mis_pagos_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/numero_sms.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/pago/piezas_pago.dart';
@@ -36,7 +39,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 part 'pago_acciones.dart';
 part 'pago_vistas.dart';
 
-/// «Tu pago»: PA1, PA2 y PA4 en una sola pantalla que cambia según en qué está el pago (`vistaPago`). Todo lo que lleva al
+/// «Tu pago»: PA1, PA2, PA4 y PA5 en una sola pantalla que cambia según en qué está el pago (`vistaPago`). Todo lo que lleva al
 /// pago abre esta, y siempre sale donde iba.
 ///
 /// `mi_pago` solo se pide con ella abierta. La tarjeta vive en la memoria de la pantalla y en ningún otro sitio. Aquí nunca se
@@ -84,6 +87,8 @@ class _PagarPantallaState extends _Acciones with _Vistas {
         VistaPago.rellena => _rellena(p!),
         VistaPago.codigo => _codigo(p!),
         VistaPago.pregunta => _pregunta(),
+        VistaPago.noSe => _noSabe(guardado.enCurso!),
+        VistaPago.luego => _luego(guardado.enCurso!),
         VistaPago.numero => _ponerNumero(guardado),
         VistaPago.buscar => _buscar(),
         VistaPago.mandando => (
@@ -110,6 +115,7 @@ class _PagarPantallaState extends _Acciones with _Vistas {
     VistaPago.rellena => guiaRellenar,
     VistaPago.codigo => guiaCodigo,
     VistaPago.pregunta => guiaAvisar,
+    VistaPago.noSe || VistaPago.luego => guiaNoSe,
     VistaPago.numero => guiaNumeroPago,
     VistaPago.buscar => guiaBuscarPago,
     VistaPago.cargando ||

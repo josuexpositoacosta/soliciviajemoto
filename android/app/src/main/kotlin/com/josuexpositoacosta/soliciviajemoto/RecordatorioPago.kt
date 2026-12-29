@@ -26,8 +26,8 @@ class RecordatorioPago : BroadcastReceiver() {
             }
             return
         }
-        // Uno solo en la barra: el segundo sustituye al primero.
-        mostrar(contexto, AVISO, titulo, texto)
+        // De los de antes de vencer, uno solo en la barra: el segundo sustituye al primero.
+        mostrar(contexto, if (numero == PAGO) AVISO_PAGO else AVISO, titulo, texto)
     }
 
     /** La copia de los viajes que guarda Dart (`ParteCopia.viajes`): sin viajes, no está. */
@@ -39,6 +39,10 @@ class RecordatorioPago : BroadcastReceiver() {
         private const val CANAL = "plan"
         private const val AVISO = 7401
         private const val MAXIMO = 2
+
+        /** El de un pago a medias: detrás de los [MAXIMO] y con su propia notificación (7402 es de [EsperaSms]). */
+        private const val PAGO = MAXIMO
+        private const val AVISO_PAGO = 7403
         private const val NUMERO = "numero"
         private const val TITULO = "titulo"
         private const val TEXTO = "texto"
@@ -83,6 +87,17 @@ class RecordatorioPago : BroadcastReceiver() {
             if (avisos.isEmpty()) contexto.getSystemService(NotificationManager::class.java).cancel(AVISO)
             avisos.take(MAXIMO).forEachIndexed { numero, a ->
                 poner(contexto, numero, (a["ms"] as Number).toLong(), a["titulo"] as String, a["texto"] as String, 0)
+            }
+        }
+
+        /** El del pago a medias pasa a ser [aviso]. Si su hora ya pasó no se repite; null lo quita, también de la barra. */
+        fun programarPago(contexto: Context, aviso: Map<String, Any>?) {
+            contexto.getSystemService(AlarmManager::class.java)
+                .cancel(orden(contexto, PAGO, Intent(contexto, RecordatorioPago::class.java)))
+            if (aviso == null) return contexto.getSystemService(NotificationManager::class.java).cancel(AVISO_PAGO)
+            val hora = (aviso["ms"] as Number).toLong()
+            if (hora > System.currentTimeMillis()) {
+                poner(contexto, PAGO, hora, aviso["titulo"] as String, aviso["texto"] as String, 0)
             }
         }
 

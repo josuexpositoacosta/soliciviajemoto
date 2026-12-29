@@ -252,8 +252,12 @@ void main() {
     ]);
     await pulsar(tester, 'no-se');
     expect(pago.conIds.single['p_respuesta'], 'no_se');
+    expect(find.text('Paso 3 de 4: avisa'), findsOneWidget);
     expect(find.text('No pagues otra vez todavía'), findsOneWidget);
-    expect(clave('buscar-pago'), findsOneWidget);
+    expect(clave('sigues-trabajando'), findsOneWidget);
+    expect(clave('sin-mandar'), findsNothing);
+    await pulsar(tester, 'buscar-pago');
+    expect(find.text('Buscar en mis últimas operaciones'), findsOneWidget);
   });
 
   testWidgets('se apaga con Transfermóvil abierta: al volver, la pregunta, y '
@@ -271,8 +275,9 @@ void main() {
     await abrir(tester, pago, memoria: memoria);
     expect(find.text('¿Llegaste a pagar?'), findsOneWidget);
     await pulsar(tester, 'no-se');
-    expect(find.text('Guardado en tu teléfono'), findsOneWidget);
-    expect(find.text('No sé si pagué'), findsOneWidget);
+    // PA5 también sin internet: lo primero es que no pague otra vez.
+    expect(find.text('No pagues otra vez todavía'), findsOneWidget);
+    expect(clave('sin-mandar'), findsOneWidget);
     pago
       ..sinRed = false
       ..datos = buscando([
@@ -281,6 +286,7 @@ void main() {
     await pulsar(tester, 'mandar-ahora');
     expect(pago.conIds.single['p_respuesta'], 'no_se');
     expect(find.text('No pagues otra vez todavía'), findsOneWidget);
+    expect(clave('sin-mandar'), findsNothing);
   });
 
   testWidgets('se apaga copiando: vuelve a los datos con lo copiado marcado', (
@@ -607,6 +613,50 @@ void main() {
       await hastaLaPregunta(t);
       p.sinRed = true;
       await pulsar(t, 'si-pague');
+    },
+    'no sé': (t, p) async {
+      await hastaLaPregunta(t);
+      await pulsar(t, 'no-se');
+    },
+    'no puedo ahora, sin internet': (t, p) async {
+      await hastaLaPregunta(t);
+      p.sinRed = true;
+      await pulsar(t, 'no-se');
+      await pulsar(t, 'ahora-no');
+    },
+    'mis pagos': (t, p) async {
+      await hastaLaPregunta(t);
+      p
+        ..datos = buscando([
+          {'id': 'x1', 'estado': 'esperando'},
+        ])
+        ..paginas[null] = {
+          'filas': [
+            {
+              'id': 'x1',
+              'aviso': 1021,
+              'estado': 'rechazado',
+              'motivo': 'Motivo inventado',
+              'importe': 500,
+              'moneda': 'CUP',
+              'en': '2027-06-01T16:00:00+00:00',
+            },
+            {'id': 'x2', 'aviso': 1020, 'estado': 'confirmado', 'importe': 500},
+          ],
+        };
+      await pulsar(t, 'si-pague');
+      await pulsar(t, 'comprobar-pago');
+      await pulsar(t, 'ver-mis-pagos');
+      expect(find.text('No pudimos confirmarlo'), findsOneWidget);
+    },
+    'salir con un pago sin mandar': (t, p) async {
+      await hastaLaPregunta(t);
+      p.sinRed = true;
+      await pulsar(t, 'si-pague');
+      await pulsar(t, 'boton-volver');
+      await pulsar(t, 'salir-pausa');
+      await pulsar(t, 'mandar-y-salir');
+      expect(clave('salir-no-salio'), findsOneWidget);
     },
     'negado': (t, p) async {
       p.no = const PostgrestException(message: 'Inventado', code: '22023');

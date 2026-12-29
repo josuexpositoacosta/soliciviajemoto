@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -131,6 +132,10 @@ class Servidor implements PagoRepositorio {
     return ahora;
   }
 
+  @override
+  Future<Map<String, dynamic>> misAvisos({int? desde}) async =>
+      throw noConoceElId;
+
   /// Sin red no llega; con ella, no lo conoce.
   @override
   Future<Map<String, dynamic>> avisarConId(Map<String, dynamic> datos) async =>
@@ -176,6 +181,7 @@ class ServidorConId implements ServidorAvisos {
 const sinRed = SocketException('sin red');
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Memoria memoria;
   late Servidor servidor;
   late AvisoRedFalso red;
@@ -240,6 +246,18 @@ void main() {
     app.read(pagoGuardadoProvider);
     await pumpEventQueue();
   }
+
+  /// La app se va a segundo plano y vuelve, sin cerrarse.
+  void volver() => [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ].forEach(
+    TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged,
+  );
 
   /// Todo lo escrito, junto.
   Future<String> escrito() async => jsonEncode(await memoria.getAll());
@@ -721,6 +739,33 @@ void main() {
       );
       servidor.fallo = null;
       expect(ver(await abrir()).enRevision, isTrue);
+    });
+
+    test('al volver a la app se repite, sin avisar la red y una sola vez', () async {
+      final app = await abrir();
+      servidor.fallo = const PostgrestException(message: 'x', code: '57014');
+      await expectLater(
+        diario(app).avisar(vistos(), numero: numero),
+        throwsA(isA<PostgrestException>()),
+      );
+      servidor
+        ..fallo = null
+        ..avisados.clear()
+        ..espera = Completer();
+      // La red no falló: nadie la está mirando.
+      expect(red.escuchando, isFalse);
+      volver();
+      await pumpEventQueue();
+      volver();
+      diario(app).enviarPendientes().ignore();
+      servidor.espera!.complete();
+      await pumpEventQueue();
+      expect(servidor.avisados, [numero]);
+      expect(ver(app).enRevision, isTrue);
+      // Ya no queda nada: volver otra vez no gasta datos.
+      volver();
+      await pumpEventQueue();
+      expect(servidor.avisados, [numero]);
     });
 
     test('hoy, sin número no se repite solo: abriría otra deuda', () async {

@@ -25,6 +25,12 @@ class SoliciViajeMotoApp extends ConsumerWidget {
       if (avisos == null || listEquals(antes, avisos)) return;
       unawaited(ref.read(telefonoPagoProvider).recordar(avisos));
     });
+    ref.listen(recordatorioPagoProvider, (antes, aviso) {
+      if (aviso == null || listEquals(antes, aviso)) return;
+      unawaited(
+        ref.read(telefonoPagoProvider).recordarPago(aviso.firstOrNull),
+      );
+    });
     // El SMS del pago puede llegar con otra pantalla abierta.
     ref.listen(esperaSmsProvider.select((e) => e.fase), (_, fase) {
       if (!fase.abre ||
