@@ -136,7 +136,8 @@ declare r jsonb;
 begin
   perform pg_temp.soy('a1');
   r := public.mis_referidos();
-  assert r ->> 'codigo' ~ '^[CFHJKMPRTWXY34679]{6}$' and r - 'codigo' = '{"cuentan": 0, "filas": []}', r::text;
+  assert r ->> 'codigo' ~ '^[CFHJKMPRTWXY34679]{6}$' and r - 'codigo' = '{"cuentan": 0, "filas": [], "gana": {"meta": 10, "dias": 30, "faltan": 10},
+    "descuento": {"meta": 50, "porciento": 10, "faltan": 50}}', r::text;
   assert public.mis_referidos() = r, 'el mismo cada vez';
   perform set_config('prueba.vacia', octet_length(r::text)::text, true);
   perform pg_temp.soy('a2');
