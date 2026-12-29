@@ -992,10 +992,10 @@ quitar=$(sql -c "select id::text || ''', ''' || md5(gente::text) from privado.ca
 medir "quitar una chapa repetida" "public.control_quitar_chapa_repetida('$quitar')"
 igual "y queda un caso menos" "1499" "$(sql -c "select count(*) from privado.casos_por_decidir()")"
 sql -c "delete from revisiones" -c "alter table vehiculos enable trigger user" -c "alter table privado.esperas_pago enable trigger user"
-# «Puede ser de…» (8B17): 300 sin saber de quién son y los 5.000 esperando ese importe sin dar número.
+# «Puede ser de…» (8B17): 350 sin saber de quién son (300 y los 50 SMS de antes) y los 5.000 esperando ese importe sin dar número.
 sql -c "alter table pagos disable trigger user; update pagos set usuario_id = null, razones = '{sin_conductor}' where estado = 'por_revisar'; alter table pagos enable trigger user; analyze pagos"
-puede() { sql -c "select count(*) from pagos g where g.estado = 'por_revisar' and privado.puede_ser_de(g) is not null"; }
-igual "con 5.000 posibles, propone en todos" "300" "$(puede)"
+puede() { sql -c "select count(privado.puede_ser_de(g)) || ' de ' || count(*) from pagos g where g.estado = 'por_revisar'"; }
+igual "con 5.000 posibles, propone en todos" "350 de 350" "$(puede)"
 medir "pagos por revisar, 5.000 posibles" "public.control_pagos('por_revisar')"
 medir "50 SMS sin saber de quién, 5.000 esperando" "public.control_recibir_sms((select jsonb_agg(jsonb_build_object('id', gen_random_uuid(), 'numero', 'CRUCE' || lpad(n::text, 8, '0'),
   'importe', 500, 'fecha', now()::date, 'cuenta', '3333')) from generate_series(1, 50) n))"
@@ -1003,7 +1003,7 @@ medir "50 SMS sin saber de quién, 5.000 esperando" "public.control_recibir_sms(
 sql -c "alter table pagos disable trigger user; update pagos set esperado_id = usuario_id where estado = 'confirmado' and exists (select 1 from pagos_esperados e where e.id = pagos.usuario_id);
   alter table pagos enable trigger user; analyze pagos"
 medir "pagos por revisar, 5.000 con la deuda ya pagada" "public.control_pagos('por_revisar')"
-igual "y no propone a nadie" "0" "$(puede)"
+igual "y no propone a nadie" "0 de 400" "$(puede)"
 # Guardar la chapa (S-F23), con 5.000 transportes: una que nadie lleva y una repetida.
 sql -c "create function guardar_chapa(p_quien uuid, p_chapa text) returns text language sql volatile as
   'update public.vehiculos set chapa = p_chapa where conductor_id = p_quien returning chapa'"
