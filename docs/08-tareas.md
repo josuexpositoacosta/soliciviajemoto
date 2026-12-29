@@ -377,13 +377,14 @@ las reglas del negocio. Las piezas y su reparto se ajustan con el diseño aproba
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8J0 | Diseño con ui-ux-pro-max: tareas y toques de antes y después, menú, pantallas con vacío, cargando, sin internet y error, recorrido, y textos nuevos. **Lo aprueba el usuario antes de programar.** Hecho y enviado a su móvil el 28-12-2026; espera su respuesta | P1 | 🪶 | 8B5 | 🔄 |
-| 8J1 | Control: menú nuevo, cada pantalla en su sitio, un solo nombre para cada cosa y las piezas comunes que usan las demás | P1 | 🏋️ | 8J0, 8B11 | ⬜ |
-| 8J2 | Control: inicio que diga si todo va bien o qué toca hacer, con los números detrás. Ajusta el aviso de que falta para cobrar (S-F22). Necesita que `control_resumen` diga cuántos pagos en espera pasaron de su tiempo, cuántos no y el más viejo | P1 | 🏋️ | 8J1 | ⬜ |
+| 8J0 | Diseño con ui-ux-pro-max: tareas y toques de antes y después, menú, pantallas con vacío, cargando, sin internet y error, recorrido, y textos nuevos. **Lo aprueba el usuario antes de programar.** **Aprobado el 28-12-2026.** Menú de 4 (Inicio, Pagos, Conductores, Ajustes); «Por revisar» sale en Inicio y Conductores solo si hay; una chapa repetida se quita de las dos cuentas con un toque; las funciones se llaman como las ve el conductor. Está en el repositorio de control, `docs/diseno/control-ux.md` | P1 | 🪶 | 8B5 | ✅ |
+| 8J1 | Control: menú nuevo, cada pantalla en su sitio, un solo nombre para cada cosa y las piezas comunes que usan las demás | P1 | 🏋️ | 8J0, 8B11 | 🔄 |
+| 8J9 | Base: lo que pide el diseño de control. El resumen dice cuántos pagos en espera pasaron de su tiempo, cuántos no y el más viejo; una sola decisión para dos cuentas con la misma chapa; grupo y unidad de cada ajuste; y los nombres «Invitar» y «Ayuda entre conductores» | P1 | 🪶 | 8J0, S-F20 | ⬜ |
+| 8J2 | Control: inicio que diga si todo va bien o qué toca hacer, con los números detrás. Ajusta el aviso de que falta para cobrar (S-F22) | P1 | 🏋️ | 8J1, 8J9 | ⬜ |
 | 8J3 | Control: Pagos, con un solo nivel de filtros y la lectura de los SMS a la vista (S-F22) | P1 | 🏋️ | 8J1 | ⬜ |
 | 8J4 | Control: Conductores y su ficha: buscar al escribir (S-F21), elegir varios sin mantener pulsado, y los cambios a muchos aparte | P1 | 🏋️ | 8J1 | ⬜ |
-| 8J5 | Control: cuentas por revisar, una vez por pareja, y qué pasa al tocar cada botón | P2 | 🏋️ | 8J1 | ⬜ |
-| 8J6 | Control: todo el cobro junto (tarifas, tarjetas, teléfono que lee los SMS e inicio), y ajustes de las funciones por grupos | P1 | 🏋️ | 8J1 | ⬜ |
+| 8J5 | Control: cuentas por revisar, una vez por pareja, y qué pasa al tocar cada botón | P2 | 🏋️ | 8J1, 8J9 | ⬜ |
+| 8J6 | Control: todo el cobro junto (tarifas, tarjetas, teléfono que lee los SMS e inicio), y ajustes de las funciones por grupos | P1 | 🏋️ | 8J1, 8J9 | ⬜ |
 | 8J7 | Control: guía de la primera vez, que pone en marcha el cobro haciendo las cosas de verdad: con su avance, se deja, se retoma y se repite | P1 | 🏋️ | 8J2, 8J3, 8J6 | ⬜ |
 | 8J8 | Control: el «?» de cada pantalla, reescrito: qué hago aquí y qué pasa si toco esto | P2 | 🪶 | 8J2 a 8J6 | ⬜ |
 | V8J | Comprobación en un celular, por alguien que no la hizo: cada tarea de la 8J0 sin ayuda y contando toques, la guía desde cero y dejada a medias, letra al 200 %, claro y oscuro, sin internet, y que no falta ninguna función. Con ella se cierra V5 | P1 | 🏋️ | 8J1–8J8 | ⬜ |
@@ -403,7 +404,7 @@ Una sola tarea cambia la base y una sola usa el teléfono. Lo 🏋️ pasa por l
 | Vuelta | Base (de una en una) | A la vez, en ramas aparte | Teléfono |
 |---|---|---|---|
 | 1 | 8A1 → 8A2 (después de la etapa 1) | Primero 8A0a y 8A0b, que no tocan la base. Después, 8A4 al acabar 8A1; 8A3 al acabar 8A2 | 8B1, después V8A |
-| 2 | 8B6 → 8B2 → 8B7 → 8B8 → 8C1 → 8C2 | App: 8B3 → 8B4 → 8B9 → 8B10. Control: 8B12, 8B5 → 8B11 → 8J1 → 8J2 a 8J6 y 8B13 → 8J7 y 8J8; la 8J0, mientras. Aparte, 8C3 y 8C4 al acabar 8C1 | V8B, V8J |
+| 2 | 8B6 → 8B2 → 8B7 → 8B8 → S-F20 → 8J9 → 8B17 → 8C1 → 8C2 | App: 8B3 → 8B4 → 8B9 → 8B10. Control: 8B12, 8B5 → 8B11 → 8J1 → 8J2 a 8J6 y 8B13 → 8J7 y 8J8; la 8J0, mientras. Aparte, 8C3 y 8C4 al acabar 8C1 | V8B, V8J |
 | 3 | 8D1 → 8D2 | 8C5 y 8C6; 8D3 y 8D4 | V8C, después V8D |
 | 4 | 8E1 → 8F1 → 8F2 → 8F9 | 8E2, 8E3 y 8E4; 8F3, 8F4 y 8F6 al acabar 8F2 | V8E |
 | 5 | 8G1 → 8H1 | 8F5 (su parte de base espera turno); 8F10, 8F11 y 8F12; 8G2 y 8G3; 8H2 y 8H3 | V8F, V8G, V8H |
@@ -411,7 +412,7 @@ Una sola tarea cambia la base y una sola usa el teléfono. Lo 🏋️ pasa por l
 
 - 8B3, 8B4, 8B9 y 8B10 tocan la misma pantalla: van en ese orden. Igual 8C4 con 8E3 en el inicio del conductor, y 8D3 con 8H2 en el perfil.
 - Control: 8J1 va sola porque mueve todas las pantallas; 8J2 a 8J6 van a la vez, cada una en su pantalla. Lo de control que viene después (8C6, 8D4, 8E4, 8F6, 8G3, 8H3) ya nace con el diseño nuevo.
-- S-F20 (avisos que se lleva la otra app) toca la base: entra después de 8B8.
+- Base, por turno: 8B8 → S-F20 (avisos que se lleva la otra app) → 8J9 → 8B17 → 8C1.
 - Domicilio y referidos no esperan a V8B; solo 8D2 necesita 8B2.
 - Cada migración entra antes que la app que la usa. Un grupo se enciende con su V en verde; los demás no lo esperan.
 
