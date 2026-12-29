@@ -266,7 +266,8 @@ begin
     from privado.contactos_ayuda c;
   end if;
   perform privado.apuntar_contacto(privado.nombrar_contacto(viejo), privado.nombrar_contacto(nuevo)
-    || case when viejo.dato <> nuevo.dato and right(viejo.dato, 4) = right(nuevo.dato, 4) then ', con el número corregido' else '' end);
+    || case when nuevo.dato ~ '^\+?\d+$' and ltrim(viejo.dato, '+') <> ltrim(nuevo.dato, '+') and right(viejo.dato, 4) = right(nuevo.dato, 4)
+            then ', con el número corregido' else '' end);
   return public.control_contactos();
 end;
 $$;
