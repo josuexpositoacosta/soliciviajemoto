@@ -1259,13 +1259,15 @@ for cuando in antes después vaciada; do
   case $cuando in antes) averia=$(id d9) ;; después) averia=$(id d8) ;; *) averia=$(id d7) ;; esac
   echo "  Con las estadísticas de $cuando:"
   sql -c "analyze"
+  # «analyze» no siempre las deja así: se ponen a mano.
+  [ $cuando != vaciada ] || sql -c "update pg_class set relpages = greatest(relpages, 1), reltuples = 0 where oid = 'privado.plazos'::regclass"
   huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | primera)
   medir "días por avería a todos, vista previa" "public.control_vista_previa_dias(3, null, '{}')"
   medir "días por avería a todos" "public.control_dar_dias('$averia', '$huella', 3, 'Se cayó la red', null, '{}')"
   igual "a todos los que tienen plazo" "t" "$(sql -c "select personas >= 5000 from privado.averias where id = '$averia'")"
   [ $cuando != después ] || sql -c "analyze"
   if [ $cuando = vaciada ]; then
-    igual "páginas y 0 filas, según las estadísticas" "t" "$(sql -c "select relpages > 0 and reltuples = 0 from pg_class where relname = 'plazos'")"
+    igual "páginas y 0 filas, según las estadísticas" "t" "$(sql -c "select relpages > 0 and reltuples = 0 from pg_class where oid = 'privado.plazos'::regclass")"
   fi
   medir "deshacerlos, vista previa" "public.control_vista_previa_deshacer_dias('$averia')"
   huella=$(control "select public.control_vista_previa_deshacer_dias('$averia') ->> 'huella'" | primera)
