@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/router/router.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -60,6 +61,9 @@ class SoliciViajeMotoApp extends ConsumerWidget {
       theme: Tema.claro,
       darkTheme: Tema.oscuro,
       routerConfig: ref.watch(routerProvider),
+      // Lo del sistema («Pegar», «Copiar»), también en español.
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('es')],
       builder: (context, hijo) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: Tema.barras(Theme.of(context).brightness),
         child: hijo!,

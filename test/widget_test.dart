@@ -12,6 +12,15 @@ void main() {
     expect(find.text('Continuar con Google'), findsOneWidget);
   });
 
+  testWidgets('los textos del sistema salen en español', (tester) async {
+    await arrancar(tester, AuthFalso());
+
+    final textos = MaterialLocalizations.of(
+      tester.element(find.text('Continuar con Google')),
+    );
+    expect(textos.pasteButtonLabel, 'Pegar');
+  });
+
   testWidgets('al entrar va al inicio con el nombre, y al salir vuelve', (
     tester,
   ) async {
