@@ -16,7 +16,7 @@ insert into privado.campos_funcion
   ('negocios', 10, 'neg_motivos', 'textos', 1, 10, 3, 80,
    '["No pudimos ver tus papeles.", "El teléfono no responde.", "El sitio en el mapa no es ese."]',
    'Motivos para rechazar', 'Los ya rechazados conservan el suyo.', 'La revisión', null, null);
-update public.funciones f set grupos = f.grupos || 'La revisión' where f.clave = 'negocios';
+update public.funciones f set grupos = array_append(f.grupos, 'La revisión') where f.clave = 'negocios';
 
 -- ---------------------------------------------------------------------------------------------
 -- Tablas
