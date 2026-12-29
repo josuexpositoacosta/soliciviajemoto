@@ -11,6 +11,7 @@ import 'package:soliciviajemoto/core/mapa/trazo.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
+import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/letrero_mapa.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
@@ -25,11 +26,13 @@ import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart'
     show ConAnillo;
 
 /// La recogida: alguien que espera. Con dibujo propio para no confundirla con «Tú».
-MarcadorMapa marcadorRecogida(LatLng punto) => MarcadorMapa(
-  punto: punto,
-  tamano: const Size.square(44),
-  hijo: const _MarcadorParada(Icons.hail, 'Recogida'),
-);
+/// Con [paquete], lo que espera es algo que llevar.
+MarcadorMapa marcadorRecogida(LatLng punto, {bool paquete = false}) =>
+    MarcadorMapa(
+      punto: punto,
+      tamano: const Size.square(44),
+      hijo: _MarcadorParada(paquete ? null : Icons.hail, 'Recogida'),
+    );
 
 /// El destino cuando ya se va hacia él: del mismo tamaño que la recogida, a la que releva.
 MarcadorMapa marcadorMeta(LatLng punto) => MarcadorMapa(
@@ -41,7 +44,8 @@ MarcadorMapa marcadorMeta(LatLng punto) => MarcadorMapa(
 class _MarcadorParada extends StatelessWidget {
   const new(this.icono, this.nombre);
 
-  final IconData icono;
+  /// null: el dibujo de «Recoger».
+  final IconData? icono;
   final String nombre;
 
   @override
@@ -54,7 +58,18 @@ class _MarcadorParada extends StatelessWidget {
         border: Border.all(color: p.acento, width: 3),
         boxShadow: p.sombraElevada,
       ),
-      child: Icon(icono, size: 24, color: p.acento, semanticLabel: nombre),
+      child: icono == null
+          ? Semantics(
+              label: nombre,
+              child: Center(
+                child: DibujoPropio(
+                  IconoPropio.recoger,
+                  lado: 24,
+                  color: p.acento,
+                ),
+              ),
+            )
+          : Icon(icono, size: 24, color: p.acento, semanticLabel: nombre),
     );
   }
 }
