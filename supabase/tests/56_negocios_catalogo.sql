@@ -86,7 +86,8 @@ declare
   de_la_app constant text[] := array[format('negocio_articulos(%L, p_clase => ''producto'')', pg_temp.neg(1)),
     format('poner_oferta_negocio(%L, %L, ''Una oferta'', %L)', pg_temp.neg(1), pg_temp.art(1), pg_temp.hoy()), format('quitar_oferta_negocio(%L, %L)', pg_temp.neg(1), pg_temp.art(1)),
     format('denunciar_negocio(%L, %L, ''Otro'', p_articulo => %L)', pg_temp.art(1), pg_temp.neg(1), pg_temp.art(1))];
-  de_control constant text[] := array[format('control_articulos(%L)', pg_temp.neg(1)), format('control_ocultar_articulo(%L, %L, true, ''Una prueba.'')', pg_temp.neg(1), pg_temp.art(1))];
+  de_control constant text[] := array[format('control_articulos(%L)', pg_temp.neg(1)), format('control_ocultar_articulo(%L, %L, true, ''Una prueba.'')', pg_temp.neg(1), pg_temp.art(1)),
+    format('control_quitar_oferta(%L, %L, ''Una prueba.'')', pg_temp.neg(1), pg_temp.art(1))];
 begin
   perform pg_temp.soy('c1');
   foreach orden in array de_la_app loop perform pg_temp.falla('select public.' || orden, 'PT410', 'negocios'); end loop;
@@ -266,6 +267,15 @@ begin
   assert public.confirmar_precios(pg_temp.neg(1)) -> 'ocultos' = '1';
   r := pg_temp.uno(public.negocio_articulos(pg_temp.neg(1)), 'Aceite de girasol');
   assert r @> '{"precio": 900, "oculto": "El precio no es de verdad."}', 'corregirlo no lo enseña: ' || r::text;
+  -- Ni quitarlo, ni cambiarlo entero: sigue oculto. Y el lote no se queda a medias.
+  perform pg_temp.falla(format('select public.guardar_articulos(%L, %L)', pg_temp.neg(1), jsonb_build_array(pg_temp.a(5, '{"borrar": true}'), pg_temp.a(1, '{"borrar": true}'))),
+    'PT409', 'oculto', pg_temp.art(1)::text);
+  assert pg_temp.guarda(1, pg_temp.a(1, '{"nombre": "Otra cosa", "clase": "servicio", "seccion": null}')) @> '{"cuantos": 5, "ocultos": 1}';
+  assert pg_temp.uno(public.negocio_articulos(pg_temp.neg(1)), 'Otra cosa') ? 'oculto';
+  perform pg_temp.soy('c1');
+  assert not (public.negocio_articulos(pg_temp.neg(1))::text || public.negocio(pg_temp.neg(1))::text) ~ 'Otra cosa';
+  perform pg_temp.soy('d1');
+  perform pg_temp.guarda(1, pg_temp.a(1, '{"nombre": "Aceite de girasol", "clase": "producto", "seccion": "Comida"}'));
 
   perform pg_temp.soy('ad');
   assert not public.control_ocultar_articulo(pg_temp.neg(1), pg_temp.art(1), false) ? 'oculto';
@@ -317,7 +327,7 @@ begin
   perform pg_temp.soy('c1');
   assert public.negocio(pg_temp.neg(1)) -> 'ofertas' = jsonb_build_array(jsonb_build_object('texto', 'Cambio de aceite a 1 100 CUP', 'hasta', hoy)), 'el último día se ve';
   perform pg_temp.soy('ad');
-  assert jsonb_array_length(public.control_negocio(pg_temp.neg(1)) -> 'ofertas') = 1;
+  assert public.control_negocio(pg_temp.neg(1)) -> 'ofertas' = r, 'control las ve con su id';
 
   -- Bajar el tope no quita la puesta, y se puede corregir.
   perform pg_temp.ajusta('{"neg_promos": 0}');
@@ -329,6 +339,25 @@ begin
   perform pg_temp.soy('d1');
   assert not public.negocio(pg_temp.neg(1)) ? 'ofertas' and not public.mis_negocios() #> '{filas,0}' ? 'ofertas';
   assert jsonb_array_length(public.poner_oferta_negocio(pg_temp.neg(1), pg_temp.art(2), 'Otra oferta', hoy)) = 1;
+
+  -- Control quita una con motivo: el dueño lo lee en el aviso y queda en el historial una sola vez.
+  perform pg_temp.base('delete from privado.novedades');
+  perform pg_temp.falla(format('select public.control_quitar_oferta(%L, %L, ''Una prueba.'')', pg_temp.neg(1), pg_temp.art(2)), '42501');
+  perform public.poner_oferta_negocio(pg_temp.neg(1), pg_temp.art(2), repeat('a', 100), hoy);
+  perform pg_temp.soy('ad');
+  perform pg_temp.falla(format('select public.control_quitar_oferta(%L, %L, '' '')', pg_temp.neg(1), pg_temp.art(2)), '22023', 'motivo');
+  perform pg_temp.falla(format('select public.control_quitar_oferta(%L, %L, null)', pg_temp.neg(1), pg_temp.art(2)), '22023', 'motivo');
+  perform pg_temp.falla(format('select public.control_quitar_oferta(%L, %L, repeat(''a'', 81))', pg_temp.neg(1), pg_temp.art(2)), '22023', 'motivo');
+  perform pg_temp.falla(format('select public.control_quitar_oferta(%L, %L, ''Una prueba.'')', pg_temp.neg(99), pg_temp.art(2)), 'PT404');
+  assert public.control_quitar_oferta(pg_temp.neg(1), pg_temp.art(2), repeat('b', 80)) is null;
+  assert public.control_quitar_oferta(pg_temp.neg(1), pg_temp.art(2), repeat('b', 80)) is null, 'repetirla no falla';
+  r := public.control_negocio(pg_temp.neg(1));
+  assert not r ? 'ofertas' and r #>> '{historial,0,que}' = 'quitar_oferta' and r #>> '{historial,0,motivo}' = repeat('b', 80)
+    and r #>> '{historial,0,despues,oferta}' = repeat('a', 100) and r #>> '{historial,1,que}' <> 'quitar_oferta', r::text;
+  assert pg_temp.novedades('d1', 'negocios') = format('Quitamos tu oferta «%s»: %s', repeat('a', 100), repeat('b', 80)), pg_temp.novedades('d1', 'negocios');
+
+  perform pg_temp.soy('d1');
+  perform public.poner_oferta_negocio(pg_temp.neg(1), pg_temp.art(2), 'Otra oferta', hoy);
   assert public.quitar_oferta_negocio(pg_temp.neg(1), pg_temp.art(2)) is null and public.quitar_oferta_negocio(pg_temp.neg(1), pg_temp.art(2)) is null;
 end $$;
 reset role;

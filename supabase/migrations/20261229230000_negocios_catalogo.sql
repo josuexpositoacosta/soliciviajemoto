@@ -37,7 +37,7 @@ insert into privado.campos_funcion
    'Un servicio se cobra por', 'Se lee detrás del precio. Los ya puestos conservan la suya.', 'Qué puede tener'),
   ('negocios', 21, 'neg_motivos_ocultar', 'textos', 1, 10, 3, 80,
    '["El precio no es de verdad.", "Eso no se puede vender aquí.", "No se entiende qué es."]',
-   'Motivos para ocultar un artículo', 'Los ya ocultos conservan el suyo.', 'La revisión');
+   'Motivos para ocultar un artículo o quitar una oferta', 'Los ya ocultos conservan el suyo.', 'La revisión');
 insert into privado.campos_funcion (funcion, orden, clave, tipo, minimo, maximo, inicial, grupo, unidad, unidad_una, titulo, que_cambia) values
   ('limpieza', 22, 'lim_ofertas_dias', 'numero', 7, 365, '30', 'Negocios', 'días', 'día', 'Promociones que ya acabaron',
    'Cuenta desde su último día. Ya no las ve nadie.');
@@ -253,6 +253,10 @@ begin
       raise exception 'Ese artículo no se entiende' using errcode = 'invalid_parameter_value', hint = coalesce(e ->> 'id', '');
     end if;
     if (e ->> 'borrar')::boolean then
+      if exists (select 1 from public.negocio_productos x where x.negocio_id = p_id and x.id = (e ->> 'id')::uuid and x.oculto_motivo is not null) then
+        raise exception 'Este artículo está oculto y no se puede quitar. Corrígelo y escríbenos para que se vuelva a ver'
+          using errcode = 'PT409', detail = 'oculto', hint = e ->> 'id';
+      end if;
       delete from public.negocio_productos x where x.negocio_id = p_id and x.id = (e ->> 'id')::uuid;
       continue;
     end if;
@@ -325,7 +329,7 @@ begin
 end;
 $$;
 comment on function public.guardar_articulos is
-  'El dueño pone, cambia o borra artículos de su negocio, solo los que manda y solo lo que cambia de cada uno. Poner un precio lo deja con la fecha de hoy. Se ve al momento, menos lo que ocultó control. Devuelve el resumen: {cuantos, servicios, ocultos, precios, viejos, hasta}.';
+  'El dueño pone, cambia o borra artículos de su negocio, solo los que manda y solo lo que cambia de cada uno. Poner un precio lo deja con la fecha de hoy. Se ve al momento, menos lo que ocultó control: eso se puede corregir, pero sigue oculto y no se borra. Devuelve el resumen: {cuantos, servicios, ocultos, precios, viejos, hasta}.';
 
 -- ---------------------------------------------------------------------------------------------
 -- Buscar cerca: quien lo tiene
@@ -346,7 +350,7 @@ select pg_temp.cambiar('public.negocios_cerca(double precision, double precision
 -- Las ofertas
 -- ---------------------------------------------------------------------------------------------
 
--- Las que se ven hoy. Con p_id, para su dueño.
+-- Las que se ven hoy. Con p_id, para su dueño y para control.
 create function privado.ofertas_negocio(p_negocio uuid, p_id boolean)
 returns jsonb
 language sql
@@ -463,7 +467,7 @@ comment on function public.denunciar_negocio is
 -- ---------------------------------------------------------------------------------------------
 
 select pg_temp.cambiar('public.control_negocio(uuid)', $v$'articulos', privado.primeros_articulos(n.id),$v$,
-  $n$'articulos', privado.primeros_articulos(n.id), 'catalogo', privado.resumen_articulos(n.id), 'ofertas', privado.ofertas_negocio(n.id, false),$n$);
+  $n$'articulos', privado.primeros_articulos(n.id), 'catalogo', privado.resumen_articulos(n.id), 'ofertas', privado.ofertas_negocio(n.id, true),$n$);
 select pg_temp.cambiar('public.control_negocio(uuid)', $v$'nota', d.nota,$v$,
   $n$'nota', d.nota,
                'articulo', case when d.articulo_id is not null then jsonb_build_object('id', d.articulo_id, 'nombre', d.articulo) end,$n$);
@@ -524,6 +528,33 @@ $$;
 comment on function public.control_ocultar_articulo is
   'Solo admin: oculta un artículo con su motivo, sin tocar el resto del negocio, o lo vuelve a enseñar. Avisa al dueño. Devuelve el artículo. Repetirla no cambia nada.';
 
+-- El motivo le llega al dueño en el aviso, que no pasa de 220 letras: por eso es más corto que el de un artículo.
+create function public.control_quitar_oferta(p_id uuid, p_oferta uuid, p_motivo text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  n public.negocios := privado.negocio_de_control(p_id);
+  el_motivo text := btrim(p_motivo);
+  el_texto text;
+begin
+  if (char_length(el_motivo) between 1 and 80) is not true then
+    raise exception 'Falta el motivo, hasta 80 letras' using errcode = 'invalid_parameter_value', detail = 'motivo';
+  end if;
+  delete from public.negocio_ofertas o where o.negocio_id = p_id and o.id = p_oferta returning o.texto into el_texto;
+  if found then
+    insert into privado.negocios_cambios (negocio_id, que, despues, motivo, por)
+    values (p_id, 'quitar_oferta', jsonb_build_object('oferta', el_texto), el_motivo, auth.jwt() ->> 'email');
+    perform privado.avisar_dueno(n, format('Quitamos tu oferta «%s»: %s', el_texto, el_motivo));
+  end if;
+  return privado.ofertas_negocio(p_id, true);
+end;
+$$;
+comment on function public.control_quitar_oferta is
+  'Solo admin: quita una oferta con su motivo, sin tocar el resto del negocio. Avisa al dueño. Devuelve las que quedan puestas. Repetirla no cambia nada.';
+
 -- La clase que sale antes, en las categorías.
 select pg_temp.cambiar('public.control_categorias(jsonb, timestamptz)', $v$dato - array['id', 'nombre', 'icono', 'pide', 'activa'] <> '{}'$v$,
   $n$dato - array['id', 'nombre', 'icono', 'pide', 'activa', 'servicios_primero'] <> '{}'
@@ -551,8 +582,8 @@ select pg_temp.cambiar('public.control_categorias(jsonb, timestamptz)', $v$'es_o
 
 revoke execute on function privado.catalogo, privado.ofertas_negocio from public, anon, authenticated;
 revoke execute on function public.negocio_articulos, public.denunciar_negocio, public.poner_oferta_negocio, public.quitar_oferta_negocio,
-  public.control_articulos, public.control_ocultar_articulo from public, anon;
+  public.control_articulos, public.control_ocultar_articulo, public.control_quitar_oferta from public, anon;
 grant execute on function public.negocio_articulos, public.denunciar_negocio, public.poner_oferta_negocio, public.quitar_oferta_negocio,
-  public.control_articulos, public.control_ocultar_articulo to authenticated;
+  public.control_articulos, public.control_ocultar_articulo, public.control_quitar_oferta to authenticated;
 
 drop function pg_temp.cambiar(regprocedure, text, text);
