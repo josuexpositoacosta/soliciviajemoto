@@ -6,7 +6,14 @@ import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/actualizar/textos.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 
-typedef CategoriaNegocio = ({int id, String nombre, String? icono});
+/// [pide], lo que hace falta además de nombre, sitio y teléfono; [serviciosPrimero], lo suyo es hacer cosas y no venderlas.
+typedef CategoriaNegocio = ({
+  int id,
+  String nombre,
+  String? icono,
+  List<String> pide,
+  bool serviciosPrimero,
+});
 
 /// Un motivo para «Denunciar»; [nombre] es lo que se manda.
 typedef MotivoDenuncia = ({String nombre, String? dato, String? icono});
@@ -18,6 +25,10 @@ class ListasNegocios {
     this.km = 5,
     this.kmLejos = 20,
     this.denuncias = const [],
+    this.otras = 2,
+    this.diasPrecio = 15,
+    this.ofertas = 0,
+    this.diasOferta = 30,
     this.version,
   });
 
@@ -25,6 +36,16 @@ class ListasNegocios {
   final int km;
   final int kmLejos;
   final List<MotivoDenuncia> denuncias;
+
+  /// Cuántas categorías caben además de la principal.
+  final int otras;
+
+  /// Los días que se ve un precio.
+  final int diasPrecio;
+
+  /// Cuántas ofertas caben a la vez y cuántos días dura una como mucho. Con 0 no se ponen.
+  final int ofertas;
+  final int diasOferta;
   final String? version;
 
   /// null si no trae categorías (ya se tiene esa versión).
@@ -36,7 +57,16 @@ class ListasNegocios {
         for (final c in f['categorias'] as List)
           if (c is Map)
             if (c case {'id': final int id, 'nombre': final String nombre})
-              (id: id, nombre: nombre, icono: _texto(c['icono'])),
+              (
+                id: id,
+                nombre: nombre,
+                icono: _texto(c['icono']),
+                pide: [
+                  if (c['pide'] case final List<dynamic> p)
+                    ...p.whereType<String>(),
+                ],
+                serviciosPrimero: c['servicios_primero'] == true,
+              ),
       ],
       km: km is List && km.length == 2 && km[0] is int ? km[0] as int : 5,
       kmLejos: km is List && km.length == 2 && km[1] is int ? km[1] as int : 20,
@@ -51,6 +81,16 @@ class ListasNegocios {
                   icono: _texto(m['icono']),
                 ),
       ],
+      otras: f['otras'] is int ? f['otras'] as int : 2,
+      diasPrecio: f['dias_precio'] is int ? f['dias_precio'] as int : 15,
+      ofertas: switch (f['ofertas']) {
+        {'caben': final int n} => n,
+        _ => 0,
+      },
+      diasOferta: switch (f['ofertas']) {
+        {'dias': final int n} => n,
+        _ => 30,
+      },
       version: _texto(f['v']),
     );
   }
@@ -58,6 +98,20 @@ class ListasNegocios {
   CategoriaNegocio? categoria(int? id) =>
       categorias.where((c) => c.id == id).firstOrNull;
 }
+
+/// [hasta], el último día que se ve. Sin [id] en la ficha de otro.
+typedef Oferta = ({String? id, String texto, DateTime hasta});
+
+List<Oferta> leerOfertas(Object? f) => [
+  if (f is List)
+    for (final o in f)
+      if (o is Map)
+        if ((_texto(o['texto']), DateTime.tryParse('${o['hasta']}')) case (
+          final texto?,
+          final hasta?,
+        ))
+          (id: _texto(o['id']), texto: texto, hasta: hasta),
+];
 
 String? _texto(Object? v) => v is String && v.isNotEmpty ? v : null;
 
@@ -146,6 +200,15 @@ class Horario {
 
   bool get vacio => tramos.isEmpty;
 
+  static String _reloj(int min) =>
+      '${'${min ~/ 60}'.padLeft(2, '0')}:${'${min % 60}'.padLeft(2, '0')}';
+
+  /// Como lo guarda el servidor, con las claves en su mismo orden: lo igual se compara igual.
+  List<Map<String, dynamic>> get crudo => [
+    for (final t in tramos)
+      {'a': _reloj(t.a), 'de': _reloj(t.de), 'dias': t.dias},
+  ];
+
   bool abierto(DateTime ahora) {
     final min = ahora.hour * 60 + ahora.minute;
     final hoy = ahora.weekday;
@@ -222,6 +285,7 @@ class Negocio {
     this.articulo,
     this.articulos = const [],
     this.cuantosArticulos = 0,
+    this.ofertas = const [],
   });
 
   final String id;
@@ -243,6 +307,7 @@ class Negocio {
   /// En la ficha, los primeros; [cuantosArticulos], todos los que tiene.
   final List<Articulo> articulos;
   final int cuantosArticulos;
+  final List<Oferta> ofertas;
 
   static Negocio? leer(Object? f) {
     if (f is! Map) return null;
@@ -274,6 +339,7 @@ class Negocio {
         {'cuantos': final int n} => n,
         _ => 0,
       },
+      ofertas: leerOfertas(f['ofertas']),
     );
   }
 

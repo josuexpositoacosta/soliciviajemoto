@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/features/actualizar/version_app.dart';
@@ -80,6 +82,10 @@ class TiraNovedades extends ConsumerWidget {
     List<Novedad> textos,
   ) async {
     final control = ref.read(novedadesProvider.notifier);
+    final deMiNegocio =
+        ref.read(funcionesProvider).negocios &&
+        textos.any((n) => n.tipo == 'negocios');
+    var alNegocio = false;
     final leidas = await abrirHoja<bool>(
       context,
       titulo: 'Novedades',
@@ -92,6 +98,19 @@ class TiraNovedades extends ConsumerWidget {
         ],
       ),
       pie: (context) => [
+        if (deMiNegocio) ...[
+          Boton(
+            key: const Key('novedades-mi-negocio'),
+            texto: 'Ver mi negocio',
+            icono: Icons.storefront,
+            tipo: TipoBoton.tonal,
+            alPulsar: () {
+              alNegocio = true;
+              Navigator.of(context).pop(true);
+            },
+          ),
+          const SizedBox(height: Medidas.s),
+        ],
         Boton(
           key: const Key('novedades-entendido'),
           texto: 'Entendido',
@@ -100,6 +119,9 @@ class TiraNovedades extends ConsumerWidget {
       ],
     );
     // Cerrada de otra forma, siguen ahí.
+    if (alNegocio && context.mounted) {
+      context.push(Rutas.miNegocio).ignore();
+    }
     if (leidas ?? false) await control.vistas(textos);
   }
 }

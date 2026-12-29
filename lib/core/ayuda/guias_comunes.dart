@@ -309,3 +309,95 @@ const guiaNegocio = GuiaAyuda(
     ),
   ],
 );
+
+const guiaPonerNegocio = GuiaAyuda(
+  id: 'poner-negocio',
+  orden: 470,
+  pantalla: 'Poner mi negocio',
+  pasos: [
+    PasoAyuda(
+      'nombre-negocio',
+      'El nombre',
+      'Como lo conoce la gente. Es lo primero que se ve.',
+    ),
+    PasoAyuda(
+      'cuadros-categoria',
+      'Qué es',
+      'Elige lo principal. Así te encuentra quien busca eso.',
+    ),
+    PasoAyuda(
+      'sitio-negocio',
+      'Dónde está',
+      'Toca y mueve el mapa hasta la puerta de tu negocio.',
+    ),
+    PasoAyuda(
+      'anadir-articulo',
+      'Lo que ofreces',
+      'Pon lo que vendes o haces, con el precio de hoy. Nadie paga en la app: te pagan a ti.',
+    ),
+    PasoAyuda(
+      'seguir-negocio',
+      'Sigue',
+      'Lo que escribes se guarda en este teléfono. Nadie lo ve hasta que lo mandes y lo revise una persona.',
+    ),
+  ],
+);
+
+const guiaMiNegocio = GuiaAyuda(
+  id: 'mi-negocio',
+  orden: 480,
+  pantalla: 'Mi negocio',
+  pasos: [
+    PasoAyuda(
+      'estado-pago',
+      'Cómo está',
+      'Aquí dice si la gente lo ve, hasta cuándo y si falta algo.',
+    ),
+    PasoAyuda(
+      'cambiar-datos',
+      'Cambia tus datos',
+      'El teléfono y el horario cambian al momento. El nombre y el sitio los revisamos antes.',
+    ),
+    PasoAyuda(
+      'precios-igual',
+      'Mantenlo al día',
+      'Si tus precios no han cambiado, dilo con un toque: los viejos dejan de verse.',
+    ),
+  ],
+);
+
+const guiaOferta = GuiaAyuda(
+  id: 'oferta-negocio',
+  orden: 490,
+  pantalla: 'Poner una oferta',
+  pasos: [
+    PasoAyuda(
+      'texto-oferta',
+      'Qué ofreces',
+      'Di qué es y a cuánto, en una frase.',
+    ),
+    PasoAyuda(
+      'dia-oferta',
+      'Hasta qué día',
+      'Ese es el último día que se ve. Después se quita sola.',
+    ),
+  ],
+);
+
+const guiaCerrarNegocio = GuiaAyuda(
+  id: 'cerrar-negocio',
+  orden: 500,
+  pantalla: 'Cerrar unos días',
+  pasos: [
+    PasoAyuda(
+      'cuando-abre',
+      'Cuándo vuelves',
+      'Ese día tu negocio sale otra vez solo. Si no lo sabes, lo abres tú.',
+    ),
+    PasoAyuda(
+      'cerrar-negocio',
+      'Cerrar',
+      'Dejas de salir en la búsqueda. No se borra nada.',
+    ),
+  ],
+);

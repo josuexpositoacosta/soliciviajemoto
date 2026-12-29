@@ -91,8 +91,14 @@ const recorridos = <String, Set<String>>{
   'lib/features/pedidos/solicitudes_conductor.dart': {'estado.viajes ?? const <Viaje>[]', 'ref.watch(entregasProvider).values'},
   // Cuatro motivos y las categorías (30 como mucho) en sus fichas; los primeros artículos de una ficha; los tres huecos
   // de «Buscando». Las filas de la búsqueda van por partes.
-  'lib/features/negocios/negocio_pantalla.dart': {'[…]', 'negocio.articulos', 'widget.motivos'},
+  'lib/features/negocios/negocio_pantalla.dart': {'[…]', 'articulos', 'ofertas', 'widget.motivos'},
   'lib/features/negocios/negocios_pantalla.dart': {'filas', 'listas.categorias', 'var i = 0; i < 3; i++'},
+  // Los negocios de uno y sus ofertas: los que admite el servidor, uno o dos.
+  'lib/features/negocios/mi_negocio_pantalla.dart': {'[…]', 'n.ofertas', 'todos'},
+  // Los días de la semana y los tramos del horario, 14 como mucho.
+  'lib/features/negocios/negocio_hojas.dart': {'_dias.indexed', '_tramos.indexed', 'var d = 1; d <= 7; d++'},
+  // Las categorías (30 como mucho) en cuadros y fichas, los artículos del alta (12) y lo que falta por dato.
+  'lib/features/negocios/poner_negocio_pantalla.dart': {'[…]', '_articulos', 'todas', 'todos.entries', 'var i = 0; i < visibles.length; i += columnas', 'var j = i; j < i + columnas; j++'},
   // PENDIENTE: marcas y pie del mapa de solicitudes: las que haya cargado, de 20 en 20.
   'lib/features/pedidos/solicitudes_mapa.dart': {'hijos.indexed', 'mirada.nuevas', 'sitios.entries', 'widget.pie.indexed'},
   // Nombres de los lugares, para una frase.
@@ -146,6 +152,10 @@ const enteros = <String, List<int>>{
   'lib/features/negocios/negocio_pantalla.dart': [0, 1, 0, 0],
   // La fila de categorías.
   'lib/features/negocios/negocios_pantalla.dart': [0, 1, 0, 0],
+  // Las dos hojas del alta.
+  'lib/features/negocios/negocio_hojas.dart': [0, 1, 0, 0],
+  // La fila de las otras categorías.
+  'lib/features/negocios/poner_negocio_pantalla.dart': [0, 1, 0, 0],
   // Dos servicios.
   'lib/features/negocios/mas_servicios.dart': [0, 1, 0, 0],
   // Formulario.

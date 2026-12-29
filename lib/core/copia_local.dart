@@ -101,6 +101,10 @@ enum ParteCopia {
   negociosFichas,
   negociosListas,
   negociosPorMandar,
+
+  /// «Mi negocio»: lo último visto y lo escrito sin mandar (`MisNegociosControl`).
+  misNegocios,
+  negociosBorradores,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.
