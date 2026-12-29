@@ -103,6 +103,9 @@ hablar() {
   rm -f "$dijo"
   return $r
 }
+# primera: la primera línea, leyendo hasta el final. Con «head -1» psql se quedaba a veces sin a quién escribir («could not print result
+# table: Broken pipe») y salía con código 3 aunque la base hubiera contestado bien.
+primera() { sed -n 1p; }
 # como QUIÉN ORDEN SEGUNDOS: la ejecuta como la app, con ese usuario, y la mantiene SEGUNDOS sin confirmar.
 como() {
   hablar <<SQL
@@ -268,7 +271,7 @@ igual "termina el conductor" "completada a1 · viaje=1 · ofertas=2 viaje=1" \
 
 # 10e. Pedir a un conductor concreto dos veces a la vez: un pedido, un minuto y un solo aviso para él; el otro, ninguno.
 sql -c "delete from solicitudes; delete from realtime.messages"
-ficha=$(como a1 "select public.activar_ficha(true)" | sed -n 1p)
+ficha=$(como a1 "select public.activar_ficha(true)" | primera)
 pedir_a() { como "$1" "select preferente_hasta from public.pedir_viaje('$(id "$2")', 22.4, -79.96, 'Pedilandia', p_ficha => '$ficha')" "${3:-0}"; }
 a_la_vez "pedir_a c1 c1 3" "pedir_a c1 c1"
 igual "mismo pedido a un conductor, a la vez" "bien bien 1 iguales 1 · pedido=1 · ninguno" \
@@ -304,7 +307,7 @@ igual "guardar dos veces a la vez" "bien bien 1" "$r1 $r2 $(sql -c 'select count
 preparar; aceptar c1 f1 >/dev/null
 
 # 11. Avisos: con las políticas reales, cada uno lee solo su canal y nadie envía.
-leer() { como "$1" "set local realtime.topic = '$2:00000000-0000-0000-0000-0000000008$3'; select count(*) > 0 from realtime.messages where topic = realtime.topic()" | head -1; }
+leer() { como "$1" "set local realtime.topic = '$2:00000000-0000-0000-0000-0000000008$3'; select count(*) > 0 from realtime.messages where topic = realtime.topic()" | primera; }
 igual "canal de cliente: propio, ajeno y de conductor" "t f f" \
   "$(leer c1 cliente c1) $(leer c2 cliente c1) $(leer a1 cliente c1)"
 igual "canal de conductor: propio, ajeno y de cliente" "t f f" \
@@ -689,11 +692,11 @@ done
 igual "8 vueltas de repasos cruzados" "0 · a1 encontrado 1, a2 esperando 2 · 100-0" "$(grep -c ERROR "$DIR/cruces" || true) · $(esperas) · $(leido)"
 sql -c "delete from privado.repasos_cobro; delete from privado.novedades"
 # 11k. Días por avería (8B8). a1 y a2 en pausa desde hace 10 días; «huella» es lo que vio el administrador.
-sin_averias() { sin_pagos false; sql -c "delete from privado.plazos; delete from privado.averias"; huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | head -1); }
+sin_averias() { sin_pagos false; sql -c "delete from privado.plazos; delete from privado.averias"; huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | primera); }
 da() { echo "control \"select public.control_dar_dias('$(id "$1")', '$huella', 3, 'Se cayó la red', null, '{}')\""; }
 quita() {
   local vista
-  vista=$(control "select public.control_vista_previa_deshacer_dias('$(id "$1")') ->> 'huella'" | head -1) || return
+  vista=$(control "select public.control_vista_previa_deshacer_dias('$(id "$1")') ->> 'huella'" | primera) || return
   echo "control \"select public.control_deshacer_dias('$(id "$1")', '$vista')\""
 }
 averias() { sql -c "select count(*) || ' ' || count(deshecha_en) from privado.averias"; }
@@ -728,7 +731,7 @@ igual "mirar su pago mientras se dan" "bien bien 0" "$r1 $r2 $esperando"
 : >"$DIR/cruces"
 for v in 1 2 3 4 5 6 7 8; do
   sin_averias; eval "$(da d1)" >/dev/null; quitar=$(quita d1)
-  huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | head -1)
+  huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | primera)
   eval "$quitar" >>"$DIR/cruces" 2>&1 &
   eval "$(da d2)" >>"$DIR/cruces" 2>&1 &
   eval "$asigna" >>"$DIR/cruces" 2>&1 &
@@ -842,13 +845,13 @@ for cuando in antes después; do
   [ $cuando = antes ] && averia=$(id d9) || averia=$(id d8)
   echo "  Con las estadísticas de $cuando:"
   sql -c "analyze"
-  huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | head -1)
+  huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | primera)
   medir "días por avería a todos, vista previa" "public.control_vista_previa_dias(3, null, '{}')"
   medir "días por avería a todos" "public.control_dar_dias('$averia', '$huella', 3, 'Se cayó la red', null, '{}')"
   igual "a todos los que tienen plazo" "t" "$(sql -c "select personas >= 5000 from privado.averias where id = '$averia'")"
   [ $cuando = antes ] || sql -c "analyze"
   medir "deshacerlos, vista previa" "public.control_vista_previa_deshacer_dias('$averia')"
-  huella=$(control "select public.control_vista_previa_deshacer_dias('$averia') ->> 'huella'" | head -1)
+  huella=$(control "select public.control_vista_previa_deshacer_dias('$averia') ->> 'huella'" | primera)
   medir "deshacerlos" "public.control_deshacer_dias('$averia', '$huella')"
   igual "y vuelven todos a su fecha" "0 t" "$(sql -c "select concat_ws(' ', count(*), (select deshecha_en is not null from privado.averias where id = '$averia')) from privado.averias_usuarios u join licencias l using (usuario_id), ajustes a, plazo_licencia(l, a) z where z.vence <> u.antes")"
 done
