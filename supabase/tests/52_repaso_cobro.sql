@@ -1,6 +1,6 @@
 -- Pruebas del repaso del cobro (S-F28): qué cuenta como uso, quién trabaja tras un rechazo, el teléfono en pausa, la hora de la posición y
 -- lo que se lee de la licencia. Datos inventados. Cada parte empieza de cero.
-\set ON_ERROR_STOP off
+\set ON_ERROR_STOP on
 begin;
 \ir _turno.sql
 
