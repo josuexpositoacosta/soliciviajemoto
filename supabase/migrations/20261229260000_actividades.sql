@@ -602,7 +602,7 @@ begin
   if n.cambiada_en is distinct from p_cambiada_en then
     raise exception 'Cambió mientras lo mirabas: ábrela otra vez' using errcode = 'PT409', detail = 'cambio';
   end if;
-  if n.estado <> case when p_decision = 'quitar' then 'publicada' else 'por_revisar' end then
+  if n.estado <> (case when p_decision = 'quitar' then 'publicada' else 'por_revisar' end) then
     raise exception 'Eso no se puede hacer con esta actividad ahora' using errcode = 'PT409', detail = 'estado';
   end if;
 
