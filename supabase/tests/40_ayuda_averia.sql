@@ -425,8 +425,8 @@ begin
   assert (select mes_decidido = hasta from public.licencias where usuario_id = pg_temp.id('a2')) and public.le_toca_pagar(pg_temp.id('a2'));
   perform pg_temp.quita(8);
   assert (select mes_decidido = hasta and round(extract(epoch from hasta - now()) / 86400) = -10 from public.licencias where usuario_id = pg_temp.id('a2'));
-  -- Nadie recibe novedades: la fecha nueva la ve al abrir.
-  assert not exists (select 1 from privado.novedades n join gente g on n.usuario_id = pg_temp.id(g.quien) and g.ciudad = 'Averilandia');
+  -- Lo deshecho antes de leerlo no le llega. Lo demás lo mira la 53.
+  assert not exists (select 1 from privado.novedades n where n.averia_id in (pg_temp.v(7), pg_temp.v(8)));
 end $$;
 
 -- 14. Al azar: e1 lo hace todo; e2, lo mismo menos los días por avería y los pagos que luego se deshacen, en cualquier orden. Quedan igual.

@@ -67,7 +67,7 @@ from unnest(array['c1', 'c2', 'c3', 'a1', 'a2', 'a3', 'a4']) with ordinality t(s
 insert into public.vehiculos (conductor_id, tipo, marca, chapa, color)
 select pg_temp.id(s), 'moto', 'Suzuki', 'P94500' || right(s, 1), 'Roja' from unnest(array['a1', 'a2', 'a3', 'a4']) s;
 update public.ajustes set cobro_desde = null, version_minima = null, version_ultima = null, comprobar_numero_sms = false;
-update public.funciones set encendida = false, valores = '{}', desde_version = '0.3.0' where clave = 'domicilio';
+update public.funciones set encendida = false, valores = '{"dom_sin_tope": false}', desde_version = '0.3.0' where clave = 'domicilio';
 set local role authenticated;
 do $$ begin
   perform pg_temp.abre(s, case s when 'a3' then '0.2.0' else '0.3.0' end) from unnest(array['c1', 'c2', 'c3', 'a1', 'a2', 'a3', 'a4']) s;

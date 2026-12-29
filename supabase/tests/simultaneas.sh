@@ -49,8 +49,8 @@ create function extensions.st_distance(text, text) returns float8 language sql i
 create function extensions.st_dwithin(text, text, float8) returns boolean language sql immutable as $$ select true $$;
 create function extensions.st_x(text) returns float8 language sql immutable as $$ select split_part($1, ' ', 1)::float8 $$;
 create function extensions.st_y(text) returns float8 language sql immutable as $$ select split_part($1, ' ', 2)::float8 $$;
-create table cron.job (jobname text);
-create function cron.schedule(text, text, text) returns bigint language sql as $$ insert into cron.job values ($1) returning 1::bigint $$;
+create table cron.job (jobname text primary key);
+create function cron.schedule(text, text, text) returns bigint language sql as $$ insert into cron.job values ($1) on conflict do nothing returning 1::bigint $$;
 create table realtime.messages (topic text, extension text, payload jsonb, event text, private boolean);
 alter table realtime.messages enable row level security;
 grant select, insert on realtime.messages to authenticated;
@@ -1346,6 +1346,9 @@ wait
 igual "limpiar con un pedido ocupado" "1 1 0" "$r $(sql -c "select privado.olvidar_viajes()") $(sql -c "select privado.olvidar_viajes()")"
 # Y una pasada llena con muchos datos.
 sql -c "update solicitudes set cerrada_en = cerrada_en - interval '6 months'; update eventos_uso set momento = momento - interval '6 months'; analyze"
+medir "cuánto se borraría" "public.control_vista_previa_limpieza()"
+medir "cuánto se borraría con todo al mínimo" "public.control_vista_previa_limpieza((select jsonb_object_agg(c.clave, c.minimo) from privado.campos_funcion c where c.funcion = 'limpieza'))"
+medir "limpiar lo que no tenía tarea" "privado.olvidar_lo_demas()"
 medir "limpiar 500 pedidos" "privado.olvidar_viajes()"
 medir "limpiar 5000 eventos" "privado.olvidar_eventos()"
 igual "pasadas apuntadas" "eventos 5000,viajes 500" "$(sql -c "select string_agg(que || ' ' || filas, ',' order by que) from privado.limpiezas where filas >= 500")"
