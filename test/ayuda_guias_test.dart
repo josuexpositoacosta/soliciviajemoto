@@ -130,6 +130,7 @@ const piezas = [
   'lib/features/inicio/resumen_cerca.dart',
   'lib/features/inicio/tarjetas_mapa.dart',
   'lib/features/licencia/volver_a_comprobar.dart',
+  'lib/features/pago/boton_pagar.dart',
   'lib/features/pago/confirma_sms.dart',
   'lib/features/pago/pago_vistas.dart',
   'lib/features/pago/piezas_pago.dart',

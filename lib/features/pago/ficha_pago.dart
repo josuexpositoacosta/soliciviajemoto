@@ -318,6 +318,9 @@ class FichaPago {
   /// Lo que guardó una versión más nueva: se devuelve tal cual.
   final Map<String, dynamic> resto;
 
+  /// Se empezó en otro teléfono, o antes de reinstalar, y aquí no se ha tocado nada: allí pudo llegar a pagar.
+  bool get empezadaFuera => soloVista && idServidor != null;
+
   /// El mismo en todos los envíos de este pago.
   String get idAviso => idServidor ?? id;
 

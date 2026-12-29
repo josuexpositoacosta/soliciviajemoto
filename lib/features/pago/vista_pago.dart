@@ -141,7 +141,12 @@ VistaPago vistaPago({
   if (pago.rechazado) return VistaPago.rechazado;
   if (pago.gratis) return VistaPago.gratis;
   if (!pago.debe && !adelantado) return VistaPago.noToca;
-  if (sePuede) return VistaPago.prepara;
+  // Antes de enseñarle a dónde pagar: quizá ya pagó en el otro.
+  if (sePuede) {
+    return f != null && f.empezadaFuera
+        ? VistaPago.pregunta
+        : VistaPago.prepara;
+  }
   // Si no hay tarjeta guardada, que falte no dice nada hasta preguntar.
   return cargando
       ? VistaPago.cargando
