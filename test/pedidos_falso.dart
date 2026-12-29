@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
@@ -21,6 +22,9 @@ class PedidosFalso implements PedidosRepositorio {
   /// igualmente: es la respuesta la que se pierde.
   final fallos = <String, List<PedidoFallido>>{};
   bool guardarAntesDeFallar = false;
+
+  /// Sin internet: todo falla, sin contar las llamadas.
+  bool caido = false;
 
   /// Si no es null, las operaciones esperan a que se complete (para probar el doble toque).
   Completer<void>? freno;
@@ -57,6 +61,17 @@ class PedidosFalso implements PedidosRepositorio {
   OpcionesConductor? opciones;
   final cobrados = <String, (double, String)>{};
 
+  /// Lo que llegó de cada domicilio, en orden: «recogido 0», «entregar 4827 ahora», «dinero si 5».
+  final toques = <String>[];
+
+  /// El código de todos los domicilios, y los que ya probó mal.
+  static const codigo = '4827';
+  final malos = <String>{};
+
+  /// Los domicilios que quien los mandó canceló, y los motivos de los que dejó el conductor.
+  final cancelados = <String>{};
+  final motivos = <String, MotivoNoLlevar?>{};
+
   int veces(String funcion) =>
       llamadas.where((l) => l.split(' ').first == funcion).length;
 
@@ -65,6 +80,7 @@ class PedidosFalso implements PedidosRepositorio {
     String id,
     FutureOr<T> Function() hecho,
   ) async {
+    if (caido) throw sinRed;
     llamadas.add('$funcion $id'.trim());
     await freno?.future;
     final cola = fallos[funcion];
@@ -258,6 +274,7 @@ class PedidosFalso implements PedidosRepositorio {
     String solicitudId, {
     String? telefono,
     LatLng recogida = const LatLng(22.4067, -79.9647),
+    Domicilio? domicilio,
   }) {
     final s = cercanas.firstWhere((s) => s.id == solicitudId);
     cercanas = [...cercanas]..remove(s);
@@ -282,6 +299,7 @@ class PedidosFalso implements PedidosRepositorio {
       destino: s.destino,
       destinoPunto: s.destinoPunto,
       nota: s.nota,
+      domicilio: domicilio ?? s.domicilio,
     );
   }
 
@@ -292,9 +310,68 @@ class PedidosFalso implements PedidosRepositorio {
   });
 
   @override
-  Future<void> cancelarViaje(String id) => _hacer('cancelarViaje', id, () {
-    viajesCancelados.add(id);
+  Future<void> cancelarViaje(String id, {MotivoNoLlevar? motivo}) =>
+      _hacer('cancelarViaje', id, () {
+        viajesCancelados.add(id);
+        motivos[id] = motivo;
+        viajes.remove(id);
+      });
+
+  void _siCancelado(String id) {
+    if (cancelados.contains(id)) {
+      throw const PedidoFallido(
+        MotivoFallo.yaNoSePuede,
+        'Ese domicilio se canceló: llama a quien lo mandó',
+        campo: 'cancelado',
+      );
+    }
+  }
+
+  @override
+  Future<DateTime?> recogido(String id, {required Duration hace}) =>
+      _hacer('recogido', id, () {
+        _siCancelado(id);
+        toques.add('recogido ${hace.inSeconds}');
+        final v = viajes[id]!;
+        final hora = v.domicilio!.recogidoEn ?? reloj().subtract(hace);
+        viajes[id] = v.conDomicilio(
+          v.domicilio!.con({'recogido_en': hora.toUtc().toIso8601String()}),
+        );
+        return hora;
+      });
+
+  @override
+  Future<RespuestaEntrega> entregar(
+    String id, {
+    String? codigo,
+    MotivoSinCodigo? motivo,
+    Duration? hace,
+  }) => _hacer('entregar', id, () {
+    _siCancelado(id);
+    toques.add(
+      'entregar ${codigo ?? motivo!.clave} ${hace?.inSeconds ?? 'ahora'}',
+    );
+    final bueno = codigo == PedidosFalso.codigo;
+    if (codigo != null && !bueno && hace == null) {
+      malos.add(codigo);
+      return (entrega: null, en: null, quedan: 3 - malos.length);
+    }
     viajes.remove(id);
+    solicitudes[id] = solicitudes[id]!.conEstado(EstadoSolicitud.completada);
+    return (
+      entrega: bueno ? Entrega.entregado : Entrega.porAclarar,
+      en: reloj().subtract(hace ?? Duration.zero),
+      quedan: 0,
+    );
+  });
+
+  @override
+  Future<void> dineroDevuelto(
+    String id, {
+    required bool devuelto,
+    required Duration hace,
+  }) => _hacer('dinero', id, () {
+    toques.add('dinero ${devuelto ? 'si' : 'no'} ${hace.inSeconds}');
   });
 
   @override

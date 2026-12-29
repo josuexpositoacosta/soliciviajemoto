@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
@@ -22,6 +23,7 @@ class ViajePasado {
     this.moneda,
     this.aAcordar = false,
     this.canceladaPor,
+    this.domicilio,
   });
 
   factory deFila(Map<String, dynamic> f) => ViajePasado(
@@ -32,7 +34,10 @@ class ViajePasado {
     soyConductor: f['conductor'] as bool? ?? false,
     nombre: f['nombre'] as String?,
     desde: f['desde'] as String?,
-    destino: f['destino'] as String?,
+    // Del conductor no se guarda la dirección de quien recibió: el archivo dura meses.
+    destino: f['domicilio'] != null && f['conductor'] == true
+        ? null
+        : f['destino'] as String?,
     destinoPunto: f['lat'] == null || f['lon'] == null
         ? null
         : LatLng((f['lat'] as num).toDouble(), (f['lon'] as num).toDouble()),
@@ -41,6 +46,7 @@ class ViajePasado {
     moneda: monedaLeida(f['moneda']),
     aAcordar: f['a_acordar'] == true || f['moneda'] == 'A ACORDAR',
     canceladaPor: ParteViaje.values.asNameMap()[f['cancelada_por']],
+    domicilio: Domicilio.leer(f['domicilio']),
   );
 
   final String id;
@@ -67,6 +73,9 @@ class ViajePasado {
   /// No se fijó precio. Entonces [precio], si está, es lo que apuntó el conductor, y solo le llega a él.
   final bool aAcordar;
   final ParteViaje? canceladaPor;
+
+  /// Si no fue un viaje. Sin los datos de quien recibió.
+  final Domicilio? domicilio;
 
   /// Plazo para apuntar lo cobrado, desde que se cerró.
   static const plazoApuntar = Duration(days: 7);
@@ -105,6 +114,7 @@ class ViajePasado {
     'moneda': ?moneda,
     if (aAcordar) 'a_acordar': true,
     'cancelada_por': ?canceladaPor?.name,
+    'domicilio': ?domicilio?.aMapa(),
   };
 }
 

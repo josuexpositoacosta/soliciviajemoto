@@ -7,6 +7,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
+import 'package:soliciviajemoto/features/pedidos/entregas.dart';
 import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -128,9 +130,54 @@ class ConductorControl extends Notifier<ConductorEstado> {
         if (antes == null || ahora == null) return;
         _alAbrir = false;
         _otraVez();
-      });
+      })
+      ..listen(entregasProvider, _alTocarEntrega);
     if (id != null) unawaited(_abrirCopia(ref, id));
     return const ConductorEstado();
+  }
+
+  /// Tocó algo en un domicilio, o el servidor contestó a lo que tocó.
+  void _alTocarEntrega(
+    Map<String, EntregaLocal>? antes,
+    Map<String, EntregaLocal> ahora,
+  ) {
+    for (final MapEntry(key: id, value: vieja)
+        in (antes ?? const <String, EntregaLocal>{}).entries) {
+      final nueva = ahora[id];
+      // Ya no se guarda: una consulta que salió antes no puede devolverlo.
+      if (nueva == null && vieja.cerrado) _cerrados.add(id);
+      if (nueva != null &&
+          (nueva.rechazo != vieja.rechazo ||
+              vieja.cerrado && !nueva.cerrado)) {
+        unawaited(consultarViajes());
+      }
+      if (nueva != null && nueva.domicilio.entrega != vieja.domicilio.entrega) {
+        unawaited(ref.read(miDiaProvider.notifier).actualizar());
+      }
+    }
+    if (state.viajes case final viajes?) {
+      _poner(viajes: _segunTelefono(viajes));
+      _guardarCopia();
+    }
+  }
+
+  /// [viajes] con lo que se tocó aquí y el servidor quizá no sabe: sin los ya entregados.
+  List<Viaje> _segunTelefono(List<Viaje> viajes) {
+    final entregas = ref.read(entregasProvider);
+    return [
+      for (final v in viajes)
+        if (!(entregas[v.id]?.cerrado ?? false))
+          switch ((v.domicilio, entregas[v.id]?.domicilio)) {
+            (final d?, final suyo?) => v.conDomicilio(
+              d.con({
+                'recogido_en': suyo.recogidoEn?.toUtc().toIso8601String(),
+                'quedan': suyo.quedan,
+                if (!suyo.sinCodigo) 'sin_codigo': false,
+              }),
+            ),
+            _ => v,
+          },
+    ];
   }
 
   /// Los viajes de la última vez, para tener el teléfono y la recogida sin red. Los olvidados hace más de 12 h, no.
@@ -145,7 +192,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
         for (final f in copia['viajes'] as List)
           Viaje.desde(f as Map<String, dynamic>),
       ].where((v) => !v.olvidado(ahora)).toList();
-      if (viajes.isNotEmpty) _poner(viajes: viajes);
+      if (viajes.isNotEmpty) _poner(viajes: _segunTelefono(viajes));
     } on Object {
       // Guardada por otra versión de la app.
     }
@@ -186,7 +233,11 @@ class ConductorControl extends Notifier<ConductorEstado> {
       ]);
       ref
           .read(clienteABordoProvider.notifier)
-          .poner([for (final v in viajes) ?v.llegadaEn].lastOrNull);
+          .poner(
+            [
+              for (final v in viajes) ?v.llegadaEn ?? v.domicilio?.recogidoEn,
+            ].lastOrNull,
+          );
     }
     state = ConductorEstado(
       solicitudes: sinSolicitudes ? null : solicitudes ?? state.solicitudes,
@@ -208,6 +259,8 @@ class ConductorControl extends Notifier<ConductorEstado> {
     if (!delante) return _parar();
     _delante = true;
     _enVivo = false;
+    // Lo que tocó sin internet: quizá ya lo hay.
+    unawaited(ref.read(entregasProvider.notifier).mandar());
     _espera = Timer(_esperaCanal, consultarViajes);
     _canal = ref
         .read(avisosPedidosProvider)
@@ -434,11 +487,12 @@ class ConductorControl extends Notifier<ConductorEstado> {
       do {
         _otraVezViajes = false;
         final antes = state.viajes;
-        final ahora = [
-          for (final v in await _repo.viajesActuales())
-            if (v.soyConductor && !_cerrados.contains(v.id)) _conLlegada(v),
-        ];
+        final leidos = await _repo.viajesActuales();
         if (!ref.mounted) return;
+        final ahora = _segunTelefono([
+          for (final v in leidos)
+            if (v.soyConductor && !_cerrados.contains(v.id)) _conLlegada(v),
+        ]);
         final perdido = antes
             ?.where(
               (v) =>
@@ -463,8 +517,9 @@ class ConductorControl extends Notifier<ConductorEstado> {
           solicitudes: solicitudes,
           noticia: perdido == null
               ? null
-              : () =>
-                    'El viaje con ${perdido.nombre} ya no está en curso: el cliente lo canceló o lo dio por terminado.',
+              : () => perdido.domicilio == null
+                    ? 'El viaje con ${perdido.nombre} ya no está en curso: el cliente lo canceló o lo dio por terminado.'
+                    : 'El domicilio de ${perdido.nombre} ya no está en curso: lo canceló.',
         );
         _guardarCopia();
         // Quizá lo terminó el cliente: cuenta en «Mi día».
@@ -591,8 +646,9 @@ class ConductorControl extends Notifier<ConductorEstado> {
     if (ref.mounted) unawaited(ref.read(miDiaProvider.notifier).actualizar());
   }
 
-  /// Cancela el viaje. Lanza [PedidoFallido].
-  Future<void> cancelar(Viaje v) => _cerrar(v, _repo.cancelarViaje);
+  /// Cancela el viaje. Un domicilio, con [motivo]. Lanza [PedidoFallido].
+  Future<void> cancelar(Viaje v, {MotivoNoLlevar? motivo}) =>
+      _cerrar(v, (id) => _repo.cancelarViaje(id, motivo: motivo));
 
   Future<void> _cerrar(Viaje v, Future<void> Function(String) como) async {
     try {

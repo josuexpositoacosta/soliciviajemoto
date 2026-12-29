@@ -29,6 +29,8 @@ import 'package:soliciviajemoto/features/pedidos/pedido_cerrado.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart'
+    show letraMuyGrande;
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 /// P07 · Las ofertas del pedido abierto.
@@ -208,6 +210,9 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
         : domicilio
         ? 'Esperando precios'
         : 'Buscando ofertas';
+    // Con la letra muy grande, fijo arriba no dejaría sitio al pie en un teléfono pequeño: se desplaza con lo demás.
+    final suelto = letraMuyGrande(context);
+    final resumen = _resumen(titulo, enCurso, estado, suelto: suelto);
     return PantallaConPie(
       enBarra: true,
       cabecera: Column(
@@ -237,17 +242,29 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
               ],
             ),
           ),
-          _resumen(titulo, enCurso, estado),
+          if (!suelto) resumen,
         ],
       ),
-      cuerpo: esperando ? _espera(enCurso, estado) : const [],
-      porPartes: esperando ? null : _lista(enCurso, estado),
+      cuerpo: esperando
+          ? [if (suelto) resumen, ..._espera(enCurso, estado)]
+          : const [],
+      porPartes: esperando
+          ? null
+          : [
+              if (suelto) SliverToBoxAdapter(child: resumen),
+              ..._lista(enCurso, estado),
+            ],
       pie: esperando ? _pieEspera(estado) : _pieLista(estado),
     );
   }
 
-  /// A dónde va, si se está al día y cuánto queda. Siempre a la vista.
-  Widget _resumen(String titulo, EnCurso enCurso, OfertasEstado estado) {
+  /// A dónde va, si se está al día y cuánto queda. Siempre a la vista, salvo [suelto].
+  Widget _resumen(
+    String titulo,
+    EnCurso enCurso,
+    OfertasEstado estado, {
+    required bool suelto,
+  }) {
     final s = enCurso.solicitud;
     final trayecto = switch ((s.referencia, s.destino)) {
       (final r?, final d?) => 'De $r a $d',
@@ -256,7 +273,9 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
       _ => null,
     };
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Medidas.m, 0, Medidas.m, Medidas.s),
+      padding: suelto
+          ? const EdgeInsets.only(bottom: Medidas.sm)
+          : const EdgeInsets.fromLTRB(Medidas.m, 0, Medidas.m, Medidas.s),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
