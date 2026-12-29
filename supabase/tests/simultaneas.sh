@@ -918,7 +918,7 @@ igual "5.000 en espera, cada uno en su cuenta" "2000 1000 600 2400 · 1500" "$(s
 medir "resumen con 5.000 en espera y 1.500 cuentas por decidir" "public.control_resumen()"
 medir "cuentas por decidir, teléfonos" "public.control_cuentas_por_decidir()"
 medir "cuentas por decidir, chapas" "public.control_cuentas_por_decidir(jsonb_build_object('creada_en', now() - interval '1 day', 'id', gen_random_uuid()))"
-medir "por revisar, el de antes" "public.control_por_revisar()"
+medir "por revisar, el de antes" "(select jsonb_agg(x) from public.control_por_revisar() x)"
 quitar=$(sql -c "select id::text || ''', ''' || md5(gente::text) from privado.casos_por_decidir() where chapa = 'R000250'")
 medir "quitar una chapa repetida" "public.control_quitar_chapa_repetida('$quitar')"
 igual "y queda un caso menos" "1499" "$(sql -c "select count(*) from privado.casos_por_decidir()")"
