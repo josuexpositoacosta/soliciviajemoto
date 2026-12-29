@@ -900,19 +900,19 @@ begin
   end if;
 
   -- Ya está como se pide: se cortó la respuesta y se repite.
-  if case p_decision
+  if (case p_decision
        when 'publicar' then n.estado = 'publicado' and n.enviado_en is null
        when 'rechazar' then n.enviado_en is null and n.motivo is not distinct from el_motivo
        when 'pausar' then n.parado_motivo is not distinct from el_motivo
        when 'reanudar' then n.parado_motivo is null
        when 'destacar' then n.destacado
-       else not n.destacado end then
+       else not n.destacado end) then
     return public.control_negocio(p_id);
   end if;
   if n.cambiada_en is distinct from p_cambiada_en then
     raise exception 'Cambió mientras lo mirabas: ábrelo otra vez' using errcode = 'PT409', detail = 'cambio';
   end if;
-  if case when p_decision in ('publicar', 'rechazar') then n.enviado_en is null else n.estado <> 'publicado' end then
+  if (case when p_decision in ('publicar', 'rechazar') then n.enviado_en is null else n.estado <> 'publicado' end) then
     raise exception 'Eso no se puede hacer con este negocio ahora' using errcode = 'PT409', detail = 'estado';
   end if;
 
