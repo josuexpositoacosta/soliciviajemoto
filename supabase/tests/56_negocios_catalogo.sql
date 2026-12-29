@@ -268,7 +268,8 @@ begin
   assert r @> '{"precio": 900, "oculto": "El precio no es de verdad."}', 'corregirlo no lo enseña: ' || r::text;
 
   perform pg_temp.soy('ad');
-  assert not public.control_ocultar_articulo(pg_temp.neg(1), pg_temp.art(1), false) ? 'oculto' and public.control_negocio(pg_temp.neg(1)) #>> '{historial,0,que}' = 'ensenar';
+  assert not public.control_ocultar_articulo(pg_temp.neg(1), pg_temp.art(1), false) ? 'oculto';
+  assert public.control_negocio(pg_temp.neg(1)) #>> '{historial,0,que}' = 'ensenar';
   assert pg_temp.novedades('d1', 'negocios') ~ 'Ya se ve otra vez «Aceite de girasol».$';
   perform pg_temp.soy('c1');
   assert pg_temp.busca('aceite') = 'Mipyme Inventada';
