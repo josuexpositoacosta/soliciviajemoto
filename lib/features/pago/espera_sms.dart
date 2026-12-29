@@ -266,7 +266,7 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
       f.datos,
       usados: {
         for (final o in r.read(pagoGuardadoProvider).fichas)
-          if (o.numeroServidor case final n?) n,
+          ?o.numeroServidor,
       },
     );
     switch (suyas) {

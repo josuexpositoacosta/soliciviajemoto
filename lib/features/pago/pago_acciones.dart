@@ -538,7 +538,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
   /// «Sí, es mi pago», con lo que trajo el SMS o con lo que puso él.
   Future<void> _esMiPago(EsperaSms? suyo) async {
     if (_enviando) return;
-    final leido = suyo ?? ref.read(esperaSmsProvider);
+    final EsperaSms leido = suyo ?? ref.read(esperaSmsProvider);
     final numero = leido.sms?.numero;
     if (numero == null) return;
     setState(() => _enviando = true);

@@ -2,7 +2,6 @@
 /// que quedó escrito en el teléfono sale siempre el mismo sitio, también tras apagarse.
 library;
 
-import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 

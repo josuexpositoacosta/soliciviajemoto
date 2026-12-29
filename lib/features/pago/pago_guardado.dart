@@ -511,9 +511,9 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
         adelantado: adelantado,
       );
       if (c.r.mounted) {
-        final vistos = state.datos;
+        // Sin tarjeta que enseñar el servidor no manda los códigos, y hacen falta para mirar sus últimas operaciones.
+        final vistos = pago.cobro == null ? state.datos : null;
         await _verDatos(c, {
-          // Mientras busca su pago el servidor no los manda, y hacen falta para mirar sus últimas operaciones.
           'codigos': ?vistos?['codigos'],
           'bancos': ?vistos?['bancos'],
           ...MiPago.sinTarjeta(datos),
