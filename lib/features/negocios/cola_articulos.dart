@@ -146,6 +146,13 @@ class ColaArticulos {
     });
   }
 
+  /// Ya no se puede deshacer: puede salir.
+  Future<void> soltar(String negocio, String id) async {
+    final usuario = _usuario();
+    if (usuario == null) return;
+    await _escribir(usuario, negocio, (suyas) => suyas[id]?.remove('tras'));
+  }
+
   /// El negocio se borró: nada suyo sale ya.
   Future<void> olvidar(String negocio) async {
     final usuario = _usuario();

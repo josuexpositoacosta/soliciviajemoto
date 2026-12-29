@@ -232,7 +232,7 @@ class _MisArticulosPantallaState extends ConsumerState<MisArticulosPantalla> {
         _filas = [];
         if (guardada case {'en': final int en, 'filas': final List<dynamic> f}) {
           _filas = _leer(f).where(_cuadra).toList();
-          _secciones = _textos((guardada as Map)['secciones']);
+          _secciones = _textos(guardada['secciones']);
           _de = DateTime.fromMillisecondsSinceEpoch(en);
         }
       });
@@ -450,8 +450,9 @@ class _MisArticulosPantallaState extends ConsumerState<MisArticulosPantalla> {
     final cola = _cola;
     final servidor = _servidor;
     final antes = f.entrada;
+    final negocio = widget.negocio;
     await cola.apuntar(
-      widget.negocio,
+      negocio,
       {'id': f.id, 'borrar': true},
       visto: f.vista,
       tras: ref.read(relojProvider)().add(MisArticulosPantalla.paraDeshacer),
@@ -464,12 +465,14 @@ class _MisArticulosPantallaState extends ConsumerState<MisArticulosPantalla> {
         action: SnackBarAction(
           label: 'Deshacer',
           onPressed: () =>
-              unawaited(cola.reponer(widget.negocio, f.id, antes)),
+              unawaited(cola.reponer(negocio, f.id, antes)),
         ),
       ),
     );
     final como = await aviso.closed;
     if (como == SnackBarClosedReason.action) return;
+    // El aviso puede quitarse antes de tiempo (al abrir otro): ya no hay que esperar.
+    await cola.soltar(negocio, f.id);
     if (mounted) return _mandar();
     try {
       await cola.enviar(servidor);
