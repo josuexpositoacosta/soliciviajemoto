@@ -24,6 +24,8 @@ import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
 import 'package:soliciviajemoto/features/numero/numero.dart';
 import 'package:soliciviajemoto/features/numero/numero_avisos.dart';
+import 'package:soliciviajemoto/features/pago/aviso_pago.dart';
+import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/mirada.dart';
@@ -301,6 +303,9 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     );
     final porNumero = ref.watch(numeroProvider.select((n) => n.value != null));
     final ahora = ref.read(relojProvider)();
+    final franja = ref.watch(
+      pagoGuardadoProvider.select((g) => FranjaPago.de(g, ahora)),
+    );
     final viajes = [...?estado.viajes]
       ..sort((a, b) => a.recogidaEn.compareTo(b.recogidaEn));
     final enMarcha = viajes
@@ -309,7 +314,11 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     final enLista = _enLista ?? false;
     final avisos = <Widget>[
       // Con el viaje delante no se habla de pagos.
-      if (porAvisar && enMarcha == null) const AvisoLicencia(),
+      if (enMarcha == null)
+        if (franja != null)
+          AvisoPago(franja)
+        else if (porAvisar)
+          const AvisoLicencia(),
       // Después del de pago, y tampoco con el viaje delante.
       if (porNumero && enMarcha == null) const AvisoNumero(),
       for (final v in viajes)

@@ -117,6 +117,10 @@ class Servidor implements PagoRepositorio {
   Future<void> Function()? alMirar;
 
   @override
+  Future<Map<String, dynamic>> misAvisos({int? desde}) async =>
+      throw noConoceElId;
+
+  @override
   Future<Map<String, dynamic>> miPago({
     required bool adelantado,
     String? id,
@@ -150,6 +154,7 @@ class Servidor implements PagoRepositorio {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('lo que se manda, por la red', () {
     /// La función y sus datos.
     late List<List<Object>> enviado;

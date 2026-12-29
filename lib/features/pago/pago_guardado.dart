@@ -5,6 +5,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
@@ -17,6 +18,7 @@ import 'package:soliciviajemoto/features/pago/almacen_pago.dart';
 import 'package:soliciviajemoto/features/pago/en_espera.dart';
 import 'package:soliciviajemoto/features/pago/envio_pago.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
+import 'package:soliciviajemoto/features/pago/hora_recordatorio.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart'
     show nuevoIdProvider;
@@ -78,6 +80,16 @@ class PagoGuardado {
 
   bool get aMedias => enCurso?.aMedias ?? false;
 
+  /// Los que se quedarían aquí al salir de la cuenta: contestó y no salió, o pudo pagar y no ha contestado.
+  List<FichaPago> get pendientes =>
+      fichas.where((f) => f.sinMandar || f.sinContestar).toList();
+
+  /// Avisó o pagó alguna vez, con lo que sabe este teléfono.
+  bool get hayPagos =>
+      pendientes.isNotEmpty ||
+      fichas.any((f) => f.recibida) ||
+      (datos != null && MiPago.desde(datos!).historial.isNotEmpty);
+
   bool get adelantado => aMedias && enCurso!.datos.adelantado;
 
   /// Los pasos ya dados.
@@ -134,8 +146,10 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     final r = ref;
     final id = r.watch(usuarioConPerfilProvider);
     _ronda = null;
+    final ciclo = AppLifecycleListener(onResume: _alVolver);
     r
       ..onDispose(() {
+        ciclo.dispose();
         _espera?.dejar();
         _espera = null;
       })
@@ -143,6 +157,14 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     _carga = _leer(r, id);
     if (id != null) unawaited(enviarPendientes());
     return const PagoGuardado();
+  }
+
+  /// Volvió a la app sin haberla cerrado. Si el fallo no fue de la red, nadie más avisa de que ya se puede. Sin nada pendiente
+  /// no se consulta.
+  void _alVolver() {
+    if (state.sinEscribir.isNotEmpty || state.fichas.any((f) => f.porMandar)) {
+      unawaited(enviarPendientes());
+    }
   }
 
   Future<void> _leer(Ref r, String? id) async {
@@ -227,7 +249,39 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     if (c == null) return false;
     final antes = state.enCurso;
     final f = antes == null || antes.recibida ? _nueva(c) : antes;
-    return await _poner(c, f.id, f.conPaso(paso, vistos));
+    var nueva = f.conPaso(paso, vistos);
+    if (paso == PasoPago.abrir || paso == PasoPago.codigoTransferir) {
+      nueva = _recordando(c, nueva, esperaSinVolver);
+    }
+    return await _poner(c, f.id, nueva);
+  }
+
+  /// [f] con su aviso del teléfono puesto para dentro de [espera]. Es uno por pago: el que ya salió no se repite.
+  FichaPago _recordando(_Cuenta c, FichaPago f, Duration espera) {
+    final ahora = c.r.read(relojProvider)();
+    final puesto = f.recordar;
+    return puesto != null && !puesto.isAfter(ahora)
+        ? f
+        : f.conRecordatorio(horaDeRecordar(ahora.add(espera)));
+  }
+
+  Duration get _hastaBuscar {
+    final datos = state.datos;
+    return (datos == null ? null : MiPago.desde(datos).buscar) ?? esperaBuscar;
+  }
+
+  /// «No puedo ahora»: se lo recuerda el teléfono, aunque ya le hubiera avisado antes, porque lo pide él.
+  Future<bool> dejarParaLuego() async {
+    final c = await _abierta();
+    final f = state.enCurso;
+    if (c == null || f == null) return false;
+    return await _poner(
+      c,
+      f.id,
+      f
+          .conPaso(PasoPago.luego, f.datos)
+          .conRecordatorio(horaDeLuego(c.r.read(relojProvider)())),
+    );
   }
 
   /// Apunta [paso] en el pago de ahora, también si el servidor ya lo tiene: no empieza otro.
@@ -249,10 +303,13 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     final antes = state.enCurso;
     if ((antes?.soloVista ?? true) && numero.isEmpty) return true;
     final f = antes ?? _nueva(c);
+    final nueva = f.conNumero(numero, vistos, origen: origen);
     return await _poner(
       c,
       f.id,
-      f.conNumero(numero, vistos, origen: origen),
+      nueva.recordar == null && nueva.numeroSinMandar
+          ? _recordando(c, nueva, esperaSinVolver)
+          : nueva,
     );
   }
 
@@ -264,9 +321,10 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     final arranque = await c.r.read(arranqueProvider)();
     if (!c.r.mounted) return false;
     final antes = state.enCurso ?? _nueva(c);
-    final f = antes
+    var f = antes
         .conNumero(antes.numero, vistos)
-        .contestada(respuesta, arranque);
+        .contestada(respuesta, arranque, cuando: c.r.read(relojProvider)());
+    if (respuesta != RespuestaPago.no) f = _recordando(c, f, _hastaBuscar);
     final escrito = await _poner(c, f.id, f);
     unawaited(enviarPendientes());
     return escrito;
@@ -283,14 +341,19 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     final arranque = await c.r.read(arranqueProvider)();
     if (!c.r.mounted) throw const AvisoAnulado();
     final antes = state.enCurso ?? _nueva(c);
-    final f = antes
+    final contestada = antes
         .conNumero(
           // Sin número no se borra uno que ya había dado, salvo que el servidor ya lo sepa.
           numero ?? (antes.recibida ? '' : antes.numero),
           vistos,
           origen: origen,
         )
-        .contestada(RespuestaPago.si, arranque);
+        .contestada(
+          RespuestaPago.si,
+          arranque,
+          cuando: c.r.read(relojProvider)(),
+        );
+    final f = _recordando(c, contestada, _hastaBuscar);
     await _poner(c, f.id, f);
     try {
       return await _mandar(c, f);

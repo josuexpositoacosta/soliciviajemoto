@@ -467,6 +467,19 @@ class PagoFalso implements PagoRepositorio {
     avisados.add(numero);
     return respuesta;
   }
+
+  /// Lo que contesta `mis_avisos_pago` según desde dónde se pide. Vacío: el servidor de antes, que no la tiene.
+  final paginas = <int?, Map<String, dynamic>>{};
+
+  /// Desde dónde se ha pedido cada vez.
+  final desdes = <int?>[];
+
+  @override
+  Future<Map<String, dynamic>> misAvisos({int? desde}) async {
+    if (sinRed) throw const SocketException('sin red');
+    desdes.add(desde);
+    return paginas[desde] ?? (throw noConoceElId);
+  }
 }
 
 /// Comprobar el número. Por defecto, apagado: `abrir_app` no trae nada.
@@ -539,6 +552,12 @@ class TelefonoPagoFalso implements TelefonoPago {
 
   @override
   Future<void> recordar(List<Recordatorio> avisos) async => recordados = avisos;
+
+  /// El del pago a medias. null: ninguno.
+  Recordatorio? recordado;
+
+  @override
+  Future<void> recordarPago(Recordatorio? aviso) async => recordado = aviso;
 }
 
 /// La espera del SMS sin Android. Lo guardado sigue ahí aunque se abra la app de cero.

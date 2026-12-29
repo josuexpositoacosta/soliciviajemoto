@@ -25,6 +25,9 @@ abstract final class PasoPago {
   static const codigoTransferir = 'codigo_transferir';
   static const codigoSalir = 'codigo_salir';
 
+  /// Tocó «No puedo ahora»: lo busca otro rato.
+  static const luego = 'luego';
+
   /// De qué banco es su tarjeta, por el número del banco. De la tarjeta no se guarda nada.
   static String banco(String codigo) => 'banco_$codigo';
 }
@@ -122,6 +125,8 @@ class FichaPago {
     this.espera,
     this.tuvoRechazo = false,
     this.deMas = false,
+    this.contestadaEn,
+    this.recordar,
     this.resto = const {},
   });
 
@@ -142,6 +147,8 @@ class FichaPago {
       espera = null,
       tuvoRechazo = false,
       deMas = false,
+      contestadaEn = null,
+      recordar = null,
       resto = const {};
 
   /// Lee lo guardado por cualquier versión y nunca lanza. Lo que no se entiende se salta, y entonces, si no consta qué
@@ -179,6 +186,11 @@ class FichaPago {
     final para = campo<String>('para');
     final pasos = campo<List<dynamic>>('pasos') ?? const [];
     final arranque = campo<Map<String, dynamic>>('respondio');
+    // Solo se enseñan o ponen un aviso: si no se entienden, no están.
+    DateTime? hora(String clave) => switch (f[clave]) {
+      final String s => DateTime.tryParse(s)?.toLocal(),
+      _ => null,
+    };
     final numero = numeroDe('numero');
     final numeroServidor = numeroDe('numero_servidor');
     final servidor = uno('servidor', ServidorPago.values) ?? ServidorPago.nada;
@@ -230,6 +242,8 @@ class FichaPago {
           (campo<bool>('tuvo_rechazo') ?? false) ||
           servidor == ServidorPago.rechazado,
       deMas: campo<bool>('de_mas') ?? false,
+      contestadaEn: hora('contestada_en'),
+      recordar: hora('recordar'),
       resto: {
         for (final e in f.entries)
           if (!_campos.contains(e.key)) e.key: e.value,
@@ -245,7 +259,7 @@ class FichaPago {
     'tarjeta_id', 'tarjeta_fin', 'para', 'ultimo_pago', 'pasos', 'respuesta',
     'numero', 'origen', 'servidor', 'numero_servidor', 'por_mandar', 'negado',
     'respondio', 'solo_vista', 'id_servidor', 'espera', 'tuvo_rechazo',
-    'de_mas',
+    'de_mas', 'contestada_en', 'recordar',
   };
 
   /// Un uuid creado en el teléfono. No cambia nunca: con él se guarda y se espera el SMS.
@@ -292,6 +306,12 @@ class FichaPago {
   /// trabajar.
   final bool deMas;
 
+  /// Cuándo contestó, con la hora del teléfono: solo para enseñarla.
+  final DateTime? contestadaEn;
+
+  /// Cuándo le avisa el teléfono de este pago. Uno por pago: si ya pasó, no se pone otro.
+  final DateTime? recordar;
+
   /// Lo que guardó una versión más nueva: se devuelve tal cual.
   final Map<String, dynamic> resto;
 
@@ -323,6 +343,27 @@ class FichaPago {
   bool get porPreguntar =>
       !recibida && (respuesta == null || respuesta == RespuestaPago.noSe);
 
+  /// Contestó o puso su número, y el servidor todavía no lo tiene.
+  bool get sinMandar =>
+      aMedias && (porMandar || negado != null || numeroSinMandar);
+
+  /// Pudo pagar y falta que diga si pagó.
+  bool get sinContestar =>
+      aMedias &&
+      !sinMandar &&
+      porPreguntar &&
+      (salioAPagar || respuesta != null);
+
+  /// El servidor lo busca y falta su número de transacción: con él se encuentra antes.
+  bool get porBuscar =>
+      servidor == ServidorPago.loTiene &&
+      !deMas &&
+      sinNumero &&
+      (espera?.paso ?? PasoEspera.esperando) == PasoEspera.esperando;
+
+  /// Nadie tiene su número de transacción.
+  bool get sinNumero => numero.isEmpty && numeroServidor == null;
+
   /// Cuánto hace que contestó. null si el teléfono se reinició entre medias: entonces no se sabe.
   Duration? hace(Arranque? ahora) {
     final antes = respondio;
@@ -349,6 +390,8 @@ class FichaPago {
     EnEspera? Function()? espera,
     bool tuvoRechazo = false,
     bool? deMas,
+    DateTime? contestadaEn,
+    DateTime? Function()? recordar,
   }) => FichaPago(
     id: id,
     orden: orden,
@@ -372,6 +415,8 @@ class FichaPago {
         tuvoRechazo ||
         servidor == ServidorPago.rechazado,
     deMas: deMas ?? this.deMas,
+    contestadaEn: contestadaEn ?? this.contestadaEn,
+    recordar: recordar == null ? this.recordar : recordar(),
     resto: resto,
   );
 
@@ -404,14 +449,25 @@ class FichaPago {
       );
 
   /// Contestó a «¿Llegaste a pagar?».
-  FichaPago contestada(RespuestaPago r, Arranque? arranque) => _con(
+  FichaPago contestada(
+    RespuestaPago r,
+    Arranque? arranque, {
+    DateTime? cuando,
+  }) => _con(
     respuesta: () => r,
+    contestadaEn: cuando,
+    pasos: {...pasos}..remove(PasoPago.luego),
+    // Si no pagó, no hay nada que recordar; si sale otra vez a pagar, se pone de nuevo.
+    recordar: r == RespuestaPago.no ? () => null : null,
     // También el «No»: cierra lo que el servidor apuntó como empezado.
     porMandar: true,
     soloVista: false,
     negado: () => null,
     respondio: () => arranque,
   );
+
+  /// El teléfono le avisa a esa hora.
+  FichaPago conRecordatorio(DateTime cuando) => _con(recordar: () => cuando);
 
   static DatosVistos _juntar(DatosVistos a, DatosVistos b) => DatosVistos(
     adelantado: a.adelantado || b.adelantado,
@@ -562,6 +618,8 @@ class FichaPago {
     'espera': ?espera?.aMapa(),
     if (tuvoRechazo) 'tuvo_rechazo': true,
     if (deMas) 'de_mas': true,
+    'contestada_en': ?contestadaEn?.toIso8601String(),
+    'recordar': ?recordar?.toIso8601String(),
   });
 }
 

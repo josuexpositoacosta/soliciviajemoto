@@ -21,6 +21,11 @@ class CanalPago(contexto: Context, motor: FlutterEngine) {
                         RecordatorioPago.programar(contexto, llamada.arguments as List<Map<String, Any>>)
                         respuesta.success(true)
                     }
+                    "recordarPago" -> {
+                        @Suppress("UNCHECKED_CAST")
+                        RecordatorioPago.programarPago(contexto, llamada.arguments as Map<String, Any>?)
+                        respuesta.success(true)
+                    }
                     else -> respuesta.notImplemented()
                 }
             }

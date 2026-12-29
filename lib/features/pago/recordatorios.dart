@@ -1,5 +1,5 @@
 /// Los avisos del teléfono antes de vencer: dos como mucho, con lo que ya trajo `abrir_app`. Si hay un viaje, el teléfono
-/// los deja para después (`RecordatorioPago.kt`).
+/// los deja para después (`RecordatorioPago.kt`). Y aparte, uno por cada pago que quedó a medias.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -57,4 +57,39 @@ final recordatoriosProvider = Provider<List<Recordatorio>?>((ref) {
     ref.read(relojProvider)(),
     enRevision: guardado.enRevision,
   );
+});
+
+/// El aviso del pago en curso: no volvió, quedó sin mandar o falta su número. null si no le queda nada por hacer. La hora es la
+/// de la ficha y no cambia al abrir la app: quien lo recibe sabe si ya salió.
+Recordatorio? recordatorioPago(PagoGuardado guardado) {
+  final f = guardado.enCurso;
+  final cuando = f?.recordar;
+  if (f == null || cuando == null) return null;
+  final (String, String)? textos;
+  if (f.sinMandar) {
+    textos = (
+      'Tu pago está sin mandar',
+      f.porMandar
+          ? 'Abre la app con internet para que salga. No pagues otra vez.'
+          : 'Ábrelo para terminar de mandarlo. No pagues otra vez.',
+    );
+  } else if (f.sinContestar) {
+    textos = ('¿Llegaste a pagar?', 'Abre la app para terminar tu pago.');
+  } else if (f.porBuscar) {
+    textos = (
+      'Busca el número de tu pago',
+      'Sale entre tus 10 últimas operaciones. Abre la app y te decimos cómo. No pagues otra vez.',
+    );
+  } else {
+    textos = null;
+  }
+  return textos == null
+      ? null
+      : (cuando: cuando, titulo: textos.$1, texto: textos.$2);
+}
+
+/// Uno o ninguno. null = todavía no se sabe. Al salir de la cuenta, ninguno.
+final recordatorioPagoProvider = Provider<List<Recordatorio>?>((ref) {
+  final guardado = ref.watch(pagoGuardadoProvider);
+  return guardado.cargado ? [?recordatorioPago(guardado)] : null;
 });

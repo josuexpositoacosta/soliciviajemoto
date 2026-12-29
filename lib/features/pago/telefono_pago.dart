@@ -20,6 +20,10 @@ abstract class TelefonoPago {
 
   /// Los avisos pendientes pasan a ser estos; vacío, ninguno. No pide permiso de notificaciones: sin él no salen.
   Future<void> recordar(List<Recordatorio> avisos);
+
+  /// El de un pago a medias, aparte de los de antes de vencer. Si su hora ya pasó no se repite; null lo quita, también si está a
+  /// la vista.
+  Future<void> recordarPago(Recordatorio? aviso);
 }
 
 /// `CanalPago.kt`.
@@ -64,14 +68,18 @@ class TelefonoPagoAndroid implements TelefonoPago {
 
   @override
   Future<void> recordar(List<Recordatorio> avisos) async {
-    await _si('recordar', [
-      for (final a in avisos)
-        {
-          'ms': a.cuando.millisecondsSinceEpoch,
-          'titulo': a.titulo,
-          'texto': a.texto,
-        },
-    ]);
+    await _si('recordar', [for (final a in avisos) _datos(a)]);
+  }
+
+  static Map<String, Object> _datos(Recordatorio a) => {
+    'ms': a.cuando.millisecondsSinceEpoch,
+    'titulo': a.titulo,
+    'texto': a.texto,
+  };
+
+  @override
+  Future<void> recordarPago(Recordatorio? aviso) async {
+    await _si('recordarPago', aviso == null ? null : _datos(aviso));
   }
 }
 

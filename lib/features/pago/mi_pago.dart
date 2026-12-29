@@ -102,6 +102,7 @@ class AvisoServidor {
     this.en,
     this.antes,
     this.motivo,
+    this.hasta,
     this.deMas = false,
   });
 
@@ -120,6 +121,7 @@ class AvisoServidor {
       en: EnEspera.fechaDe(f['en']),
       antes: EnEspera.fechaDe(f['antes']),
       motivo: _campo(f, 'motivo'),
+      hasta: EnEspera.fechaDe(f['hasta']),
       deMas: f['de_mas'] == true,
     );
   }
@@ -144,6 +146,9 @@ class AvisoServidor {
 
   /// Por qué se rechazó.
   final String? motivo;
+
+  /// Hasta cuándo quedó pagado, si se confirmó. Solo lo dice `mis_avisos_pago`.
+  final DateTime? hasta;
 
   /// Lo que debía ya se pagó con otro: este se busca por si pagó dos veces, pero no le deja trabajar ni es lo que debe ahora.
   final bool deMas;

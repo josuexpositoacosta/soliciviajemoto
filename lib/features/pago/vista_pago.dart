@@ -2,6 +2,7 @@
 /// que quedó escrito en el teléfono sale siempre el mismo sitio, también tras apagarse.
 library;
 
+import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 
@@ -27,6 +28,12 @@ enum VistaPago {
 
   /// Paso 3: «¿Llegaste a pagar?».
   pregunta,
+
+  /// PA5: no sabe si pagó. El servidor lo busca, o lo buscará en cuanto lo sepa.
+  noSe,
+
+  /// PA5: «No puedo ahora».
+  luego,
 
   /// PA4: pegar el SMS o escribir el número.
   numero,
@@ -57,10 +64,19 @@ enum VistaPago {
     cargando || gratis || noToca || sinCobro => null,
     sinRed || prepara => 1,
     rellena || codigo => 2,
-    pregunta => 3,
+    pregunta || noSe => 3,
     confirmado => 5,
     _ => 4,
   };
+}
+
+/// PA5, si le toca: dijo que no sabe, o que ahora no puede buscarlo, y nadie tiene su número. Un servidor que no dice si hace
+/// falta confirmar es el de antes, y con él todo sigue como estaba.
+VistaPago? _sinSaber(FichaPago f, MiPago? pago) {
+  final luego = f.pasos.contains(PasoPago.luego);
+  if (pago?.confirmacion == null || !f.sinNumero) return null;
+  if (f.respuesta != RespuestaPago.noSe && !luego) return null;
+  return luego ? VistaPago.luego : VistaPago.noSe;
 }
 
 /// [elegida]: a dónde quiso ir la persona. Se respeta mientras no haya algo más urgente que decirle.
@@ -84,14 +100,15 @@ VistaPago vistaPago({
     if (f.porMandar) {
       return guardado.sinEscribir.contains(f.id)
           ? VistaPago.noGuardado
-          : VistaPago.guardado;
+          : _sinSaber(f, pago) ?? VistaPago.guardado;
     }
     if (f.negado != null) return VistaPago.negado;
     if (f.numeroSinMandar) return VistaPago.revisar;
   }
   // El servidor ya tiene su pago: ni se le pregunta ni se le enseña a dónde pagar.
   if (guardado.enRevision || (pago?.enRevision ?? false)) {
-    return VistaPago.esperando;
+    return (f != null && f.porBuscar ? _sinSaber(f, pago) : null) ??
+        VistaPago.esperando;
   }
   if (elegida == VistaPago.pregunta) return VistaPago.pregunta;
   final sePuede = pago?.sePuedePagar ?? false;

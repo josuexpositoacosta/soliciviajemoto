@@ -22,6 +22,8 @@ import 'package:soliciviajemoto/features/numero/numero.dart';
 import 'package:soliciviajemoto/features/numero/numero_avisos.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares_pantalla.dart';
+import 'package:soliciviajemoto/features/pago/aviso_pago.dart';
+import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -297,11 +299,15 @@ class _FilaLicencia extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = ref.watch(licenciaProvider).value;
+    final ahora = ref.read(relojProvider)();
+    final franja = ref.watch(
+      pagoGuardadoProvider.select((g) => FranjaPago.de(g, ahora)),
+    );
     return FilaAccion(
       key: const Key('boton-mi-licencia'),
       icono: Icons.schedule,
       titulo: MiLicenciaPantalla.titulo,
-      detalle: MiLicenciaPantalla.enUnaLinea(l, ref.read(relojProvider)()),
+      detalle: franja?.corto ?? MiLicenciaPantalla.enUnaLinea(l, ahora),
       alPulsar: () => MiLicenciaPantalla.abrir(context),
     );
   }
