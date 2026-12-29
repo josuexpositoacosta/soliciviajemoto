@@ -27,7 +27,7 @@ import 'pedir_test.dart' show abrirPedir, escribirDestino, tocar;
 /// Lo que contesta el servidor el 29-12-2026: con el horario de verano hasta el 7-11-2027.
 const _servidor = [-300, 1772946000, -240, 1825563600, -300];
 
-final _nota = find.byKey(const Key('hora-de-cuba'), skipOffstage: false);
+final Finder _nota = find.byKey(const Key('hora-de-cuba'), skipOffstage: false);
 
 void main() {
   late List<int> deLaMaquina;

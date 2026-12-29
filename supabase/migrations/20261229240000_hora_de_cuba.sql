@@ -4,6 +4,14 @@
 -- Solo sale a quien manda p_funciones: a las apps que no la entienden no les cambia nada, y la que la manda sin entenderla la ignora.
 set local lock_timeout = '5s';
 
+-- La app se fía de esta base. La de pruebas de Actions aún no sabe lo de la prórroga; si a la de verdad le pasa lo mismo, mejor no seguir.
+do $$
+begin
+  if timestamptz '2026-12-29 12:00+00' at time zone 'America/Havana' <> timestamp '2026-12-29 08:00' then
+    raise warning 'Esta base no sabe que Cuba sigue con el horario de verano hasta el 7-11-2027: las apps irían una hora atrasadas';
+  end if;
+end $$;
+
 create function public.hora_cuba_al_telefono()
 returns jsonb
 language sql
