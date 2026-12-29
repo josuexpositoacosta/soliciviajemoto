@@ -7,7 +7,6 @@ import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
-import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/conductores/contactar.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/entregas.dart';

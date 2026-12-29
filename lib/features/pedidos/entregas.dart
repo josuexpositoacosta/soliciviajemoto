@@ -303,7 +303,10 @@ class EntregasControl extends Notifier<Map<String, EntregaLocal>> {
     );
     try {
       await _guardar();
-      return await _enCola(() => _mandarDe(v.id, delante: t)) ?? true;
+      final quedo = await _enCola<bool?>(
+        () => _mandarDe(v.id, delante: t),
+      );
+      return quedo ?? true;
     } finally {
       _delante = null;
     }
