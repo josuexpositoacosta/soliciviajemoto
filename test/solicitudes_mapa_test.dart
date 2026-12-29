@@ -222,7 +222,11 @@ void main() {
     expect(clave('ficha-s7'), findsOneWidget);
     await tocar(tester, 'ver-lista');
     expect(find.byType(FlutterMap), findsNothing);
-    expect(find.text('8 solicitudes cerca'), findsOneWidget);
+    // El título queda por encima de lo que se ve.
+    expect(
+      find.text('8 solicitudes cerca', skipOffstage: false),
+      findsOneWidget,
+    );
     // Sigue la misma.
     expect(clave('ofrecer-s7').hitTestable(), findsOneWidget);
     expect(clave('titulo-disponible').hitTestable(), findsOneWidget);

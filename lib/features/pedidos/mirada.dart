@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,10 +39,17 @@ class Miradas extends Notifier<Mirada> {
   /// La consulta la pidió él: lo que traiga no espera.
   bool _pedida = false;
 
+  /// Se están pidiendo las siguientes: van detrás de las que ya mira.
+  bool _siguientes = false;
+
+  /// Cuántas antes del final se piden las siguientes al pasar de una en una.
+  static const _cerca = 3;
+
   @override
   Mirada build() {
     _ultimas = const [];
     _pedida = false;
+    _siguientes = false;
     ref.listen(
       conductorProvider.select((e) => e.solicitudes),
       (_, lista) => state = _con(state, lista ?? const []),
@@ -58,16 +67,27 @@ class Miradas extends Notifier<Mirada> {
     final vistas = [for (final s in antes.lista) ?porId[s.id]];
     // Sin nada que mirar no hay a quién molestar.
     final todas = _pedida || vistas.isEmpty;
-    final lista = todas ? ahora : vistas;
+    final yaEstaban = {
+      for (final s in vistas) s.id,
+      if (_siguientes)
+        for (final s in antes.nuevas) s.id,
+    };
+    final otras = [
+      if (!todas)
+        for (final s in ahora)
+          if (!yaEstaban.contains(s.id)) s,
+    ];
+    final lista = todas
+        ? ahora
+        : _siguientes
+        ? [...vistas, ...otras]
+        : vistas;
     final sigue = porId.containsKey(antes.elegida);
     return Mirada(
       lista: lista,
-      nuevas: todas
-          ? const []
-          : [
-              for (final s in ahora)
-                if (!vistas.any((v) => v.id == s.id)) s,
-            ],
+      nuevas: _siguientes && !todas
+          ? [for (final s in antes.nuevas) ?porId[s.id]]
+          : otras,
       elegida: sigue
           ? antes.elegida
           : lista[antes.indice.clamp(0, lista.length - 1)].id,
@@ -99,6 +119,21 @@ class Miradas extends Notifier<Mirada> {
     final lista = state.lista;
     if (lista.isEmpty) return;
     ver(lista[(state.indice + cuanto) % lista.length].id);
+    if (cuanto > 0 && state.indice >= lista.length - _cerca) {
+      unawaited(pedirMas());
+    }
+  }
+
+  /// Las que siguen a las que ya hay, sin mover lo que mira.
+  Future<void> pedirMas() async {
+    // Ya se están pidiendo: la marca es de la otra llamada.
+    if (_siguientes) return;
+    _siguientes = true;
+    try {
+      await ref.read(conductorProvider.notifier).masSolicitudes();
+    } finally {
+      _siguientes = false;
+    }
   }
 
   /// «Actualizar». La que mira sigue siendo la misma.

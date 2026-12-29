@@ -15,6 +15,7 @@ import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/confirmar_salir.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad_vista.dart';
+import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/mi_licencia_pantalla.dart';
@@ -162,6 +163,11 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                       alPulsar: conductor ? _aCliente : _aConductor,
                     ),
                     const FilaPasarApp(),
+                    if (conductor &&
+                        ref.watch(
+                          funcionesProvider.select((f) => f.domicilio != null),
+                        ))
+                      const _FilaDomicilios(),
                   ],
                 ),
                 if (_error case final error?) ...[
@@ -265,6 +271,79 @@ class _FilaTransporte extends ConsumerWidget {
               ?v.chapa,
             ].join(' · '),
       alPulsar: () => context.push(Rutas.conductor).ignore(),
+    );
+  }
+}
+
+/// «Acepto domicilios»: cambia cuando el servidor lo guarda. Si no se pudo, sigue como estaba y lo dice debajo.
+class _FilaDomicilios extends ConsumerStatefulWidget {
+  const new();
+
+  @override
+  ConsumerState<_FilaDomicilios> createState() => _FilaDomiciliosState();
+}
+
+class _FilaDomiciliosState extends ConsumerState<_FilaDomicilios> {
+  bool _cambiando = false;
+  String? _fallo;
+
+  Future<void> _cambiar(bool acepta) async {
+    final funciones = ref.read(funcionesProvider.notifier);
+    final avisos = ScaffoldMessenger.of(context);
+    setState(() {
+      _cambiando = true;
+      _fallo = null;
+    });
+    try {
+      await ref
+          .read(perfilProvider.notifier)
+          .aceptarDomicilios(acepta: acepta);
+    } on Exception catch (e) {
+      // Si se apagó, esta fila se va: lo dice un aviso que se queda.
+      if (funciones.siSeApago(e) case final texto?) {
+        avisos.showSnackBar(SnackBar(content: Text(texto)));
+      } else if (mounted) {
+        setState(() => _fallo = registroFallido(e).mensaje);
+      }
+    } finally {
+      if (mounted) setState(() => _cambiando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final acepta = ref.watch(
+      perfilProvider.select((p) => p.value?.aceptaDomicilios ?? true),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilaInterruptor(
+          key: const Key('interruptor-domicilios'),
+          titulo: 'Acepto domicilios',
+          detalle: acepta
+              ? 'Te salen con las solicitudes'
+              : 'No te salen: solo ves viajes',
+          valor: acepta,
+          cambiando: _cambiando,
+          alCambiar: _cambiar,
+        ),
+        if (_fallo case final fallo?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Medidas.m,
+              0,
+              Medidas.m,
+              Medidas.sm,
+            ),
+            child: Nota(
+              key: const Key('fallo-domicilios'),
+              texto: 'Sigue ${acepta ? 'encendido' : 'apagado'}. $fallo',
+              icono: Icons.error,
+              tono: TonoNota.error,
+            ),
+          ),
+      ],
     );
   }
 }

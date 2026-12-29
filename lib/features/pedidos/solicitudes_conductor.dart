@@ -14,6 +14,7 @@ import 'package:soliciviajemoto/features/pedidos/en_primer_plano.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
@@ -382,11 +383,16 @@ class TarjetaSolicitud extends ConsumerWidget {
               ),
             ],
           ),
+          if (s.domicilio case final d?) ...[
+            const SizedBox(height: Medidas.sm),
+            EtiquetasDomicilio(d),
+          ],
           const SizedBox(height: Medidas.m),
-          Ruta(
-            recogida: s.referencia ?? 'El cliente no dio referencia',
-            destino: s.destino,
-          ),
+          RutaSolicitud(s),
+          if (s.domicilio case final d?) ...[
+            const SizedBox(height: Medidas.sm),
+            CuentasDomicilio(d),
+          ],
           if (s.recogida != null) ...[
             const SizedBox(height: Medidas.sm),
             LargoViaje(solicitud: s),
@@ -412,6 +418,26 @@ class TarjetaSolicitud extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// De dónde a dónde. Un domicilio se recoge y se entrega; en un viaje, la recogida puede llevar su [etiqueta].
+class RutaSolicitud extends StatelessWidget {
+  const new(this.solicitud, {super.key, this.etiqueta});
+
+  final SolicitudCercana solicitud;
+  final String? etiqueta;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = solicitud;
+    final viaje = s.domicilio == null;
+    return Ruta(
+      recogidaEtiqueta: etiqueta ?? (viaje ? 'Recogida' : 'Recoger'),
+      recogida: s.referencia ?? 'El cliente no dio referencia',
+      destinoEtiqueta: viaje ? 'Destino' : 'Entregar',
+      destino: s.aDonde,
     );
   }
 }

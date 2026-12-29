@@ -131,6 +131,10 @@ class PerfilFalso implements PerfilRepositorio {
   String? ciudad = 'Santa Clara';
   LatLng? punto;
   bool disponible = false;
+  bool aceptaDomicilios = true;
+
+  /// Lo que sale al cambiar [aceptaDomicilios], en vez de guardarse.
+  Exception? falloDomicilios;
   final posiciones = <LatLng>[];
   bool sinRedPosicion = false;
   bool sinRedDisponible = false;
@@ -145,7 +149,14 @@ class PerfilFalso implements PerfilRepositorio {
     registroCompleto: registroCompleto,
     ciudad: ciudad,
     disponible: disponible,
+    aceptaDomicilios: aceptaDomicilios,
   );
+
+  @override
+  Future<void> aceptarDomicilios({required bool acepta}) async {
+    if (falloDomicilios case final fallo?) throw fallo;
+    aceptaDomicilios = acepta;
+  }
 
   @override
   Future<Perfil> leer(Usuario usuario) async {

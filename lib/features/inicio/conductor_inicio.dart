@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +16,7 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
+import 'package:soliciviajemoto/core/ui/lista_por_partes.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
@@ -31,8 +33,9 @@ import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/mirada.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
-    show Nota, TonoNota;
+    show EnlaceAccion, Nota, TonoNota;
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_mapa.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -89,6 +92,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   /// Le acaban de elegir para este viaje y aún no lo ha abierto.
   String? _elegido;
   final _tarjetaElegida = GlobalKey();
+  final _desplaza = ScrollController();
   late final AppLifecycleListener _ciclo;
   late final _vigia = VigiaUbicacion(
     gps: () => ref.read(gpsProvider),
@@ -122,6 +126,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   @override
   void dispose() {
     _ciclo.dispose();
+    _desplaza.dispose();
     _vigia.mirar(si: false);
     super.dispose();
   }
@@ -230,19 +235,33 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
 
   void _cambiarVista({required bool enLista}) {
     // La lista enseña la misma que se miraba en el mapa.
-    if (enLista) _irATarjeta();
+    if (enLista) unawaited(_irATarjeta());
     setState(() => _enLista = enLista);
     unawaited(ref.read(memoriaVistaProvider).guardar(enLista: enLista));
   }
 
-  void _irATarjeta() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    final sitio = _tarjetaElegida.currentContext;
-    if (sitio != null) Scrollable.ensureVisible(sitio).ignore();
-  });
+  /// Solo existen las tarjetas que se ven: si aún no está, se baja desde arriba pantalla a pantalla hasta dar con ella.
+  Future<void> _irATarjeta() async {
+    await WidgetsBinding.instance.endOfFrame;
+    for (var bajar = false; mounted && _desplaza.hasClients; bajar = true) {
+      final sitio = _tarjetaElegida.currentContext;
+      if (sitio != null && sitio.mounted) {
+        return await Scrollable.ensureVisible(sitio);
+      }
+      final p = _desplaza.position;
+      if (bajar && p.pixels >= p.maxScrollExtent) return;
+      _desplaza.jumpTo(
+        bajar
+            ? math.min(p.pixels + p.viewportDimension, p.maxScrollExtent)
+            : 0,
+      );
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
 
   void _verNuevas() {
     ref.read(miradaProvider.notifier).verNuevas();
-    if (_enLista ?? false) _irATarjeta();
+    if (_enLista ?? false) unawaited(_irATarjeta());
   }
 
   void _alElegido(String id) {
@@ -626,7 +645,10 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
             key: const Key('ver-lista'),
             icono: Icons.list,
             tono: Tono.neutro,
-            titulo: _cuantasCerca(cuantas),
+            titulo: _cuantasCerca(
+              cuantas,
+              hayMas: ref.read(conductorProvider).hayMas,
+            ),
             detalle: 'Ver la lista',
             alPulsar: () => _cambiarVista(enLista: true),
           ),
@@ -636,8 +658,8 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     );
   }
 
-  static String _cuantasCerca(int n) =>
-      n == 1 ? '1 solicitud cerca' : '$n solicitudes cerca';
+  static String _cuantasCerca(int n, {required bool hayMas}) =>
+      n == 1 ? '1 solicitud cerca' : '$n${hayMas ? '+' : ''} solicitudes cerca';
 
   Widget _actualizar(ConductorEstado estado, String texto) => Boton(
     key: const Key('boton-actualizar-solicitudes'),
@@ -682,7 +704,24 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
 
   _Panel _solicitud(Mirada mirada, ConductorEstado estado) {
     final s = mirada.actual!;
-    final ficha = _ficha(s, mirada);
+    // Sin otra a la que pasar no haría nada.
+    final noMeInteresa = s.domicilio == null || mirada.lista.length < 2
+        ? null
+        : EnlaceAccion(
+            key: const Key('no-me-interesa'),
+            texto: 'No me interesa',
+            icono: Icons.arrow_forward,
+            alPulsar: () => ref.read(miradaProvider.notifier).pasar(1),
+          );
+    // En un teléfono bajo o con la letra grande taparía qué es: va al subir la hoja, y la flecha hace lo mismo.
+    final cabe =
+        MediaQuery.sizeOf(context).height /
+            MediaQuery.textScalerOf(context).scale(1) >=
+        520;
+    final ficha = [
+      ..._ficha(s, mirada, hayMas: estado.hayMas),
+      if (!cabe) ?noMeInteresa,
+    ];
     final previos = [
       if (mirada.perdida)
         const Nota(
@@ -727,10 +766,11 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
             ),
           ],
         ),
+        if (cabe) ?noMeInteresa,
       ],
       recogidos: previos.length + ficha.length,
-      // La distancia, con las flechas.
-      minimo: previos.length + 1,
+      // La distancia, con las flechas, y que es un domicilio.
+      minimo: previos.length + (s.domicilio == null ? 1 : 2),
     );
   }
 
@@ -755,7 +795,11 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         );
 
   /// La solicitud que mira, a trozos: con poco sitio se ven los primeros y los demás, al subir la hoja.
-  List<Widget> _ficha(SolicitudCercana s, Mirada mirada) {
+  List<Widget> _ficha(
+    SolicitudCercana s,
+    Mirada mirada, {
+    required bool hayMas,
+  }) {
     final p = Paleta.de(context);
     final cuantas = mirada.lista.length;
     return [
@@ -784,7 +828,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Medidas.s),
                   child: Text(
-                    '${mirada.indice + 1} de $cuantas',
+                    '${mirada.indice + 1} de $cuantas${hayMas ? '+' : ''}',
                     style: const TextStyle(
                       fontSize: Letra.pequeno,
                       fontWeight: FontWeight.w600,
@@ -801,11 +845,12 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
             ),
         ],
       ),
+      if (s.domicilio case final d?) EtiquetasDomicilio(d),
       Stack(
         clipBehavior: Clip.none,
         children: [
           // La raya que une las dos paradas.
-          if (s.destino != null)
+          if (s.aDonde != null)
             Positioned(
               left: 9,
               top: 22,
@@ -813,10 +858,18 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
               width: 2,
               child: ColoredBox(color: p.borde),
             ),
-          Ruta(recogida: s.referencia ?? 'El cliente no dio referencia'),
+          Ruta(
+            recogidaEtiqueta: s.domicilio == null ? 'Recogida' : 'Recoger',
+            recogida: s.referencia ?? 'El cliente no dio referencia',
+          ),
         ],
       ),
-      if (s.destino case final destino?) _Destino(destino),
+      if (s.aDonde case final destino?)
+        _Destino(
+          destino,
+          etiqueta: s.domicilio == null ? 'Destino' : 'Entregar',
+        ),
+      if (s.domicilio case final d?) CuentasDomicilio(d),
       if (s.recogida != null) LargoViaje(solicitud: s, porCalles: true),
       if (s.nota case final nota?)
         Nota(texto: nota, icono: Icons.sticky_note_2),
@@ -865,19 +918,19 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
             children: [
               if (!bajo) arriba,
               Expanded(
-                child: SingleChildScrollView(
+                child: CustomScrollView(
                   key: const Key('lista-solicitudes'),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (bajo) arriba,
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          Medidas.m,
-                          Medidas.xs,
-                          Medidas.m,
-                          Medidas.m,
-                        ),
+                  controller: _desplaza,
+                  slivers: [
+                    if (bajo) SliverToBoxAdapter(child: arriba),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        Medidas.m,
+                        Medidas.xs,
+                        Medidas.m,
+                        0,
+                      ),
+                      sliver: SliverToBoxAdapter(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -894,7 +947,10 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
                                     child: Text(
                                       lista.isEmpty
                                           ? 'Solicitudes'
-                                          : _cuantasCerca(lista.length),
+                                          : _cuantasCerca(
+                                              lista.length,
+                                              hayMas: estado.hayMas,
+                                            ),
                                       style: Theme.of(context)
                                           .textTheme
                                           .titleLarge,
@@ -928,29 +984,44 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
                               FalloSolicitudes(fallo),
                               hueco,
                             ],
-                            for (final s in lista) ...[
-                              KeyedSubtree(
-                                key: s.id == mirada.elegida
-                                    ? _tarjetaElegida
-                                    : null,
-                                child: TarjetaSolicitud(
-                                  key: Key('solicitud-${s.id}'),
-                                  solicitud: s,
-                                  principal: identical(s, primera),
-                                  primera: identical(s, lista.first),
-                                  alOfrecer: () {
-                                    ref.read(miradaProvider.notifier).ver(s.id);
-                                    context.push(Rutas.ofertar(s.id)).ignore();
-                                  },
-                                ),
-                              ),
-                              hueco,
-                            ],
                           ],
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        Medidas.m,
+                        0,
+                        Medidas.m,
+                        Medidas.m + Medidas.sm,
+                      ),
+                      sliver: ListaPorPartes<SolicitudCercana>(
+                        filas: lista,
+                        clave: (s) => s.id,
+                        separador: hueco,
+                        hayMas: estado.hayMas,
+                        pedirMas: (_) => unawaited(
+                          ref.read(miradaProvider.notifier).pedirMas(),
+                        ),
+                        pidiendoMas: estado.pidiendoMas,
+                        refrescando: estado.consultando,
+                        fallo: estado.falloMas?.mensaje,
+                        fila: (context, s, i) => KeyedSubtree(
+                          key: s.id == mirada.elegida ? _tarjetaElegida : null,
+                          child: TarjetaSolicitud(
+                            key: Key('solicitud-${s.id}'),
+                            solicitud: s,
+                            principal: identical(s, primera),
+                            primera: i == 0,
+                            alOfrecer: () {
+                              ref.read(miradaProvider.notifier).ver(s.id);
+                              context.push(Rutas.ofertar(s.id)).ignore();
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -1001,9 +1072,10 @@ class _Texto extends StatelessWidget {
 
 /// El destino como en [Ruta], en un trozo aparte.
 class _Destino extends StatelessWidget {
-  const new(this.destino);
+  const new(this.destino, {required this.etiqueta});
 
   final String destino;
+  final String etiqueta;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -1016,7 +1088,7 @@ class _Destino extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Destino',
+              etiqueta,
               style: TextStyle(
                 fontSize: Letra.mini,
                 fontWeight: FontWeight.w600,

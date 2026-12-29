@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/mapa/encuadre.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
@@ -575,6 +576,7 @@ class _MapaState extends ConsumerState<_Mapa> {
       final nueva = aqui.any((x) => nuevas.contains(x.id));
       final descripcion =
           '${nueva ? 'Nueva. ' : ''}${s.paraTi ? 'Te eligió a ti. ' : ''}'
+          '${s.domicilio == null ? '' : 'Domicilio. '}'
           'Recogida ${distanciaTexto(s.distancia)}'
           '${s.destino == null ? '' : ', a ${s.destino}'}'
           '${aqui.length > 1 ? '. Hay ${aqui.length} solicitudes aquí' : ''}';
@@ -588,6 +590,7 @@ class _MapaState extends ConsumerState<_Mapa> {
             cuantas: aqui.length,
             elegida: elegida,
             nueva: nueva,
+            paquete: s.domicilio != null,
             descripcion: descripcion,
             alPulsar: () => ref.read(miradaProvider.notifier).ver(toca),
           ),
@@ -618,6 +621,7 @@ class _Marcador extends StatelessWidget {
     required this.cuantas,
     required this.elegida,
     required this.nueva,
+    required this.paquete,
     required this.descripcion,
     required this.alPulsar,
     super.key,
@@ -626,6 +630,9 @@ class _Marcador extends StatelessWidget {
   final int cuantas;
   final bool elegida;
   final bool nueva;
+
+  /// Es un domicilio.
+  final bool paquete;
   final String descripcion;
   final VoidCallback alPulsar;
 
@@ -672,6 +679,12 @@ class _Marcador extends StatelessWidget {
                       color: frente,
                       espaciado: 0,
                     ),
+                  )
+                : paquete
+                ? DibujoPropio(
+                    IconoPropio.recoger,
+                    lado: elegida ? 28 : 22,
+                    color: frente,
                   )
                 : Icon(Icons.hail, size: elegida ? 28 : 22, color: frente),
           ),

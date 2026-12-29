@@ -42,6 +42,9 @@ class PedidosFalso implements PedidosRepositorio {
   // Conductor.
   List<SolicitudCercana> cercanas = const [];
 
+  /// Cuántas manda de una vez: 20, o 30 a una app que no conoce.
+  int porPagina = SolicitudCercana.porPagina;
+
   /// Lo que trajo la apertura; se da una vez, como la de verdad.
   SolicitudesAlAbrir? alAbrir;
   final ofertasEnviadas = <String, NuevaOferta>{};
@@ -213,8 +216,17 @@ class PedidosFalso implements PedidosRepositorio {
   }
 
   @override
-  Future<List<SolicitudCercana>> solicitudesCercanas() =>
-      _hacer('cercanas', '', () => cercanas);
+  Future<List<SolicitudCercana>> solicitudesCercanas({String? tras}) => _hacer(
+    'cercanas',
+    tras ?? '',
+    () => [
+      ...cercanas
+          .skip(
+            tras == null ? 0 : cercanas.indexWhere((s) => s.id == tras) + 1,
+          )
+          .take(porPagina),
+    ],
+  );
 
   @override
   Future<EstadoOferta> enviarOferta(NuevaOferta o) =>

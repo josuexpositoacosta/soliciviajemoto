@@ -83,7 +83,8 @@ abstract class PedidosRepositorio {
 
   // ── Conductor ──
 
-  Future<List<SolicitudCercana>> solicitudesCercanas();
+  /// Las primeras o, con [tras], las que siguen a esa: [SolicitudCercana.porPagina] cada vez.
+  Future<List<SolicitudCercana>> solicitudesCercanas({String? tras});
 
   /// Las que ya llegaron con la apertura, sin pedir nada; null si no hay o ya se dieron.
   Future<SolicitudesAlAbrir?> solicitudesAlAbrir();

@@ -290,6 +290,9 @@ class SolicitudCercana {
     this.domicilio,
   });
 
+  /// Las que manda el servidor de una vez. Con menos, o con más (así contesta a una app que no conoce), no hay otras.
+  static const porPagina = 20;
+
   /// [pedida]: cuándo se mandó la consulta. La ventaja se cuenta desde ahí, para no enseñar nunca más de la que queda.
   factory desde(Map<String, dynamic> f, {DateTime? pedida}) => SolicitudCercana(
     id: f['id'] as String,
@@ -345,6 +348,13 @@ class SolicitudCercana {
 
   /// Lo que se lleva, sin quién recibe; null en un viaje.
   final Domicilio? domicilio;
+
+  /// A dónde va, como se enseña antes de aceptar. De un domicilio, solo la calle.
+  String? get aDonde => switch (domicilio) {
+    null => destino,
+    Domicilio(:final cerca?) => 'Cerca de $cerca',
+    _ => 'Sin la calle: míralo en el mapa',
+  };
 
   /// Metros de la recogida al destino en línea recta, no por las calles; null si falta un punto.
   double? get largo => switch ((recogida, destinoPunto)) {
