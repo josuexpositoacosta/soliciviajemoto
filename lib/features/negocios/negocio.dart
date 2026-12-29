@@ -3,6 +3,7 @@
 library;
 
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/features/actualizar/textos.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 
@@ -81,16 +82,14 @@ class Articulo {
       nombre: nombre,
       id: _texto(f['id']),
       precio: f['precio'] is int ? f['precio'] as int : null,
-      de: de == null ? null : DateTime.tryParse(de),
+      de: de == null || DateTime.tryParse(de) == null ? null : diaDeCuba(de),
     );
   }
 }
 
 /// «de hoy», «de ayer», «de hace 3 días».
 String edadDePrecio(DateTime de, DateTime ahora) {
-  final dias = DateTime.utc(ahora.year, ahora.month, ahora.day)
-      .difference(DateTime.utc(de.year, de.month, de.day))
-      .inDays;
+  final dias = enCuba(ahora).fecha.difference(enCuba(de).fecha).inDays;
   return dias <= 0
       ? 'de hoy'
       : dias == 1
@@ -100,13 +99,9 @@ String edadDePrecio(DateTime de, DateTime ahora) {
 
 /// «de hoy a las 6:40 p. m.», «de ayer a las…», «del 3 de enero»: de cuándo es lo que se enseña sin internet.
 String deCuandoTexto(DateTime visto, DateTime ahora, {required bool de24}) {
-  final v = visto.toLocal();
-  final a = ahora.toLocal();
-  final dias = DateTime.utc(a.year, a.month, a.day)
-      .difference(DateTime.utc(v.year, v.month, v.day))
-      .inDays;
-  if (dias > 1) return 'del ${fechaTexto(v)}';
-  return 'de ${dias <= 0 ? 'hoy' : 'ayer'} a las ${horaTexto(v, de24: de24)}';
+  final dias = enCuba(ahora).fecha.difference(enCuba(visto).fecha).inDays;
+  if (dias > 1) return 'del ${fechaTexto(visto)}';
+  return 'de ${dias <= 0 ? 'hoy' : 'ayer'} a las ${horaTexto(visto, de24: de24)}';
 }
 
 const _nombresDia = [
@@ -147,8 +142,9 @@ class Horario {
   bool get vacio => tramos.isEmpty;
 
   bool abierto(DateTime ahora) {
-    final min = ahora.hour * 60 + ahora.minute;
-    final hoy = ahora.weekday;
+    final c = enCuba(ahora);
+    final min = c.hora * 60 + c.minuto;
+    final hoy = c.diaSemana;
     final ayer = hoy == 1 ? 7 : hoy - 1;
     return tramos.any((t) {
       final pasaDeDia = t.a <= t.de;
@@ -159,9 +155,10 @@ class Horario {
 
   /// «Abre hoy a las…», «Abre mañana a las…», «Abre el lunes a las…»; null si no tiene horario.
   String? proximaApertura(DateTime ahora, {required bool de24}) {
-    final min = ahora.hour * 60 + ahora.minute;
+    final c = enCuba(ahora);
+    final min = c.hora * 60 + c.minuto;
     for (var faltan = 0; faltan <= 7; faltan++) {
-      final dia = (ahora.weekday - 1 + faltan) % 7 + 1;
+      final dia = (c.diaSemana - 1 + faltan) % 7 + 1;
       int? primera;
       for (final t in tramos) {
         if (!t.dias.contains(dia) || faltan == 0 && t.de <= min) continue;
@@ -178,8 +175,10 @@ class Horario {
     return null;
   }
 
-  static String _hora(int min, bool de24) =>
-      horaTexto(DateTime(2000, 5, 5, min ~/ 60 % 24, min % 60), de24: de24);
+  static String _hora(int min, bool de24) => horaTexto(
+    momentoEnCuba(2027, 5, 5, min ~/ 60 % 24, min % 60),
+    de24: de24,
+  );
 
   static String _dias(List<int> dias) {
     final d = [...dias]..sort();
