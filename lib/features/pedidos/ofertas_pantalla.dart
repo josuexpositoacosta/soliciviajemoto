@@ -19,6 +19,7 @@ import 'package:soliciviajemoto/features/cerca/cerca_control.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
+import 'package:soliciviajemoto/features/niveles/insignia.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/cuenta_atras.dart';
 import 'package:soliciviajemoto/features/pedidos/en_primer_plano.dart';
@@ -925,6 +926,7 @@ class TarjetaOferta extends StatelessWidget {
                         ],
                       ),
                     ],
+                    if (o.nivel case final nivel?) InsigniaNivel(nivel),
                   ],
                 ),
               ),

@@ -257,7 +257,11 @@ class Plan {
   String? get rebaja {
     final d = descuento;
     if (d == null) return null;
-    final por = d.por == 'invitados' ? ' por invitar' : '';
+    final por = switch (d.por) {
+      'invitados' => ' por invitar',
+      'nivel' => ' por tu nivel',
+      _ => '',
+    };
     return 'Antes ${dinero(d.antes, moneda)}, con ${d.porciento} % de descuento$por: son ${dinero(importe, moneda)}.';
   }
 }

@@ -939,6 +939,30 @@ const guiaInvitar = GuiaAyuda(
   ],
 );
 
+const guiaNivel = GuiaAyuda(
+  id: 'mi_nivel',
+  rol: RolGuia.conductor,
+  orden: 376,
+  pantalla: 'Mi nivel',
+  pasos: [
+    PasoAyuda(
+      'nivel-camino',
+      'Haz viajes',
+      'Con tus viajes, o invitando a otros, subes de nivel.',
+    ),
+    PasoAyuda(
+      'nivel-falta',
+      'Subes de nivel',
+      'Aquí ves cuánto te falta para el siguiente.',
+    ),
+    PasoAyuda(
+      'nivel-tienes',
+      'Lo que te da',
+      'Subir añade ventajas. Nadie empieza con menos para trabajar.',
+    ),
+  ],
+);
+
 const guiaPonerCodigo = GuiaAyuda(
   id: 'poner_codigo',
   rol: RolGuia.conductor,

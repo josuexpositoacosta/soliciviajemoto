@@ -486,6 +486,7 @@ class _BuscarConductorPantallaState
                 marca: h.marca,
                 color: h.color,
                 disponible: h.disponible,
+                nivel: h.ficha?.nivel,
               ),
               if (h.mio != null) ...[
                 const SizedBox(height: Medidas.sm),

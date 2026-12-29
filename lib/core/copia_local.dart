@@ -93,6 +93,9 @@ enum ParteCopia {
   /// El código de quien me invitó, puesto sin red y aún sin mandar.
   invitarPendiente,
 
+  /// Lo último visto de «Mi nivel».
+  nivel,
+
   /// Conductor: los domicilios que lleva o acaba de entregar, con los toques sin mandar (`EntregasControl`).
   entregas,
 
@@ -146,6 +149,9 @@ enum Marca {
 
   /// Acaba de registrarse como conductor: preguntarle una vez quién le invitó.
   preguntarInvito,
+
+  /// Apagó su insignia de nivel y el servidor aún no lo sabe.
+  nivelPorOcultar,
 }
 
 /// Copia en el teléfono de los datos del usuario con sesión. Nunca guarda tokens ni contraseñas.

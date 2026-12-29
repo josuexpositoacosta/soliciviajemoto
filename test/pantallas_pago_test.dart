@@ -747,9 +747,16 @@ void main() {
     expect(
       Plan.desde({
         ...rebajado,
-        'descuento': {'por': 'nivel', 'porciento': 5, 'antes': 500},
+        'descuento': {'por': 'otro', 'porciento': 5, 'antes': 500},
       })!.rebaja,
       'Antes 500 CUP, con 5 % de descuento: son 450 CUP.',
+    );
+    expect(
+      Plan.desde({
+        ...rebajado,
+        'descuento': {'por': 'nivel', 'porciento': 5, 'antes': 500},
+      })!.rebaja,
+      'Antes 500 CUP, con 5 % de descuento por tu nivel: son 450 CUP.',
     );
     expect(MiPago.desde(porPagar).plan!.rebaja, isNull);
   });

@@ -256,6 +256,7 @@ class TarjetaTransporte extends StatelessWidget {
                     tipo: ficha.tipo,
                     marca: ficha.marca,
                     color: ficha.color,
+                    nivel: ficha.nivel,
                     // Con él en el mapa va en la línea de abajo, junto a cuándo se vio.
                     disponible: c == null ? disponible : null,
                   ),

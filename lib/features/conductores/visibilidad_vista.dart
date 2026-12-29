@@ -15,6 +15,9 @@ import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
 import 'package:soliciviajemoto/features/conductores/opciones.dart';
 import 'package:soliciviajemoto/features/conductores/tarifa_pantalla.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
+import 'package:soliciviajemoto/features/funciones/funciones.dart';
+import 'package:soliciviajemoto/features/niveles/insignia.dart';
+import 'package:soliciviajemoto/features/niveles/nivel.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -229,6 +232,8 @@ class VisibilidadConductor extends ConsumerWidget {
               apagado: 'Nadie te tiene guardado.',
               estado: estado,
             ),
+            if (ref.watch(funcionesProvider.select((f) => f.niveles)))
+              const InterruptorInsignia(relleno: _relleno),
             if (permisos.ficha)
               EnlaceAccion(
                 key: const Key('ver-ficha'),
@@ -414,6 +419,10 @@ class _VistaFichaState extends ConsumerState<VistaFicha> {
     final tarifa = (estado.permisos?.verTarifa ?? false) ? suTarifa : null;
     final suTelefono = perfil.telefonoVisible ? perfil.telefono : null;
     final permisos = estado.permisos;
+    final nivel = ref.watch(nivelProvider);
+    final insignia = nivel.ensena && nivel.datos!.nivel > 1
+        ? nivel.datos!.nombre
+        : null;
     final telefono = (permisos?.telefono ?? false) ? suTelefono : null;
     final chapa = (permisos?.chapa ?? false) ? v.chapa : null;
     // Como lo recorta el servidor.
@@ -445,6 +454,7 @@ class _VistaFichaState extends ConsumerState<VistaFicha> {
               marca: v.marca,
               color: v.color,
               disponible: perfil.disponible,
+              nivel: insignia,
             ),
             if (telefono != null || chapa != null || tarifa != null) ...[
               const SizedBox(height: Medidas.sm),

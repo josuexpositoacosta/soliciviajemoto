@@ -36,7 +36,9 @@ const recorridos = <String, Set<String>>{
   // Cruza datos; las filas van por partes.
   'lib/features/conductores/buscar_conductor_pantalla.dart': {'[…]', '_delServidor ?? const <Ficha>[]', 'buscarPorNombre(_texto, lista, (g) => g.nombre)', 'cerca?.buscar(_texto, ahora: ahora) ?? const <ConductorCerca>[]', 'cerca?.vistos( ahora: ahora, filtro: const FiltroCerca(metros: FiltroCerca.sinTope), ) ?? const <ConductorCerca>[]', 'lista', 'servidor.values'},
   // Las novedades: tres como mucho, en una hoja corta.
-  'lib/features/funciones/tira_novedades.dart': {'textos'},
+  'lib/features/funciones/tira_novedades.dart': {'destinos', 'textos'},
+  // Los tres niveles.
+  'lib/features/niveles/nivel_pantalla.dart': {'var n = 1; n <= 3; n++'},
   // Casa y Trabajo.
   'lib/features/inicio/accesos_rapidos.dart': {'[…]'},
   // Datos para el mapa.

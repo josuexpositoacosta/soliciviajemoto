@@ -19,6 +19,9 @@ abstract final class Rutas {
   static const String invitar = '/invitar';
   static const String ponerCodigo = '/invitar/codigo';
 
+  /// Conductor: su nivel.
+  static const String miNivel = '/mi-nivel';
+
   /// Buscar negocios cerca.
   static const String negocios = '/negocios';
 

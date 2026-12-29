@@ -21,12 +21,14 @@ import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/invitar/invitar.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/mi_licencia_pantalla.dart';
+import 'package:soliciviajemoto/features/niveles/nivel.dart';
 import 'package:soliciviajemoto/features/numero/numero.dart';
 import 'package:soliciviajemoto/features/numero/numero_avisos.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/aviso_pago.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -96,12 +98,13 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
     if (usuario == null) return const SizedBox.shrink();
     final conductor = perfil?.rol == Rol.conductor;
     final actualizar = ref.watch(nivelVersionProvider) != null;
-    final (domicilios, auxilio, referidos) = ref.watch(
+    final (domicilios, auxilio, referidos, niveles) = ref.watch(
       funcionesProvider.select(
         (f) => (
           conductor && f.domicilio != null,
           conductor && f.auxilio != null,
           conductor && f.referidos != null,
+          conductor && f.niveles,
         ),
       ),
     );
@@ -154,8 +157,13 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                     ),
                     const SizedBox(height: Medidas.sm),
                   ],
-                  if (referidos) ...[
-                    const ListaFilas(filas: [_FilaInvitar()]),
+                  if (niveles || referidos) ...[
+                    ListaFilas(
+                      filas: [
+                        if (niveles) const _FilaNivel(),
+                        if (referidos) const _FilaInvitar(),
+                      ],
+                    ),
                     const SizedBox(height: Medidas.sm),
                   ],
                   const VisibilidadConductor(),
@@ -298,6 +306,25 @@ class _FilaTransporte extends ConsumerWidget {
               ?v.chapa,
             ].join(' · '),
       alPulsar: () => context.push(Rutas.conductor).ignore(),
+    );
+  }
+}
+
+/// Lo que dice sale de lo guardado.
+class _FilaNivel extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final d = ref.watch(nivelProvider.select((n) => n.datos));
+    return FilaAccion(
+      key: const Key('boton-mi-nivel'),
+      icono: Icons.workspace_premium,
+      titulo: 'Mi nivel',
+      detalle: d == null
+          ? 'Tu nivel y lo que viene'
+          : '${d.nombre} · ${viajesTexto(d.viajes)}',
+      alPulsar: () => context.push(Rutas.miNivel).ignore(),
     );
   }
 }
