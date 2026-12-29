@@ -686,7 +686,8 @@ mixin _Vistas on _Acciones {
             numero: hayEntrar ? 2 : 1,
             titulo: 'Transfiere $monto',
             detalle: transferir,
-            masDetalle: p.plan!.rebaja,
+            // Ya dentro, la rebaja va en el «Monto» de abajo.
+            masDetalle: entro ? null : p.plan!.rebaja,
             ahora: entro,
           ),
           if (salir != null)
