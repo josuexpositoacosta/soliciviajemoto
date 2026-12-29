@@ -55,7 +55,7 @@ comment on column public.auxilios.ayuda_id is 'Quien dijo «Voy». Vacío si aú
 alter table public.auxilios enable row level security;
 revoke all on public.auxilios from public, anon, authenticated;
 
--- Uno en marcha por persona. Son pocos: con el primero, enviar_posicion() sabe al momento que no hay ninguno.
+-- Uno en marcha por persona. Son pocos: con el primero se sabe al momento que no hay ninguno.
 create unique index auxilios_en_marcha_idx on public.auxilios (conductor_id) where cerrado_en is null;
 create unique index auxilios_ayuda_idx on public.auxilios (ayuda_id) where cerrado_en is null;
 create index auxilios_por_dia_idx on public.auxilios (conductor_id, creado_en);
@@ -564,7 +564,7 @@ comment on function public.cerrar_auxilio is
   'La terminan los dos; quien la pidió puede dar las gracias, también después, o decir con p_cancelar que no venga. Si aún no iba nadie, queda cancelada. Repetirla no cambia cómo acabó.';
 
 -- ---------------------------------------------------------------------------------------------
--- enviar_posicion(): lo mismo de antes y, solo si lo hay, un auxilio
+-- enviar_posicion() para quien quiere saber si hay un auxilio
 -- ---------------------------------------------------------------------------------------------
 
 -- Lo justo para el aviso o para saber que el suyo sigue; el resto se pide con auxilio_actual(). Nada de aquí impide guardar la posición.
@@ -595,57 +595,28 @@ exception when others then
 end;
 $$;
 
--- Cambia lo que devuelve: hay que borrarla y crearla. El cuerpo es el de 20261223001000 con el cambio de 20261229100000.
-drop function public.enviar_posicion(double precision, double precision);
-create function public.enviar_posicion(p_lat double precision, p_lon double precision)
+-- La de dos datos, que es la que llaman las apps instaladas, no se toca: sigue sin devolver nada. Devolver algo, aunque sea «null», añade unos
+-- 65 bytes de cabeceras a cada envío, y es la llamada que más se repite: solo los paga quien quiere ayudar o tiene un auxilio en marcha.
+-- Sin valor por defecto: con él, la API no sabría a cuál de las dos llama una app instalada.
+create function public.enviar_posicion(p_lat double precision, p_lon double precision, p_auxilio boolean)
 returns jsonb
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  yo uuid := auth.uid();
-  viaje record;
   el_auxilio jsonb;
 begin
-  if yo is null then
-    raise exception 'Hay que entrar antes' using errcode = 'insufficient_privilege';
-  end if;
-  -- «is not true» rechaza también los vacíos.
-  if (p_lat between -90 and 90 and p_lon between -180 and 180) is not true then
-    raise exception 'Posición fuera de rango' using errcode = 'check_violation';
-  end if;
-
-  update public.perfiles
-     set ubicacion = extensions.st_setsrid(extensions.st_makepoint(p_lon, p_lat), 4326)::extensions.geography,
-         ubicacion_en = now()
-   where id = yo;
-
-  -- Casi siempre ninguno.
-  for viaje in
-    select s.id, s.cliente_id from public.solicitudes s
-    where s.conductor_id = yo
-      and s.recogida_en between now() - interval '12 hours' and now() + interval '45 minutes'
-      and public.conductor_se_ve(s)
-      and (not s.es_domicilio or privado.entiende_funcion(s.cliente_id, 'domicilio'))
-  loop
-    perform public.avisar_posicion(viaje.cliente_id, viaje.id, p_lat, p_lon);
-  end loop;
-
+  perform public.enviar_posicion(p_lat, p_lon);
   -- Casi siempre no hay ninguno en todo el país, y no se mira nada más.
-  if exists (select 1 from public.auxilios a where a.cerrado_en is null) then
-    el_auxilio := privado.auxilio_al_moverse(yo, p_lat, p_lon);
+  if p_auxilio and exists (select 1 from public.auxilios a where a.cerrado_en is null) then
+    el_auxilio := privado.auxilio_al_moverse(auth.uid(), p_lat, p_lon);
   end if;
-  if el_auxilio is null then
-    -- 204, sin cuerpo, como cuando no devolvía nada.
-    perform set_config('response.status', '204', true);
-    return null;
-  end if;
-  return jsonb_build_object('auxilio', el_auxilio);
+  return case when el_auxilio is not null then jsonb_build_object('auxilio', el_auxilio) end;
 end;
 $$;
-comment on function public.enviar_posicion is
-  'Guarda la última posición propia con la hora del servidor y, yendo a recoger o a ayudar, se la manda a quien espera. Devuelve {"auxilio": …} solo si pidió uno, va a uno o hay uno cerca al que puede ir; si no, nada.';
+comment on function public.enviar_posicion(double precision, double precision, boolean) is
+  'Como enviar_posicion(p_lat, p_lon) y, con p_auxilio, devuelve {"auxilio": …} si pidió uno, va a uno (y entonces se la manda a quien espera) o hay uno cerca al que puede ir; si no, vacío.';
 
 -- El interruptor de su perfil. Solo sale cuando es que sí.
 select pg_temp.cambiar('public.abrir_app(text, text, text, text, bigint)', $v$'guardable', p.guardable,$v$,
@@ -768,8 +739,8 @@ revoke execute on function privado.puede_ayudar, privado.metros_auxilio, privado
   privado.ficha_auxilio, privado.caducar_auxilios, privado.auxilio_al_moverse, privado.en_marcha_auxilio, privado.olvidar_auxilios
   from public, anon, authenticated;
 revoke execute on function public.pedir_auxilio, public.auxilio_listas, public.quiero_ayudar, public.auxilio_actual, public.voy,
-  public.dejar_auxilio, public.cerrar_auxilio, public.enviar_posicion, public.control_auxilios from public, anon;
+  public.dejar_auxilio, public.cerrar_auxilio, public.enviar_posicion(double precision, double precision, boolean), public.control_auxilios from public, anon;
 grant execute on function public.pedir_auxilio, public.auxilio_listas, public.quiero_ayudar, public.auxilio_actual, public.voy,
-  public.dejar_auxilio, public.cerrar_auxilio, public.enviar_posicion, public.control_auxilios to authenticated;
+  public.dejar_auxilio, public.cerrar_auxilio, public.enviar_posicion(double precision, double precision, boolean), public.control_auxilios to authenticated;
 
 drop function pg_temp.cambiar(regprocedure, text, text);
