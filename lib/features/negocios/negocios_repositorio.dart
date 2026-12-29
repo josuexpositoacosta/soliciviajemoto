@@ -58,6 +58,24 @@ class NegociosRepositorio {
 
   Future<Object?> ficha(String id) => _servidor('negocio', {'p_id': id});
 
+  /// Una página del catálogo; la primera sin [seccion] ni [texto] trae además `secciones`.
+  Future<Map<String, dynamic>> articulos(
+    String id, {
+    String? clase,
+    String? seccion,
+    String texto = '',
+    Object? tras,
+  }) async {
+    final r = await _servidor('negocio_articulos', {
+      'p_id': id,
+      'p_clase': ?clase,
+      'p_seccion': ?seccion,
+      if (texto.runes.length >= 2) 'p_texto': texto,
+      'p_tras': ?tras,
+    });
+    return r is Map<String, dynamic> ? r : const {};
+  }
+
   Future<void> denunciar(Map<String, dynamic> datos) =>
       _servidor('denunciar_negocio', datos);
 }
@@ -73,7 +91,7 @@ typedef BusquedaGuardada = ({
   DateTime en,
 });
 
-/// La última búsqueda y las fichas abiertas en los últimos 7 días, de la cuenta con sesión.
+/// La última búsqueda y las fichas y catálogos abiertos en los últimos 7 días, de la cuenta con sesión.
 class NegociosGuardados {
   new(this._usuario, this._copia, this._ahora);
 
@@ -125,8 +143,8 @@ class NegociosGuardados {
     });
   }
 
-  Future<Map<String, dynamic>> _fichas(String usuario) async {
-    final d = await _copia.leer(usuario, ParteCopia.negociosFichas);
+  Future<Map<String, dynamic>> _fichas(String usuario, ParteCopia parte) async {
+    final d = await _copia.leer(usuario, parte);
     final limite = _ahora().subtract(duran).millisecondsSinceEpoch;
     return {
       for (final MapEntry(:key, :value) in (d ?? const {}).entries)
@@ -134,10 +152,14 @@ class NegociosGuardados {
     };
   }
 
-  Future<({Object? ficha, DateTime en})?> ficha(String id) async {
+  /// [parte]: las fichas, o lo visto de los catálogos.
+  Future<({Object? ficha, DateTime en})?> ficha(
+    String id, {
+    ParteCopia parte = ParteCopia.negociosFichas,
+  }) async {
     final usuario = _usuario();
     if (usuario == null) return null;
-    final f = (await _fichas(usuario))[id] as Map<String, dynamic>?;
+    final f = (await _fichas(usuario, parte))[id] as Map<String, dynamic>?;
     return f == null
         ? null
         : (
@@ -147,10 +169,14 @@ class NegociosGuardados {
   }
 
   /// Con [ficha] null se olvida: ese negocio ya no está.
-  Future<void> guardarFicha(String id, Object? ficha) async {
+  Future<void> guardarFicha(
+    String id,
+    Object? ficha, {
+    ParteCopia parte = ParteCopia.negociosFichas,
+  }) async {
     final usuario = _usuario();
     if (usuario == null) return;
-    final todas = await _fichas(usuario)
+    final todas = await _fichas(usuario, parte)
       ..remove(id);
     if (ficha != null) {
       todas[id] = {'en': _ahora().millisecondsSinceEpoch, 'ficha': ficha};
@@ -158,7 +184,7 @@ class NegociosGuardados {
     // Las más viejas salen primero: la última abierta va al final.
     final claves = todas.keys.toList();
     claves.take(max(0, claves.length - fichas)).forEach(todas.remove);
-    await _copia.guardar(usuario, ParteCopia.negociosFichas, todas);
+    await _copia.guardar(usuario, parte, todas);
   }
 }
 

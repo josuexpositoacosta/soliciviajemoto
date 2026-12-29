@@ -309,3 +309,39 @@ const guiaNegocio = GuiaAyuda(
     ),
   ],
 );
+
+const guiaCatalogo = GuiaAyuda(
+  id: 'catalogo',
+  orden: 470,
+  pantalla: 'Lo que vende un negocio',
+  pasos: [
+    PasoAyuda(
+      'buscar-en-catalogo',
+      'Busca aquí',
+      'Escribe lo que necesitas, como «aceite».',
+    ),
+    PasoAyuda(
+      'ver-mi-lista',
+      'Tu lista',
+      'Con «+» apuntas varias cosas y preguntas por todas de una vez.',
+    ),
+  ],
+);
+
+const guiaMiLista = GuiaAyuda(
+  id: 'mi-lista',
+  orden: 480,
+  pantalla: 'Mi lista',
+  pasos: [
+    PasoAyuda(
+      'mandar-lista',
+      'Mándala',
+      'Se abre el mensaje ya escrito y tú lo envías. No es una compra.',
+    ),
+    PasoAyuda(
+      'vaciar-lista',
+      'Empezar de nuevo',
+      'Borra la lista. Puedes deshacerlo enseguida.',
+    ),
+  ],
+);

@@ -23,7 +23,6 @@ import 'package:soliciviajemoto/features/negocios/negocio_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
 import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
 import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
-import 'package:soliciviajemoto/features/pedidos/formato.dart' show precioTexto;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart';
 import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
@@ -463,6 +462,7 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
           desde: _punto,
           icono: listas.categoria(n.categoria)?.icono,
           viejo: _de != null,
+          buscado: _campo.text.trim().runes.length >= 2,
           alPulsar: () => _abrir(n),
         ),
         hayMas: _tras != null,
@@ -631,6 +631,7 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
                 desde: _punto,
                 icono: listas.categoria(elegido.categoria)?.icono,
                 viejo: _de != null,
+                buscado: _campo.text.trim().runes.length >= 2,
                 alPulsar: () => _abrir(elegido),
               ),
             ),
@@ -668,11 +669,15 @@ class FilaNegocio extends ConsumerWidget {
     this.desde,
     this.icono,
     this.viejo = false,
+    this.buscado = false,
   });
 
   final Negocio negocio;
   final LatLng? desde;
   final String? icono;
+
+  /// Se buscó algo escrito: su artículo va aparte, con «Hay» y el precio a un lado.
+  final bool buscado;
 
   /// De lo guardado: no se puede asegurar que siga abierto.
   final bool viejo;
@@ -684,9 +689,12 @@ class FilaNegocio extends ConsumerWidget {
     final ahora = ref.read(relojProvider)();
     final de24 = MediaQuery.alwaysUse24HourFormatOf(context);
     final n = negocio;
+    final dias = ref.watch(listasNegociosProvider.select((l) => l.diasPrecio));
+    final producto = buscado ? n.articulo : null;
     final detalle = switch (n.articulo) {
-      Articulo(:final nombre, :final precio?, :final de) =>
-        '$nombre ${precioTexto(precio.toDouble())} CUP${de == null ? '' : ' · ${edadDePrecio(de, ahora)}'}',
+      _ when producto != null => null,
+      final a? when a.precioAl(ahora, dias) != null =>
+        '${a.nombre} ${a.precioDicho(ahora, dias)}${a.de == null ? '' : ' · ${edadDePrecio(a.de!, ahora)}'}',
       final a? => a.nombre,
       null when n.horario.vacio => null,
       null when viejo || n.horario.abierto(ahora) =>
@@ -720,6 +728,40 @@ class FilaNegocio extends ConsumerWidget {
                     ),
                     const SizedBox(height: Medidas.xs),
                     EstadoNegocio(n, desde: desde, viejo: viejo),
+                    if (producto != null) ...[
+                      const SizedBox(height: Medidas.xs),
+                      Divider(height: 1, color: p.borde),
+                      const SizedBox(height: Medidas.xs),
+                      // El precio baja de renglón si no cabe al lado.
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: Medidas.s,
+                        children: [
+                          Text(
+                            producto.nombre,
+                            style: const TextStyle(
+                              fontSize: Letra.pequeno,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            producto.precioDicho(ahora, dias),
+                            style: TextStyle(
+                              fontSize: Letra.pequeno,
+                              fontWeight: FontWeight.w700,
+                              color: p.primarioTexto,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        producto.resumen(ahora, dias),
+                        style: TextStyle(
+                          fontSize: Letra.pequeno,
+                          color: p.tenue,
+                        ),
+                      ),
+                    ],
                     if (detalle != null) ...[
                       const SizedBox(height: Medidas.xs),
                       Text(

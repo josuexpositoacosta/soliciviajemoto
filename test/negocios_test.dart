@@ -232,7 +232,7 @@ void main() {
     expect(servidor.llamadas.last.$2['p_lejos'], isTrue);
 
     await tocar(tester, 'negocio-n1');
-    expect(find.text('Y 5 más: pregunta por teléfono.'), findsOneWidget);
+    expect(find.text('Ver todo (6)'), findsOneWidget);
     // Sin Domicilio encendido no se ofrece.
     expect(find.byKey(const Key('pedir-domicilio-negocio')), findsNothing);
     await tocar(tester, 'llamar-negocio');

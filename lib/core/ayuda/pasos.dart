@@ -84,4 +84,6 @@ const guiasAyuda = [
   guiaPasarApp,
   guiaNegocios,
   guiaNegocio,
+  guiaCatalogo,
+  guiaMiLista,
 ];

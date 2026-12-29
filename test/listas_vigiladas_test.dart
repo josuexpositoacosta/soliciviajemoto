@@ -93,6 +93,8 @@ const recorridos = <String, Set<String>>{
   // de «Buscando». Las filas de la búsqueda van por partes.
   'lib/features/negocios/negocio_pantalla.dart': {'[…]', 'negocio.articulos', 'widget.motivos'},
   'lib/features/negocios/negocios_pantalla.dart': {'filas', 'listas.categorias', 'var i = 0; i < 3; i++'},
+  // Las secciones (12 como mucho) en sus fichas; los artículos van por partes.
+  'lib/features/negocios/catalogo_pantalla.dart': {'_secciones'},
   // PENDIENTE: marcas y pie del mapa de solicitudes: las que haya cargado, de 20 en 20.
   'lib/features/pedidos/solicitudes_mapa.dart': {'hijos.indexed', 'mirada.nuevas', 'sitios.entries', 'widget.pie.indexed'},
   // Nombres de los lugares, para una frase.
@@ -146,6 +148,10 @@ const enteros = <String, List<int>>{
   'lib/features/negocios/negocio_pantalla.dart': [0, 1, 0, 0],
   // La fila de categorías.
   'lib/features/negocios/negocios_pantalla.dart': [0, 1, 0, 0],
+  // Las hojas de un artículo y de la lista.
+  'lib/features/negocios/catalogo_hojas.dart': [0, 1, 0, 0],
+  // La fila de secciones.
+  'lib/features/negocios/catalogo_pantalla.dart': [0, 1, 0, 0],
   // Dos servicios.
   'lib/features/negocios/mas_servicios.dart': [0, 1, 0, 0],
   // Formulario.

@@ -101,6 +101,10 @@ enum ParteCopia {
   negociosFichas,
   negociosListas,
   negociosPorMandar,
+
+  /// Lo visto de los catálogos, y «Mi lista» de un negocio.
+  negociosCatalogo,
+  negociosLista,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.
