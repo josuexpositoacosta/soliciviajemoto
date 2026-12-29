@@ -14,6 +14,7 @@ import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
+import 'package:soliciviajemoto/features/negocios/catalogo_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_pantalla.dart';
@@ -21,7 +22,6 @@ import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
 import 'package:soliciviajemoto/features/negocios/oferta_pantalla.dart'
     show NotaOferta;
 import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
-import 'package:soliciviajemoto/features/pedidos/formato.dart' show precioTexto;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
@@ -176,11 +176,10 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
     final ahora = ref.read(relojProvider)();
     final de24 = MediaQuery.alwaysUse24HourFormatOf(context);
     final hoy = diaEnCuba(ahora);
-    final ofertas = [
-      ...?ficha?.ofertas.where((o) => !o.hasta.isBefore(hoy)),
-    ];
+    final ofertas = [...?ficha?.ofertas.where((o) => !o.hasta.isBefore(hoy))];
     final categorias = [
-      for (final id in [?n.categoria, ...n.otras]) ?listas.categoria(id)?.nombre,
+      for (final id in [?n.categoria, ...n.otras])
+        ?listas.categoria(id)?.nombre,
     ].join(' y ');
     final telefono = ficha?.telefono;
     final domicilio =
@@ -219,10 +218,7 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
                   if (categorias.isNotEmpty)
                     Text(
                       categorias,
-                      style: TextStyle(
-                        fontSize: Letra.pequeno,
-                        color: p.tenue,
-                      ),
+                      style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
                     ),
                   if (_de == null && !n.horario.abierto(ahora))
                     if (n.horario.proximaApertura(ahora, de24: de24)
@@ -308,7 +304,11 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
               icono: Icons.call,
             )
           else
-            _Precios(ficha, cuantos: ofertas.isEmpty ? 3 : 2),
+            _Precios(
+              ficha,
+              cuantos: ofertas.isEmpty ? 3 : 2,
+              alVerTodo: () => CatalogoPantalla.abrir(context, ficha),
+            ),
           const SizedBox(height: Medidas.sm),
           ListaFilas(
             filas: [
@@ -435,11 +435,12 @@ class _Accion extends StatelessWidget {
   );
 }
 
-/// Los primeros que puso, con de cuándo es cada precio.
+/// Los primeros que puso, con de cuándo es cada precio, y «Ver todo».
 class _Precios extends ConsumerWidget {
-  const new(this.negocio, {required this.cuantos});
+  const new(this.negocio, {required this.cuantos, required this.alVerTodo});
 
   final Negocio negocio;
+  final VoidCallback alVerTodo;
 
   /// Cuántos se ven aquí.
   final int cuantos;
@@ -449,7 +450,7 @@ class _Precios extends ConsumerWidget {
     final p = Paleta.de(context);
     final ahora = ref.read(relojProvider)();
     final articulos = negocio.articulos.take(cuantos).toList();
-    final mas = negocio.cuantosArticulos - articulos.length;
+    final dias = ref.watch(listasNegociosProvider.select((l) => l.diasPrecio));
     return Tarjeta(
       key: const Key('precios-negocio'),
       child: Column(
@@ -468,30 +469,28 @@ class _Precios extends ConsumerWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                if (a.precio case final precio?)
-                  Text(
-                    '${precioTexto(precio.toDouble())} CUP',
-                    style: TextStyle(
-                      fontSize: Letra.cuerpo,
-                      fontWeight: FontWeight.w700,
-                      color: p.primarioTexto,
-                    ),
+                Text(
+                  a.precioDicho(ahora, dias),
+                  style: TextStyle(
+                    fontSize: Letra.cuerpo,
+                    fontWeight: FontWeight.w700,
+                    color: p.primarioTexto,
                   ),
+                ),
               ],
             ),
             Text(
-              a.de == null
-                  ? 'Pregunta el precio'
-                  : 'Precio ${edadDePrecio(a.de!, ahora)}',
+              a.resumen(ahora, dias),
               style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
             ),
             const SizedBox(height: Medidas.s),
           ],
-          if (mas > 0)
-            Text(
-              'Y $mas más: pregunta por teléfono.',
-              style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
-            ),
+          EnlaceAccion(
+            key: const Key('ver-todo'),
+            texto: 'Ver todo (${negocio.cuantosArticulos})',
+            icono: Icons.list,
+            alPulsar: alVerTodo,
+          ),
         ],
       ),
     );
@@ -500,9 +499,17 @@ class _Precios extends ConsumerWidget {
 
 /// «¿Qué está mal aquí?»: un motivo y una nota. Sin internet se guarda y sale sola.
 class DenunciaHoja extends ConsumerStatefulWidget {
-  const new({required this.negocio, required this.motivos, super.key});
+  const new({
+    required this.negocio,
+    required this.motivos,
+    super.key,
+    this.articulo,
+  });
 
   final String negocio;
+
+  /// Solo ese artículo, no el negocio entero.
+  final String? articulo;
   final List<MotivoDenuncia> motivos;
 
   @override
@@ -532,11 +539,14 @@ class _DenunciaHojaState extends ConsumerState<DenunciaHoja> {
   Future<void> _mandar() async {
     final nota = _nota.text.trim();
     if (nota.runes.length > _maximoNota) {
-      return setState(() => _error = 'La nota, como mucho $_maximoNota letras.');
+      return setState(
+        () => _error = 'La nota, como mucho $_maximoNota letras.',
+      );
     }
     final datos = {
       'p_id': _id,
       'p_negocio': widget.negocio,
+      'p_articulo': ?widget.articulo,
       'p_motivo': _motivo,
       if (nota.isNotEmpty) 'p_nota': nota,
     };
@@ -548,11 +558,14 @@ class _DenunciaHojaState extends ConsumerState<DenunciaHoja> {
     String? error;
     try {
       await ref.read(negociosRepositorioProvider).denunciar(datos);
-      hecho = 'Lo mira una persona. Si hace falta, quitamos el negocio.';
+      hecho =
+          'Lo mira una persona. Si hace falta, quitamos el ${widget.articulo == null ? 'negocio' : 'artículo'}.';
     } on PostgrestException catch (e) {
       final apagada = ref.read(funcionesProvider.notifier).siSeApago(e);
       if (e.code == 'PT404') {
-        hecho = 'Ese negocio ya no está.';
+        hecho = e.details == 'articulo'
+            ? 'Ese artículo ya no está.'
+            : 'Ese negocio ya no está.';
       } else {
         error =
             apagada ??

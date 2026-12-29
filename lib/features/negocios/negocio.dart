@@ -27,10 +27,12 @@ class ListasNegocios {
     this.kmLejos = 20,
     this.denuncias = const [],
     this.otras = 2,
-    this.diasPrecio = 15,
     this.ofertas = 0,
     this.diasOferta = 30,
     this.version,
+    this.diasPrecio = 15,
+    this.listaMax = 20,
+    this.serviciosPrimero = const {},
   });
 
   final List<CategoriaNegocio> categorias;
@@ -48,6 +50,12 @@ class ListasNegocios {
   final int ofertas;
   final int diasOferta;
   final String? version;
+
+  /// Cuántos caben en «Mi lista».
+  final int listaMax;
+
+  /// Las categorías en que se abren antes los servicios.
+  final Set<int> serviciosPrimero;
 
   /// null si no trae categorías (ya se tiene esa versión).
   static ListasNegocios? leer(Object? f) {
@@ -83,7 +91,6 @@ class ListasNegocios {
                 ),
       ],
       otras: f['otras'] is int ? f['otras'] as int : 2,
-      diasPrecio: f['dias_precio'] is int ? f['dias_precio'] as int : 15,
       ofertas: switch (f['ofertas']) {
         {'caben': final int n} => n,
         _ => 0,
@@ -93,6 +100,12 @@ class ListasNegocios {
         _ => 30,
       },
       version: _texto(f['v']),
+      diasPrecio: f['dias_precio'] is int ? f['dias_precio'] as int : 15,
+      listaMax: f['lista'] is int ? f['lista'] as int : 20,
+      serviciosPrimero: {
+        for (final c in f['categorias'] as List)
+          if (c case {'id': final int id, 'servicios_primero': true}) id,
+      },
     );
   }
 
@@ -126,16 +139,43 @@ DateTime diaEnCuba(DateTime ahora, [int mas = 0]) {
 
 String? _texto(Object? v) => v is String && v.isNotEmpty ? v : null;
 
-/// Algo que vende o que hace. [precio] en CUP; sin él no se ha dicho o ya caducó.
+/// Algo que vende o que hace. [precio] en CUP; sin él no se ha dicho, es a acordar o ya caducó.
 class Articulo {
-  const new({required this.nombre, this.id, this.precio, this.de});
+  const new({
+    required this.nombre,
+    this.id,
+    this.precio,
+    this.de,
+    this.servicio = false,
+    this.desde = false,
+    this.acordar = false,
+    this.hay = true,
+    this.unidad,
+    this.seccion,
+    this.detalle,
+  });
 
   final String? id;
   final String nombre;
   final int? precio;
 
-  /// El día del precio.
+  /// El día del precio; sin [precio], de cuándo era el que caducó.
   final DateTime? de;
+  final bool servicio;
+
+  /// «desde» ese precio.
+  final bool desde;
+
+  /// Sin precio: «A acordar».
+  final bool acordar;
+
+  /// Un servicio no se agota.
+  final bool hay;
+
+  /// Se lee detrás del precio: «la libra».
+  final String? unidad;
+  final String? seccion;
+  final String? detalle;
 
   static Articulo? leer(Object? f) {
     if (f is! Map) return null;
@@ -145,14 +185,77 @@ class Articulo {
       nombre: nombre,
       id: _texto(f['id']),
       precio: f['precio'] is int ? f['precio'] as int : null,
-      de: diaSuelto(f['de']),
+      de: diaSuelto(f['de'] ?? f['caducado']),
+      servicio: f['clase'] == 'servicio',
+      desde: f['tipo_precio'] == 'desde',
+      acordar: f['tipo_precio'] == 'acordar',
+      hay: f['hay'] != false,
+      unidad: _texto(f['unidad']),
+      seccion: _texto(f['seccion']),
+      detalle: _texto(f['detalle']),
     );
+  }
+
+  /// Como lo manda el servidor, para guardarlo en «Mi lista».
+  Map<String, dynamic> aMapa() => {
+    'id': ?id,
+    'nombre': nombre,
+    'precio': ?precio,
+    if (de case final de?)
+      (precio == null ? 'caducado' : 'de'): _diaEscrito(de),
+    if (servicio) 'clase': 'servicio',
+    if (desde) 'tipo_precio': 'desde',
+    if (acordar) 'tipo_precio': 'acordar',
+    if (!hay) 'hay': false,
+    'unidad': ?unidad,
+    'seccion': ?seccion,
+    'detalle': ?detalle,
+  };
+
+  /// El precio que todavía vale: lo guardado sin internet puede haber pasado de los [dias].
+  int? precioAl(DateTime ahora, int dias) =>
+      de != null && _diasDesde(de!, ahora) > dias ? null : precio;
+
+  /// «1 250 CUP», «desde 10 CUP», «A acordar» o «Pregunta».
+  String precioDicho(DateTime ahora, int dias) {
+    if (acordar) return 'A acordar';
+    final p = precioAl(ahora, dias);
+    if (p == null) return 'Pregunta';
+    return '${desde ? 'desde ' : ''}${precioTexto(p.toDouble())} CUP';
+  }
+
+  /// «de hoy», «hace 20 días» si caducó; null si no hay fecha que decir.
+  String? fechaDicha(DateTime ahora, int dias) {
+    final d = de;
+    if (acordar || d == null) return null;
+    return precioAl(ahora, dias) == null
+        ? 'hace ${_diasDesde(d, ahora)} días'
+        : edadDePrecio(d, ahora);
+  }
+
+  /// «Hay · precio de hoy», para la ficha y la búsqueda.
+  String resumen(DateTime ahora, int dias) {
+    final fecha = fechaDicha(ahora, dias);
+    final precio = acordar
+        ? 'Precio a acordar'
+        : precioAl(ahora, dias) == null || fecha == null
+        ? 'Pregunta el precio'
+        : 'Precio $fecha';
+    if (servicio) return precio;
+    return '${hay ? 'Hay' : 'Agotado'} · ${precio[0].toLowerCase()}${precio.substring(1)}';
   }
 }
 
+/// Como lo manda el servidor: el día de Cuba, «2026-12-30».
+String _diaEscrito(DateTime momento) =>
+    enCuba(momento).fecha.toIso8601String().substring(0, 10);
+
+int _diasDesde(DateTime de, DateTime ahora) =>
+    enCuba(ahora).fecha.difference(enCuba(de).fecha).inDays;
+
 /// «de hoy», «de ayer», «de hace 3 días».
 String edadDePrecio(DateTime de, DateTime ahora) {
-  final dias = enCuba(ahora).fecha.difference(enCuba(de).fecha).inDays;
+  final dias = _diasDesde(de, ahora);
   return dias <= 0
       ? 'de hoy'
       : dias == 1
@@ -295,6 +398,7 @@ class Negocio {
     this.articulos = const [],
     this.cuantosArticulos = 0,
     this.ofertas = const [],
+    this.cuantosServicios = 0,
   });
 
   final String id;
@@ -317,6 +421,7 @@ class Negocio {
   final List<Articulo> articulos;
   final int cuantosArticulos;
   final List<Oferta> ofertas;
+  final int cuantosServicios;
 
   static Negocio? leer(Object? f) {
     if (f is! Map) return null;
@@ -349,6 +454,10 @@ class Negocio {
         _ => 0,
       },
       ofertas: leerOfertas(f['ofertas']),
+      cuantosServicios: switch (articulos) {
+        {'servicios': final int n} => n,
+        _ => 0,
+      },
     );
   }
 
