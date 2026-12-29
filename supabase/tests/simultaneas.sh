@@ -330,7 +330,7 @@ update perfiles set telefono = '+53 5 800 000' || right(id::text, 1) where rol =
 update ajustes set cobro_desde = now() - interval '60 days', minimo_nuevo = 0, minimo_mes = 0;
 update privado.telefonos_desde set desde = now() - interval '60 days';
 update privado.tarjetas_cobro set id = '80000000-0000-0000-0000-0000000000f3', titular = null;
-update privado.datos_cobro set whatsapp = null;
+delete from privado.contactos_ayuda;
 insert into tarifas (id, nombre, importe, cada_dias, general) values ('80000000-0000-0000-0000-0000000000e1', 'Normal', 500, 30, true),
   ('80000000-0000-0000-0000-0000000000e2', 'Otra', 300, 30, false);
 SQL
@@ -543,7 +543,7 @@ a_la_vez "$(ajustar aux_km 8) 1" "$(ajustar aux_km 8)"
 igual "el mismo ajuste dos veces a la vez" "bien bien 1 · 8 1" "$r1 $r2 $esperando · $(auxilio)"
 
 # 11h. Las tarjetas de cobro (8B6), con las pruebas del cobro que no usan distancias: lo de siempre tiene que seguir igual con varias tarjetas.
-for f in 27_tarifas 28_pagos 30_cobro_revision 33_numero_sms 37_tarjetas_cobro 38_lista_espera 39_repaso_cobro; do
+for f in 27_tarifas 28_pagos 30_cobro_revision 33_numero_sms 37_tarjetas_cobro 38_lista_espera 39_repaso_cobro 40_ayuda_averia; do
   if sql -f "$f.sql" >"$DIR/$f" 2>&1; then echo "✔ $f.sql"; else echo "✘ $f.sql"; cat "$DIR/$f"; fallos=$((fallos + 1)); fi
 done
 # tarjeta N DATOS: la guarda un administrador con la marca que había al empezar. La f3 es la que se enseña; la f4, la segunda.
@@ -665,6 +665,72 @@ for v in 1 2 3 4 5 6 7 8; do
 done
 igual "8 vueltas de repasos cruzados" "0 · a1 encontrado 1, a2 esperando 2 · 100-0" "$(grep -c ERROR "$DIR/cruces" || true) · $(esperas) · $(leido)"
 sql -c "delete from privado.repasos_cobro; delete from privado.novedades"
+# 11k. Días por avería (8B8). a1 y a2 en pausa desde hace 10 días; «huella» es lo que vio el administrador.
+sin_averias() { sin_pagos false; sql -c "delete from privado.plazos; delete from privado.averias"; huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | head -1); }
+da() { echo "control \"select public.control_dar_dias('$(id "$1")', '$huella', 3, 'Se cayó la red', null, '{}')\""; }
+quita() { echo "control \"select public.control_deshacer_dias('$(id "$1")', '$(control "select public.control_vista_previa_deshacer_dias('$(id "$1")') ->> 'huella'" | head -1)')\""; }
+averias() { sql -c "select count(*) || ' ' || count(deshecha_en) from privado.averias"; }
+sin_averias
+a_la_vez "$(da d1) 1" "$(da d1)"
+igual "la misma avería dos veces a la vez" "bien bien 1 · a1=3 a2=3 · 1 0" "$r1 $r2 $esperando · $(dias) · $(averias)"
+quitar=$(quita d1)
+a_la_vez "$quitar 1" "$quitar"
+igual "deshacerla dos veces a la vez" "bien bien 1 · a1=-10 a2=-10 · 1 1" "$r1 $r2 $esperando · $(dias) · $(averias)"
+sin_averias
+a_la_vez "$(da d1) 1" "$(da d2)"
+igual "dos administradores por la misma avería" "bien error PT409 1 · a1=3 a2=3 · 1 0" "$r1 $r2 $codigo$esperando · $(dias) · $(averias)"
+sin_averias
+a_la_vez "$efectivo 1" "$(da d1)"
+igual "entra un pago justo antes de darlos" "bien error PT409 1 · a1=30 a2=-10 · 0 0" "$r1 $r2 $codigo$esperando · $(dias) · $(averias)"
+sin_averias
+a_la_vez "$(da d1) 1" "$efectivo"
+igual "entra un pago justo después" "bien bien 1 · a1=33 a2=3 · 1 0" "$r1 $r2 $esperando · $(dias) · $(averias)"
+eval "$(quita d1)" >/dev/null
+igual "y al deshacerla le quedan los días pagados" "a1=30 a2=-10 · 1 1" "$(dias) · $(averias)"
+sin_averias; eval "$(da d1)" >/dev/null; quitar=$(quita d1)
+a_la_vez "$efectivo 1" "$quitar"
+igual "entra un pago justo antes de deshacerla" "bien error PT409 1 · a1=33 a2=3 · 1 0" "$r1 $r2 $codigo$esperando · $(dias) · $(averias)"
+sin_averias
+alargar="select public.control_alargar($a1, '$(sql -c "select actualizado_en from licencias where usuario_id = $a1")', 10)"
+a_la_vez "control \"$alargar\" 1" "$(da d1)"
+igual "le alargan a uno justo antes de darlos" "bien error PT409 1 · a1=10 a2=-10 · 0 0" "$r1 $r2 $codigo$esperando · $(dias) · $(averias)"
+# Quien solo abre la app o mira su pago no espera a que se den.
+sin_averias
+a_la_vez "$(da d1) 1" "como a1 'select public.mi_pago()'"
+igual "mirar su pago mientras se dan" "bien bien 0" "$r1 $r2 $esperando"
+: >"$DIR/cruces"
+for v in 1 2 3 4 5 6 7 8; do
+  sin_averias; eval "$(da d1)" >/dev/null; quitar=$(quita d1)
+  huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | head -1)
+  eval "$quitar" >>"$DIR/cruces" 2>&1 &
+  eval "$(da d2)" >>"$DIR/cruces" 2>&1 &
+  eval "$asigna" >>"$DIR/cruces" 2>&1 &
+  eval "$efectivo" >>"$DIR/cruces" 2>&1 &
+  control "$(sed "s/, '2.*', 10/, (select (public.control_ficha($a1) #>> '{licencia,cambiada_en}')::timestamptz), 10/" <<<"$alargar")" >>"$DIR/cruces" 2>&1 &
+  como a2 "select public.avisar_pago('FALSO00000002')" >>"$DIR/cruces" 2>&1 &
+  sql -c "select public.prorrogar_sin_minimo()" >>"$DIR/cruces" 2>&1 &
+  wait
+done
+igual "8 vueltas de averías y pagos cruzados" "0 0" "$(grep -c 40P01 "$DIR/cruces" || true) $(grep ERROR "$DIR/cruces" | grep -vcE 'PT409|22023' || true)"
+sin_averias
+sql -c "delete from privado.averias; update licencias set tarifa_id = null; delete from asignaciones_tarifa"
+# Los contactos de ayuda: dos administradores a la vez.
+contactos() { sql -c "delete from privado.contactos_ayuda; delete from ajustes_cambios"; visto=$(sql -c "select contactos_en from privado.datos_cobro"); }
+contacto() { echo "control \"select public.control_guardar_contacto('$(id "$1")', '$visto', '{\\\"canal\\\": \\\"sms\\\", \\\"dato\\\": \\\"5000000$2\\\"}')\""; }
+cuantos() { sql -c "select (select count(*) from privado.contactos_ayuda) || ' ' || (select count(*) from ajustes_cambios)"; }
+contactos
+a_la_vez "$(contacto d1 1) 1" "$(contacto d1 1)"
+igual "el mismo contacto dos veces a la vez" "bien bien 1 · 1 1" "$r1 $r2 $esperando · $(cuantos)"
+contactos
+a_la_vez "$(contacto d1 1) 1" "$(contacto d2 2)"
+igual "dos administradores en los contactos" "bien error PT409 1 · 1 1" "$r1 $r2 $codigo$esperando · $(cuantos)"
+contactos
+sql -c "delete from privado.novedades"
+azar=
+for s in 1 2 3 4 5 6 7 8; do
+  salida=$(sql -v vueltas=25 -v semilla=0.$s -f 40_ayuda_averia.sql 2>&1) || azar="$azar 0.$s: $(grep -m1 ERROR <<<"$salida")"
+done
+igual "200 vueltas de averías deshechas" "" "$azar"
 sin_pagos false
 sql -c "delete from privado.tarjetas_vistas; update ajustes set cobro_desde = null"
 
@@ -742,6 +808,24 @@ medir "sin usar 7 días" "public.control_conductores('{\"rol\": \"todos\", \"uso
 medir "conductores del mes" "public.control_conductores('{\"rol\": \"todos\", \"periodo\": \"mes\"}', 'uso')"
 medir "clientes con pedidos" "public.control_conductores('{\"rol\": \"cliente\", \"periodo\": \"mes\", \"min_pedidos\": 1}')"
 medir "tarifa a 250, vista previa" "public.control_vista_previa_tarifa(null, null, '{\"ciudad\": \"ciudad 7\"}')"
+# A los 5.000 a la vez, con sus triggers, y deshacerlo.
+sql -c "alter table licencias enable trigger user"
+# Dos veces: con las estadísticas de antes de darlos, sin ninguna avería, y con las de después. PostgreSQL no hace el mismo plan.
+for cuando in antes después; do
+  [ $cuando = antes ] && averia=$(id d9) || averia=$(id d8)
+  echo "  Con las estadísticas de $cuando:"
+  sql -c "analyze"
+  huella=$(control "select public.control_vista_previa_dias(3, null, '{}') ->> 'huella'" | head -1)
+  medir "días por avería a todos, vista previa" "public.control_vista_previa_dias(3, null, '{}')"
+  medir "días por avería a todos" "public.control_dar_dias('$averia', '$huella', 3, 'Se cayó la red', null, '{}')"
+  igual "a todos los que tienen plazo" "t" "$(sql -c "select personas >= 5000 from privado.averias where id = '$averia'")"
+  [ $cuando = antes ] || sql -c "analyze"
+  medir "deshacerlos, vista previa" "public.control_vista_previa_deshacer_dias('$averia')"
+  huella=$(control "select public.control_vista_previa_deshacer_dias('$averia') ->> 'huella'" | head -1)
+  medir "deshacerlos" "public.control_deshacer_dias('$averia', '$huella')"
+  igual "y vuelven todos a su fecha" "0 t" "$(sql -c "select concat_ws(' ', count(*), (select deshecha_en is not null from privado.averias where id = '$averia')) from privado.averias_usuarios u join licencias l using (usuario_id), ajustes a, plazo_licencia(l, a) z where z.vence <> u.antes")"
+done
+sql -c "alter table licencias disable trigger user"
 medir "pagos por revisar" "public.control_pagos('por_revisar')"
 medir "pagos confirmados" "public.control_pagos('confirmado', 5)"
 medir "50 SMS" "public.control_recibir_sms((select jsonb_agg(jsonb_build_object('id', gen_random_uuid(), 'numero', 'NUEVO' || lpad(n::text, 8, '0'), 'importe', 500,

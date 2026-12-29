@@ -40,7 +40,8 @@ insert into privado.tarjetas_cobro (id, nombre, banco, numero, cifras, titular, 
   ('38000000-0000-0000-0000-0000000000f2', 'Segunda', 'BANDEC', '0000111122224444', '4444', null, '50000001', 2, null, null),
   ('38000000-0000-0000-0000-0000000000f3', 'Sin teléfono', null, '0000111122225555', '5555', null, null, 3, null, null),
   ('38000000-0000-0000-0000-0000000000f4', 'Retirada', null, '0000111122226666', '6666', null, '50000002', 4, now() - interval '2 days', 7);
-update privado.datos_cobro set whatsapp = '5350000001';
+delete from privado.contactos_ayuda;
+insert into privado.contactos_ayuda (id, canal, dato, orden) values (gen_random_uuid(), 'whatsapp', '5350000001', 1);
 
 create function pg_temp.limpio(automatico boolean default false) returns void language plpgsql security definer as $$
 declare todos uuid[] := array[pg_temp.id('a1'), pg_temp.id('a2'), pg_temp.id('a3')];
