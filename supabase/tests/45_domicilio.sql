@@ -67,7 +67,7 @@ from unnest(array['c1', 'c2', 'c3', 'a1', 'a2', 'a3', 'a4']) with ordinality t(s
 insert into public.vehiculos (conductor_id, tipo, marca, chapa, color)
 select pg_temp.id(s), 'moto', 'Suzuki', 'P94500' || right(s, 1), 'Roja' from unnest(array['a1', 'a2', 'a3', 'a4']) s;
 update public.ajustes set cobro_desde = null, version_minima = null, version_ultima = null, comprobar_numero_sms = false;
-update public.funciones set encendida = false, valores = '{"dom_sin_tope": false}', desde_version = '0.3.0' where clave = 'domicilio';
+update public.funciones set encendida = false, valores = '{}', desde_version = '0.3.0' where clave = 'domicilio';
 set local role authenticated;
 do $$ begin
   perform pg_temp.abre(s, case s when 'a3' then '0.2.0' else '0.3.0' end) from unnest(array['c1', 'c2', 'c3', 'a1', 'a2', 'a3', 'a4']) s;
@@ -111,7 +111,7 @@ begin
   assert r -> 'tamanos' = '["Cabe en mochila", "Una caja", "No cabe en moto"]' and r #>> '{no_se_lleva,3,nombre}' = 'Animales vivos', r::text;
   assert public.domicilio_listas(r ->> 'v') is null, 'la misma no vuelve';
   perform set_config('prueba.listas', octet_length(r::text)::text, true);
-  perform pg_temp.base($q$update public.funciones set valores = '{"dom_no_se_lleva": [], "dom_tipos": [
+  perform pg_temp.base($q$update public.funciones set valores = '{"dom_sin_tope": false, "dom_no_se_lleva": [], "dom_tipos": [
     {"nombre": "Paquete", "icono": "paquete", "orden": 2, "activa": true}, {"nombre": "Flores", "icono": "otros", "orden": 1, "activa": true},
     {"nombre": "Comida", "icono": "comida", "orden": 0, "activa": false}]}' where clave = 'domicilio'$q$);
   r := public.domicilio_listas(r ->> 'v');

@@ -1349,6 +1349,11 @@ sql -c "update solicitudes set cerrada_en = cerrada_en - interval '6 months'; up
 medir "cuánto se borraría" "public.control_vista_previa_limpieza()"
 medir "cuánto se borraría con todo al mínimo" "public.control_vista_previa_limpieza((select jsonb_object_agg(c.clave, c.minimo) from privado.campos_funcion c where c.funcion = 'limpieza'))"
 medir "limpiar lo que no tenía tarea" "privado.olvidar_lo_demas()"
+# Los 5.000 esperan un pago: lo suyo no se toca hasta que se decide.
+igual "lo de quien espera un pago se queda" "true 0" "$(sql -c "create temp table antes as select s.id from solicitudes s join privado.esperas_pago e on e.usuario_id in (s.cliente_id, s.conductor_id) and e.estado = 'esperando' where s.cerrada_en < now() - interval '12 months'" \
+  -c "do \$\$ begin perform privado.olvidar_viajes(); end \$\$" -c "select (count(*) > 100) || ' ' || count(*) filter (where not exists (select 1 from solicitudes s where s.id = a.id)) from antes a")"
+sql -c "alter table privado.esperas_pago disable trigger user; delete from privado.esperas_pago; alter table privado.esperas_pago enable trigger user" \
+  -c "alter table pagos_esperados disable trigger user; update pagos_esperados set estado = 'pagado' where estado = 'abierto'; alter table pagos_esperados enable trigger user"
 medir "limpiar 500 pedidos" "privado.olvidar_viajes()"
 medir "limpiar 5000 eventos" "privado.olvidar_eventos()"
 igual "pasadas apuntadas" "eventos 5000,viajes 500" "$(sql -c "select string_agg(que || ' ' || filas, ',' order by que) from privado.limpiezas where filas >= 500")"

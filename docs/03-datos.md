@@ -160,28 +160,47 @@ queda el recorrido.
 
 | Función | Quién | Devuelve |
 |---|---|---|
-| `mis_viajes(p_antes, p_antes_id, p_desde)` | Los dos | `{viajes, mas}`: 10 viajes propios con conductor, de los últimos 12 meses, el último primero. Sin teléfono ni chapa. `p_antes*`: la página siguiente; `p_desde`: solo lo nuevo |
+| `mis_viajes(p_antes, p_antes_id, p_desde)` | Los dos | `{viajes, mas}`: 10 viajes propios con conductor, de los últimos `lim_viajes_meses` (12 meses), el último primero. Sin teléfono ni chapa. `p_antes*`: la página siguiente; `p_desde`: solo lo nuevo |
 | `viaje_contacto(p_id)` | Los dos | `telefono`, `tipo`, `marca`, `color`, `chapa`, `guardable`, `guardado`, al abrir un viaje terminado o sin cerrar. El cliente ve teléfono y chapa solo si el conductor los enseña hoy; el conductor no recibe el teléfono de un viaje terminado. Cancelado: nada |
 
 La app guarda en el teléfono la lista (sin contactos) y después pide solo lo nuevo. Cada página pesa unos 3 KB.
 
 ## Limpieza por plazos (4.4)
 
-Los plazos los fija [07](07-decisiones.md#tomadas-21-12-2026). De madrugada en Cuba, en lotes pequeños (`20261224110000`):
+Los plazos los fija [07](07-decisiones.md#tomadas-21-12-2026) y **se cambian desde control** (S-F29, `20261229200000`): son los ajustes de la función
+`limpieza`, sin interruptor. Qué borra cada uno está en un solo sitio, `privado.reglas_limpieza()`: de ahí salen la cuenta de antes y el borrado.
 
-| Qué | Plazo | Tarea |
-|---|---|---|
-| `solicitudes`, con sus `ofertas` y `pedidos_preferidos` | 12 meses desde que se archivó; sin cerrar, desde 12 h después de la recogida | `olvidar-viajes`: 500 cada 5 min, 24 pasadas |
-| `eventos_uso` | 12 meses; queda el total del mes en `privado.uso_mensual`, sin decir de quién | `olvidar-eventos`: 5.000 cada 5 min, 24 pasadas |
-| `contactos` | 13 meses | `olvidar-contactos` |
-| `pagos`, `pagos_cambios`, `privado.plazos` | 5 años; de un pago queda el importe, la fecha y el número | `olvidar-pagos` |
-| `avisos_pago`, y el teléfono de una transferencia que no es de nadie | 90 días | `olvidar-pagos` |
-| `privado.codigos_numero` | 30 días | `revisar-numeros` |
-| `cron.job_run_details` | 7 días | `limpiar-registro-tareas` |
-| `fichas_abiertas` | 1 hora | `olvidar-fichas-abiertas` |
+| Ajuste | Empieza en | Límites | Qué se va | Tarea |
+|---|---|---|---|---|
+| `lim_viajes_meses` | 12 meses | 6–60 | `solicitudes` con sus `ofertas` y `pedidos_preferidos`, desde que se archivó; sin cerrar, desde 12 h después de la recogida. Es también lo que enseña `mis_viajes()` | `olvidar-viajes` |
+| `lim_eventos_dias` | 90 días | 30–730 | `eventos_uso`; queda el total del mes en `privado.uso_mensual`, sin decir de quién | `olvidar-eventos` |
+| `lim_posicion_dias` | 30 días | 7–365 | La posición en `perfiles` de quien no usa la app; se queda cuándo fue | `olvidar-contactos` |
+| `lim_telefonos_meses` | 12 meses | 3–60 | `dispositivos` sin abrir la app. El de la licencia, nunca: «una sola prueba» | `olvidar-contactos` |
+| `lim_contactos_meses` | 13 meses | 6–60 | `contactos` | `olvidar-contactos` |
+| `lim_auxilios_dias` | 90 días | 30–730 | `auxilios` cerrados. El punto y la nota, siempre a las 24 h | `olvidar-auxilios` |
+| `lim_referidos_meses` | 12 meses | 3–60 | `referidos` que no llegaron a contar | `olvidar-referidos` |
+| `lim_pagos_anos` | 5 años | 2–10 | `pagos` (queda importe, fecha y número), `pagos_cambios`, `pagos_esperados` ya pagados, `privado.plazos` y tarjetas retiradas. Nunca lo pagado que aún no ha acabado | `olvidar-pagos` |
+| `lim_esperas_meses` | 12 meses | 6–60 | `privado.esperas_pago` ya decididas | `olvidar-pagos` |
+| `lim_avisos_dias` | 90 días | 60–365 | `avisos_pago`, números y teléfonos de avisos decididos, los que solo empezaron y el teléfono de un pago sin dueño | `olvidar-pagos` |
+| `lim_licencias_meses` | 12 meses | 3–60 | `licencias_cambios` | `olvidar-contactos` |
+| `lim_bloque_meses` | 12 meses | 3–60 | Bajas en bloque, tarifas y días por avería dados a varios. Lo hecho se queda, pero ya no se deshace | `olvidar-pagos` |
+| `lim_ajustes_anos` | 5 años | 2–10 | `ajustes_cambios` y `funciones_cambios` | `olvidar-contactos` |
+| `lim_notas_meses` | 12 meses | 3–60 | La nota de `revisiones`; la decisión se queda | `olvidar-contactos` |
+| `lim_novedades_dias` | 30 días | 7–90 | `privado.novedades` que nadie abrió | `olvidar-contactos` |
+| `lim_codigos_dias` | 30 días | 8–90 | `privado.codigos_numero` | `revisar-numeros` |
+| `lim_ayuda_dias` | 90 días | 7–365 | `privado.contactos_ayuda` apagados | `olvidar-pagos` |
 
-- Una solicitud `abierta` o un viaje en curso no se borran nunca. «Mis conductores», los contactos y los pagos no dependen del pedido.
-- `privado.limpiezas` apunta cada pasada de las dos primeras (cuándo, qué y cuántas filas) y se olvida a los 30 días.
+- **Lo de quien debe, espera respuesta de un pago o tiene algo por revisar no se borra** (`privado.con_algo_abierto()`), ni una solicitud `abierta`, un viaje en curso
+  o un domicilio por aclarar. Sí se van sus códigos, novedades, números de pago, y las órdenes de días por avería, que ya no cambian su cuenta.
+- El mínimo de cada uno es lo que necesita otra función: el mes que se cuenta, los 6 meses de la ficha, los 60 días para poner un código, un año de tarifa ya pagado.
+- `control_vista_previa_limpieza(p_cambios)` dice cuántas filas se irían, sin borrar: con `{"lim_viajes_meses": 6}`, solo ese plazo como si ya valiera; sin nada, todos con lo de ahora.
+- En lotes, de madrugada en Cuba, saltando la fila que alguien use: 500 cada 5 min, 24 pasadas (eventos, 5.000); pagos, 2.000 de cada cosa, 5 pasadas. Los auxilios, cada hora, y los códigos, cada 10 min.
+- `privado.limpiezas` apunta las pasadas (cuándo, qué y cuántas filas), menos las de pagos y códigos, y se olvida a los 30 días.
+- Fijos: `cron.job_run_details`, 7 días; `fichas_abiertas`, 1 hora. Los datos de quien recibe un domicilio son `dom_dias_datos`.
+
+**Días por avería:** cada conductor lee al abrir la app «Te dimos 3 días: » y el motivo (`novedades`, tipo `averia`). Si se deshacen antes, no le llega.
+
+**Cobrar al entregar:** `dom_sin_tope`, encendido, no pone máximo; apagado, vale `dom_cobro_max`. Sin tope, a los teléfonos les llega 9.999.999, lo más que se puede escribir.
 
 ## Abrir la app
 

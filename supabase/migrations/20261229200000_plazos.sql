@@ -21,7 +21,7 @@ $$;
 
 -- Sin desde_version, no viaja a ningún teléfono.
 insert into public.funciones (clave, orden, nombre, que_hace, con_interruptor, encendida, grupos) values
-  ('limpieza', 8, 'Cuánto se guarda', 'Cuánto tiempo se guarda cada cosa. Lo que pasa del plazo se borra solo, de madrugada, y no se recupera.', false, true,
+  ('limpieza', 8, 'Cuánto se guarda', 'Cuánto tiempo se guarda cada cosa. Lo que pasa del plazo se borra solo y no se recupera.', false, true,
    array['Viajes y uso', 'Pagos', 'Historial de control', 'Avisos y códigos']);
 
 -- El mínimo de cada uno es lo que necesita otra función: el mes que se cuenta para pagar y los 6 meses de la ficha (viajes y contactos), los 60
@@ -260,7 +260,7 @@ begin
 end;
 $$;
 comment on function public.control_vista_previa_limpieza is
-  'Solo admin: cuántas filas se irían esta madrugada con esos plazos, {"lim_viajes_meses": 6}, o con los de ahora si no se dice nada. No cambia ni borra nada.';
+  'Solo admin: cuántas filas se irían en la limpieza siguiente con esos plazos, {"lim_viajes_meses": 6}, o con los de ahora si no se dice nada. No cambia ni borra nada.';
 
 -- ---------------------------------------------------------------------------------------------
 -- Las tareas de siempre, con esos plazos
