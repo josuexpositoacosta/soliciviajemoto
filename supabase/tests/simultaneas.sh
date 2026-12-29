@@ -1317,7 +1317,7 @@ medir "control, los invitados de uno" "public.control_referidos('{\"invita\": \"
 medir "cuentas por decidir, con 1.000 invitados dudosos" "public.control_cuentas_por_decidir(null, true)"
 medir "cuentas por decidir, la app instalada" "public.control_cuentas_por_decidir()"
 medir "resumen, con 1.000 invitados dudosos" "public.control_resumen()"
-sql -c "update referidos set hasta = now() - interval '13 months' where estado = 'apuntado'"
+sql -c "update referidos set puesto_en = now() - interval '14 months', hasta = now() - interval '13 months' where estado = 'apuntado'"
 medir "limpiar 500 referidos" "privado.olvidar_referidos()"
 
 [ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }
