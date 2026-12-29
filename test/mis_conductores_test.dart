@@ -188,7 +188,7 @@ void main() {
     await tocarEn(tester, 'g1', 'boton-sms');
     expect(telefono.llamadas, ['tel +53 5 123 4567', 'sms +53 5 123 4567']);
     expect(en('g2', 'boton-llamar'), findsNothing);
-    expect(find.text('No tiene el teléfono visible.'), findsOneWidget);
+    expect(find.text('Su teléfono ahora no está disponible.'), findsOneWidget);
   });
 
   testWidgets('sin red llama igual; al conectar se borra lo que ya no está', (

@@ -390,7 +390,7 @@ class _SinTelefono extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Nota(
-    texto: 'No tiene el teléfono visible.',
+    texto: 'Su teléfono ahora no está disponible.',
     icono: Icons.phone_disabled,
   );
 }

@@ -181,7 +181,7 @@ void main() {
     await _verViajes(tester);
     expect(find.text('Lo canceló el conductor'), findsOneWidget);
     await tocar(tester, 'viaje-pasado-v1');
-    expect(find.text('Yunior no enseña su teléfono.'), findsOneWidget);
+    expect(find.text('El teléfono de Yunior ahora no está disponible.'), findsOneWidget);
     expect(find.byKey(const Key('boton-llamar')), findsNothing);
     expect(find.byKey(const Key('boton-guardar-conductor')), findsNothing);
     await tocar(tester, 'boton-volver');

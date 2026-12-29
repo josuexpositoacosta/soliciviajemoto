@@ -374,7 +374,7 @@ class _Contacto extends ConsumerWidget {
                 ? viaje.domicilio == null
                       ? 'El teléfono del cliente solo se ve mientras dura el viaje.'
                       : 'El teléfono de quien lo mandó solo se ve mientras lo llevas.'
-                : '$nombre no enseña su teléfono.',
+                : 'El teléfono de $nombre ahora no está disponible.',
             icono: Icons.phone_disabled,
           ),
         if (c.guardado) ...[

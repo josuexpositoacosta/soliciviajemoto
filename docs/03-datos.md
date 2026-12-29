@@ -239,7 +239,7 @@ solo `numeros_de_ficha` (y el teléfono, `mis_conductores`).
 - **Dos llamadas para los números:** la primera solo apunta la ficha en el tope; la segunda, con eso ya guardado, los da. En una sola se
   podría deshacer la cuenta con un filtro que falle según el dato, y sacar los de todos. Durante una hora, la misma ficha no vuelve a
   contar. Cuenta aunque la ficha no exista. Qué fichas abrió cada uno se borra cada hora.
-- **Teléfono en «Mis conductores»:** solo mientras `telefono_visible`. Lo guardado se borra con cualquiera de las dos cuentas.
+- **Teléfono en «Mis conductores»:** solo mientras `telefono_visible` y sin estar en pausa (decidido el 29-12-2026); la app dice que ahora no está disponible. El de un viaje sin acabar se sigue viendo. Lo guardado se borra con cualquiera de las dos cuentas.
 
 Bytes por conductor (22-12-2026, medidos en local con PostgREST 13 y datos inventados; «comprimido», con gzip):
 

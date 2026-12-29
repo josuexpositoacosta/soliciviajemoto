@@ -67,7 +67,8 @@ Hecho en G7 con un formato propio: **1,5 MB** entre esas dos, y 25 MB la app ent
 ## Contar el uso
 
 Cuentan los viajes acordados y las **llamadas**: cada toque en «Llamar» o «SMS» de un cliente a un conductor. No se sabe si contestó. Se
-guarda en el teléfono y viaja con la siguiente petición, en grupo. Para el mínimo cuentan **todos los viajes acordados**, y de las llamadas de un
+guarda en el teléfono y viaja con la siguiente petición, en grupo. Para el mínimo cuentan **todos los viajes acordados**, también los que
+cancela el conductor y los que cancela el cliente cuando ya había llegado (29-12-2026), y de las llamadas de un
 mismo cliente, **una por periodo de 30 días** y conductor, para que nadie infle los números. El conductor ve justo lo que se le cuenta. Se
 borra a los 13 meses.
 
