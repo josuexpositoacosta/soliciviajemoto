@@ -7,7 +7,7 @@ begin;
 create function pg_temp.id(quien text) returns uuid language sql as $$ select ('00000000-0000-0000-0000-0000000410' || quien)::uuid $$;
 create function pg_temp.soy(quien text) returns void language sql as $$
   select set_config('request.jwt.claims', (jsonb_build_object('sub', pg_temp.id(quien), 'role', 'authenticated', 'email', 'prueba-0410-' || quien || '@prueba.test')
-    || case when quien in ('m1', 'm2', 'ad') then '{"app_metadata": {"rol": "admin"}}' else '{}' end::jsonb)::text, true);
+    || case when quien in ('d1', 'd2', 'ad') then '{"app_metadata": {"rol": "admin"}}' else '{}' end::jsonb)::text, true);
 $$;
 create function pg_temp.falla(orden text, codigo text) returns void language plpgsql as $$
 declare hubo text;
@@ -52,14 +52,14 @@ create function pg_temp.quedan(quien text) returns text language sql security de
   select coalesce(string_agg(texto, ',' order by id), 'nada') from privado.novedades where usuario_id = pg_temp.id(quien) $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
--- m1, administrador y cliente · m2, administrador y conductor · c1, solo cliente · ad, el administrador que cambia cosas
+-- d1, administrador y cliente · d2, administrador y conductor · c1, solo cliente · ad, el administrador que cambia cosas
 insert into auth.users (id, email, raw_app_meta_data)
 select pg_temp.id(s), 'prueba-0410-' || s || '@prueba.test', case when s = 'c1' then '{}' else '{"rol": "admin"}' end::jsonb
-from unnest(array['m1', 'm2', 'c1', 'ad']) s;
+from unnest(array['d1', 'd2', 'c1', 'ad']) s;
 insert into public.perfiles (id, nombre, rol, ciudad, telefono, telefono_visible)
-select pg_temp.id(s), 'Avisos ' || s, case when s = 'm2' then 'conductor' else 'cliente' end::public.rol_usuario, 'Avisolandia',
-       '+53 5 941 000' || n, s = 'm2'
-from unnest(array['m1', 'm2', 'c1']) with ordinality t(s, n);
+select pg_temp.id(s), 'Avisos ' || s, case when s = 'd2' then 'conductor' else 'cliente' end::public.rol_usuario, 'Avisolandia',
+       '+53 5 941 000' || n, s = 'd2'
+from unnest(array['d1', 'd2', 'c1']) with ordinality t(s, n);
 delete from privado.novedades;
 
 -- 1. Permisos: los de antes, y una sola función para que la API sepa a cuál llama la app instalada.
@@ -71,7 +71,7 @@ begin
      and not has_function_privilege('anon', 'public.mis_novedades(bigint, text)', 'execute')
      and has_function_privilege('authenticated', 'public.abrir_app(text, text, text, text, bigint)', 'execute')
      and not has_function_privilege('anon', 'public.abrir_app(text, text, text, text, bigint)', 'execute');
-  perform pg_temp.soy('m1');
+  perform pg_temp.soy('d1');
   perform pg_temp.falla('select * from privado.novedades', '42501');
   perform pg_temp.falla($q$insert into privado.novedades (usuario_id, app, tipo, texto) values (auth.uid(), 'viajes', 'referidos', 'x')$q$, '42501');
 end $$;
@@ -82,7 +82,7 @@ declare
   quien text;
   r jsonb;
 begin
-  foreach quien in array array['m1', 'm2'] loop
+  foreach quien in array array['d1', 'd2'] loop
     perform pg_temp.de_nuevo(quien);
     r := pg_temp.viajes(quien, 0);
     assert pg_temp.textos(r) = 'v1,v2', quien || ': ' || r::text;
@@ -108,29 +108,29 @@ declare
   v jsonb;
   c jsonb;
 begin
-  perform pg_temp.de_nuevo('m1');
-  v := pg_temp.viajes('m1', 0);
-  c := pg_temp.control('m1', 0);
-  assert pg_temp.textos(pg_temp.viajes('m1', 0)) = 'v1,v2' and pg_temp.textos(pg_temp.control('m1', 0)) = 'c1,c2,c3', 'se cortó la respuesta: vuelven';
-  assert pg_temp.viajes('m1', pg_temp.ultima(c) + 1000) is null and pg_temp.quedan('m1') = 'c1,c2,c3,c4', pg_temp.quedan('m1');
-  assert pg_temp.viajes('m1', pg_temp.ultima(c) + 1000) is null and pg_temp.quedan('m1') = 'c1,c2,c3,c4', 'repetir la orden';
-  assert pg_temp.textos(pg_temp.control('m1', pg_temp.ultima(c))) = 'c4';
-  assert pg_temp.textos(pg_temp.control('m1', pg_temp.ultima(c))) = 'c4' and pg_temp.quedan('m1') = 'c4', 'repetir la orden';
+  perform pg_temp.de_nuevo('d1');
+  v := pg_temp.viajes('d1', 0);
+  c := pg_temp.control('d1', 0);
+  assert pg_temp.textos(pg_temp.viajes('d1', 0)) = 'v1,v2' and pg_temp.textos(pg_temp.control('d1', 0)) = 'c1,c2,c3', 'se cortó la respuesta: vuelven';
+  assert pg_temp.viajes('d1', pg_temp.ultima(c) + 1000) is null and pg_temp.quedan('d1') = 'c1,c2,c3,c4', pg_temp.quedan('d1');
+  assert pg_temp.viajes('d1', pg_temp.ultima(c) + 1000) is null and pg_temp.quedan('d1') = 'c1,c2,c3,c4', 'repetir la orden';
+  assert pg_temp.textos(pg_temp.control('d1', pg_temp.ultima(c))) = 'c4';
+  assert pg_temp.textos(pg_temp.control('d1', pg_temp.ultima(c))) = 'c4' and pg_temp.quedan('d1') = 'c4', 'repetir la orden';
 end $$;
 
 -- 4. La de viajes de antes no las pide: ni salen ni se gastan. Y decir la app a mano da lo mismo; una que no existe, nada.
 do $$
 declare
-  antes constant text := (pg_temp.viajes_de_antes('m1') - 'novedades')::text;
+  antes constant text := (pg_temp.viajes_de_antes('d1') - 'novedades')::text;
 begin
-  perform pg_temp.de_nuevo('m1');
-  assert pg_temp.viajes_de_antes('m1')::text = antes and pg_temp.quedan('m1') = 'c1,v1,c2,v2,c3,c4', pg_temp.viajes_de_antes('m1')::text;
-  perform pg_temp.soy('m1');
+  perform pg_temp.de_nuevo('d1');
+  assert pg_temp.viajes_de_antes('d1')::text = antes and pg_temp.quedan('d1') = 'c1,v1,c2,v2,c3,c4', pg_temp.viajes_de_antes('d1')::text;
+  perform pg_temp.soy('d1');
   assert public.mis_novedades(1000000000, 'otra') is null and public.mis_novedades(1000000000, null) is null and public.mis_novedades(null) is null;
   assert pg_temp.textos(public.mis_novedades(0, 'control')) = 'c1,c2,c3' and pg_temp.textos(public.mis_novedades(0, 'viajes')) = 'v1,v2';
-  assert pg_temp.quedan('m1') = 'c1,v1,c2,v2,c3,c4', pg_temp.quedan('m1');
+  assert pg_temp.quedan('d1') = 'c1,v1,c2,v2,c3,c4', pg_temp.quedan('d1');
   -- Las de otra cuenta, ni verlas ni borrarlas.
-  assert pg_temp.viajes('c1', 1000000000) is null and pg_temp.control('c1', 1000000000) is null and pg_temp.quedan('m1') = 'c1,v1,c2,v2,c3,c4';
+  assert pg_temp.viajes('c1', 1000000000) is null and pg_temp.control('c1', 1000000000) is null and pg_temp.quedan('d1') = 'c1,v1,c2,v2,c3,c4';
 end $$;
 
 -- 5. Sin novedades de viajes, abrir la app contesta byte por byte lo de antes, aunque esperen de control. En Actions se compara además con la
@@ -141,7 +141,7 @@ declare
   dice text;
   antes text;
 begin
-  foreach quien in array array['m1', 'm2', 'c1'] loop
+  foreach quien in array array['d1', 'd2', 'c1'] loop
     perform pg_temp.soy(quien);
     perform public.mis_novedades(0, 'viajes'), public.mis_novedades(1000000000, 'viajes');
     dice := public.abrir_app('avisos-' || quien, 'Redmi', '0.3.0', '0', 0)::text;
@@ -158,8 +158,8 @@ reset role;
 -- 6. Nadie avisa sin decir a qué app, tampoco con un tipo nuevo.
 do $$
 begin
-  perform pg_temp.falla($q$insert into privado.novedades (usuario_id, tipo, texto) values (pg_temp.id('m1'), 'nuevo', 'x')$q$, '23502');
-  perform pg_temp.falla($q$insert into privado.novedades (usuario_id, app, tipo, texto) values (pg_temp.id('m1'), 'otra', 'nuevo', 'x')$q$, '23514');
+  perform pg_temp.falla($q$insert into privado.novedades (usuario_id, tipo, texto) values (pg_temp.id('d1'), 'nuevo', 'x')$q$, '23502');
+  perform pg_temp.falla($q$insert into privado.novedades (usuario_id, app, tipo, texto) values (pg_temp.id('d1'), 'otra', 'nuevo', 'x')$q$, '23514');
   assert not exists (select 1 from pg_catalog.pg_proc p where p.pronamespace in ('public'::regnamespace, 'privado'::regnamespace)
     and regexp_count(p.prosrc, 'into privado\.novedades') <> regexp_count(p.prosrc, 'into privado\.novedades \(usuario_id, app, ')), 'una función no la dice';
 end $$;
@@ -176,8 +176,8 @@ set local role authenticated;
 do $$
 declare r jsonb;
 begin
-  assert pg_temp.viajes('m1', 0) is null and pg_temp.viajes('m1', 1000000000) is null;
-  r := pg_temp.control('m1', 0);
+  assert pg_temp.viajes('d1', 0) is null and pg_temp.viajes('d1', 1000000000) is null;
+  r := pg_temp.control('d1', 0);
   assert r #>> '{0,tipo}' = 'tarjeta_cobro' and r #>> '{1,tipo}' = 'contacto_ayuda' and jsonb_array_length(r) = 2, r::text;
 end $$;
 reset role;
