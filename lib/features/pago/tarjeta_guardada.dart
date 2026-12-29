@@ -5,11 +5,19 @@ import 'package:soliciviajemoto/core/reloj.dart' show Arranque;
 
 /// Se guarda con cuándo se vio, y se borra al salir de la cuenta, al caducar o cuando el servidor deja de enseñarla.
 class TarjetaGuardada {
-  const new({required this.datos, required this.vista, this.arranque});
+  const new({
+    required this.datos,
+    required this.vista,
+    this.arranque,
+    this.gracia = graciaInicial,
+  });
 
-  /// Una tarjeta que se cambia sigue valiendo estos días: pasados, ya no se enseña sin internet. Es el valor inicial de
-  /// `tarjeta_gracia_dias`; `mi_pago` no manda el de ahora.
-  static const gracia = Duration(days: 7);
+  /// Si el servidor no dice cuántos días.
+  static const graciaInicial = Duration(days: 7);
+
+  /// `tarjeta_gracia_dias` de `mi_pago`. Si no viene o no se entiende, [graciaInicial].
+  static Duration graciaDe(Object? dias) =>
+      dias is int && dias > 0 ? Duration(days: dias) : graciaInicial;
 
   /// Ajustes normales de la hora del teléfono.
   static const _tolerancia = Duration(minutes: 5);
@@ -31,6 +39,7 @@ class TarjetaGuardada {
         ),
         _ => null,
       },
+      gracia: graciaDe(f['gracia_dias']),
     );
   }
 
@@ -40,6 +49,9 @@ class TarjetaGuardada {
   /// La hora del teléfono al verla, y su contador, que no cambia al tocar la hora.
   final DateTime vista;
   final Arranque? arranque;
+
+  /// Una tarjeta que se cambia sigue valiendo estos días desde que se vio: pasados, ya no se enseña sin internet.
+  final Duration gracia;
 
   /// Cuánto hace que se vio. null si ya caducó o si no se puede saber: entonces no se enseña.
   Duration? hace(DateTime ahora, Arranque? contador) {
@@ -64,6 +76,7 @@ class TarjetaGuardada {
   Map<String, dynamic> aMapa() => {
     'datos': datos,
     'vista': vista.toUtc().toIso8601String(),
+    'gracia_dias': gracia.inDays,
     if (arranque case final a?) 'arranque': {'numero': a.numero, 'ms': a.ms},
   };
 }

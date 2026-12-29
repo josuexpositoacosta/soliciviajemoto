@@ -543,6 +543,17 @@ void main() {
       }
     });
 
+    test('se guarda con los días que manda el servidor, o 7', () async {
+      for (final (dias, gracia) in [(3, 3), (null, 7)]) {
+        servidor.datos = {...porPagar, 'tarjeta_gracia_dias': ?dias};
+        final app = await abrir();
+        await diario(app).mirar(adelantado: false);
+        expect(ver(app).tarjeta?.gracia, Duration(days: gracia));
+        final otra = await abrir();
+        expect(ver(otra).tarjeta?.gracia, Duration(days: gracia));
+      }
+    });
+
     test('caducada no se lee, y se borra del teléfono', () async {
       final vieja = TarjetaGuardada(
         datos: MiPago.soloTarjetas(porPagar),
