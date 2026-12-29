@@ -385,8 +385,8 @@ las reglas del negocio. Las piezas y su reparto se ajustan con el diseño aproba
 | 8J4 | Control: Conductores y su ficha: buscar al escribir (S-F21), elegir varios sin mantener pulsado, y los cambios a muchos aparte. **Hecha y unida (29-12-2026), con Actions en verde.** En el celular: buscar escribiendo y dejar de escribir, elegir varios con letra grande, la ficha entera y llamar desde ella sin internet | P1 | 🏋️ | 8J1 | 🧪 |
 | 8J5 | Control: cuentas por revisar, una vez por pareja, y qué pasa al tocar cada botón. **Hecha y unida (29-12-2026), con Actions en verde.** En el celular: quitar una chapa de dos con un toque y que baje el número en Inicio y en Conductores, tarjetas con letra grande, modo avión, y dos administradores a la vez | P2 | 🏋️ | 8J1, 8J9 | 🧪 |
 | 8J6 | Control: todo el cobro junto (tarifas, tarjetas, teléfono que lee los SMS e inicio), y ajustes de las funciones por grupos. **Hecha y unida (29-12-2026), con Actions en verde.** En el celular: «Leídos hasta…» con la lectura encendida y al quitar el permiso, editar una tarifa con gente y cancelar, llegar a «¿Seguro?» en la fecha y volver sin guardar, y Domicilio con letra grande | P1 | 🏋️ | 8J1, 8J9 | 🧪 |
-| 8J7 | Control: guía de la primera vez, que pone en marcha el cobro haciendo las cosas de verdad: con su avance, se deja, se retoma y se repite | P1 | 🏋️ | 8J2, 8J3, 8J6 | ⬜ |
-| 8J8 | Control: el «?» de cada pantalla, reescrito: qué hago aquí y qué pasa si toco esto | P2 | 🪶 | 8J2 a 8J6 | ⬜ |
+| 8J7 | Control: guía de la primera vez, que pone en marcha el cobro haciendo las cosas de verdad: con su avance, se deja, se retoma y se repite | P1 | 🏋️ | 8J2, 8J3, 8J6 | 🔄 |
+| 8J8 | Control: el «?» de cada pantalla, reescrito: qué hago aquí y qué pasa si toco esto | P2 | 🪶 | 8J2 a 8J6 | 🔄 |
 | V8J | Comprobación en un celular, por alguien que no la hizo: cada tarea de la 8J0 sin ayuda y contando toques, la guía desde cero y dejada a medias, letra al 200 %, claro y oscuro, sin internet, y que no falta ninguna función. Con ella se cierra V5 | P1 | 🏋️ | 8J1–8J8 | ⬜ |
 
 ### Grupo I · Cierre
