@@ -235,10 +235,10 @@ class SupabasePedidos implements PedidosRepositorio {
   }
 
   @override
-  Future<List<SolicitudCercana>> solicitudesCercanas() async {
+  Future<List<SolicitudCercana>> solicitudesCercanas({String? tras}) async {
     final pedida = DateTime.now();
     return [
-      for (final f in await _filas('solicitudes_cercanas'))
+      for (final f in await _filas('solicitudes_cercanas', {'p_tras': ?tras}))
         SolicitudCercana.desde(f, pedida: pedida),
     ];
   }

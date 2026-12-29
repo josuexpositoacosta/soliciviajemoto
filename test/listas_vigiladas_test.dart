@@ -39,8 +39,8 @@ const recorridos = <String, Set<String>>{
   'lib/features/inicio/cliente_inicio.dart': {'conductores', 'todos'},
   // Datos.
   'lib/features/inicio/compartir_posicion.dart': {'ref.read(recogidasProvider)'},
-  // PENDIENTE: «lista» son las solicitudes (30 como mucho), dentro de la hoja del mapa.
-  'lib/features/inicio/conductor_inicio.dart': {'[…]', 'avisos', 'lista', 'primero', 'viajes'},
+  // Avisos y lo que hay que contestar: muy pocos. Las solicitudes van por partes.
+  'lib/features/inicio/conductor_inicio.dart': {'[…]', 'avisos', 'primero', 'viajes'},
   // Llamar sin red: los que quepan según «maximo».
   'lib/features/inicio/hojas_inicio.dart': {'guardados'},
   // PENDIENTE: los de cerca, de diez en diez con «Ver más», dentro de la hoja del mapa.
@@ -77,7 +77,7 @@ const recorridos = <String, Set<String>>{
   'lib/features/pedidos/piezas_viaje.dart': {'redondos'},
   // Los viajes en curso, muy pocos.
   'lib/features/pedidos/solicitudes_conductor.dart': {'estado.viajes ?? const <Viaje>[]'},
-  // PENDIENTE: marcas y pie del mapa de solicitudes (30 como mucho).
+  // PENDIENTE: marcas y pie del mapa de solicitudes: las que haya cargado, de 20 en 20.
   'lib/features/pedidos/solicitudes_mapa.dart': {'hijos.indexed', 'mirada.nuevas', 'sitios.entries', 'widget.pie.indexed'},
   // Nombres de los lugares, para una frase.
   'lib/features/perfil/perfil_pantalla.dart': {'mios.guardados'},
@@ -110,8 +110,6 @@ const enteros = <String, List<int>>{
   'lib/features/auth/entrada_pantalla.dart': [0, 1, 0, 0],
   // El menú de uno; el «shrinkWrap» es la hoja de guardados, por partes.
   'lib/features/conductores/mis_conductores_vista.dart': [0, 1, 1, 0],
-  // La hoja del inicio (ver arriba).
-  'lib/features/inicio/conductor_inicio.dart': [0, 1, 0, 0],
   // Una tarjeta sobre el mapa.
   'lib/features/inicio/mapa_cerca.dart': [0, 1, 0, 0],
   // El menú de un lugar.

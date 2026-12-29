@@ -1,4 +1,5 @@
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 /// Datos de pedidos y ofertas: lo que mandan y devuelven las funciones de `docs/03-datos.md`, «Pedidos y ofertas».
@@ -182,6 +183,7 @@ class Solicitud {
     this.canceladaPor,
     this.llegadaEn,
     this.conductor,
+    this.domicilio,
   });
 
   factory desde(Map<String, dynamic> f) => Solicitud(
@@ -199,6 +201,7 @@ class Solicitud {
       final Map<String, dynamic> c => PosicionLeida.desde(c),
       _ => null,
     },
+    domicilio: Domicilio.leer(f['domicilio']),
   );
 
   /// Columnas que necesita [Solicitud.desde].
@@ -230,6 +233,9 @@ class Solicitud {
   /// Dónde está el conductor. Solo sale si se pidió y toca verlo; no se guarda con la solicitud.
   final PosicionLeida? conductor;
 
+  /// Lo que se lleva; null en un viaje.
+  final Domicilio? domicilio;
+
   /// Con los nombres de la base: sirve para [Solicitud.desde].
   Map<String, dynamic> aMapa() => {
     'id': id,
@@ -242,6 +248,7 @@ class Solicitud {
     'nota': nota,
     'cancelada_por': canceladaPor?.name,
     'llegada_en': llegadaEn?.toUtc().toIso8601String(),
+    'domicilio': ?domicilio?.aMapa(),
   };
 
   Solicitud conEstado(EstadoSolicitud estado) => Solicitud(
@@ -255,6 +262,7 @@ class Solicitud {
     nota: nota,
     canceladaPor: canceladaPor,
     llegadaEn: llegadaEn,
+    domicilio: domicilio,
   );
 }
 
@@ -273,7 +281,11 @@ class SolicitudCercana {
     this.destinoPunto,
     this.paraTi = false,
     this.soloTuyaHasta,
+    this.domicilio,
   });
+
+  /// Las que manda el servidor de una vez. Con menos, o con más (así contesta a una app que no conoce), no hay otras.
+  static const porPagina = 20;
 
   /// [pedida]: cuándo se mandó la consulta. La ventaja se cuenta desde ahí, para no enseñar nunca más de la que queda.
   factory desde(Map<String, dynamic> f, {DateTime? pedida}) => SolicitudCercana(
@@ -300,6 +312,7 @@ class SolicitudCercana {
       final s? => pedida?.add(Duration(seconds: s)),
       null => null,
     },
+    domicilio: Domicilio.leer(f['domicilio']),
   );
 
   final String id;
@@ -327,6 +340,16 @@ class SolicitudCercana {
   /// Hasta cuándo la ve solo él, con la hora de este teléfono; null si el servidor no lo dijo.
   final DateTime? soloTuyaHasta;
 
+  /// Lo que se lleva, sin quién recibe; null en un viaje.
+  final Domicilio? domicilio;
+
+  /// A dónde va, como se enseña antes de aceptar. De un domicilio, solo la calle.
+  String? get aDonde => switch (domicilio) {
+    null => destino,
+    Domicilio(:final cerca?) => 'Cerca de $cerca',
+    _ => 'Sin la calle: míralo en el mapa',
+  };
+
   /// Metros de la recogida al destino en línea recta, no por las calles; null si falta un punto.
   double? get largo => switch ((recogida, destinoPunto)) {
     (final LatLng a, final LatLng b) => const Distance()(a, b),
@@ -346,6 +369,7 @@ class SolicitudCercana {
     destinoPunto: destinoPunto,
     paraTi: paraTi,
     soloTuyaHasta: soloTuyaHasta,
+    domicilio: domicilio,
   );
 }
 
@@ -452,6 +476,7 @@ class Viaje {
     this.destinoPunto,
     this.nota,
     this.llegadaEn,
+    this.domicilio,
   });
 
   factory desde(Map<String, dynamic> f) => Viaje(
@@ -474,6 +499,7 @@ class Viaje {
     destinoPunto: _punto(f['destino_lat'], f['destino_lon']),
     nota: f['nota'] as String?,
     llegadaEn: _hora(f['llegada_en']),
+    domicilio: Domicilio.leer(f['domicilio']),
   );
 
   /// El id de la solicitud.
@@ -505,6 +531,9 @@ class Viaje {
   /// Cuándo dijo el conductor que llegó a la recogida.
   final DateTime? llegadaEn;
 
+  /// Lo que se lleva, con quién recibe; null en un viaje.
+  final Domicilio? domicilio;
+
   /// Nadie lo cerró y su recogida fue hace mucho. El servidor no caduca los viajes acordados.
   bool olvidado(DateTime ahora) => viajeOlvidado(recogidaEn, ahora);
 
@@ -531,6 +560,7 @@ class Viaje {
     'destino_lon': destinoPunto?.longitude,
     'nota': nota,
     'llegada_en': llegadaEn?.toUtc().toIso8601String(),
+    'domicilio': ?domicilio?.aMapa(),
   };
 
   Viaje conLlegada(DateTime hora) =>

@@ -21,11 +21,15 @@ class Etiqueta extends StatelessWidget {
     required this.texto,
     super.key,
     this.icono,
+    this.dibujo,
     this.tono = Tono.exito,
   });
 
   final String texto;
   final IconData? icono;
+
+  /// En lugar de [icono], un dibujo propio.
+  final Widget? dibujo;
   final Tono tono;
 
   @override
@@ -44,6 +48,12 @@ class Etiqueta extends StatelessWidget {
         children: [
           if (icono != null) ...[
             Icon(icono, size: 16, color: frente),
+            const SizedBox(width: Medidas.xs),
+          ] else if (dibujo case final dibujo?) ...[
+            IconTheme(
+              data: IconThemeData(color: frente, size: 16),
+              child: dibujo,
+            ),
             const SizedBox(width: Medidas.xs),
           ],
           Flexible(
