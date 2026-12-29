@@ -10,13 +10,15 @@ import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// Si se ofrece «Ubicarme bajo techo»: mientras se busca sin satélites y `Gps.puedeAfinar`. Si dice que no, no se ofrece más
 /// hasta que la app se cierre. El cuadro de Google solo lo abre [activar], desde un toque.
-class BajoTecho extends Notifier<bool> {
+///
+/// true: se ofrece. false: aún no, pero puede salir en esta búsqueda, y se le puede guardar el sitio. null: no saldrá.
+class BajoTecho extends Notifier<bool?> {
   bool _negado = false;
   bool _abierto = false;
   StreamSubscription<void>? _red;
 
   @override
-  bool build() {
+  bool? build() {
     // Pudo cambiarlo en los ajustes.
     final ciclo = AppLifecycleListener(onResume: () => unawaited(mirar()));
     ref
@@ -38,7 +40,7 @@ class BajoTecho extends Notifier<bool> {
         }
         unawaited(mirar());
       }, fireImmediately: true);
-    return false;
+    return null;
   }
 
   static bool _sinSenal(EstadoBusqueda b) =>
@@ -49,16 +51,18 @@ class BajoTecho extends Notifier<bool> {
     _red = null;
   }
 
-  bool get _toca =>
-      !_negado && !_abierto && _sinSenal(ref.read(busquedaGpsProvider));
+  bool get _puedeSalir => !_negado && ref.read(busquedaGpsProvider).ocupada;
 
   /// Vuelve a mirar si se ofrece, sin enseñar nada.
   Future<bool> mirar() async {
     await null;
     if (!ref.mounted) return false;
-    final puede = _toca && await ref.read(gpsProvider).puedeAfinar();
+    final puede = _puedeSalir && await ref.read(gpsProvider).puedeAfinar();
     if (!ref.mounted) return false;
-    return state = puede && _toca;
+    state = puede && _puedeSalir
+        ? !_abierto && _sinSenal(ref.read(busquedaGpsProvider))
+        : null;
+    return state ?? false;
   }
 
   /// Solo por un toque. La búsqueda en marcha recibe la posición: no hay que reiniciarla.
@@ -75,28 +79,38 @@ class BajoTecho extends Notifier<bool> {
   }
 }
 
-final bajoTechoProvider = NotifierProvider<BajoTecho, bool>(BajoTecho.new);
+final bajoTechoProvider = NotifierProvider<BajoTecho, bool?>(BajoTecho.new);
 
 const textoBajoTecho =
     'Usa internet: Google recibe las redes cercanas. Puede que aquí no alcance.';
 
-/// El botón y lo que cuesta. Sin ofrecerse no ocupa nada.
+/// El botón y lo que cuesta. Sin ofrecerse no ocupa nada, salvo con [guardarSitio].
 class BotonBajoTecho extends ConsumerWidget {
-  const new({super.key, this.alto = Medidas.altoControl});
+  const new({
+    super.key,
+    this.alto = Medidas.altoControl,
+    this.guardarSitio = false,
+  });
 
   final double alto;
 
+  /// Con cosas que tocar debajo: su hueco está desde el principio y al salir no las empuja.
+  final bool guardarSitio;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(bajoTechoProvider)) return const SizedBox.shrink();
-    return Padding(
+    final ofrece = ref.watch(bajoTechoProvider);
+    if (ofrece == null || !ofrece && !guardarSitio) {
+      return const SizedBox.shrink();
+    }
+    final boton = Padding(
       padding: const EdgeInsets.only(top: Medidas.sm),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Boton(
-            key: const Key('bajo-techo'),
+            key: ofrece ? const Key('bajo-techo') : null,
             texto: 'Ubicarme bajo techo',
             icono: Icons.wifi,
             tipo: TipoBoton.tonal,
@@ -115,6 +129,13 @@ class BotonBajoTecho extends ConsumerWidget {
           ),
         ],
       ),
+    );
+    return Visibility(
+      visible: ofrece,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      child: boton,
     );
   }
 }

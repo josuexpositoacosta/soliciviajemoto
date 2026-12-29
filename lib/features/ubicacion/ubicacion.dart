@@ -33,7 +33,7 @@ class LecturaGps {
 bool gpsFlojo(double precision) => precision > 50;
 
 String textoGpsFlojo(double precision) =>
-    'El GPS puede fallar unos ${precision.round()} m';
+    'Tu ubicación puede fallar unos ${precision.round()} m';
 
 /// El aviso entero, igual en el inicio que al pedir.
 String avisoGpsFlojo(double precision) =>

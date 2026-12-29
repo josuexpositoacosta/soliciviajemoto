@@ -1047,7 +1047,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
                   ? 'Buscando la dirección…'
                   : _b.recogidaEnMapa || _enSuPunto
                   ? 'Punto elegido en el mapa'
-                  : 'Tu posición por GPS');
+                  : 'Tu ubicación actual');
     final precision = _precision;
     final destino = _b.destino.trim();
     return Tarjeta(
@@ -1083,7 +1083,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
                   : '${busqueda.titulo} ${busqueda.consejo}',
               icono: Icons.satellite_alt,
             ),
-            const BotonBajoTecho(),
+            const BotonBajoTecho(guardarSitio: true),
           ] else if (error != null) ...[
             const SizedBox(height: Medidas.s),
             Nota(texto: error.mensaje, icono: Icons.gps_off, error: true),

@@ -33,7 +33,7 @@ void main() {
     await sinUbicacion(tester);
     expect(find.text('Estás en Santa Clara'), findsOneWidget);
     expect(find.text('Calle Independencia 52'), findsOneWidget);
-    expect(find.text('GPS activo · precisión 12 m'), findsOneWidget);
+    expect(find.text('Ubicación activa · precisión 12 m'), findsOneWidget);
   });
 
   testWidgets('confirmar guarda el punto y la ciudad y va al inicio', (
@@ -243,7 +243,7 @@ void main() {
     await sinUbicacion(tester, geo: geo);
     expect(find.text('Sin conexión'), findsOneWidget);
     expect(find.textContaining('Falta internet un momento'), findsOneWidget);
-    expect(find.text('GPS activo · precisión 12 m'), findsOneWidget);
+    expect(find.text('Ubicación activa · precisión 12 m'), findsOneWidget);
 
     geo.sinRed = false;
     await tester.tap(find.byKey(const Key('boton-reintentar-direccion')));

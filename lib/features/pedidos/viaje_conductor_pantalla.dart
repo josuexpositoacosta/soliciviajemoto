@@ -204,23 +204,26 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
     }
   }
 
-  /// Está cerca de la recogida, o dice que sí aunque su posición diga que no.
-  Future<bool> _enLaRecogida(
-    Viaje v, {
-    required String titulo,
-    required String alConfirmar,
-    required String si,
-  }) async {
+  /// De su última posición a la recogida; 0 si no se sabe dónde está.
+  double _metros(Viaje v) {
     final yo = _yo?.punto;
-    final metros = yo == null ? 0 : const Distance()(yo, v.recogida);
+    return yo == null ? 0 : const Distance()(yo, v.recogida);
+  }
+
+  String _lejosTexto(double metros) =>
+      distanciaTexto((metros / 100).round() * 100);
+
+  /// Está cerca de la recogida, o dice que sí aunque su posición diga que no.
+  Future<bool> _enLaRecogida(Viaje v) async {
+    final metros = _metros(v);
     if (metros <= _lejos) return true;
     final dijo = await confirmar(
       context,
-      titulo: titulo,
+      titulo: '¿Ya llegaste?',
       detalle:
-          'Según tu última ubicación, estás ${distanciaTexto((metros / 100).round() * 100)} de la recogida. '
-          'Al confirmar, $alConfirmar.',
-      si: si,
+          'Según tu última ubicación, estás ${_lejosTexto(metros)} de la recogida. '
+          'Al confirmar, avisamos a ${primerNombre(v.nombre)}.',
+      si: 'Sí, ya llegué',
       no: 'Todavía no',
       peligro: false,
     );
@@ -229,15 +232,7 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
 
   /// [preguntar] en false: ya dijo que sí y solo se repite.
   Future<void> _llegar(Viaje v, {bool preguntar = true}) async {
-    if (preguntar &&
-        !await _enLaRecogida(
-          v,
-          titulo: '¿Ya llegaste?',
-          alConfirmar: 'avisamos a ${primerNombre(v.nombre)}',
-          si: 'Sí, ya llegué',
-        )) {
-      return;
-    }
+    if (preguntar && !await _enLaRecogida(v)) return;
     await _hacer(
       _Accion.llegar,
       () => ref.read(conductorProvider.notifier).llegar(v),
@@ -298,16 +293,20 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
     if (que != null && mounted) await _cerrar(v, que);
   }
 
-  /// Sin internet se guarda y se manda después: no hay nada que esperar ni reintentar.
+  /// Pregunta siempre: después nadie puede cancelar. Sin internet se guarda y se manda después: no hay nada que esperar.
   Future<void> _recoger(Viaje v) async {
-    if (!await _enLaRecogida(
-      v,
-      titulo: '¿Ya lo tienes?',
-      alConfirmar: 'el domicilio ya no se podrá cancelar',
+    final metros = _metros(v);
+    final dijo = await confirmar(
+      context,
+      titulo: '¿Ya tienes el paquete?',
+      detalle:
+          '${metros > _lejos ? 'Según tu última ubicación, estás ${_lejosTexto(metros)} de la recogida. ' : ''}'
+          'Después de confirmar, ni tú ni ${primerNombre(v.nombre)} podrán cancelar el domicilio.',
       si: 'Sí, ya lo tengo',
-    )) {
-      return;
-    }
+      no: 'Todavía no',
+      peligro: false,
+    );
+    if (!dijo || !mounted) return;
     await ref.read(entregasProvider.notifier).recogido(v);
   }
 

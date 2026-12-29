@@ -189,7 +189,7 @@ void main() {
       expect(find.text('Punto elegido en el mapa'), findsOneWidget);
       await tester.tap(find.byKey(const Key('boton-mi-ubicacion')));
       await tester.pumpAndSettle();
-      expect(find.text('GPS activo · precisión 10 m'), findsOneWidget);
+      expect(find.text('Ubicación activa · precisión 10 m'), findsOneWidget);
 
       // A 400 m de donde se corrigió: manda el GPS.
       final lejos = LatLng(cerca.latitude + 0.0018, -79.9647);

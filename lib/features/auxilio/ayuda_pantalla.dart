@@ -162,7 +162,7 @@ class _AyudaPantallaState extends ConsumerState<AyudaPantalla> {
         context,
         titulo: '¿Ya llegaste?',
         detalle:
-            'Según el GPS estás ${distanciaTexto((metros / 100).round() * 100)} de ${otroTexto(f)}.',
+            'Según tu ubicación, estás ${distanciaTexto((metros / 100).round() * 100)} de ${otroTexto(f)}.',
         si: 'Sí, ya llegué',
         no: 'Todavía no',
         peligro: false,
@@ -1037,7 +1037,7 @@ class _FormularioState extends ConsumerState<_Formulario>
             icono: Icons.location_on,
             titulo: punto != null
                 ? nombre ??
-                      (_enMapa ? 'Punto elegido en el mapa' : 'Tu sitio por GPS')
+                      (_enMapa ? 'Punto elegido en el mapa' : 'Tu ubicación actual')
                 : _localizando || busqueda.buscando
                 ? 'Buscando dónde estás…'
                 : 'No sabemos dónde estás',
