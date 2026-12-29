@@ -1177,6 +1177,22 @@ sql -c "update ajustes set dias_margen = 5, cobro_desde = null; update funciones
 sin_invitados
 sql -c "delete from privado.codigos_invitar; delete from dispositivos; update funciones set encendida = false, desde_version = null where clave = 'referidos'"
 
+# 11r. Los negocios (8F1): el tope por persona y una categoría que se apaga mientras alguien la elige.
+sql -c "update funciones set encendida = true, desde_version = '0.4.0' where clave = 'negocios'" \
+  -c "insert into dispositivos (usuario_id, instalacion_id, version_app) select id, 'negocio-tel-' || right(id::text, 2), '0.4.0' from perfiles where right(id::text, 2) in ('c1', 'c2')"
+negocio() { echo "00000000-0000-0000-0000-0000000541$1"; }
+comida=$(sql -c "select id from negocio_categorias where nombre = 'Comida'")
+a_la_vez "como c1 \"select public.guardar_negocio('$(negocio 01)', '{}')\" 1" "como c1 \"select public.guardar_negocio('$(negocio 02)', '{}')\""
+igual "dos negocios a la vez, con sitio para uno" "bien error PT409 1 · 1" "$r1 $r2 $codigo$esperando · $(sql -c "select count(*) from negocios")"
+apagar="control \"select public.control_categorias('{\\\"categoria\\\": {\\\"id\\\": $comida, \\\"activa\\\": false}}', (public.control_categorias() ->> 'cambiada_en')::timestamptz)\""
+elegir="como c2 \"select public.guardar_negocio('$(negocio 03)', '{\\\"categoria\\\": $comida}')\""
+a_la_vez "$elegir 1" "$apagar"
+igual "apagar la categoría que alguien está eligiendo" "bien bien 1 · Otros" "$r1 $r2 $esperando · $(sql -c "select c.nombre from negocios n join negocio_categorias c on c.id = n.categoria_id")"
+sql -c "delete from negocios" -c "update negocio_categorias set activa = true"
+a_la_vez "$apagar 1" "$elegir"
+igual "y elegirla cuando se está apagando" "bien error 23514 1 · 0" "$r1 $r2 $codigo$esperando · $(sql -c "select count(*) from negocios")"
+sql -c "update negocio_categorias set activa = true" -c "update funciones set encendida = false, desde_version = null where clave = 'negocios'" -c "delete from dispositivos"
+
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
 sql -c "delete from solicitudes; delete from realtime.messages"
 sql <<'SQL'
