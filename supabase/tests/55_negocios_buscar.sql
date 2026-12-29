@@ -478,7 +478,7 @@ begin
     execute 'select ' || orden into r;
     ms := ms || round(1000 * extract(epoch from clock_timestamp() - t), 1);
   end loop;
-  assert (select percentile_disc(0.5) within group (order by x) from unnest(ms) x) < 300, que || ' tarda demasiado: ' || ms::text;
+  assert (select percentile_disc(0.5) within group (order by x) from unnest(ms) x) < 100, que || ' tarda demasiado: ' || ms::text;
   return format('  %s: %s ms (la peor de 12, %s), %s filas, %s bytes', que, (select percentile_disc(0.5) within group (order by x) from unnest(ms) x),
     (select max(x) from unnest(ms) x), jsonb_array_length(r -> 'filas'), octet_length(r::text));
 end $$;
@@ -498,9 +498,6 @@ select pg_temp.mide('«cable», lo tienen 5', 'public.negocios_cerca(10, -140, n
 select pg_temp.mide('«pan», palabra corta', 'public.negocios_cerca(10, -140, null, ''pan'')');
 select pg_temp.mide('nadie lo tiene, más lejos', 'public.negocios_cerca(10, -140, null, ''helicóptero'', true)');
 reset role;
-explain (analyze, costs on, timing on) select a.negocio_id from public.negocio_productos a where a.busca operator(extensions.%>) 'kable';
-set enable_seqscan = off;
-explain (analyze) select a.negocio_id from public.negocio_productos a where a.busca operator(extensions.%>) 'kable';
 
 rollback;
 \echo '✔ 55 buscar negocios'
