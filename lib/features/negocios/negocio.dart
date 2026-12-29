@@ -144,8 +144,7 @@ class Articulo {
     'nombre': nombre,
     'precio': ?precio,
     if (de case final de?)
-      (precio == null ? 'caducado' : 'de'):
-          '${de.year}-${'${de.month}'.padLeft(2, '0')}-${'${de.day}'.padLeft(2, '0')}',
+      (precio == null ? 'caducado' : 'de'): _diaEscrito(de),
     if (servicio) 'clase': 'servicio',
     if (desde) 'tipo_precio': 'desde',
     if (acordar) 'tipo_precio': 'acordar',
@@ -188,6 +187,10 @@ class Articulo {
     return '${hay ? 'Hay' : 'Agotado'} · ${precio[0].toLowerCase()}${precio.substring(1)}';
   }
 }
+
+/// Como lo manda el servidor: el día de Cuba, «2026-12-30».
+String _diaEscrito(DateTime momento) =>
+    enCuba(momento).fecha.toIso8601String().substring(0, 10);
 
 int _diasDesde(DateTime de, DateTime ahora) =>
     enCuba(ahora).fecha.difference(enCuba(de).fecha).inDays;
