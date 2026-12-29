@@ -420,7 +420,7 @@ begin
   perform pg_temp.ajusta('{"ref_meta_2": 3, "ref_descuento": 20}');
   assert pg_temp.mira('a2') -> 'plan' = r -> 'plan';
   perform pg_temp.ajusta('{"ref_meta_2": 3}', false);
-  assert pg_temp.mira('a2') -> 'plan' = r -> 'plan' and privado.descuento_de(pg_temp.id('a2')) is null;
+  assert pg_temp.mira('a2') -> 'plan' = r -> 'plan' and privado.descuento_de(pg_temp.id('a2')) = 10;
   -- Los 450 justos casan y se confirman hasta el día que se veía. Los 500 enteros, a mirar.
   assert pg_temp.sms(1, 500) ~ '^por_revisar .*importe', (pg_temp.visto(1))::text;
   perform public.control_rechazar_pago(md5('premio1')::uuid, (select cambiada_en from public.pagos where id = md5('premio1')::uuid), 'Prueba');
@@ -429,7 +429,7 @@ begin
   assert v #> '{esperado,descuento}' = r #> '{plan,descuento}' and v #> '{esperado,importe}' = '450', v::text;
   perform public.control_confirmar_pago((v ->> 'id')::uuid, pg_temp.id('a2'), (v ->> 'cambiada_en')::timestamptz, null);
   assert pg_temp.queda('a2') = 33 and (pg_temp.visto(2)) ->> 'hasta' = v ->> 'hasta', (pg_temp.visto(2))::text;
-  assert pg_temp.mira('a2') #> '{plan,importe}' = '500', 'apagada, lo siguiente va entero';
+  assert pg_temp.mira('a2') #> '{plan,importe}' = '450', 'apagada, lo ganado se conserva';
 end $$;
 
 -- 9. Cuándo hay descuento y cuánto: pesos enteros, a su favor. Hace falta llegar al mínimo del mes, y anulado un invitado ya no se llega.
