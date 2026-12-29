@@ -704,7 +704,24 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
 
   _Panel _solicitud(Mirada mirada, ConductorEstado estado) {
     final s = mirada.actual!;
-    final ficha = _ficha(s, mirada, hayMas: estado.hayMas);
+    // Sin otra a la que pasar no haría nada.
+    final noMeInteresa = s.domicilio == null || mirada.lista.length < 2
+        ? null
+        : EnlaceAccion(
+            key: const Key('no-me-interesa'),
+            texto: 'No me interesa',
+            icono: Icons.arrow_forward,
+            alPulsar: () => ref.read(miradaProvider.notifier).pasar(1),
+          );
+    // En un teléfono bajo o con la letra grande taparía qué es: va al subir la hoja, y la flecha hace lo mismo.
+    final cabe =
+        MediaQuery.sizeOf(context).height /
+            MediaQuery.textScalerOf(context).scale(1) >=
+        520;
+    final ficha = [
+      ..._ficha(s, mirada, hayMas: estado.hayMas),
+      if (!cabe) ?noMeInteresa,
+    ];
     final previos = [
       if (mirada.perdida)
         const Nota(
@@ -749,14 +766,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
             ),
           ],
         ),
-        // Sin otra a la que pasar no haría nada.
-        if (s.domicilio != null && mirada.lista.length > 1)
-          EnlaceAccion(
-            key: const Key('no-me-interesa'),
-            texto: 'No me interesa',
-            icono: Icons.arrow_forward,
-            alPulsar: () => ref.read(miradaProvider.notifier).pasar(1),
-          ),
+        if (cabe) ?noMeInteresa,
       ],
       recogidos: previos.length + ficha.length,
       // La distancia, con las flechas, y que es un domicilio.

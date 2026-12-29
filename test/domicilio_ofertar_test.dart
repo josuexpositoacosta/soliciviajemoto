@@ -398,16 +398,22 @@ void main() {
             escala: escala,
           );
           expect(clave('ofrecer-en-mapa').hitTestable(), findsOneWidget);
-          expect(clave('no-me-interesa').hitTestable(), findsOneWidget);
+          final enlace = find.byKey(
+            const Key('no-me-interesa'),
+            skipOffstage: false,
+          );
+          if (alto / escala > 520) {
+            expect(enlace.hitTestable(), findsOneWidget);
+          }
           expect(
-            tester.getSize(clave('no-me-interesa')).height,
+            tester.getSize(enlace).height,
             greaterThanOrEqualTo(48),
           );
           if (escala < 2) {
             expect(find.text('Domicilio').hitTestable(), findsOneWidget);
           }
           expect(tester.takeException(), isNull);
-          await tocar(tester, 'no-me-interesa');
+          await tocar(tester, 'solicitud-siguiente');
           await tocar(tester, 'ver-lista');
           expect(clave('solicitud-d2'), findsOneWidget);
           expect(tester.takeException(), isNull);
