@@ -88,7 +88,7 @@ create function pg_temp.adelanta(quien text, cuanto interval) returns void langu
   update privado.esperas_pago set empezado_en = empezado_en - cuanto, avisado_en = avisado_en - cuanto, desde = desde - cuanto, antes = antes - cuanto
   where usuario_id = pg_temp.id(quien) $$;
 create function pg_temp.novedades(quien text) returns integer language sql security definer as $$
-  select count(*)::integer from privado.novedades where usuario_id = pg_temp.id(quien) and tipo = 'pago_en_espera' $$;
+  select count(*)::integer from privado.novedades where usuario_id = pg_temp.id(quien) and app = 'control' and tipo = 'pago_en_espera' $$;
 create function pg_temp.pon(orden text) returns void language plpgsql security definer as $$ begin execute orden; end $$;
 -- Como la app de control: con lo que tiene delante. Decide el último aviso de ese conductor.
 create function pg_temp.fila(quien text) returns jsonb language sql security definer as $$
@@ -120,7 +120,7 @@ delete from privado.esperas_pago;
 create function pg_temp.sin_repasos() returns void language sql security definer as $$ delete from privado.repasos_cobro; delete from privado.novedades $$;
 create function pg_temp.hora() returns void language sql security definer as $$ select privado.avisar_esperas() $$;
 create function pg_temp.textos(que text) returns text language sql security definer as $$
-  select coalesce(string_agg(texto, ' | ' order by id), 'nada') from privado.novedades where usuario_id = pg_temp.id('ad') and tipo = que $$;
+  select coalesce(string_agg(texto, ' | ' order by id), 'nada') from privado.novedades where usuario_id = pg_temp.id('ad') and app = 'control' and tipo = que $$;
 create function pg_temp.telefonos(quien text) returns text language sql security definer as $$
   select array_to_string(telefonos, ' ') from privado.esperas_pago where usuario_id = pg_temp.id(quien) order by n desc limit 1 $$;
 -- Control leyó ese teléfono desde hace «desde» horas hasta hace «hasta». Devuelve su fila de control_repasos().

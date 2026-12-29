@@ -64,7 +64,7 @@ begin
     || case when x ? 'primera' then '*' else '' end, ' ' order by n) from jsonb_array_elements(r -> 'tarjetas') with ordinality y(x, n));
 end $$;
 create function pg_temp.avisos(quien text) returns text language sql security definer as $$
-  select string_agg(n.texto, ' | ' order by n.id) from privado.novedades n where n.usuario_id = pg_temp.id(quien) and n.tipo = 'tarjeta_cobro' $$;
+  select string_agg(n.texto, ' | ' order by n.id) from privado.novedades n where n.usuario_id = pg_temp.id(quien) and n.app = 'control' and n.tipo = 'tarjeta_cobro' $$;
 create function pg_temp.olvida_avisos() returns void language sql security definer as $$ delete from privado.novedades $$;
 create function pg_temp.historial() returns integer language sql security definer as $$
   select count(*)::integer from public.ajustes_cambios where quien in (pg_temp.id('ad'), pg_temp.id('ae')) $$;

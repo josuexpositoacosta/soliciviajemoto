@@ -69,7 +69,7 @@ begin
           where oid = 'public.abrir_app(text, text, text, text, bigint)'::regprocedure);
   assert has_function_privilege('authenticated', 'public.abrir_app(text, text, text, text, bigint)', 'execute')
      and not has_function_privilege('anon', 'public.abrir_app(text, text, text, text, bigint)', 'execute')
-     and not has_function_privilege('anon', 'public.mis_novedades(bigint)', 'execute')
+     and not has_function_privilege('anon', 'public.mis_novedades(bigint, text)', 'execute')
      and not has_function_privilege('anon', 'public.funciones_al_telefono(text, text)', 'execute');
   perform pg_temp.soy('c1');
   perform pg_temp.falla('select * from privado.novedades', '42501');
@@ -89,7 +89,7 @@ end $$;
 -- que había antes, que simultaneas.sh guarda; en la nube ya no está.
 reset role;
 update public.funciones set encendida = true where con_interruptor;
-insert into privado.novedades (usuario_id, tipo, texto) select pg_temp.id(s), 'referidos', 'uno' from unnest(array['c1', 'a1']) s;
+insert into privado.novedades (usuario_id, app, tipo, texto) select pg_temp.id(s), 'viajes', 'referidos', 'uno' from unnest(array['c1', 'a1']) s;
 update public.ajustes set version_enlaces = '["https://ejemplo.test/a"]', version_ultima = '0.9.0', version_minima = null, version_plazo = null;
 set local role authenticated;
 do $$
@@ -187,8 +187,8 @@ begin
 end $$;
 
 -- 7. Novedades: de tres en tres, y se repiten hasta que el teléfono dice que las tiene.
-insert into privado.novedades (usuario_id, tipo, texto) select pg_temp.id('c1'), 'referidos', n::text from generate_series(1, 5) n;
-insert into privado.novedades (usuario_id, tipo, texto) values (pg_temp.id('c2'), 'niveles', 'de otro');
+insert into privado.novedades (usuario_id, app, tipo, texto) select pg_temp.id('c1'), 'viajes', 'referidos', n::text from generate_series(1, 5) n;
+insert into privado.novedades (usuario_id, app, tipo, texto) values (pg_temp.id('c2'), 'viajes', 'niveles', 'de otro');
 set local role authenticated;
 do $$
 declare
@@ -211,15 +211,15 @@ reset role;
 do $$
 begin
   assert not exists (select 1 from privado.novedades where usuario_id = pg_temp.id('c1')), 'lo visto no se guarda';
-  perform pg_temp.falla($q$insert into privado.novedades (usuario_id, tipo, texto) values (pg_temp.id('c1'), 'referidos', ' ')$q$, '23514');
-  perform pg_temp.falla($q$insert into privado.novedades (usuario_id, tipo, texto) values (pg_temp.id('c1'), 'referidos', repeat('a', 201))$q$, '23514');
+  perform pg_temp.falla($q$insert into privado.novedades (usuario_id, app, tipo, texto) values (pg_temp.id('c1'), 'viajes', 'referidos', ' ')$q$, '23514');
+  perform pg_temp.falla($q$insert into privado.novedades (usuario_id, app, tipo, texto) values (pg_temp.id('c1'), 'viajes', 'referidos', repeat('a', 201))$q$, '23514');
 end $$;
 
 -- 8. La limpieza se lleva las que nadie recogió, justo a los 30 días y por lotes.
-insert into privado.novedades (usuario_id, tipo, texto, creada_en) values
-  (pg_temp.id('c1'), 'referidos', 'justo', now() - interval '30 days'),
-  (pg_temp.id('c1'), 'referidos', 'vieja', now() - interval '30 days 1 second'),
-  (pg_temp.id('c1'), 'referidos', 'más vieja', now() - interval '60 days');
+insert into privado.novedades (usuario_id, app, tipo, texto, creada_en) values
+  (pg_temp.id('c1'), 'viajes', 'referidos', 'justo', now() - interval '30 days'),
+  (pg_temp.id('c1'), 'viajes', 'referidos', 'vieja', now() - interval '30 days 1 second'),
+  (pg_temp.id('c1'), 'viajes', 'referidos', 'más vieja', now() - interval '60 days');
 do $$
 begin
   perform privado.olvidar_viajes(0);
@@ -244,10 +244,10 @@ declare
   tres integer;
 begin
   assert octet_length(pg_temp.nueva('c1', '0.3.0', v)::text) = sin, 'sin cambios: 0';
-  insert into privado.novedades (usuario_id, tipo, texto) values (pg_temp.id('c1'), 'referidos', 'Ana ya cuenta. Te faltan 3.');
+  insert into privado.novedades (usuario_id, app, tipo, texto) values (pg_temp.id('c1'), 'viajes', 'referidos', 'Ana ya cuenta. Te faltan 3.');
   una := octet_length(pg_temp.nueva('c1', '0.3.0', v)::text) - sin;
-  insert into privado.novedades (usuario_id, tipo, texto)
-  select pg_temp.id('c1'), 'referidos', 'Ana ya cuenta. Te faltan 3.' from generate_series(1, 2);
+  insert into privado.novedades (usuario_id, app, tipo, texto)
+  select pg_temp.id('c1'), 'viajes', 'referidos', 'Ana ya cuenta. Te faltan 3.' from generate_series(1, 2);
   tres := octet_length(pg_temp.nueva('c1', '0.3.0', v)::text) - sin;
   assert todo between 200 and 320 and una < 120 and tres < 280, format('%s %s %s', todo, una, tres);
   perform set_config('prueba.bytes', format('todo encendido %s, sin cambios 0, una novedad %s, tres %s', todo, una, tres), true);

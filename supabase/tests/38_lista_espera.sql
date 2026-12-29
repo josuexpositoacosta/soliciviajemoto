@@ -93,7 +93,7 @@ create function pg_temp.pasa_la_hora() returns void language sql security define
   select distinct t, tstzmultirange(tstzrange(now() - interval '100 days', now(), '[]')) from privado.esperas_pago x, unnest(x.telefonos) t on conflict do nothing;
   select privado.avisar_esperas() $$;
 create function pg_temp.novedades(quien text) returns integer language sql security definer as $$
-  select count(*)::integer from privado.novedades where usuario_id = pg_temp.id(quien) and tipo = 'pago_en_espera' $$;
+  select count(*)::integer from privado.novedades where usuario_id = pg_temp.id(quien) and app = 'control' and tipo = 'pago_en_espera' $$;
 create function pg_temp.pon(orden text) returns void language plpgsql security definer as $$ begin execute orden; end $$;
 -- Como la app de control: con lo que tiene delante. Decide el último aviso de ese conductor.
 create function pg_temp.fila(quien text) returns jsonb language sql security definer as $$
