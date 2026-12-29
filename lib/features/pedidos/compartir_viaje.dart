@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
@@ -30,11 +31,11 @@ String textoParaCompartir(Viaje v, {required bool de24}) {
     ?v.color?.toLowerCase(),
     if (v.chapa case final chapa?) 'chapa $chapa',
   ].join(', ');
-  final hora = v.recogidaEn;
+  final dia = enCuba(v.recogidaEn);
   return '$transporte con ${v.nombre}'
       '${sennas.isEmpty ? '' : ' ($sennas)'}'
       '${v.destino == null || paquete ? '' : ' a ${v.destino}'}. '
-      'Recogida: ${hora.day}/${hora.month} a las ${horaTexto(hora, de24: de24)}';
+      'Recogida: ${dia.dia}/${dia.mes} a las ${horaTexto(v.recogidaEn, de24: de24)}';
 }
 
 /// Enseña lo que se va a mandar y abre el menú de compartir.

@@ -144,7 +144,8 @@ begin
   foreach quien in array array['d1', 'd2', 'c1'] loop
     perform pg_temp.soy(quien);
     perform public.mis_novedades(0, 'viajes'), public.mis_novedades(1000000000, 'viajes');
-    dice := public.abrir_app('avisos-' || quien, 'Redmi', '0.3.0', '0', 0)::text;
+    -- La hora de Cuba llegó después: la mira 57_hora_de_cuba.sql.
+    dice := (public.abrir_app('avisos-' || quien, 'Redmi', '0.3.0', '0', 0) - 'hora_cuba')::text;
     assert not dice::jsonb ? 'novedades' and dice::jsonb -> 'perfil' ->> 'nombre' = 'Avisos ' || quien, dice;
     if to_regprocedure('public.abrir_app_sin_repartir(text, text, text, text, bigint)') is not null then
       perform public.mis_novedades(0), public.mis_novedades(1000000000), public.mis_novedades(1000000000);

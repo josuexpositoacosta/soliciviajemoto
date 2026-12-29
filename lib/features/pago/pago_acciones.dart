@@ -221,7 +221,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     final tarjeta = guardado.tarjeta;
     // Con el servidor de antes no se guarda, y todo sigue como estaba.
     if (tarjeta == null) return;
-    _vistaHace = tarjeta.hace(_ahora, arranque);
+    _vistaHace = tarjeta.hace(delTelefono(_ahora), arranque);
     if (_vistaHace == null) {
       // Caducó con la pantalla abierta.
       _pago = null;

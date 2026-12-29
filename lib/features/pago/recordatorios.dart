@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
@@ -17,7 +18,7 @@ List<Recordatorio> recordatorios(
   DateTime ahora, {
   required bool enRevision,
 }) {
-  final antes = l?.pagarAntes?.toLocal();
+  final antes = l?.pagarAntes;
   if (l == null ||
       !l.valida ||
       antes == null ||
@@ -26,9 +27,10 @@ List<Recordatorio> recordatorios(
     return const [];
   }
   final cobro = l.cobroDesde;
+  final dia = enCuba(antes);
   return [
     for (final dias in diasDeAviso)
-      if (DateTime(antes.year, antes.month, antes.day - dias, 10)
+      if (momentoEnCuba(dia.ano, dia.mes, dia.dia - dias, 10)
           case final cuando
           when cuando.isAfter(ahora) &&
               (cobro == null || cuando.isAfter(cobro)))

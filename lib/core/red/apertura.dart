@@ -1,3 +1,5 @@
+import 'package:soliciviajemoto/core/reloj.dart';
+
 /// Lo que hace falta al abrir la app.
 enum ParteApertura {
   perfil,
@@ -65,7 +67,8 @@ class Apertura {
     if (!identical(_llamada, llamada) || !_dadas.add(parte)) return null;
     final datos = r.datos;
     if (datos == null || _ahora().difference(r.hora).abs() > vale) return null;
-    return (datos: datos[parte.name], hora: r.hora);
+    // La propia respuesta pudo poner el reloj en hora.
+    return (datos: datos[parte.name], hora: deVerdad(r.hora));
   }
 
   Future<({Map<String, dynamic>? datos, DateTime hora})> _llamar() async {

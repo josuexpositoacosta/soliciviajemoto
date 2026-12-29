@@ -1,4 +1,5 @@
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/features/cerca/buscar_guardados.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/nombre_publico.dart';
@@ -358,18 +359,12 @@ class Cerca {
 
 /// «Sin conexión desde las 18:40»; con el día, si no es de hoy. [de24]: el ajuste del teléfono.
 String sinConexionTexto(DateTime desde, DateTime ahora, {required bool de24}) {
-  final d = desde.toLocal();
-  final a = ahora.toLocal();
-  final esLaUna = d.hour == 1 || (!de24 && d.hour == 13);
-  final hora = '${esLaUna ? 'la' : 'las'} ${horaTexto(d, de24: de24)}';
-  final dias = DateTime.utc(
-    a.year,
-    a.month,
-    a.day,
-  ).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
+  final d = enCuba(desde);
+  final hora = aLasTexto(desde, de24: de24).substring(2);
+  final dias = enCuba(ahora).fecha.difference(d.fecha).inDays;
   return switch (dias) {
     <= 0 => 'Sin conexión desde $hora',
     1 => 'Sin conexión desde ayer a $hora',
-    _ => 'Sin conexión desde el ${d.day}/${d.month} a $hora',
+    _ => 'Sin conexión desde el ${d.dia}/${d.mes} a $hora',
   };
 }

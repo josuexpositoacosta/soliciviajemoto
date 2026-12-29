@@ -24,11 +24,12 @@ begin
   perform pg_temp.soy(quien);
   return public.abrir_app(p_instalacion_id => 'abrirf-' || quien, p_modelo => 'Redmi', p_version_app => version)::text;
 end $$;
+-- Sin la hora de Cuba, que sale siempre: la mira 57_hora_de_cuba.sql.
 create function pg_temp.nueva(quien text, version text, tiene text, novedad bigint default 0) returns jsonb language plpgsql as $$
 begin
   perform pg_temp.soy(quien);
   return public.abrir_app(p_instalacion_id => 'abrirf-' || quien, p_modelo => 'Redmi', p_version_app => version,
-    p_funciones => tiene, p_novedad => novedad);
+    p_funciones => tiene, p_novedad => novedad) - 'hora_cuba';
 end $$;
 create function pg_temp.textos(r jsonb) returns text language sql as $$
   select string_agg(n ->> 'texto', ',' order by o) from jsonb_array_elements(r -> 'novedades') with ordinality t(n, o);

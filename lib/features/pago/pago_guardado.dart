@@ -207,7 +207,7 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
       if (guardada != null) {
         final ahora = r.read(relojProvider);
         final arranque = await r.read(arranqueProvider)();
-        if (tarjeta?.hace(ahora(), arranque) == null) {
+        if (tarjeta?.hace(delTelefono(ahora()), arranque) == null) {
           tarjeta = null;
           await copia.quitar(ParteCopia.tarjetaPago);
         }
@@ -596,7 +596,7 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
       if (!c.r.mounted) return;
       final nueva = TarjetaGuardada(
         datos: MiPago.soloTarjetas(datos),
-        vista: c.r.read(relojProvider)(),
+        vista: delTelefono(c.r.read(relojProvider)()),
         arranque: arranque,
         gracia: TarjetaGuardada.graciaDe(datos['tarjeta_gracia_dias']),
       );
