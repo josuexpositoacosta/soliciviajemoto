@@ -31,6 +31,15 @@ typedef Invitacion = ({
 
 typedef Invitado = ({String? nombre, String estado, String? causa, int? faltan});
 
+/// La primera meta: días gratis. Sin [faltan] ya lo ganó y no se repite.
+typedef Gana = ({int meta, int dias, int? faltan});
+
+/// La segunda meta: descuento. Sin [faltan] ni [tiene], llegó pero le falta el mínimo de viajes del mes.
+typedef Descuento = ({int meta, int porciento, int? faltan, bool tiene});
+
+/// Un premio ganado. [estado]: `en_espera`, `guardado`, `sumado` o `quitado`.
+typedef Premio = ({int dias, String estado, DateTime? desde, DateTime? hasta});
+
 /// El código puesto sin internet. Con [error], el servidor no lo quiso y ya no se manda solo.
 typedef Pendiente = ({String codigo, String? error});
 
@@ -61,6 +70,37 @@ List<Invitado> _invitados(Object? filas) => [
         ),
 ];
 
+Gana? _gana(Object? f) => switch (f) {
+  {'meta': final int meta, 'dias': final int dias} => (
+    meta: meta,
+    dias: dias,
+    faltan: _entero(f['faltan']),
+  ),
+  _ => null,
+};
+
+Descuento? _descuento(Object? f) => switch (f) {
+  {'meta': final int meta, 'porciento': final int porciento} => (
+    meta: meta,
+    porciento: porciento,
+    faltan: _entero(f['faltan']),
+    tiene: f['tiene'] == true,
+  ),
+  _ => null,
+};
+
+List<Premio> _premios(Object? filas) => [
+  if (filas is List)
+    for (final f in filas)
+      if (f is Map && f['dias'] is int && f['estado'] is String)
+        (
+          dias: f['dias'] as int,
+          estado: f['estado'] as String,
+          desde: _fecha(f['desde']),
+          hasta: _fecha(f['hasta']),
+        ),
+];
+
 /// Lo que contesta `mis_referidos`.
 @immutable
 class MiInvitar {
@@ -71,6 +111,9 @@ class MiInvitar {
     this.meInvito,
     this.ponerHasta,
     this.tras,
+    this.gana,
+    this.descuento,
+    this.premios = const [],
   });
 
   /// null si no trae el código.
@@ -83,6 +126,9 @@ class MiInvitar {
       ponerHasta: _fecha(f['poner_hasta']),
       filas: _invitados(f['filas']),
       tras: f['tras'],
+      gana: _gana(f['gana']),
+      descuento: _descuento(f['descuento']),
+      premios: _premios(f['premios']),
     );
   }
 
@@ -95,6 +141,13 @@ class MiInvitar {
   /// Con qué pedir las que siguen; null si no hay más.
   final Object? tras;
 
+  /// Lo de los premios llega solo a conductores; sin ello, se ve como antes.
+  final Gana? gana;
+  final Descuento? descuento;
+
+  /// El más nuevo primero.
+  final List<Premio> premios;
+
   /// Con la página siguiente detrás.
   MiInvitar mas(Map<dynamic, dynamic> pagina) => MiInvitar(
     codigo: codigo,
@@ -103,6 +156,9 @@ class MiInvitar {
     ponerHasta: ponerHasta,
     filas: [...filas, ..._invitados(pagina['filas'])],
     tras: pagina['tras'],
+    gana: gana,
+    descuento: descuento,
+    premios: premios,
   );
 
   MiInvitar sinInvitacion() => MiInvitar(
@@ -110,6 +166,9 @@ class MiInvitar {
     cuentan: cuentan,
     filas: filas,
     tras: tras,
+    gana: gana,
+    descuento: descuento,
+    premios: premios,
   );
 }
 

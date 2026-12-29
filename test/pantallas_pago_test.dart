@@ -731,4 +731,60 @@ void main() {
       }
     }
   }
+
+  const rebajado = <String, dynamic>{
+    'nombre': 'Normal',
+    'importe': 450,
+    'moneda': 'CUP',
+    'dias': 30,
+    'descuento': {'por': 'invitados', 'porciento': 10, 'antes': 500},
+  };
+  const frase = 'Antes 500 CUP, con 10 % de descuento por invitar: son 450 CUP.';
+
+  test('la rebaja: se paga «importe», un «por» nuevo es un descuento sin más y lo guardado la conserva', () {
+    final plan = MiPago.desde(MiPago.sinTarjeta({'plan': rebajado})).plan!;
+    expect((plan.importe, plan.rebaja), (450, frase));
+    expect(
+      Plan.desde({
+        ...rebajado,
+        'descuento': {'por': 'nivel', 'porciento': 5, 'antes': 500},
+      })!.rebaja,
+      'Antes 500 CUP, con 5 % de descuento: son 450 CUP.',
+    );
+    expect(MiPago.desde(porPagar).plan!.rebaja, isNull);
+  });
+
+  for (final escala in [1.4, 2.0]) {
+    testWidgets('con descuento se ve qué transferir, con red y sin ella, al ${(escala * 100).round()} %', (
+      tester,
+    ) async {
+      portapapeles(tester);
+      final pago = Pago({...porPagar, 'plan': rebajado});
+      await abrir(tester, pago, escala: escala, alto: 2400);
+      expect(find.text(frase), findsOneWidget);
+      await pulsar(tester, 'pagar-desde-otro');
+      expect(find.text(frase), findsOneWidget);
+      await pulsar(tester, 'boton-volver');
+      await pulsar(tester, 'empezar-a-pagar');
+      expect(find.text(frase), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('la tarjeta guardada conserva el descuento, al ${(escala * 100).round()} %', (
+      tester,
+    ) async {
+      final pago = Pago({...porPagar, 'plan': rebajado});
+      await abrir(tester, pago, escala: escala, alto: 2400);
+      await pulsar(tester, 'boton-volver');
+      pago.sinRed = true;
+      await pulsar(tester, 'pagar-mi-plan');
+      expect(clave('tarjeta-guardada'), findsOneWidget);
+      expect(find.text(frase), findsOneWidget);
+      await pulsar(tester, 'pagar-por-codigo');
+      await pulsar(tester, 'banco-01');
+      await pulsar(tester, 'marcar');
+      expect(find.text(frase), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
