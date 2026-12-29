@@ -381,7 +381,7 @@ begin
   perform pg_temp.ajusta('{"niv_descuento_oro": 50}', false);
   assert pg_temp.mira('a2') -> 'plan' = r -> 'plan' and public.esperar_pago(pg_temp.id('a2')) = e;
   perform pg_temp.soy('ad');
-  perform public.control_registrar_pago(gen_random_uuid(), pg_temp.id('a2'), 'manual', 475, 'Captura');
+  perform public.control_registrar_pago(gen_random_uuid(), pg_temp.id('a2'), 'manual', 475, 'Captura', p_otro_mas => true);
   assert pg_temp.mira('a2') -> 'plan' = '{"nombre": "Normal", "importe": 500, "moneda": "CUP", "dias": 30}', pg_temp.mira('a2')::text;
   -- Lo que se debía de antes de los niveles es por invitar.
   assert privado.ver_descuento(10, 500, null) = '{"por": "invitados", "porciento": 10, "antes": 500}' and privado.ver_descuento(null, null, null) is null;

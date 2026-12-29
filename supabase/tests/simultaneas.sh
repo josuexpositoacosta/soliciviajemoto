@@ -124,6 +124,8 @@ SQL
         -e 's/extensions\.geography\(point(, 4326)?\)/extensions.geography/g' "$f"
   } | sql -1 -f - >/dev/null
 done
+niveles_antes=$(sql -c "select viajes || ' ' || nivel from privado.niveles where usuario_id = '00000000-0000-0000-0000-0000000590f0'")
+sql -c "delete from solicitudes; delete from auth.users where id = '00000000-0000-0000-0000-0000000590f0'"
 
 # c1…c4 clientes, a1 y a2 conductores.
 sql <<'SQL'
@@ -1184,8 +1186,8 @@ sin_pagos false
 sql -c "update ajustes set dias_margen = 5, cobro_desde = null; update funciones set valores = '{}' where clave = 'referidos'; delete from licencias_cambios"
 
 # 11q. Los niveles (8H1). La prueba SQL usa distancias y va en «SQL con PostGIS»; aquí, lo de a la vez. Su nivel: nivel, viajes y novedades de a2.
-igual "los viajes de antes se cuentan al aplicarla" "3 1" "$(sql -c "select viajes || ' ' || nivel from privado.niveles where usuario_id = '00000000-0000-0000-0000-0000000590f0'")"
-sql -c "delete from auth.users where id = '00000000-0000-0000-0000-0000000590f0'; update funciones set encendida = true, desde_version = '0.3.0' where clave = 'niveles'"
+igual "los viajes de antes se cuentan al aplicarla" "3 1" "$niveles_antes"
+sql -c "update funciones set encendida = true, desde_version = '0.3.0' where clave = 'niveles'"
 su_nivel() { sql -c "select nivel || ' ' || viajes || ' · ' || (select count(*) from privado.novedades where tipo = 'niveles') from privado.niveles where usuario_id::text like '%8a2'"; }
 repasa() { servidor "select privado.repasar_niveles()" "${1:-0}"; }
 # con_nivel NIVEL VIAJES DÍAS: así está a2, con dos viajes en marcha; con más de 90 días, ya avisado y le toca bajar.
