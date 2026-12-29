@@ -57,8 +57,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         : Acceso.licenciaNoValida;
   }
 
-  /// Sin licencia solo se abre un viaje ya acordado y en marcha, para acabarlo, y la ayuda en el camino. Si [aqui] lo es, su ruta encima de la
-  /// pantalla de licencia; si no, null.
+  /// Sin licencia solo se abre un viaje ya acordado y en marcha, para acabarlo, y la ayuda en el camino. Si [aqui] lo es,
+  /// su ruta encima de la pantalla de licencia; si no, null.
   String? viajePorAcabar(String aqui) {
     final ahora = ref.read(relojProvider)();
     if (aqui == Rutas.viaje || aqui == Rutas.licenciaViaje) {

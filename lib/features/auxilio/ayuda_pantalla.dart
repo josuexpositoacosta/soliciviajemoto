@@ -358,10 +358,10 @@ class _AyudaPantallaState extends ConsumerState<AyudaPantalla> {
           final n => 'Avisamos a $n conductores.',
         },
         alVolver: _volver,
-        cuerpo: [
-          const _Guardados(),
-          const SizedBox(height: Medidas.m),
-          const BotonHeridos(),
+        cuerpo: const [
+          _Guardados(),
+          SizedBox(height: Medidas.m),
+          BotonHeridos(),
         ],
         pie: [otraVez],
       ),

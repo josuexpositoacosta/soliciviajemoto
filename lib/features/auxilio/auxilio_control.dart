@@ -14,7 +14,7 @@ import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
-/// Lo que se tocó para salir de una ayuda, mientras el servidor no lo sepa. Con [dejar] es «No puedo ir».
+/// Lo que se tocó para salir de una ayuda, mientras el servidor no lo sepa. Con `dejar` es «No puedo ir».
 typedef CierreAuxilio = ({
   String id,
   bool dejar,
@@ -295,10 +295,10 @@ class AuxilioControl extends Notifier<AuxilioEstado> {
   }
 
   /// «Ya no hace falta» con el pedido sin salir. Por si llegó sin que lo sepamos, también se cancela.
-  Future<void> olvidarPedido() async {
+  Future<PedidoFallido?> olvidarPedido() async {
     final pedido = state.pedido;
-    if (pedido == null || state.enviando) return;
-    await _cerrar(
+    if (pedido == null || state.enviando) return null;
+    return await _cerrar(
       (id: pedido.id, dejar: false, cancelar: true, gracias: null),
       quedar: false,
     );
@@ -587,7 +587,7 @@ class AuxilioControl extends Notifier<AuxilioEstado> {
         pedido: state.pedido?.id == ficha.id ? () => null : null,
         cerca: () => null,
         seFue: seLeFue
-            ? () => antes!.con?.nombre ?? 'Quien iba a ayudarte'
+            ? () => antes.con?.nombre ?? 'Quien iba a ayudarte'
             : buscando && laMisma
             ? null
             : () => null,
