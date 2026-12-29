@@ -148,6 +148,15 @@ begin
   perform set_config('request.jwt.claims', antes, true);
   return r;
 end $$;
+-- Cuántos hay en espera según el resumen. Sin las fechas, que se miran aparte.
+create function pg_temp.en_resumen() returns jsonb language plpgsql as $$
+declare antes text := current_setting('request.jwt.claims', true); r jsonb;
+begin
+  perform pg_temp.soy('ad');
+  r := public.control_resumen() -> 'pagos';
+  perform set_config('request.jwt.claims', antes, true);
+  return (select jsonb_object_agg(e.key, e.value) from jsonb_each(r) e where e.key ~ '^espera' and e.key !~ '_desde$');
+end $$;
 -- Avisa con la primera tarjeta delante, y hace «hace» horas de eso.
 create function pg_temp.avisa(quien text, hace integer, numero text default null) returns void language plpgsql as $$
 begin
@@ -232,6 +241,8 @@ begin
   assert pg_temp.lista('a1') = 'esperando' and pg_temp.causa('a1') = 'trabaja' and pg_temp.textos('pago_en_espera') = 'nada', pg_temp.lista('a1');
   r := pg_temp.en_control('a1');
   assert r -> 'sin_leer' = '["50000000"]' and not r ? 'vencida' and (r ->> 'urgente')::boolean, r::text;
+  assert pg_temp.en_resumen() = '{"espera_por_leer": 1}', 'pasó de su tiempo y aún se espera que lean: ' || pg_temp.en_resumen()::text;
+  perform pg_temp.soy('a1');
   r := public.avisar_pago(null, pg_temp.t('1'), 'si');
   assert r ->> 'espera' = 'esperando' and not r ? 'antes', 'no se le enseña una hora que ya pasó: ' || r;
   assert (select v.espera from public.verificar_licencia('x') v) = '{"estado": "esperando"}';
@@ -250,6 +261,7 @@ begin
   assert (r ->> 'vencida')::boolean and not r ? 'sin_leer', r::text;
   perform pg_temp.soy('ad');
   assert public.control_resumen() -> 'pagos' ? 'espera_vencida' and not public.control_resumen() -> 'pagos' ? 'espera_sin_leer';
+  assert pg_temp.en_resumen() = '{"espera_vencida": 1}', 'se leyó y no aparece: ' || pg_temp.en_resumen()::text;
   assert pg_temp.llega('1', '59390001') = 'por_confirmar' and pg_temp.lista('a1') = 'encontrado', 'y si después aparece, se une';
 end $$;
 
@@ -273,6 +285,15 @@ begin
   assert r -> 'sin_leer' = '["50000000"]' and not r ? 'vencida', r::text;
   perform pg_temp.soy('ad');
   assert public.control_resumen() #>> '{pagos,espera_vencida}' = '1' and public.control_resumen() #>> '{pagos,espera_sin_leer}' = '1', public.control_resumen()::text;
+  -- Otro que acaba de avisar, a tiempo: no suma en lo que hay que decidir, y el más viejo sigue siendo a1 (8J9).
+  perform pg_temp.avisa('a2', 3);
+  assert pg_temp.en_resumen() = '{"espera_vencida": 1, "espera_sin_leer": 1, "espera_a_tiempo": 1}', pg_temp.en_resumen()::text;
+  perform pg_temp.soy('ad');
+  r := public.control_resumen() -> 'pagos';
+  assert (r ->> 'espera_desde')::timestamptz = date_trunc('second', now() - interval '25 hours') and r -> 'espera_vencida_desde' = r -> 'espera_desde', r::text;
+  r := pg_temp.decide('a2', 'rechazar', 'Era una prueba');
+  assert pg_temp.en_resumen() = '{"espera_vencida": 1, "espera_sin_leer": 1}', 'lo rechazado ya no espera: ' || pg_temp.en_resumen()::text;
+  perform pg_temp.pon(format('delete from privado.esperas_pago where usuario_id = %L', pg_temp.id('a2')));
   -- Sigue sirviendo todo lo de antes: el SMS se une, se rechaza y se reabre.
   r := pg_temp.decide('a1', 'rechazar', 'No aparece');
   r := pg_temp.decide('a1', 'reabrir');

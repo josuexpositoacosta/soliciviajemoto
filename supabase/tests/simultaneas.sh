@@ -792,6 +792,35 @@ igual "200 vueltas de averías deshechas" "" "$azar"
 sin_pagos false
 sql -c "delete from privado.tarjetas_vistas; update ajustes set cobro_desde = null"
 
+# 11l. Lo del diseño de control (8J9), con su prueba SQL y la de «Por revisar», que sigue igual para la app instalada.
+for f in 19_una_prueba 42_control_ux; do
+  if sql -f "$f.sql" >"$DIR/$f" 2>&1; then echo "✔ $f.sql"; else echo "✘ $f.sql"; cat "$DIR/$f"; fallos=$((fallos + 1)); fi
+done
+# misma_chapa: a1 y a2 con la misma, los dos con su aviso y ninguno decidido. «quitar» es lo que mandaría quien los está viendo.
+misma_chapa() {
+  sql -c "delete from revisiones" -c "update vehiculos set chapa = 'P8000' || right(conductor_id::text, 2) where conductor_id::text like '%08c3'" \
+    -c "update vehiculos set chapa = 'P800001' where conductor_id::text like '%08a_'"
+  quitar="control \"select public.control_quitar_chapa_repetida('$(sql -c "select id::text || ''', ''' || md5(gente::text) from privado.casos_por_decidir()")')\""
+}
+revisiones() {
+  sql -c "select (select count(*) from revisiones where resuelta_en is null) || ' ' || (select count(*) from revisiones where decision = 'visto')
+    || ' ' || (select coalesce(string_agg(cardinality(gente)::text, ','), '-') from privado.casos_por_decidir())"
+}
+misma_chapa
+igual "la misma chapa, un caso con dos avisos" "2 0 2" "$(revisiones)"
+a_la_vez "$quitar 1" "$quitar"
+igual "quitar la chapa repetida dos veces a la vez" "bien bien 1 · 0 2 -" "$r1 $r2 $esperando · $(revisiones)"
+misma_chapa
+a_la_vez "$quitar 1" "control \"select public.control_resolver_revision(id, 'visto') from public.revisiones order by id limit 1\""
+igual "a la vez, uno con la app de antes" "bien bien 1 · 0 2 -" "$r1 $r2 $esperando · $(revisiones)"
+misma_chapa
+a_la_vez "como c3 \"update public.vehiculos set chapa = 'P800001' where conductor_id = auth.uid()\" 1" "$quitar"
+igual "un tercero se la pone mientras se quita" "bien bien 0 · 1 2 3" "$r1 $r2 $esperando · $(revisiones)"
+misma_chapa
+a_la_vez "como a2 \"update public.vehiculos set chapa = 'P800002' where conductor_id = auth.uid()\" 1" "$quitar"
+igual "uno se la quita mientras se decide" "bien bien 0 · 0 2 -" "$r1 $r2 $esperando · $(revisiones)"
+sql -c "delete from revisiones"
+
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
 sql -c "delete from solicitudes; delete from realtime.messages"
 sql <<'SQL'
@@ -894,6 +923,36 @@ sql -c "update ajustes set comprobar_numero_sms = true; update licencias set com
 medir "50 números" "public.control_recibir_numeros((select jsonb_agg(jsonb_build_object('id', gen_random_uuid(), 'codigo', lpad(n::text, 8, '0'), 'telefono', '+535' || lpad(n::text, 7, '0'), 'hace_s', 60)) from generate_series(1, 50) n), true)"
 medir "conductores sin comprobar" "public.control_conductores('{\"causa\": \"numero_sin_comprobar\"}')"
 medir "ficha" "public.control_ficha('00000000-0000-0000-0001-000000000007')"
+# Lo del diseño de control (8J9), en lo peor: los 5.000 en espera, 500 chapas de dos en dos y 1.000 teléfonos repetidos.
+sql <<'SQL'
+alter table vehiculos disable trigger user; alter table privado.esperas_pago disable trigger user;
+delete from revisiones; delete from privado.esperas_pago; delete from pagos_esperados;
+create temp table c as select n, ('00000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid as id from generate_series(1, 5000) n;
+update vehiculos v set chapa = 'R' || lpad((c.n / 2)::text, 6, '0') from c where c.id = v.conductor_id and c.n between 2 and 1001;
+insert into revisiones (usuario_id, tipo, resumen, creada_en)
+select c.id, 'chapa_repetida', resumen(chapa_normal(v.chapa)), now() - make_interval(mins => c.n) from c join vehiculos v on v.conductor_id = c.id where c.n between 2 and 1001;
+insert into telefonos_usados (resumen, usuario_id) select resumen(telefono_normal(p.telefono)), c.id from c join perfiles p on p.id = c.id where c.n between 2001 and 3000
+on conflict (resumen) do update set usuario_id = excluded.usuario_id;
+insert into revisiones (usuario_id, tipo, resumen, creada_en)
+select o.id, 'telefono_repetido', resumen(telefono_normal(p.telefono)), now() - make_interval(days => 1, mins => c.n)
+from c join perfiles p on p.id = c.id join c o on o.n = c.n + 1000 where c.n between 2001 and 3000;
+insert into pagos_esperados (id, usuario_id, tarifa_id, nombre, importe, moneda, dias, avisado_en)
+select c.id, c.id, (select id from tarifas limit 1), 'Normal', 500, 'CUP', 30, now() - make_interval(hours => c.n % 50) from c;
+insert into privado.esperas_pago (usuario_id, id, estado, deuda, importe, moneda, dias, empezado_en, avisado_en, desde, antes, vencida_en, sin_leer)
+select c.id, c.id, case when h >= 30 then 'a_mano' else 'esperando' end, c.id, 500, 'CUP', 30, t, t, t, t + interval '24 hours', case when h >= 30 then now() end, h >= 40
+from c, lateral (select c.n % 50 as h) z, lateral (select now() - make_interval(hours => h) - interval '1 minute' as t) y;
+analyze;
+SQL
+igual "5.000 en espera, cada uno en su cuenta" "2000 1000 600 2400 · 1500" "$(sql -c "set request.jwt.claims = '{\"app_metadata\": {\"rol\": \"admin\"}}'" -c "select concat_ws(' ', r #>> '{pagos,espera_vencida}',
+  r #>> '{pagos,espera_sin_leer}', r #>> '{pagos,espera_por_leer}', r #>> '{pagos,espera_a_tiempo}', '·', r ->> 'cuentas_por_decidir') from control_resumen() r")"
+medir "resumen con 5.000 en espera y 1.500 cuentas por decidir" "public.control_resumen()"
+medir "cuentas por decidir, teléfonos" "public.control_cuentas_por_decidir()"
+medir "cuentas por decidir, chapas" "public.control_cuentas_por_decidir(jsonb_build_object('creada_en', now() - interval '1 day', 'id', gen_random_uuid()))"
+medir "por revisar, el de antes" "(select jsonb_agg(x) from public.control_por_revisar() x)"
+quitar=$(sql -c "select id::text || ''', ''' || md5(gente::text) from privado.casos_por_decidir() where chapa = 'R000250'")
+medir "quitar una chapa repetida" "public.control_quitar_chapa_repetida('$quitar')"
+igual "y queda un caso menos" "1499" "$(sql -c "select count(*) from privado.casos_por_decidir()")"
+sql -c "delete from revisiones" -c "alter table vehiculos enable trigger user" -c "alter table privado.esperas_pago enable trigger user"
 
 # 14. La limpieza (4.4) no espera a quien está usando la app: salta el pedido ocupado y lo borra en la pasada siguiente.
 sql -c "update solicitudes set cerrada_en = now() - interval '13 months' where id in ('$(id c1)', '$(id c2)')"
