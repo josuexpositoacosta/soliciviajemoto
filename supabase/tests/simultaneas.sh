@@ -93,6 +93,11 @@ rollback;
 SQL
 )
   fi
+  # Las listas de antes de los domicilios (8C1): 45_domicilio.sql comprueba que la app instalada recibe lo mismo.
+  if [[ $f == *_domicilio.sql ]]; then
+    sql -c "do \$\$ begin execute replace(pg_get_functiondef('public.solicitudes_cercanas()'::regprocedure),
+      'FUNCTION public.solicitudes_cercanas(', 'FUNCTION public.solicitudes_cercanas_de_antes('); end \$\$"
+  fi
   { echo 'set check_function_bodies = off;'
     sed -E -e '/^create extension/d' -e '/ using gist /d' \
         -e 's/extensions\.geography\(point(, 4326)?\)/extensions.geography/g' "$f"
@@ -333,6 +338,38 @@ igual "canal de conductor: propio, ajeno y de cliente" "t f f" \
   "$(leer a1 conductor a1) $(leer a2 conductor a1) $(leer c1 conductor a1)"
 igual "nadie envía por el canal" "1" "$(como c1 "insert into realtime.messages (topic, extension) values ('x', 'broadcast')" | grep -c 42501)"
 igual "aviso de ofertas pequeño" '{"solicitud": "'"$(id c1)"'"}' "$(sql -c "select distinct payload from realtime.messages where event = 'ofertas'")"
+
+# 11a. Domicilios (8C1): el mismo circuito, así que las mismas garantías. Encendidos solo para esto.
+igual "domicilio nace apagado y aún no se puede encender" "f t" "$(sql -c "select concat_ws(' ', encendida::text::char, (desde_version is null)::text::char) from funciones where clave = 'domicilio'")"
+sql -c "update funciones set encendida = true, desde_version = '0.3.0' where clave = 'domicilio'" \
+  -c "insert into dispositivos (usuario_id, instalacion_id, version_app) select id, 'domicilio-' || right(id::text, 2), '0.3.0' from perfiles"
+domicilio() {
+  como "$1" "select id from public.pedir_domicilio('$(id "$2")', 22.4, -79.96, 'Pedilandia', p_destino_lat => 22.41, p_destino_lon => -79.97,
+    p_domicilio => '{\"tipo\": \"Paquete\", \"tamano\": \"Una caja\", \"recibe\": \"Marta\", \"telefono\": \"50000000\", \"paga\": \"manda\"}')" "${3:-0}"
+}
+hay() { sql -c "select (select count(*) from solicitudes) || ' ' || (select count(*) from domicilios)"; }
+de_cero() { sql -c "delete from solicitudes; delete from realtime.messages"; }
+de_cero
+a_la_vez "domicilio c1 c1 1" "domicilio c1 c1"
+igual "el mismo domicilio dos veces a la vez" "bien bien 1 · 1 1" "$r1 $r2 $esperando · $(hay)"
+de_cero
+a_la_vez "domicilio c1 c1 1" "pedir c1 d1"
+igual "un domicilio y un viaje del mismo cliente a la vez" "bien error PT409 1 · 1 1" "$r1 $r2 $codigo$esperando · $(hay)"
+de_cero
+a_la_vez "pedir c1 d1 1" "domicilio c1 c1"
+igual "y al revés, sin dejar nada a medias" "bien error PT409 1 · 1 0" "$r1 $r2 $codigo$esperando · $(hay)"
+de_cero
+domicilio c1 c1 >/dev/null; ofertar a1 f1 c1 >/dev/null; ofertar a2 f2 c1 >/dev/null
+a_la_vez "aceptar c1 f1 1" "aceptar c1 f2"
+igual "dos conductores y un domicilio" "bien error PT409 1 · asignada a1 · viaje=1 · ninguno" \
+  "$r1 $r2 $codigo$esperando · $(estado) · $(avisos conductor a1) · $(avisos conductor a2)"
+de_cero
+domicilio c1 c1 >/dev/null; pedir c2 c2 >/dev/null; ofertar a1 f1 c1 >/dev/null; ofertar a1 f2 c2 >/dev/null
+a_la_vez "aceptar c1 f1 1" "aceptar c2 f2"
+igual "un conductor con un domicilio y un viaje a la vez" "bien error PT409 1 1" "$r1 $r2 $codigo$esperando $(sql -c "select count(*) from solicitudes where estado = 'asignada'")"
+de_cero
+sql -c "update funciones set encendida = false, desde_version = null where clave = 'domicilio'; delete from dispositivos"
+if sql -f 45_domicilio.sql >"$DIR/45" 2>&1; then grep -E '✔|bytes' "$DIR/45"; else echo "✘ 45_domicilio.sql"; cat "$DIR/45"; fallos=$((fallos + 1)); fi
 
 # 11b. Dos que se registran a la vez con el mismo número: solo uno queda por revisar.
 registrarse() { como "$1" "select id from public.completar_registro('conductor', '+53 5 777 0001', true, 'MZ', 'P7$2', 'Gris', 'moto', 1)" "${3:-0}"; }
@@ -909,11 +946,11 @@ from generate_series(1, 60000) n;
 update ajustes set cobro_desde = now() - interval '200 days';
 analyze;
 SQL
-# medir NOMBRE LLAMADA: milisegundos y bytes. Avisa si pasa de 3 s: la petición de la app se corta a los 8.
+# medir NOMBRE LLAMADA [QUIÉN]: milisegundos y bytes. Avisa si pasa de 3 s: la petición de la app se corta a los 8.
 medir() {
   local r ms
   r=$(sql <<SQL
-set request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000008c2", "role": "authenticated", "app_metadata": {"rol": "admin"}}';
+set request.jwt.claims = '{"sub": "${3:-00000000-0000-0000-0000-0000000008c2}", "role": "authenticated", "app_metadata": {"rol": "admin"}}';
 set jit = off; -- como en la nube
 select clock_timestamp() as t \gset
 select octet_length(($2)::text) as bytes \gset
@@ -1024,5 +1061,51 @@ sql -c "update solicitudes set cerrada_en = cerrada_en - interval '6 months'; up
 medir "limpiar 500 pedidos" "privado.olvidar_viajes()"
 medir "limpiar 5000 eventos" "privado.olvidar_eventos()"
 igual "pasadas apuntadas" "eventos 5000,viajes 500" "$(sql -c "select string_agg(que || ' ' || filas, ',' order by que) from privado.limpiezas where filas >= 500")"
+
+# 15. Domicilios con los 5.000 conductores disponibles en la misma ciudad y 1.000 pedidos abiertos, la mitad domicilios. Las distancias son
+# imitadas y no hay índice de posición: aquí se miran todos, que es lo peor, pero sin lo que cuesta medir de verdad cada distancia.
+sql <<'SQL'
+create or replace function realtime.send(jsonb, text, text, boolean) returns void language sql as
+  $$ insert into realtime.messages values ($3, 'broadcast', $1, $2, $4) $$;
+update ajustes set cobro_desde = null, comprobar_numero_sms = false;
+update licencias set estado = 'activa', causa = null, hasta = now() + interval '30 days';
+update perfiles set ciudad = 'Pedilandia', ubicacion = '-79.96 22.4', ubicacion_en = now(), disponible = rol = 'conductor' where id::text like '00000000-0000-0000-0001-%';
+update dispositivos set version_app = '0.3.0';
+update funciones set encendida = true, desde_version = '0.3.0' where clave = 'domicilio';
+insert into solicitudes (id, cliente_id, origen, ciudad, punto_referencia, destino_texto, destino, nota, es_domicilio, creada_en)
+select ('45000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid, ('00000000-0000-0000-0001-' || lpad((5000 + n)::text, 12, '0'))::uuid, '-79.96 22.4', 'Pedilandia',
+  'Frente al parque', 'Calle Colón 118', '-79.97 22.41', 'Dos pares de zapatos', n % 2 = 0, now() - make_interval(secs => n) from generate_series(1, 1000) n;
+insert into domicilios (solicitud_id, tipo, icono, tamano, cerca, recibe_nombre, recibe_telefono, cobro, paga)
+select id, 'Paquete', 'paquete', 'Cabe en mochila', 'Calle Colón', 'Marta Inventada', '+53 5 000 0000', 1500, 'manda' from solicitudes where es_domicilio;
+analyze;
+SQL
+persona() { echo "00000000-0000-0000-0001-$(printf %012d "$1")"; }
+pedido() { echo "45000000-0000-0000-0001-$(printf %012d "$1")"; }
+pide_uno="(select json_agg(x) from public.pedir_domicilio(gen_random_uuid(), 22.4, -79.96, 'Pedilandia', 'Frente al parque', 'Calle Colón 118', 22.41, -79.97, p_nota => 'Zapatos',
+  p_domicilio => '{\"tipo\": \"Paquete\", \"tamano\": \"Una caja\", \"recibe\": \"Marta\", \"telefono\": \"50000000\", \"cobro\": 1500, \"paga\": \"manda\"}') x)"
+cerca() { echo "(select json_agg(x) from public.solicitudes_cercanas(${1:-}) x)"; }
+abrir() { echo "public.abrir_app('telefono-$1', 'Redmi', '$2', '0', 0)"; }
+echo "  Domicilios:"
+medir "pedir un viaje" "(select json_agg(x) from public.pedir_viaje(gen_random_uuid(), 22.4, -79.96, 'Pedilandia') x)" "$(persona 6001)"
+medir "pedir un domicilio" "$pide_uno" "$(persona 6002)"
+medir "solicitudes cerca, 20" "$(cerca)" "$(persona 7)"
+medir "las 20 siguientes" "$(cerca "'$(pedido 500)'")" "$(persona 7)"
+medir "listas del domicilio" "public.domicilio_listas()" "$(persona 6002)"
+medir "no quiero domicilios" "public.acepto_domicilios(false)" "$(persona 8)"
+medir "solicitudes cerca, sin domicilios" "$(cerca)" "$(persona 8)"
+medir "ofertar" "(select json_agg(x) from public.enviar_oferta('$(id e1)', '$(pedido 1000)', 300, 'CUP', 8) x)" "$(persona 7)"
+sql -c "insert into ofertas (id, solicitud_id, conductor_id, precio, moneda, distancia_m) select gen_random_uuid(), '$(pedido 1000)', p.id, 300, 'CUP', 500
+  from perfiles p where p.id between '$(persona 100)' and '$(persona 139)'"
+medir "ofertas de un domicilio, 20 de 41" "(select json_agg(x) from public.ofertas_recibidas('$(pedido 1000)') x)" "$(persona 6000)"
+igual "de 20 en 20" "20" "$(sql -c "set request.jwt.claims = '{\"sub\": \"$(persona 6000)\"}'" -c "select count(*) from public.ofertas_recibidas('$(pedido 1000)')")"
+medir "aceptar" "(select json_agg(x) from public.aceptar_oferta('$(id e1)') x)" "$(persona 6000)"
+medir "viaje actual del conductor" "(select json_agg(x) from public.viaje_actual() x)" "$(persona 7)"
+medir "abrir la app, quien lo manda" "$(abrir 6000 0.3.0)" "$(persona 6000)"
+medir "abrir la app, conductor" "$(abrir 9 0.3.0)" "$(persona 9)"
+medir "abrir la app instalada, conductor" "$(abrir 9 0.2.0)" "$(persona 9)"
+medir "funciones, con los que hay en marcha" "public.control_funciones()"
+# Lo peor al contar: ninguno la entiende y hay que mirar a los 5.000.
+sql -c "update dispositivos set version_app = '0.2.0' where usuario_id < '$(persona 5001)'"
+medir "pedir un domicilio que nadie puede llevar" "$pide_uno" "$(persona 6003)"
 
 [ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }
