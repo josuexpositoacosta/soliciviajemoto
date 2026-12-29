@@ -30,6 +30,7 @@ class Perfil {
     this.registroCompleto = false,
     this.ciudad,
     this.disponible = false,
+    this.aceptaDomicilios = true,
   });
 
   factory desde(Map<String, dynamic> fila) => Perfil(
@@ -41,6 +42,8 @@ class Perfil {
     registroCompleto: (fila['registro_completo'] as bool?) ?? false,
     ciudad: fila['ciudad'] as String?,
     disponible: (fila['disponible'] as bool?) ?? false,
+    // Al abrir la app solo viene cuando es que no.
+    aceptaDomicilios: (fila['acepta_domicilios'] as bool?) ?? true,
   );
 
   final String id;
@@ -52,6 +55,9 @@ class Perfil {
   final String? ciudad;
   final bool disponible;
 
+  /// Conductor: le salen los domicilios con las demás solicitudes.
+  final bool aceptaDomicilios;
+
   Map<String, dynamic> aMapa() => {
     'id': id,
     'nombre': nombre,
@@ -61,10 +67,14 @@ class Perfil {
     'registro_completo': registroCompleto,
     'ciudad': ciudad,
     'disponible': disponible,
+    'acepta_domicilios': aceptaDomicilios,
   };
 
   Perfil conCiudad(String ciudad) =>
       Perfil.desde({...aMapa(), 'ciudad': ciudad});
+
+  Perfil conDomicilios({required bool acepta}) =>
+      Perfil.desde({...aMapa(), 'acepta_domicilios': acepta});
 
   Perfil sinDisponible() => Perfil.desde({...aMapa(), 'disponible': false});
 }
@@ -129,6 +139,9 @@ abstract class PerfilRepositorio {
 
   /// Conductor: aparecer o no a los clientes. Lanza [RegistroFallido] (p. ej. sin transporte o sin teléfono).
   Future<Perfil> cambiarDisponible({required bool disponible});
+
+  /// Conductor: ver domicilios o no. Repetirlo no hace daño. Lanza el error tal cual: puede ser que la función se apagó.
+  Future<void> aceptarDomicilios({required bool acepta});
 }
 
 class SupabasePerfilRepositorio implements PerfilRepositorio {
@@ -138,7 +151,7 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
   final Apertura? _apertura;
 
   static const _columnas =
-      'id, nombre, rol, telefono, telefono_visible, registro_completo, ciudad, disponible';
+      'id, nombre, rol, telefono, telefono_visible, registro_completo, ciudad, disponible, acepta_domicilios';
 
   @override
   Future<Perfil> leer(Usuario usuario) async {
@@ -270,6 +283,16 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
     } on Exception catch (e) {
       throw registroFallido(e);
     }
+  }
+
+  @override
+  Future<void> aceptarDomicilios({required bool acepta}) {
+    _apertura
+      ?..olvidar(ParteApertura.perfil)
+      ..olvidar(ParteApertura.solicitudes);
+    return _supabase
+        .rpc<void>('acepto_domicilios', params: {'p_acepta': acepta})
+        .timeout(const Duration(seconds: 20));
   }
 }
 
@@ -477,6 +500,15 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
         await copia.marcar(id, Marca.apagadoPendiente, puesta: true);
       }
       rethrow;
+    }
+  }
+
+  /// Conductor: ver domicilios o no. Si falla se queda como estaba y se lanza el error.
+  Future<void> aceptarDomicilios({required bool acepta}) async {
+    await ref.read(perfilRepositorioProvider).aceptarDomicilios(acepta: acepta);
+    if (!ref.mounted) return;
+    if (state.value case final perfil?) {
+      _poner(perfil.conDomicilios(acepta: acepta));
     }
   }
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,9 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 class ConductorEstado {
   const new({
     this.solicitudes,
+    this.hayMas = false,
+    this.pidiendoMas = false,
+    this.falloMas,
     this.sinPosicion = false,
     this.consultando = false,
     this.fallo,
@@ -25,6 +29,13 @@ class ConductorEstado {
 
   /// null = aún no se ha consultado (o no está disponible).
   final List<SolicitudCercana>? solicitudes;
+
+  /// Puede haber otras detrás de la última.
+  final bool hayMas;
+  final bool pidiendoMas;
+
+  /// Por qué no llegaron las siguientes.
+  final PedidoFallido? falloMas;
 
   /// El servidor aún no sabe dónde está: que no encuentre solicitudes no quiere decir que no las haya.
   final bool sinPosicion;
@@ -72,6 +83,9 @@ class ConductorControl extends Notifier<ConductorEstado> {
   bool _enVivo = false;
   bool _pidiendoSolicitudes = false;
   bool _otraVezSolicitudes = false;
+
+  /// Cuántas veces se ha empezado la lista: unas siguientes pedidas antes ya no encajan.
+  int _tanda = 0;
   bool _pidiendoViajes = false;
   bool _otraVezViajes = false;
 
@@ -105,6 +119,15 @@ class ConductorControl extends Notifier<ConductorEstado> {
       ..onDispose(_parar)
       ..listen(compartirPosicionProvider.select((e) => e.enviada), (_, punto) {
         if (punto != null) _alEnviarPosicion(punto);
+      })
+      // Lo cambió en su perfil: al volver, la lista ya es otra.
+      ..listen(perfilProvider.select((p) => p.value?.aceptaDomicilios), (
+        antes,
+        ahora,
+      ) {
+        if (antes == null || ahora == null) return;
+        _alAbrir = false;
+        _otraVez();
       });
     if (id != null) unawaited(_abrirCopia(ref, id));
     return const ConductorEstado();
@@ -145,6 +168,9 @@ class ConductorControl extends Notifier<ConductorEstado> {
   void _poner({
     List<SolicitudCercana>? solicitudes,
     bool sinSolicitudes = false,
+    bool? hayMas,
+    bool? pidiendoMas,
+    PedidoFallido? Function()? falloMas,
     bool? sinPosicion,
     bool? consultando,
     PedidoFallido? Function()? fallo,
@@ -164,6 +190,9 @@ class ConductorControl extends Notifier<ConductorEstado> {
     }
     state = ConductorEstado(
       solicitudes: sinSolicitudes ? null : solicitudes ?? state.solicitudes,
+      hayMas: hayMas ?? state.hayMas,
+      pidiendoMas: pidiendoMas ?? state.pidiendoMas,
+      falloMas: falloMas == null ? state.falloMas : falloMas(),
       sinPosicion: sinPosicion ?? state.sinPosicion,
       consultando: consultando ?? state.consultando,
       fallo: fallo == null ? state.fallo : fallo(),
@@ -280,6 +309,8 @@ class ConductorControl extends Notifier<ConductorEstado> {
     if (_pidiendoSolicitudes || !_delante) return;
     _pidiendoSolicitudes = true;
     _otraVezSolicitudes = false;
+    _tanda++;
+    final antes = state.solicitudes ?? const <SolicitudCercana>[];
     _poner(consultando: true);
     try {
       final junta = _alAbrir ? await _repo.solicitudesAlAbrir() : null;
@@ -292,9 +323,31 @@ class ConductorControl extends Notifier<ConductorEstado> {
         final enviada = ref.read(compartirPosicionProvider).enviada;
         if (enviada != null) _alEnviarPosicion(enviada);
       }
-      final lista = junta == null
-          ? await _repo.solicitudesCercanas()
-          : junta.lista ?? const <SolicitudCercana>[];
+      final lista = [
+        ...?(junta == null ? await _repo.solicitudesCercanas() : junta.lista),
+      ];
+      final primeras = lista.length;
+      var hayMas = primeras == SolicitudCercana.porPagina;
+      // Las que ya había cargado se refrescan también, y una página más si las nuevas empujaron fuera a la última: si no,
+      // desaparecería la que mira.
+      int sitioDe(String? id) => lista.indexWhere((s) => s.id == id);
+      while (ref.mounted &&
+          hayMas &&
+          antes.isNotEmpty &&
+          (lista.length < antes.length || sitioDe(antes.last.id) < 0) &&
+          lista.length < antes.length + SolicitudCercana.porPagina) {
+        hayMas = await _traerMas(lista);
+      }
+      // Lo que sobra se vuelve a pedir si llega hasta ahí: que cada refresco no pida más que el anterior.
+      final caben = [
+        primeras,
+        antes.length,
+        sitioDe(antes.lastOrNull?.id) + 1,
+      ].reduce(math.max);
+      if (lista.length > caben) {
+        lista.length = caben;
+        hayMas = true;
+      }
       if (!ref.mounted) return;
       // Si mientras tanto dejó de estar disponible, ya no se enseñan.
       if (_disponible) {
@@ -308,7 +361,12 @@ class ConductorControl extends Notifier<ConductorEstado> {
         // Ninguna, pero sin saber dónde está o con otra consulta detrás: no se da por bueno.
         final seSabe =
             lista.isNotEmpty || !(state.sinPosicion || _otraVezSolicitudes);
-        _poner(solicitudes: seSabe ? lista : null, fallo: () => null);
+        _poner(
+          solicitudes: seSabe ? lista : null,
+          hayMas: hayMas,
+          fallo: () => null,
+          falloMas: () => null,
+        );
       }
     } on PedidoFallido catch (e) {
       _poner(fallo: () => e);
@@ -320,6 +378,45 @@ class ConductorControl extends Notifier<ConductorEstado> {
     if (_otraVezSolicitudes && ref.mounted) {
       _reciente = false;
       if (_lista) await consultarSolicitudes();
+    }
+  }
+
+  /// Añade a [lista] las que siguen a la última, sin repetidas. Devuelve si puede haber más.
+  Future<bool> _traerMas(List<SolicitudCercana> lista) async {
+    final pagina = await _repo.solicitudesCercanas(tras: lista.last.id);
+    final ids = {for (final s in lista) s.id};
+    final nuevas = [
+      for (final s in pagina)
+        if (ids.add(s.id)) s,
+    ];
+    lista.addAll(nuevas);
+    return nuevas.isNotEmpty && pagina.length == SolicitudCercana.porPagina;
+  }
+
+  /// Las que siguen a las que ya hay. Si falla, lo dice en [ConductorEstado.falloMas] y repetirlo no hace daño.
+  Future<void> masSolicitudes() async {
+    final lista = [...?state.solicitudes];
+    if (lista.isEmpty ||
+        !state.hayMas ||
+        state.pidiendoMas ||
+        _pidiendoSolicitudes ||
+        !_delante) {
+      return;
+    }
+    final habia = lista.length;
+    final tanda = _tanda;
+    _poner(pidiendoMas: true, falloMas: () => null);
+    try {
+      final hayMas = await _traerMas(lista);
+      if (!ref.mounted || tanda != _tanda) return;
+      // Lo suyo pudo cambiar mientras: se añade a lo de ahora.
+      if (state.solicitudes case final ahora?) {
+        _poner(solicitudes: [...ahora, ...lista.skip(habia)], hayMas: hayMas);
+      }
+    } on PedidoFallido catch (e) {
+      if (tanda == _tanda) _poner(falloMas: () => e);
+    } finally {
+      _poner(pidiendoMas: false);
     }
   }
 

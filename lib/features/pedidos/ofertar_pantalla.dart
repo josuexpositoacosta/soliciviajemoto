@@ -24,6 +24,7 @@ import 'package:soliciviajemoto/features/pedidos/hoja_moneda.dart';
 import 'package:soliciviajemoto/features/pedidos/memoria_oferta.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
@@ -97,6 +98,11 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
   String? _cerrada;
 
   ConductorControl get _control => ref.read(conductorProvider.notifier);
+
+  /// Hasta cuándo pueden hablar el precio.
+  String get _antes => _solicitud?.domicilio == null
+      ? 'antes de que suba'
+      : 'antes de recogerlo';
 
   @override
   void initState() {
@@ -383,7 +389,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
                 ),
                 if (oferta.precio == null)
                   Text(
-                    'Acuérdalo con el cliente antes de que suba.',
+                    'Acuérdalo con el cliente $_antes.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
                   ),
@@ -666,7 +672,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
         ),
         const SizedBox(height: Medidas.xs),
         Text(
-          'El cliente verá esas palabras. Lo hablan antes de que suba.',
+          'El cliente verá esas palabras. Lo hablan $_antes.',
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
         ),
@@ -741,13 +747,21 @@ class _Trayecto extends ConsumerWidget {
             TeEligio(solicitud: s),
             const SizedBox(height: Medidas.sm),
           ],
-          Ruta(
-            recogidaEtiqueta:
-                '${s.hora == null ? 'Recogida ahora' : 'Recogida'} · '
+          if (s.domicilio case final d?) ...[
+            EtiquetasDomicilio(d),
+            const SizedBox(height: Medidas.sm),
+          ],
+          RutaSolicitud(
+            s,
+            etiqueta:
+                '${s.domicilio == null ? 'Recogida' : 'Recoger'}'
+                '${s.hora == null ? ' ahora' : ''} · '
                 '${distanciaTexto(s.distancia)}',
-            recogida: s.referencia ?? 'El cliente no dio referencia',
-            destino: s.destino,
           ),
+          if (s.domicilio case final d?) ...[
+            const SizedBox(height: Medidas.sm),
+            CuentasDomicilio(d),
+          ],
           if (s.hora != null) ...[
             const SizedBox(height: Medidas.sm),
             Nota(
@@ -765,7 +779,11 @@ class _Trayecto extends ConsumerWidget {
           ],
           if (s.recogida case final recogida?) ...[
             const SizedBox(height: Medidas.sm),
-            _MapaPequeno(recogida: recogida, destino: s.destinoPunto),
+            _MapaPequeno(
+              recogida: recogida,
+              destino: s.destinoPunto,
+              paquete: s.domicilio != null,
+            ),
           ],
         ],
       ),
@@ -775,10 +793,17 @@ class _Trayecto extends ConsumerWidget {
 
 /// La recogida aproximada y el destino. Quieto: dentro de una pantalla que se desplaza, moverlo estorbaría.
 class _MapaPequeno extends StatelessWidget {
-  const new({required this.recogida, required this.destino});
+  const new({
+    required this.recogida,
+    required this.destino,
+    required this.paquete,
+  });
 
   final LatLng recogida;
   final LatLng? destino;
+
+  /// Es un domicilio.
+  final bool paquete;
 
   static const _alto = 140.0;
 
@@ -810,7 +835,7 @@ class _MapaPequeno extends StatelessWidget {
                   centro: v.centro,
                   zoom: v.zoom,
                   marcadores: [
-                    marcadorRecogida(recogida),
+                    marcadorRecogida(recogida, paquete: paquete),
                     if (destino != null) marcadorDestino(destino),
                   ],
                 );
