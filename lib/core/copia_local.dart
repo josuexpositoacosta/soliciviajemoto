@@ -109,6 +109,10 @@ enum ParteCopia {
   /// Lo visto de los catálogos, y «Mi lista» de un negocio.
   negociosCatalogo,
   negociosLista,
+
+  /// «Lo que vendo»: los cambios sin mandar (`ColaArticulos`) y lo último visto de la lista.
+  articulosPorMandar,
+  articulosVistos,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.

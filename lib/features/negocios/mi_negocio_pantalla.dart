@@ -13,6 +13,7 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/negocios/cerrar_negocio_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
+import 'package:soliciviajemoto/features/negocios/mis_articulos_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
@@ -73,6 +74,15 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
     unawaited(ref.read(listasNegociosProvider.notifier).pedir());
     Object? fallo;
     try {
+      // Antes de mirar, que salga lo que quedó sin mandar: así las cuentas cuadran.
+      try {
+        await ref
+            .read(porMandarProvider)
+            .articulos
+            .enviar(ref.read(servidorNegociosProvider));
+      } on Exception {
+        // Sigue guardado y se ve en la lista.
+      }
       await _control.pedir();
     } on Exception catch (e) {
       fallo = e;
@@ -517,15 +527,24 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
           : 'Nombre, sitio, teléfono y horario',
       alPulsar: () => _cambiar(n),
     );
-    // 8F11: cuando exista la lista de artículos (NE6), esta fila la abre.
+    void abrirLista() => _abrir((_) => MisArticulosPantalla(negocio: n.id));
     final vendo = FilaAccion(
       key: const Key('lo-que-vendo'),
       icono: Icons.list_alt,
       tono: Tono.neutro,
       titulo: 'Lo que vendo y ofrezco',
       detalle: n.loQueOfrece,
-      flecha: false,
-      alPulsar: null,
+      alPulsar: abrirLista,
+    );
+    final revisar = FilaAccion(
+      key: const Key('revisar-precios'),
+      icono: Icons.price_change,
+      tono: Tono.primario,
+      titulo: 'Revisar mis precios',
+      detalle: n.preciosViejos == 1
+          ? 'Uno ya no se ve por viejo'
+          : '${n.preciosViejos} ya no se ven por viejos',
+      alPulsar: abrirLista,
     );
     final precios = FilaAccion(
       key: const Key('precios-igual'),
@@ -550,9 +569,15 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
           alPulsar: () => _ficha(n),
         ),
       ],
-      FaseNegocio.vencido => [vendo, if (n.precios > 0) precios, cambiar],
+      FaseNegocio.vencido => [
+        vendo,
+        if (n.preciosViejos > 0) revisar,
+        if (n.precios > 0) precios,
+        cambiar,
+      ],
       FaseNegocio.pausado => [
         vendo,
+        if (n.preciosViejos > 0) revisar,
         cambiar,
         if (n.renovar)
           FilaAccion(
@@ -570,6 +595,7 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
       ],
       FaseNegocio.publicado => [
         vendo,
+        if (n.preciosViejos > 0) revisar,
         if (n.renovar && n.precios > 0) precios,
         cambiar,
         for (final o in n.ofertas)

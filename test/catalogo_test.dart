@@ -101,7 +101,6 @@ Future<void> _catalogo(
     escalaTexto: escala,
   );
   await tocar(tester, 'mas-servicios');
-  await tocar(tester, 'servicio-negocios');
   await tocar(tester, 'negocio-n1');
   await tocar(tester, 'ver-todo');
 }

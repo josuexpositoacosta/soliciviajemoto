@@ -95,6 +95,10 @@ const recorridos = <String, Set<String>>{
   'lib/features/negocios/negocios_pantalla.dart': {'filas', 'listas.categorias', 'var i = 0; i < 3; i++'},
   // Los negocios de uno y sus ofertas: los que admite el servidor, uno o dos.
   'lib/features/negocios/mi_negocio_pantalla.dart': {'[…]', 'n.ofertas', 'todos'},
+  // «Lo que vendo»: las filas van por partes; lo demás son datos y las secciones (12 como mucho).
+  'lib/features/negocios/mis_articulos_pantalla.dart': {'_filas!', '_lista()', '_pendientes.entries', '_secciones', 'cargadas', 'filas', 'mandados'},
+  // Las unidades y las secciones, muy pocas; y los datos del cambio.
+  'lib/features/negocios/articulo_pantalla.dart': {'_secciones', 'puesto.entries', 'unidades'},
   // Los días de la semana y los tramos del horario, 14 como mucho.
   'lib/features/negocios/negocio_hojas.dart': {'_dias.indexed', '_tramos.indexed', 'var d = 1; d <= 7; d++'},
   // Las categorías (30 como mucho) en cuadros y fichas, los artículos del alta (12) y lo que falta por dato.
@@ -152,6 +156,8 @@ const enteros = <String, List<int>>{
   'lib/features/pedidos/piezas_viaje.dart': [0, 1, 0, 0],
   // La hoja de la denuncia.
   'lib/features/negocios/negocio_pantalla.dart': [0, 1, 0, 0],
+  // La fila de las secciones.
+  'lib/features/negocios/mis_articulos_pantalla.dart': [0, 1, 0, 0],
   // La fila de categorías.
   'lib/features/negocios/negocios_pantalla.dart': [0, 1, 0, 0],
   // Las dos hojas del alta.

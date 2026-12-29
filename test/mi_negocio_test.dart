@@ -12,6 +12,7 @@ import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
+import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 import 'falsos.dart';
@@ -308,6 +309,7 @@ void main() {
         overrides: [
           usuarioConPerfilProvider.overrideWithValue('u1'),
           servidorNegociosProvider.overrideWithValue(servidor.call),
+          porMandarProvider.overrideWithValue(PorMandar(usuario: () => 'u1')),
         ],
       );
       addTearDown(c.dispose);

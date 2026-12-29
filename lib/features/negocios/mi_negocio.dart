@@ -11,6 +11,7 @@ import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
+import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
@@ -624,6 +625,13 @@ class MisNegociosControl extends Notifier<MisNegocios> {
     await _ponerFila(r, state.fila(id)?.con(clave, parte).crudo);
   }
 
+  /// Lo que contestó `guardar_articulos`, para las cuentas de «Mi negocio».
+  Future<void> resumenArticulos(String id, Object? resumen) async {
+    await _lectura;
+    if (!ref.mounted) return;
+    await _ponerFila(ref, state.fila(id)?.con('articulos', resumen).crudo);
+  }
+
   Future<void> confirmarPrecios(String id) =>
       _conParte(id, 'articulos', (repo) => repo.confirmarPrecios(id));
 
@@ -649,6 +657,8 @@ class MisNegociosControl extends Notifier<MisNegocios> {
     final b = state.borradores[id];
     final soloAqui = state.fila(id) == null && (b?.intentados.isEmpty ?? true);
     if (!soloAqui) await r.read(negociosRepositorioProvider).borrar(id);
+    if (!r.mounted) return;
+    await r.read(porMandarProvider).articulos.olvidar(id);
     if (!r.mounted) return;
     await _poner(
       r,

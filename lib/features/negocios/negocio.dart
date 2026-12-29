@@ -29,6 +29,10 @@ class ListasNegocios {
     this.otras = 2,
     this.ofertas = 0,
     this.diasOferta = 30,
+    this.unidades = const ['cada uno', 'la libra', 'el litro', 'el paquete'],
+    this.unidadesServicio = const ['cada vez', 'cada uno', 'la hora', 'la hoja'],
+    this.productos = 100,
+    this.secciones = 12,
     this.version,
     this.diasPrecio = 15,
     this.listaMax = 20,
@@ -49,6 +53,14 @@ class ListasNegocios {
   /// Cuántas ofertas caben a la vez y cuántos días dura una como mucho. Con 0 no se ponen.
   final int ofertas;
   final int diasOferta;
+
+  /// Por qué se vende o se cobra: se lee detrás del precio.
+  final List<String> unidades;
+  final List<String> unidadesServicio;
+
+  /// Cuántos artículos y cuántas secciones caben. El servidor aún no los manda: van los de salida y manda él.
+  final int productos;
+  final int secciones;
   final String? version;
 
   /// Cuántos caben en «Mi lista».
@@ -99,6 +111,12 @@ class ListasNegocios {
         {'dias': final int n} => n,
         _ => 30,
       },
+      unidades: _textos(f['unidades'], 'producto') ?? const ListasNegocios().unidades,
+      unidadesServicio:
+          _textos(f['unidades'], 'servicio') ??
+          const ListasNegocios().unidadesServicio,
+      productos: f['productos'] is int ? f['productos'] as int : 100,
+      secciones: f['secciones'] is int ? f['secciones'] as int : 12,
       version: _texto(f['v']),
       diasPrecio: f['dias_precio'] is int ? f['dias_precio'] as int : 15,
       listaMax: f['lista'] is int ? f['lista'] as int : 20,
@@ -138,6 +156,12 @@ DateTime diaEnCuba(DateTime ahora, [int mas = 0]) {
 }
 
 String? _texto(Object? v) => v is String && v.isNotEmpty ? v : null;
+
+List<String>? _textos(Object? mapa, String clave) => switch (mapa) {
+  final Map<dynamic, dynamic> m when m[clave] is List =>
+    (m[clave] as List).whereType<String>().toList(),
+  _ => null,
+};
 
 /// Algo que vende o que hace. [precio] en CUP; sin él no se ha dicho, es a acordar o ya caducó.
 class Articulo {
