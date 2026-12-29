@@ -1245,7 +1245,7 @@ class _Disponible extends StatelessWidget {
         ? 'Llevas 12 horas'
         : precision == null
         ? 'Te ven en el mapa'
-        : 'Te ven en el mapa · GPS ±$precision m';
+        : 'Te ven en el mapa · ±$precision m';
     final apagable = disponible && !cambiando;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -1374,6 +1374,11 @@ class _TeEligieron extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: Medidas.sm),
+              if (v.domicilio case final d?) ...[
+                // El cobro va abajo, con el total.
+                EtiquetasDomicilio(d, conCobro: false),
+                const SizedBox(height: Medidas.sm),
+              ],
               Text(
                 importeTexto(v.precio, v.moneda),
                 style: Letra.titular(
@@ -1388,6 +1393,10 @@ class _TeEligieron extends ConsumerWidget {
                       : 'Acuérdalo con $nombre antes de llevártelo.',
                   style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
                 ),
+              if (v.domicilio != null) ...[
+                const SizedBox(height: Medidas.sm),
+                QueHacerAlEntregar(v, key: const Key('elegido-cobro')),
+              ],
               if (v.recogidaEn.isAfter(ahora)) ...[
                 const SizedBox(height: Medidas.sm),
                 Nota(

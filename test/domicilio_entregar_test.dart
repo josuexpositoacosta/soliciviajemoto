@@ -52,8 +52,33 @@ Future<void> codigo(WidgetTester tester, String cifras) async {
   await tester.pumpAndSettle();
 }
 
+/// «Ya tengo el paquete» y que sí.
+Future<void> recoger(WidgetTester tester) async {
+  await tocar(tester, 'boton-ya-lo-tengo');
+  await tocar(tester, 'confirmar-si');
+}
+
 void main() {
   group('el conductor', () {
+    testWidgets('«te eligió» dice que es un domicilio y cuánto cobrar', (
+      tester,
+    ) async {
+      movil(tester);
+      final avisos = AvisosFalsos();
+      final pedidos = PedidosFalso(reloj: tester.binding.clock.now)
+        ..cercanas = [solicitud('s1', domicilio: entero)];
+      await conductor(tester, pedidos, avisos: avisos, escala: 2);
+      // Sin subir la hoja del mapa.
+      expect(find.text('Cobras 1\u00A0500 CUP'), findsOneWidget);
+      pedidos.asignarme('s1', telefono: deAna);
+      avisos.emitir(const Aviso(TipoAviso.viaje, 's1'));
+      await tester.pumpAndSettle();
+      expect(clave('te-eligieron'), findsOneWidget);
+      expect(find.text('Domicilio'), findsOneWidget);
+      expect(find.text('Cóbrale 1\u00A0500 CUP'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('lo recoge, lo entrega con el código y lleva el dinero', (
       tester,
     ) async {
@@ -71,7 +96,15 @@ void main() {
       }
       expect(find.textContaining('viaje'), findsNothing);
       await tocar(tester, 'boton-llamar');
+      // Un toque no basta: pregunta, y dice que después nadie cancela.
       await tocar(tester, 'boton-ya-lo-tengo');
+      expect(
+        find.textContaining('ni tú ni Ana podrán cancelar'),
+        findsOneWidget,
+      );
+      await tocar(tester, 'confirmar-no');
+      expect(pedidos.toques, isEmpty);
+      await recoger(tester);
       expect(pedidos.toques, ['recogido 0']);
 
       expect(titulo(tester), 'Llévalo a Marta');
@@ -116,7 +149,7 @@ void main() {
       await conductor(tester, pedidos, red: red);
       await tocar(tester, 'viaje-s1');
       pedidos.caido = true;
-      await tocar(tester, 'boton-ya-lo-tengo');
+      await recoger(tester);
       expect(titulo(tester), 'Llévalo a Marta');
       await tocar(tester, 'boton-entregar');
       await codigo(tester, '4827');
@@ -149,7 +182,7 @@ void main() {
       final telefono = TelefonoFalso();
       await conductor(tester, pedidos, telefono: telefono);
       await tocar(tester, 'viaje-s1');
-      await tocar(tester, 'boton-ya-lo-tengo');
+      await recoger(tester);
       await tocar(tester, 'boton-entregar');
       // Se ve desde el principio.
       expect(clave('sin-codigo'), findsOneWidget);
@@ -203,7 +236,7 @@ void main() {
       await tocar(tester, 'viaje-s1');
       pedidos.cancelados.add('s1');
       pedidos.viajes.remove('s1');
-      await tocar(tester, 'boton-ya-lo-tengo');
+      await recoger(tester);
       expect(find.text('Ana lo había cancelado'), findsOneWidget);
       await tocar(tester, 'llamar-manda');
       expect(telefono.llamadas, ['tel $deAna']);
@@ -221,7 +254,7 @@ void main() {
       final pedidos = llevando(tester);
       await conductor(tester, pedidos);
       await tocar(tester, 'viaje-s1');
-      await tocar(tester, 'boton-ya-lo-tengo');
+      await recoger(tester);
       await tocar(tester, 'boton-entregar');
       await codigo(tester, '4827');
       final memoria = await guardado();
@@ -249,7 +282,7 @@ void main() {
         await tocar(tester, 'no-lo-llevo');
         cabe('no lo llevo');
         await tocar(tester, 'seguir-domicilio');
-        await tocar(tester, 'boton-ya-lo-tengo');
+        await recoger(tester);
         cabe('en camino');
         await tocar(tester, 'boton-entregar');
         cabe('código');

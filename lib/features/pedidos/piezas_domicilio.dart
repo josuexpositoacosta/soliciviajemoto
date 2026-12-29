@@ -9,13 +9,22 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 
 /// «Domicilio» y qué se lleva: «Paquete · una caja».
 class EtiquetasDomicilio extends StatelessWidget {
-  const new(this.domicilio, {super.key});
+  const new(this.domicilio, {super.key, this.conCobro = true});
 
   final Domicilio domicilio;
+
+  /// Cuánto hay que cobrar al entregar, a la vista sin subir la hoja.
+  final bool conCobro;
 
   @override
   Widget build(BuildContext context) {
     final d = domicilio;
+    final envio = d.paga == PagaEnvio.recibe;
+    final cobrar = switch (d.cobro) {
+      final cobro? =>
+        'Cobras ${importeTexto(cobro.toDouble(), 'CUP')}${envio ? ' + tu envío' : ''}',
+      null => envio ? 'Cobras tu envío' : null,
+    };
     return Wrap(
       key: const Key('etiquetas-domicilio'),
       spacing: Medidas.s,
@@ -31,6 +40,13 @@ class EtiquetasDomicilio extends StatelessWidget {
           icono: iconoDeClave(d.icono),
           tono: Tono.neutro,
         ),
+        if (conCobro && cobrar != null)
+          Etiqueta(
+            key: const Key('etiqueta-cobro'),
+            texto: cobrar,
+            icono: Icons.payments,
+            tono: Tono.acento,
+          ),
       ],
     );
   }
@@ -196,18 +212,20 @@ class TablaCuentas extends StatelessWidget {
 }
 
 /// Lo que el conductor le pide a quien recibe: el cobro y, si lo paga él, el envío. null: nada.
-String? queCobrar(Viaje v) {
-  final cobro = v.domicilio!.cobro?.toDouble();
+String? queCobrar(Viaje v) =>
+    queCobrarDe(v.domicilio!, v.precio, v.moneda);
+
+String? queCobrarDe(Domicilio d, double? precio, String moneda) {
+  final cobro = d.cobro?.toDouble();
   final paquete = cobro == null ? null : importeTexto(cobro, 'CUP');
-  if (v.domicilio!.paga == PagaEnvio.manda) return paquete;
-  final precio = v.precio;
+  if (d.paga == PagaEnvio.manda) return paquete;
   if (precio == null) {
     return paquete == null ? 'el envío' : '$paquete y el envío';
   }
-  if (cobro != null && v.moneda == 'CUP') {
+  if (cobro != null && moneda == 'CUP') {
     return importeTexto(cobro + precio, 'CUP');
   }
-  final envio = importeTexto(precio, v.moneda);
+  final envio = importeTexto(precio, moneda);
   return paquete == null ? envio : '$paquete y $envio';
 }
 
