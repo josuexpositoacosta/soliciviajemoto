@@ -81,6 +81,10 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
 
   DateTime get _ahora => ref.read(relojProvider)();
 
+  /// Su cuenta está en otro teléfono: en este solo se termina el pago.
+  bool get _enOtro =>
+      !(ref.read(licenciaProvider).value?.esteTelefono ?? true);
+
   String _fecha(DateTime d) => fechaLargaTexto(d, _ahora);
 
   @override
@@ -154,8 +158,10 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
   void _alVolver() {
     unawaited(_mirarTransfermovil());
     unawaited(_mirarAvisos());
-    // Quizá encendió los datos.
-    if (_fallo != null && !_cargando) unawaited(_cargar());
+    // Quizá encendió los datos. Con dos teléfonos, quizá ya avisó en el otro.
+    if (!_cargando && (_fallo != null || _enOtro && !_enviando)) {
+      unawaited(_cargar());
+    }
     if (!_salio) return;
     final toca = switch (_elegida) {
       VistaPago.rellena => _faltaCopiar.isEmpty,
@@ -182,9 +188,21 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
       _fallo = null;
     });
     try {
-      final (:pago, :confirmado) = await _guardado.mirar(
+      var (:pago, :confirmado) = await _guardado.mirar(
         adelantado: _adelantado,
       );
+      if (!mounted) return;
+      // Lo empezó por adelantado en el otro teléfono: sin decirlo, el servidor no enseña con qué seguir.
+      if (_enOtro &&
+          !_adelantado &&
+          !confirmado &&
+          !pago.debe &&
+          !pago.gratis &&
+          !pago.enRevision &&
+          pago.avisos.any((a) => a.paso == PasoEspera.empezado)) {
+        _adelantado = true;
+        (:pago, :confirmado) = await _guardado.mirar(adelantado: true);
+      }
       final tarda = await _estaTardando();
       if (!mounted) return;
       final l = ref.read(licenciaProvider).value;

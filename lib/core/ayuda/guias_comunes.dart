@@ -189,6 +189,11 @@ const guiaPausa = GuiaAyuda(
       'Aquí dice por qué no puedes empezar viajes nuevos.',
     ),
     PasoAyuda(
+      'pagar-mi-plan',
+      'Tu pago',
+      'Paga o mira cómo va. También si tu cuenta está en otro teléfono.',
+    ),
+    PasoAyuda(
       'boton-comprobar-licencia',
       'Volver a comprobar',
       'Pregunta otra vez al servidor. Hace falta internet.',

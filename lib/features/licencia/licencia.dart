@@ -101,6 +101,12 @@ class Licencia {
   /// El servidor busca su pago: trabaja mientras tanto y no se le pide que pague.
   bool get esperando => valida && (espera?.loTiene ?? false);
 
+  /// Ya puede pagar lo que le toca.
+  bool sePaga(DateTime ahora) {
+    final cobro = cobroDesde;
+    return pagarAntes != null && (cobro == null || !ahora.isBefore(cobro));
+  }
+
   /// Hay algo de pago que avisar. Lo decide el servidor: mientras no manda fechas ni busca un pago, no se dice nada.
   bool get porAvisar =>
       valida && (pagarAntes != null || cobroDesde != null || esperando);
