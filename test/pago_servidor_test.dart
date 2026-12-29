@@ -521,7 +521,7 @@ void main() {
       expect(p.cobro?.tarjeta, '0000111122223333');
       expect(p.cobro?.id, 'tarjeta-1');
       expect(p.tarjetas.single.tarjeta, '0000111122224444');
-      expect(ver(app).datos?['codigos'], isNotNull);
+      expect(ver(otra).datos?['codigos'], isNotNull);
     });
 
     test('la tarjeta se quita si el servidor deja de enseñarla', () async {

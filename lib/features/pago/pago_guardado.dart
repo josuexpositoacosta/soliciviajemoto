@@ -556,6 +556,11 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
   }
 
   Future<void> _apuntarEstado(_Cuenta c, ResultadoAviso r) async {
+    // Ya avisó: como hace el servidor, no se le enseña dónde pagar otra vez.
+    if (const {'en_revision', 'confirmado'}.contains(r.estado)) {
+      await _quitarTarjeta(c);
+      if (!c.r.mounted) return;
+    }
     final antes = state.datos;
     if (antes == null) return;
     await _verDatos(
@@ -586,7 +591,6 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     required bool adelantado,
   }) async {
     final sabe = c.r.read(servidorAvisosProvider).aceptaId;
-    final copia = c.r.read(copiaLocalProvider);
     if (sabe && pago.sePuedePagar) {
       final arranque = await c.r.read(arranqueProvider)();
       if (!c.r.mounted) return;
@@ -596,15 +600,21 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
         arranque: arranque,
       );
       state = state._con(tarjeta: () => nueva);
-      await copia.guardar(c.usuario, ParteCopia.tarjetaPago, nueva.aMapa());
+      await c.r
+          .read(copiaLocalProvider)
+          .guardar(c.usuario, ParteCopia.tarjetaPago, nueva.aMapa());
       return;
     }
     // Si solo es que todavía no le toca, no dice nada de la tarjeta.
     final noToca =
         !pago.debe && !adelantado && !pago.gratis && !pago.enRevision;
-    if (state.tarjeta == null || sabe && noToca) return;
+    if (!sabe || !noToca) await _quitarTarjeta(c);
+  }
+
+  Future<void> _quitarTarjeta(_Cuenta c) async {
+    if (state.tarjeta == null) return;
     state = state._con(tarjeta: () => null);
-    await copia.quitar(ParteCopia.tarjetaPago);
+    await c.r.read(copiaLocalProvider).quitar(ParteCopia.tarjetaPago);
   }
 
   /// Pregunta al servidor cómo va (`mi_pago`) y pone al día el diario. `confirmado`: lo que estaba en revisión ya está
