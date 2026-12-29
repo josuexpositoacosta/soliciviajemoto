@@ -248,7 +248,7 @@ do $$
 begin
   assert not exists (select 1 from public.ajustes_cambios c where c.quien = pg_temp.id('ad') and concat(c.antes, c.despues) ~ '\d{5}');
   assert not exists (select 1 from privado.novedades n where replace(n.texto, '0400', '') ~ '\d{5}');
-  assert (select n.texto from privado.novedades n where n.usuario_id = pg_temp.id('ae') order by n.id desc limit 1)
+  assert (select n.texto from privado.novedades n where n.usuario_id = pg_temp.id('ae') and n.app = 'control' order by n.id desc limit 1)
     = 'prueba-0400-ad@prueba.test cambió los contactos de ayuda. Telegram @ayuda_inventada → Telegram @otra_inventada';
   assert not exists (select 1 from privado.novedades n where n.usuario_id = pg_temp.id('ad'));
   delete from privado.novedades;

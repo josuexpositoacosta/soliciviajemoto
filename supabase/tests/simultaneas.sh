@@ -61,6 +61,25 @@ for f in ../migrations/*.sql; do
     sql -c "update privado.datos_cobro set tarjeta = '0000111122223333', titular = 'Titular Inventado', telefono = '50000000', whatsapp = '5350000001'"
     cobro_antes=$(datos_cobro)
   fi
+  # Novedades esperando, una ya enviada, y la abrir_app de antes del reparto (S-F20): se miran en 11g y en 41_avisos_por_app.sql.
+  if [[ $f == *_avisos_por_app.sql ]]; then
+    sql -c "do \$\$ begin execute replace(pg_get_functiondef('public.abrir_app(text, text, text, text, bigint)'::regprocedure),
+      'FUNCTION public.abrir_app(', 'FUNCTION public.abrir_app_sin_repartir('); end \$\$"
+    sql -c "insert into auth.users (id) values ('00000000-0000-0000-0000-0000000410f0')" -c "insert into privado.novedades (usuario_id, tipo, texto, enviada)
+      select '00000000-0000-0000-0000-0000000410f0', t, t, n = 1
+      from unnest(array['tarjeta_cobro', 'pago_en_espera', 'sms_sin_leer', 'contacto_ayuda', 'referidos', 'inventado']) with ordinality x(t, n)"
+    # El fallo que arregla: la misma cola para las dos. Una app recibe el aviso de control, dice que lo tiene, y la otra ya no lo encuentra.
+    se_perdia=$(sql <<'SQL' | tr '\n' ' '
+begin;
+set local request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000410f0", "role": "authenticated"}';
+delete from privado.novedades where tipo <> 'tarjeta_cobro';
+select jsonb_array_length(public.mis_novedades(0));
+select public.mis_novedades(1000000000);
+select coalesce(jsonb_array_length(public.mis_novedades(0)), 0);
+rollback;
+SQL
+)
+  fi
   { echo 'set check_function_bodies = off;'
     sed -E -e '/^create extension/d' -e '/ using gist /d' \
         -e 's/extensions\.geography\(point(, 4326)?\)/extensions.geography/g' "$f"
@@ -531,6 +550,15 @@ if sql -f 35_funciones.sql >"$DIR/35" 2>&1; then echo "✔ 35_funciones.sql"; el
 igual "la abrir_app de antes está para comparar" 1 "$(sql -c "select count(*) from pg_proc where proname = 'abrir_app_de_antes'")"
 if sql -f 36_abrir_funciones.sql >"$DIR/36" 2>&1; then grep -E '✔|bytes' "$DIR/36"; else
   echo "✘ 36_abrir_funciones.sql"; cat "$DIR/36"; fallos=$((fallos + 1)); fi
+igual "sin el reparto por app, el aviso se perdía" "1  0 " "$se_perdia"
+# Las que esperaban al aplicar el reparto por app (S-F20): siguen todas, cada una con su app y con lo de enviada como estaba.
+igual "las novedades que esperaban, repartidas" \
+  "tarjeta_cobro=control=true pago_en_espera=control=false sms_sin_leer=control=false contacto_ayuda=control=false referidos=viajes=false inventado=viajes=false" \
+  "$(sql -c "select string_agg(concat_ws('=', tipo, app, enviada::text), ' ' order by id) from privado.novedades where usuario_id::text like '%0410f0'")"
+sql -c "delete from auth.users where id::text like '%0410f0'"
+igual "la abrir_app sin repartir está para comparar" 1 "$(sql -c "select count(*) from pg_proc where proname = 'abrir_app_sin_repartir'")"
+if sql -f 41_avisos_por_app.sql >"$DIR/41" 2>&1; then echo "✔ 41_avisos_por_app.sql"; else
+  echo "✘ 41_avisos_por_app.sql"; cat "$DIR/41"; fallos=$((fallos + 1)); fi
 # ajustar CLAVE VALOR: con la hora que tenía la función al empezar.
 funcion() { visto=$(sql -c "select cambiada_en from funciones where clave = 'auxilio'"); sql -c 'delete from funciones_cambios'; }
 ajustar() { echo "control \"select public.control_cambiar_funcion('auxilio', '$visto', '{\\\"$1\\\": $2}')\""; }
