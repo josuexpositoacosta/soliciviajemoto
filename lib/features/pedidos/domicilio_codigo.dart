@@ -6,7 +6,6 @@ import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
-import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
@@ -102,7 +101,7 @@ class CodigoDomicilio extends ConsumerWidget {
           child: Column(
             children: [
               Text(
-                'Código para ${primerNombre(domicilio.recibe ?? 'quien recibe')}',
+                'Código para ${domicilio.aQuien}',
                 style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
               ),
               Text(

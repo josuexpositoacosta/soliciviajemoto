@@ -27,8 +27,7 @@ import 'package:soliciviajemoto/features/pedidos/ofertas_control.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_cerrado.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
-import 'package:soliciviajemoto/features/pedidos/pedir_domicilio.dart'
-    show CuentasDomicilio;
+import 'package:soliciviajemoto/features/pedidos/piezas_domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
@@ -400,7 +399,7 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
           children: [
             if (enCurso.solicitud.domicilio case final d?) ...[
               const SizedBox(height: Medidas.m),
-              CuentasDomicilio(d),
+              CuentasDeQuienManda(d),
             ],
             if (_soloEl(enCurso)) ...[
               const SizedBox(height: Medidas.m),

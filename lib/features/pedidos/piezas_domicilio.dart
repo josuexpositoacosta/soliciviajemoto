@@ -14,7 +14,6 @@ class EtiquetasDomicilio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = domicilio;
-    final tamano = d.tamano;
     return Wrap(
       key: const Key('etiquetas-domicilio'),
       spacing: Medidas.s,
@@ -26,9 +25,7 @@ class EtiquetasDomicilio extends StatelessWidget {
           tono: Tono.primario,
         ),
         Etiqueta(
-          texto: tamano.isEmpty
-              ? d.tipo
-              : '${d.tipo} · ${tamano[0].toLowerCase()}${tamano.substring(1)}',
+          texto: d.resumen,
           icono: iconoDeClave(d.icono),
           tono: Tono.neutro,
         ),
@@ -80,11 +77,57 @@ class CuentasDomicilio extends StatelessWidget {
   }
 }
 
+/// Lo mismo para quien lo manda: cuánto se le cobra a quien recibe y quién paga el envío.
+class CuentasDeQuienManda extends StatelessWidget {
+  const new(this.domicilio, {super.key, this.precio});
+
+  final Domicilio domicilio;
+
+  /// Lo que se dice del precio del envío, si aún no hay ofertas.
+  final String? precio;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final nombre = domicilio.aQuien;
+    final raya = Divider(height: 1, thickness: 1, color: p.borde);
+    return Tarjeta(
+      relleno: const EdgeInsets.symmetric(
+        horizontal: Medidas.m,
+        vertical: Medidas.xs,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          switch (domicilio.cobro) {
+            final cobro? => _Cuenta(
+              'Le cobra a $nombre',
+              importeTexto(cobro.toDouble(), 'CUP'),
+              grande: true,
+            ),
+            null => _Cuenta('Le cobra a $nombre', 'nada'),
+          },
+          raya,
+          switch (domicilio.paga) {
+            PagaEnvio.manda => const _Cuenta('El envío lo pagas', 'tú'),
+            PagaEnvio.recibe => _Cuenta('El envío lo paga', nombre),
+          },
+          if (precio case final precio?) ...[
+            raya,
+            _Cuenta('Precio del envío', precio),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _Cuenta extends StatelessWidget {
-  const new(this.que, this.cuanto);
+  const new(this.que, this.cuanto, {this.grande = false});
 
   final String que;
   final String cuanto;
+  final bool grande;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -105,10 +148,15 @@ class _Cuenta extends StatelessWidget {
           ),
           Text(
             cuanto,
-            style: const TextStyle(
-              fontSize: Letra.cuerpo,
-              fontWeight: FontWeight.w700,
-            ),
+            style: grande
+                ? Letra.titular(
+                    Letra.titulo,
+                    color: Paleta.de(context).primarioTexto,
+                  )
+                : const TextStyle(
+                    fontSize: Letra.cuerpo,
+                    fontWeight: FontWeight.w700,
+                  ),
           ),
         ],
       ),

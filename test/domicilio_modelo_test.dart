@@ -13,6 +13,13 @@ const datos = {
 };
 
 void main() {
+  test('sin el nombre, que ya se borró, se dice «quien recibe»', () {
+    const d = Domicilio(tipo: 'Paquete', tamano: 'Una caja');
+    expect(d.aQuien, 'quien recibe');
+    expect(d.resumen, 'Paquete · una caja');
+    expect(const Domicilio(tipo: 'Otro', recibe: 'Marta Gil').aQuien, 'Marta');
+  });
+
   test('un viaje no trae domicilio', () {
     expect(Domicilio.leer(null), isNull);
     expect(Domicilio.leer('x'), isNull);

@@ -1,3 +1,5 @@
+import 'package:soliciviajemoto/features/pedidos/formato.dart';
+
 /// Quién paga el envío al conductor.
 enum PagaEnvio { manda, recibe }
 
@@ -58,6 +60,14 @@ class Domicilio {
 
   /// Lo que quien recibe le dice al conductor. Solo para quien lo pide; null mientras el servidor no lo dé (8C2).
   final String? codigo;
+
+  /// «Paquete · una caja».
+  String get resumen => tamano.isEmpty
+      ? tipo
+      : '$tipo · ${tamano[0].toLowerCase()}${tamano.substring(1)}';
+
+  /// «Marta»; los datos de quien recibe se borran a los pocos días.
+  String get aQuien => recibe == null ? 'quien recibe' : primerNombre(recibe!);
 
   /// Con los nombres de la base: sirve para [leer] y para `pedir_domicilio`.
   Map<String, dynamic> aMapa() => {

@@ -16,6 +16,7 @@ import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio_escrito.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio_listas.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 
 /// Lo que se enseña de la entrega antes de aceptar: la calle de [punto] según el mapa del teléfono o, si no hay, el sitio
@@ -308,7 +309,7 @@ class PasoRevisar extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          nota.isEmpty ? d.tamano : '${d.tipo} · ${d.tamano}',
+                          nota.isEmpty ? d.tamano : d.resumen,
                           style: TextStyle(
                             fontSize: Letra.pequeno,
                             color: p.tenue,
@@ -330,7 +331,7 @@ class PasoRevisar extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Medidas.sm),
-        CuentasDomicilio(d, precio: 'lo eliges tú'),
+        CuentasDeQuienManda(d, precio: 'lo eliges tú'),
         const SizedBox(height: Medidas.sm),
         Nota(
           key: const Key('lo-que-ven'),
@@ -354,75 +355,6 @@ class PasoRevisar extends StatelessWidget {
             alPulsar: () => NoSeLlevaPantalla.abrir(context, listas.noSeLleva),
           ),
       ],
-    );
-  }
-}
-
-/// Cuánto se le cobra a quien recibe y quién paga el envío. Lo ve quien manda.
-class CuentasDomicilio extends StatelessWidget {
-  const new(this.domicilio, {super.key, this.precio});
-
-  final Domicilio domicilio;
-
-  /// Lo que se dice del precio del envío, si aún no hay ofertas.
-  final String? precio;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    final nombre = primerNombre(domicilio.recibe ?? 'quien recibe');
-    final cobro = domicilio.cobro;
-    final yo = domicilio.paga == PagaEnvio.manda;
-    const linea = Divider(height: Medidas.l);
-    Widget cuenta(String que, String cuanto, {TextStyle? estilo}) =>
-        MergeSemantics(
-          // Con la letra grande la cantidad baja a otra línea.
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: Medidas.sm,
-            children: [
-              Text(
-                que,
-                style: TextStyle(
-                  fontSize: Letra.cuerpo,
-                  color: estilo == null ? p.tenue : p.texto,
-                ),
-              ),
-              Text(
-                cuanto,
-                style:
-                    estilo ??
-                    const TextStyle(
-                      fontSize: Letra.cuerpo,
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-            ],
-          ),
-        );
-    return Tarjeta(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          cuenta(
-            'Le cobra a $nombre',
-            cobro == null ? 'nada' : '${precioTexto(cobro.toDouble())} CUP',
-            estilo: cobro == null
-                ? null
-                : Letra.titular(Letra.titulo, color: p.primarioTexto),
-          ),
-          linea,
-          cuenta(
-            yo ? 'El envío lo pagas' : 'El envío lo paga',
-            yo ? 'tú' : nombre,
-          ),
-          if (precio case final precio?) ...[
-            linea,
-            cuenta('Precio del envío', precio),
-          ],
-        ],
-      ),
     );
   }
 }
