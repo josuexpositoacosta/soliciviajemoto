@@ -14,6 +14,7 @@ import 'package:soliciviajemoto/features/actualizar/pasar_app.dart';
 import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/confirmar_salir.dart';
+import 'package:soliciviajemoto/features/auxilio/ayudar_pantalla.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad_vista.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
@@ -174,6 +175,11 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                           funcionesProvider.select((f) => f.domicilio != null),
                         ))
                       const _FilaDomicilios(),
+                    if (conductor &&
+                        ref.watch(
+                          funcionesProvider.select((f) => f.auxilio != null),
+                        ))
+                      const FilaQuieroAyudar(),
                   ],
                 ),
                 if (_error case final error?) ...[

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
 import android.os.Build
+import android.os.Bundle
 import com.google.android.gms.auth.api.phone.SmsRetriever
 import com.google.android.gms.common.api.ResolvableApiException
 import io.flutter.embedding.android.FlutterActivity
@@ -27,6 +28,21 @@ class MainActivity : FlutterActivity() {
     /** Se ve, aunque tenga algo encima. */
     var aLaVista = false
         private set
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Rehecha por Android, la orden es la de antes.
+        if (savedInstanceState == null) mirarOrden(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        mirarOrden(intent)
+    }
+
+    private fun mirarOrden(orden: Intent) {
+        if (orden.action == ServicioTurno.ABRIR_AYUDA) ServicioTurno.tocaronAyuda()
+    }
 
     override fun onStart() {
         super.onStart()

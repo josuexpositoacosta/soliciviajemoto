@@ -13,6 +13,13 @@ enum AvisoTurno {
     'Tienes un viaje en curso',
     'Tu cliente te ve venir aunque apagues la pantalla.',
   ),
+
+  /// Va a ayudar a otro conductor sin estar disponible: solo le ve quien le espera.
+  ayuda(
+    'Vas a ayudar a un conductor',
+    'Mientras haya internet te ve venir, aunque apagues la pantalla.',
+    dejar: false,
+  ),
   sinConexion(
     'Sin conexión',
     'Los clientes pueden dejar de verte. Tu ubicación se enviará cuando vuelva internet.',
@@ -23,13 +30,16 @@ enum AvisoTurno {
     pregunta: 'Llevas 12 horas disponible. Si no contestas en 15 minutos, dejarás de estarlo.',
   );
 
-  new(this.titulo, this.texto, {this.pregunta});
+  new(this.titulo, this.texto, {this.pregunta, this.dejar = true});
 
   final String titulo;
   final String texto;
 
   /// Para un aviso aparte, con sonido.
   final String? pregunta;
+
+  /// Lleva el botón «Dejar de estar disponible».
+  final bool dejar;
 }
 
 /// Qué toca hacer ahora mismo.

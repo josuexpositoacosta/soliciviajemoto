@@ -29,6 +29,7 @@ class AuxilioEstado {
     this.actual,
     this.cerca,
     this.cierre,
+    this.quiere,
     this.seFue,
     this.noSalio = false,
     this.enviando = false,
@@ -51,6 +52,9 @@ class AuxilioEstado {
   /// Terminada o cancelada aquí, y el servidor aún no lo sabe.
   final CierreAuxilio? cierre;
 
+  /// Lo que puso en «Quiero ayudar a otros», mientras el servidor no lo sepa.
+  final bool? quiere;
+
   /// Quien iba a ayudarle y ya no puede: se vuelve a buscar.
   final String? seFue;
   final bool enviando;
@@ -61,11 +65,18 @@ class AuxilioEstado {
 
   bool get hay => pedido != null || actual != null;
 
+  /// Va hacia quien la pidió: el otro lo ve venir.
+  bool get enCamino =>
+      actual?.soy == SoyAuxilio.ayuda &&
+      actual?.estado == EstadoAuxilio.enCamino &&
+      actual?.llegadaEn == null;
+
   AuxilioEstado con({
     PedidoAuxilio? Function()? pedido,
     Auxilio? Function()? actual,
     Auxilio? Function()? cerca,
     CierreAuxilio? Function()? cierre,
+    bool? Function()? quiere,
     String? Function()? seFue,
     bool? noSalio,
     bool? enviando,
@@ -76,6 +87,7 @@ class AuxilioEstado {
     actual: actual == null ? this.actual : actual(),
     cerca: cerca == null ? this.cerca : cerca(),
     cierre: cierre == null ? this.cierre : cierre(),
+    quiere: quiere == null ? this.quiere : quiere(),
     seFue: seFue == null ? this.seFue : seFue(),
     noSalio: noSalio ?? this.noSalio,
     enviando: enviando ?? this.enviando,
@@ -86,8 +98,8 @@ class AuxilioEstado {
 
 /// La ayuda del conductor, la pida o la dé. Se guarda en el teléfono: al volver a abrir sigue ahí.
 ///
-/// No pregunta cada poco: los cambios llegan por el canal del conductor ([alAvisar], desde `ConductorControl`), y solo se
-/// consulta al conectar, al caducar y al volver la red.
+/// No pregunta cada poco: los cambios llegan por el canal del conductor ([alAvisar], desde `ConductorControl`) y, con la app
+/// escondida, en la respuesta de cada posición ([alMoverse]). Solo se consulta al conectar, al caducar y al volver la red.
 class AuxilioControl extends Notifier<AuxilioEstado> {
   /// Lo que un pedido que no salió vale todavía: después, quien lo pidió ya no está donde dijo.
   static const vale = Duration(minutes: 10);
@@ -97,6 +109,10 @@ class AuxilioControl extends Notifier<AuxilioEstado> {
 
   late EsperaRed _espera;
   Timer? _caduca;
+  Timer? _caducaCerca;
+
+  /// A las que dijo «Ahora no»: no vuelven a salir aunque el servidor aún no lo sepa.
+  final _descartadas = <String>{};
   String? _usuario;
   Future<void> _leido = Future.value();
 
@@ -123,11 +139,13 @@ class AuxilioControl extends Notifier<AuxilioEstado> {
     r.onDispose(() {
       espera.dejar();
       _caduca?.cancel();
+      _caducaCerca?.cancel();
     });
     final id = _usuario = r.watch(usuarioConPerfilProvider);
     _cola = Future.value();
     _enCola = _conectado = _preguntado = false;
     _caduca?.cancel();
+    _descartadas.clear();
     r.listen(funcionesProvider.select((f) => f.auxilio != null), (_, si) {
       if (si && _conectado) unawaited(alDia());
     });
@@ -162,6 +180,7 @@ class AuxilioControl extends Notifier<AuxilioEstado> {
           ),
           _ => null,
         },
+        quiere: f['quiere'] as bool?,
         seFue: f['se_fue'] as String?,
         visto: DateTime.tryParse('${f['visto']}')?.toLocal(),
         noSalio: true,
@@ -171,7 +190,7 @@ class AuxilioControl extends Notifier<AuxilioEstado> {
       return;
     }
     _programarCaduca();
-    if (state.cierre != null || state.pedido != null) {
+    if (state.cierre != null || state.pedido != null || state.quiere != null) {
       unawaited(alDia());
     }
   }
@@ -186,8 +205,9 @@ class AuxilioControl extends Notifier<AuxilioEstado> {
     final usuario = _usuario;
     if (usuario == null) return;
     final copia = ref.read(copiaLocalProvider);
-    final AuxilioEstado(:pedido, :actual, :cierre, :seFue, :visto) = state;
-    if (pedido == null && actual == null && cierre == null) {
+    final AuxilioEstado(:pedido, :actual, :cierre, :quiere, :seFue, :visto) =
+        state;
+    if (pedido == null && actual == null && cierre == null && quiere == null) {
       return await copia.quitar(ParteCopia.auxilio);
     }
     await copia.guardar(usuario, ParteCopia.auxilio, {
@@ -202,6 +222,7 @@ class AuxilioControl extends Notifier<AuxilioEstado> {
           if (cierre.cancelar) 'cancelar': true,
           'gracias': ?cierre.gracias,
         },
+      'quiere': ?quiere,
       'se_fue': ?seFue,
       'visto': ?visto?.toUtc().toIso8601String(),
     });
@@ -339,12 +360,52 @@ class AuxilioControl extends Notifier<AuxilioEstado> {
   Future<void> ahoraNo() async {
     final id = state.cerca?.id;
     if (id == null) return;
+    _descartadas.add(id);
     _poner(state.con(cerca: () => null), guardar: false);
+    await _descartar(id);
+  }
+
+  Future<void> _descartar(String id) async {
     try {
       await _enTurno(() => _repo.dejar(id));
     } on PedidoFallido {
-      // Solo era para que no se la vuelvan a enseñar.
+      // Si el servidor la vuelve a decir, se repite.
     }
+  }
+
+  /// «Quiero ayudar a otros». Vale ya: sin internet se guarda y sale solo al volver. Devuelve por qué no se pudo.
+  Future<PedidoFallido?> quieroAyudar({required bool si}) async {
+    await _leido;
+    _poner(state.con(quiere: () => si, cerca: si ? null : () => null));
+    return await _enTurno(_mandarQuiere);
+  }
+
+  /// Dentro de un turno.
+  Future<PedidoFallido?> _mandarQuiere() async {
+    final si = state.quiere;
+    if (si == null) return null;
+    final r = ref;
+    PedidoFallido? fallo;
+    try {
+      await _repo.quieroAyudar(si: si);
+    } on PedidoFallido catch (e) {
+      if (!r.mounted) return e;
+      _fallo(e);
+      if (e.dudoso) {
+        _espera.falto();
+        return e;
+      }
+      if (e.motivo == MotivoFallo.sinSesion) return e;
+      fallo = e;
+    }
+    if (!r.mounted) return fallo;
+    if (fallo == null) r.read(perfilProvider.notifier).ponerAyudar(si: si);
+    // Pudo cambiarlo otra vez mientras tanto: ese sale detrás.
+    if (state.quiere == si) {
+      _poner(state.con(quiere: () => null, sinRed: false));
+    }
+    if (state.pedido == null && state.cierre == null) _espera.dejar();
+    return fallo;
   }
 
   // ——— Terminar ———
@@ -479,6 +540,33 @@ class AuxilioControl extends Notifier<AuxilioEstado> {
     }
   }
 
+  /// Lo que contestó el servidor al mandar la posición. Solo pregunta si no es lo que ya se sabe.
+  ///
+  /// «Ya llegó» no viene ahí: con la app escondida, que no tiene canal, quien espera lo pregunta al mandar la suya.
+  Future<void> alMoverse(AuxilioDicho? dicho, {required bool aLaVista}) async {
+    final f = state.actual;
+    if (dicho == null) {
+      if (f != null && f.vivo) return await _enTurno(() => _alDia(f.id));
+      if (state.cerca != null) {
+        _poner(state.con(cerca: () => null), guardar: false);
+      }
+      return;
+    }
+    final (:id, :estado) = dicho;
+    if (_descartadas.contains(id)) return await _descartar(id);
+    final sabida = f?.id == id ? f : state.cerca;
+    final puedeLlegar =
+        !aLaVista &&
+        f?.id == id &&
+        f!.soy == SoyAuxilio.pide &&
+        f.estado == EstadoAuxilio.enCamino &&
+        f.llegadaEn == null;
+    if (sabida?.id == id && sabida!.estado.clave == estado && !puedeLlegar) {
+      return;
+    }
+    await _enTurno(() => _alDia(id));
+  }
+
   /// Pregunta cómo sigue la que haya abierta. Sin ninguna no usa la red, salvo una vez por si se pidió antes de perder lo
   /// guardado.
   Future<void> alDia() async {
@@ -496,6 +584,8 @@ class AuxilioControl extends Notifier<AuxilioEstado> {
 
   /// Dentro de un turno. [id]: la que dice el canal.
   Future<void> _alDia(String? id) async {
+    if (!ref.mounted) return;
+    if ((await _mandarQuiere())?.dudoso ?? false) return;
     if (!ref.mounted) return;
     await _mandarCierre();
     if (!ref.mounted || state.cierre != null) return;
@@ -547,13 +637,21 @@ class AuxilioControl extends Notifier<AuxilioEstado> {
 
   void _recibir(Auxilio ficha) {
     if (ficha.soy == SoyAuxilio.cerca) {
-      return _poner(
+      final vale = ficha.vivo && !_descartadas.contains(ficha.id);
+      _poner(
         state.con(
-          cerca: () => ficha.vivo ? ficha : null,
+          cerca: () => vale ? ficha : null,
           sinRed: false,
           visto: _ahora,
         ),
       );
+      _caducaCerca?.cancel();
+      if (!vale) return;
+      _caducaCerca = Timer(_falta(ficha.caducaEn), () {
+        if (state.cerca?.id != ficha.id) return;
+        _poner(state.con(cerca: () => null), guardar: false);
+      });
+      return;
     }
     final antes = state.actual;
     final laMisma = antes?.id == ficha.id;
@@ -598,23 +696,31 @@ class AuxilioControl extends Notifier<AuxilioEstado> {
     _programarCaduca();
   }
 
-  /// Al caducar se pregunta, por si justo alguien dijo que va. Con el reloj del teléfono adelantado, no sin parar.
+  /// Al caducar se pregunta, por si justo alguien dijo que va.
   void _programarCaduca() {
     _caduca?.cancel();
     final f = state.actual;
     final fin = f?.caducaEn;
     if (f == null || !f.vivo || fin == null) return;
+    _caduca = Timer(_falta(fin), () {
+      unawaited(alDia());
+      _programarCaduca();
+    });
+  }
+
+  /// Lo que queda hasta [fin]. Con el reloj del teléfono adelantado, un rato: ni ya ni sin parar.
+  Duration _falta(DateTime? fin) {
+    const alMenos = Duration(minutes: 5);
+    if (fin == null) return alMenos;
     final falta = fin.difference(_ahora) + const Duration(seconds: 2);
-    _caduca = Timer(
-      falta > Duration.zero ? falta : const Duration(minutes: 5),
-      () {
-        unawaited(alDia());
-        _programarCaduca();
-      },
-    );
+    return falta > Duration.zero ? falta : alMenos;
   }
 }
 
 final auxilioProvider = NotifierProvider<AuxilioControl, AuxilioEstado>(
   AuxilioControl.new,
 );
+
+/// «Quiero ayudar a otros»: lo que puso en este teléfono o, si ya se mandó, lo que dice el servidor.
+bool quiereAyudar(AuxilioEstado e, Perfil? perfil) =>
+    e.quiere ?? perfil?.quiereAyudar ?? false;

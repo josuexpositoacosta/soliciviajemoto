@@ -236,7 +236,18 @@ class PedidoAuxilio {
   };
 }
 
-/// Las llamadas. Todas lanzan `PedidoFallido`, y repetirlas no hace daño.
+/// Lo que contesta el servidor al mandar la posición: la mía en marcha o, si no hay, la más cercana a la que puedo ir.
+typedef AuxilioDicho = ({String id, String estado});
+
+AuxilioDicho? leerDicho(Object? respuesta) => switch (respuesta) {
+  {'auxilio': {'id': final String id, 'estado': final String estado}} => (
+    id: id,
+    estado: estado,
+  ),
+  _ => null,
+};
+
+/// Las llamadas. Todas lanzan `PedidoFallido`, menos [enviarPosicion], y repetirlas no hace daño.
 abstract class AuxilioRepositorio {
   /// Repetir con el mismo id devuelve la misma ayuda.
   Future<Auxilio> pedir(PedidoAuxilio pedido);
@@ -255,6 +266,10 @@ abstract class AuxilioRepositorio {
 
   /// El interruptor «Quiero ayudar a otros».
   Future<void> quieroAyudar({required bool si});
+
+  /// Como `actualizarPosicion` del perfil y, además, dice si hay una ayuda. Si voy a una, se la manda a quien me espera.
+  /// Lanza el error tal cual, como la otra.
+  Future<AuxilioDicho?> enviarPosicion(LatLng punto);
 }
 
 final auxilioRepositorioProvider = Provider<AuxilioRepositorio>(

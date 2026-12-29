@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/auxilio/auxilio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 
@@ -153,4 +154,19 @@ class AuxilioFalso implements AuxilioRepositorio {
   @override
   Future<void> quieroAyudar({required bool si}) async =>
       _llega('quiero ${si ? 'si' : 'no'}');
+
+  final posiciones = <LatLng>[];
+
+  @override
+  Future<AuxilioDicho?> enviarPosicion(LatLng punto) async {
+    if (caido) throw sinRedAyuda;
+    posiciones.add(punto);
+    for (final MapEntry(key: id, value: f) in fichas.entries) {
+      final estado = f['estado'] as String;
+      if (estado == 'buscando' || estado == 'en_camino') {
+        return (id: id, estado: estado);
+      }
+    }
+    return null;
+  }
 }

@@ -6,6 +6,9 @@ import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/auxilio/auxilio.dart';
+import 'package:soliciviajemoto/features/auxilio/auxilio_control.dart';
+import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/ritmo_envio.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
@@ -47,6 +50,12 @@ class ClienteABordo extends Notifier<DateTime?> {
 final clienteABordoProvider = NotifierProvider<ClienteABordo, DateTime?>(
   ClienteABordo.new,
 );
+
+/// La app está delante. Con la barra de avisos bajada también se ve.
+bool get appALaVista => switch (WidgetsBinding.instance.lifecycleState) {
+  null || AppLifecycleState.resumed || AppLifecycleState.inactive => true,
+  _ => false,
+};
 
 /// Lo que el inicio enseña del turno.
 @immutable
@@ -95,7 +104,7 @@ class EstadoTurno {
 }
 
 /// Mientras el conductor está disponible, manda su posición cuando lo dice [Turno], también con la pantalla apagada
-/// gracias a [ServicioTurno].
+/// gracias a [ServicioTurno]. Yendo a ayudar a otro, aunque haya dejado de estarlo: quien espera tiene que verle venir.
 ///
 /// Corre siempre en el Dart de la app, nunca en otro isolate: la sesión de Supabase se renueva en un solo sitio.
 class CompartirPosicion extends Notifier<EstadoTurno> {
@@ -131,23 +140,40 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
   bool _hayRed = true;
   bool _despierto = false;
 
+  /// Se está preguntando por una ayuda: el teléfono no debe dormirse aún.
+  bool _preguntando = false;
+
   ServicioTurno get _servicio => ref.read(servicioTurnoProvider);
   DateTime get _ahora => ref.read(relojProvider)();
 
+  bool get _activo => _trabaja || _ayudando;
+
   /// Conductor disponible y con sesión. Sin licencia, solo mientras va a recoger a un cliente que ya le eligió.
-  bool get _activo =>
+  bool get _trabaja =>
       _disponible &&
       (ref.read(licenciaProvider).vale ||
           Cadencia.segun(ref.read(recogidasProvider), _ahora) ==
               Cadencia.recogida);
 
-  bool get _disponible {
+  /// Va hacia quien pidió ayuda. A su hora se cierra sola: sin red no se queda el GPS encendido.
+  bool get _ayudando {
+    if (_conductor == null) return false;
+    final ayuda = ref.read(auxilioProvider);
+    return ayuda.enCamino &&
+        (ayuda.actual!.caducaEn?.isAfter(_ahora) ?? false);
+  }
+
+  bool get _disponible => _conductor?.disponible ?? false;
+
+  /// El perfil, si es de conductor y de quien tiene la sesión.
+  Perfil? get _conductor {
     final usuario = ref.read(usuarioProvider).value;
     final perfil = ref.read(perfilProvider).value;
-    if (usuario == null || perfil == null || perfil.id != usuario.id) {
-      return false;
-    }
-    return perfil.rol == Rol.conductor && perfil.disponible;
+    return usuario != null &&
+            perfil?.id == usuario.id &&
+            perfil?.rol == Rol.conductor
+        ? perfil
+        : null;
   }
 
   /// Sin licencia y con un viaje para más tarde: se empieza cuando el cliente ya puede verle venir.
@@ -182,6 +208,10 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
       ..listen(licenciaProvider, (_, _) => _revisarLuego())
       ..listen(recogidasProvider, (_, _) => _revisarLuego())
       ..listen(clienteABordoProvider, (_, _) => _revisarLuego())
+      ..listen(
+        auxilioProvider.select((e) => e.enCamino),
+        (_, _) => _revisarLuego(),
+      )
       ..onDispose(() {
         unawaited(sucesos.cancel());
         ciclo.dispose();
@@ -200,7 +230,7 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
   Future<void> enviarAhora(LatLng punto) async {
     final turno = Turno(ahora: ref.read(relojProvider))..posicion(punto);
     if (!_enMarcha) _turno = turno;
-    await _enviar(turno);
+    unawaited(_mirarAyuda(await _enviar(turno)));
   }
 
   /// Deja de estar disponible aunque no haya red: aquí ya, y en el servidor en cuanto se pueda.
@@ -250,6 +280,9 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
         unawaited(dejar());
       case SucesoTurno.seguir:
         seguir();
+      case SucesoTurno.ayuda:
+        // De eso se ocupa `AvisosAyuda`.
+        break;
       case SucesoTurno.cerrado:
         // Se vuelve a intentar cuando la app esté a la vista; sin él, no hay quien avise de la red.
         _conServicio = false;
@@ -269,11 +302,6 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
   /// Los cambios de otros proveedores pueden llegar mientras se pinta, y entonces no se puede cambiar el estado.
   void _revisarLuego() => scheduleMicrotask(_revisar);
 
-  bool get _aLaVista => switch (WidgetsBinding.instance.lifecycleState) {
-    null || AppLifecycleState.resumed || AppLifecycleState.inactive => true,
-    _ => false,
-  };
-
   /// Un viaje más largo no lo hay: así, si nadie lo termina, el GPS no se queda encendido sin red.
   static const _viajeLargo = Duration(hours: 4);
 
@@ -281,6 +309,7 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
     final aBordo = ref.read(clienteABordoProvider);
     return Cadencia.segun(ref.read(recogidasProvider), _ahora) ==
             Cadencia.recogida ||
+        _ayudando ||
         aBordo != null && _ahora.difference(aBordo).abs() < _viajeLargo;
   }
 
@@ -293,16 +322,23 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
       return _esperarRecogida();
     }
     if (!_enMarcha) _empezar();
+    final trabaja = _trabaja;
     final turno = _turno!
-      ..cadencia = Cadencia.segun(ref.read(recogidasProvider), _ahora)
-      ..gpsSinRed = _aLaVista || _enViaje;
+      ..cadencia = _ayudando
+          ? Cadencia.recogida
+          : Cadencia.segun(ref.read(recogidasProvider), _ahora)
+      ..gpsSinRed = appALaVista || _enViaje;
+    // «¿Sigues trabajando?» es para quien está disponible.
+    if (!trabaja) turno.seguir();
     final paso = turno.paso();
     if (paso.parar) {
       unawaited(dejar());
       return;
     }
-    final aviso =
-        paso.aviso == AvisoTurno.disponible && !ref.read(licenciaProvider).vale
+    final aviso = !trabaja
+        ? AvisoTurno.ayuda
+        : paso.aviso == AvisoTurno.disponible &&
+              !ref.read(licenciaProvider).vale
         ? AvisoTurno.viaje
         : paso.aviso;
     if (aviso != state.aviso) {
@@ -315,7 +351,7 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
       unawaited(_enviarYSeguir(turno));
       return;
     }
-    if (_despierto && !paso.ocupado) _dormir();
+    if (_despierto && !paso.ocupado && !_preguntando) _dormir();
     _programar(paso.revisarEn);
   }
 
@@ -405,9 +441,18 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
         );
   }
 
-  Future<void> _enviar(Turno turno) async {
+  /// Preguntar por las ayudas añade unos bytes a cada envío: solo quien quiere ayudar o tiene una en marcha.
+  bool get _conAyuda {
+    final ayuda = ref.read(auxilioProvider);
+    return (ayuda.actual?.vivo ?? false) ||
+        ref.read(funcionesProvider).auxilio != null &&
+            quiereAyudar(ayuda, _conductor);
+  }
+
+  /// Devuelve lo que diga el servidor de las ayudas.
+  Future<AuxilioDicho?> _enviar(Turno turno) async {
     final punto = turno.empezarEnvio();
-    if (punto == null) return;
+    if (punto == null) return null;
     // En el teléfono siempre, haya red o no: la próxima vez el mapa abre aquí.
     if (ref.read(perfilProvider).value?.id case final id?) {
       unawaited(
@@ -418,15 +463,40 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
       );
     }
     try {
-      await ref
-          .read(perfilRepositorioProvider)
-          .actualizarPosicion(punto)
-          .timeout(_plazo);
+      AuxilioDicho? dicho;
+      if (_conAyuda) {
+        dicho = await ref
+            .read(auxilioRepositorioProvider)
+            .enviarPosicion(punto)
+            .timeout(_plazo);
+      } else {
+        await ref
+            .read(perfilRepositorioProvider)
+            .actualizarPosicion(punto)
+            .timeout(_plazo);
+      }
       turno.enviado();
       if (ref.mounted) state = state.con(enviada: punto);
+      return dicho;
     } on Object {
       turno.fallo();
       rethrow;
+    }
+  }
+
+  /// Lo que haya que preguntar se espera: con la pantalla apagada, el teléfono se dormiría antes de la respuesta.
+  Future<void> _mirarAyuda(AuxilioDicho? dicho) async {
+    if (!ref.mounted) return;
+    _preguntando = true;
+    try {
+      await ref
+          .read(auxilioProvider.notifier)
+          .alMoverse(dicho, aLaVista: appALaVista)
+          .timeout(_plazo);
+    } on TimeoutException {
+      // Se vuelve a mirar en el siguiente envío.
+    } finally {
+      _preguntando = false;
     }
   }
 
@@ -436,7 +506,7 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
       unawaited(_servicio.despierto(si: true));
     }
     try {
-      await _enviar(turno);
+      await _mirarAyuda(await _enviar(turno));
     } on Exception {
       // Sin red: el turno ya sabe cuándo reintentar, con la posición que haya entonces.
     }

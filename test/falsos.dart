@@ -136,6 +136,7 @@ class PerfilFalso implements PerfilRepositorio {
   LatLng? punto;
   bool disponible = false;
   bool aceptaDomicilios = true;
+  bool quiereAyudar = false;
 
   /// Lo que sale al cambiar [aceptaDomicilios], en vez de guardarse.
   Exception? falloDomicilios;
@@ -154,6 +155,7 @@ class PerfilFalso implements PerfilRepositorio {
     ciudad: ciudad,
     disponible: disponible,
     aceptaDomicilios: aceptaDomicilios,
+    quiereAyudar: quiereAyudar,
   );
 
   @override
@@ -817,6 +819,16 @@ class ServicioTurnoFalso implements ServicioTurno {
 
   @override
   Future<void> avisar(AvisoTurno aviso) async => this.aviso = aviso;
+
+  /// La notificación de la ayuda que se ve ahora, y las que sonaron.
+  AvisoAyuda? avisoAyuda;
+  final sonaron = <String>[];
+
+  @override
+  Future<void> ayuda(AvisoAyuda? aviso, {bool suena = true}) async {
+    avisoAyuda = aviso;
+    if (aviso != null && suena) sonaron.add(aviso.titulo);
+  }
 
   @override
   Future<void> despertarEn(Duration espera) async => alarma = espera;
