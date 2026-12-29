@@ -196,25 +196,26 @@ as $$
 $$;
 
 -- Cada 10 minutos. Devuelve a cuántos se les sumó. Uno por persona cada vez: si tiene dos, el otro va en la siguiente.
-create function privado.repartir_premios(p_tope integer default 500)
+create function privado.repartir_premios(p_tope integer default 200)
 returns integer
 language plpgsql
 set search_path = ''
 set lock_timeout = '5s'
 as $$
 declare
+  llegan uuid[] := array(select x from privado.por_premiar() x order by x limit p_tope);
   quien uuid;
   gana integer;
   ids uuid[];
   f record;
   hechos integer := 0;
 begin
-  -- Casi siempre no hay nada: ni se pide el turno.
-  if not exists (select 1 from privado.por_premiar()) and not exists (select 1 from privado.plan_premios(1)) then
+  -- Casi siempre no hay nada: ni se pide el turno. Buscar va antes de pedirlo, y ganar_premio() lo comprueba otra vez.
+  if cardinality(llegan) = 0 and not exists (select 1 from privado.plan_premios(1)) then
     return 0;
   end if;
   perform public.turno_de_cobro();
-  for quien in select x from privado.por_premiar() x order by x limit p_tope loop
+  foreach quien in array llegan loop
     gana := privado.ganar_premio(quien);
     if gana is not null and privado.funcion_vale(quien, 'referidos') then
       insert into privado.novedades (usuario_id, app, tipo, texto) values (quien, 'viajes', 'referidos', privado.dias_ganados(gana));

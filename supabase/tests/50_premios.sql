@@ -413,7 +413,8 @@ begin
   assert r -> 'plan' = '{"nombre": "Normal", "importe": 450, "moneda": "CUP", "dias": 30, "descuento": {"por": "invitados", "porciento": 10, "antes": 500}}', r::text;
   perform set_config('prueba.plan', octet_length((r #> '{plan,descuento}')::text)::text, true);
   update public.licencias set hasta = now() + interval '3 days' where usuario_id = pg_temp.id('a2');
-  assert pg_temp.mira('a2') -> 'plan' = r -> 'plan' and (select (e.importe, e.descuento, e.importe_entero) = (450, 10, 500) from public.pagos_esperados e
+  assert pg_temp.mira('a2') -> 'plan' = r -> 'plan';
+  assert (select (e.importe, e.descuento, e.importe_entero) = (450, 10, 500) from public.pagos_esperados e
     where e.usuario_id = pg_temp.id('a2') and e.estado = 'abierto');
   -- Se copia: ni apagarla, ni anular invitados, ni otro % se lo cambian.
   perform pg_temp.ajusta('{"ref_meta_2": 3, "ref_descuento": 20}');

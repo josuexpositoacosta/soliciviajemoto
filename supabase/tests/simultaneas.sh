@@ -1524,6 +1524,8 @@ medir "borrar el punto de 500" "privado.olvidar_auxilios()"
 # 18. Los premios con muchos: los 5.000 conductores con 50 invitados cada uno, 250.000. Todos ganan los días y todos tienen descuento.
 sql <<'SQL'
 alter table licencias enable trigger user;
+-- Los de la sección 13 no llevan días, y uno confirmado siempre los tiene.
+alter table pagos disable trigger user; update pagos set dias = 30 where estado = 'confirmado' and dias is null; alter table pagos enable trigger user;
 delete from revisiones; delete from referidos; delete from pagos_esperados; delete from privado.novedades; delete from privado.codigos_invitar;
 update ajustes set cobro_desde = now() - interval '200 days', minimo_mes = 0, minimo_nuevo = 0;
 insert into privado.codigos_invitar (usuario_id, codigo)
@@ -1538,14 +1540,14 @@ medir "repasar sin nada que sumar" "privado.repartir_premios()"
 medir "lo que deben los 5.000, sin invitados" "(select count(privado.esperado_ahora(id)) from perfiles where rol = 'conductor')"
 sql -c "insert into referidos (invita_id, clase, estado, viajes, viajes_meta, puesto_en, hasta, contado_en)
   select c.usuario_id, 'conductor', 'cuenta', 5, 5, now() - make_interval(days => n), now(), now() from privado.codigos_invitar c, generate_series(1, 50) n" -c "analyze"
-medir "sumar los primeros 500 premios" "privado.repartir_premios()"
-for _ in 1 2 3 4 5 6 7 8; do sql -c "select privado.repartir_premios()" >/dev/null; done
-medir "sumar los últimos 500" "privado.repartir_premios()"
+medir "sumar los primeros 200 premios" "privado.repartir_premios()"
+for _ in $(seq 23); do sql -c "select privado.repartir_premios()" >/dev/null; done
+medir "sumar los últimos 200" "privado.repartir_premios()"
 igual "los 5.000, uno cada uno" "0 5000 5000 5000" "$(sql -c "select privado.repartir_premios()") $(sql -c "select concat_ws(' ', count(*), count(sumado_en), count(distinct usuario_id)) from privado.premios")"
 medir "repasar otra vez, con todos ya sumados" "privado.repartir_premios()"
-medir "mi pago, con descuento" "$mira_pago" "$(persona 9)"
+medir "mi pago, con descuento" "$mira_pago" "$(persona 10)"
 medir "lo que deben los 5.000, con descuento" "(select count(privado.esperado_ahora(id)) from perfiles where rol = 'conductor')"
-igual "con el 10 % menos" "t" "$(sql -c "select e.descuento = 10 and e.importe = floor(e.importe_entero * 0.9) from privado.esperado_ahora('$(persona 9)') e")"
+igual "con el 10 % menos" "t" "$(sql -c "select e.descuento = 10 and e.importe = floor(e.importe_entero * 0.9) from privado.esperado_ahora('$(persona 10)') e")"
 medir "«Invitar», con un premio" "public.mis_referidos()" "$(persona 9)"
 medir "control, quién ha invitado" "public.control_referidos()"
 medir "control, los premios de uno" "public.control_referidos('{\"invita\": \"$(persona 9)\"}')"
