@@ -17,6 +17,7 @@ import 'package:soliciviajemoto/features/conductores/conductores_supabase.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
+import 'package:soliciviajemoto/features/invitar/invitar.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/numero/numero.dart';
 import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
@@ -70,6 +71,11 @@ Future<void> main() async {
         pedirListasProvider.overrideWithValue(
           (tiene) => supabase
               .rpc<dynamic>('domicilio_listas', params: {'p_tiene': tiene})
+              .timeout(SupabaseUso.espera),
+        ),
+        servidorInvitarProvider.overrideWithValue(
+          (funcion, datos) => supabase
+              .rpc<dynamic>(funcion, params: datos)
               .timeout(SupabaseUso.espera),
         ),
         if (red != null) ...[

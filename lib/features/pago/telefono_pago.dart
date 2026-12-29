@@ -16,6 +16,7 @@ abstract class TelefonoPago {
   Future<bool> marcar(String codigo);
 
   /// El chat de [numero] con [texto] ya escrito, solo en la app de WhatsApp: sin ella, false (no se abre ninguna web).
+  /// Con [numero] vacío, la persona elige a quién.
   Future<bool> whatsapp(String numero, String texto);
 
   /// Lo mismo en Telegram. [quien]: su usuario, o su número con «+».
@@ -70,7 +71,7 @@ class TelefonoPagoAndroid implements TelefonoPago {
     final cifras = numero.replaceAll(RegExp('[^0-9]'), '');
     return _abrir(
       Uri.parse(
-        'whatsapp://send?phone=$cifras&text=${Uri.encodeComponent(texto)}',
+        'whatsapp://send?${cifras.isEmpty ? '' : 'phone=$cifras&'}text=${Uri.encodeComponent(texto)}',
       ),
     );
   }

@@ -72,6 +72,8 @@ const guiasAyuda = [
   guiaMisPagos,
   guiaAyudaPago,
   guiaNumero,
+  guiaInvitar,
+  guiaPonerCodigo,
   guiaViajePasado,
   guiaSinConexion,
   guiaPausa,

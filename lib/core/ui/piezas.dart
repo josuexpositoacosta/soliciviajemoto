@@ -362,6 +362,7 @@ class Campo extends StatelessWidget {
     this.mayusculas = TextCapitalization.none,
     this.alCambiar,
     this.claveCampo,
+    this.foco,
     this.conFoco = false,
     this.accion,
     this.alEnviar,
@@ -379,6 +380,9 @@ class Campo extends StatelessWidget {
   final TextCapitalization mayusculas;
   final ValueChanged<String>? alCambiar;
   final Key? claveCampo;
+
+  /// Para llevar el cursor aquí desde fuera.
+  final FocusNode? foco;
 
   /// Se abre con el teclado puesto.
   final bool conFoco;
@@ -418,6 +422,7 @@ class Campo extends StatelessWidget {
         TextField(
           key: claveCampo,
           controller: controlador,
+          focusNode: foco,
           minLines: 1,
           maxLines: lineas,
           keyboardType: teclado,
