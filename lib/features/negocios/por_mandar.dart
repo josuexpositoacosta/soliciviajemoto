@@ -11,6 +11,7 @@ import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
+import 'package:soliciviajemoto/features/negocios/cola_articulos.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
@@ -31,6 +32,9 @@ class PorMandar {
   final CopiaLocal _copia;
   final DateTime Function() _ahora;
   final Future<Arranque?> Function() _arranque;
+
+  /// Los cambios del dueño en lo que vende.
+  late final articulos = ColaArticulos(_usuario, _copia, _ahora);
 
   static const porEnvio = 50;
   static const tope = 100;
@@ -128,6 +132,7 @@ class PorMandar {
         );
       }
       await _enviarToques(servidor, usuario, toques);
+      await articulos.enviar(servidor);
       _fallo = null;
     } on Object {
       _fallo = _ahora();

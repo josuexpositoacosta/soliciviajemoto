@@ -366,6 +366,38 @@ const guiaMiNegocio = GuiaAyuda(
   ],
 );
 
+const guiaMisArticulos = GuiaAyuda(
+  id: 'lo-que-vendo',
+  orden: 484,
+  pantalla: 'Lo que vendo',
+  pasos: [
+    PasoAyuda(
+      'buscar-en-lo-mio',
+      'Busca en lo tuyo',
+      'Toca un artículo para cambiarle el precio. Si se acabó, apaga su interruptor.',
+    ),
+    PasoAyuda(
+      'anadir-a-mi-lista',
+      'Añade más',
+      'Sin internet también: se guarda en el teléfono y sale solo.',
+    ),
+  ],
+);
+
+const guiaArticulo = GuiaAyuda(
+  id: 'articulo-negocio',
+  orden: 486,
+  pantalla: 'Añadir o cambiar lo que vendes',
+  pasos: [
+    PasoAyuda('nombre-articulo', 'Qué es', 'Como lo pediría la gente.'),
+    PasoAyuda(
+      'precio-articulo',
+      'A cómo está',
+      'En CUP, sin centavos. Se enseña con su fecha.',
+    ),
+  ],
+);
+
 const guiaOferta = GuiaAyuda(
   id: 'oferta-negocio',
   orden: 490,

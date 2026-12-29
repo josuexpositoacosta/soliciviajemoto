@@ -86,6 +86,8 @@ const guiasAyuda = [
   guiaNegocio,
   guiaPonerNegocio,
   guiaMiNegocio,
+  guiaMisArticulos,
+  guiaArticulo,
   guiaOferta,
   guiaCerrarNegocio,
 ];

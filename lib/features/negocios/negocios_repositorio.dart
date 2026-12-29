@@ -59,6 +59,24 @@ class NegociosRepositorio {
 
   Future<Object?> ficha(String id) => _servidor('negocio', {'p_id': id});
 
+  /// Una página del catálogo; la primera sin [seccion] ni [texto] trae además `secciones`.
+  Future<Map<String, dynamic>> articulos(
+    String id, {
+    String? clase,
+    String? seccion,
+    String texto = '',
+    Object? tras,
+  }) async {
+    final r = await _servidor('negocio_articulos', {
+      'p_id': id,
+      'p_clase': ?clase,
+      'p_seccion': ?seccion,
+      if (texto.runes.length >= 2) 'p_texto': texto,
+      'p_tras': ?tras,
+    });
+    return r is Map<String, dynamic> ? r : const {};
+  }
+
   Future<void> denunciar(Map<String, dynamic> datos) =>
       _servidor('denunciar_negocio', datos);
 

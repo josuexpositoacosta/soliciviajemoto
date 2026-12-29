@@ -105,6 +105,10 @@ enum ParteCopia {
   /// «Mi negocio»: lo último visto y lo escrito sin mandar (`MisNegociosControl`).
   misNegocios,
   negociosBorradores,
+
+  /// «Lo que vendo»: los cambios sin mandar (`ColaArticulos`) y lo último visto de la lista.
+  articulosPorMandar,
+  articulosVistos,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.
