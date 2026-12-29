@@ -329,7 +329,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 |---|---|---|---|---|---|
 | 8E1 | Base: pedir, avisar a los de cerca, «Voy» (gana uno), cerrar, caducar y limpieza; aviso dentro de `enviar_posicion`. En la nube, apagada; se ve en el celular con 8E2 y 8E3 | P2 | 🪶 | 8A2 | 🧪 |
 | 8E2 | App: AU1 y AU3, con los números de emergencia sin red | P2 | 🏋️ | 8E1, 8A3 | 🔄 |
-| 8E3 | App: AU2, «Quiero ayudar» y su notificación con la pantalla apagada | P2 | 🏋️ | 8E1, 8A3 | ⬜ |
+| 8E3 | App: AU2, «Quiero ayudar» y su notificación con la pantalla apagada | P2 | 🏋️ | 8E1, 8A3 | 🔄 |
 | 8E4 | Control: CX1. Unida. De la lámina no están lo que el servidor no da: calle y km, «Quedan 35» y las pestañas «Ahora / Terminados hoy» (sale todo en una lista, lo más nuevo primero). **Falta ver en el celular:** Funciones → Ayuda entre conductores, y llamar, WhatsApp y la ficha desde una ayuda | P3 | 🏋️ | 8E1, 8A4 | 🧪 |
 | V8E | Comprobación con dos teléfonos: pantalla apagada, dos «Voy» a la vez, sin red y cuánto tarda el aviso. Con la app cerrada, solo si la 7.1 está hecha | P2 | 🏋️ | 8E1–8E4 | ⬜ |
 
