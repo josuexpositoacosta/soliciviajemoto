@@ -378,11 +378,11 @@ las reglas del negocio. Las piezas y su reparto se ajustan con el diseño aproba
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | 8J0 | Diseño con ui-ux-pro-max: tareas y toques de antes y después, menú, pantallas con vacío, cargando, sin internet y error, recorrido, y textos nuevos. **Lo aprueba el usuario antes de programar.** **Aprobado el 28-12-2026.** Menú de 4 (Inicio, Pagos, Conductores, Ajustes); «Por revisar» sale en Inicio y Conductores solo si hay; una chapa repetida se quita de las dos cuentas con un toque; las funciones se llaman como las ve el conductor. Está en el repositorio de control, `docs/diseno/control-ux.md` | P1 | 🪶 | 8B5 | ✅ |
-| 8J1 | Control: menú nuevo, cada pantalla en su sitio, un solo nombre para cada cosa y las piezas comunes que usan las demás | P1 | 🏋️ | 8J0, 8B11 | 🔄 |
+| 8J1 | Control: menú nuevo, cada pantalla en su sitio, un solo nombre para cada cosa y las piezas comunes que usan las demás. **Hecha y unida (28-12-2026), con Actions en verde.** En el celular: las 4 pestañas con letra grande, que en Conductores se vea ya la primera persona aunque haya cuentas por decidir, el botón Atrás desde lo más hondo de Cobro, y Cobro sin internet | P1 | 🏋️ | 8J0, 8B11 | 🧪 |
 | 8J9 | Base: lo que pide el diseño de control. El resumen dice cuántos pagos en espera pasaron de su tiempo, cuántos no y el más viejo; una sola decisión para dos cuentas con la misma chapa; grupo y unidad de cada ajuste; y los nombres «Invitar» y «Ayuda entre conductores» | P1 | 🪶 | 8J0, S-F20 | 🔄 |
 | 8J2 | Control: inicio que diga si todo va bien o qué toca hacer, con los números detrás. Ajusta el aviso de que falta para cobrar (S-F22) | P1 | 🏋️ | 8J1, 8J9 | ⬜ |
-| 8J3 | Control: Pagos, con un solo nivel de filtros y la lectura de los SMS a la vista (S-F22) | P1 | 🏋️ | 8J1 | ⬜ |
-| 8J4 | Control: Conductores y su ficha: buscar al escribir (S-F21), elegir varios sin mantener pulsado, y los cambios a muchos aparte | P1 | 🏋️ | 8J1 | ⬜ |
+| 8J3 | Control: Pagos, con un solo nivel de filtros y la lectura de los SMS a la vista (S-F22) | P1 | 🏋️ | 8J1 | 🔄 |
+| 8J4 | Control: Conductores y su ficha: buscar al escribir (S-F21), elegir varios sin mantener pulsado, y los cambios a muchos aparte | P1 | 🏋️ | 8J1 | 🔄 |
 | 8J5 | Control: cuentas por revisar, una vez por pareja, y qué pasa al tocar cada botón | P2 | 🏋️ | 8J1, 8J9 | ⬜ |
 | 8J6 | Control: todo el cobro junto (tarifas, tarjetas, teléfono que lee los SMS e inicio), y ajustes de las funciones por grupos | P1 | 🏋️ | 8J1, 8J9 | ⬜ |
 | 8J7 | Control: guía de la primera vez, que pone en marcha el cobro haciendo las cosas de verdad: con su avance, se deja, se retoma y se repite | P1 | 🏋️ | 8J2, 8J3, 8J6 | ⬜ |
