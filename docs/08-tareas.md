@@ -315,7 +315,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8D1 | Base: código, apuntarse, contar viajes, estados y Por revisar | P2 | 🪶 | 8A2 | ⬜ |
+| 8D1 | Base: código, apuntarse, contar viajes, estados y Por revisar | P2 | 🪶 | 8A2 | 🔄 |
 | 8D2 | Base: premios guardados mientras es gratis, días y descuento en lo que debe, y deshacer | P2 | 🪶 | 8D1, 8B2 | ⬜ |
 | 8D3 | App: RE1 y RE2 | P2 | 🏋️ | 8D1, 8A3 | ⬜ |
 | 8D4 | Control: CF3 y el tipo nuevo en Por revisar | P2 | 🏋️ | 8D2, 8A4 | ⬜ |
@@ -325,7 +325,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8E1 | Base: pedir, avisar a los de cerca, «Voy» (gana uno), cerrar, caducar y limpieza; aviso dentro de `enviar_posicion` | P2 | 🪶 | 8A2 | ⬜ |
+| 8E1 | Base: pedir, avisar a los de cerca, «Voy» (gana uno), cerrar, caducar y limpieza; aviso dentro de `enviar_posicion` | P2 | 🪶 | 8A2 | 🔄 |
 | 8E2 | App: AU1 y AU3, con los números de emergencia sin red | P2 | 🏋️ | 8E1, 8A3 | ⬜ |
 | 8E3 | App: AU2, «Quiero ayudar» y su notificación con la pantalla apagada | P2 | 🏋️ | 8E1, 8A3 | ⬜ |
 | 8E4 | Control: CX1 | P3 | 🏋️ | 8E1, 8A4 | ⬜ |
@@ -447,7 +447,7 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F23 | Si dos conductores guardan la misma chapa en el mismo instante, puede que ninguno vea al otro y no salga el aviso de chapa repetida. Comprobado con una prueba a la vez y arreglado: el segundo espera al primero. Aplicado en la nube con 8B17 | Con 8B17 | ✅ |
 | S-F24 | Control: dos administradores que guardan el mismo ajuste, tarifa o WhatsApp de cobro casi a la vez pueden pisarse. La app ya mira justo antes de guardar; para cerrarlo del todo tiene que comprobarlo el servidor, como ya hace con funciones y tarjetas. **Base hecha y en la nube (29-12-2026).** Falta que la app de control mande las marcas | Base, después de 8B17 | 🟡 |
 | S-F25 | Deshacer los días dados por una avería a 5.000 conductores tardó una vez 7,4 s, cerca del corte de 8 s; lo normal es de 0,4 a 2,1 s. Buscar por qué y que no dependa del plan que elija la base. **Hecha y en la nube (29-12-2026)** | Base, después de 8B17 | ✅ |
-| S-F26 | Pagos de control: «Puede ser de…» ya se enseña (con 8J8); falta, en el botón de la lista, hasta qué día quedaría pagado (falta que `control_pagos` mande `hasta` en los pendientes) | Con 8J8; la base, después de 8C1 | ⬜ |
+| S-F26 | Pagos de control: «Puede ser de…» ya se enseña (con 8J8); falta, en el botón de la lista, hasta qué día quedaría pagado (falta que `control_pagos` mande `hasta` en los pendientes) | Con 8J8; la base, después de 8C1 | 🔄 |
 | S-F27 | Actions no pasa las pruebas SQL con distancias (07 a 17, 22 y 25), y por eso un texto perdido en 8C1 solo se vio en la nube. Pasarlas con PostGIS de verdad. **Hecha (29-12-2026):** trabajo «SQL con PostGIS», 1 min 27 s | Base, después de S-F24 | ✅ |
 
 Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
