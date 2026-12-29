@@ -1083,7 +1083,7 @@ persona() { echo "00000000-0000-0000-0001-$(printf %012d "$1")"; }
 pedido() { echo "45000000-0000-0000-0001-$(printf %012d "$1")"; }
 pide_uno="(select json_agg(x) from public.pedir_domicilio(gen_random_uuid(), 22.4, -79.96, 'Pedilandia', 'Frente al parque', 'Calle Colón 118', 22.41, -79.97, p_nota => 'Zapatos',
   p_domicilio => '{\"tipo\": \"Paquete\", \"tamano\": \"Una caja\", \"recibe\": \"Marta\", \"telefono\": \"50000000\", \"cobro\": 1500, \"paga\": \"manda\"}') x)"
-cerca() { echo "(select json_agg(x) from public.solicitudes_cercanas($1) x)"; }
+cerca() { echo "(select json_agg(x) from public.solicitudes_cercanas(${1:-}) x)"; }
 abrir() { echo "public.abrir_app('telefono-$1', 'Redmi', '$2', '0', 0)"; }
 echo "  Domicilios:"
 medir "pedir un viaje" "(select json_agg(x) from public.pedir_viaje(gen_random_uuid(), 22.4, -79.96, 'Pedilandia') x)" "$(persona 6001)"
