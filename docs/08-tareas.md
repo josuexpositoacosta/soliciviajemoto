@@ -448,7 +448,7 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F24 | Control: dos administradores que guardan el mismo ajuste, tarifa o WhatsApp de cobro casi a la vez pueden pisarse. La app ya mira justo antes de guardar; para cerrarlo del todo tiene que comprobarlo el servidor, como ya hace con funciones y tarjetas. **Base hecha y en la nube (29-12-2026).** Falta que la app de control mande las marcas | Base, después de 8B17 | 🟡 |
 | S-F25 | Deshacer los días dados por una avería a 5.000 conductores tardó una vez 7,4 s, cerca del corte de 8 s; lo normal es de 0,4 a 2,1 s. Buscar por qué y que no dependa del plan que elija la base. **Hecha y en la nube (29-12-2026)** | Base, después de 8B17 | ✅ |
 | S-F26 | Pagos de control: «Puede ser de…» ya se enseña (con 8J8); falta, en el botón de la lista, hasta qué día quedaría pagado (falta que `control_pagos` mande `hasta` en los pendientes) | Con 8J8; la base, después de 8C1 | ⬜ |
-| S-F27 | Actions no pasa las pruebas SQL con distancias (07 a 17, 22 y 25), y por eso un texto perdido en 8C1 solo se vio en la nube. Pasarlas con PostGIS de verdad | Base, después de S-F24 | 🔄 |
+| S-F27 | Actions no pasa las pruebas SQL con distancias (07 a 17, 22 y 25), y por eso un texto perdido en 8C1 solo se vio en la nube. Pasarlas con PostGIS de verdad. **Hecha (29-12-2026):** trabajo «SQL con PostGIS», 1 min 27 s | Base, después de S-F24 | ✅ |
 
 Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
 
