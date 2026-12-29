@@ -2,6 +2,7 @@
 /// mira nunca.
 library;
 
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/numero_sms.dart';
 
@@ -153,9 +154,10 @@ List<SmsPago> lasQueCuadran(
           descuadre(s, vistos) == null)
         s,
   ];
-  final ultimo = DateTime.tryParse(vistos.ultimoPago ?? '')?.toLocal();
+  final ultimo = DateTime.tryParse(vistos.ultimoPago ?? '');
   if (ultimo == null) return iguales;
-  final dia = DateTime(ultimo.year, ultimo.month, ultimo.day);
+  final u = enCuba(ultimo);
+  final dia = momentoEnCuba(u.ano, u.mes, u.dia);
   final nuevas = [
     for (final s in iguales)
       if (s.fecha == null || !s.fecha!.isBefore(dia)) s,
@@ -193,8 +195,9 @@ num? _cantidad(String s) {
 DateTime? _dia(RegExpMatch? m) {
   if (m == null) return null;
   final (d, mes, a) = (int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
-  final fecha = DateTime(a, mes, d);
-  return fecha.day == d && fecha.month == mes ? fecha : null;
+  final fecha = momentoEnCuba(a, mes, d);
+  final c = enCuba(fecha);
+  return c.dia == d && c.mes == mes ? fecha : null;
 }
 
 /// Compara con lo que la app le enseñó. null: cuadra, o no hay con qué compararlo.

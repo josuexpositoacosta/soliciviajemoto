@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/red/apertura.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/pedidos/canal_persistente.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
@@ -186,7 +187,7 @@ class SupabasePedidos implements PedidosRepositorio {
       return datos == null ? null : Solicitud.desde(datos);
     }
     // Un viaje asignado hace más de 12 h quedó olvidado: ya no se enseña.
-    final hace12h = DateTime.now()
+    final hace12h = ahoraDeVerdad()
         .toUtc()
         .subtract(const Duration(hours: 12))
         .toIso8601String();
@@ -269,7 +270,8 @@ class SupabasePedidos implements PedidosRepositorio {
     final pedida = DateTime.now();
     return [
       for (final f in await _filas('solicitudes_cercanas', {'p_tras': ?tras}))
-        SolicitudCercana.desde(f, pedida: pedida),
+        // La propia respuesta pudo poner el reloj en hora.
+        SolicitudCercana.desde(f, pedida: deVerdad(pedida)),
     ];
   }
 

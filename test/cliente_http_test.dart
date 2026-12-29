@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:soliciviajemoto/core/red/cliente_http.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 // Sin testWidgets: se usa la red de verdad, contra un servidor en esta misma máquina.
@@ -80,6 +81,24 @@ void main() {
     expect((await enMarcha).body, 'hola');
     expect((await cliente.get(uri)).body, 'hola');
     expect(conexiones, hasLength(2));
+    cliente.close();
+  });
+
+  test('de cualquier respuesta sale la hora del servidor', () async {
+    addTearDown(() => ponerEnHora(DateTime.now()));
+    servidor.listen((r) async {
+      r.response.headers.date = DateTime.now().subtract(
+        const Duration(hours: 1),
+      );
+      await r.response.close();
+    });
+    final cliente = ClientePocosDatos();
+    int atrasada() => DateTime.now().difference(ahoraDeVerdad()).inMinutes;
+    // Solo de la base: un archivo puede venir de una copia vieja.
+    await cliente.get(uri);
+    expect(atrasada(), 0);
+    await cliente.get(uri.resolve('/rest/v1/perfiles'));
+    expect(atrasada(), inInclusiveRange(59, 60));
     cliente.close();
   });
 

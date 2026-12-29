@@ -1105,6 +1105,7 @@ for s in 01 02 03 04 05 06 07 08 09 10; do
 done
 igual "250 vueltas de premios quitados" "" "$azar"
 if sql -f 51_cerca_y_solos.sql >"$DIR/51" 2>&1; then grep -E '✔|bytes' "$DIR/51"; else echo "✘ 51_cerca_y_solos.sql"; cat "$DIR/51"; fallos=$((fallos + 1)); fi
+if sql -f 57_hora_de_cuba.sql >"$DIR/57" 2>&1; then grep -E '✔|bytes' "$DIR/57"; else echo "✘ 57_hora_de_cuba.sql"; cat "$DIR/57"; fallos=$((fallos + 1)); fi
 # con_invitados META N: cobrando, a1 y a2 en pausa, y a a1 le faltan por contar N invitados (f1, f2…), con esa meta.
 con_invitados() {
   sin_invitados; sin_pagos false

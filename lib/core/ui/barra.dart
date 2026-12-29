@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 
 /// Un destino de la barra inferior.
@@ -100,9 +102,9 @@ class BarraInferior extends StatelessWidget {
   }
 }
 
-/// Saludo según la hora del teléfono.
+/// Saludo según la hora de Cuba.
 String saludo([DateTime? ahora]) {
-  final h = (ahora ?? DateTime.now()).hour;
+  final h = enCuba(ahora ?? ahoraDeVerdad()).hora;
   return h < 6
       ? 'Buenas noches'
       : h < 12

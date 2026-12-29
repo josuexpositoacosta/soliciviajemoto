@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
 import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
@@ -30,10 +31,10 @@ class MiDiaEstado {
   final bool cargando;
   final PedidoFallido? fallo;
 
-  static DateTime _dia(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+  static DateTime _dia(DateTime d) => enCuba(d).fecha;
 
   static DateTime _lunes(DateTime d) =>
-      _dia(d).subtract(Duration(days: d.weekday - 1));
+      _dia(d).subtract(Duration(days: enCuba(d).diaSemana - 1));
 
   /// Lo de ayer no se enseña como si fuera de hoy.
   Periodo? hoy(DateTime ahora) {

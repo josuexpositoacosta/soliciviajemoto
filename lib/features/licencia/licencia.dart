@@ -173,7 +173,8 @@ class LicenciaControl extends AsyncNotifier<Licencia?> {
   CopiaLicencia? _copia;
   bool _fallo = false;
 
-  DateTime get _ahora => ref.read(relojProvider)();
+  /// La del teléfono, sin corregir: es la que [CopiaLicencia] compara con el contador.
+  DateTime get _ahora => delTelefono(ref.read(relojProvider)());
 
   Future<Arranque?> _arranque() => ref.read(arranqueProvider)();
 

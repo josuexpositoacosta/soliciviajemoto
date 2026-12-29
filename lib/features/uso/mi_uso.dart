@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
@@ -26,7 +27,7 @@ class MiUso {
     dias: [
       for (final d in (f['dias'] as List?) ?? const [])
         (
-          dia: DateTime.parse((d as Map)['dia'] as String),
+          dia: diaDeCuba((d as Map)['dia'] as String),
           viajes: (d['viajes'] as num).toInt(),
           llamadas: (d['llamadas'] as num).toInt(),
         ),

@@ -1,9 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
+
+/// Donde se lee o se elige la hora de una recogida, si el teléfono marca otra que la de Cuba. null si marca la misma.
+Nota? notaHoraCuba(DateTime ahora) {
+  final minutos = adelantoDelTelefono(ahora);
+  if (minutos.abs() < 2) return null;
+  final va = switch (minutos) {
+    >= 58 && <= 62 => 'va 1 hora adelantado',
+    >= -62 && <= -58 => 'va 1 hora atrasado',
+    _ => 'marca otra',
+  };
+  return Nota(
+    key: const Key('hora-de-cuba'),
+    texto: 'Las horas son las de Cuba. Tu teléfono $va.',
+    icono: Icons.schedule,
+    tono: TonoNota.aviso,
+  );
+}
 
 /// Cómo suena una [Nota]. Sin tono, es texto suelto; con tono, va en su caja de color.
 enum TonoNota { aviso, exito, error }

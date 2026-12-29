@@ -331,13 +331,20 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
       ? Navigator.of(context).pop()
       : context.go(Rutas.inicio);
 
+  /// La recogida es a una hora que aún no llega.
+  bool _quedaron(Viaje v) =>
+      v.llegadaEn == null &&
+      v.recogidaEn.isAfter(
+        ref.read(relojProvider)().add(const Duration(minutes: 1)),
+      );
+
   String _cuando(Viaje v) {
     final ahora = ref.read(relojProvider)();
     if (v.llegadaEn case final hora?) {
       final de24 = MediaQuery.alwaysUse24HourFormatOf(context);
       return 'Lo sabe desde ${aLasTexto(hora, de24: de24).substring(2)}';
     }
-    return v.recogidaEn.isAfter(ahora.add(const Duration(minutes: 1)))
+    return _quedaron(v)
         ? 'Recogida: ${cuandoTexto(context, v.recogidaEn, ahora)}'
         : v.llegaMin == null
         ? 'Te espera ahora'
@@ -404,6 +411,7 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
     );
     final principal = llego ? _Accion.terminar : _Accion.llegar;
     final avisos = [
+      if (_quedaron(v)) ?notaHoraCuba(ref.read(relojProvider)()),
       if (_haciendo case final accion? when accion != principal)
         CerrandoViaje(
           accion == _Accion.cancelar ? Cierre.cancelar : Cierre.terminar,

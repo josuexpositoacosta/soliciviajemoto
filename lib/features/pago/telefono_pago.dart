@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Un aviso del teléfono antes de vencer.
@@ -97,7 +98,8 @@ class TelefonoPagoAndroid implements TelefonoPago {
   }
 
   static Map<String, Object> _datos(Recordatorio a) => {
-    'ms': a.cuando.millisecondsSinceEpoch,
+    // La alarma salta cuando lo marca el reloj del teléfono, aunque vaya mal.
+    'ms': delTelefono(a.cuando).millisecondsSinceEpoch,
     'titulo': a.titulo,
     'texto': a.texto,
   };

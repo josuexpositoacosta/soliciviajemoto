@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 
 /// Cliente HTTP para mala conexión: pocas conexiones y reutilizadas (abrir cada una cuesta varios KB de cifrado), y
 /// ninguna llamada colgada sin fin.
@@ -39,6 +40,17 @@ class ClientePocosDatos extends http.BaseClient {
     _libre = Timer(calma, () {
       if (_enVuelo == 0) alQuedarLibre?.call();
     });
+  }
+
+  /// Toda respuesta trae la hora del servidor.
+  static void _mirarHora(http.StreamedResponse r, Uri url) {
+    final fecha = r.headers['date'];
+    if (fecha == null || !url.path.contains('/rest/v1/')) return;
+    try {
+      ponerEnHora(HttpDate.parse(fecha));
+    } on HttpException {
+      // Sin entenderla, vale la que había.
+    }
   }
 
   /// Dos: una llamada lenta no para a las demás.
@@ -120,6 +132,7 @@ class ClientePocosDatos extends http.BaseClient {
     final usado = _actual;
     try {
       final r = await usado.cliente.send(request).timeout(plazo);
+      _mirarHora(r, request.url);
       // La conexión no queda libre hasta leer la respuesta entera.
       return http.StreamedResponse(
         _hastaElFinal(r.stream, () {

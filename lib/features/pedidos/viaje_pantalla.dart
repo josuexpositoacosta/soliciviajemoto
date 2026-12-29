@@ -439,6 +439,9 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       ] else if (sinRed)
         NotaSinRed(conTelefono: telefono != null),
       if (llegada == null) ?detalleEnHoja(context, detalle, Icons.schedule),
+      // Quedaron a una hora: que no la compare con la de su teléfono.
+      if (llegada == null && !lleva && enCurso.solicitud.hora != null)
+        ?notaHoraCuba(ahora),
       // Sin red ya no dice cuándo llega: antes van Llamar y SMS.
       if (!sinRed) ?fila,
       if (apretada) ...[
