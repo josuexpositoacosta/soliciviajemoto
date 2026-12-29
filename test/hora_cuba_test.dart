@@ -18,8 +18,8 @@ import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 
+import 'conductor_test.dart' show conductor;
 import 'falsos.dart';
-import 'inicio_test.dart' as inicio;
 import 'ofertas_test.dart' show oferta;
 import 'pedidos_falso.dart';
 import 'pedir_test.dart' show abrirPedir, escribirDestino, tocar;
@@ -276,13 +276,16 @@ void main() {
             } else {
               pedidos.viajes['s1'] = pedidos.viajeCon(oferta('o1', 150), s);
             }
-            await arrancar(
-              tester,
-              AuthFalso(conSesion: AuthFalso.yunior),
-              perfil: conduce ? inicio.conductor() : null,
-              pedidos: pedidos,
-              escalaTexto: escala,
-            );
+            if (conduce) {
+              await conductor(tester, pedidos, escala: escala);
+            } else {
+              await arrancar(
+                tester,
+                AuthFalso(conSesion: AuthFalso.yunior),
+                pedidos: pedidos,
+                escalaTexto: escala,
+              );
+            }
             await tocar(tester, conduce ? 'viaje-s1' : 'pedido-en-curso');
             expect(_nota, findsOneWidget);
             expect(tester.takeException(), isNull);
