@@ -77,7 +77,11 @@ create function pg_temp.confirma(p uuid, quien uuid, dias integer default null) 
 create function pg_temp.rechaza(p uuid, motivo text) returns jsonb language sql as $$ select public.control_rechazar_pago(p, pg_temp.marca(p), motivo) $$;
 create function pg_temp.une(p uuid, quien uuid) returns jsonb language sql as $$ select public.control_unir_pago(p, pg_temp.marca(p), quien) $$;
 create function pg_temp.deshace(p uuid, motivo text) returns jsonb language sql as $$ select public.control_deshacer_pago(p, pg_temp.marca(p), motivo) $$;
-create function pg_temp.automatico(si boolean) returns void language sql security definer as $$ update public.ajustes set pago_automatico = si where unica $$;
+-- El número del conductor vale solo: sin eso, encontrarlo por él pide un toque (43_cruce_sms.sql).
+create function pg_temp.automatico(si boolean) returns void language sql security definer as $$
+  update public.ajustes set pago_automatico = si where unica;
+  update public.funciones set valores = valores || '{"pago_a_mano": "solo"}' where clave = 'pago';
+$$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
 set local role authenticated;

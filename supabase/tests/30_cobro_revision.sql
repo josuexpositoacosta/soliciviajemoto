@@ -44,6 +44,7 @@ begin
     dias_aviso_previo = 15, dias_aviso = '{7,3,1}', pago_automatico = automatico, version_minima = null;
   update public.licencias set desde = now() - interval '200 days', conductor_desde = now() - interval '50 days', hasta = now() - interval '10 days',
     tipo = 'prueba', sin_prueba = false, guardado = '0', guardado_en = null, tarifa_id = null, mes_decidido = null where usuario_id = any (todos);
+  update public.funciones set valores = case when automatico then '{"pago_a_mano": "solo"}' else '{}' end::jsonb where clave = 'pago';
   update privado.telefonos_desde set desde = now() - interval '60 days' where usuario_id = any (todos);
   delete from privado.tarjetas_cobro;
   insert into privado.tarjetas_cobro (id, numero, cifras, telefono) values (gen_random_uuid(), '0000111122223333', '3333', '50000000');

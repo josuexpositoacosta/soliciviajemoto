@@ -598,6 +598,7 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
         datos: MiPago.soloTarjetas(datos),
         vista: c.r.read(relojProvider)(),
         arranque: arranque,
+        gracia: TarjetaGuardada.graciaDe(datos['tarjeta_gracia_dias']),
       );
       state = state._con(tarjeta: () => nueva);
       await c.r

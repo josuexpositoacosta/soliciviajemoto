@@ -413,7 +413,10 @@ sin_pagos true
 a_la_vez "llega '$(sms 1 58000001)' 1" "llega '$(sms 1 58000001)'"
 igual "el mismo SMS a la vez" "bien bien 1 · 1 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(pagos) · $(dias)"
 
+# pago_a_mano MODO: qué vale el número que da el conductor (8B17). Sin nada, el valor inicial.
+pago_a_mano() { sql -v modo="${1:-}" <<<"update funciones set valores = case when :'modo' = '' then '{}' else jsonb_build_object('pago_a_mano', :'modo') end where clave = 'pago'"; }
 # El SMS no trae teléfono: solo se unen si uno ve al otro, llegue antes el que llegue.
+pago_a_mano solo
 sin_pagos true
 a_la_vez "llega '$(sms 1)' 1" "como a1 \"select public.avisar_pago('FALSO00000001')\""
 igual "SMS y, a la vez, aviso" "bien bien 1 · 1 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(pagos) · $(dias)"
@@ -489,7 +492,7 @@ for v in 1 2 3 4 5 6 7 8; do
   wait
 done
 igual "8 vueltas de tarifas y pagos cruzados" "0 8" "$(grep -c 40P01 "$DIR/cruces" || true) $(grep -c '"personas"' "$DIR/cruces" || true)"
-sin_pagos false
+sin_pagos false; pago_a_mano
 sql -c "update ajustes set cobro_desde = null; update licencias set tarifa_id = null; delete from asignaciones_tarifa; delete from pagos_esperados; delete from pagos"
 
 # 11e. Deshacer pagos al azar, con más vueltas que en la nube, donde ocuparían los ajustes.
@@ -633,7 +636,7 @@ sql -c "delete from privado.tarjetas_cobro where cifras = '4444'; delete from aj
 # 11i. La lista de espera (8B2). aviso QUIÉN ID NÚMERO: «Ya pagué» de la app nueva; sin número, vacío.
 aviso() { echo "como $1 \"select public.avisar_pago($3, '$(id "$2")', 'si')\""; }
 esperas() { sql -c "select coalesce(string_agg(concat_ws(' ', right(usuario_id::text, 2), estado, right(numero, 1)), ', ' order by usuario_id, n), 'ninguna') from privado.esperas_pago"; }
-sql -c "update ajustes set cobro_desde = now() - interval '60 days'"
+sql -c "update ajustes set cobro_desde = now() - interval '60 days'"; pago_a_mano solo
 sin_pagos false
 a_la_vez "$(aviso a1 a7 null) 1" "$(aviso a1 a7 null)"
 igual "el mismo aviso dos veces a la vez" "bien bien 1 · a1 esperando" "$r1 $r2 $esperando · $(esperas)"
@@ -682,6 +685,17 @@ for v in 1 2 3 4 5 6 7 8; do
 done
 sql -c "delete from privado.esperas_pago where estado = 'empezado'"
 igual "8 vueltas de avisos cruzados" "0 · a1 confirmado 1, a2 confirmado 2 · a1=30 a2=30" "$(grep -c ERROR "$DIR/cruces" || true) · $(esperas) · $(dias)"
+# Lo mismo según «pago_a_mano» (8B17): con el valor inicial se encuentran y falta un toque; con «no», no dice de quién es.
+for modo in con_toque no; do
+  if [ $modo = no ]; then pago_a_mano no; queda="a1 a_mano 1 · 1 por_revisar"; else pago_a_mano; queda="a1 encontrado 1 · 1 por_confirmar a1"; fi
+  sin_pagos true
+  a_la_vez "$(aviso a1 a7 "'FALSO00000001'") 1" "llega '$(sms 1)'"
+  igual "$modo: aviso y, a la vez, su SMS" "bien bien 1 · $queda · a1=-10 a2=-10" "$r1 $r2 $esperando · $(esperas) · $(pagos) · $(dias)"
+  sin_pagos true
+  a_la_vez "llega '$(sms 1)' 1" "$(aviso a1 a7 "'FALSO00000001'")"
+  igual "$modo: el SMS y, a la vez, aviso" "bien bien 1 · $queda · a1=-10 a2=-10" "$r1 $r2 $esperando · $(esperas) · $(pagos) · $(dias)"
+done
+pago_a_mano
 # 11j. El repaso (8B7). lee DESDE HASTA: control leyó entero el teléfono de la f3, de hace DESDE horas a hace HASTA.
 lee() { echo "control \"select public.control_apuntar_repaso('50000000', $1 * 3600, $2 * 3600, true)\""; }
 leido() { sql -c "select coalesce(string_agg(round(extract(epoch from now() - lower(z)) / 3600) || '-' || round(extract(epoch from now() - upper(z)) / 3600), ' ' order by z), 'nada')
@@ -819,6 +833,31 @@ igual "un tercero se la pone mientras se quita" "bien bien 0 · 1 2 3" "$r1 $r2 
 misma_chapa
 a_la_vez "como a2 \"update public.vehiculos set chapa = 'P800002' where conductor_id = auth.uid()\" 1" "$quitar"
 igual "uno se la quita mientras se decide" "bien bien 0 · 0 2 -" "$r1 $r2 $esperando · $(revisiones)"
+if sql -f 43_cruce_sms.sql >"$DIR/43" 2>&1; then echo "✔ 43_cruce_sms.sql"; else echo "✘ 43_cruce_sms.sql"; cat "$DIR/43"; fallos=$((fallos + 1)); fi
+# 11m. Dos que guardan la misma chapa a la vez (S-F23): el segundo espera, ve al primero y queda apuntado. Con otra chapa, nadie espera.
+chapa() { echo "como $1 \"update public.vehiculos set chapa = '$2' where conductor_id = auth.uid()\""; }
+chapas_distintas() {
+  sql -c "delete from revisiones" -c "update vehiculos set chapa = 'P8000' || right(conductor_id::text, 2) where conductor_id::text like '%08__'" -c "delete from revisiones"
+}
+for quienes in "a1 a2" "a2 a1"; do
+  read -r uno_de otro_de <<<"$quienes"
+  chapas_distintas
+  a_la_vez "$(chapa "$uno_de" 'P800088') 1" "$(chapa "$otro_de" 'p-800 088')"
+  igual "la misma chapa guardada a la vez, primero $uno_de" "bien bien 1 · 1 0 2 · $otro_de" \
+    "$r1 $r2 $esperando · $(revisiones) · $(sql -c "select string_agg(right(usuario_id::text, 2), ' ') from revisiones")"
+done
+chapas_distintas
+a_la_vez "$(chapa a1 'P800088') 1" "$(chapa a2 'P800089')"
+igual "dos chapas distintas a la vez, sin esperar" "bien bien 0 · 0 0 -" "$r1 $r2 $esperando · $(revisiones)"
+: >"$DIR/cruces"
+for v in 1 2 3 4 5 6 7 8; do
+  chapas_distintas
+  for quien in a1 a2 c3; do eval "$(chapa $quien 'P800088')" >>"$DIR/cruces" 2>&1 & done
+  wait
+  revisiones >>"$DIR/cruces"
+done
+igual "8 vueltas de tres con la misma chapa, sin esperas" "0 8" "$(grep -c ERROR "$DIR/cruces" || true) $(grep -c '^2 0 3$' "$DIR/cruces" || true)"
+sql -c "delete from revisiones"
 sql -c "delete from revisiones"
 
 # 12. Si Realtime falla de verdad, cada operación queda guardada igual.
@@ -953,6 +992,25 @@ quitar=$(sql -c "select id::text || ''', ''' || md5(gente::text) from privado.ca
 medir "quitar una chapa repetida" "public.control_quitar_chapa_repetida('$quitar')"
 igual "y queda un caso menos" "1499" "$(sql -c "select count(*) from privado.casos_por_decidir()")"
 sql -c "delete from revisiones" -c "alter table vehiculos enable trigger user" -c "alter table privado.esperas_pago enable trigger user"
+# «Puede ser de…» (8B17): 350 sin saber de quién son (300 y los 50 SMS de antes) y los 5.000 esperando ese importe sin dar número.
+sql -c "alter table pagos disable trigger user; update pagos set usuario_id = null, razones = '{sin_conductor}' where estado = 'por_revisar'; alter table pagos enable trigger user; analyze pagos"
+puede() { sql -c "select count(privado.puede_ser_de(g)) || ' de ' || count(*) from pagos g where g.estado = 'por_revisar'"; }
+igual "con 5.000 posibles, propone en todos" "350 de 350" "$(puede)"
+medir "pagos por revisar, 5.000 posibles" "public.control_pagos('por_revisar')"
+medir "50 SMS sin saber de quién, 5.000 esperando" "public.control_recibir_sms((select jsonb_agg(jsonb_build_object('id', gen_random_uuid(), 'numero', 'CRUCE' || lpad(n::text, 8, '0'),
+  'importe', 500, 'fecha', now()::date, 'cuenta', '3333')) from generate_series(1, 50) n))"
+# Lo peor: sus deudas ya están pagadas, y hay que mirarlas todas para no proponer a nadie.
+sql -c "alter table pagos disable trigger user; update pagos set esperado_id = usuario_id where estado = 'confirmado' and exists (select 1 from pagos_esperados e where e.id = pagos.usuario_id);
+  alter table pagos enable trigger user; analyze pagos"
+medir "pagos por revisar, 5.000 con la deuda ya pagada" "public.control_pagos('por_revisar')"
+igual "y no propone a nadie" "0 de 400" "$(puede)"
+# Guardar la chapa (S-F23), con 5.000 transportes: una que nadie lleva y una repetida.
+sql -c "create function guardar_chapa(p_quien uuid, p_chapa text) returns text language sql volatile as
+  'update public.vehiculos set chapa = p_chapa where conductor_id = p_quien returning chapa'"
+medir "guardar una chapa" "guardar_chapa('00000000-0000-0000-0001-000000000007', 'Z000001')"
+medir "guardar una chapa que ya lleva otro" "guardar_chapa('00000000-0000-0000-0001-000000000008', 'P004000')"
+igual "y solo la repetida avisa" "1" "$(sql -c "select count(*) from revisiones")"
+sql -c "delete from revisiones" -c "drop function guardar_chapa(uuid, text)"
 
 # 14. La limpieza (4.4) no espera a quien está usando la app: salta el pedido ocupado y lo borra en la pasada siguiente.
 sql -c "update solicitudes set cerrada_en = now() - interval '13 months' where id in ('$(id c1)', '$(id c2)')"

@@ -105,6 +105,26 @@ void main() {
       expect(con().hace(vista.add(dia * 7), null), isNull);
     });
 
+    test('vale los días que diga el servidor, también al leerla', () {
+      final t = TarjetaGuardada(
+        datos: const {},
+        vista: vista,
+        gracia: TarjetaGuardada.graciaDe(12),
+      );
+      for (final una in [t, TarjetaGuardada.desde(t.aMapa())!]) {
+        expect(una.hace(vista.add(dia * 11), null), dia * 11);
+        expect(una.hace(vista.add(dia * 12), null), isNull);
+      }
+      // Sin el dato, la de un servidor de antes o una guardada antes: 7.
+      expect(
+        TarjetaGuardada.desde(t.aMapa()..remove('gracia_dias'))!.gracia,
+        dia * 7,
+      );
+      for (final raro in [null, 0, -3, '12', 2.5]) {
+        expect(TarjetaGuardada.graciaDe(raro), dia * 7, reason: '$raro');
+      }
+    });
+
     test('cambiar la hora del teléfono no la alarga', () {
       final t = con(arranque: (numero: 3, ms: 1000));
       // Sin reiniciar manda el contador, diga lo que diga la hora.
