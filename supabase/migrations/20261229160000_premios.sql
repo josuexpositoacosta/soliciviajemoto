@@ -40,7 +40,8 @@ create index premios_en_espera on privado.premios (usuario_id, numero) where sum
 alter table privado.premios enable row level security;
 revoke all on privado.premios from public, anon, authenticated;
 
-alter table public.referidos add column premio_id uuid references privado.premios (id) on delete set null;
+-- Se comprueba al acabar: al borrar una cuenta se van sus premios y se vacían sus invitados, en el orden que toque.
+alter table public.referidos add column premio_id uuid references privado.premios (id) on delete set null deferrable initially deferred;
 comment on column public.referidos.premio_id is 'El premio que se ganó con él: para el siguiente ya no suma. Anularlo después no quita el premio.';
 create index referidos_premio on public.referidos (premio_id) where premio_id is not null;
 create index referidos_sin_premio on public.referidos (invita_id) where estado = 'cuenta' and premio_id is null;
