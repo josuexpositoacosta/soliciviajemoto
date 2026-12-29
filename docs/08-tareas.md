@@ -297,6 +297,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8B16 | App y base: «Mi pago» también en «Tu cuenta está en otro teléfono» | P2 | 🏋️ | 8B2, 8B4 | ⬜ |
 | 8B17 | Base: cruce del SMS de quien cobra con el número del conductor, y ajuste `pago_a_mano` | P2 | 🪶 | 8B2 | ⬜ |
 | 8B18 | Control: leer y enviar con la app cerrada | P3 | 🏋️ | 8B11 | ⬜ |
+| 8B19 | Control: rediseño para que se entienda sola (pedido del 28-12-2026: «está muy poco intuitiva y esta también lleva un recorrido»). Primero el diseño con ui-ux-pro-max y su recorrido guiado; se programa cuando el usuario lo apruebe. Incluye S-F22 | P1 | 🏋️ | 8B5 | 🔄 |
 | V8B | Comprobación con una transferencia real: permitir, negar, tarde, sin datos y viaje en marcha al cumplirse las horas. Además: teléfono de cobro apagado más horas que el tope, pago cortado a mitad, dos pagos, tarjeta cambiada, control reinstalado y app vieja. Se hace junto a V6 | P2 | 🏋️ | 8B1–8B13 | ⬜ |
 
 ### Grupo C · Domicilio
