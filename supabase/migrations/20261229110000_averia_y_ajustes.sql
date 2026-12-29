@@ -95,6 +95,9 @@ select pg_temp.cambiar('privado.plan_deshacer(uuid)', $v$
 select pg_temp.cambiar('public.control_deshacer_dias(uuid, text)',
   'select x.orden as quitado, y.* from privado.plazos x cross join lateral privado.repasar_plazos(x.orden) y where x.averia_id = p_id',
   'select y.* from privado.repasar_averia(p_id) y');
+-- Y aquí, a miles de una vez, las tablas se cruzan sin bucles: si las estadísticas creen que licencias está vacía, la repasaba entera por cada uno.
+alter function privado.plan_deshacer(uuid) set enable_nestloop = off;
+alter function privado.plan_averia(uuid[], integer) set enable_nestloop = off;
 -- Con la persona y el orden, valga el índice que valga, es una fila.
 select pg_temp.cambiar('public.control_deshacer_dias(uuid, text)', 'delete from privado.plazos x where x.orden = r.quitado;',
   'delete from privado.plazos x where x.usuario_id = r.usuario_id and x.orden = r.quitado;');

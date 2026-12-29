@@ -29,23 +29,26 @@ caso() {
   huella=$(control "select public.control_vista_previa_deshacer_dias('$averia') ->> 'huella'" | primera)
   PGOPTIONS=$opciones medir "deshacer" "public.control_deshacer_dias('$averia', '$huella')"
 }
-caso "vaciada" "" ":"
-caso "al día" "" "sql -c analyze"
-caso "todas las tablas con 0 filas" "" "ceros"
-caso "todas menos licencias y perfiles con 0 filas" "" "ceros \"and relname !~ '^(licencias|perfiles)'\""
-for o in nestloop hashjoin mergejoin seqscan bitmapscan material memoize; do caso "vaciada, sin $o" "-c enable_$o=off" ":"; done
-caso "al día, sin nestloop" "-c enable_nestloop=off" "sql -c analyze"
-caso "al día, sin hashjoin ni mergejoin" "-c enable_hashjoin=off -c enable_mergejoin=off" "sql -c analyze"
-caso "planes genéricos" "-c plan_cache_mode=force_generic_plan" ":"
-caso "planes genéricos, todas con 0 filas" "-c plan_cache_mode=force_generic_plan" "ceros"
+n_caso=3
+todos() {
+  caso "$1, al día" "" "sql -c analyze"
+  caso "$1, vaciada" "" ":"
+  caso "$1, todas con 0 filas" "" "ceros"
+  caso "$1, planes genéricos, todas con 0 filas" "-c plan_cache_mode=force_generic_plan" "ceros"
+}
+en_pausa() { sql -c "alter table licencias disable trigger user" -c "update licencias set hasta = now() - interval '20 days'" -c "alter table licencias enable trigger user"; }
+todos "al corriente"
+medir "vista previa a uno" "public.control_vista_previa_dias(3, array['00000000-0000-0000-0001-000000000007'::uuid])"
+en_pausa
+todos "en pausa"
 sql <<'SQL'
 alter table privado.esperas_pago disable trigger user;
 insert into privado.esperas_pago (usuario_id, id, estado, deuda, importe, moneda, dias, empezado_en, avisado_en, desde, antes, vencida_en)
 select u, u, 'esperando', u, 500, 'CUP', 30, now(), now(), now(), now() + interval '24 hours', null
 from (select ('00000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid as u from generate_series(1, 5000) n) x;
 SQL
-caso "5.000 en espera, al día" "" "sql -c analyze"
-caso "5.000 en espera, esperas con 0 filas" "" "ceros \"and relname ~ '^esperas'\""
-caso "5.000 en espera, todas con 0 filas" "" "ceros"
-sql -c "delete from privado.esperas_pago" -c "alter table privado.esperas_pago enable trigger user" -c "analyze"
+todos "en pausa y en espera"
+caso "en pausa y en espera, esperas con 0 filas" "" "ceros \"and relname ~ '^esperas'\""
+sql -c "delete from privado.esperas_pago" -c "alter table privado.esperas_pago enable trigger user" -c "alter table licencias disable trigger user" \
+  -c "update licencias set hasta = now()" -c "alter table licencias enable trigger user" -c "analyze"
 sql -c "alter system reset autovacuum" -c "select pg_reload_conf()" >/dev/null
