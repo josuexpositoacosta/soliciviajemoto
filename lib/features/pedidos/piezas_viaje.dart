@@ -451,10 +451,18 @@ class EstadoSobreMapa extends StatelessWidget {
 
 /// Quién es la otra parte, [detalle] y el precio acordado.
 class PersonaViaje extends StatelessWidget {
-  const new({required this.viaje, required this.detalle, super.key});
+  const new({
+    required this.viaje,
+    required this.detalle,
+    super.key,
+    this.recibe,
+  });
 
   final Viaje viaje;
   final String detalle;
+
+  /// Quien recibe el domicilio, en vez de la otra parte del viaje: sin precio, que no es con él.
+  final String? recibe;
 
   @override
   Widget build(BuildContext context) {
@@ -470,16 +478,17 @@ class PersonaViaje extends StatelessWidget {
     );
     // Con la letra muy grande el precio no cabe al lado del nombre.
     final debajo = letraMuyGrande(context);
+    final nombre = recibe ?? viaje.nombre;
     return Row(
       children: [
-        Avatar(iniciales: inicialesDe(viaje.nombre)),
+        Avatar(iniciales: inicialesDe(nombre)),
         const SizedBox(width: Medidas.sm),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                viaje.nombre,
+                nombre,
                 key: const Key('viaje-nombre'),
                 style: const TextStyle(
                   fontSize: Letra.grande,
@@ -492,11 +501,11 @@ class PersonaViaje extends StatelessWidget {
                 key: const Key('viaje-detalle'),
                 style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
               ),
-              if (debajo) precio,
+              if (debajo && recibe == null) precio,
             ],
           ),
         ),
-        if (!debajo) ...[
+        if (!debajo && recibe == null) ...[
           const SizedBox(width: Medidas.s),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 130),
@@ -632,12 +641,16 @@ class AccionesViaje extends ConsumerWidget {
     required this.alMas,
     super.key,
     this.alCompartir,
+    this.conMas = true,
   });
 
   final Viaje viaje;
 
   /// null mientras se termina o se cancela.
   final VoidCallback? alMas;
+
+  /// En un domicilio no hay nada que terminar desde aquí.
+  final bool conMas;
   final VoidCallback? alCompartir;
 
   @override
@@ -677,16 +690,19 @@ class AccionesViaje extends ConsumerWidget {
             clave: const Key('boton-compartir'),
             icono: Icons.share,
             texto: 'Compartir',
-            descripcion: 'Compartir mi viaje',
+            descripcion: viaje.domicilio == null
+                ? 'Compartir mi viaje'
+                : 'Compartir quién lo lleva',
             alPulsar: alCompartir,
           ),
-        AccionRedonda(
-          clave: const Key('mas-opciones'),
-          icono: Icons.more_horiz,
-          texto: 'Más',
-          descripcion: 'Más opciones',
-          alPulsar: alMas,
-        ),
+        if (conMas)
+          AccionRedonda(
+            clave: const Key('mas-opciones'),
+            icono: Icons.more_horiz,
+            texto: 'Más',
+            descripcion: 'Más opciones',
+            alPulsar: alMas,
+          ),
       ],
     );
   }
@@ -778,14 +794,23 @@ Future<bool> confirmarCierre(
   BuildContext context,
   Cierre cierre, {
   required String aviso,
+  bool domicilio = false,
 }) {
   final terminar = cierre == Cierre.terminar;
   return confirmar(
     context,
-    titulo: terminar ? '¿Terminó el viaje?' : '¿Cancelar el viaje?',
+    titulo: terminar
+        ? '¿Terminó el viaje?'
+        : domicilio
+        ? '¿Cancelar el domicilio?'
+        : '¿Cancelar el viaje?',
     detalle: aviso,
     si: terminar ? 'Sí, terminado' : 'Sí, cancelar',
-    no: terminar ? 'Todavía no' : 'Seguir con el viaje',
+    no: terminar
+        ? 'Todavía no'
+        : domicilio
+        ? 'Seguir con él'
+        : 'Seguir con el viaje',
     peligro: !terminar,
   );
 }
@@ -1097,9 +1122,10 @@ class NotaSinRed extends StatelessWidget {
 
 /// Mientras se termina o se cancela desde «Más»: lo que se tocó ya no está a la vista.
 class CerrandoViaje extends StatelessWidget {
-  const new(this.cierre, {super.key});
+  const new(this.cierre, {super.key, this.domicilio = false});
 
   final Cierre cierre;
+  final bool domicilio;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -1118,6 +1144,8 @@ class CerrandoViaje extends StatelessWidget {
           child: Text(
             cierre == Cierre.terminar
                 ? 'Terminando el viaje…'
+                : domicilio
+                ? 'Cancelando el domicilio…'
                 : 'Cancelando el viaje…',
             style: const TextStyle(
               fontSize: Letra.cuerpo,

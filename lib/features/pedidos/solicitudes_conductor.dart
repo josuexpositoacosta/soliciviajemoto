@@ -10,7 +10,9 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio_conductor.dart';
 import 'package:soliciviajemoto/features/pedidos/en_primer_plano.dart';
+import 'package:soliciviajemoto/features/pedidos/entregas.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -124,6 +126,12 @@ class ViajesConductor extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: Medidas.s),
                 child: FilaViaje(viaje: v),
               ),
+          for (final e in ref.watch(entregasProvider).values)
+            if (e.porHacer)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Medidas.s),
+                child: FilaEntrega(e),
+              ),
           if (estado.falloViajes && estado.viajes == null)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: Medidas.s),
@@ -201,7 +209,8 @@ class FilaViaje extends ConsumerWidget {
     return FilaAbrir(
       key: Key('viaje-${v.id}'),
       icono: Icons.handshake,
-      titulo: 'Viaje con ${primerNombre(v.nombre)}',
+      titulo:
+          '${v.domicilio == null ? 'Viaje con' : 'Domicilio de'} ${primerNombre(v.nombre)}',
       detalle: [
         if (v.recogidaEn.isAfter(ahora))
           cuandoTexto(context, v.recogidaEn, ahora),

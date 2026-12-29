@@ -4,6 +4,8 @@ import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 
 /// «Domicilio» y qué se lleva: «Paquete · una caja».
 class EtiquetasDomicilio extends StatelessWidget {
@@ -58,7 +60,7 @@ class CuentasDomicilio extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Cuenta(
+          Cuenta(
             switch (domicilio.paga) {
               PagaEnvio.manda => 'Ganas por llevarlo. Lo paga quien manda',
               PagaEnvio.recibe => 'Ganas por llevarlo. Lo paga quien recibe',
@@ -66,10 +68,10 @@ class CuentasDomicilio extends StatelessWidget {
             'tu precio',
           ),
           raya,
-          _Cuenta('Le cobras a quien recibe', cuanto),
+          Cuenta('Le cobras a quien recibe', cuanto),
           if (cobro != null) ...[
             raya,
-            _Cuenta('Se los llevas a quien manda', cuanto),
+            Cuenta('Se los llevas a quien manda', cuanto),
           ],
         ],
       ),
@@ -100,21 +102,21 @@ class CuentasDeQuienManda extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           switch (domicilio.cobro) {
-            final cobro? => _Cuenta(
+            final cobro? => Cuenta(
               'Le cobra a $nombre',
               importeTexto(cobro.toDouble(), 'CUP'),
               grande: true,
             ),
-            null => _Cuenta('Le cobra a $nombre', 'nada'),
+            null => Cuenta('Le cobra a $nombre', 'nada'),
           },
           raya,
           switch (domicilio.paga) {
-            PagaEnvio.manda => const _Cuenta('El envío lo pagas', 'tú'),
-            PagaEnvio.recibe => _Cuenta('El envío lo paga', nombre),
+            PagaEnvio.manda => const Cuenta('El envío lo pagas', 'tú'),
+            PagaEnvio.recibe => Cuenta('El envío lo paga', nombre),
           },
           if (precio case final precio?) ...[
             raya,
-            _Cuenta('Precio del envío', precio),
+            Cuenta('Precio del envío', precio),
           ],
         ],
       ),
@@ -122,8 +124,9 @@ class CuentasDeQuienManda extends StatelessWidget {
   }
 }
 
-class _Cuenta extends StatelessWidget {
-  const new(this.que, this.cuanto, {this.grande = false});
+/// Una línea de las cuentas: qué y cuánto.
+class Cuenta extends StatelessWidget {
+  const new(this.que, this.cuanto, {super.key, this.grande = false});
 
   final String que;
   final String cuanto;
@@ -161,5 +164,87 @@ class _Cuenta extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+/// Las cuentas de después de entregar, separadas por rayas.
+class TablaCuentas extends StatelessWidget {
+  const new(this.cuentas, {super.key});
+
+  final List<Cuenta> cuentas;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    return Tarjeta(
+      color: p.superficieAlta,
+      relleno: const EdgeInsets.symmetric(
+        horizontal: Medidas.m,
+        vertical: Medidas.xs,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, c) in cuentas.indexed) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: p.borde),
+            c,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Lo que el conductor le pide a quien recibe: el cobro y, si lo paga él, el envío. null: nada.
+String? queCobrar(Viaje v) {
+  final cobro = v.domicilio!.cobro?.toDouble();
+  final paquete = cobro == null ? null : importeTexto(cobro, 'CUP');
+  if (v.domicilio!.paga == PagaEnvio.manda) return paquete;
+  final precio = v.precio;
+  if (precio == null) {
+    return paquete == null ? 'el envío' : '$paquete y el envío';
+  }
+  if (cobro != null && v.moneda == 'CUP') {
+    return importeTexto(cobro + precio, 'CUP');
+  }
+  final envio = importeTexto(precio, v.moneda);
+  return paquete == null ? envio : '$paquete y $envio';
+}
+
+/// De qué es lo que se cobra, si hay más de una cosa o es solo el envío.
+String? desgloseCobro(Viaje v) {
+  final d = v.domicilio!;
+  if (d.paga == PagaEnvio.manda) return null;
+  final cobro = d.cobro;
+  if (cobro == null) return 'Es lo que cuesta tu envío.';
+  final paquete = importeTexto(cobro.toDouble(), 'CUP');
+  return v.precio == null
+      ? '$paquete son para quien lo manda. Acuerden tu envío.'
+      : '$paquete son para quien lo manda y ${importeTexto(v.precio, v.moneda)} son tu envío.';
+}
+
+/// «Hoy, 4:12 p. m.».
+String horaDelDia(BuildContext context, DateTime hora, DateTime ahora) {
+  final de24 = MediaQuery.alwaysUse24HourFormatOf(context);
+  return '${pasadoTexto(hora, ahora)}, ${horaTexto(hora, de24: de24)}';
+}
+
+/// Para seguir una frase: «hoy, 4:12 p. m.».
+String enMedio(String texto) =>
+    '${texto.substring(0, 1).toLowerCase()}${texto.substring(1)}';
+
+String capital(String texto) =>
+    '${texto.substring(0, 1).toUpperCase()}${texto.substring(1)}';
+
+/// El teléfono no dejó escribir lo último.
+class NotaSinGuardar extends StatelessWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Nota(
+    key: Key('sin-guardar'),
+    texto: 'Tu teléfono no pudo guardarlo. No cierres la app hasta que haya internet.',
+    icono: Icons.error,
+    tono: TonoNota.error,
   );
 }

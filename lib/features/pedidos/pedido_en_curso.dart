@@ -128,6 +128,13 @@ class EnCurso {
 
   bool get asignada => solicitud.estado == EstadoSolicitud.asignada;
 
+  /// Un domicilio que acabó y aún no ha visto cómo: entregado, o el conductor no lo llevó.
+  bool get porVer =>
+      solicitud.domicilio != null &&
+      (solicitud.estado == EstadoSolicitud.completada ||
+          solicitud.estado == EstadoSolicitud.cancelada &&
+              solicitud.canceladaPor == ParteViaje.conductor);
+
   /// Tiene un viaje acordado que aún no se ha olvidado. Sin los datos del viaje, su hora sale de lo que pidió.
   bool viajeEnMarcha(DateTime ahora) =>
       asignada &&
@@ -269,15 +276,30 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     return nuevo;
   }
 
+  /// El servidor ya no tiene [antes] en curso. De un domicilio que llevaban se trae cómo acabó; de lo demás, nada.
+  Future<EnCurso?> _comoAcabo(Ref r, EnCurso? antes) async {
+    if (antes == null ||
+        !antes.asignada ||
+        antes.solicitud.domicilio == null) {
+      return null;
+    }
+    final s = await r
+        .read(pedidosRepositorioProvider)
+        .solicitud(antes.solicitud.id);
+    return s == null ? null : antes.con(solicitud: s);
+  }
+
   Future<void> _ponerAlDia(Ref r, int intento) async {
     if (!r.mounted || _cambiado) return;
     try {
       final s = await r.read(pedidosRepositorioProvider).solicitudEnCurso();
       if (!r.mounted || _cambiado) return;
       final antes = state.value;
+      final acabado = s == null ? await _comoAcabo(r, antes) : null;
+      if (!r.mounted || _cambiado) return;
       poner(
         s == null
-            ? null
+            ? acabado
             : antes != null && antes.solicitud.id == s.id
             ? antes.con(solicitud: s)
             : EnCurso(solicitud: s, caduca: s.caducaEn),
@@ -333,6 +355,8 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     try {
       final s = await r.read(pedidosRepositorioProvider).solicitudEnCurso();
       if (!r.mounted) return;
+      final acabado = s == null ? await _comoAcabo(r, antes) : null;
+      if (!r.mounted) return;
       _porComprobar = false;
       espera.dejar();
       // Mientras tanto se pidió, cambió o cerró algo: eso es más nuevo.
@@ -340,7 +364,7 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
       if (s != null || antes != null) {
         poner(
           s == null
-              ? null
+              ? acabado
               : antes?.solicitud.id == s.id
               ? antes!.con(solicitud: s)
               : EnCurso(solicitud: s, caduca: s.caducaEn),
@@ -536,7 +560,8 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
         ..listen(funcionesProvider, (_, _) {});
     }
     final enCurso = ref.watch(pedidoEnCursoProvider).value;
-    if (enCurso == null || !(enCurso.abierta || enCurso.asignada)) {
+    if (enCurso == null ||
+        !(enCurso.abierta || enCurso.asignada || enCurso.porVer)) {
       return const SizedBox.shrink();
     }
     if (widget.soloViaje && !enCurso.viajeEnMarcha(ref.read(relojProvider)())) {
@@ -556,11 +581,34 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
       : '${ofertasTexto(o.cuantas)}'
             '${o.desde == null ? '' : ', ${o.cuantas == 1 ? 'por' : 'desde'} ${precioTexto(o.desde!)} ${o.moneda}'}';
 
+  static (IconData, String, String) _domicilio(EnCurso e) {
+    final d = e.solicitud.domicilio!;
+    final lleva = e.viaje == null ? 'Tu conductor' : primerNombre(e.viaje!.nombre);
+    return switch (e.solicitud.estado) {
+      EstadoSolicitud.completada => (
+        Icons.check_circle,
+        'Tu domicilio se entregó',
+        'Ver las cuentas',
+      ),
+      EstadoSolicitud.asignada => (
+        Icons.local_shipping,
+        d.recogidoEn == null
+            ? '$lleva va a recogerlo'
+            : '$lleva lleva tu paquete',
+        'Ver por dónde va',
+      ),
+      _ => (Icons.cancel, '$lleva no puede llevarlo', 'Ver por qué'),
+    };
+  }
+
   Widget _tarjeta(EnCurso enCurso, Duration falta) {
     final p = Paleta.de(context);
     final fallo = enCurso.fallo;
     final destino = enCurso.solicitud.destino;
-    final (icono, titulo, detalle) = enCurso.asignada
+    final (icono, titulo, detalle) = enCurso.solicitud.domicilio != null &&
+            !enCurso.abierta
+        ? _domicilio(enCurso)
+        : enCurso.asignada
         ? enCurso.llegadaEn != null
               ? (
                   Icons.where_to_vote,
@@ -593,7 +641,7 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
           child: InkWell(
             key: const Key('pedido-en-curso'),
             borderRadius: radio,
-            onTap: () => enCurso.asignada
+            onTap: () => enCurso.asignada || enCurso.porVer
                 ? context.push(Rutas.viaje).ignore()
                 : abrirPedido(context, ref),
             child: Padding(

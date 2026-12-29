@@ -107,23 +107,6 @@ class Contactos {
     }
   }
 
-  /// Cuánto hace del toque [t]. Sin reiniciar el teléfono lo dice su reloj interno, que no cambia al poner la hora; si no,
-  /// la hora, y si la atrasaron, cero.
-  static Duration _hace(
-    Map<String, dynamic> t,
-    DateTime ahora,
-    Arranque? arranque,
-  ) {
-    if (arranque != null && t['arranque'] == arranque.numero) {
-      final ms = arranque.ms - (t['ms'] as int);
-      if (ms >= 0) return Duration(milliseconds: ms);
-    }
-    final hace = ahora.difference(
-      DateTime.fromMillisecondsSinceEpoch(t['en'] as int),
-    );
-    return hace.isNegative ? Duration.zero : hace;
-  }
-
   /// Manda lo pendiente, hasta [porEnvio]. Lo llama la red cuando acaba de contestar y queda libre.
   Future<void> enviar() async {
     final enviar = _enviar;
@@ -140,7 +123,13 @@ class Contactos {
       final fuera = <Object?>{};
       final grupo = <Map<String, dynamic>>[];
       for (final t in lista) {
-        final hace = _hace(t, ahora, arranque);
+        final hace = haceDesde(
+          en: DateTime.fromMillisecondsSinceEpoch(t['en'] as int),
+          numero: t['arranque'] as int?,
+          ms: t['ms'] as int?,
+          ahora: ahora,
+          arranque: arranque,
+        );
         if (hace > caducan) {
           fuera.add(t['id']);
         } else if (grupo.length < porEnvio) {
