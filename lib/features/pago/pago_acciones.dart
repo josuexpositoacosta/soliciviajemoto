@@ -16,6 +16,9 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
 
   /// La última vez no se pudo preguntar, y por qué.
   Fallo? _fallo;
+
+  /// Lo que hay en [_pago] no se pudo comprobar ahora: cuánto hace que se vio la tarjeta.
+  Duration? _vistaHace;
   bool _adelantado = false;
   bool _hayTransfermovil = true;
 
@@ -120,6 +123,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     _numero.clear();
     setState(() {
       _pago = null;
+      _vistaHace = null;
       _elegida = null;
       _leido = null;
       _aEsta = null;
@@ -186,6 +190,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
       final l = ref.read(licenciaProvider).value;
       setState(() {
         _pago = _conSuTarjeta(pago);
+        _vistaHace = null;
         _tarda = tarda;
         _cargando = false;
         if (confirmado) {
@@ -200,11 +205,31 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
         if (pago.enRevision && l != null && !l.valida) _cambio = true;
       });
     } on Exception catch (e) {
+      final arranque = await ref.read(arranqueProvider)();
       if (!mounted) return;
       setState(() {
         _cargando = false;
         _fallo = Fallo.de(e);
+        _usarGuardada(arranque);
       });
+    }
+  }
+
+  /// No se pudo preguntar: la tarjeta guardada, si todavía vale, y desde cuándo es.
+  void _usarGuardada(Arranque? arranque) {
+    final guardado = ref.read(pagoGuardadoProvider);
+    final tarjeta = guardado.tarjeta;
+    // Con el servidor de antes no se guarda, y todo sigue como estaba.
+    if (tarjeta == null) return;
+    _vistaHace = tarjeta.hace(_ahora, arranque);
+    if (_vistaHace == null) {
+      // Caducó con la pantalla abierta.
+      _pago = null;
+    } else if (_pago == null) {
+      final p = guardado.vistoConTarjeta;
+      if (p != null && p.sePuedePagar && (p.debe || _adelantado)) {
+        _pago = _conSuTarjeta(p);
+      }
     }
   }
 
@@ -229,7 +254,11 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     if (es(cobro)) return pago;
     final otra = pago.tarjetas.where(es).firstOrNull;
     if (otra != null) return pago.pagandoA(otra);
-    if (aMedias && f.pasos.contains(PasoPago.tarjeta)) _cambioTarjeta = true;
+    if (aMedias &&
+        (f.pasos.contains(PasoPago.tarjeta) ||
+            f.pasos.contains(PasoPago.otroTelefono))) {
+      _cambioTarjeta = true;
+    }
     _porCopiar.addAll(const [PasoPago.tarjeta, PasoPago.telefono]);
     _aEsta = null;
     return pago;
@@ -310,6 +339,12 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
       _hayTransfermovil = abrio;
       _salio = abrio;
     });
+  }
+
+  /// El QR. Se apunta: si se cierra la app mientras el otro paga, vuelve aquí.
+  Future<void> _desdeOtro() async {
+    _ir(VistaPago.otroTelefono);
+    await _guardado.paso(PasoPago.otroTelefono, _vistos);
   }
 
   Future<void> _poner(String codigo) async {
@@ -738,21 +773,15 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
   }
 
   Future<void> _whatsapp(String numero) async {
-    final perfil = ref.read(perfilProvider).value;
-    final tel = perfil?.telefono;
-    final aviso = _suAviso?.corto;
-    final transaccion = _suNumero;
-    final plan = _loUltimo?.plan;
     final abrio = await ref
         .read(telefonoPagoProvider)
         .whatsapp(
           numero,
-          [
-            'Hola. Soy ${perfil?.nombre ?? ''}${tel == null ? '' : ', teléfono $tel'}.',
-            'Necesito ayuda con el pago de mi plan${plan == null ? '' : ' (${dinero(plan.importe, plan.moneda)})'}.',
-            if (aviso != null) 'Aviso $aviso.',
-            if (transaccion != null) 'Transacción $transaccion.',
-          ].join(' '),
+          textoAyudaPago(
+            perfil: ref.read(perfilProvider).value,
+            guardado: ref.read(pagoGuardadoProvider),
+            pago: _loUltimo,
+          ),
         );
     if (!mounted) return;
     setState(
@@ -763,19 +792,12 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
   }
 
   /// El aviso del servidor que es este pago.
-  AvisoServidor? get _suAviso {
-    final avisos = _loUltimo?.avisos ?? const <AvisoServidor>[];
-    final id = ref.read(pagoGuardadoProvider).enCurso?.idAviso;
-    return avisos.where((a) => a.id == id).firstOrNull ??
-        avisos.where((a) => a.paso.loTiene && !a.deMas).firstOrNull;
-  }
+  AvisoServidor? get _suAviso =>
+      avisoDeAhora(ref.read(pagoGuardadoProvider), _loUltimo);
 
   /// El número de transacción que tiene el servidor, o el que se dio aquí.
-  String? get _suNumero {
-    final f = ref.read(pagoGuardadoProvider).enCurso;
-    final n = f?.numeroServidor ?? _suAviso?.numero ?? f?.numero;
-    return n == null || n.isEmpty ? null : n;
-  }
+  String? get _suNumero =>
+      numeroDeAhora(ref.read(pagoGuardadoProvider), _loUltimo);
 
   String? get _suImporte {
     final aviso = _suAviso;

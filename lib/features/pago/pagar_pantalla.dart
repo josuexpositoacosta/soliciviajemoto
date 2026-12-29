@@ -16,6 +16,8 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/volver_al_inicio.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pago/ayuda_pago.dart';
+import 'package:soliciviajemoto/features/pago/ayuda_pago_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/confirma_sms.dart';
 import 'package:soliciviajemoto/features/pago/en_espera.dart';
 import 'package:soliciviajemoto/features/pago/envio_pago.dart';
@@ -27,7 +29,9 @@ import 'package:soliciviajemoto/features/pago/mis_pagos_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/numero_sms.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/pago/piezas_pago.dart';
+import 'package:soliciviajemoto/features/pago/qr_pago.dart';
 import 'package:soliciviajemoto/features/pago/sms_pago.dart';
+import 'package:soliciviajemoto/features/pago/tarjeta_guardada.dart';
 import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
 import 'package:soliciviajemoto/features/pago/vista_pago.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
@@ -42,8 +46,9 @@ part 'pago_vistas.dart';
 /// «Tu pago»: PA1, PA2, PA4 y PA5 en una sola pantalla que cambia según en qué está el pago (`vistaPago`). Todo lo que lleva al
 /// pago abre esta, y siempre sale donde iba.
 ///
-/// `mi_pago` solo se pide con ella abierta. La tarjeta vive en la memoria de la pantalla y en ningún otro sitio. Aquí nunca se
-/// pide el PIN ni la tarjeta de quien paga, ni se hace la transferencia ni se llama: se abre Transfermóvil o el marcador.
+/// `mi_pago` solo se pide con ella abierta. La tarjeta se guarda unos días para pagar sin internet (`TarjetaGuardada`), y
+/// entonces se dice desde cuándo es. Aquí nunca se pide el PIN ni la tarjeta de quien paga, ni se hace la transferencia ni
+/// se llama: se abre Transfermóvil o el marcador.
 class PagarPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -86,6 +91,7 @@ class _PagarPantallaState extends _Acciones with _Vistas {
         VistaPago.prepara => _prepara(p!),
         VistaPago.rellena => _rellena(p!),
         VistaPago.codigo => _codigo(p!),
+        VistaPago.otroTelefono => _otroTelefono(p!),
         VistaPago.pregunta => _pregunta(),
         VistaPago.noSe => _noSabe(guardado.enCurso!),
         VistaPago.luego => _luego(guardado.enCurso!),
@@ -111,9 +117,11 @@ class _PagarPantallaState extends _Acciones with _Vistas {
         VistaPago.confirmado => _confirmadoYa(),
       };
 
-  static GuiaAyuda _guia(VistaPago vista) => switch (vista) {
+  GuiaAyuda _guia(VistaPago vista) => switch (vista) {
+    VistaPago.prepara when _vistaHace != null => guiaPagarSinRed,
     VistaPago.rellena => guiaRellenar,
     VistaPago.codigo => guiaCodigo,
+    VistaPago.otroTelefono => guiaOtroTelefono,
     VistaPago.pregunta => guiaAvisar,
     VistaPago.noSe || VistaPago.luego => guiaNoSe,
     VistaPago.numero => guiaNumeroPago,
@@ -157,7 +165,9 @@ class _PagarPantallaState extends _Acciones with _Vistas {
         _elegida = null;
         _errorNumero = _notaNumero = null;
       }),
-      VistaPago.rellena || VistaPago.codigo => () => _ir(VistaPago.prepara),
+      VistaPago.rellena ||
+      VistaPago.codigo ||
+      VistaPago.otroTelefono => () => _ir(VistaPago.prepara),
       _ => null,
     };
   }

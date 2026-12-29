@@ -14,6 +14,7 @@ class FilaAccion extends StatelessWidget {
     this.tono = Tono.neutro,
     this.cargando = false,
     this.suelta = false,
+    this.flecha = true,
   }) : assert(icono != null || dibujo != null);
 
   final IconData? icono;
@@ -30,6 +31,9 @@ class FilaAccion extends StatelessWidget {
 
   /// En una hoja o en una tarjeta que ya pone su margen, en vez de dentro de [ListaFilas].
   final bool suelta;
+
+  /// Sin ella, para lo que ahora no lleva a ningún sitio.
+  final bool flecha;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +86,7 @@ class FilaAccion extends StatelessWidget {
                   height: 24,
                   child: CircularProgressIndicator(strokeWidth: 3),
                 )
-              else
+              else if (flecha)
                 Icon(Icons.chevron_right, color: p.tenue),
             ],
           ),

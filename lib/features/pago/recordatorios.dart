@@ -78,7 +78,9 @@ Recordatorio? recordatorioPago(PagoGuardado guardado) {
   } else if (f.porBuscar) {
     textos = (
       'Busca el número de tu pago',
-      'Sale entre tus 10 últimas operaciones. Abre la app y te decimos cómo. No pagues otra vez.',
+      f.desdeOtro
+          ? 'Está en el SMS de quien pagó. Pídeselo y ponlo en la app. No pagues otra vez.'
+          : 'Sale entre tus 10 últimas operaciones. Abre la app y te decimos cómo. No pagues otra vez.',
     );
   } else {
     textos = null;

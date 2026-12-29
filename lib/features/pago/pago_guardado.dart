@@ -20,6 +20,7 @@ import 'package:soliciviajemoto/features/pago/envio_pago.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/hora_recordatorio.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
+import 'package:soliciviajemoto/features/pago/tarjeta_guardada.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart'
     show nuevoIdProvider;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -29,6 +30,7 @@ class PagoGuardado {
   const new({
     this.cargado = false,
     this.datos,
+    this.tarjeta,
     this.fichas = const [],
     this.sinEscribir = const {},
     this.respuestasSolas = 0,
@@ -38,6 +40,17 @@ class PagoGuardado {
 
   /// Lo último de `mi_pago`, sin `cobro`. Es solo una copia: al salir de la cuenta se borra.
   final Map<String, dynamic>? datos;
+
+  /// A dónde se paga, con cuándo se vio. Antes de enseñarla hay que mirar [TarjetaGuardada.hace].
+  final TarjetaGuardada? tarjeta;
+
+  /// Lo último visto, sin a dónde pagar.
+  MiPago? get visto => datos == null ? null : MiPago.desde(datos!);
+
+  /// Lo mismo, con la tarjeta guardada.
+  MiPago? get vistoConTarjeta => datos == null || tarjeta == null
+      ? null
+      : MiPago.desde({...datos!, ...tarjeta!.datos});
 
   /// Los pagos sin cerrar de esta cuenta, del más viejo al más nuevo.
   final List<FichaPago> fichas;
@@ -100,12 +113,14 @@ class PagoGuardado {
 
   PagoGuardado _con({
     Map<String, dynamic>? datos,
+    TarjetaGuardada? Function()? tarjeta,
     List<FichaPago>? fichas,
     Set<String>? sinEscribir,
     int? respuestasSolas,
   }) => PagoGuardado(
     cargado: cargado,
     datos: datos ?? this.datos,
+    tarjeta: tarjeta == null ? this.tarjeta : tarjeta(),
     fichas: fichas ?? this.fichas,
     sinEscribir: sinEscribir ?? this.sinEscribir,
     respuestasSolas: respuestasSolas ?? this.respuestasSolas,
@@ -169,6 +184,7 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
 
   Future<void> _leer(Ref r, String? id) async {
     Map<String, dynamic>? datos;
+    TarjetaGuardada? tarjeta;
     var fichas = const <FichaPago>[];
     if (id != null) {
       final copia = r.read(copiaLocalProvider);
@@ -186,10 +202,25 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
         // Guardado por otra versión de la app: se vuelve a pedir.
         datos = null;
       }
+      final guardada = await copia.leer(id, ParteCopia.tarjetaPago);
+      tarjeta = TarjetaGuardada.desde(guardada);
+      if (guardada != null) {
+        final ahora = r.read(relojProvider);
+        final arranque = await r.read(arranqueProvider)();
+        if (tarjeta?.hace(ahora(), arranque) == null) {
+          tarjeta = null;
+          await copia.quitar(ParteCopia.tarjetaPago);
+        }
+      }
     }
     await null;
     if (!r.mounted) return;
-    state = PagoGuardado(cargado: true, datos: datos, fichas: fichas);
+    state = PagoGuardado(
+      cargado: true,
+      datos: datos,
+      tarjeta: tarjeta,
+      fichas: fichas,
+    );
   }
 
   static List<FichaPago> _ordenadas(List<FichaPago> fichas) =>
@@ -525,6 +556,11 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
   }
 
   Future<void> _apuntarEstado(_Cuenta c, ResultadoAviso r) async {
+    // Ya avisó: como hace el servidor, no se le enseña dónde pagar otra vez.
+    if (const {'en_revision', 'confirmado'}.contains(r.estado)) {
+      await _quitarTarjeta(c);
+      if (!c.r.mounted) return;
+    }
     final antes = state.datos;
     if (antes == null) return;
     await _verDatos(
@@ -544,6 +580,41 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     await c.r
         .read(copiaLocalProvider)
         .guardar(c.usuario, ParteCopia.pagoVisto, datos);
+  }
+
+  /// Guarda a dónde se paga para cuando no haya internet, o lo quita si el servidor ya no lo enseña. Con el servidor de antes
+  /// no se guarda.
+  Future<void> _verTarjeta(
+    _Cuenta c,
+    Map<String, dynamic> datos,
+    MiPago pago, {
+    required bool adelantado,
+  }) async {
+    final sabe = c.r.read(servidorAvisosProvider).aceptaId;
+    if (sabe && pago.sePuedePagar) {
+      final arranque = await c.r.read(arranqueProvider)();
+      if (!c.r.mounted) return;
+      final nueva = TarjetaGuardada(
+        datos: MiPago.soloTarjetas(datos),
+        vista: c.r.read(relojProvider)(),
+        arranque: arranque,
+      );
+      state = state._con(tarjeta: () => nueva);
+      await c.r
+          .read(copiaLocalProvider)
+          .guardar(c.usuario, ParteCopia.tarjetaPago, nueva.aMapa());
+      return;
+    }
+    // Si solo es que todavía no le toca, no dice nada de la tarjeta.
+    final noToca =
+        !pago.debe && !adelantado && !pago.gratis && !pago.enRevision;
+    if (!sabe || !noToca) await _quitarTarjeta(c);
+  }
+
+  Future<void> _quitarTarjeta(_Cuenta c) async {
+    if (state.tarjeta == null) return;
+    state = state._con(tarjeta: () => null);
+    await c.r.read(copiaLocalProvider).quitar(ParteCopia.tarjetaPago);
   }
 
   /// Pregunta al servidor cómo va (`mi_pago`) y pone al día el diario. `confirmado`: lo que estaba en revisión ya está
@@ -581,6 +652,9 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
           'bancos': ?vistos?['bancos'],
           ...MiPago.sinTarjeta(datos),
         });
+      }
+      if (c.r.mounted) {
+        await _verTarjeta(c, datos, pago, adelantado: adelantado);
       }
       if (c.r.mounted) unawaited(enviarPendientes());
       return (pago: pago, confirmado: confirmado);

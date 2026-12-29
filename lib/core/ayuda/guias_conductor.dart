@@ -342,9 +342,9 @@ const guiaPagar = GuiaAyuda(
       'Pagas en Transfermóvil, vuelves aquí y nos dices. Si se apaga el teléfono, sigues donde ibas.',
     ),
     PasoAyuda(
-      'pagar-por-codigo',
-      'Sin internet',
-      'También puedes pagar llamando a un código. Solo hace falta cobertura.',
+      'otras-formas',
+      'De otra forma',
+      'Llamando a un código, sin internet, o desde otro teléfono con un QR.',
     ),
     PasoAyuda(
       'ya-esta-pagado',
@@ -355,6 +355,40 @@ const guiaPagar = GuiaAyuda(
       'empezar-a-pagar',
       'Empezar',
       'Te lleva a los datos para copiar. Aquí nunca te pedimos el PIN.',
+    ),
+  ],
+);
+
+const guiaPagarSinRed = GuiaAyuda(
+  id: 'pagar_sin_red',
+  rol: RolGuia.conductor,
+  orden: 383,
+  pantalla: 'Tu pago: sin internet',
+  pasos: [
+    PasoAyuda(
+      'tarjeta-vista',
+      'La tarjeta puede ser vieja',
+      'Es la última que viste con internet. La guardamos 7 días; después hay que conectarse.',
+    ),
+    PasoAyuda(
+      'tarjeta-guardada',
+      'Cuánto y a quién',
+      'Lo que cuesta tu plan y a nombre de quién va la tarjeta.',
+    ),
+    PasoAyuda(
+      'pagar-por-codigo',
+      'Pagar por código',
+      'Llamas a un código y pagas sin gastar datos. Solo hace falta cobertura.',
+    ),
+    PasoAyuda(
+      'ver-tarjeta-hoy',
+      'La tarjeta de hoy',
+      'Si te conectas un momento, tócalo antes de pagar: así sabes que no cambió.',
+    ),
+    PasoAyuda(
+      'ya-esta-pagado',
+      'Si ya pagaste',
+      'Toca aquí tú, o si pagó otra persona por ti. No pagues dos veces.',
     ),
   ],
 );
@@ -389,6 +423,35 @@ const guiaRellenar = GuiaAyuda(
       'ya-termine',
       'Al terminar',
       'Tócalo cuando acabes. Te preguntamos si llegaste a pagar.',
+    ),
+  ],
+);
+
+const guiaOtroTelefono = GuiaAyuda(
+  id: 'pago_otro_telefono',
+  rol: RolGuia.conductor,
+  orden: 385,
+  pantalla: 'Tu pago: desde otro teléfono',
+  pasos: [
+    PasoAyuda(
+      'qr-pago',
+      'El QR',
+      'Lleva la tarjeta donde se paga y el móvil a confirmar. Nada tuyo, ni el importe.',
+    ),
+    PasoAyuda(
+      'pasos-otro',
+      'Qué hace el otro',
+      'Escanea, escribe el monto y paga. El SMS le llega a su teléfono: pídeselo.',
+    ),
+    PasoAyuda(
+      'datos-a-mano',
+      'Si no lee el QR',
+      'Que ponga estos datos a mano en Transfermóvil. Es lo mismo.',
+    ),
+    PasoAyuda(
+      'ya-esta-pagado',
+      'Cuando haya pagado',
+      'Tócalo y pon el número de su SMS. Si no lo tienes, avísanos igual.',
     ),
   ],
 );
@@ -472,6 +535,11 @@ const guiaNoSe = GuiaAyuda(
       'Si te llegó un SMS',
       'Cópialo de tus mensajes y pégalo: así lo encontramos antes.',
     ),
+    PasoAyuda(
+      'pedir-ayuda',
+      'Si no te sale',
+      'Habla con una persona. El mensaje ya va escrito y tú lo envías.',
+    ),
   ],
 );
 
@@ -502,9 +570,9 @@ const guiaConfirmar = GuiaAyuda(
       'Si lo escribiste mal, cámbialo. No empieza otro pago.',
     ),
     PasoAyuda(
-      'captura-whatsapp',
-      'Hablar con nosotros',
-      'Se abre WhatsApp con el mensaje ya escrito. No mandes nunca tu PIN.',
+      'pedir-ayuda',
+      'Hablar con una persona',
+      'Con el mensaje ya escrito: tú lo envías. No mandes nunca tu PIN ni tu tarjeta.',
     ),
   ],
 );
@@ -529,6 +597,11 @@ const guiaNumeroPago = GuiaAyuda(
       'no-lo-tengo',
       'Si no lo tienes',
       'No pasa nada: hay otra forma de encontrarlo.',
+    ),
+    PasoAyuda(
+      'pedir-ayuda',
+      'Si no te sale',
+      'Habla con una persona. El mensaje ya va escrito y tú lo envías.',
     ),
   ],
 );
@@ -558,6 +631,11 @@ const guiaBuscarPago = GuiaAyuda(
       'pegar-sms',
       'Si ya te llegó',
       'Pega el mensaje aquí y lo miramos igual.',
+    ),
+    PasoAyuda(
+      'pedir-ayuda',
+      'Si no te sale',
+      'Habla con una persona. El mensaje ya va escrito y tú lo envías.',
     ),
   ],
 );
@@ -620,10 +698,34 @@ const guiaMisPagos = GuiaAyuda(
   ],
 );
 
+const guiaAyudaPago = GuiaAyuda(
+  id: 'ayuda_pago',
+  rol: RolGuia.conductor,
+  orden: 395,
+  pantalla: 'Ayuda con mi pago',
+  pasos: [
+    PasoAyuda(
+      'canales-ayuda',
+      'Con quién hablar',
+      'Toca uno y se abre su app o el teléfono. Mira el horario antes.',
+    ),
+    PasoAyuda(
+      'canales-luego',
+      'Lo que pide internet',
+      'WhatsApp y Telegram se podrán tocar cuando te conectes.',
+    ),
+    PasoAyuda(
+      'texto-ayuda',
+      'El mensaje',
+      'Ya va escrito para encontrar tu pago. Tú lo envías. No añadas nunca tu PIN ni tu tarjeta.',
+    ),
+  ],
+);
+
 const guiaNumero = GuiaAyuda(
   id: 'comprobar_numero',
   rol: RolGuia.conductor,
-  orden: 395,
+  orden: 396,
   pantalla: 'Comprueba tu número',
   pasos: [
     PasoAyuda(
