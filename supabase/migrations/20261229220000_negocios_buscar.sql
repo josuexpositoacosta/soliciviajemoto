@@ -338,6 +338,8 @@ stable
 security definer
 set search_path = ''
 set jit = off
+-- La distancia de «tras» tiene que ir entera: la base la escribe redondeada, y se saltaba a los que están en el mismo sitio.
+set extra_float_digits = 1
 as $$
 declare
   aqui extensions.geography;
