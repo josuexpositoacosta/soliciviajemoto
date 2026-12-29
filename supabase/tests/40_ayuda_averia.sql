@@ -367,6 +367,8 @@ begin
   assert r @> '{"dias": 3, "personas": 4, "quedan": 4, "se_pausan": 1, "mas": false}', r::text;
   assert (select string_agg(right(f ->> 'nombre', 2) || ' ' || round(extract(epoch from (f ->> 'quedaria')::timestamptz - now()) / 86400) || case when f ? 'se_pausa' then ' pausa' else '' end,
     ', ' order by n) from jsonb_array_elements(r -> 'filas') with ordinality x(f, n)) = 'a2 -10 pausa, a1 40, a3 -2, a5 27', r ->> 'filas';
+  assert (select string_agg(right(f ->> 'nombre', 2) || ' ' || round(extract(epoch from (f ->> 'vence')::timestamptz - now()) / 86400), ', ' order by n)
+    from jsonb_array_elements(r -> 'filas') with ordinality x(f, n)) = 'a2 3, a1 43, a3 3, a5 30', 'cuándo vence ahora: ' || (r ->> 'filas');
   assert pg_temp.quedan() like 'a1=43 a2=3 %', 'solo mirar no cambia nada';
   h := r ->> 'huella';
   perform pg_temp.falla(format('select public.control_deshacer_dias(%L, null)', pg_temp.v(4)), 'PT409', 'cambio');

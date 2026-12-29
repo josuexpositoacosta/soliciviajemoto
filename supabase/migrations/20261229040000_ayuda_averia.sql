@@ -761,16 +761,16 @@ as $$
   select l.usuario_id, z.vence, n.vence, n.pausa,
          coalesce(a.cobro_desde <= now() and n.pausa <= now() and s.causa is null and not privado.trabaja_esperando(l.usuario_id)
                   and (select public.falta_dato_cobro()) is null, false),
-         (m.l).hasta, (m.l).guardado
+         (m.sin).hasta, (m.sin).guardado
   from privado.plazos x
   join public.licencias l on l.usuario_id = x.usuario_id
   cross join public.ajustes a
   cross join lateral (select y.de_mas, y.guardado_de_mas from privado.repasar_plazos(x.orden) y order by y.n_orden desc limit 1) r
   cross join lateral (
     select jsonb_populate_record(l, jsonb_build_object('hasta', greatest(l.desde + interval '1 second', l.hasta - r.de_mas),
-             'guardado', greatest(interval '0', l.guardado - r.guardado_de_mas))) as l offset 0) m
+             'guardado', greatest(interval '0', l.guardado - r.guardado_de_mas))) as sin offset 0) m
   cross join lateral public.plazo_licencia(l, a) z
-  cross join lateral public.plazo_licencia(m.l, a) n
+  cross join lateral public.plazo_licencia(m.sin, a) n
   cross join lateral public.situacion_licencia(l.usuario_id) s
   where x.averia_id = p_id;
 $$;
