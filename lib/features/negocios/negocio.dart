@@ -58,7 +58,7 @@ class ListasNegocios {
   final List<String> unidades;
   final List<String> unidadesServicio;
 
-  /// Cuántos artículos y cuántas secciones caben. El servidor aún no los manda: van los de salida y manda él.
+  /// Cuántos artículos y cuántas secciones caben.
   final int productos;
   final int secciones;
   final String? version;

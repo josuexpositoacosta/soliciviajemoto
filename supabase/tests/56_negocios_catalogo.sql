@@ -105,7 +105,7 @@ declare r jsonb; marca timestamptz;
 begin
   perform pg_temp.soy('c1');
   r := public.negocio_listas();
-  assert r @> '{"dias_precio": 15, "lista": 20, "ofertas": {"caben": 1, "dias": 30}}' and r #> '{unidades,producto}' ? 'la libra' and r #> '{unidades,servicio}' ? 'cada vez', r::text;
+  assert r @> '{"dias_precio": 15, "lista": 20, "productos": 100, "secciones": 12, "ofertas": {"caben": 1, "dias": 30}}' and r #> '{unidades,producto}' ? 'la libra' and r #> '{unidades,servicio}' ? 'cada vez', r::text;
   assert jsonb_path_query_array(r, '$.categorias[*] ? (@.servicios_primero == true).nombre') = '["Mecánico", "Ponchera"]', r::text;
   perform pg_temp.soy('ad');
   marca := (public.control_categorias() ->> 'cambiada_en')::timestamptz;
