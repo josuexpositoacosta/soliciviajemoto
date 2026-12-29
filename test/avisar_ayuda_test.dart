@@ -395,6 +395,7 @@ void main() {
     Future<void> abrir(
       WidgetTester tester, {
       PedidosFalso? pedidos,
+      bool lista = true,
       double escala = 1,
       Map<String, Object>? memoria,
     }) => arrancar(
@@ -406,7 +407,10 @@ void main() {
       pedidos: pedidos,
       red: AvisoRedFalso(),
       escalaTexto: escala,
-      memoria: {MemoriaVista.clave: true, ...memoria ?? ayudaEncendida()},
+      memoria: {
+        if (lista) MemoriaVista.clave: true,
+        ...memoria ?? ayudaEncendida(),
+      },
     );
 
     Future<void> abrirAyudar(WidgetTester tester) async {
@@ -417,17 +421,28 @@ void main() {
       expect(find.byType(AyudarPantalla), findsOneWidget);
     }
 
-    testWidgets('no tapa las solicitudes ni se abre sola', (tester) async {
-      movil(tester);
-      servidor.fichas['p1'] = deOtro(ahora(tester));
-      await abrir(
+    for (final (como, lista, suya) in [
+      ('la lista', true, 'solicitud-s1'),
+      ('el mapa', false, 'ficha-s1'),
+    ]) {
+      testWidgets('en $como no quita la solicitud ni se abre sola', (
         tester,
-        pedidos: PedidosFalso()..cercanas = [solicitud('s1')],
-      );
-      expect(clave('ficha-s1'), findsOneWidget);
-      expect(clave('fila-ayudar'), findsOneWidget);
-      expect(find.byType(AyudarPantalla), findsNothing);
-    });
+      ) async {
+        movil(tester);
+        servidor.fichas['p1'] = deOtro(ahora(tester));
+        await abrir(
+          tester,
+          lista: lista,
+          pedidos: PedidosFalso()..cercanas = [solicitud('s1')],
+        );
+        expect(clave(suya), findsOneWidget);
+        expect(
+          find.byKey(const Key('fila-ayudar'), skipOffstage: false),
+          findsOneWidget,
+        );
+        expect(find.byType(AyudarPantalla), findsNothing);
+      });
+    }
 
     testWidgets('«Voy»: antes ni nombre ni teléfono; después, el camino', (
       tester,
