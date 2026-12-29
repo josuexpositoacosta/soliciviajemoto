@@ -291,7 +291,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8B5 | Control: CP1, y bancos y códigos en Cobro. **Hecha y unida (28-12-2026), con Actions en verde.** Falta verla en un teléfono | P2 | 🏋️ | 8B2, 8A4 | 🧪 |
 | 8B11 | Control: CP2, avisar del repaso, «Leer desde» una fecha y aviso de horas sin leer. **Hecha y unida (28-12-2026), con Actions en verde.** Un SMS que no se entendió deja ese rato «sin leer», nunca «no aparece». En el celular: elegir qué teléfono es cada SIM, «Leer ahora», «Leer desde una fecha» sin repetidos, en modo avión, y con la hora cambiada. La parte de Android no tiene pruebas automáticas | P2 | 🏋️ | 8B7, 8B5 | 🧪 |
 | 8B12 | Control: CP3, escribiendo el número dos veces. Enseña también las novedades (`mis_novedades`), que hoy control no lee. **Hecha y en verde (28-12-2026).** «Cobrar en esta tarjeta» retira la anterior; para dejarla de reserva, las flechas. En el celular: que la segunda casilla no deje pegar, letra grande, sin red, y la tira al cambiarla otro administrador | P2 | 🏋️ | 8B6, 8A4 | 🧪 |
-| 8B13 | Control: CP4 y CP5, ya con el diseño nuevo de control | P2 | 🏋️ | 8B8, 8A4, 8J1 | 🔄 |
+| 8B13 | Control: CP4 y CP5, ya con el diseño nuevo de control. **Hecha y unida (29-12-2026).** En el celular: «Probar» con los cuatro canales sin mandar ni llamar, letra grande en la vista previa y al elegir varios, y cortar internet justo al dar los días | P2 | 🏋️ | 8B8, 8A4, 8J1 | 🧪 |
 | 8B14 | App: tiempo sin red medido con el contador interno de Android además de la hora, y su mensaje. **Hecho y en verde.** Si la hora no cuadra se sigue trabajando y se pregunta al servidor cada 5 min. En el celular, sin red: cambiar la hora adelante y atrás, y reiniciar; sigue trabajando, y al volver la red todo normal. Queda para el pago la lámina de la hora con «Abrir los ajustes». **Visto en el Redmi:** atrasada 3 horas y 400 días sigue funcionando, también al reabrir. **Al devolver la fecha, Mis viajes entra bien** | P2 | 🪶 | 8.0 | ✅ |
 | 8B15 | App: **diario del pago**: escribir y comprobar cada paso antes de darlo; no se pierde al salir, con la memoria llena ni al actualizar. Va antes que 8B3. **Hecha y en verde (28-12-2026).** `pagoGuardadoProvider`; falta mandar el id cuando esté 8B2. En el celular, con una cuenta a la que le toque pagar: forzar el cierre a mitad, salir y entrar, avisar sin red y actualizar con un pago a medias | P2 | 🏋️ | 8.0 | 🧪 |
 | 8B16 | App y base: «Mi pago» también en «Tu cuenta está en otro teléfono» | P2 | 🏋️ | 8B2, 8B4 | ⬜ |
@@ -303,10 +303,10 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8C1 | Base: pedir un domicilio, verlo y ofertar, aceptar o no domicilios, y apps viejas sin ellos | P2 | 🪶 | 8A2 | 🔄 |
-| 8C2 | Base: recogido, entregar con y sin código, por aclarar, archivo y borrado de los datos de quien recibe | P2 | 🪶 | 8C1 | ⬜ |
-| 8C3 | App: DO1, y mandar el código | P2 | 🏋️ | 8C1, 8A3 | ⬜ |
-| 8C4 | App: DO2 en la lista, el mapa y «Tu oferta»; interruptor del perfil | P2 | 🏋️ | 8C1, 8A3 | ⬜ |
+| 8C1 | Base: pedir un domicilio, verlo y ofertar, aceptar o no domicilios, y apps viejas sin ellos. **Hecha y aplicada en la nube (29-12-2026), 44 de 44 pruebas**; apagada y sin poder encenderse hasta la 8C2. En el celular: que la app instalada siga pidiendo y ofertando igual | P2 | 🪶 | 8A2 | 🧪 |
+| 8C2 | Base: recogido, entregar con y sin código, por aclarar, archivo y borrado de los datos de quien recibe | P2 | 🪶 | 8C1 | 🔄 |
+| 8C3 | App: DO1, y mandar el código | P2 | 🏋️ | 8C1, 8A3 | 🔄 |
+| 8C4 | App: DO2 en la lista, el mapa y «Tu oferta»; interruptor del perfil | P2 | 🏋️ | 8C1, 8A3 | 🔄 |
 | 8C5 | App: DO3 y DO4 de los dos, con la entrega sin red; archivo y «Mi día» | P2 | 🏋️ | 8C2, 8C3, 8C4 | ⬜ |
 | 8C6 | Control: CD1 | P2 | 🏋️ | 8C2, 8A4 | ⬜ |
 | V8C | Comprobación con dos cuentas: entrega en modo avión, sin código, función apagada a mitad y borrado a los días puestos | P2 | 🏋️ | 8C1–8C6 | ⬜ |
@@ -386,7 +386,7 @@ las reglas del negocio. Las piezas y su reparto se ajustan con el diseño aproba
 | 8J5 | Control: cuentas por revisar, una vez por pareja, y qué pasa al tocar cada botón. **Hecha y unida (29-12-2026), con Actions en verde.** En el celular: quitar una chapa de dos con un toque y que baje el número en Inicio y en Conductores, tarjetas con letra grande, modo avión, y dos administradores a la vez | P2 | 🏋️ | 8J1, 8J9 | 🧪 |
 | 8J6 | Control: todo el cobro junto (tarifas, tarjetas, teléfono que lee los SMS e inicio), y ajustes de las funciones por grupos. **Hecha y unida (29-12-2026), con Actions en verde.** En el celular: «Leídos hasta…» con la lectura encendida y al quitar el permiso, editar una tarifa con gente y cancelar, llegar a «¿Seguro?» en la fecha y volver sin guardar, y Domicilio con letra grande | P1 | 🏋️ | 8J1, 8J9 | 🧪 |
 | 8J7 | Control: guía de la primera vez, que pone en marcha el cobro haciendo las cosas de verdad: con su avance, se deja, se retoma y se repite | P1 | 🏋️ | 8J2, 8J3, 8J6 | 🔄 |
-| 8J8 | Control: el «?» de cada pantalla, reescrito: qué hago aquí y qué pasa si toco esto | P2 | 🪶 | 8J2 a 8J6 | 🔄 |
+| 8J8 | Control: el «?» de cada pantalla, reescrito: qué hago aquí y qué pasa si toco esto. **Hecha y unida (29-12-2026)**, con «Lo decidió: …» en la ficha. En el celular: abrir los «?» de Pagos, de un pago y de «Cómo se busca un pago», con letra grande | P2 | 🪶 | 8J2 a 8J6 | 🧪 |
 | V8J | Comprobación en un celular, por alguien que no la hizo: cada tarea de la 8J0 sin ayuda y contando toques, la guía desde cero y dejada a medias, letra al 200 %, claro y oscuro, sin internet, y que no falta ninguna función. Con ella se cierra V5 | P1 | 🏋️ | 8J1–8J8 | ⬜ |
 
 ### Grupo I · Cierre
@@ -443,11 +443,12 @@ Funciona: buscar, también con faltas; pedir con destino y nota; ofertas con pre
 | S-F19 | Control: con letra al 200 %, la fila de un conductor de nombre largo ocupa casi dos pantallas en las pruebas. **Hecha:** con la letra de la app, de 678 a 560 puntos como mucho | `conductores_pantalla.dart` | 🧪 |
 | S-F20 | Las dos apps leen la misma cola de novedades de la cuenta: con una cuenta que es administradora y usuaria, una app puede llevarse y borrar el aviso que iba para la otra. Cada aviso tiene que decir para qué app es, y cada app borrar solo los suyos. **Hecho y aplicado en la nube (28-12-2026);** las apps instaladas no cambian. En el celular, con una cuenta administradora en las dos apps: otro administrador cambia un contacto de ayuda; abrir viajes no lo enseña ni lo borra, y control sí lo enseña | base, `mis_novedades`, después de 8B8 | 🧪 |
 | S-F21 | Control: buscar en Conductores no filtra al dejar de escribir, solo al tocar la lupa del teclado | `conductores_pantalla.dart`, con 8J4 | 🧪 |
-| S-F22 | Control, menores: el «?» de «Pago» habla de una función apagada y siempre está encendida; en Pagos, las dos filas de botones se ven iguales y no se nota que la segunda filtra la primera; el Resumen no dice que el teléfono para cobrar se pone en la tarjeta | Con 8J2, 8J3 y 8J8 | ⬜ |
+| S-F22 | Control, menores: el «?» de «Pago» habla de una función apagada y siempre está encendida; en Pagos, las dos filas de botones se ven iguales y no se nota que la segunda filtra la primera; el Resumen no dice que el teléfono para cobrar se pone en la tarjeta | Con 8J2, 8J3 y 8J8 | 🧪 |
 | S-F23 | Si dos conductores guardan la misma chapa en el mismo instante, puede que ninguno vea al otro y no salga el aviso de chapa repetida. Comprobado con una prueba a la vez y arreglado: el segundo espera al primero. Aplicado en la nube con 8B17 | Con 8B17 | ✅ |
 | S-F24 | Control: dos administradores que guardan el mismo ajuste, tarifa o WhatsApp de cobro casi a la vez pueden pisarse. La app ya mira justo antes de guardar; para cerrarlo del todo tiene que comprobarlo el servidor, como ya hace con funciones y tarjetas | Base, después de 8B17 | 🔄 |
 | S-F25 | Deshacer los días dados por una avería a 5.000 conductores tardó una vez 7,4 s, cerca del corte de 8 s; lo normal es de 0,4 a 2,1 s. Buscar por qué y que no dependa del plan que elija la base | Base, después de 8B17 | 🔄 |
-| S-F26 | Pagos de control: enseñar «Puede ser de…» (`puede_ser`, ya lo manda el servidor) y, en el botón de la lista, hasta qué día quedaría pagado (falta que `control_pagos` mande `hasta` en los pendientes) | Con 8J8; la base, después de 8C1 | ⬜ |
+| S-F26 | Pagos de control: «Puede ser de…» ya se enseña (con 8J8); falta, en el botón de la lista, hasta qué día quedaría pagado (falta que `control_pagos` mande `hasta` en los pendientes) | Con 8J8; la base, después de 8C1 | ⬜ |
+| S-F27 | Actions no pasa las pruebas SQL con distancias (07 a 17, 22 y 25), y por eso un texto perdido en 8C1 solo se vio en la nube. Pasarlas con PostGIS de verdad | Base, después de S-F24 | ⬜ |
 
 Visto como conductor el 27-12-2026: funcionan pasar a conductor, «Disponible» con su notificación, la ficha, la tarifa y volver a Cliente, sin cierres. Falta el pedido con ofertas hasta cobrar, «Mi día», la letra al 140 % y 200 % y el tema claro (V4).
 
