@@ -1,4 +1,4 @@
--- Pruebas de la limpieza por plazos (4.4): justo antes y justo después de los 12 meses, por lotes, y lo que no toca sigue entero.
+-- Pruebas de la limpieza por plazos (4.4): justo antes y justo después de su plazo, por lotes, y lo que no toca sigue entero.
 \set ON_ERROR_STOP on
 begin;
 \ir _turno_compartido.sql
@@ -116,8 +116,8 @@ end $$;
 -- Eventos: el corte, por lotes, y el total de cada mes en hora de Cuba.
 insert into public.eventos_uso (usuario_id, tipo, momento)
 select pg_temp.id('0c1'), t::public.tipo_evento, m from (values
-  ('inicio', now() - interval '12 months' + interval '1 second'), ('inicio', now() - interval '12 months'),
-  ('oferta', now() - interval '12 months' - interval '1 second'),
+  ('inicio', now() - interval '90 days' + interval '1 second'), ('inicio', now() - interval '90 days'),
+  ('oferta', now() - interval '90 days' - interval '1 second'),
   -- El 1 de marzo a las 4:59 en UTC aún es febrero en Cuba; a las 5:00, ya marzo.
   ('inicio', '2001-03-01 04:59+00'), ('inicio', '2001-03-01 05:00+00'), ('inicio', '2001-03-10 12:00+00'), ('llamada', '2001-03-10 12:00+00')) x(t, m);
 do $$
