@@ -95,6 +95,12 @@ enum ParteCopia {
 
   /// Conductor: los domicilios que lleva o acaba de entregar, con los toques sin mandar (`EntregasControl`).
   entregas,
+
+  /// Negocios: la última búsqueda, las fichas abiertas, las categorías y lo que falta por mandar.
+  negocios,
+  negociosFichas,
+  negociosListas,
+  negociosPorMandar,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.

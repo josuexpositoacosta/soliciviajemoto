@@ -11,6 +11,9 @@ abstract class Telefono {
   /// Los mensajes con [numero] y, si se da, [texto] ya escrito. No manda nada: lo toca la persona.
   Future<bool> sms(String numero, [String? texto]);
 
+  /// El chat de WhatsApp con [numero], con su 53.
+  Future<bool> whatsapp(String numero);
+
   /// La app de mapas que elija el usuario, con [punto] marcado como [nombre].
   Future<bool> mapa(LatLng punto, String nombre);
 
@@ -39,6 +42,19 @@ class TelefonoDelSistema implements Telefono {
       _abrir(uriSms(numero, texto));
 
   @override
+  Future<bool> whatsapp(String numero) async {
+    try {
+      // Sin esto, el enlace se abriría dentro de la app.
+      return await launchUrl(
+        uriWhatsapp(numero),
+        mode: LaunchMode.externalApplication,
+      );
+    } on Exception {
+      return false;
+    }
+  }
+
+  @override
   Future<bool> mapa(LatLng punto, String nombre) =>
       _abrir(uriMapa(punto, nombre));
 
@@ -56,6 +72,12 @@ class TelefonoDelSistema implements Telefono {
 /// `tel:+5351234567`: solo cifras y el «+» de delante.
 Uri uriTelefono(String esquema, String numero) =>
     Uri(scheme: esquema, path: numero.replaceAll(RegExp('[^0-9+]'), ''));
+
+/// `https://wa.me/5351234567`: solo cifras; a las 8 de Cuba se les pone el 53.
+Uri uriWhatsapp(String numero) {
+  final cifras = numero.replaceAll(RegExp('[^0-9]'), '');
+  return Uri.parse('https://wa.me/${cifras.length == 8 ? '53' : ''}$cifras');
+}
 
 /// `sms:+5351234567?body=Hola`.
 Uri uriSms(String numero, [String? texto]) {

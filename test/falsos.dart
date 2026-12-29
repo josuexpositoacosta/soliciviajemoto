@@ -35,8 +35,9 @@ import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/invitar/invitar.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
-import 'package:soliciviajemoto/features/numero/numero.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
+import 'package:soliciviajemoto/features/numero/numero.dart';
 import 'package:soliciviajemoto/features/pago/lector_sms.dart';
 import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
 import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
@@ -1053,6 +1054,9 @@ Future<void> arrancar(
   /// Lo que contestan las funciones de «Invitar».
   ServidorInvitar? invitar,
 
+  /// Lo que contestan las funciones de los negocios.
+  ServidorNegocios? negocios,
+
   /// Lo que dice el servidor de la versión nueva. La instalada es la 0.1.0.
   VersionFalsa? version,
 
@@ -1127,6 +1131,8 @@ Future<void> arrancar(
         if (listasAuxilio != null)
           pedirListasAuxilioProvider.overrideWithValue(listasAuxilio),
         if (invitar != null) servidorInvitarProvider.overrideWithValue(invitar),
+        if (negocios != null)
+          servidorNegociosProvider.overrideWithValue(negocios),
         nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),
         memoriaAyudaProvider.overrideWithValue(ayuda ?? const AyudaYaVista()),
       ],

@@ -22,6 +22,8 @@ import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/invitar/invitar.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
+import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
 import 'package:soliciviajemoto/features/numero/numero.dart';
 import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio_listas.dart';
@@ -54,8 +56,20 @@ Future<void> main() async {
         .rpc<void>('registrar_contactos', params: {'p_contactos': toques})
         .timeout(SupabaseUso.espera),
   );
-  // Los toques en «Llamar» y «SMS» van detrás de lo que la app ya estaba hablando: nunca abren conexión.
-  red?.alQuedarLibre = () => unawaited(contactos.enviar());
+  Future<Object?> negocios(String funcion, Map<String, dynamic> datos) =>
+      supabase
+          .rpc<dynamic>(funcion, params: datos)
+          .timeout(SupabaseUso.espera);
+  final porMandar = PorMandar(
+    usuario: () => supabase.auth.currentUser?.id,
+    servidor: negocios,
+  );
+  // Los toques en «Llamar» y «SMS», y lo de los negocios, van detrás de lo que la app ya estaba hablando: nunca abren
+  // conexión.
+  red?.alQuedarLibre = () {
+    unawaited(contactos.enviar());
+    unawaited(porMandar.enviar());
+  };
 
   runApp(
     ProviderScope(
@@ -97,6 +111,8 @@ Future<void> main() async {
         ],
         usoProvider.overrideWithValue(SupabaseUso(supabase, apertura)),
         contactosProvider.overrideWithValue(contactos),
+        servidorNegociosProvider.overrideWithValue(negocios),
+        porMandarProvider.overrideWithValue(porMandar),
         licenciaRepositorioProvider.overrideWithValue(
           SupabaseLicenciaRepositorio(supabase, apertura),
         ),

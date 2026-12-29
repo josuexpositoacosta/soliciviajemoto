@@ -42,6 +42,7 @@ class SolicitudesMapa extends StatefulWidget {
     this.alActualizar,
     this.ayuda,
     this.auxilio,
+    this.servicios,
   });
 
   final Widget fijo;
@@ -72,6 +73,9 @@ class SolicitudesMapa extends StatefulWidget {
 
   /// «Necesito ayuda», encima de la atribución.
   final Widget? auxilio;
+
+  /// «Más servicios», encima de ella.
+  final Widget? servicios;
 
   @override
   State<SolicitudesMapa> createState() => _SolicitudesMapaState();
@@ -205,6 +209,10 @@ class _SolicitudesMapaState extends State<SolicitudesMapa> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (widget.servicios case final servicios?) ...[
+                      servicios,
+                      const SizedBox(height: Medidas.s),
+                    ],
                     if (widget.auxilio case final auxilio?) ...[
                       auxilio,
                       const SizedBox(height: Medidas.s),

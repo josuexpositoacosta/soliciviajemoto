@@ -16,6 +16,7 @@ import 'package:soliciviajemoto/features/invitar/invitar_pantalla.dart';
 import 'package:soliciviajemoto/features/invitar/poner_codigo_pantalla.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
+import 'package:soliciviajemoto/features/negocios/negocios_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
 import 'package:soliciviajemoto/features/pedidos/entregas.dart';
 import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
@@ -238,6 +239,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Rutas.ponerCodigo,
         builder: (context, state) =>
             PonerCodigoPantalla(enAlta: state.extra == true),
+      ),
+      GoRoute(
+        path: Rutas.negocios,
+        builder: (context, state) => const NegociosPantalla(),
       ),
       GoRoute(
         path: Rutas.miDia,

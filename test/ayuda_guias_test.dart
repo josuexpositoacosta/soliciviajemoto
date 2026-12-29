@@ -86,6 +86,8 @@ const conAyuda = <String, Map<String, GuiaAyuda>>{
   'ConfirmaSms': {'guiaSms': guiaSms},
   'NumeroPantalla': {'guiaNumero': guiaNumero},
   'InvitarPantalla': {'guiaInvitar': guiaInvitar},
+  'NegociosPantalla': {'guiaNegocios': guiaNegocios},
+  'NegocioPantalla': {'guiaNegocio': guiaNegocio},
   'PonerCodigoPantalla': {'guiaPonerCodigo': guiaPonerCodigo},
   'LicenciaPantalla': {'guiaPausa': guiaPausa},
   'ActualizarPantalla': {'guiaActualizar': guiaActualizar},
