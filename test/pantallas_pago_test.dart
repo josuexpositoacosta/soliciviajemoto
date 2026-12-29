@@ -273,10 +273,14 @@ void main() {
     await pulsar(tester, 'no-se');
     expect(find.text('Guardado en tu teléfono'), findsOneWidget);
     expect(find.text('No sé si pagué'), findsOneWidget);
-    pago.sinRed = false;
+    pago
+      ..sinRed = false
+      ..datos = buscando([
+        {'id': 'p1', 'estado': 'esperando'},
+      ]);
     await pulsar(tester, 'mandar-ahora');
     expect(pago.conIds.single['p_respuesta'], 'no_se');
-    expect(clave('estado-pago'), findsOneWidget);
+    expect(find.text('No pagues otra vez todavía'), findsOneWidget);
   });
 
   testWidgets('se apaga copiando: vuelve a los datos con lo copiado marcado', (
@@ -447,6 +451,13 @@ void main() {
     expect(find.textContaining('no se cobró'), findsOneWidget);
     await poner('0000111122223333');
     expect(find.textContaining('Eso es la tarjeta'), findsOneWidget);
+    // Tecla a tecla también, y no se queda apuntado.
+    for (var i = 1; i <= 8; i++) {
+      await poner('50000000'.substring(0, i));
+    }
+    await pulsar(tester, 'revisar-numero');
+    expect(find.textContaining('Eso es la tarjeta'), findsOneWidget);
+    expect(await guardado(), isNot(contains('"numero":"50000000"')));
     await poner('FALSO');
     await pulsar(tester, 'revisar-numero');
     expect(find.textContaining('no está completo'), findsOneWidget);
@@ -589,6 +600,7 @@ void main() {
     'escrito y mal': (t, p) async {
       await pulsar(t, 'ya-esta-pagado');
       await t.enterText(clave('numero-transaccion'), 'FALSO');
+      await t.pumpAndSettle();
       await pulsar(t, 'revisar-numero');
     },
     'guardado': (t, p) async {

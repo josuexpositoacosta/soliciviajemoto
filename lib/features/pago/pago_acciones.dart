@@ -401,6 +401,8 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
 
   void _malNumero(String porQue) {
     _numero.clear();
+    // Mientras lo escribía pudo quedar apuntado.
+    _apuntarNumero('');
     setState(() {
       _escrito = '';
       _notaNumero = null;
@@ -525,7 +527,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
       );
       return;
     }
-    _revisar(SmsPago(TipoSms.pago, numero: numero));
+    _tomar(numero, revisar: true);
   }
 
   /// El número que quedó apuntado y sin mandar: se apagó antes de decir que era el suyo.
