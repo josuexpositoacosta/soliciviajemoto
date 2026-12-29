@@ -94,7 +94,7 @@ SQL
 )
   fi
   # Las listas de antes de los domicilios (8C1): 45_domicilio.sql comprueba que la app instalada recibe lo mismo.
-  if [[ $f == *_domicilio.sql ]]; then
+  if [[ $f == *100000_domicilio.sql ]]; then
     sql -c "do \$\$ begin execute replace(pg_get_functiondef('public.solicitudes_cercanas()'::regprocedure),
       'FUNCTION public.solicitudes_cercanas(', 'FUNCTION public.solicitudes_cercanas_de_antes('); end \$\$"
   fi
@@ -340,7 +340,7 @@ igual "nadie envía por el canal" "1" "$(como c1 "insert into realtime.messages 
 igual "aviso de ofertas pequeño" '{"solicitud": "'"$(id c1)"'"}' "$(sql -c "select distinct payload from realtime.messages where event = 'ofertas'")"
 
 # 11a. Domicilios (8C1): el mismo circuito, así que las mismas garantías. Encendidos solo para esto.
-igual "domicilio nace apagado y aún no se puede encender" "f t" "$(sql -c "select concat_ws(' ', encendida::text::char, (desde_version is null)::text::char) from funciones where clave = 'domicilio'")"
+igual "domicilio nace apagado y ya se puede encender" "f f" "$(sql -c "select concat_ws(' ', encendida::text::char, (desde_version is null)::text::char) from funciones where clave = 'domicilio'")"
 sql -c "update funciones set encendida = true, desde_version = '0.3.0' where clave = 'domicilio'" \
   -c "insert into dispositivos (usuario_id, instalacion_id, version_app) select id, 'domicilio-' || right(id::text, 2), '0.3.0' from perfiles"
 domicilio() {
@@ -367,9 +367,45 @@ de_cero
 domicilio c1 c1 >/dev/null; pedir c2 c2 >/dev/null; ofertar a1 f1 c1 >/dev/null; ofertar a1 f2 c2 >/dev/null
 a_la_vez "aceptar c1 f1 1" "aceptar c2 f2"
 igual "un conductor con un domicilio y un viaje a la vez" "bien error PT409 1 1" "$r1 $r2 $codigo$esperando $(sql -c "select count(*) from solicitudes where estado = 'asignada'")"
+# Entregarlo (8C2). en_marcha: c1 lo pide y a1 lo lleva. el_codigo N: el suyo más N.
+en_marcha() { de_cero; domicilio c1 c1 >/dev/null; ofertar a1 f1 c1 >/dev/null; aceptar c1 f1 >/dev/null; sql -c "delete from realtime.messages"; }
+el_codigo() { sql -c "select lpad(((codigo::integer + ${1:-0}) % 10000)::text, 4, '0') from domicilios"; }
+recoger() { como a1 "select public.recogido('$(id c1)')" "${1:-0}"; }
+entregar() { como a1 "select public.entregar('$(id c1)', $1)" "${2:-0}"; }
+quedo() { sql -c "select concat_ws(' ', s.estado, d.entrega, d.motivo, cardinality(d.codigos_mal), (d.recogido_en is not null)::text) from solicitudes s join domicilios d on d.solicitud_id = s.id"; }
+en_marcha
+a_la_vez "recoger 1" "recoger"
+igual "recogido dos veces a la vez" "bien bien 1 · asignada true · viaje=1" "$r1 $r2 $esperando · $(quedo) · $(avisos cliente c1)"
+en_marcha
+a_la_vez "recoger 1" "cancelar c1 c1"
+igual "recogido y, a la vez, cancelar" "bien error PT409 1 · asignada true" "$r1 $r2 $codigo$esperando · $(quedo)"
+en_marcha
+a_la_vez "cancelar c1 c1 1" "recoger"
+igual "y al revés" "bien error PT409 1 · cancelada false" "$r1 $r2 $codigo$esperando · $(quedo)"
+en_marcha
+bueno=$(el_codigo) malo=$(el_codigo 1) otro_malo=$(el_codigo 2)
+a_la_vez "entregar \"'$malo'\" 1" "entregar \"'$malo'\""
+igual "el mismo código malo dos veces a la vez gasta un intento" "bien bien 1 · asignada 1 false" "$r1 $r2 $esperando · $(quedo)"
+a_la_vez "entregar \"'$otro_malo'\" 1" "entregar \"'$bueno'\""
+igual "uno malo y, a la vez, el bueno" "bien bien 1 · completada entregado 2 false · viaje=1" "$r1 $r2 $esperando · $(quedo) · $(avisos cliente c1)"
+en_marcha
+bueno=$(el_codigo)
+a_la_vez "entregar \"'$bueno'\" 1" "entregar \"null, 'no_contesta', 60\""
+igual "entregado con código y, a la vez, sin él" "bien bien 1 · completada entregado false · viaje=1" "$r1 $r2 $esperando · $(quedo) · $(avisos cliente c1)"
+en_marcha
+# Borrar no espera a quien lo está entregando: salta ese y lo borra en la pasada siguiente.
+sql -c "update solicitudes set recogida_en = now() - interval '9 days', creada_en = now() - interval '9 days'"
+entregar "null, 'no_contesta', 777600" 3 >/dev/null & lento=$!
+espera_a PgSleep
+r=$(sql -c "set statement_timeout = '1500ms'; select privado.olvidar_domicilios()")
+wait $lento
+sql -c "update solicitudes set cerrada_en = now() - interval '8 days'"
+igual "borrar los datos de uno ocupado" "0 1 0" "$r $(sql -c "select privado.olvidar_domicilios()") $(sql -c "select privado.olvidar_domicilios()")"
 de_cero
-sql -c "update funciones set encendida = false, desde_version = null where clave = 'domicilio'; delete from dispositivos"
-if sql -f 45_domicilio.sql >"$DIR/45" 2>&1; then grep -E '✔|bytes' "$DIR/45"; else echo "✘ 45_domicilio.sql"; cat "$DIR/45"; fallos=$((fallos + 1)); fi
+sql -c "update funciones set encendida = false where clave = 'domicilio'; delete from dispositivos"
+for f in 45_domicilio 46_entrega_domicilio; do
+  if sql -f $f.sql >"$DIR/$f" 2>&1; then grep -E '✔|bytes' "$DIR/$f"; else echo "✘ $f.sql"; cat "$DIR/$f"; fallos=$((fallos + 1)); fi
+done
 
 # 11b. Dos que se registran a la vez con el mismo número: solo uno queda por revisar.
 registrarse() { como "$1" "select id from public.completar_registro('conductor', '+53 5 777 0001', true, 'MZ', 'P7$2', 'Gris', 'moto', 1)" "${3:-0}"; }
@@ -1101,11 +1137,34 @@ igual "de 20 en 20" "20" "$(sql -c "set request.jwt.claims = '{\"sub\": \"$(pers
 medir "aceptar" "(select json_agg(x) from public.aceptar_oferta('$(id e1)') x)" "$(persona 6000)"
 medir "viaje actual del conductor" "(select json_agg(x) from public.viaje_actual() x)" "$(persona 7)"
 medir "abrir la app, quien lo manda" "$(abrir 6000 0.3.0)" "$(persona 6000)"
+sql -c "update domicilios set codigo = '1234' where solicitud_id = '$(pedido 1000)'"
+medir "recogido" "public.recogido('$(pedido 1000)')" "$(persona 7)"
+medir "código que no es" "public.entregar('$(pedido 1000)', '0000')" "$(persona 7)"
+medir "entregar sin código" "public.entregar('$(pedido 1000)', null, 'no_contesta')" "$(persona 7)"
+medir "ya le di el dinero" "public.dinero_devuelto('$(pedido 1000)')" "$(persona 7)"
+medir "archivo del conductor" "public.mis_viajes()" "$(persona 7)"
 medir "abrir la app, conductor" "$(abrir 9 0.3.0)" "$(persona 9)"
 medir "abrir la app instalada, conductor" "$(abrir 9 0.2.0)" "$(persona 9)"
 medir "funciones, con los que hay en marcha" "public.control_funciones()"
 # Lo peor al contar: ninguno la entiende y hay que mirar a los 5.000.
 sql -c "update dispositivos set version_app = '0.2.0' where usuario_id < '$(persona 5001)'"
 medir "pedir un domicilio que nadie puede llevar" "$pide_uno" "$(persona 6003)"
+
+# 20.000 ya cerrados: 5.000 por aclarar, y unos 9.900 de hace más de 7 días, con los datos de quien recibe por borrar.
+sql <<'SQL'
+insert into solicitudes (id, cliente_id, conductor_id, origen, ciudad, nota, es_domicilio, estado, creada_en, recogida_en, cerrada_en)
+select ('46000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid, ('00000000-0000-0000-0001-' || lpad((5001 + n % 5000)::text, 12, '0'))::uuid,
+  ('00000000-0000-0000-0001-' || lpad((1 + n % 5000)::text, 12, '0'))::uuid, '-79.96 22.4', 'Pedilandia', 'Zapatos', true, 'completada',
+  z.en, z.en, z.en from generate_series(1, 20000) n cross join lateral (select now() - make_interval(mins => n) as en) z;
+insert into domicilios (solicitud_id, tipo, icono, tamano, recibe_nombre, recibe_telefono, codigo, cobro, paga, entrega, motivo, entregado_en)
+select s.id, 'Paquete', 'paquete', 'Una caja', 'Marta Inventada', '+53 5 000 0000', '1234', 1500, 'manda',
+  case when right(s.id::text, 1) in ('0', '4') or right(s.id::text, 2) in ('01', '21', '41', '61', '81') then 'por_aclarar' else 'entregado' end,
+  case when right(s.id::text, 1) in ('0', '4') or right(s.id::text, 2) in ('01', '21', '41', '61', '81') then 'no_contesta' end, s.cerrada_en
+from solicitudes s where s.id::text like '46000000-0000-0000-0001-%';
+analyze;
+SQL
+medir "control, 20 por aclarar de 5.000" "public.control_domicilios()"
+medir "borrar los datos de 500" "privado.olvidar_domicilios()"
+igual "borrados de una pasada" "500" "$(sql -c "select count(*) from domicilios where solicitud_id::text like '46000000-0000-0000-0001-%' and recibe_nombre is null")"
 
 [ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }
