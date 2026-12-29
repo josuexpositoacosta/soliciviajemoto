@@ -31,7 +31,8 @@ typedef AjustesReferidos = ({
   int premioDias,
 });
 
-typedef AjustesDomicilio = ({int cobroMax});
+/// Sin [cobroMax], lo que se cobra al entregar no tiene máximo.
+typedef AjustesDomicilio = ({int? cobroMax});
 
 typedef AjustesAuxilio = ({int km, int minutos});
 
@@ -64,7 +65,9 @@ class Funciones {
       );
     }
     if (dato['domicilio'] case final Map<String, dynamic> a) {
-      domicilio = (cobroMax: _numero(a, 'dom_cobro_max', 5000));
+      final max = _numero(a, 'dom_cobro_max', 5000);
+      // Siete nueves es como el servidor dice «sin máximo» a las apps que esperan un número.
+      domicilio = (cobroMax: max < 9999999 ? max : null);
     }
     if (dato['auxilio'] case final Map<String, dynamic> a) {
       auxilio = (km: _numero(a, 'aux_km', 5), minutos: _numero(a, 'aux_min', 60));

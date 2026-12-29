@@ -169,12 +169,12 @@ class _ListaViajesState extends ConsumerState<ListaViajes> {
           vacio: const MensajeCentrado(
             icono: Icons.history,
             titulo: 'Aún no hay viajes',
-            detalle: 'Aquí quedan los de los últimos 12 meses.',
+            detalle: 'Aquí quedan los que hagas.',
           ),
           fin: Padding(
             padding: const EdgeInsets.only(top: Medidas.sm),
             child: Text(
-              'Son los viajes de los últimos 12 meses.',
+              'No hay más. Los más antiguos se borran solos.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: Letra.pequeno,
