@@ -413,4 +413,12 @@ void main() {
     })!;
     expect((m.cuentan, m.filas.length, m.meInvito), (0, 1, null));
   });
+
+  test('la invitación dice cómo conseguir la app, con enlace cuando lo haya', () {
+    expect(textoInvitar('Ana', 'ABC'), contains('Pídeme la app'));
+    expect(
+      textoInvitar('Ana', 'ABC', enlace: 'sitio/app'),
+      contains('Descarga la app: sitio/app . Al registrarte'),
+    );
+  });
 }

@@ -15,9 +15,16 @@ import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
+/// De dónde se baja la app. Aún no hay sitio: al tenerlo, se pone aquí y sale en la invitación.
+const enlaceApp = '';
+
 /// Lo que le llega a quien se invita. La app no manda nada: lo manda la persona.
-String textoInvitar(String nombre, String codigo) =>
-    'Hola, soy $nombre. Trabajo con SoliciViajeMoto. Cuando te registres, pon mi código: $codigo';
+String textoInvitar(String nombre, String codigo, {String enlace = enlaceApp}) {
+  final conseguir = enlace.isEmpty
+      ? 'Pídeme la app y te la paso.'
+      : 'Descarga la app: $enlace .';
+  return 'Hola, soy $nombre. Trabajo con SoliciViajeMoto. $conseguir Al registrarte, pon mi código: $codigo';
+}
 
 /// Quién me invitó y cómo va lo mío.
 typedef Invitacion = ({
