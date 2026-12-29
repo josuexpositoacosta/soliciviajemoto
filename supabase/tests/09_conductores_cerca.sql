@@ -127,7 +127,7 @@ begin
   select * into strict r from public.fichas(array[pg_temp.ficha('a1'), 'no-existe', null]);
   assert (r.nombre, r.tipo, r.marca, r.color, r.disponible) = ('Yunior Pérez', 'moto', 'Suzuki', 'Roja', true), format('%s', r);
   assert (select array_agg(k order by k) from jsonb_object_keys(to_jsonb(r)) k)
-    = array['color', 'disponible', 'id', 'marca', 'nombre', 'tipo'], format('columnas: %s', to_jsonb(r));
+    = array['color', 'disponible', 'id', 'marca', 'nivel', 'nombre', 'tipo'] and r.nivel is null, format('columnas: %s', to_jsonb(r));
   assert (select count(*) from public.fichas(null)) = 0 and (select count(*) from public.fichas('{}')) = 0, 'sin ids, nada';
   assert (select count(*) from public.fichas(array_fill('x'::text, array[60]))) = 0, '60 caben';
   perform pg_temp.falla($q$select * from public.fichas(array_fill('x'::text, array[61]))$q$, '23514');
