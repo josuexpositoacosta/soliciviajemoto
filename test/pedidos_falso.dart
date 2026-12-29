@@ -96,6 +96,7 @@ class PedidosFalso implements PedidosRepositorio {
         hora: p.hora,
         tipo: p.tipo,
         nota: p.nota,
+        domicilio: p.domicilio,
       );
       if (puedenRecibir.contains(p.ficha)) {
         preferentes[p.id] = reloj().add(const Duration(minutes: 1));
@@ -183,6 +184,7 @@ class PedidosFalso implements PedidosRepositorio {
     referencia: s.referencia,
     destino: s.destino,
     nota: s.nota,
+    domicilio: s.domicilio,
   );
 
   @override

@@ -253,6 +253,40 @@ const guiaPedido = GuiaAyuda(
   ],
 );
 
+const guiaDomicilio = GuiaAyuda(
+  id: 'domicilio',
+  rol: RolGuia.cliente,
+  orden: 175,
+  pantalla: 'Mandar un domicilio',
+  pasos: [
+    PasoAyuda(
+      'fichas-tipo',
+      'Di qué y a dónde',
+      'Los conductores lo ven y te ponen precio.',
+    ),
+    PasoAyuda(
+      'campo-recibe',
+      'Quién recibe',
+      'Su nombre y su teléfono solo los ve el conductor que elijas.',
+    ),
+    PasoAyuda(
+      'quien-paga',
+      'El envío se paga en la mano',
+      'La app no cobra nada.',
+    ),
+    PasoAyuda(
+      'lo-que-ven',
+      'Lo que se ve antes',
+      'Esto es lo que saben los conductores antes de que elijas a uno.',
+    ),
+    PasoAyuda(
+      'lo-que-no',
+      'Lo que no se lleva',
+      'Míralo antes de mandarlo.',
+    ),
+  ],
+);
+
 const guiaEspera = GuiaAyuda(
   id: 'espera',
   rol: RolGuia.cliente,

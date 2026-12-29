@@ -8,6 +8,9 @@ import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio_escrito.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio_listas.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
@@ -104,6 +107,13 @@ class Borrador extends ChangeNotifier {
   /// A quién se le pide primero; null = a todos a la vez.
   Ficha? preferido;
 
+  /// true: lo que se pide es un domicilio, sin hora ni transporte. null: aún no lo ha dicho, y es un viaje.
+  bool? pideDomicilio;
+  bool get esDomicilio => pideDomicilio ?? false;
+
+  /// Se conserva al pasar a «Viaje», por si vuelve.
+  DomicilioEscrito domicilio = DomicilioEscrito();
+
   String? _id;
 
   /// El último envío, si se quedó sin respuesta: el servidor pudo guardarlo.
@@ -135,6 +145,12 @@ class Borrador extends ChangeNotifier {
 
   bool get hayEnvioSinRespuesta => _sinRespuesta != null;
 
+  /// El envío que se quedó sin respuesta es lo que hay escrito ahora: solo queda repetirlo.
+  bool get porRepetir => switch (_sinRespuesta) {
+    final p? => recogida != null && _igual(p, _pedido(p.id, p.ciudad)),
+    null => false,
+  };
+
   bool get cambiando => _cambiando;
 
   bool get enviando => _enviando;
@@ -150,6 +166,7 @@ class Borrador extends ChangeNotifier {
       (_enviando ||
           !_cambiando &&
               (hayEnvioSinRespuesta ||
+                  esDomicilio && domicilio.algo ||
                   hora != null ||
                   [destino, referencia, nota].any((t) => t.trim().isNotEmpty)));
 
@@ -233,6 +250,8 @@ class Borrador extends ChangeNotifier {
     'tipo': ?tipo?.name,
     'nota': nota,
     'preferido': ?preferido?.aMapa(),
+    'pide_domicilio': ?pideDomicilio,
+    if (domicilio.algo) 'domicilio': domicilio.aCopia(),
     'reemplaza': ?_reemplaza,
     'revisar': _revisarRecogida,
     // Si la app se cierra a mitad del envío, al volver se reintenta con el mismo id: nunca salen dos.
@@ -264,6 +283,8 @@ class Borrador extends ChangeNotifier {
         final Map<String, dynamic> p => Ficha.desde(p),
         _ => null,
       };
+      pideDomicilio = f['pide_domicilio'] as bool?;
+      domicilio = DomicilioEscrito.desde(f['domicilio']);
       _reemplaza = f['reemplaza'] as String?;
       _revisarRecogida = f['revisar'] as bool? ?? false;
       if (f['envio'] case final Map<String, dynamic> e) {
@@ -301,6 +322,7 @@ class Borrador extends ChangeNotifier {
           'tipo': ?p.tipo?.name,
           'nota': ?p.nota,
           'ficha': ?p.ficha,
+          'domicilio': ?p.domicilio?.aMapa(),
         };
 
   static NuevoPedido _envioDe(Map<String, dynamic> f) => NuevoPedido(
@@ -314,6 +336,7 @@ class Borrador extends ChangeNotifier {
     tipo: _deTipo(f['tipo']),
     nota: f['nota'] as String?,
     ficha: f['ficha'] as String?,
+    domicilio: Domicilio.leer(f['domicilio']),
   );
 
   @override
@@ -336,6 +359,8 @@ class Borrador extends ChangeNotifier {
     tipo = null;
     nota = '';
     preferido = null;
+    pideDomicilio = null;
+    domicilio = DomicilioEscrito();
     _reemplaza = null;
     _cambiando = false;
     _revisarRecogida = false;
@@ -389,6 +414,8 @@ class Borrador extends ChangeNotifier {
     hora = h != null && h.isAfter(_ahora()) ? h : null;
     tipo = s.tipo;
     nota = s.nota ?? '';
+    pideDomicilio = s.domicilio != null;
+    if (s.domicilio case final d?) domicilio = DomicilioEscrito.de(d);
     _reemplaza = s.id;
   }
 
@@ -434,6 +461,20 @@ class Borrador extends ChangeNotifier {
       ? 'Confirma dónde te recogen.'
       : errorDestino ?? errorReferencia ?? errorHora ?? errorNota;
 
+  /// Lo primero que falta de «qué y a dónde» en un domicilio.
+  String? faltaQue(ListasDomicilio listas) => recogida == null
+      ? 'Falta dónde se recoge.'
+      : recogidaPorConfirmar
+      ? 'Confirma dónde se recoge.'
+      : _texto(destino) == null
+      ? 'Falta dónde se entrega.'
+      : destinoPunto == null
+      ? 'Señala en el mapa dónde se entrega.'
+      : errorDestino ??
+            domicilio.faltaQue(listas) ??
+            errorNota ??
+            errorReferencia;
+
   NuevoPedido _pedido(String id, String ciudadPerfil) => NuevoPedido(
     id: id,
     recogida: recogida!,
@@ -441,10 +482,11 @@ class Borrador extends ChangeNotifier {
     referencia: _texto(referencia),
     destino: _texto(destino),
     destinoPunto: destinoPunto,
-    hora: hora,
-    tipo: tipo,
+    hora: esDomicilio ? null : hora,
+    tipo: esDomicilio ? null : tipo,
     nota: _texto(nota),
     ficha: preferido?.id,
+    domicilio: esDomicilio ? domicilio.listo : null,
   );
 
   /// La ciudad no cuenta: puede llegar después, y es la del mismo punto.
@@ -456,7 +498,8 @@ class Borrador extends ChangeNotifier {
       a.hora == b.hora &&
       a.tipo == b.tipo &&
       a.nota == b.nota &&
-      a.ficha == b.ficha;
+      a.ficha == b.ficha &&
+      mapEquals(a.domicilio?.aMapa(), b.domicilio?.aMapa());
 
   /// Manda el pedido tal como está ahora: lo que cambie después no va. Lanza [PedidoFallido]; tras un fallo de red, volver a
   /// llamar reintenta con el mismo id. Si ya se está enviando, es ese mismo envío.
@@ -536,6 +579,7 @@ class Borrador extends ChangeNotifier {
             hora: pedido.hora,
             tipo: pedido.tipo,
             nota: pedido.nota,
+            domicilio: pedido.domicilio,
           ),
           caduca: reintento ? creado.caducaEn : _ahora().add(duracionPedido),
           conductoresCerca: creado.conductoresCerca,
@@ -622,7 +666,10 @@ final borradorProvider = Provider<Borrador>((ref) {
     alCrear: (enviado, destino) {
       if (!ref.mounted) return;
       ref.read(pedidoEnCursoProvider.notifier).poner(enviado.enCurso);
-      if (enviado.yaHabia) return;
+      // La casa de quien recibe no es un destino suyo.
+      if (enviado.yaHabia || enviado.enCurso.solicitud.domicilio != null) {
+        return;
+      }
       unawaited(ref.read(misLugaresProvider.notifier).usado(destino));
     },
     alCerrarAnterior: (id) {
@@ -692,7 +739,7 @@ class PedidoSinEnviarControl extends Notifier<PedidoSinEnviar?> {
     final preferido = b.preferido;
     return (
       destino: destino.isEmpty ? null : destino,
-      hora: b.hora,
+      hora: b.esDomicilio ? null : b.hora,
       para: preferido == null ? null : primerNombre(preferido.nombre),
       dudoso: b.hayEnvioSinRespuesta,
       enviando: b.enviando,

@@ -59,7 +59,10 @@ void pedirA(
   bool otraVez = false,
 }) => pedirCon(context, ref, (b) {
   b.irA(destino.texto, punto: destino.punto);
-  if (otraVez) b.tipo = destino.tipo;
+  if (!otraVez) return;
+  b
+    ..tipo = destino.tipo
+    ..pideDomicilio = false;
 });
 
 /// «¿A dónde vas?»: el buscador y, con lo elegido, Pedir.

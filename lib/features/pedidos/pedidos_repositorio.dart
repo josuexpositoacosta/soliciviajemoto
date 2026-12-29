@@ -22,14 +22,20 @@ enum MotivoFallo {
 
   /// El servidor falló. También se puede reintentar con el mismo id.
   servidor,
+
+  /// PT410: la función se apagó desde control.
+  apagada,
 }
 
 /// Una operación de pedidos no salió; [mensaje] se enseña tal cual.
 class PedidoFallido implements Exception {
-  const new(this.motivo, this.mensaje, {this.faltaPrecio = false});
+  const new(this.motivo, this.mensaje, {this.faltaPrecio = false, this.campo});
 
   /// La oferta «a acordar» no vale para esta solicitud: hay que ponerle un precio.
   final bool faltaPrecio;
+
+  /// Qué dato del domicilio no vale: «telefono», «cobro»… null si no lo dice.
+  final String? campo;
 
   final MotivoFallo motivo;
   final String mensaje;
@@ -55,7 +61,7 @@ typedef SolicitudesAlAbrir = ({List<SolicitudCercana>? lista, LatLng? desde});
 abstract class PedidosRepositorio {
   // ── Cliente ──
 
-  /// Repetir con el mismo id devuelve el mismo pedido.
+  /// Un viaje o, con [NuevoPedido.domicilio], un domicilio. Repetir con el mismo id devuelve el mismo pedido.
   Future<PedidoCreado> pedirViaje(NuevoPedido pedido);
 
   /// La solicitud abierta o, si no hay, el viaje asignado más reciente. null si no hay nada en curso.

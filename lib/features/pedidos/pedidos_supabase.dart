@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/red/apertura.dart';
+import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/pedidos/canal_persistente.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -25,7 +26,13 @@ PedidoFallido falloDe(Object error) {
               ? 'Revisa los datos: alguno no es correcto.'
               : mensaje,
           faltaPrecio: error.details == 'falta_precio',
+          campo: switch (error.details) {
+            final String campo => campo,
+            _ => null,
+          },
         );
+      case codigoApagada:
+        return const PedidoFallido(MotivoFallo.apagada, yaNoEsta);
       case '42501' || 'PGRST301' || 'PGRST302' || 'PGRST303' || '401':
         return const PedidoFallido(
           MotivoFallo.sinSesion,
@@ -80,6 +87,7 @@ class SupabasePedidos implements PedidosRepositorio {
   void _alLlamar(String funcion) {
     final viejas = switch (funcion) {
       'pedir_viaje' ||
+      'pedir_domicilio' ||
       'aceptar_oferta' ||
       'cancelar_solicitud' => const [ParteApertura.solicitud],
       'cancelar_viaje' || 'terminar_viaje' => const [
@@ -121,7 +129,7 @@ class SupabasePedidos implements PedidosRepositorio {
 
   @override
   Future<PedidoCreado> pedirViaje(NuevoPedido p) async => PedidoCreado.desde(
-    (await _filas('pedir_viaje', {
+    (await _filas(p.domicilio == null ? 'pedir_viaje' : 'pedir_domicilio', {
       'p_id': p.id,
       'p_lat': p.recogida.latitude,
       'p_lon': p.recogida.longitude,
@@ -134,6 +142,7 @@ class SupabasePedidos implements PedidosRepositorio {
       'p_tipo': p.tipo?.name,
       'p_nota': p.nota,
       'p_ficha': ?p.ficha,
+      'p_domicilio': ?p.domicilio?.aMapa(),
     })).first,
   );
 

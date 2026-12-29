@@ -12,6 +12,7 @@ import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/cuenta_atras.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
@@ -528,7 +529,12 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
       (_, _) => WidgetsBinding.instance.addPostFrameCallback((_) => _volver()),
     );
     // Lo que quedó a medio pedir se lee del teléfono al abrir la app: cuando se vaya a pedir ya estará.
-    if (!widget.soloViaje) ref.listen(pedidoSinEnviarProvider, (_, _) {});
+    if (!widget.soloViaje) {
+      ref
+        ..listen(pedidoSinEnviarProvider, (_, _) {})
+        // Igual con lo que está encendido.
+        ..listen(funcionesProvider, (_, _) {});
+    }
     final enCurso = ref.watch(pedidoEnCursoProvider).value;
     if (enCurso == null || !(enCurso.abierta || enCurso.asignada)) {
       return const SizedBox.shrink();

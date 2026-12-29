@@ -32,7 +32,8 @@ TipoTransporte? _tipo(Object? v) =>
 LatLng? _punto(Object? lat, Object? lon) =>
     lat == null || lon == null ? null : LatLng(_decimal(lat)!, _decimal(lon)!);
 
-/// Lo que se manda a `pedir_viaje`. El [id] lo crea el teléfono: repetir el envío con el mismo no duplica el pedido.
+/// Lo que se manda a `pedir_viaje` o, con [domicilio], a `pedir_domicilio`. El [id] lo crea el teléfono:
+/// repetir el envío con el mismo no duplica el pedido.
 class NuevoPedido {
   const new({
     required this.id,
@@ -45,6 +46,7 @@ class NuevoPedido {
     this.tipo,
     this.nota,
     this.ficha,
+    this.domicilio,
   });
 
   final String id;
@@ -64,6 +66,9 @@ class NuevoPedido {
   /// La ficha del conductor que debe verlo primero; null = todos a la vez.
   final String? ficha;
 
+  /// Lo que se lleva; null = un viaje.
+  final Domicilio? domicilio;
+
   NuevoPedido conId(String id) => NuevoPedido(
     id: id,
     recogida: recogida,
@@ -75,6 +80,7 @@ class NuevoPedido {
     tipo: tipo,
     nota: nota,
     ficha: ficha,
+    domicilio: domicilio,
   );
 }
 
@@ -206,7 +212,7 @@ class Solicitud {
 
   /// Columnas que necesita [Solicitud.desde].
   static const columnas =
-      'id, estado, caduca_en, punto_referencia, destino_texto, hora_recogida, tipo, nota, cancelada_por, llegada_en';
+      'id, estado, caduca_en, punto_referencia, destino_texto, hora_recogida, tipo, nota, cancelada_por, llegada_en, domicilio';
 
   /// Con dónde está el conductor, si va a recogerle.
   static const columnasConConductor = '$columnas, conductor_en';
