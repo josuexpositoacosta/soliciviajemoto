@@ -895,3 +895,41 @@ const guiaNumero = GuiaAyuda(
     ),
   ],
 );
+
+const guiaInvitar = GuiaAyuda(
+  id: 'invitar',
+  rol: RolGuia.conductor,
+  orden: 397,
+  pantalla: 'Invitar',
+  pasos: [
+    PasoAyuda(
+      'tu-codigo',
+      'Tu código',
+      'Quien se registre y lo ponga cuenta para ti cuando haga sus viajes.',
+    ),
+    PasoAyuda(
+      'mandar-whatsapp',
+      'Mandarlo',
+      'Se abre ya escrito y tú eliges a quién. La app no manda nada sola.',
+    ),
+  ],
+);
+
+const guiaPonerCodigo = GuiaAyuda(
+  id: 'poner_codigo',
+  rol: RolGuia.conductor,
+  orden: 398,
+  pantalla: '¿Te invitó alguien?',
+  pasos: [
+    PasoAyuda(
+      'campo-codigo',
+      'Su código',
+      'El que te dio quien te invitó. A ti no te cuesta nada.',
+    ),
+    PasoAyuda(
+      'boton-usar-codigo',
+      'Usarlo',
+      'Si no está bien, te lo dice y lo corriges. Sin código, sigue sin él.',
+    ),
+  ],
+);

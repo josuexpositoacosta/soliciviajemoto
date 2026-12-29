@@ -17,6 +17,7 @@ import 'package:soliciviajemoto/features/auth/confirmar_salir.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad_vista.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
+import 'package:soliciviajemoto/features/invitar/invitar.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/mi_licencia_pantalla.dart';
 import 'package:soliciviajemoto/features/numero/numero.dart';
@@ -165,6 +166,11 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                     const FilaPasarApp(),
                     if (conductor &&
                         ref.watch(
+                          funcionesProvider.select((f) => f.referidos != null),
+                        ))
+                      const _FilaInvitar(),
+                    if (conductor &&
+                        ref.watch(
                           funcionesProvider.select((f) => f.domicilio != null),
                         ))
                       const _FilaDomicilios(),
@@ -271,6 +277,26 @@ class _FilaTransporte extends ConsumerWidget {
               ?v.chapa,
             ].join(' · '),
       alPulsar: () => context.push(Rutas.conductor).ignore(),
+    );
+  }
+}
+
+/// El avance sale de lo guardado: abrir el perfil no pide nada.
+class _FilaInvitar extends ConsumerWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = ref.watch(funcionesProvider.select((f) => f.referidos))!;
+    final cuentan = ref.watch(invitarProvider.select((i) => i.datos?.cuentan));
+    return FilaAccion(
+      key: const Key('boton-invitar'),
+      icono: Icons.group_add,
+      titulo: 'Invitar',
+      detalle: cuentan != null && cuentan < a.meta
+          ? '$cuentan de ${a.meta} para ${a.premioDias} días gratis'
+          : 'Gana ${a.premioDias} días gratis',
+      alPulsar: () => context.push(Rutas.invitar).ignore(),
     );
   }
 }

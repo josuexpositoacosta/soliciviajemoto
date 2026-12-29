@@ -33,6 +33,7 @@ import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
+import 'package:soliciviajemoto/features/invitar/invitar.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/numero/numero.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
@@ -1037,6 +1038,9 @@ Future<void> arrancar(
   AuxilioFalso? auxilio,
   PedirListas? listasAuxilio,
 
+  /// Lo que contestan las funciones de «Invitar».
+  ServidorInvitar? invitar,
+
   /// Lo que dice el servidor de la versión nueva. La instalada es la 0.1.0.
   VersionFalsa? version,
 
@@ -1110,6 +1114,7 @@ Future<void> arrancar(
         ),
         if (listasAuxilio != null)
           pedirListasAuxilioProvider.overrideWithValue(listasAuxilio),
+        if (invitar != null) servidorInvitarProvider.overrideWithValue(invitar),
         nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),
         memoriaAyudaProvider.overrideWithValue(ayuda ?? const AyudaYaVista()),
       ],

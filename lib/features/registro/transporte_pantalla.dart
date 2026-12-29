@@ -17,6 +17,7 @@ import 'package:soliciviajemoto/features/conductores/numeros_ficha.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
     show EtiquetaGrupo, Nota, TonoNota;
+import 'package:soliciviajemoto/features/invitar/invitar.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/registro/paso.dart';
 
@@ -296,6 +297,10 @@ class _TransportePantallaState extends ConsumerState<TransportePantalla> {
     final chapa = _chapa.text.trim().toUpperCase();
     setState(() => _guardando = true);
     try {
+      // Antes de guardar: al quedar completo, el router se lleva esta pantalla.
+      if (widget.enAlta) {
+        await ref.read(invitarProvider.notifier).preguntarDespues();
+      }
       await ref
           .read(perfilProvider.notifier)
           .completar(

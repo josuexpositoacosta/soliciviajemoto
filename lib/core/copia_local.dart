@@ -87,6 +87,12 @@ enum ParteCopia {
   /// Conductor: la ayuda que pidió o a la que va, y lo que falte por mandar de ella (`AuxilioControl`).
   auxilio,
 
+  /// Lo último visto de «Invitar»: el código propio a mano sin red.
+  invitar,
+
+  /// El código de quien me invitó, puesto sin red y aún sin mandar.
+  invitarPendiente,
+
   /// Conductor: los domicilios que lleva o acaba de entregar, con los toques sin mandar (`EntregasControl`).
   entregas,
 }
@@ -119,6 +125,9 @@ enum Marca {
 
   /// Lo último que eligió al pedir fue «Domicilio» y no «Viaje».
   pideDomicilio,
+
+  /// Acaba de registrarse como conductor: preguntarle una vez quién le invitó.
+  preguntarInvito,
 }
 
 /// Copia en el teléfono de los datos del usuario con sesión. Nunca guarda tokens ni contraseñas.
