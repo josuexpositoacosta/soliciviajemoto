@@ -388,7 +388,8 @@ language sql
 security definer
 set search_path = ''
 as $$
-  select * from privado.crear_solicitud(p_id, p_lat, p_lon, p_ciudad, p_referencia, p_destino, p_destino_lat, p_destino_lon, p_hora, p_tipo, p_nota, p_ficha, null);
+  select * from privado.crear_solicitud(p_id, p_lat, p_lon, p_ciudad, p_referencia, p_destino, p_destino_lat, p_destino_lon,
+    p_hora, p_tipo, p_nota, p_ficha, null);
 $$;
 
 create function public.pedir_domicilio(
@@ -412,7 +413,8 @@ security definer
 set search_path = ''
 as $$
   -- Sin datos, '{}': que falle por lo que falta y no se quede en un viaje normal.
-  select * from privado.crear_solicitud(p_id, p_lat, p_lon, p_ciudad, p_referencia, p_destino, p_destino_lat, p_destino_lon, p_hora, p_tipo, p_nota, p_ficha, coalesce(p_domicilio, '{}'));
+  select * from privado.crear_solicitud(p_id, p_lat, p_lon, p_ciudad, p_referencia, p_destino, p_destino_lat, p_destino_lon,
+    p_hora, p_tipo, p_nota, p_ficha, coalesce(p_domicilio, '{}'));
 $$;
 comment on function public.pedir_domicilio is
   'Como pedir_viaje(), con lo que se lleva en p_domicilio: tipo, tamano, recibe, telefono, paga (manda o recibe) y, si hay, cobro (CUP) y cerca. El punto de entrega es obligatorio. Repetir con el mismo id devuelve el mismo.';
