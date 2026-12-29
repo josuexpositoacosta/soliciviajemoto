@@ -11,6 +11,7 @@ import 'package:soliciviajemoto/core/ui/lista_por_partes.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_viajes.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -18,6 +19,14 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 
 /// Cómo acabó [v], para la etiqueta.
 (String, IconData, Tono) estadoViaje(ViajePasado v) => switch (v.estado) {
+  EstadoSolicitud.completada
+      when v.domicilio?.entrega == Entrega.porAclarar =>
+    ('Por aclarar', Icons.help, Tono.acento),
+  EstadoSolicitud.completada when v.domicilio != null => (
+    'Entregado',
+    Icons.check_circle,
+    Tono.exito,
+  ),
   EstadoSolicitud.completada => ('Terminado', Icons.check_circle, Tono.exito),
   EstadoSolicitud.cancelada => (
     switch (v.canceladaPor) {
@@ -25,6 +34,8 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
       final p when (p == ParteViaje.conductor) == v.soyConductor =>
         'Lo cancelaste',
       ParteViaje.conductor => 'Lo canceló el conductor',
+      ParteViaje.cliente when v.domicilio != null =>
+        'Lo canceló quien lo mandaba',
       ParteViaje.cliente => 'Lo canceló el cliente',
     },
     Icons.cancel,
@@ -221,7 +232,9 @@ class _Fila extends StatelessWidget {
                   ),
                   const SizedBox(height: Medidas.xs),
                   Text(
-                    viaje.destino == null
+                    viaje.domicilio != null
+                        ? 'Domicilio · ${viaje.domicilio!.tipo}'
+                        : viaje.destino == null
                         ? 'Desde ${viaje.desde ?? 'la recogida'}'
                         : 'A ${viaje.destino}',
                     maxLines: 2,
@@ -231,7 +244,8 @@ class _Fila extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  if (viaje.destino != null && viaje.desde != null)
+                  if (viaje.desde != null &&
+                      (viaje.destino != null || viaje.domicilio != null))
                     Text(
                       'Desde ${viaje.desde}',
                       maxLines: 1,

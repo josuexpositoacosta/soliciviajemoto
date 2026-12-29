@@ -29,6 +29,8 @@ import 'package:soliciviajemoto/features/numero/numero_avisos.dart';
 import 'package:soliciviajemoto/features/pago/aviso_pago.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio_conductor.dart';
+import 'package:soliciviajemoto/features/pedidos/entregas.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/mirada.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
@@ -342,6 +344,8 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       if (porNumero && enMarcha == null) const AvisoNumero(),
       for (final v in viajes)
         if (v != enMarcha) FilaViaje(viaje: v),
+      for (final e in ref.watch(entregasProvider).values)
+        if (e.porHacer) FilaEntrega(e),
       if (estado.falloViajes && estado.viajes == null) const SinSaberViajes(),
     ];
 
@@ -608,7 +612,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
             Semantics(
               header: true,
               child: Text(
-                'Tu viaje con ${primerNombre(v.nombre)}',
+                '${v.domicilio == null ? 'Tu viaje con' : 'Tu domicilio de'} ${primerNombre(v.nombre)}',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
@@ -621,12 +625,20 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
             ],
           ],
         ),
-        PasosViaje(paso: v.llegadaEn == null ? 0 : 1),
+        if (v.domicilio case final d?)
+          PasosViaje(
+            paso: d.recogidoEn == null ? 0 : 1,
+            pasos: const ['Recoger', 'En camino', 'Entrega'],
+          )
+        else
+          PasosViaje(paso: v.llegadaEn == null ? 0 : 1),
       ],
       [
         Boton(
           key: Key('viaje-${v.id}'),
-          texto: 'Volver al viaje',
+          texto: v.domicilio == null
+              ? 'Volver al viaje'
+              : 'Volver al domicilio',
           icono: Icons.navigation,
           alto: _altoPrincipal,
           alPulsar: () => _abrirViaje(v.id),
@@ -1352,7 +1364,9 @@ class _TeEligieron extends ConsumerWidget {
               ),
               if (v.precio == null)
                 Text(
-                  'Acuérdalo con $nombre antes de que suba.',
+                  v.domicilio == null
+                      ? 'Acuérdalo con $nombre antes de que suba.'
+                      : 'Acuérdalo con $nombre antes de llevártelo.',
                   style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
                 ),
               if (v.recogidaEn.isAfter(ahora)) ...[
@@ -1382,7 +1396,11 @@ class _TeEligieron extends ConsumerWidget {
       pie: [
         Boton(
           key: const Key('abrir-elegido'),
-          texto: v.recogidaEn.isAfter(ahora)
+          texto: v.domicilio != null
+              ? v.recogidaEn.isAfter(ahora)
+                    ? 'Ver el domicilio'
+                    : 'Ir a recogerlo'
+              : v.recogidaEn.isAfter(ahora)
               ? 'Ver el viaje'
               : 'Ir a por $nombre',
           icono: Icons.navigation,

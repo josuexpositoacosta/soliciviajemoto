@@ -15,9 +15,14 @@ import 'package:soliciviajemoto/features/perfil/transporte.dart';
 ///
 /// Corto, que por SMS se paga por trozos; con la fecha y no «hoy», que se puede leer otro día. Sin el teléfono del
 /// conductor: no es quien comparte.
+///
+/// De un domicilio no dice a dónde va: es la casa de otra persona.
 String textoParaCompartir(Viaje v, {required bool de24}) {
   final tipo = v.tipo;
-  final transporte = tipo == null || tipo == TipoTransporte.otro
+  final paquete = v.domicilio != null;
+  final transporte = paquete
+      ? 'Mando un domicilio'
+      : tipo == null || tipo == TipoTransporte.otro
       ? 'Voy de viaje'
       : 'Voy en ${tipo.nombre.toLowerCase()}';
   final sennas = [
@@ -28,7 +33,7 @@ String textoParaCompartir(Viaje v, {required bool de24}) {
   final hora = v.recogidaEn;
   return '$transporte con ${v.nombre}'
       '${sennas.isEmpty ? '' : ' ($sennas)'}'
-      '${v.destino == null ? '' : ' a ${v.destino}'}. '
+      '${v.destino == null || paquete ? '' : ' a ${v.destino}'}. '
       'Recogida: ${hora.day}/${hora.month} a las ${horaTexto(hora, de24: de24)}';
 }
 
@@ -48,7 +53,7 @@ Future<void> compartirViaje(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => _Compartir(texto),
+    builder: (_) => _Compartir(texto, domicilio: viaje.domicilio != null),
   );
   if (!(si ?? false) || !context.mounted) return;
   await abrirFuera(
@@ -59,16 +64,17 @@ Future<void> compartirViaje(
 }
 
 class _Compartir extends StatelessWidget {
-  const new(this.texto);
+  const new(this.texto, {required this.domicilio});
 
   final String texto;
+  final bool domicilio;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     child: Hoja(
       children: [
         Text(
-          'Compartir tu viaje',
+          domicilio ? 'Compartir quién lo lleva' : 'Compartir tu viaje',
           style: Theme.of(context).textTheme.titleLarge,
         ),
         Tarjeta(

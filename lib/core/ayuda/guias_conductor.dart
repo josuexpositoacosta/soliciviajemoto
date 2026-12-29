@@ -183,6 +183,88 @@ const guiaViajeConductor = GuiaAyuda(
   ],
 );
 
+const guiaDomicilioConductor = GuiaAyuda(
+  id: 'domicilio_conductor',
+  rol: RolGuia.conductor,
+  orden: 342,
+  pantalla: 'Llevar un domicilio',
+  pasos: [
+    PasoAyuda(
+      'boton-ya-lo-tengo',
+      'Ya tengo el paquete',
+      'Tócalo al recogerlo. Desde ahí nadie lo cancela.',
+    ),
+    PasoAyuda(
+      'no-lo-llevo',
+      'No lo llevo',
+      'Si no es lo que decía o no puedes. Nos dices por qué.',
+    ),
+    PasoAyuda(
+      'que-cobrar',
+      'Cuánto cobrar',
+      'Lo que te da en la mano quien recibe, antes de darle el paquete.',
+    ),
+    PasoAyuda(
+      'boton-entregar',
+      'Entregar',
+      'Delante de quien recibe: cobras, pides el código y das el paquete.',
+    ),
+    PasoAyuda(
+      'te-ve-venir',
+      'Se te ve en el mapa',
+      'Quien lo manda te ve hasta que lo entregas. Después, no.',
+    ),
+  ],
+);
+
+const guiaEntregar = GuiaAyuda(
+  id: 'entregar',
+  rol: RolGuia.conductor,
+  orden: 344,
+  pantalla: 'Entregar un domicilio',
+  pasos: [
+    PasoAyuda(
+      'entregar-cobro',
+      'Primero, cobra',
+      'En la mano. La app no cobra nada.',
+    ),
+    PasoAyuda(
+      'teclado-codigo',
+      'El código',
+      'Lo tiene quien recibe. Con la cuarta cifra se comprueba solo; hay 3 intentos.',
+    ),
+    PasoAyuda(
+      'sin-codigo',
+      'Sin código',
+      'Entrégalo igual y dinos por qué: quien lo manda lo verá.',
+    ),
+  ],
+);
+
+const guiaDomicilioCuentas = GuiaAyuda(
+  id: 'domicilio_cuentas',
+  rol: RolGuia.conductor,
+  orden: 346,
+  pantalla: 'Domicilio entregado',
+  pasos: [
+    PasoAyuda(
+      'cuentas-entrega',
+      'Las cuentas',
+      'Lo que le llevas a quien lo manda y lo que ganas tú.',
+    ),
+    PasoAyuda(
+      'llegar-a-manda',
+      'Llévale el dinero',
+      'Abre tu app de mapas hasta donde recogiste el paquete.',
+    ),
+    PasoAyuda(
+      'dinero-dado',
+      'Ya se lo diste',
+      'Solo lo ves tú, para no olvidarte. Se puede deshacer.',
+    ),
+  ],
+);
+
 const guiaMiDia = GuiaAyuda(
   id: 'mi_dia',
   rol: RolGuia.conductor,

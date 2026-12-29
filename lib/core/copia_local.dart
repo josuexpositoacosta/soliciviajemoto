@@ -86,6 +86,9 @@ enum ParteCopia {
 
   /// El código de quien me invitó, puesto sin red y aún sin mandar.
   invitarPendiente,
+
+  /// Conductor: los domicilios que lleva o acaba de entregar, con los toques sin mandar (`EntregasControl`).
+  entregas,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.
@@ -203,7 +206,19 @@ class CopiaLocal {
     }
   }
 
-  /// Al salir de la cuenta. El diario del pago se queda, a nombre de su cuenta.
+  /// Hay entregas que el servidor aún no sabe.
+  static bool _conToques(SharedPreferences prefs, ParteCopia parte) {
+    try {
+      final copia =
+          jsonDecode(prefs.getString(_clave(parte))!) as Map<String, dynamic>;
+      final datos = copia['datos'] as Map<String, dynamic>;
+      return datos['pendiente'] == true;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Al salir de la cuenta. El diario del pago y las entregas sin mandar se quedan, a nombre de su cuenta.
   Future<void> borrar() async {
     await borrarViejas();
     try {
@@ -213,6 +228,8 @@ class CopiaLocal {
             _pagoSinPasar(prefs.get(clavePagoViejo))) {
           continue;
         }
+        // shortcut: una copia por teléfono; si dos conductores lo comparten y los dos dejan toques sin mandar, una clave por cuenta.
+        if (parte == ParteCopia.entregas && _conToques(prefs, parte)) continue;
         await prefs.remove(_clave(parte));
       }
       await prefs.remove(claveCorreccion);

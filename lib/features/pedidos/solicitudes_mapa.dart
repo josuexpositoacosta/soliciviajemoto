@@ -604,7 +604,13 @@ class _MapaState extends ConsumerState<_Mapa> {
       if (destino != null)
         uno(('destino', destino), () => marcadorDestino(destino)),
       if (viaje != null)
-        uno(('viaje', viaje.recogida), () => marcadorRecogida(viaje.recogida)),
+        uno(
+          ('viaje', viaje.recogida),
+          () => marcadorRecogida(
+            viaje.recogida,
+            paquete: viaje.domicilio != null,
+          ),
+        ),
       for (final MapEntry(key: punto, value: aqui) in sitios.entries)
         if (!aqui.contains(actual)) sitio(punto, aqui),
       // La elegida, la última: queda encima.
