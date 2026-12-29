@@ -107,7 +107,7 @@ begin
           where (x ->> 'con_interruptor')::boolean) like 'referidos domicilio auxilio negocios actividades niveles%', r::text;
   assert not jsonb_path_exists(r, '$.funciones[*] ? (@.con_interruptor == true && @.encendida == true)') and r -> 'cambios' = '[]', r::text;
   f := pg_temp.funcion('auxilio');
-  assert f @> '{"nombre": "Auxilio", "encendida": false, "desde_version": null, "conductores": null}', f::text;
+  assert f @> '{"nombre": "Ayuda entre conductores", "encendida": false, "desde_version": null, "conductores": null}', f::text;
   assert f #> '{valores,aux_km}' = '5' and f #>> '{valores,aux_emergencias,0,dato}' = '106', f::text;
   assert f #> '{campos,0}' @> '{"clave": "aux_km", "tipo": "numero", "minimo": 1, "maximo": 30, "inicial": 5, "al_telefono": true}', f::text;
   assert (f #> '{campos,0}') ?& array['titulo', 'que_cambia'] and not (f #> '{campos,0}') ? 'opciones', f::text;
