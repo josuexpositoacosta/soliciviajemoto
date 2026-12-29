@@ -990,7 +990,6 @@ for cuando in antes después vaciada; do
   igual "y vuelven todos a su fecha" "0 t" "$(sql -c "select concat_ws(' ', count(*), (select deshecha_en is not null from privado.averias where id = '$averia')) from privado.averias_usuarios u join licencias l using (usuario_id), ajustes a, plazo_licencia(l, a) z where z.vence <> u.antes")"
 done
 sql -c "alter table privado.plazos reset (autovacuum_enabled)"
-. ./diagnostico.sh
 sql -c "alter table licencias disable trigger user"
 medir "pagos por revisar" "public.control_pagos('por_revisar')"
 medir "pagos confirmados" "public.control_pagos('confirmado', 5)"
