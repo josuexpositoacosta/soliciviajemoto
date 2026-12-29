@@ -19,6 +19,7 @@ import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart'
     show haceTexto;
 import 'package:soliciviajemoto/features/inicio/ritmo_envio.dart';
 import 'package:soliciviajemoto/features/pedidos/compartir_viaje.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio_codigo.dart';
 import 'package:soliciviajemoto/features/pedidos/en_primer_plano.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
@@ -349,13 +350,22 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
     // Sin precio fijado: se habla antes de subir, con «Llamar» al lado.
     final acordar = viaje.precio != null
         ? null
-        : const Nota(
-            key: Key('acordar-precio'),
-            texto: 'Acuerda el precio con el conductor antes de subir.',
+        : Nota(
+            key: const Key('acordar-precio'),
+            texto: enCurso.solicitud.domicilio == null
+                ? 'Acuerda el precio con el conductor antes de subir.'
+                : 'Acuerda el precio del envío antes de dárselo.',
             icono: Icons.handshake,
             tono: TonoNota.aviso,
           );
+    // La solicitud va delante: es la que se vuelve a leer.
+    final conCodigo = [
+      enCurso.solicitud.domicilio,
+      viaje.domicilio,
+    ].nonNulls.where((d) => d.codigo != null).firstOrNull;
     final aLaVista = [
+      if (conCodigo != null)
+        CodigoDomicilio(domicilio: conCodigo, codigo: conCodigo.codigo!),
       if (!apretada) pasos,
       if (_cerrando case final cierre?) CerrandoViaje(cierre),
       if (_fallo case (final cierre, final fallo)) ...[

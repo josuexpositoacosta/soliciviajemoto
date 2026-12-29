@@ -32,6 +32,7 @@ const guiasAyuda = [
   guiaBuscarLugar,
   guiaElegirPunto,
   guiaPedido,
+  guiaDomicilio,
   guiaEspera,
   guiaOfertas,
   guiaViajeCliente,

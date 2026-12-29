@@ -37,6 +37,7 @@ import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/pago/lector_sms.dart';
 import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
 import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio_listas.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -1015,6 +1016,9 @@ Future<void> arrancar(
   LectorSmsFalso? lectorSms,
   NumeroFalso? numero,
 
+  /// Lo que contesta `domicilio_listas`.
+  PedirListas? listas,
+
   /// Lo que dice el servidor de la versión nueva. La instalada es la 0.1.0.
   VersionFalsa? version,
 
@@ -1082,6 +1086,7 @@ Future<void> arrancar(
         archivoRepositorioProvider.overrideWithValue(archivo ?? ArchivoFalso()),
         avisosPedidosProvider.overrideWithValue(avisos ?? AvisosFalsos()),
         telefonoProvider.overrideWithValue(telefono ?? TelefonoFalso()),
+        if (listas != null) pedirListasProvider.overrideWithValue(listas),
         nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),
         memoriaAyudaProvider.overrideWithValue(ayuda ?? const AyudaYaVista()),
       ],

@@ -27,6 +27,8 @@ import 'package:soliciviajemoto/features/pedidos/ofertas_control.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_cerrado.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
+import 'package:soliciviajemoto/features/pedidos/pedir_domicilio.dart'
+    show CuentasDomicilio;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
@@ -193,15 +195,19 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
       return PedidoCerrado(solicitud: s.conEstado(EstadoSolicitud.caducada));
     }
     final esperando = estado.vistas.isEmpty;
+    final domicilio = s.domicilio != null;
     final titulo = !esperando
         ? switch (estado.vivas) {
             0 => 'Ofertas',
+            _ when domicilio => 'Elige quién lo lleva',
             final n => ofertasTexto(n),
           }
         : estado.sinRed
         ? 'Tus ofertas'
         : _soloEl(enCurso)
         ? 'Esperando a ${primerNombre(enCurso.preferente!.nombre)}'
+        : domicilio
+        ? 'Esperando precios'
         : 'Buscando ofertas';
     return PantallaConPie(
       enBarra: true,
@@ -334,6 +340,14 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(key: _claveLista),
+            if (enCurso.solicitud.domicilio != null) ...[
+              const Nota(
+                key: Key('solo-el-envio'),
+                texto: 'Elige un conductor para que lo lleve. El precio es solo el envío.',
+                icono: Icons.touch_app,
+              ),
+              const SizedBox(height: Medidas.sm),
+            ],
             // Sin ningún precio no hay «más barata» que elegir.
             if (vistas.length > 1 &&
                 !estado.variasMonedas &&
@@ -381,12 +395,19 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
               : () => unawaited(_elegir(o, repetir: estado.reintentar == o.id)),
         ),
         // Debajo: al acabar su minuto se quita, y encima movería las ofertas.
-        fin: _soloEl(enCurso)
-            ? Padding(
-                padding: const EdgeInsets.only(top: Medidas.m),
-                child: _preferente(enCurso),
-              )
-            : null,
+        fin: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (enCurso.solicitud.domicilio case final d?) ...[
+              const SizedBox(height: Medidas.m),
+              CuentasDomicilio(d),
+            ],
+            if (_soloEl(enCurso)) ...[
+              const SizedBox(height: Medidas.m),
+              _preferente(enCurso),
+            ],
+          ],
+        ),
       ),
     ];
   }
@@ -410,9 +431,13 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
   Future<void> _elegir(Oferta o, {required bool repetir}) async {
     if (o.precio == null && !repetir) {
       final nombre = primerNombre(o.nombre);
+      final domicilio =
+          ref.read(pedidoEnCursoProvider).value?.solicitud.domicilio != null;
       final si = await confirmar(
         context,
-        titulo: 'Acuerda el precio con el conductor antes de subir',
+        titulo: domicilio
+            ? 'Acuerda el precio del envío antes de dárselo'
+            : 'Acuerda el precio con el conductor antes de subir',
         detalle:
             '$nombre no ha puesto precio. Al elegirlo verás su teléfono, con el botón «Llamar».',
         si: 'Elegir a $nombre',
@@ -566,7 +591,9 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
                   suelta: true,
                   icono: Icons.edit,
                   titulo: 'Cambiar el pedido',
-                  detalle: 'Otro transporte u otra hora',
+                  detalle: enCurso.solicitud.domicilio == null
+                      ? 'Otro transporte u otra hora'
+                      : 'Qué se lleva, a dónde o quién recibe',
                   alPulsar: () => _cambiar(enCurso.solicitud),
                 ),
               ],

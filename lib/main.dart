@@ -20,6 +20,7 @@ import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/numero/numero.dart';
 import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio_listas.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_supabase.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -65,6 +66,11 @@ Future<void> main() async {
         almacenFuncionesProvider.overrideWithValue(funciones),
         pedirFuncionesProvider.overrideWithValue(
           pedirFuncionesSupabase(supabase),
+        ),
+        pedirListasProvider.overrideWithValue(
+          (tiene) => supabase
+              .rpc<dynamic>('domicilio_listas', params: {'p_tiene': tiene})
+              .timeout(SupabaseUso.espera),
         ),
         if (red != null) ...[
           servicioTurnoProvider.overrideWithValue(ServicioTurnoAndroid()),

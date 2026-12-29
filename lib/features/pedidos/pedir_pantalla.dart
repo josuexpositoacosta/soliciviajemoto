@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
 import 'package:soliciviajemoto/core/ayuda/pasos.dart';
+import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
@@ -14,20 +15,27 @@ import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
+import 'package:soliciviajemoto/core/ui/estado_viaje.dart' show PasosViaje;
+import 'package:soliciviajemoto/core/ui/fila.dart' show MensajeCentrado;
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/cerca_control.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
+import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart'
     show puntoHace;
 import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
+import 'package:soliciviajemoto/features/lugares/lugar.dart'
+    show buscadorLugaresProvider;
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/sitio.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio_listas.dart';
 import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/pedir_domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
@@ -41,6 +49,8 @@ import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/ubicacion/vigia_ubicacion.dart';
 
 /// P06 · «Tu pedido»: de dónde a dónde, y lo demás con su valor a la vista. El mapa solo se abre si se pide.
+///
+/// Con los domicilios encendidos, también DO1: el mismo trayecto y el mismo envío, en tres pasos.
 class PedirPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -52,6 +62,15 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   late final Borrador _b = ref.read(borradorProvider)..empezar();
   late final _referencia = TextEditingController(text: _b.referencia);
   late final _nota = TextEditingController(text: _b.nota);
+  late final _recibe = TextEditingController(text: _b.domicilio.recibe);
+  late final _telefono = TextEditingController(text: _b.domicilio.telefono);
+  late final _cobro = TextEditingController(text: _b.domicilio.cobro);
+
+  /// De un domicilio: 0, qué y a dónde; 1, quién recibe; 2, revisar.
+  int _paso = 0;
+
+  /// El servidor acaba de decir que los domicilios están apagados.
+  bool _apagada = false;
 
   bool _localizando = false;
   bool _buscandoDireccion = false;
@@ -90,6 +109,13 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       _sinInternet = true;
       _vuelveRed = red.vuelve.listen((_) => _hayInternet());
     }
+    // Lo que ya se intentó mandar está completo: solo queda repetirlo.
+    if (_b.esDomicilio && (_b.enviando || _b.porRepetir)) _paso = 2;
+    if (_b.esDomicilio) {
+      _pedirListas();
+    } else {
+      unawaited(_comoLaUltimaVez());
+    }
     if (_b.envio case final envio?) {
       // Se salió a mitad de un envío y se ha vuelto: se espera a ese mismo.
       _intentado = true;
@@ -123,7 +149,118 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     }
     _referencia.dispose();
     _nota.dispose();
+    _recibe.dispose();
+    _telefono.dispose();
+    _cobro.dispose();
     super.dispose();
+  }
+
+  AjustesDomicilio? get _ajustes => ref.read(funcionesProvider).domicilio;
+
+  void _pedirListas({bool otraVez = false}) {
+    // Apagada no se consulta.
+    if (_ajustes == null) return;
+    unawaited(
+      ref.read(listasDomicilioProvider.notifier).pedir(otraVez: otraVez),
+    );
+  }
+
+  /// Si aún no ha dicho qué pide, lo mismo que la última vez.
+  Future<void> _comoLaUltimaVez() async {
+    final usuario = ref.read(perfilProvider).value?.id;
+    // Con el destino ya elegido en el inicio, es un viaje.
+    if (usuario == null ||
+        _ajustes == null ||
+        _b.preferido != null ||
+        _b.destino.isNotEmpty) {
+      return;
+    }
+    final si = await ref
+        .read(copiaLocalProvider)
+        .marcado(usuario, Marca.pideDomicilio);
+    if (!mounted || !si || _b.pideDomicilio != null || _b.enviando) return;
+    if (_b.hayEnvioSinRespuesta) return;
+    _pedirListas();
+    _anotar(() => _b.pideDomicilio = true);
+  }
+
+  void _elegirClase({required bool domicilio}) {
+    FocusScope.of(context).unfocus();
+    _anotar(() {
+      _b.pideDomicilio = domicilio;
+      _paso = 0;
+      _intentado = false;
+      _fallo = null;
+    });
+    if (domicilio) _pedirListas();
+    final usuario = ref.read(perfilProvider).value?.id;
+    if (usuario == null) return;
+    unawaited(
+      ref
+          .read(copiaLocalProvider)
+          .marcar(usuario, Marca.pideDomicilio, puesta: domicilio),
+    );
+  }
+
+  /// Lo primero que falta: en un domicilio, de su paso. Lo que solo se repite ya se comprobó.
+  String? get _falta {
+    if (!_b.esDomicilio) return _b.falta;
+    if (_b.porRepetir) return null;
+    final que = _b.faltaQue(ref.read(listasDomicilioProvider));
+    if (_paso == 0) return que;
+    final quien = _b.domicilio.faltaQuien(_ajustes?.cobroMax);
+    return _paso == 1 ? quien : que ?? quien;
+  }
+
+  Future<void> _seguirPaso() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _intentado = true;
+      _fallo = null;
+      // Ya no se puede cobrar, y el interruptor no se ve.
+      if (_ajustes?.cobroMax == 0) _b.domicilio.cobrar = false;
+    });
+    if (_falta != null) {
+      unawaited(HapticFeedback.mediumImpact());
+      return;
+    }
+    final revisar = _paso == 1;
+    String? cerca;
+    if (revisar) {
+      cerca = await cercaDe(
+        ref.read(buscadorLugaresProvider),
+        _b.destinoPunto!,
+      );
+      if (!mounted || _paso != 1) return;
+    }
+    _anotar(() {
+      if (revisar) _b.domicilio.cerca = cerca;
+      _paso = revisar ? 2 : 1;
+      _intentado = false;
+    });
+  }
+
+  void _pasoAtras() => setState(() {
+    _paso--;
+    _intentado = false;
+    _fallo = null;
+  });
+
+  /// El servidor no quiso el domicilio: se vuelve a donde se arregla.
+  void _alRechazar(PedidoFallido e) {
+    if (e.motivo == MotivoFallo.apagada) _apagada = true;
+    switch (e.campo) {
+      case 'tipo' || 'tamano':
+        _paso = 0;
+        _pedirListas(otraVez: true);
+      case 'destino':
+        _paso = 0;
+      case 'recibe' || 'telefono' || 'cobro' || 'paga':
+        _paso = 1;
+    }
+    if (_apagada || e.campo == 'cobro') {
+      unawaited(ref.read(funcionesProvider.notifier).volverAPedir());
+    }
   }
 
   /// Pudo encender la ubicación o dar el permiso en los ajustes: se mira otra vez, sin pedir nada.
@@ -316,7 +453,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   Future<void> _corregirRecogida() async {
     final elegido = await ElegirPuntoPantalla.abrir(
       context,
-      titulo: '¿Dónde te recogen?',
+      titulo: _b.esDomicilio ? '¿Dónde se recoge?' : '¿Dónde te recogen?',
       boton: 'Usar este punto',
       inicial: _b.recogida,
     );
@@ -335,7 +472,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     final mios = ref.read(misLugaresProvider).value ?? const MisLugares();
     final elegido = await BuscarLugarPantalla.abrir(
       context,
-      titulo: '¿A dónde vas?',
+      titulo: _b.esDomicilio ? '¿Dónde se entrega?' : '¿A dónde vas?',
       cerca: _b.recogida,
       texto: _b.destino.trim().isEmpty ? null : _b.destino.trim(),
       sugeridos: mios.sugeridos,
@@ -343,6 +480,16 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     if (elegido == null || !mounted) return;
     final destino = mios.destinoDe(elegido);
     _anotar(() => _b.irA(destino.texto, punto: destino.punto));
+    // Escrito a mano no tiene punto, y un domicilio lo necesita.
+    if (!_b.esDomicilio || destino.punto != null) return;
+    final marcado = await ElegirPuntoPantalla.abrir(
+      context,
+      titulo: '¿Dónde se entrega?',
+      boton: 'Usar este punto',
+      inicial: _b.recogida,
+    );
+    if (marcado == null || !mounted) return;
+    _anotar(() => _b.irA(destino.texto, punto: marcado.punto));
   }
 
   /// La próxima hora en punto o cuarto que deje al menos 30 min.
@@ -443,8 +590,12 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       _intentado = true;
       _fallo = null;
     });
-    if (_b.falta != null) {
+    if (_falta != null) {
       unawaited(HapticFeedback.mediumImpact());
+      if (_b.esDomicilio) {
+        final listas = ref.read(listasDomicilioProvider);
+        setState(() => _paso = _b.faltaQue(listas) != null ? 0 : 1);
+      }
       return;
     }
     await _seguir(_b.enviar(ref.read(perfilProvider).value?.ciudad ?? ''));
@@ -471,7 +622,10 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     } on PedidoFallido catch (e) {
       if (!mounted) return;
       unawaited(HapticFeedback.mediumImpact());
-      setState(() => _fallo = e);
+      setState(() {
+        _fallo = e;
+        if (_b.esDomicilio) _alRechazar(e);
+      });
     } finally {
       // Ya pedido, el botón sigue bloqueado hasta cambiar de pantalla: otro toque haría otro pedido.
       if (mounted && !pedido) setState(() => _enviando = false);
@@ -489,6 +643,15 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       if (fallo != Fallo.red) _hayInternet();
     });
     const hueco = SizedBox(height: Medidas.sm);
+    final hayDomicilios =
+        ref.watch(funcionesProvider.select((f) => f.domicilio != null)) &&
+        !_apagada;
+    if (_b.esDomicilio) {
+      // Uno que quizá llegó se puede repetir aunque se apague.
+      return hayDomicilios || _enviando || _b.hayEnvioSinRespuesta
+          ? _domicilio(conClase: hayDomicilios)
+          : _domicilioApagado();
+    }
     final teclado = MediaQuery.viewInsetsOf(context).bottom > 0;
     final esperando = _sinInternet && _fallo == null && !_enviando;
     final reintentar = _fallo?.dudoso ?? false;
@@ -504,27 +667,14 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
         accion: BotonAyuda(guia: guiaPedido, vidrio: false),
       ),
       cuerpo: [
-        if (esperando) ...[
-          const Nota(
-            key: Key('sin-internet'),
-            texto: 'Sin conexión. Queda guardado.',
-            icono: Icons.cloud_off,
-            tono: TonoNota.error,
-          ),
-          // Por si el teléfono se equivoca.
-          EnlaceAccion(
-            key: const Key('probar-igualmente'),
-            texto: 'Probar igualmente',
-            icono: Icons.refresh,
-            alPulsar: _hayInternet,
-          ),
-        ],
+        if (esperando) ..._avisoSinInternet(),
         // Mientras se envía no se cambia lo que se está enviando.
         IgnorePointer(
           ignoring: _enviando,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (hayDomicilios) ...[_clase(), hueco],
               if (_b.preferido case final f?) ...[_preferido(f), hueco],
               _trayecto(),
               hueco,
@@ -592,13 +742,181 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     );
   }
 
+  List<Widget> _avisoSinInternet() => [
+    const Nota(
+      key: Key('sin-internet'),
+      texto: 'Sin conexión. Queda guardado.',
+      icono: Icons.cloud_off,
+      tono: TonoNota.error,
+    ),
+    // Por si el teléfono se equivoca.
+    EnlaceAccion(
+      key: const Key('probar-igualmente'),
+      texto: 'Probar igualmente',
+      icono: Icons.refresh,
+      alPulsar: _hayInternet,
+    ),
+  ];
+
+  /// «Viaje» o «Domicilio». Solo sale con los domicilios encendidos.
+  Widget _clase() => Segmentado<bool>(
+    key: const Key('viaje-o-domicilio'),
+    valor: _b.esDomicilio,
+    opciones: const [
+      (valor: false, texto: 'Viaje', icono: Icons.hail),
+      (valor: true, texto: 'Domicilio', icono: Icons.inventory_2),
+    ],
+    alCambiar: (domicilio) => _elegirClase(domicilio: domicilio),
+  );
+
+  Widget _domicilio({required bool conClase}) {
+    const hueco = SizedBox(height: Medidas.m);
+    final listas = ref.watch(listasDomicilioProvider);
+    final cobroMax = ref.watch(
+      funcionesProvider.select((f) => f.domicilio?.cobroMax),
+    );
+    final d = _b.domicilio;
+    final sinRed = _sinInternet && _fallo == null && !_enviando;
+    final teclado = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final pasa = _paso == 1 && cobroMax != 0 && d.pasa(cobroMax);
+    final aviso = teclado ? null : _aviso();
+    return PopScope(
+      canPop: _paso == 0 || _enviando,
+      onPopInvokedWithResult: (salio, _) {
+        if (!salio) _pasoAtras();
+      },
+      child: PantallaConPie(
+        // Cada paso empieza arriba.
+        key: ValueKey(_paso),
+        enBarra: true,
+        cabecera: Cabecera(
+          titulo: switch (_paso) {
+            0 => 'Pedir domicilio',
+            1 => 'Quién recibe',
+            _ => 'Revisar el pedido',
+          },
+          accion: const BotonAyuda(guia: guiaDomicilio, vidrio: false),
+        ),
+        cuerpo: [
+          if (sinRed) ..._avisoSinInternet(),
+          IgnorePointer(
+            ignoring: _enviando,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_paso == 0 && conClase) ...[_clase(), hueco],
+                PasosViaje(
+                  paso: _paso,
+                  pasos: const ['Pedido', 'Quién', 'Revisar'],
+                ),
+                hueco,
+                if (_paso == 0) ...[
+                  if (_b.preferido case final f?) ...[_preferido(f), hueco],
+                  _trayecto(),
+                  hueco,
+                  PasoQue(
+                    borrador: _b,
+                    listas: listas,
+                    nota: _nota,
+                    referencia: _referencia,
+                    conErrores: _intentado,
+                    alCambiar: _anotar,
+                  ),
+                ] else if (_paso == 1)
+                  PasoQuien(
+                    domicilio: d,
+                    recibe: _recibe,
+                    telefono: _telefono,
+                    cobro: _cobro,
+                    cobroMax: cobroMax,
+                    conErrores: _intentado,
+                    alCambiar: _anotar,
+                  )
+                else
+                  PasoRevisar(borrador: _b, listas: listas),
+              ],
+            ),
+          ),
+        ],
+        pie: [
+          if (aviso != null) ...[aviso, const SizedBox(height: Medidas.sm)],
+          if (pasa)
+            Boton(
+              key: const Key('seguir-sin-cobro'),
+              texto: 'Seguir sin cobro',
+              icono: Icons.arrow_forward,
+              alPulsar: () {
+                _anotar(() => d.cobrar = false);
+                unawaited(_seguirPaso());
+              },
+            )
+          else if (_paso < 2)
+            Boton(
+              key: const Key('seguir-domicilio'),
+              texto: _paso == 0 ? 'Seguir: quién recibe' : 'Revisar el pedido',
+              icono: Icons.arrow_forward,
+              alPulsar: _seguirPaso,
+            )
+          else
+            Boton(
+              key: const Key('boton-pedir-ofertas'),
+              texto: _enviando
+                  ? 'Enviando…'
+                  : sinRed
+                  ? 'Esperando internet…'
+                  : _fallo?.dudoso ?? false
+                  ? 'Mandar otra vez'
+                  : 'Mandar el pedido',
+              icono: sinRed
+                  ? null
+                  : _fallo?.dudoso ?? false
+                  ? Icons.refresh
+                  : Icons.send,
+              cargando: _enviando,
+              alPulsar: sinRed ? null : _enviar,
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Se apagaron con uno a medio pedir: se dice, y el recorrido vale para un viaje.
+  Widget _domicilioApagado() => PantallaConPie(
+    enBarra: true,
+    cabecera: const Cabecera(
+      titulo: 'Pedir domicilio',
+      icono: Icons.close,
+      descripcion: 'Cerrar',
+    ),
+    cuerpo: const [
+      MensajeCentrado(
+        icono: Icons.inventory_2,
+        titulo: yaNoEsta,
+        claveTitulo: Key('domicilio-apagado'),
+        detalle: 'Ahora no se pueden pedir domicilios. Este no salió: no tienes que cancelar nada.',
+      ),
+    ],
+    pie: [
+      Boton(
+        key: const Key('pedir-un-viaje'),
+        texto: 'Pedir un viaje',
+        icono: Icons.hail,
+        alPulsar: () => _elegirClase(domicilio: false),
+      ),
+    ],
+  );
+
   /// A quien se le pide primero, si lleva lo que se pide: si no, sale para todos.
   Ficha? get _paraEl {
     final f = _b.preferido;
-    return f == null || (_b.tipo ?? f.tipo) != f.tipo ? null : f;
+    // Un domicilio no pide transporte.
+    return f == null || !_b.esDomicilio && (_b.tipo ?? f.tipo) != f.tipo
+        ? null
+        : f;
   }
 
-  Widget _avisoPie() {
+  /// Cómo va el envío o qué falta; null si no hay nada que decir.
+  Widget? _aviso() {
     if (_enviando) {
       return const Nota(
         texto: 'No cierres la app: tarda unos segundos.',
@@ -610,7 +928,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       return Nota(
         key: const Key('error-pedir'),
         texto: fallo.dudoso
-            ? 'No se pudo enviar. Está guardado: no se pedirá dos veces.'
+            ? _b.esDomicilio
+                  ? 'No se pudo enviar. Está guardado: puedes salir y mandarlo después. No se pedirá dos veces.'
+                  : 'No se pudo enviar. Está guardado: no se pedirá dos veces.'
             : fallo.mensaje,
         icono: fallo.motivo == MotivoFallo.sinRed
             ? Icons.cloud_off
@@ -618,7 +938,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
         tono: TonoNota.error,
       );
     }
-    final falta = _intentado ? _b.falta : null;
+    final falta = _intentado ? _falta : null;
     if (falta != null) {
       return Nota(
         key: const Key('falta-pedir'),
@@ -634,6 +954,11 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
         icono: Icons.info,
       );
     }
+    return null;
+  }
+
+  Widget _avisoPie() {
+    if (_aviso() case final aviso?) return aviso;
     if (_b.preferido case final f?) {
       return _paraEl == null
           ? Nota(
@@ -705,6 +1030,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
 
   Widget _trayecto() {
     final p = Paleta.de(context);
+    final domicilio = _b.esDomicilio;
     final busqueda = ref.watch(busquedaGpsProvider);
     // El GPS no contesta todavía, pero se le sigue escuchando.
     final buscando =
@@ -732,7 +1058,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           _Parada(
             icono: Icons.radio_button_checked,
             color: p.acento,
-            etiqueta: _enSuPunto && !_localizando
+            etiqueta: domicilio
+                ? 'Se recoge en'
+                : _enSuPunto && !_localizando
                 ? 'Te recogen en tu punto'
                 : 'Te recogen en',
             valor: recogida,
@@ -797,7 +1125,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
             Nota(
               key: const Key('recogida-vieja'),
               texto:
-                  '${puntoHace(_b.recogidaDe!, ref.read(relojProvider)())} ¿Te recogen ahí?',
+                  '${puntoHace(_b.recogidaDe!, ref.read(relojProvider)())} ¿${domicilio ? 'Se recoge' : 'Te recogen'} ahí?',
               icono: Icons.help,
               tono: TonoNota.aviso,
             ),
@@ -836,7 +1164,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           if ((_b.recogidaEnMapa || _enSuPunto && !buscando) && !_localizando)
             EnlaceAccion(
               key: const Key('recogida-gps'),
-              texto: 'Recogerme donde estoy',
+              texto: domicilio
+                  ? 'Se recoge donde estoy'
+                  : 'Recogerme donde estoy',
               icono: Icons.my_location,
               alPulsar: () => _localizar(pedir: true),
             ),
@@ -844,20 +1174,35 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           _Parada(
             icono: Icons.location_on,
             color: p.primarioTexto,
-            etiqueta: 'Vas a',
-            valor: destino.isEmpty ? '¿A dónde vas?' : destino,
+            etiqueta: domicilio ? 'Se entrega en' : 'Vas a',
+            valor: destino.isNotEmpty
+                ? destino
+                : domicilio
+                ? '¿Dónde se entrega?'
+                : '¿A dónde vas?',
             punto: destino.isEmpty ? null : _b.destinoPunto,
             falta: destino.isEmpty,
             alPulsar: _buscarDestino,
             boton: BotonRedondo(
               key: const Key('buscar-destino'),
               icono: destino.isEmpty ? Icons.search : Icons.edit,
-              descripcion: destino.isEmpty
+              descripcion: domicilio
+                  ? 'Elegir dónde se entrega'
+                  : destino.isEmpty
                   ? 'Buscar a dónde vas'
                   : 'Cambiar el destino',
               alPulsar: _buscarDestino,
             ),
           ),
+          if (domicilio && destino.isNotEmpty && _b.destinoPunto == null) ...[
+            const SizedBox(height: Medidas.s),
+            const Nota(
+              key: Key('falta-punto-entrega'),
+              texto: 'Falta señalarlo en el mapa. Toca el lápiz.',
+              icono: Icons.location_off,
+              tono: TonoNota.aviso,
+            ),
+          ],
           if ((punto, _b.destinoPunto) case (final desde?, final hasta?)
               when destino.isNotEmpty)
             _Largo((

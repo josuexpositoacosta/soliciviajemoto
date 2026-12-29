@@ -77,6 +77,9 @@ enum ParteCopia {
 
   /// Las novedades sin leer y el id de la última recibida.
   novedades,
+
+  /// Lo que se puede elegir al pedir un domicilio, con su versión.
+  listasDomicilio,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.
@@ -104,6 +107,9 @@ enum Marca {
 
   /// Y con enseñar su tarifa.
   tarifaPorOcultar,
+
+  /// Lo último que eligió al pedir fue «Domicilio» y no «Viaje».
+  pideDomicilio,
 }
 
 /// Copia en el teléfono de los datos del usuario con sesión. Nunca guarda tokens ni contraseñas.
