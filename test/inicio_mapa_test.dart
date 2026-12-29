@@ -533,7 +533,7 @@ void main() {
           escala: escala,
           gps: GpsFalso()..lectura = LecturaGps(GpsFalso().lectura.punto, 500),
         );
-        await bien('GPS impreciso');
+        await bien('Punto impreciso');
         expect(clave('pildora-gps').hitTestable(), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
 

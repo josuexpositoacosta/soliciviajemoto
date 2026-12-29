@@ -96,7 +96,7 @@ void main() {
     gps.lectura = const LecturaGps(LatLng(22.4067, -79.9647), 80);
     rutas.sinCamino = true;
     await abrir(tester);
-    expect(texto(tester, 'camino-detalle'), 'en línea recta · el GPS falla');
+    expect(texto(tester, 'camino-detalle'), 'en línea recta · ubicación imprecisa');
     gps.pasos.add(const LecturaGps(LatLng(22.4067, -79.9647), 10));
     await tester.pumpAndSettle();
     expect(texto(tester, 'camino-grande'), '1,0 km');

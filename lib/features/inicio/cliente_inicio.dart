@@ -546,7 +546,7 @@ class _ClienteInicioState extends _Base
       key: const Key('pildora-gps'),
       texto: _afinando
           ? 'Buscando una posición mejor…'
-          : 'GPS impreciso · corregir',
+          : 'Punto impreciso · corregir',
       icono: Icons.gps_not_fixed,
       color: p.primarioTexto,
       ayuda: 'Poner a mano dónde estás',

@@ -89,7 +89,7 @@ class FilaCamino extends ConsumerWidget {
       );
     }
     final como = r.gpsMalo
-        ? 'en línea recta · el GPS falla'
+        ? 'en línea recta · ubicación imprecisa'
         : r.base == BaseCamino.buscando
         ? 'buscando el camino…'
         : 'en línea recta';

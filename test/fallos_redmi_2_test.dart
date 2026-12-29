@@ -85,13 +85,13 @@ void main() {
       expect(
         find.descendant(
           of: clave('pildora-gps'),
-          matching: find.text('GPS impreciso · corregir'),
+          matching: find.text('Punto impreciso · corregir'),
         ),
         findsOneWidget,
       );
       expect(
         find.text(
-          'El GPS puede fallar unos 500 m: explica bien cómo te encuentra.',
+          'Tu ubicación puede fallar unos 500 m: explica bien cómo te encuentra.',
           skipOffstage: false,
         ),
         findsOneWidget,

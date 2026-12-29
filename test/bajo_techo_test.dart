@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/features/ubicacion/bajo_techo.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 import 'falsos.dart';
@@ -41,6 +44,14 @@ Future<void> _tocar(WidgetTester tester, Finder que) async {
   await tester.pumpAndSettle();
   await tester.tap(que);
   await tester.pumpAndSettle();
+}
+
+/// Sin búsqueda: empieza guardando el sitio.
+class _Fijo extends BajoTecho {
+  @override
+  bool? build() => false;
+
+  void ofrecer() => state = true;
 }
 
 void main() {
@@ -122,6 +133,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(gps.cuadros, 1);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('al pedir guarda su sitio: al salir no empuja nada', (
+    tester,
+  ) async {
+    movil(tester);
+    final contenedor = ProviderContainer(
+      overrides: [bajoTechoProvider.overrideWith(_Fijo.new)],
+    );
+    addTearDown(contenedor.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: contenedor,
+        child: MaterialApp(
+          theme: Tema.claro,
+          home: const Scaffold(
+            body: Column(children: [BotonBajoTecho(guardarSitio: true)]),
+          ),
+        ),
+      ),
+    );
+    final antes = tester.getSize(find.byType(BotonBajoTecho));
+    expect(antes.height, greaterThan(48));
+    expect(_boton, findsNothing);
+    (contenedor.read(bajoTechoProvider.notifier) as _Fijo).ofrecer();
+    await tester.pumpAndSettle();
+    expect(_boton, findsOneWidget);
+    expect(tester.getSize(find.byType(BotonBajoTecho)), antes);
   });
 
   group('en el teléfono', () {
