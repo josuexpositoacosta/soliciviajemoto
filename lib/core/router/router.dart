@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
+import 'package:soliciviajemoto/features/actividades/actividades_pantalla.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
 import 'package:soliciviajemoto/features/archivo/viaje_pasado_pantalla.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
@@ -248,6 +249,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Rutas.miNegocio,
         builder: (context, state) => const MiNegocioPantalla(),
+      ),
+      GoRoute(
+        path: Rutas.actividades,
+        builder: (context, state) => const ActividadesPantalla(),
       ),
       GoRoute(
         path: Rutas.miDia,

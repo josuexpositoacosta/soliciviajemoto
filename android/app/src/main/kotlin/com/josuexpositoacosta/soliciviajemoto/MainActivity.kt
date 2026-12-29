@@ -71,8 +71,18 @@ class MainActivity : FlutterActivity() {
         CanalActualizar(applicationContext, flutterEngine)
         CanalPago(applicationContext, flutterEngine)
         CanalSms(applicationContext, flutterEngine)
-        // El motor puede vivir más que esta pantalla: el mapa se busca con el contexto de la app.
+        // El motor puede vivir más que esta pantalla: lo que sigue va con el contexto de la app.
         val contexto = applicationContext
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "soliciviajemoto/actividades")
+            .setMethodCallHandler { llamada, respuesta ->
+                if (llamada.method == "avisar") {
+                    @Suppress("UNCHECKED_CAST")
+                    AvisoActividad.programar(contexto, llamada.arguments as List<Map<String, Any>>)
+                    respuesta.success(true)
+                } else {
+                    respuesta.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "soliciviajemoto/mapa")
             .setMethodCallHandler { llamada, respuesta ->
                 if (llamada.method == "sitio") respuesta.success(sitioDelMapa(contexto)) else respuesta.notImplemented()

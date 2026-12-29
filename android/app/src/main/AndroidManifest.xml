@@ -12,6 +12,8 @@
     <!-- Saber si hay red sin preguntar cada rato, y no dormirse a mitad de un envío. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Volver a poner «Avisarme antes» de una actividad al encender el teléfono. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Sin copia en Google ni al pasar a otro teléfono: llevaría la sesión, los lugares guardados (que prometen quedarse aquí)
          y el identificador de la licencia, que es de este teléfono. -->
     <application
@@ -48,6 +50,14 @@
             android:foregroundServiceType="location" />
         <!-- El aviso de pagar el plan antes de que venza, aunque la app esté cerrada. -->
         <receiver android:name=".RecordatorioPago" android:exported="false" />
+        <!-- «Avisarme antes» de una actividad: sobrevive a reiniciar el teléfono y a cambiarle la hora. -->
+        <receiver android:name=".AvisoActividad" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
         <!-- El SMS del pago, aunque Android haya cerrado la app. Solo pueden avisar los servicios de Google: nunca READ_SMS. -->
         <receiver
             android:name=".ReceptorSms"

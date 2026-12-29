@@ -105,8 +105,12 @@ const recorridos = <String, Set<String>>{
   'lib/features/negocios/poner_negocio_pantalla.dart': {'[…]', '_articulos', 'todas', 'todos.entries', 'var i = 0; i < visibles.length; i += columnas', 'var j = i; j < i + columnas; j++'},
   // Las secciones (12 como mucho) en sus fichas; lo demás son datos, y los artículos van por partes.
   'lib/features/negocios/catalogo_pantalla.dart': {'_secciones', 'crudas', 'filas'},
-  // PENDIENTE: marcas y pie del mapa de solicitudes: las que haya cargado, de 20 en 20.
-  'lib/features/pedidos/solicitudes_mapa.dart': {'hijos.indexed', 'mirada.nuevas', 'sitios.entries', 'widget.pie.indexed'},
+  // Las propias sin publicar (20 como mucho, lo limita el servidor); lo demás son datos, y las filas van por partes.
+  'lib/features/actividades/actividades_pantalla.dart': {'lista?.filas ?? const <Actividad>[]', 'propuestas'},
+  // Los tipos: 12 como mucho.
+  'lib/features/actividades/proponer_pantalla.dart': {'e.lista?.tipos ?? const <TipoActividad>[]'},
+  // PENDIENTE: marcas y pie del mapa de solicitudes: las que haya cargado, de 20 en 20. Las actividades, 30 como mucho.
+  'lib/features/pedidos/solicitudes_mapa.dart': {'actividades .where((a) => a.esDeHoy(hora) && !a.pasada(hora)) .take(_maxActividades)', 'hijos.indexed', 'mirada.nuevas', 'sitios.entries', 'widget.pie.indexed'},
   // Nombres de los lugares, para una frase.
   'lib/features/perfil/perfil_pantalla.dart': {'mios.guardados'},
   // Transportes y colores: valores fijos.

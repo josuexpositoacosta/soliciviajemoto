@@ -7,14 +7,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/mapa/encuadre.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/actividades/actividad.dart';
+import 'package:soliciviajemoto/features/actividades/actividad_pantalla.dart';
+import 'package:soliciviajemoto/features/actividades/actividades.dart';
+import 'package:soliciviajemoto/features/actividades/actividades_pantalla.dart'
+    show FilaActividad;
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/mirada.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart';
@@ -547,6 +554,10 @@ class _MapaState extends ConsumerState<_Mapa> {
     _pin = viaje?.destinoPunto ?? actual?.destinoPunto;
     _puntos = puntos;
     if (tapado) return ColoredBox(color: Paleta.de(context).manzana);
+    // Lo guardado, si encendió «Ver en el mapa»: no pide nada ni mueve el mapa. Con un viaje, el mapa es suyo.
+    final actividades = viaje != null
+        ? const <Actividad>[]
+        : ref.watch(actividadesProvider.select((a) => a.paraMapa));
     if (puntos.isEmpty && _puesto == null) {
       // Aún no hay nada que enseñar: donde se sabe que anda, en vez de toda Cuba. Está en el teléfono: ni GPS ni datos.
       final sabido = ref.watch(sitioSabidoProvider);
@@ -561,10 +572,37 @@ class _MapaState extends ConsumerState<_Mapa> {
       centro: inicio.centro,
       zoom: inicio.zoom,
       control: widget.control,
-      marcadores: _marcadores(yo, viaje, actual, mirada),
+      marcadores: _marcadores(yo, viaje, actual, mirada, actividades),
       marcadoresTocables: true,
       atribucion: false,
     );
+  }
+
+  /// En el mapa, como mucho: más no se distinguen y lo frenan.
+  static const _maxActividades = 30;
+
+  Future<void> _verActividad(Actividad a) async {
+    final ver = await abrirHoja<bool>(
+      context,
+      titulo: 'Actividad',
+      cuerpo: (context, _) => Material(
+        type: MaterialType.transparency,
+        child: FilaActividad(
+          a,
+          desde: ref.read(aquiProvider),
+          alPulsar: () => Navigator.of(context).pop(true),
+        ),
+      ),
+      pie: (context) => [
+        Boton(
+          key: const Key('ver-actividad'),
+          texto: 'Ver la actividad',
+          icono: Icons.event,
+          alPulsar: () => Navigator.of(context).pop(true),
+        ),
+      ],
+    );
+    if ((ver ?? false) && mounted) ActividadPantalla.abrir(context, a);
   }
 
   List<MarcadorMapa> _marcadores(
@@ -572,6 +610,7 @@ class _MapaState extends ConsumerState<_Mapa> {
     Viaje? viaje,
     SolicitudCercana? actual,
     Mirada mirada,
+    List<Actividad> actividades,
   ) {
     final antes = _hechos;
     final ahora = <Object, MarcadorMapa>{};
@@ -618,7 +657,17 @@ class _MapaState extends ConsumerState<_Mapa> {
     }
 
     final destino = viaje?.destinoPunto ?? actual?.destinoPunto;
+    final hora = ref.read(relojProvider)();
     final lista = [
+      // Las primeras: quedan debajo de todo lo demás. Solo las de hoy que no han acabado.
+      for (final a
+          in actividades
+              .where((a) => a.esDeHoy(hora) && !a.pasada(hora))
+              .take(_maxActividades))
+        uno(
+          a,
+          () => marcadorActividad(a, alPulsar: () => _verActividad(a)),
+        ),
       if (yo != null) uno(('yo', yo), () => marcadorTu(yo)),
       if (destino != null)
         uno(('destino', destino), () => marcadorDestino(destino)),

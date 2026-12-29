@@ -957,3 +957,94 @@ const guiaPonerCodigo = GuiaAyuda(
     ),
   ],
 );
+
+const guiaActividades = GuiaAyuda(
+  id: 'actividades',
+  rol: RolGuia.conductor,
+  orden: 530,
+  pantalla: 'Actividades',
+  pasos: [
+    PasoAyuda(
+      'hoy-o-semana',
+      'Dónde va a haber gente',
+      'Fiestas, juegos y ferias cerca de ti. No te prometen clientes: tú decides si te conviene ir.',
+    ),
+    PasoAyuda(
+      'actividades-en-mapa',
+      'En tu mapa',
+      'Las de hoy salen como puntos. No gasta datos: usa la lista guardada.',
+    ),
+    PasoAyuda(
+      'proponer-actividad',
+      'Propón una',
+      'Si sabes de algo, dilo. La miramos antes de ponerla.',
+    ),
+  ],
+);
+
+const guiaActividad = GuiaAyuda(
+  id: 'actividad',
+  rol: RolGuia.conductor,
+  orden: 540,
+  pantalla: 'Una actividad',
+  pasos: [
+    PasoAyuda(
+      'avisarme-antes',
+      'Avisarme antes',
+      'El teléfono te avisa aunque no tengas internet. Puede tardar unos minutos.',
+    ),
+    PasoAyuda(
+      'como-llegar',
+      'Cómo llegar',
+      'Pinta el camino y te sigue. Funciona sin internet.',
+    ),
+  ],
+);
+
+const guiaProponer = GuiaAyuda(
+  id: 'proponer_actividad',
+  rol: RolGuia.conductor,
+  orden: 550,
+  pantalla: 'Proponer una actividad',
+  pasos: [
+    PasoAyuda(
+      'campo-que-es',
+      'Qué es',
+      'Un nombre corto. Lo que escribes se guarda solo, aunque salgas.',
+    ),
+    PasoAyuda(
+      'punto-propuesta',
+      'Dónde es',
+      'Mueve el mapa hasta el sitio. Es el punto al que irán los demás.',
+    ),
+    PasoAyuda(
+      'mandar-propuesta',
+      'Mandarla',
+      'La revisa una persona. Sin internet se queda guardada y sale sola después.',
+    ),
+  ],
+);
+
+const guiaPropuesta = GuiaAyuda(
+  id: 'mi_propuesta',
+  rol: RolGuia.conductor,
+  orden: 560,
+  pantalla: 'Tu propuesta',
+  pasos: [
+    PasoAyuda(
+      'estado-propuesta',
+      'Cómo va',
+      'Si falta mandarla, si la estamos revisando o por qué no se publicó.',
+    ),
+    PasoAyuda(
+      'corregir-propuesta',
+      'Corregirla',
+      'Cambias lo que haga falta sin escribirla otra vez.',
+    ),
+    PasoAyuda(
+      'dejar-propuesta',
+      'Dejarla',
+      'Se quita y nadie la ve.',
+    ),
+  ],
+);

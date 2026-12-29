@@ -10,6 +10,7 @@ import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/red/cliente_http.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/features/actividades/actividades.dart';
 import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_supabase.dart';
@@ -102,6 +103,11 @@ Future<void> main() async {
               .timeout(SupabaseUso.espera),
         ),
         servidorInvitarProvider.overrideWithValue(
+          (funcion, datos) => supabase
+              .rpc<dynamic>(funcion, params: datos)
+              .timeout(SupabaseUso.espera),
+        ),
+        servidorActividadesProvider.overrideWithValue(
           (funcion, datos) => supabase
               .rpc<dynamic>(funcion, params: datos)
               .timeout(SupabaseUso.espera),

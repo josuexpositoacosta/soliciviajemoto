@@ -340,7 +340,17 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         .where((v) => !v.recogidaEn.isAfter(ahora.add(_enBreve)))
         .firstOrNull;
     final conAyuda = AccesoAyuda.hay(ref);
-    final negocios = ref.watch(funcionesProvider.select((f) => f.negocios));
+    final (negocios, actividades) = ref.watch(
+      funcionesProvider.select((f) => (f.negocios, f.actividades)),
+    );
+    final servicios = negocios || actividades;
+    void abrirServicios() => unawaited(
+      abrirServiciosConductor(
+        context,
+        negocios: negocios,
+        actividades: actividades,
+      ),
+    );
     final ayudaAbierta = ref.watch(auxilioProvider.select((e) => e.hay));
     final enLista = _enLista ?? false;
     final avisos = <Widget>[
@@ -424,13 +434,16 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         [
           if (conAyuda) const AccesoAyuda(),
           ...avisos,
-          if (negocios)
+          if (servicios)
             FilaAbrir(
               key: const Key('mas-servicios'),
               icono: Icons.apps,
               titulo: 'Más servicios',
-              detalle: 'Negocios cerca',
-              alPulsar: () => abrirServicios(context),
+              detalle: [
+                if (negocios) 'Negocios cerca',
+                if (actividades) 'Dónde hay gente hoy',
+              ].join(' · '),
+              alPulsar: abrirServicios,
             ),
         ],
         [?pregunta, ?suyo],
@@ -460,14 +473,18 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       ayuda: ayuda,
       auxilio: conAyuda && !ayudaAbierta ? const PildoraAyuda() : null,
       // Con un viaje delante el mapa es suyo.
-      servicios: negocios && enMarcha == null
+      servicios: servicios && enMarcha == null
           ? PildoraMapa(
               key: const Key('mas-servicios'),
               texto: 'Más servicios',
               icono: Icons.apps,
               color: Paleta.de(context).primarioTexto,
-              ayuda: 'Ver los negocios cerca',
-              alPulsar: () => abrirServicios(context),
+              ayuda: !actividades
+                  ? 'Ver los negocios cerca'
+                  : !negocios
+                  ? 'Ver las actividades cerca'
+                  : 'Negocios y actividades',
+              alPulsar: abrirServicios,
             )
           : null,
       aviso: aviso,
