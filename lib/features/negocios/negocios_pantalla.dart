@@ -69,7 +69,6 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
 
   /// Lo que se ve es lo guardado, de entonces.
   DateTime? _de;
-  bool _buscando = false;
   bool _tarda = false;
   bool _pidiendoMas = false;
   String? _falloMas;
@@ -119,10 +118,7 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
   }
 
   Future<void> _ubicar({bool pedir = false}) async {
-    setState(() {
-      _sinSitio = false;
-      _buscando = true;
-    });
+    setState(() => _sinSitio = false);
     var punto = ref.read(ultimaLecturaProvider)?.lectura.punto;
     if (punto == null || pedir) {
       try {
@@ -140,10 +136,7 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
     }
     if (!mounted) return;
     if (punto == null) {
-      setState(() {
-        _buscando = false;
-        _sinSitio = true;
-      });
+      setState(() => _sinSitio = true);
       return;
     }
     _punto = punto;
@@ -176,7 +169,6 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
       if (mounted) setState(() => _tarda = true);
     });
     setState(() {
-      _buscando = true;
       _tarda = false;
       _fallo = null;
       _falloMas = null;
@@ -188,7 +180,6 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
       final r = await ref.read(negociosRepositorioProvider).cerca(b);
       if (!mounted || consulta != _consulta) return;
       setState(() {
-        _buscando = false;
         _crudas = r.filas;
         _filas = Negocio.lista(r.filas);
         _tras = r.tras;
@@ -204,7 +195,6 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
       if (!mounted || consulta != _consulta) return;
       ref.read(funcionesProvider.notifier).siSeApago(e);
       setState(() {
-        _buscando = false;
         _fallo = e;
       });
       final g = _guardada;
@@ -226,7 +216,6 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
     setState(() {
       _poner(g.busqueda);
       _punto ??= g.busqueda.punto;
-      _buscando = false;
       _sinSitio = false;
       _crudas = g.filas;
       _filas = Negocio.lista(g.filas);
@@ -388,7 +377,7 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
         Nota(
           key: const Key('negocios-guardados'),
           texto:
-              'Sin internet. Esto es ${vistoTexto(de, ref.read(relojProvider)(), de24: MediaQuery.alwaysUse24HourFormatOf(context))} y puede haber cambiado.',
+              'Sin internet. Esto es ${deCuandoTexto(de, ref.read(relojProvider)(), de24: MediaQuery.alwaysUse24HourFormatOf(context))} y puede haber cambiado.',
           icono: Icons.cloud_off,
           tono: TonoNota.aviso,
         ),

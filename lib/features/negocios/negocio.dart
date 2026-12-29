@@ -99,7 +99,7 @@ String edadDePrecio(DateTime de, DateTime ahora) {
 }
 
 /// «de hoy a las 6:40 p. m.», «de ayer a las…», «del 3 de enero»: de cuándo es lo que se enseña sin internet.
-String vistoTexto(DateTime visto, DateTime ahora, {required bool de24}) {
+String deCuandoTexto(DateTime visto, DateTime ahora, {required bool de24}) {
   final v = visto.toLocal();
   final a = ahora.toLocal();
   final dias = DateTime.utc(a.year, a.month, a.day)

@@ -156,7 +156,7 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
           Nota(
             key: const Key('ficha-guardada'),
             texto:
-                'Sin internet. Esto es ${vistoTexto(de, ahora, de24: de24)} y puede haber cambiado.',
+                'Sin internet. Esto es ${deCuandoTexto(de, ahora, de24: de24)} y puede haber cambiado.',
             icono: Icons.cloud_off,
             tono: TonoNota.aviso,
           ),
