@@ -244,22 +244,16 @@ void main() {
         },
       );
 
-      testWidgets(
-        'con una recogida acordada se avisa a los dos, letra $escala',
-        (tester) async {
-          for (final conduce in [false, true]) {
+      for (final conduce in [false, true]) {
+        testWidgets(
+          'con una recogida acordada se avisa ${conduce ? 'al conductor' : 'al cliente'}, letra $escala',
+          (tester) async {
             movil(tester);
             cambiosDeHora = [-240];
             final hora = tester.binding.clock.now().add(
-              const Duration(days: 1),
+              const Duration(minutes: 40),
             );
             final pedidos = PedidosFalso(reloj: tester.binding.clock.now);
-            final s = Solicitud(
-              id: 's1',
-              estado: EstadoSolicitud.asignada,
-              caducaEn: hora,
-              hora: hora,
-            );
             if (conduce) {
               pedidos.viajes['s1'] = Viaje(
                 id: 's1',
@@ -273,6 +267,12 @@ void main() {
                 recogida: GpsFalso().lectura.punto,
               );
             } else {
+              final s = Solicitud(
+                id: 's1',
+                estado: EstadoSolicitud.asignada,
+                caducaEn: hora,
+                hora: hora,
+              );
               pedidos.solicitudes['s1'] = s;
               pedidos.viajes['s1'] = pedidos.viajeCon(oferta('o1', 150), s);
             }
@@ -284,13 +284,11 @@ void main() {
               escalaTexto: escala,
             );
             await tocar(tester, conduce ? 'viaje-s1' : 'pedido-en-curso');
-            expect(_nota, findsOneWidget, reason: 'conduce: $conduce');
+            expect(_nota, findsOneWidget);
             expect(tester.takeException(), isNull);
-            await tester.pumpWidget(const SizedBox());
-            await tester.pumpAndSettle();
-          }
-        },
-      );
+          },
+        );
+      }
     }
   });
 
