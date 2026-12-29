@@ -24,8 +24,6 @@ import 'package:soliciviajemoto/features/negocios/negocio.dart'
 import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
-import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart'
-    show letraMuyGrande;
 import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart';
 import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
@@ -438,8 +436,8 @@ class FilaActividad extends StatelessWidget {
         ),
       ],
     );
-    // Con la letra muy grande, la hora va encima y no al lado.
-    final apilada = letraMuyGrande(context);
+    // Con la letra grande (más del 130 %) la hora va encima: al lado, el nombre se quedaría en una palabra por línea.
+    final apilada = MediaQuery.textScalerOf(context).scale(10) > 13;
     return Semantics(
       container: true,
       button: true,

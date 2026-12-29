@@ -172,12 +172,14 @@ Future<void> _escribirla(WidgetTester tester) async {
   await _aceptar(tester, DatePickerDialog);
   for (final clave in ['empieza-propuesta', 'acaba-propuesta']) {
     await tocar(tester, clave);
-    if (clave == 'acaba-propuesta') {
-      // De las 8 de la noche a las 8 de la mañana siguiente.
-      await tester.tap(find.textContaining(RegExp(r'^a\.\sm\.$')));
+    if (clave == 'empieza-propuesta') {
+      // La que propone: las 8 de la noche.
+      await _aceptar(tester, TimePickerDialog);
+    } else {
+      Navigator.of(tester.element(find.byType(TimePickerDialog)))
+          .pop(const TimeOfDay(hour: 8, minute: 0));
       await tester.pumpAndSettle();
     }
-    await _aceptar(tester, TimePickerDialog);
   }
 }
 
