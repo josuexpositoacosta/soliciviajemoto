@@ -110,6 +110,13 @@ void main() {
       expect(f.auxilio, (km: 5, minutos: 60));
       expect((f.negocios, f.actividades, f.niveles), (true, true, true));
     });
+
+    test('siete nueves en el cobro al entregar es sin máximo', () {
+      final f = Funciones.desde({
+        'domicilio': {'dom_cobro_max': 9999999},
+      });
+      expect(f.domicilio, (cobroMax: null));
+    });
   });
 
   group('lo guardado', () {
