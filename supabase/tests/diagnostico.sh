@@ -36,7 +36,7 @@ todos() {
   caso "$1, todas con 0 filas" "" "ceros"
   caso "$1, planes genéricos, todas con 0 filas" "-c plan_cache_mode=force_generic_plan" "ceros"
 }
-en_pausa() { sql -c "alter table licencias disable trigger user" -c "update licencias set hasta = now() - interval '20 days'" -c "alter table licencias enable trigger user"; }
+en_pausa() { sql -c "alter table licencias disable trigger user" -c "update licencias set hasta = now() - interval '20 days' where desde < now() - interval '100 days'" -c "alter table licencias enable trigger user"; }
 todos "al corriente"
 medir "vista previa a uno" "public.control_vista_previa_dias(3, array['00000000-0000-0000-0001-000000000007'::uuid])"
 en_pausa
@@ -50,5 +50,5 @@ SQL
 todos "en pausa y en espera"
 caso "en pausa y en espera, esperas con 0 filas" "" "ceros \"and relname ~ '^esperas'\""
 sql -c "delete from privado.esperas_pago" -c "alter table privado.esperas_pago enable trigger user" -c "alter table licencias disable trigger user" \
-  -c "update licencias set hasta = now()" -c "alter table licencias enable trigger user" -c "analyze"
+  -c "update licencias set hasta = now() where desde < now() - interval '100 days'" -c "alter table licencias enable trigger user" -c "analyze"
 sql -c "alter system reset autovacuum" -c "select pg_reload_conf()" >/dev/null
