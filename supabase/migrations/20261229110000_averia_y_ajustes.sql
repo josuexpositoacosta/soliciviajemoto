@@ -82,12 +82,15 @@ as $$
 $$;
 revoke execute on function privado.repasar_filas, privado.repasar_averia from public, anon, authenticated;
 
+-- Va en tres trozos y hasta el último no tiene sentido entera: solo entonces la revisa PostgreSQL.
+set local check_function_bodies = off;
 select pg_temp.cambiar('privado.plan_deshacer(uuid)', $v$from privado.plazos x
   join public.licencias l on l.usuario_id = x.usuario_id$v$,
   $n$from (select distinct on (y.usuario_id) y.* from privado.repasar_averia(p_id) y order by y.usuario_id, y.n_orden desc) r
   join public.licencias l on l.usuario_id = r.usuario_id$n$);
 select pg_temp.cambiar('privado.plan_deshacer(uuid)', $v$
   cross join lateral (select y.de_mas, y.guardado_de_mas from privado.repasar_plazos(x.orden) y order by y.n_orden desc limit 1) r$v$, '');
+set local check_function_bodies = on;
 select pg_temp.cambiar('privado.plan_deshacer(uuid)', $v$
   cross join lateral public.situacion_licencia(l.usuario_id) s
   where x.averia_id = p_id;$v$, $n$
