@@ -50,7 +50,7 @@ class CodigoDomicilio extends ConsumerWidget {
     required this.domicilio,
     required this.codigo,
     this.precio,
-    this.moneda = 'CUP',
+    this.moneda,
     super.key,
   });
 
@@ -59,7 +59,7 @@ class CodigoDomicilio extends ConsumerWidget {
 
   /// El del envío, por si lo paga quien recibe.
   final double? precio;
-  final String moneda;
+  final String? moneda;
 
   Future<void> _mandar(BuildContext context, WidgetRef ref) async {
     final texto = textoCodigo(
