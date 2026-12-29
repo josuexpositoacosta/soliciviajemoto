@@ -22,6 +22,8 @@ import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart' as nav;
 import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/features/actividades/actividades.dart';
+import 'package:soliciviajemoto/features/actividades/avisos.dart';
 import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
@@ -1061,6 +1063,10 @@ Future<void> arrancar(
   /// Lo que contestan las funciones de los negocios.
   ServidorNegocios? negocios,
 
+  /// Lo que contestan las funciones de las actividades, y los avisos que se le dan al teléfono.
+  ServidorActividades? actividades,
+  AvisarActividades? avisarActividades,
+
   /// Lo que dice el servidor de la versión nueva. La instalada es la 0.1.0.
   VersionFalsa? version,
 
@@ -1138,6 +1144,11 @@ Future<void> arrancar(
         if (nivel != null) servidorNivelProvider.overrideWithValue(nivel),
         if (negocios != null)
           servidorNegociosProvider.overrideWithValue(negocios),
+        if (actividades != null)
+          servidorActividadesProvider.overrideWithValue(actividades),
+        avisarActividadesProvider.overrideWithValue(
+          avisarActividades ?? (_) async {},
+        ),
         nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),
         memoriaAyudaProvider.overrideWithValue(ayuda ?? const AyudaYaVista()),
       ],

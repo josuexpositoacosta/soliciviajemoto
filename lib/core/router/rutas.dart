@@ -28,6 +28,9 @@ abstract final class Rutas {
   /// El negocio propio, o ponerlo.
   static const String miNegocio = '/mi-negocio';
 
+  /// Conductor: dónde hay gente hoy y esta semana.
+  static const String actividades = '/actividades';
+
   /// Conductor: lo ganado hoy y esta semana.
   static const String miDia = '/mi-dia';
 

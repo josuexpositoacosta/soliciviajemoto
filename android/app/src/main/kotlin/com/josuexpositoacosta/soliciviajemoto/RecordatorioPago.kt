@@ -1,14 +1,9 @@
 package com.josuexpositoacosta.soliciviajemoto
 
-import android.app.AlarmManager
-import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 
 /**
  * El aviso de pagar el plan antes de que venza, puesto por adelantado: sale aunque la app esté cerrada. Con un viaje
@@ -36,7 +31,7 @@ class RecordatorioPago : BroadcastReceiver() {
             .contains("flutter.copia.viajes")
 
     companion object {
-        private const val CANAL = "plan"
+        private val CANAL = "plan" to "Tu plan"
         private const val AVISO = 7401
         private const val MAXIMO = 2
 
@@ -51,39 +46,12 @@ class RecordatorioPago : BroadcastReceiver() {
         private const val ESPERA_MS = 3 * 60 * 60 * 1000L
 
         /** Una notificación sobre el plan que abre la app. [numero]: la que sustituye. */
-        fun mostrar(contexto: Context, numero: Int, titulo: String, texto: String) {
-            val avisos = contexto.getSystemService(NotificationManager::class.java)
-            val base = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                avisos.createNotificationChannel(
-                    NotificationChannel(CANAL, "Tu plan", NotificationManager.IMPORTANCE_DEFAULT),
-                )
-                Notification.Builder(contexto, CANAL)
-            } else {
-                @Suppress("DEPRECATION")
-                Notification.Builder(contexto)
-            }
-            val abrir = contexto.packageManager.getLaunchIntentForPackage(contexto.packageName)?.let {
-                PendingIntent.getActivity(contexto, 0, it, PendingIntent.FLAG_IMMUTABLE)
-            }
-            avisos.notify(
-                numero,
-                base
-                    .setSmallIcon(R.drawable.ic_aviso)
-                    .setContentTitle(titulo)
-                    .setContentText(texto)
-                    .setStyle(Notification.BigTextStyle().bigText(texto))
-                    .setContentIntent(abrir)
-                    .setAutoCancel(true)
-                    .build(),
-            )
-        }
+        fun mostrar(contexto: Context, numero: Int, titulo: String, texto: String) =
+            Alarmas.mostrar(contexto, CANAL, numero, titulo, texto)
 
         /** Los pendientes pasan a ser [avisos]; si ya no hay, se quita también el que estuviera a la vista. */
         fun programar(contexto: Context, avisos: List<Map<String, Any>>) {
-            val alarmas = contexto.getSystemService(AlarmManager::class.java)
-            for (numero in 0 until MAXIMO) {
-                alarmas.cancel(orden(contexto, numero, Intent(contexto, RecordatorioPago::class.java)))
-            }
+            for (numero in 0 until MAXIMO) quitar(contexto, numero)
             if (avisos.isEmpty()) contexto.getSystemService(NotificationManager::class.java).cancel(AVISO)
             avisos.take(MAXIMO).forEachIndexed { numero, a ->
                 poner(contexto, numero, (a["ms"] as Number).toLong(), a["titulo"] as String, a["texto"] as String, 0)
@@ -92,8 +60,7 @@ class RecordatorioPago : BroadcastReceiver() {
 
         /** El del pago a medias pasa a ser [aviso]. Si su hora ya pasó no se repite; null lo quita, también de la barra. */
         fun programarPago(contexto: Context, aviso: Map<String, Any>?) {
-            contexto.getSystemService(AlarmManager::class.java)
-                .cancel(orden(contexto, PAGO, Intent(contexto, RecordatorioPago::class.java)))
+            quitar(contexto, PAGO)
             if (aviso == null) return contexto.getSystemService(NotificationManager::class.java).cancel(AVISO_PAGO)
             val hora = (aviso["ms"] as Number).toLong()
             if (hora > System.currentTimeMillis()) {
@@ -107,17 +74,10 @@ class RecordatorioPago : BroadcastReceiver() {
                 .putExtra(TITULO, titulo)
                 .putExtra(TEXTO, texto)
                 .putExtra(APLAZADO, aplazado)
-            // Sin permiso de alarmas exactas: puede llegar un rato tarde.
-            contexto.getSystemService(AlarmManager::class.java)
-                .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, hora, orden(contexto, numero, datos))
+            Alarmas.poner(contexto, hora, Alarmas.orden(contexto, numero, datos))
         }
 
-        private fun orden(contexto: Context, numero: Int, datos: Intent): PendingIntent =
-            PendingIntent.getBroadcast(
-                contexto,
-                numero,
-                datos,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
+        private fun quitar(contexto: Context, numero: Int) =
+            Alarmas.quitar(contexto, Alarmas.orden(contexto, numero, Intent(contexto, RecordatorioPago::class.java)))
     }
 }

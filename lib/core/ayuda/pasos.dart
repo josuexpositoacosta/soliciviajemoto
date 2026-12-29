@@ -93,4 +93,8 @@ const guiasAyuda = [
   guiaCerrarNegocio,
   guiaCatalogo,
   guiaMiLista,
+  guiaActividades,
+  guiaActividad,
+  guiaProponer,
+  guiaPropuesta,
 ];

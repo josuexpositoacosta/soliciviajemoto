@@ -116,6 +116,15 @@ enum ParteCopia {
   /// «Lo que vendo»: los cambios sin mandar (`ColaArticulos`) y lo último visto de la lista.
   articulosPorMandar,
   articulosVistos,
+
+  /// Actividades: lo último visto, y con ello desde dónde y cuándo (`ActividadesControl`).
+  actividades,
+
+  /// Los «Avisarme antes» puestos y si se ven en el mapa.
+  actividadesAvisos,
+
+  /// Las propuestas a medio escribir y las que falta mandar.
+  actividadesPropuestas,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.
@@ -152,6 +161,9 @@ enum Marca {
 
   /// Apagó su insignia de nivel y el servidor aún no lo sabe.
   nivelPorOcultar,
+
+  /// Ya se le explicó para qué hace falta el permiso de notificaciones en «Avisarme antes».
+  avisarAntesExplicado,
 }
 
 /// Copia en el teléfono de los datos del usuario con sesión. Nunca guarda tokens ni contraseñas.
