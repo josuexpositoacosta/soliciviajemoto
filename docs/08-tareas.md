@@ -306,7 +306,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8C1 | Base: pedir un domicilio, verlo y ofertar, aceptar o no domicilios, y apps viejas sin ellos. **Hecha y aplicada en la nube (29-12-2026), 44 de 44 pruebas**; apagada y sin poder encenderse hasta la 8C2. En el celular: que la app instalada siga pidiendo y ofertando igual | P2 | 🪶 | 8A2 | 🧪 |
 | 8C2 | Base: recogido, entregar con y sin código, por aclarar, archivo y borrado de los datos de quien recibe | P2 | 🪶 | 8C1 | 🔄 |
 | 8C3 | App: DO1, y mandar el código | P2 | 🏋️ | 8C1, 8A3 | 🔄 |
-| 8C4 | App: DO2 en la lista, el mapa y «Tu oferta»; interruptor del perfil | P2 | 🏋️ | 8C1, 8A3 | 🔄 |
+| 8C4 | App: DO2 en la lista, el mapa y «Tu oferta»; interruptor del perfil. **Hecha y unida (29-12-2026).** En el celular: con domicilio apagado, que lista, mapa y ofertas sigan igual y que pasar del mapa a la lista quede en la misma solicitud; con uno de prueba, leerlo en el mapa y en «Tu oferta», y el interruptor con y sin internet | P2 | 🏋️ | 8C1, 8A3 | 🧪 |
 | 8C5 | App: DO3 y DO4 de los dos, con la entrega sin red; archivo y «Mi día» | P2 | 🏋️ | 8C2, 8C3, 8C4 | ⬜ |
 | 8C6 | Control: CD1 | P2 | 🏋️ | 8C2, 8A4 | ⬜ |
 | V8C | Comprobación con dos cuentas: entrega en modo avión, sin código, función apagada a mitad y borrado a los días puestos | P2 | 🏋️ | 8C1–8C6 | ⬜ |
