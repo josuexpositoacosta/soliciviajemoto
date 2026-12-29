@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/features/auxilio/auxilio_control.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/entregas.dart';
@@ -307,10 +308,17 @@ class ConductorControl extends Notifier<ConductorEstado> {
           (_lista || (state.viajes?.isNotEmpty ?? true))) {
         unawaited(consultarViajes());
       }
+      // Sin ninguna ayuda abierta no usa la red.
+      final ayuda = ref.read(auxilioProvider);
+      if (ayuda.hay && (!_enVivo || ayuda.sinRed)) {
+        unawaited(ref.read(auxilioProvider.notifier).alDia());
+      }
     });
   }
 
   void _alAvisar(Aviso a) {
+    // El canal es el mismo: no se abre otro.
+    ref.read(auxilioProvider.notifier).alAvisar(a);
     switch (a.tipo) {
       case TipoAviso.conectado:
         _enVivo = true;
@@ -323,7 +331,11 @@ class ConductorControl extends Notifier<ConductorEstado> {
         _otraVez();
       case TipoAviso.caido || TipoAviso.sinRed:
         _enVivo = false;
-      case TipoAviso.ofertas || TipoAviso.posicion:
+      case TipoAviso.ofertas ||
+          TipoAviso.posicion ||
+          // Los lleva «AuxilioControl».
+          TipoAviso.auxilio ||
+          TipoAviso.auxilioPosicion:
         break;
     }
   }

@@ -315,7 +315,7 @@ void main() {
       ('cliente', PerfilFalso.new),
       ('conductor', _conductor),
     ]) {
-      testWidgets('$rol: con todo encendido se ve como antes', (tester) async {
+      testWidgets('$rol: con todo encendido no cambia lo demás', (tester) async {
         movil(tester);
         List<String?> loQueSeVe() => [
           for (final t in tester.widgetList<Text>(find.byType(Text))) t.data,
@@ -328,7 +328,11 @@ void main() {
           perfil: perfil(),
           memoria: _enElTelefono(funciones: _todo),
         );
-        expect(loQueSeVe(), antes);
+        // Al conductor, la ayuda entre conductores: lo único que ya tiene pantalla en el inicio.
+        expect(loQueSeVe(), [
+          if (rol == 'conductor') 'Necesito ayuda',
+          ...antes,
+        ]);
         expect(find.byKey(const Key('novedades')), findsNothing);
       });
     }

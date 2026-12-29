@@ -414,7 +414,12 @@ class SupabaseAvisosPedidos implements AvisosPedidos {
 
   @override
   Stream<Aviso> deConductor() =>
-      _escuchar('conductor', const [TipoAviso.viaje, TipoAviso.pedido]);
+      _escuchar('conductor', const [
+        TipoAviso.viaje,
+        TipoAviso.pedido,
+        TipoAviso.auxilio,
+        TipoAviso.auxilioPosicion,
+      ]);
 
   Stream<Aviso> _escuchar(String parte, List<TipoAviso> eventos) {
     late final StreamController<Aviso> salida;
@@ -435,7 +440,7 @@ class SupabaseAvisosPedidos implements AvisosPedidos {
       );
       for (final evento in eventos) {
         canal.onBroadcast(
-          event: evento.name,
+          event: evento.evento,
           callback: (mensaje) =>
               emitir(Aviso(evento, solicitudDe(mensaje), puntoDe(mensaje))),
         );
@@ -475,9 +480,12 @@ class _CanalSupabase implements CanalAbierto {
   Future<void> cortarConexion() => _realtime.disconnect();
 }
 
-/// El id de la solicitud en un mensaje de Realtime: `{event, type, payload: {solicitud}}`.
-String? solicitudDe(Map<String, dynamic> mensaje) =>
-    _datosDe(mensaje)['solicitud'] as String?;
+/// El id de la solicitud en un mensaje de Realtime: `{event, type, payload: {solicitud}}`. La posición de quien va a ayudar
+/// lo trae en `auxilio`.
+String? solicitudDe(Map<String, dynamic> mensaje) {
+  final datos = _datosDe(mensaje);
+  return (datos['solicitud'] ?? datos['auxilio']) as String?;
+}
 
 /// Dónde está el conductor, en los avisos que lo dicen.
 LatLng? puntoDe(Map<String, dynamic> mensaje) => switch (_datosDe(mensaje)) {

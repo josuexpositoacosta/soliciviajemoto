@@ -265,6 +265,69 @@ const guiaDomicilioCuentas = GuiaAyuda(
   ],
 );
 
+const guiaPedirAyuda = GuiaAyuda(
+  id: 'pedir_ayuda',
+  rol: RolGuia.conductor,
+  orden: 347,
+  pantalla: 'Necesito ayuda',
+  pasos: [
+    PasoAyuda(
+      'hay-heridos',
+      '¿Hay heridos?',
+      'Llama antes a emergencias. Funciona sin internet.',
+    ),
+    PasoAyuda(
+      'que-paso',
+      'Di qué te pasa',
+      'Avisamos a los conductores de cerca que quieren ayudar.',
+    ),
+    PasoAyuda(
+      'sitio-ayuda',
+      'Tu sitio',
+      'Lo pone el GPS. Si está mal, tócalo y señálalo en el mapa.',
+    ),
+    PasoAyuda(
+      'boton-pedir-ayuda',
+      'Espera donde estás',
+      'Aquí verás si salió y quién viene.',
+    ),
+  ],
+);
+
+const guiaAyudaEnCamino = GuiaAyuda(
+  id: 'ayuda_en_camino',
+  rol: RolGuia.conductor,
+  orden: 348,
+  pantalla: 'Ayuda en el camino',
+  pasos: [
+    PasoAyuda(
+      'pasos-ayuda',
+      'Por dónde va',
+      'Cambia solo cuando alguien viene, llega y termina.',
+    ),
+    PasoAyuda(
+      'llegue-ayuda',
+      'Ya llegué',
+      'Tócalo al llegar: se lo decimos a quien te espera.',
+    ),
+    PasoAyuda(
+      'terminar-ayuda',
+      'Dilo cuando termine',
+      'Así el aviso se cierra. Vale con que lo diga uno de los dos.',
+    ),
+    PasoAyuda(
+      'cancelar-ayuda',
+      'Si algo cambia',
+      'Tócalo si ya no hace falta o no puedes ir: el otro se entera.',
+    ),
+    PasoAyuda(
+      'hay-heridos',
+      '¿Hay heridos?',
+      'Llama a emergencias. Funciona sin internet.',
+    ),
+  ],
+);
+
 const guiaMiDia = GuiaAyuda(
   id: 'mi_dia',
   rol: RolGuia.conductor,

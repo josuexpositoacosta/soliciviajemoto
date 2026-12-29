@@ -168,6 +168,19 @@ enum TipoAviso {
 
   /// Cliente: por dónde viene su conductor.
   posicion,
+
+  /// Conductor: cambió una ayuda suya, o hay una cerca a la que puede ir.
+  auxilio,
+
+  /// Conductor: por dónde viene quien va a ayudarle.
+  auxilioPosicion('auxilio_posicion');
+
+  new([this._evento]);
+
+  final String? _evento;
+
+  /// Su nombre en el canal.
+  String get evento => _evento ?? name;
 }
 
 class Aviso {
@@ -175,10 +188,10 @@ class Aviso {
 
   final TipoAviso tipo;
 
-  /// Solo en [TipoAviso.ofertas], [TipoAviso.viaje], [TipoAviso.pedido] y [TipoAviso.posicion].
+  /// El de la solicitud o, en los dos de una ayuda, el de la ayuda. null en los del propio canal.
   final String? solicitudId;
 
-  /// Solo en [TipoAviso.posicion].
+  /// Solo en [TipoAviso.posicion] y [TipoAviso.auxilioPosicion].
   final LatLng? punto;
 }
 

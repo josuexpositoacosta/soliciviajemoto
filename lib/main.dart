@@ -12,6 +12,9 @@ import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_supabase.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/auxilio/auxilio.dart';
+import 'package:soliciviajemoto/features/auxilio/auxilio_listas.dart';
+import 'package:soliciviajemoto/features/auxilio/auxilio_supabase.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_supabase.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
@@ -71,6 +74,14 @@ Future<void> main() async {
         pedirListasProvider.overrideWithValue(
           (tiene) => supabase
               .rpc<dynamic>('domicilio_listas', params: {'p_tiene': tiene})
+              .timeout(SupabaseUso.espera),
+        ),
+        auxilioRepositorioProvider.overrideWithValue(
+          SupabaseAuxilio(supabase),
+        ),
+        pedirListasAuxilioProvider.overrideWithValue(
+          (tiene) => supabase
+              .rpc<dynamic>('auxilio_listas', params: {'p_tiene': tiene})
               .timeout(SupabaseUso.espera),
         ),
         servidorInvitarProvider.overrideWithValue(

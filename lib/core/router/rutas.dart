@@ -30,8 +30,12 @@ abstract final class Rutas {
   static String viajeConductor(String solicitudId) =>
       '/viaje-conductor/$solicitudId';
 
+  /// Conductor: pedir ayuda a otros y la que haya en marcha.
+  static const String ayuda = '/ayuda';
+
   /// Los mismos, encima de la pantalla de licencia: se puede acabar el viaje acordado antes de que dejara de valer.
   static const String licenciaViaje = '$licencia$viaje';
+  static const String licenciaAyuda = '$licencia$ayuda';
   static String licenciaViajeConductor(String solicitudId) =>
       '$licencia${viajeConductor(solicitudId)}';
 }

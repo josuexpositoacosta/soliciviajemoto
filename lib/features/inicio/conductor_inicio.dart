@@ -19,6 +19,8 @@ import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
 import 'package:soliciviajemoto/core/ui/lista_por_partes.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/auxilio/auxilio_control.dart';
+import 'package:soliciviajemoto/features/auxilio/piezas_auxilio.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
@@ -332,6 +334,8 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     final enMarcha = viajes
         .where((v) => !v.recogidaEn.isAfter(ahora.add(_enBreve)))
         .firstOrNull;
+    final conAyuda = AccesoAyuda.hay(ref);
+    final ayudaAbierta = ref.watch(auxilioProvider.select((e) => e.hay));
     final enLista = _enLista ?? false;
     final avisos = <Widget>[
       // Con el viaje delante no se habla de pagos.
@@ -409,7 +413,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
           ],
         ),
         aviso,
-        avisos,
+        [if (conAyuda) const AccesoAyuda(), ...avisos],
         [?pregunta, ?suyo],
         sinLista,
         mirada,
@@ -423,8 +427,19 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
           )
         : pregunta ?? suyo ?? sinLista ?? _solicitud(mirada, estado);
     return SolicitudesMapa(
-      fijo: interruptor,
+      // La ayuda abierta va antes que nada, también antes que las solicitudes.
+      fijo: ayudaAbierta
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const FranjaAyuda(),
+                const SizedBox(height: Medidas.s),
+                interruptor,
+              ],
+            )
+          : interruptor,
       ayuda: ayuda,
+      auxilio: conAyuda && !ayudaAbierta ? const PildoraAyuda() : null,
       aviso: aviso,
       viaje: enMarcha,
       antes: avisos,

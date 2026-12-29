@@ -25,6 +25,10 @@ const recorridos = <String, Set<String>>{
   'lib/core/ui/piezas.dart': {'chips.indexed', 'opciones', 'var i = 1; i <= total; i++'},
   // Archivos y parches: no son filas.
   'lib/features/actualizar/actualizar_control.dart': {'[…]', 'i.parches'},
+  // Lo que se guarda y los textos fijos: no son filas.
+  'lib/features/auxilio/ayuda_pantalla.dart': {'_frases', 'var i = 0; i < tipos.length; i += columnas', 'var j = i; j < i + columnas; j++'},
+  // Los números de emergencia: los pone control, muy pocos.
+  'lib/features/auxilio/piezas_auxilio.dart': {'ref.watch(listasAuxilioProvider).emergencias'},
   // Filtros fijos.
   'lib/features/cerca/filtros_cerca.dart': {'FiltroCerca.paradas', 'TipoTransporte.values', 'tipos'},
   // Botones de una tarjeta.
