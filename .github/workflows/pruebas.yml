@@ -59,6 +59,22 @@ jobs:
           postgres --version
           supabase/tests/simultaneas.sh
 
+  # Como la nube: la base local de Supabase (PostgreSQL 17 con PostGIS de verdad) recibe las migraciones igual que con
+  # «db push» y después pasan todas las pruebas SQL. Sin enlazar con ningún proyecto ni contraseñas.
+  sql-base:
+    name: SQL con PostGIS
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.120.0
+      - run: supabase db start
+      - run: supabase/tests/ejecutar.sh
+        env:
+          SUPABASE_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
   apk:
     name: APK
     runs-on: ubuntu-latest
