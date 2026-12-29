@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/features/actividades/actividad.dart';
 import 'package:soliciviajemoto/features/actividades/avisos.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
@@ -172,24 +173,23 @@ Future<void> _escribirla(WidgetTester tester) async {
   for (final clave in ['empieza-propuesta', 'acaba-propuesta']) {
     await tocar(tester, clave);
     if (clave == 'acaba-propuesta') {
-      // De la esfera a escribirla: las 11 de la noche.
-      await tester.tap(find.byIcon(Icons.keyboard_outlined));
+      // De las 8 de la noche a las 8 de la mañana siguiente.
+      await tester.tap(find.textContaining(RegExp(r'^a\.\sm\.$')));
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find
-            .descendant(
-              of: find.byType(TimePickerDialog),
-              matching: find.byType(TextField),
-            )
-            .first,
-        '11',
-      );
     }
     await _aceptar(tester, TimePickerDialog);
   }
 }
 
 void main() {
+  late List<int> deLaMaquina;
+
+  setUp(() {
+    deLaMaquina = cambiosDeHora;
+    cambiosDeHora = const [-300];
+  });
+  tearDown(() => cambiosDeHora = deLaMaquina);
+
   group('la lista', () {
     test('hoy, pasadas y lo que no se entiende', () {
       final ahora = DateTime.utc(2015);
@@ -610,6 +610,7 @@ void main() {
     expect(mandadas, hasLength(2));
     expect(mandadas.first, mandadas.last);
     expect(mandadas.last['p_datos'], containsPair('de', '20:00'));
+    expect(mandadas.last['p_datos'], containsPair('a', '08:00'));
     expect(mandadas.last['p_datos'], containsPair('dia', '2014-12-31'));
     // Ya salió: ni al volver la red ni al abrir se manda otra vez.
     red.avisar();
@@ -702,7 +703,12 @@ void main() {
       await tocar(tester, 'corregir-propuesta');
       expect(tester.takeException(), isNull);
       await tocar(tester, 'boton-volver');
-      await traer(tester, 'actividad-${_clave(_hoy())}');
+      // La lista sigue donde se dejó, al final.
+      await tester.drag(
+        find.byType(CustomScrollView),
+        const Offset(0, 5000),
+      );
+      await tester.pumpAndSettle();
       await tocar(tester, 'actividad-${_clave(_hoy())}');
       expect(_k('como-llegar'), findsOneWidget);
       expect(tester.takeException(), isNull);
