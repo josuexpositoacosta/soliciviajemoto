@@ -379,8 +379,8 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | 8G1 | Base: actividades, repetición semanal, propuestas y limpieza | P3 | 🪶 | 8A2 | 🧪 |
-| 8G2 | App: AC1, AC2, proponer, capa del mapa y «Avisarme antes» | P3 | 🏋️ | 8G1, 8A3 | 🔄 |
-| 8G3 | Control: CA1 | P3 | 🏋️ | 8G1, 8A4 | 🔄 |
+| 8G2 | App: AC1, AC2, proponer, capa del mapa y «Avisarme antes». **Hecha y unida (29-12-2026).** En el celular: que el aviso salga una sola vez y a su hora con la app cerrada, tras reiniciar y tras cambiar la hora; que el del pago siga igual; proponer sin datos; y el mapa fluido con la capa | P3 | 🏋️ | 8G1, 8A3 | 🧪 |
+| 8G3 | Control: CA1. Hecha; falta comprobar el último arreglo de una prueba (pregunta 17) | P3 | 🏋️ | 8G1, 8A4 | 🔄 |
 | V8G | Comprobación: aviso sin red y con la app cerrada, repetir, borrar sola, y mapa sin gasto con la capa apagada | P3 | 🏋️ | 8G1–8G3 | ⬜ |
 
 ### Grupo H · Niveles
