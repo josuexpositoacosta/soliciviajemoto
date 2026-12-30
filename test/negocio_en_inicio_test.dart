@@ -27,8 +27,9 @@ Map<String, dynamic> _otro(String id, double lat, {bool abierto = true}) => {
   'horario': [
     {
       'dias': [1, 2, 3, 4, 5, 6, 7],
-      'de': '00:00',
-      'a': abierto ? '24:00' : '00:01',
+      // En las pruebas son las 0:00.
+      'de': abierto ? '00:00' : '12:00',
+      'a': '24:00',
     },
   ],
 };
@@ -72,6 +73,8 @@ Future<void> _abrir(
     tester,
     AuthFalso(conSesion: AuthFalso.yunior),
     negocios: servidor.call,
+    // Sin conductores, al abrir el mapa se queda como está.
+    cercania: CercaniaFalsa()..transportes = const [],
     telefono: telefono,
     escalaTexto: escala,
     memoria: _memoria(filas ?? servidor.filas, domicilio: domicilio),

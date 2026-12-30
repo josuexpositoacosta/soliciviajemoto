@@ -58,10 +58,18 @@ mixin _Camara
   /// hasta 96 de ancho.
   static const _margenMarcadores = Size(104, 112);
 
+  /// Con «Negocios» el selector sigue arriba, y taparía un marcador. El centro no cambia: se quita también por abajo.
+  static const _altoSelector = 96.0;
+
   /// Lo que queda para los puntos en un hueco del mapa.
-  static Size _libre(Size hueco) => Size(
-    math.max(1, hueco.width - _margenMarcadores.width),
-    math.max(1, hueco.height - _margenMarcadores.height),
+  static Size _libre(Size hueco, {bool conSelector = false}) => Size(
+    math.max(48, hueco.width - _margenMarcadores.width),
+    math.max(
+      48,
+      hueco.height -
+          _margenMarcadores.height -
+          (conSelector ? _altoSelector : 0),
+    ),
   );
 
   Future<void> _verElegido(ElegidoCerca elegido) => _verConTu(
@@ -79,7 +87,10 @@ mixin _Camara
     _siguiendo = false;
     final yo = _yo;
     if (yo != null && hueco != null) {
-      final v = encuadrar([yo, punto], _libre(hueco));
+      final v = encuadrar([
+        yo,
+        punto,
+      ], _libre(hueco, conSelector: _negocio != null));
       if (v.zoom >= _zoomMinimoAmbos) {
         _mapa.mover(v.centro, zoom: v.zoom);
         return;
@@ -113,7 +124,7 @@ mixin _Camara
     if (hueco == null || puntos.isEmpty || !_enNegocios || !_mapaALaVista) {
       return;
     }
-    final libre = _libre(hueco);
+    final libre = _libre(hueco, conSelector: true);
     final centro = _mapa.centro;
     final antes = _mapa.zoom ?? MapaCuba.zoomInicial;
     if (centro != null &&
@@ -137,19 +148,20 @@ mixin _Camara
   /// Con «Tú» en el centro, el zoom con el que se ven los más que se pueda de la bandeja sin perder las calles; y el más
   /// próximo, siempre.
   double _zoomConNegocios(LatLng yo, Size hueco) {
+    final libre = _libre(hueco, conSelector: true);
     final puntos = _puntosNegocios();
     for (var n = puntos.length; n > 1; n--) {
-      final zoom = _zoomAlrededor(yo, puntos.take(n), hueco);
+      final zoom = _zoomAlrededor(yo, puntos.take(n), libre);
       if (zoom >= _zoomMinimoAmbos) return zoom;
     }
-    return _zoomAlrededor(yo, puntos.take(1), hueco);
+    return _zoomAlrededor(yo, puntos.take(1), libre);
   }
 
   /// Con [yo] en el centro, el zoom con el que se ven los [puntos].
   static double _zoomAlrededor(
     LatLng yo,
     Iterable<LatLng> puntos,
-    Size hueco,
+    Size libre,
   ) => encuadrar(
     puntos.expand(
       // Cada uno y el punto de enfrente: así el centro del encuadre es «Tú».
@@ -158,7 +170,7 @@ mixin _Camara
         LatLng(2 * yo.latitude - p.latitude, 2 * yo.longitude - p.longitude),
       ],
     ),
-    _libre(hueco),
+    libre,
   ).zoom;
 
   /// Al abrir, si el conductor más próximo no se ve entero, el mapa se aleja lo justo. «Tú» sigue en el centro: el mapa va
@@ -207,7 +219,7 @@ mixin _Camara
       cerca = c.transporte.punto;
     }
     if (cerca == null) return null;
-    final zoom = _zoomAlrededor(yo, [cerca], hueco);
+    final zoom = _zoomAlrededor(yo, [cerca], _libre(hueco));
     return zoom < _zoomMinimoAmbos ? null : zoom;
   }
 }
