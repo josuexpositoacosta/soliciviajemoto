@@ -91,7 +91,7 @@ void main() {
     expect(p.hora, isNull);
     expect(p.ciudad, 'Santa Clara');
     expect(p.recogida, GpsFalso().lectura.punto);
-    expect(find.text('Buscando ofertas'), findsOneWidget);
+    expect(find.text('Esperando precios'), findsOneWidget);
     expect(find.text('4 conductores cerca al pedirlo'), findsOneWidget);
   });
 
@@ -132,7 +132,7 @@ void main() {
       'pedir p1',
     ]);
     expect(pedidos.pedidos, hasLength(1));
-    expect(find.text('Buscando ofertas'), findsOneWidget);
+    expect(find.text('Esperando precios'), findsOneWidget);
   });
 
   testWidgets(
@@ -304,7 +304,7 @@ void main() {
     freno.complete();
     await tester.pumpAndSettle();
     expect(pedidos.veces('pedir'), 1);
-    expect(find.text('Buscando ofertas'), findsOneWidget);
+    expect(find.text('Esperando precios'), findsOneWidget);
   });
 
   testWidgets('sin internet, espera a que vuelva; se puede probar igualmente', (

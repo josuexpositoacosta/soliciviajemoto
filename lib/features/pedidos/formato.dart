@@ -142,8 +142,8 @@ String quedaTexto(Duration falta) {
   return '${texto.startsWith('1 ') ? 'Queda' : 'Quedan'} $texto';
 }
 
-/// «2 ofertas», «1 oferta».
-String ofertasTexto(int n) => n == 1 ? '1 oferta' : '$n ofertas';
+/// «2 precios», «1 precio».
+String preciosTexto(int n) => n == 1 ? '1 precio' : '$n precios';
 
 /// «Hoy», «Mañana», «Vie 25»: para los botones pequeños.
 String diaCorto(DateTime dia, DateTime ahora) {

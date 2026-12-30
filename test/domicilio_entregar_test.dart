@@ -400,7 +400,10 @@ void main() {
 
       cambiar(EstadoSolicitud.asignada, {'recogido_en': hora});
       await avisa(tester);
-      expect(titulo(tester), endsWith('lleva tu paquete'));
+      expect(
+        tester.widget<Text>(clave('estado-titulo')).data,
+        endsWith('lleva tu paquete'),
+      );
       expect(clave('mandar-codigo'), findsOneWidget);
       expect(clave('boton-cancelar-viaje'), findsNothing);
       expect(clave('dale-el-paquete'), findsNothing);

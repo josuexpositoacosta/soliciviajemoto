@@ -89,7 +89,6 @@ void main() {
     expect(enOferta('a 100 m'), findsOneWidget);
     expect(enOferta('a 200 m'), findsNothing);
 
-    await tocar(tester, 'mas-opciones');
     await tocar(tester, 'boton-cancelar-pedido');
     await tocar(tester, 'confirmar-si');
     if (clave('boton-al-inicio').evaluate().isNotEmpty) {

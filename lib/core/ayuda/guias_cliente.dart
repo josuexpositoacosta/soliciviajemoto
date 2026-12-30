@@ -46,7 +46,7 @@ const guiaInicioConPedido = GuiaAyuda(
     PasoAyuda(
       'boton-pedir',
       'Tu pedido',
-      'Toca aquí para volver a él y ver sus ofertas o tu viaje.',
+      'Toca aquí para volver a él y ver sus precios o tu viaje.',
     ),
     PasoAyuda(
       'ver-lista',
@@ -279,11 +279,7 @@ const guiaDomicilio = GuiaAyuda(
       'Lo que se ve antes',
       'Esto es lo que saben los conductores antes de que elijas a uno.',
     ),
-    PasoAyuda(
-      'lo-que-no',
-      'Lo que no se lleva',
-      'Míralo antes de mandarlo.',
-    ),
+    PasoAyuda('lo-que-no', 'Lo que no se lleva', 'Míralo antes de mandarlo.'),
   ],
 );
 
@@ -291,27 +287,32 @@ const guiaEspera = GuiaAyuda(
   id: 'espera',
   rol: RolGuia.cliente,
   orden: 180,
-  pantalla: 'Esperando ofertas',
+  pantalla: 'Esperando precios',
   pasos: [
     PasoAyuda(
       'cuenta-atras',
       'El tiempo',
-      'Lo que le queda abierto a tu pedido.',
+      'Lo que le queda abierto a tu pedido. Puedes salir y volver.',
     ),
     PasoAyuda(
-      'volver-al-inicio',
-      'Volver al inicio',
-      'Tu pedido sigue abierto: puedes volver cuando quieras.',
+      'primer-precio',
+      'Los precios',
+      'Aquí sale el primero que te manden.',
+    ),
+    PasoAyuda(
+      'llamar-guardado',
+      'Los tuyos',
+      'Llama a uno de tus guardados sin esperar precios.',
+    ),
+    PasoAyuda(
+      'cambiar-pedido',
+      'Cambiar',
+      'Corrige tu pedido. El de antes sigue hasta que envíes el nuevo.',
     ),
     PasoAyuda(
       'boton-cancelar-pedido',
       'Cancelar',
       'Los conductores dejan de verlo. Antes te lo preguntamos.',
-    ),
-    PasoAyuda(
-      'llamar-guardado',
-      'Llamar',
-      'Llama a uno de tus guardados sin esperar ofertas.',
     ),
   ],
 );
@@ -320,12 +321,12 @@ const guiaOfertas = GuiaAyuda(
   id: 'ofertas',
   rol: RolGuia.cliente,
   orden: 190,
-  pantalla: 'Las ofertas',
+  pantalla: 'Los precios',
   pasos: [
     PasoAyuda(
       'precio-primera-oferta',
       'Precio y tiempo',
-      'Lo que pide cada uno, o «Precio a acordar» si lo hablan antes de subir; lo que tarda y a qué distancia está.',
+      'Lo que pide cada uno, o «Precio a acordar» si lo hablan antes de subir; debajo, lo que tarda.',
     ),
     PasoAyuda(
       'elegir-primera',
@@ -335,9 +336,14 @@ const guiaOfertas = GuiaAyuda(
     PasoAyuda(
       'mas-opciones',
       'Más opciones',
-      'Cambiar el pedido, rechazar las ofertas o cancelarlo.',
+      'Cambiar el pedido o rechazar los precios.',
     ),
     PasoAyuda('cuenta-atras', 'El tiempo', 'Elige antes de que se acabe.'),
+    PasoAyuda(
+      'boton-cancelar-pedido',
+      'Cancelar',
+      'Los conductores dejan de verlo. Antes te lo preguntamos.',
+    ),
   ],
 );
 
@@ -370,7 +376,7 @@ const guiaViajeCliente = GuiaAyuda(
     PasoAyuda(
       'mas-opciones',
       'Más',
-      'Terminar o cancelar el viaje. Antes te lo preguntamos.',
+      'Terminar el viaje o verlo en tu app de mapas.',
     ),
   ],
 );

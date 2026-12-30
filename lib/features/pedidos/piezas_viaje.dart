@@ -643,22 +643,12 @@ class QueBuscar extends StatelessWidget {
 
 /// Las acciones del viaje. Llamar y SMS no necesitan internet; sin teléfono no salen.
 class AccionesViaje extends ConsumerWidget {
-  const new({
-    required this.viaje,
-    required this.alMas,
-    super.key,
-    this.alCompartir,
-    this.conMas = true,
-  });
+  const new({required this.viaje, required this.alMas, super.key});
 
   final Viaje viaje;
 
   /// null mientras se termina o se cancela.
   final VoidCallback? alMas;
-
-  /// En un domicilio no hay nada que terminar desde aquí.
-  final bool conMas;
-  final VoidCallback? alCompartir;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -692,24 +682,13 @@ class AccionesViaje extends ConsumerWidget {
                 contactar(context, ref, Medio.sms, telefono, origen: origen),
           ),
         ],
-        if (alCompartir != null)
-          AccionRedonda(
-            clave: const Key('boton-compartir'),
-            icono: Icons.share,
-            texto: 'Compartir',
-            descripcion: viaje.domicilio == null
-                ? 'Compartir mi viaje'
-                : 'Compartir quién lo lleva',
-            alPulsar: alCompartir,
-          ),
-        if (conMas)
-          AccionRedonda(
-            clave: const Key('mas-opciones'),
-            icono: Icons.more_horiz,
-            texto: 'Más',
-            descripcion: 'Más opciones',
-            alPulsar: alMas,
-          ),
+        AccionRedonda(
+          clave: const Key('mas-opciones'),
+          icono: Icons.more_horiz,
+          texto: 'Más',
+          descripcion: 'Más opciones',
+          alPulsar: alMas,
+        ),
       ],
     );
   }
@@ -728,6 +707,9 @@ Future<Cierre?> masOpciones(
 
   /// Bajo «Terminar viaje»; null si ya es el botón principal.
   String? terminar,
+
+  /// false si «Cancelar» ya está a la vista en la pantalla.
+  bool conCancelar = true,
 }) => showModalBottomSheet<Cierre>(
   context: context,
   isScrollControlled: true,
@@ -755,34 +737,38 @@ Future<Cierre?> masOpciones(
               alPulsar: () => Navigator.of(context).pop(Cierre.terminar),
             ),
           ...mapas,
-          Divider(height: 1, color: p.borde),
-          Semantics(
-            button: true,
-            child: InkWell(
-              key: const Key('boton-cancelar-viaje'),
-              borderRadius: BorderRadius.circular(Medidas.radioS),
-              onTap: () => Navigator.of(context).pop(Cierre.cancelar),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Medidas.altoToque),
-                child: Row(
-                  children: [
-                    Icon(Icons.cancel, size: 22, color: p.peligro),
-                    const SizedBox(width: Medidas.s),
-                    Expanded(
-                      child: Text(
-                        'Cancelar el viaje',
-                        style: TextStyle(
-                          fontSize: Letra.cuerpo,
-                          fontWeight: FontWeight.w700,
-                          color: p.peligro,
+          if (conCancelar) ...[
+            Divider(height: 1, color: p.borde),
+            Semantics(
+              button: true,
+              child: InkWell(
+                key: const Key('boton-cancelar-viaje'),
+                borderRadius: BorderRadius.circular(Medidas.radioS),
+                onTap: () => Navigator.of(context).pop(Cierre.cancelar),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: Medidas.altoToque,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.cancel, size: 22, color: p.peligro),
+                      const SizedBox(width: Medidas.s),
+                      Expanded(
+                        child: Text(
+                          'Cancelar el viaje',
+                          style: TextStyle(
+                            fontSize: Letra.cuerpo,
+                            fontWeight: FontWeight.w700,
+                            color: p.peligro,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
           Boton(
             key: const Key('cerrar-mas'),
             texto: 'Cerrar',
