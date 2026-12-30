@@ -203,6 +203,40 @@ const guiaBuscarLugar = GuiaAyuda(
   ],
 );
 
+const guiaBuscarYPedir = GuiaAyuda(
+  id: 'buscar_y_pedir',
+  rol: RolGuia.cliente,
+  orden: 155,
+  pantalla: 'Buscar a dónde vas',
+  pasos: [
+    PasoAyuda(
+      'campo-buscar-lugar',
+      'Escribe',
+      'Nombre, calle o tipo de sitio. Busca en tu teléfono: no gasta datos.',
+    ),
+    PasoAyuda(
+      'lugar-marcado',
+      'El marcado',
+      'Es a donde vas. Si no es ese, toca otro.',
+    ),
+    PasoAyuda(
+      'recogida-al-buscar',
+      'Dónde te recogen',
+      'Tócalo si no estás ahí.',
+    ),
+    PasoAyuda(
+      'pedir-ya',
+      'Pedir precios',
+      'Los conductores ven tu pedido y te mandan su precio.',
+    ),
+    PasoAyuda(
+      'mas-del-pedido',
+      'Hora, transporte o nota',
+      'Para cambiarlos antes de pedir.',
+    ),
+  ],
+);
+
 const guiaElegirPunto = GuiaAyuda(
   id: 'elegir_punto',
   rol: RolGuia.cliente,
@@ -236,18 +270,18 @@ const guiaPedido = GuiaAyuda(
     ),
     PasoAyuda('buscar-destino', 'A dónde vas', 'Busca el destino o cámbialo.'),
     PasoAyuda(
-      'campo-referencia',
-      'Cómo te encuentra',
-      'Una seña ayuda: un portal, un comercio, un color.',
-    ),
-    PasoAyuda(
       'opcion-cuando',
       'Cuándo y en qué',
-      'Estos botones cambian la hora, el transporte y la nota.',
+      'Estos cuadros cambian la hora, el transporte y la nota.',
+    ),
+    PasoAyuda(
+      'opcion-referencia',
+      'Referencia',
+      'Cómo te encuentra: un portal, un comercio, un color.',
     ),
     PasoAyuda(
       'boton-pedir-ofertas',
-      'Enviar',
+      'Pedir precios',
       'Los conductores ven tu pedido y te mandan su precio.',
     ),
   ],
@@ -265,12 +299,12 @@ const guiaDomicilio = GuiaAyuda(
       'Los conductores lo ven y te ponen precio.',
     ),
     PasoAyuda(
-      'campo-recibe',
-      'Quién recibe',
-      'Su nombre y su teléfono solo los ve el conductor que elijas.',
+      'seguir-domicilio',
+      'Lo que falta',
+      'Este botón te lo pregunta de uno en uno. El nombre y el teléfono de quien recibe solo los ve el conductor que elijas.',
     ),
     PasoAyuda(
-      'quien-paga',
+      'opcion-paga',
       'El envío se paga en la mano',
       'La app no cobra nada.',
     ),

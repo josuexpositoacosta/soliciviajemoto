@@ -85,7 +85,7 @@ Future<void> _escrito(WidgetTester tester, String texto) async {
 void main() {
   setUpAll(letraReal);
 
-  testWidgets('dos toques y el paso 1 sale en Domicilio con el sitio puesto', (
+  testWidgets('dos toques y sale Domicilio, con el sitio puesto', (
     tester,
   ) async {
     movil(tester);
@@ -97,9 +97,10 @@ void main() {
     await _escrito(tester, 'Casa de Marta');
     // Escrito a mano no tiene punto: se señala.
     await tocar(tester, 'boton-usar-punto');
-    expect(_k('seguir-domicilio'), findsOneWidget);
+    await tocar(tester, 'que-Comida');
+    expect(find.text('Mandas comida'), findsOneWidget);
     expect(find.text('Casa de Marta'), findsOneWidget);
-    expect(_k('falta-punto-entrega'), findsNothing);
+    expect(find.text('¿Quién recibe?'), findsOneWidget);
   });
 
   testWidgets('después de un domicilio a medias, «¿A dónde vas?» y «Pedir otro '

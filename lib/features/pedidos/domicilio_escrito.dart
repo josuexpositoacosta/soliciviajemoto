@@ -14,6 +14,7 @@ class DomicilioEscrito {
     ..telefono = d.telefono ?? ''
     ..cobrar = d.cobro != null
     ..cobro = '${d.cobro ?? ''}'
+    ..cobroDicho = true
     ..paga = d.paga;
 
   /// La copia del teléfono; con otra cosa, en blanco.
@@ -32,6 +33,7 @@ class DomicilioEscrito {
       ..telefono = texto('telefono')
       ..cobrar = f['cobrar'] == true
       ..cobro = texto('cobro')
+      ..cobroDicho = f['cobro_dicho'] == true
       ..paga = f['paga'] == 'recibe' ? PagaEnvio.recibe : PagaEnvio.manda
       ..cerca = f['cerca'] as String?;
   }
@@ -47,6 +49,9 @@ class DomicilioEscrito {
   /// Hay que cobrarle a quien recibe lo que dice [cobro], tal como se escribió.
   bool cobrar = false;
   String cobro = '';
+
+  /// Ya dijo si se cobra algo: hasta entonces se le pregunta.
+  bool cobroDicho = false;
   PagaEnvio paga = PagaEnvio.manda;
 
   /// La calle o el sitio de la entrega, que pone la app: lo que se ve antes de aceptar.
@@ -90,11 +95,15 @@ class DomicilioEscrito {
       ? 'Pasa del máximo. Mándalo sin cobro o baja la cantidad.'
       : null;
 
+  /// Cuánto ocupa: sin decirlo, lo primero de la lista, que es lo más pequeño.
+  String ocupa(ListasDomicilio listas) =>
+      tamano.isEmpty ? listas.tamanos.first : tamano;
+
   /// Lo primero que falta de «qué se lleva». Lo elegido tiene que seguir en las listas.
   String? faltaQue(ListasDomicilio listas) =>
       !listas.tipos.any((t) => t.nombre == tipo)
       ? 'Elige qué se lleva.'
-      : !listas.tamanos.contains(tamano)
+      : tamano.isNotEmpty && !listas.tamanos.contains(tamano)
       ? 'Elige cuánto ocupa.'
       : null;
 
@@ -120,6 +129,7 @@ class DomicilioEscrito {
     'telefono': telefono,
     'cobrar': cobrar,
     'cobro': cobro,
+    'cobro_dicho': cobroDicho,
     'paga': paga.name,
     'cerca': ?cerca,
   };

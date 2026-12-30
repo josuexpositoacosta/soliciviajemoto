@@ -182,7 +182,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(boton);
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('lo-ve-primero')), findsOneWidget);
+      expect(find.text('Lo ve primero'), findsOneWidget);
       expect(find.textContaining('Berta'), findsWidgets);
     },
   );

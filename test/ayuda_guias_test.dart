@@ -17,7 +17,10 @@ const conAyuda = <String, Map<String, GuiaAyuda>>{
     'guiaUbicacionSinMapa': guiaUbicacionSinMapa,
   },
   'EscribirCallePantalla': {'guiaCalle': guiaCalle},
-  'BuscarLugarPantalla': {'guiaBuscarLugar': guiaBuscarLugar},
+  'BuscarLugarPantalla': {
+    'guiaBuscarLugar': guiaBuscarLugar,
+    'guiaBuscarYPedir': guiaBuscarYPedir,
+  },
   'ElegirPuntoPantalla': {'guiaElegirPunto': guiaElegirPunto},
   'ClienteInicio': {
     'guiaInicioCliente': guiaInicioCliente,
@@ -142,6 +145,7 @@ const piezas = [
   'lib/features/pago/piezas_pago.dart',
   'lib/features/pedidos/domicilio_codigo.dart',
   'lib/features/pedidos/pedir_domicilio.dart',
+  'lib/features/pedidos/pedir_pantalla.dart',
   'lib/features/pedidos/piezas_viaje.dart',
   'lib/features/pedidos/solicitudes_conductor.dart',
   'lib/features/pedidos/solicitudes_mapa.dart',

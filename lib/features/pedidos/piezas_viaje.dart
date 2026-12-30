@@ -150,8 +150,9 @@ class MapaViaje extends StatefulWidget {
     required this.puntos,
     required this.marcadores,
     required this.hoja,
-    required this.alVolver,
     super.key,
+    this.alVolver,
+    this.arriba,
     this.encuadre,
     this.seguir,
     this.tocables = false,
@@ -186,7 +187,10 @@ class MapaViaje extends StatefulWidget {
   final List<MarcadorMapa> marcadores;
   final Hoja hoja;
   final bool tocables;
-  final VoidCallback alVolver;
+  final VoidCallback? alVolver;
+
+  /// En vez de volver, [estado] y [ayuda].
+  final Widget? arriba;
 
   /// Lo único que importa, sobre el mapa: cuándo llega.
   final Widget? estado;
@@ -326,28 +330,30 @@ class _MapaViajeState extends State<MapaViaje> {
       },
       arriba: Padding(
         padding: const EdgeInsets.all(Medidas.m),
-        child: Row(
-          children: [
-            BotonRedondo(
-              key: const Key('boton-volver'),
-              icono: Icons.arrow_back,
-              descripcion: 'Volver',
-              tono: TonoRedondo.vidrio,
-              alPulsar: widget.alVolver,
+        child:
+            widget.arriba ??
+            Row(
+              children: [
+                BotonRedondo(
+                  key: const Key('boton-volver'),
+                  icono: Icons.arrow_back,
+                  descripcion: 'Volver',
+                  tono: TonoRedondo.vidrio,
+                  alPulsar: widget.alVolver,
+                ),
+                const SizedBox(width: Medidas.s),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: widget.estado,
+                  ),
+                ),
+                if (widget.ayuda case final ayuda?) ...[
+                  const SizedBox(width: Medidas.s),
+                  ayuda,
+                ],
+              ],
             ),
-            const SizedBox(width: Medidas.s),
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: widget.estado,
-              ),
-            ),
-            if (widget.ayuda case final ayuda?) ...[
-              const SizedBox(width: Medidas.s),
-              ayuda,
-            ],
-          ],
-        ),
       ),
       abajo: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Medidas.m),

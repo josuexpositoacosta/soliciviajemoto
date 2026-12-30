@@ -83,6 +83,9 @@ void main() {
       }
       if (paso < 4) {
         expect(find.text('Enviando…'), findsOneWidget);
+        // La hoja quedó desplazada al tocar el destino.
+        await tester.ensureVisible(find.byKey(const Key('boton-volver')));
+        await pasar(tester);
         await tester.tap(find.byKey(const Key('boton-volver')));
         await pasar(tester);
         expect(find.byKey(const Key('boton-pedir')), findsOneWidget);
@@ -207,8 +210,8 @@ void main() {
     await escribir(tester, 'campo-buscar-lugar', 'Maceo');
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Calle Maceo').first);
-    await tester.pumpAndSettle();
+    // Ya es el marcado.
+    await tocar(tester, 'mas-del-pedido');
     await recogerEnMapa(tester);
     await tocar(tester, 'boton-pedir-ofertas');
     final antes = pedidos.pedidos['p1']!;

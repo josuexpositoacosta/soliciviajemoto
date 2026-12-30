@@ -343,7 +343,7 @@ void main() {
     await abrir(tester, ConductoresFalso()..lista = [yunior, dayana]);
     expect(en('g2', 'pedirle'), findsNothing);
     await tocarEn(tester, 'g1', 'pedirle');
-    expect(find.byKey(const Key('lo-ve-primero')), findsOneWidget);
+    expect(find.text('Lo ve primero'), findsOneWidget);
   });
 
   testWidgets('el del último viaje se puede guardar más tarde', (tester) async {

@@ -16,6 +16,7 @@ import 'inicio_test.dart' as inicio;
 import 'inicio_sin_gps_test.dart' show LugaresSantaClara;
 import 'mapa_inicio_test.dart' show tocarMapa;
 import 'pedidos_falso.dart';
+import 'pedir_test.dart' show escribirDestino;
 
 const _santiago = LecturaGps(LatLng(20.0217, -75.8294), 15);
 const _parque = LatLng(22.4063, -79.9649);
@@ -507,6 +508,7 @@ void main() {
       final pedidos = PedidosFalso();
       await cliente(tester, _frio(), pedidos: pedidos, memoria: viejo);
       await irAPedir(tester);
+      await escribirDestino(tester, 'Terminal');
       await _tocar(tester, 'boton-pedir-ofertas');
       expect(find.text('Confirma dónde te recogen.'), findsOneWidget);
       expect(pedidos.veces('pedir'), 0);
