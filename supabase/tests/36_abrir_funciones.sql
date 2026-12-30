@@ -44,10 +44,10 @@ select pg_temp.id(s), s, case when s = 'a1' then 'conductor' else 'cliente' end:
 from unnest(array['c1', 'c2', 'a1']) with ordinality t(s, n);
 insert into public.vehiculos (conductor_id, tipo, marca, chapa, color) values (pg_temp.id('a1'), 'moto', 'Suzuki', 'P936001', 'Roja');
 
--- Se parte de cero, esté como esté la base. Las entiende la 0.3.0; actividades, la 0.4.0; niveles, ninguna.
+-- Se parte de cero, esté como esté la base. Las entiende la 0.3.0; actividades, la 0.4.0; niveles y avisos, ninguna.
 delete from public.funciones_cambios;
 update public.funciones set encendida = false, valores = '{}',
-  desde_version = case clave when 'actividades' then '0.4.0' when 'niveles' then null else '0.3.0' end where con_interruptor;
+  desde_version = case when clave = 'actividades' then '0.4.0' when clave in ('niveles', 'avisos') then null else '0.3.0' end where con_interruptor;
 update public.funciones set desde_version = null where not con_interruptor;
 
 -- La primera vez da la prueba; después, un pedido abierto y el conductor disponible, para que la respuesta lo lleve todo.

@@ -25,7 +25,7 @@ insert into privado.campos_funcion (funcion, orden, clave, tipo, minimo, maximo,
 create table privado.codigos_aviso (
   sesion     uuid primary key references auth.sessions (id) on delete cascade,
   usuario_id uuid not null references public.perfiles (id) on delete cascade,
-  codigo     text not null unique check (codigo ~ '^[A-Za-z0-9_:.-]{20,1000}$'),
+  codigo     text not null unique check (codigo ~ '^[A-Za-z0-9_:.-]+$' and char_length(codigo) between 20 and 1000),
   puesto_en  timestamptz not null default now()
 );
 comment on table privado.codigos_aviso is

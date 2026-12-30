@@ -16,6 +16,9 @@ import 'pedido_sin_red_test.dart' show conAbierta;
 import 'pedir_test.dart' show tocar;
 import 'viaje_test.dart' show enViaje;
 
+/// Riverpod avisa del cambio con un reloj de cero segundos: sin que pase algo de tiempo no salta.
+const _paso = Duration(milliseconds: 10);
+
 /// Lo que se enciende y se apaga, sin servidor.
 class _Interruptor extends FuncionesControl {
   new({required this.encendida});
@@ -118,7 +121,7 @@ void main() {
     );
     addTearDown(caja.dispose);
     caja.listen(avisosFirebaseProvider, (_, _) {});
-    await tester.pump();
+    await tester.pump(_paso);
     return caja;
   }
 
@@ -128,7 +131,7 @@ void main() {
   testWidgets('apagada no toca ni el teléfono ni la red', (tester) async {
     await abrir(tester, encendida: false);
     salirYVolver(tester);
-    await tester.pump();
+    await tester.pump(_paso);
     expect(hecho, isEmpty);
   });
 
@@ -137,24 +140,24 @@ void main() {
   ) async {
     final caja = await abrir(tester, encendida: false);
     interruptor(caja).poner(si: true);
-    await tester.pump();
+    await tester.pump(_paso);
     expect(hecho, ['empezar', 'apuntar_codigo_aviso codigo-1']);
 
     // Al volver a la app solo se mira el teléfono: si es el mismo, no viaja.
     hecho.clear();
     salirYVolver(tester);
-    await tester.pump();
+    await tester.pump(_paso);
     expect(hecho, ['empezar']);
 
     hecho.clear();
     codigo = 'codigo-2';
     salirYVolver(tester);
-    await tester.pump();
+    await tester.pump(_paso);
     expect(hecho, ['empezar', 'apuntar_codigo_aviso codigo-2']);
 
     hecho.clear();
     interruptor(caja).poner(si: false);
-    await tester.pump();
+    await tester.pump(_paso);
     expect(hecho, ['parar', 'quitar_codigo_aviso']);
     expect(copia.guardado, isNull);
   });
@@ -163,13 +166,13 @@ void main() {
     fallo = http.ClientException('sin red');
     final caja = await abrir(tester, encendida: false);
     interruptor(caja).poner(si: true);
-    await tester.pump();
+    await tester.pump(_paso);
     expect(copia.guardado, isNull);
 
     fallo = null;
     hecho.clear();
     salirYVolver(tester);
-    await tester.pump();
+    await tester.pump(_paso);
     expect(hecho, ['empezar', 'apuntar_codigo_aviso codigo-1']);
   });
 
@@ -179,13 +182,13 @@ void main() {
       servicio.conNotificaciones = false;
       final caja = await abrir(tester, encendida: false);
       interruptor(caja).poner(si: true);
-      await tester.pump();
+      await tester.pump(_paso);
       expect(hecho, isEmpty);
 
       servicio.conNotificaciones = true;
       codigo = null;
       salirYVolver(tester);
-      await tester.pump();
+      await tester.pump(_paso);
       expect(hecho, ['empezar']);
     },
   );
