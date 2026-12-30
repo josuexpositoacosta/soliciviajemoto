@@ -39,6 +39,17 @@ void main() {
     expect(estado(tester), 'a media altura', reason: paso);
   }
 
+  /// Con esta letra la lista sube del todo: siempre a la misma altura, y más arriba de la mitad.
+  double? deLaLista;
+  void lista(WidgetTester tester, String paso) {
+    final ahora = altura(tester);
+    expect(ahora, greaterThan(sitio(tester).height * 0.55), reason: paso);
+    expect(ahora, closeTo(deLaLista ??= ahora, 1), reason: paso);
+    expect(estado(tester), 'completo', reason: paso);
+  }
+
+  setUp(() => deLaLista = null);
+
   Future<void> pulsar(WidgetTester tester, Finder f) async {
     await tester.tap(f);
     // A 60 cuadros por segundo: con pasos largos dos animaciones a la vez no se ven.
@@ -72,7 +83,7 @@ void main() {
     for (var vez = 1; vez <= 3; vez++) {
       await pulsar(tester, clave('ver-lista'));
       expect(clave('cerca-0').hitTestable(), findsOneWidget, reason: '$vez');
-      media(tester, 'lista, vez $vez');
+      lista(tester, 'lista, vez $vez');
       await pulsar(tester, clave('cerrar-lista'));
       expect(clave('cerca-0'), findsNothing, reason: '$vez');
       recogida(tester, 'mapa, vez $vez');
@@ -91,7 +102,7 @@ void main() {
       }
       await pulsar(tester, clave('ver-lista'));
       expect(clave('cerca-0').hitTestable(), findsOneWidget, reason: '$vez');
-      media(tester, 'lista, vez $vez');
+      lista(tester, 'lista, vez $vez');
       await pulsar(tester, clave('cerrar-lista'));
       recogida(tester, 'mapa, vez $vez');
     }
@@ -140,7 +151,7 @@ void main() {
       for (var vez = 1; vez <= 3; vez++) {
         await pulsar(tester, clave('ver-lista'));
         expect(clave('cerca-0').hitTestable(), findsOneWidget, reason: '$vez');
-        media(tester, 'lista, vez $vez');
+        lista(tester, 'lista, vez $vez');
         await pulsar(tester, clave('cerrar-lista'));
         recogida(tester, 'mapa, vez $vez');
       }

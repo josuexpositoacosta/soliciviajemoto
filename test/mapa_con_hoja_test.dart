@@ -213,7 +213,12 @@ void main() {
         'vista', (tester) async {
       final tu = find.descendant(of: mapa, matching: find.text('Tú'));
       final atribucion = find.byType(AtribucionOsm);
-      for (final (letra, x) in [(1.0, 154.0), (1.0, 180.0), (1.4, 180.0), (2.0, 180.0)]) {
+      for (final (letra, x) in [
+        (1.0, null),
+        (1.4, 154.0),
+        (1.4, 180.0),
+        (2.0, 180.0),
+      ]) {
         movil(tester);
         await arrancar(
           tester,
@@ -227,7 +232,9 @@ void main() {
         expect(estado(tester), letra == 1 ? 'a media altura' : 'recogido');
         final antes = tester.getRect(atribucion);
         // El mapa se mueve hasta que el rótulo cae donde va la atribución.
-        final falta = Offset(x, antes.center.dy) - tester.getCenter(tu);
+        final falta =
+            Offset(x ?? antes.center.dx, antes.center.dy) -
+            tester.getCenter(tu);
         final control = tester.widget<FlutterMap>(mapa).mapController!;
         final camara = control.camera;
         control.move(

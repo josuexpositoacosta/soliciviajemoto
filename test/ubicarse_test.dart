@@ -713,7 +713,8 @@ void main() {
     ) async {
       // Ni su ciudad se sabe dónde está: el mapa enseña toda Cuba.
       await cliente(tester, _frio(), lugares: LugaresFalsos());
-      await tocarMapa(tester);
+      // En el centro: por los bordes ya es mar.
+      await tocarMapa(tester, tester.getCenter(find.byType(FlutterMap)));
       await _tocar(tester, 'estoy-aqui');
       expect(find.text('Más de cerca: toca ahora tu calle.'), findsOneWidget);
       expect(_k('marcador-punto'), findsNothing);

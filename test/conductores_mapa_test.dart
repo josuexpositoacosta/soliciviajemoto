@@ -374,7 +374,9 @@ void main() {
       final cercania = tres()..sinRed = true;
       await abrir(tester, cercania: cercania, red: red, memoria: memoria);
       expect(titulo(tester), startsWith('Sin conexión desde'));
-      expect(find.text('Yunior'), findsOneWidget);
+      // Lo de la conexión ocupa: se sube la hoja.
+      await tocar(tester, 'asa-hoja');
+      expect(find.text('Yunior Pérez'), findsOneWidget);
       expect(red.escuchando, isTrue);
 
       cercania.sinRed = false;

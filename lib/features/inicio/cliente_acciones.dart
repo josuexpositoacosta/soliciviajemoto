@@ -293,10 +293,11 @@ mixin _Acciones on _Base, _Consultas, _Camara {
   );
 
   /// Con poco sitio, la lista sube del todo: a media altura solo se verían el título y los filtros.
-  AlturaHoja get _alturaLista =>
-      MediaQuery.sizeOf(context).height < 700 || letraMuyGrande(context)
-      ? AlturaHoja.completa
-      : AlturaHoja.media;
+  AlturaHoja get _alturaLista {
+    final alto = MediaQuery.sizeOf(context).height;
+    final escala = MediaQuery.textScalerOf(context).scale(10) / 10;
+    return alto / escala < 650 ? AlturaHoja.completa : AlturaHoja.media;
+  }
 
   /// La lista en la hoja, con la fila marcada a la vista si la hay.
   Future<void> _abrirLista({bool recordar = false}) async {

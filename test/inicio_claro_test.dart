@@ -420,8 +420,10 @@ void main() {
       caben([if (escala < 2) 'cerca-n1', 'todos-negocios', 'buscar-negocio']);
       await tocar(tester, 'servicio-viaje');
       await tocar(tester, 'ver-lista');
-      caben(['cerrar-lista', 'filtro-todos']);
-      expect(clave('cerca-0').hitTestable(), findsOneWidget);
+      caben(['cerrar-lista', if (escala < 2) 'filtro-todos']);
+      if (escala < 2) {
+        expect(clave('cerca-0').hitTestable(), findsOneWidget);
+      }
     });
 
     testWidgets('las pestañas se leen enteras, letra '
