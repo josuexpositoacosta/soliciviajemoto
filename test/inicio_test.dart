@@ -38,7 +38,7 @@ void main() {
     final perfil = PerfilFalso();
     await conSesion(tester, perfil: perfil);
     expect(find.text('¿A dónde vas?'), findsOneWidget);
-    expect(find.text('2 conductores libres cerca'), findsOneWidget);
+    expect(find.text('2 cerca de ti'), findsOneWidget);
     expect(
       find.text(
         'El más próximo a 400\u00A0m, unos 2\u00A0min. Actualizado ahora mismo.',
@@ -52,7 +52,7 @@ void main() {
   testWidgets('cliente: sin transportes cerca lo dice', (tester) async {
     movil(tester);
     await conSesion(tester, cercania: CercaniaFalsa()..transportes = const []);
-    expect(find.text('Ahora no hay conductores libres cerca'), findsOneWidget);
+    expect(find.text('Nadie cerca ahora'), findsOneWidget);
   });
 
   testWidgets('cliente: sin red lo dice', (tester) async {
@@ -68,20 +68,20 @@ void main() {
     movil(tester);
     final perfil = conductor();
     await conSesion(tester, perfil: perfil);
-    expect(find.text('No disponible'), findsOneWidget);
+    expect(find.text('Ahora no te ven'), findsOneWidget);
     expect(find.text('Solicitudes'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('interruptor-disponible')));
     await tester.pumpAndSettle();
     expect(perfil.disponible, isTrue);
-    expect(find.text('Estás disponible'), findsOneWidget);
+    expect(find.text('Disponible'), findsOneWidget);
     // Una sola vez: la primera lectura del seguimiento no repite el envío.
     expect(perfil.posiciones, hasLength(1));
 
     await tester.tap(find.byKey(const Key('interruptor-disponible')));
     await tester.pumpAndSettle();
     expect(perfil.disponible, isFalse);
-    expect(find.text('No disponible'), findsOneWidget);
+    expect(find.text('Ahora no te ven'), findsOneWidget);
   });
 
   testWidgets('conductor sin transporte: no puede estar disponible y lo dice', (

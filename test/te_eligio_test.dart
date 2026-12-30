@@ -104,11 +104,6 @@ void main() {
       tester.getTopLeft(find.byKey(const Key('solicitud-mia'))).dy,
       lessThan(tester.getTopLeft(find.byKey(const Key('solicitud-s1'))).dy),
     );
-    // Suyo es el botón amarillo.
-    Boton boton(String id) =>
-        tester.widget<Boton>(find.byKey(Key('ofrecer-$id')));
-    expect(boton('mia').tipo, TipoBoton.primario);
-    expect(boton('s1').tipo, TipoBoton.tonal);
     expect(segundos(tester), inInclusiveRange(48, 50));
 
     await tester.pump(const Duration(seconds: 10));
@@ -116,6 +111,13 @@ void main() {
     await tester.pump(const Duration(seconds: 45));
     await tester.pumpAndSettle();
     expect(find.text('Te eligió a ti'), findsOneWidget);
+    // Al abrirla, suyo es el botón amarillo.
+    await tocar(tester, 'solicitud-mia');
+    expect(find.byKey(const Key('ficha-mia')), findsOneWidget);
+    expect(
+      tester.widget<Boton>(find.byKey(const Key('ofrecer-en-mapa'))).tipo,
+      TipoBoton.primario,
+    );
   });
 
   testWidgets(

@@ -23,8 +23,11 @@ mixin _Camara
         });
   }
 
+  /// Falta encuadrar los negocios, y no ha tocado nada desde que los eligió.
+  bool _porVerNegocios = false;
+
   void _dejarQuieto() {
-    _porEncuadrar = false;
+    _porEncuadrar = _porVerNegocios = false;
     _alejar.stop();
   }
 
@@ -55,30 +58,108 @@ mixin _Camara
   /// hasta 96 de ancho.
   static const _margenMarcadores = Size(104, 112);
 
-  /// El transporte y «Tú» a la vez, alejando el mapa si hace falta. Si está demasiado lejos, solo él.
-  Future<void> _verElegido(ElegidoCerca elegido) async {
+  /// Lo que queda para los puntos en un hueco del mapa. Con uno muy bajo, un mínimo: con menos, el mapa se iría lejísimos.
+  static Size _libre(Size hueco) => Size(
+    math.max(48, hueco.width - _margenMarcadores.width),
+    math.max(48, hueco.height - _margenMarcadores.height),
+  );
+
+  Future<void> _verElegido(ElegidoCerca elegido) => _verConTu(
+    () => _elegido == elegido ? _elegidoDe(_todos())?.transporte.punto : null,
+  );
+
+  /// Lo tocado y «Tú» a la vez, alejando el mapa si hace falta. Si está demasiado lejos, solo lo tocado. [cual] es null si
+  /// ya se tocó otra cosa.
+  Future<void> _verConTu(LatLng? Function() cual) async {
     // La tarjeta puede ser más alta que lo que había: hay que esperar a que se mida.
     final hueco = await _hoja.hueco();
-    if (!mounted || _elegido != elegido || _vista != _Vista.mapa) return;
-    final t = _elegidoDe(_todos())?.transporte;
-    if (t == null) return;
+    if (!mounted || _vista != _Vista.mapa) return;
+    final punto = cual();
+    if (punto == null) return;
     _siguiendo = false;
     final yo = _yo;
     if (yo != null && hueco != null) {
-      final v = encuadrar(
-        [yo, t.punto],
-        Size(
-          hueco.width - _margenMarcadores.width,
-          hueco.height - _margenMarcadores.height,
-        ),
-      );
+      final v = encuadrar([yo, punto], _libre(hueco));
       if (v.zoom >= _zoomMinimoAmbos) {
         _mapa.mover(v.centro, zoom: v.zoom);
         return;
       }
     }
-    _mapa.mover(t.punto);
+    _mapa.mover(punto);
   }
+
+  bool get _enNegocios =>
+      _servicio == Servicio.negocios &&
+      _negocios != null &&
+      ref.read(funcionesProvider).negocios;
+
+  /// Los de la bandeja: los tres abiertos más próximos o, sin ninguno abierto, los tres más próximos.
+  List<LatLng> _puntosNegocios() {
+    final todos = _negociosCerca();
+    final abiertos = todos.where((n) => n.horario.abierto(_ahora));
+    return (abiertos.isEmpty ? todos : abiertos)
+        .take(3)
+        .map((n) => n.punto)
+        .toList();
+  }
+
+  /// Al pasar a «Negocios», una vez y solo si alguno de la bandeja queda fuera de la vista.
+  Future<void> _encuadrarNegocios() async {
+    _porVerNegocios = true;
+    final hueco = await _hoja.hueco();
+    if (!mounted || !_porVerNegocios) return;
+    _porVerNegocios = false;
+    final puntos = _puntosNegocios();
+    if (hueco == null || puntos.isEmpty || !_enNegocios || !_mapaALaVista) {
+      return;
+    }
+    final libre = _libre(hueco);
+    final centro = _mapa.centro;
+    final antes = _mapa.zoom ?? MapaCuba.zoomInicial;
+    if (centro != null &&
+        puntos.every((p) {
+          final d = enPantalla(centro, p, antes);
+          return d.dx.abs() <= libre.width / 2 &&
+              d.dy.abs() <= libre.height / 2;
+        })) {
+      return;
+    }
+    final yo = _yo;
+    if (yo == null) {
+      final v = encuadrar(puntos, libre);
+      _mapa.mover(v.centro, zoom: v.zoom);
+      return;
+    }
+    _siguiendo = true;
+    _mapa.mover(yo, zoom: math.min(_zoomYo(yo), _zoomConNegocios(yo, hueco)));
+  }
+
+  /// Con «Tú» en el centro, el zoom con el que se ven los más que se pueda de la bandeja sin perder las calles; y el más
+  /// próximo, siempre.
+  double _zoomConNegocios(LatLng yo, Size hueco) {
+    final puntos = _puntosNegocios();
+    for (var n = puntos.length; n > 1; n--) {
+      final zoom = _zoomAlrededor(yo, puntos.take(n), hueco);
+      if (zoom >= _zoomMinimoAmbos) return zoom;
+    }
+    return _zoomAlrededor(yo, puntos.take(1), hueco);
+  }
+
+  /// Con [yo] en el centro, el zoom con el que se ven los [puntos].
+  static double _zoomAlrededor(
+    LatLng yo,
+    Iterable<LatLng> puntos,
+    Size hueco,
+  ) => encuadrar(
+    puntos.expand(
+      // Cada uno y el punto de enfrente: así el centro del encuadre es «Tú».
+      (p) => [
+        p,
+        LatLng(2 * yo.latitude - p.latitude, 2 * yo.longitude - p.longitude),
+      ],
+    ),
+    _libre(hueco),
+  ).zoom;
 
   /// Al abrir, si el conductor más próximo no se ve entero, el mapa se aleja lo justo. «Tú» sigue en el centro: el mapa va
   /// detrás de él, y en otro sitio el primer paso lo desharía. Con lo guardado en el teléfono no espera a la red; si no hay
@@ -92,7 +173,9 @@ mixin _Camara
     if (contestado) _porEncuadrar = false;
     final yo = _yo;
     if (yo == null || hueco == null || !_mapaALaVista || !_siguiendo) return;
-    final ambos = _zoomConElMasProximo(yo, hueco);
+    final ambos = _enNegocios
+        ? _zoomConNegocios(yo, hueco)
+        : _zoomConElMasProximo(yo, hueco);
     if (ambos == null && !contestado) return;
     _porEncuadrar = false;
     final antes = _mapa.zoom ?? MapaCuba.zoomInicial;
@@ -124,18 +207,7 @@ mixin _Camara
       cerca = c.transporte.punto;
     }
     if (cerca == null) return null;
-    // Él y el punto de enfrente: así el centro del encuadre es «Tú».
-    final enfrente = LatLng(
-      2 * yo.latitude - cerca.latitude,
-      2 * yo.longitude - cerca.longitude,
-    );
-    final zoom = encuadrar(
-      [cerca, enfrente],
-      Size(
-        hueco.width - _margenMarcadores.width,
-        hueco.height - _margenMarcadores.height,
-      ),
-    ).zoom;
+    final zoom = _zoomAlrededor(yo, [cerca], hueco);
     return zoom < _zoomMinimoAmbos ? null : zoom;
   }
 }

@@ -5,8 +5,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/mapa/deslizar.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/mapa/trazo.dart';
-import 'package:soliciviajemoto/core/ui/estado_viaje.dart'
-    show TarjetaSiguiente;
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -27,10 +25,8 @@ const cerca = LatLng(22.4100, -79.9647);
 
 final marcador = find.byKey(const Key('conductor-viene'));
 
-/// Lo que dice la tarjeta de arriba: cuándo se le vio.
-String? detalle(WidgetTester tester) => tester
-    .widget<TarjetaSiguiente>(find.byKey(const Key('estado-viaje')))
-    .detalle;
+/// Cuándo se le vio.
+String? detalle(WidgetTester tester) => texto(tester, 'estado-detalle');
 
 String? texto(WidgetTester tester, String clave) =>
     tester.widget<Text>(find.byKey(Key(clave))).data;
@@ -69,10 +65,9 @@ void main() {
     expect(marcador, findsOneWidget);
     expect(find.text('hace 1 min'), findsOneWidget);
     expect(detalle(tester), 'Visto hace 1 min');
-    expect(find.text('Yunior va por ti'), findsOneWidget);
     // Por las calles: minutos, metros y a qué hora.
-    expect(texto(tester, 'camino-grande'), '4 min');
-    expect(texto(tester, 'camino-detalle'), startsWith('1,1 km · '));
+    expect(texto(tester, 'estado-titulo'), 'Llega en 4 min');
+    expect(texto(tester, 'camino-detalle'), startsWith('a 1,1 km · a la'));
     expect(trazo(tester)!.recta, isFalse);
     expect(
       find.bySemanticsLabel(RegExp('Yunior.*a 1,1 km de la recogida')),
@@ -115,7 +110,7 @@ void main() {
     avisos.emitir(const Aviso(TipoAviso.posicion, 'otro', cerca));
     await tester.pumpAndSettle();
     expect(detalle(tester), 'Visto hace 1 min');
-    expect(texto(tester, 'camino-grande'), '4 min');
+    expect(texto(tester, 'estado-titulo'), 'Llega en 4 min');
   });
 
   testWidgets('se encuadran él y la recogida; si mueves el mapa, mandas tú', (
@@ -198,7 +193,7 @@ void main() {
     expect(detalle(tester), startsWith('Visto a la'));
     // De entonces: ni camino, ni minutos, ni hora de llegada.
     expect(trazo(tester), isNull);
-    expect(find.byKey(const Key('camino-grande')), findsNothing);
+    expect(texto(tester, 'estado-titulo'), 'Yunior va por ti');
     expect(texto(tester, 'camino-detalle'), 'Estaba a 1,1 km de la recogida');
   });
 
@@ -208,7 +203,7 @@ void main() {
     await tester.pump(const Duration(hours: 2, minutes: 1));
     await tester.pump();
     expect(marcador, findsNothing);
-    expect(find.byKey(const Key('fila-camino')), findsNothing);
+    expect(find.byKey(const Key('camino-detalle')), findsNothing);
     expect(trazo(tester), isNull);
   });
 
@@ -221,7 +216,7 @@ void main() {
     final antes = pedidos.llamadas.length;
     avisos.emitir(const Aviso(TipoAviso.posicion, 's1', cerca));
     await tester.pumpAndSettle();
-    expect(texto(tester, 'camino-detalle'), startsWith('370 m · '));
+    expect(texto(tester, 'camino-detalle'), startsWith('a 370 m · a la'));
     expect(trazo(tester)!.todo, same(todo));
     expect(trazo(tester)!.falta.first, cerca);
     expect(pedidos.llamadas.length, antes);
@@ -232,8 +227,8 @@ void main() {
   ) async {
     movil(tester);
     await viniendo(tester, rutas: RutasFalsas()..sinCamino = true);
-    expect(texto(tester, 'camino-grande'), '1,1 km');
-    expect(texto(tester, 'camino-detalle'), 'en línea recta');
+    expect(texto(tester, 'estado-titulo'), 'Yunior va por ti');
+    expect(texto(tester, 'camino-detalle'), 'a 1,1 km en línea recta');
     expect(trazo(tester)!.recta, isTrue);
   });
 
@@ -336,15 +331,11 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(marcador, findsOneWidget);
           // Cuándo llega, siempre a la vista.
-          for (final c in ['estado-viaje', 'camino-grande']) {
-            expect(find.byKey(Key(c)).hitTestable(), findsOneWidget, reason: c);
-          }
-          // Cuándo se le vio, también: con la letra muy grande baja a la hoja.
-          if (escala == 2) {
-            expect(find.byKey(const Key('estado-detalle')), findsOneWidget);
-          } else {
-            expect(detalle(tester), 'Visto hace 1 min');
-          }
+          expect(
+            find.byKey(const Key('estado-viaje')).hitTestable(),
+            findsOneWidget,
+          );
+          expect(detalle(tester), 'Visto hace 1 min');
           expect(
             find.byKey(const Key('boton-centrar')).hitTestable(),
             findsOneWidget,

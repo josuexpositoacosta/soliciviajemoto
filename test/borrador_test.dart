@@ -39,7 +39,7 @@ void main() {
     final pedidos = PedidosFalso();
     await abrirPedir(tester, pedidos: pedidos);
     await escribirDestino(tester, 'Terminal');
-    await escribir(tester, 'campo-referencia', 'Portal verde');
+    await escribirReferencia(tester, 'Portal verde');
     await opcion(tester, 'tipo', 'tipo-auto');
     await escribirNota(tester, 'Llevo una maleta');
     await tester.pump(const Duration(seconds: 1));
@@ -98,7 +98,7 @@ void main() {
     await tocar(tester, 'boton-pedir-ofertas');
     expect((await guardado()).keys, contains(copia));
     await reabrir(tester, pedidos);
-    expect(find.text('Buscando ofertas'), findsOneWidget);
+    expect(find.text('Esperando precios'), findsOneWidget);
     expect(pedidos.solicitudes['p1']!.estado, EstadoSolicitud.abierta);
     expect((await guardado()).keys, isNot(contains(copia)));
   });
@@ -111,10 +111,10 @@ void main() {
     await arrancar(tester, auth);
     await irAPedir(tester);
     await escribirDestino(tester, 'Terminal');
-    await escribir(tester, 'campo-referencia', 'Portal verde');
+    await escribirReferencia(tester, 'Portal verde');
     await tester.pump(const Duration(seconds: 1));
     expect((await guardado()).keys, contains(copia));
-    await escribir(tester, 'campo-referencia', 'Portal azul');
+    await escribirReferencia(tester, 'Portal azul');
     await auth.salir();
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 1));

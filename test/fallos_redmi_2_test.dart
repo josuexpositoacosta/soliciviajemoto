@@ -170,7 +170,7 @@ void main() {
       await tester.pump(const Duration(seconds: 20));
       await tester.pumpAndSettle();
       expect(cercania.consultas, 3);
-      expect(titulo(tester), '3 conductores libres cerca');
+      expect(titulo(tester), '3 cerca de ti');
       expect(red.escuchando, isFalse);
     });
 
@@ -256,9 +256,8 @@ void main() {
         fallo: fallo,
         ocultos: 2,
       );
-      final linea = lineaCerca(vista, ahora: ahora, fallo: fallo);
       expect(
-        '$titulo $detalle $ocultos $linea',
+        '$titulo $detalle $ocultos',
         isNot(contains('ahora mismo')),
       );
       expect(detalle, startsWith('Hace un momento había 2 conductores'));
@@ -282,7 +281,7 @@ void main() {
 
   group('F20 · en horizontal nada se pisa', () {
     for (final alto in [360.0, 330.0]) {
-      testWidgets('esconder el panel y la píldora, ${alto.round()} de alto', (
+      testWidgets('esconder el panel y centrar, ${alto.round()} de alto', (
         tester,
       ) async {
         tester.view
@@ -294,7 +293,7 @@ void main() {
         await tester.tap(clave('cerrar-pista'));
         await tester.pumpAndSettle();
         final boton = tester.getRect(clave('esconder-hoja'));
-        for (final c in ['pildora-cerca', 'centrar-mapa']) {
+        for (final c in ['centrar-mapa']) {
           expect(boton.overlaps(tester.getRect(clave(c))), isFalse, reason: c);
         }
       });

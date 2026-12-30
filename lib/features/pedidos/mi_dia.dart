@@ -161,10 +161,24 @@ class MiDiaPantalla extends ConsumerWidget {
     final fallo = estado.fallo;
     final conDomicilios = ref.watch(
       archivoProvider.select(
-        (a) => a.lista?.any((v) => v.domicilio != null) ?? false,
+        (a) =>
+            a.lista?.any((v) => v.soyConductor && v.domicilio != null) ?? false,
       ),
     );
-    final faltaApuntar = (estado.semana(ahora)?.sinImporte ?? 0) > 0;
+    // Cuándo se supo: lo de hoy, solo la hora.
+    final cuando = hora == null
+        ? null
+        : [
+            if (pasadoTexto(hora, ahora) case final dia
+                when enCuba(hora).fecha != enCuba(ahora).fecha)
+              dia,
+            horaTexto(hora, de24: MediaQuery.alwaysUse24HourFormatOf(context)),
+          ].join(' ');
+    void alActualizar() {
+      unawaited(ref.read(miDiaProvider.notifier).actualizar());
+      unawaited(ref.read(archivoProvider.notifier).actualizar());
+    }
+
     final actualizar = estado.cargando
         ? const SizedBox.square(
             dimension: Medidas.altoToque,
@@ -176,15 +190,26 @@ class MiDiaPantalla extends ConsumerWidget {
               ),
             ),
           )
-        : BotonRedondo(
+        : cuando == null
+        ? BotonRedondo(
             key: const Key('actualizar-mi-dia'),
             icono: Icons.refresh,
             descripcion: 'Actualizar',
-            alPulsar: () {
-              unawaited(ref.read(miDiaProvider.notifier).actualizar());
-              unawaited(ref.read(archivoProvider.notifier).actualizar());
-            },
+            alPulsar: alActualizar,
+          )
+        : ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 160),
+            child: ChipOpcion(
+              key: const Key('actualizar-mi-dia'),
+              icono: Icons.refresh,
+              texto: cuando,
+              descripcion: 'Actualizar. Lo que se ve es de $cuando',
+              seleccionado: false,
+              margen: Medidas.sm,
+              alPulsar: alActualizar,
+            ),
           );
+    final faltaApuntar = (estado.semana(ahora)?.sinImporte ?? 0) > 0;
     const ayuda = BotonAyuda(guia: guiaMiDia, vidrio: false);
     return Scaffold(
       body: SafeArea(
@@ -214,20 +239,25 @@ class MiDiaPantalla extends ConsumerWidget {
                       Medidas.m,
                       Medidas.s,
                     ),
-                    child: Row(
+                    // Con la letra grande los botones bajan.
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: Medidas.s,
+                      runSpacing: Medidas.s,
                       children: [
-                        Expanded(
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              'Mi día',
-                              style: Theme.of(context).textTheme.headlineSmall,
-                            ),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            'Hoy',
+                            style: Theme.of(context).textTheme.headlineSmall,
                           ),
                         ),
-                        actualizar,
-                        const SizedBox(width: Medidas.s),
-                        ayuda,
+                        Wrap(
+                          spacing: Medidas.s,
+                          runSpacing: Medidas.s,
+                          children: [actualizar, ayuda],
+                        ),
                       ],
                     ),
                   ),
@@ -260,30 +290,24 @@ class MiDiaPantalla extends ConsumerWidget {
                                     ),
                                     const SizedBox(height: Medidas.m),
                                   ],
-                                  _Resumen(
+                                  _Hoy(
                                     key: const Key('resumen-hoy'),
-                                    titulo: 'Hoy',
                                     periodo: estado.hoy(ahora),
                                     cargando: estado.cargando,
                                   ),
                                   const SizedBox(height: Medidas.m),
-                                  _Resumen(
+                                  _Semana(
                                     key: const Key('resumen-semana'),
-                                    titulo: 'Esta semana',
                                     periodo: estado.semana(ahora),
                                     cargando: estado.cargando,
                                   ),
                                   const SizedBox(height: Medidas.m),
+                                  // A la vista, sin tocar: la lista puede ser larga.
                                   Text(
                                     [
-                                      if (hora != null)
-                                        // La hora puede acabar ya en punto: «a. m.».
-                                        'Actualizado ${pasadoTexto(hora, ahora).toLowerCase()} '
-                                                '${aLasTexto(hora, de24: MediaQuery.alwaysUse24HourFormatOf(context))}.'
-                                            .replaceFirst('..', '.'),
-                                      'Son los precios acordados o apuntados de los viajes terminados. La semana empieza el lunes.',
+                                      'Es lo acordado o apuntado de los viajes terminados. La semana empieza el lunes.',
                                       if (conDomicilios) 'De un domicilio cuenta solo tu envío, no el dinero que le llevas a quien lo manda.',
-                                      if (faltaApuntar) 'Para apuntar lo que cobraste, toca el viaje en «Viajes pasados» (hasta 7 días).',
+                                      if (faltaApuntar) 'Lo cobrado se puede apuntar hasta 7 días.',
                                     ].join(' '),
                                     style: TextStyle(
                                       fontSize: Letra.pequeno,
@@ -291,15 +315,10 @@ class MiDiaPantalla extends ConsumerWidget {
                                     ),
                                   ),
                                   const SizedBox(height: Medidas.m),
-                                  const EtiquetaGrupo(
-                                    'Viajes pasados',
-                                    key: Key('titulo-viajes-pasados'),
-                                  ),
-                                  const SizedBox(height: Medidas.s),
                                 ],
                               ),
                             ),
-                            const ListaViajes(),
+                            const ListaViajes(soloConductor: true),
                           ],
                         ),
                       ),
@@ -315,15 +334,9 @@ class MiDiaPantalla extends ConsumerWidget {
   }
 }
 
-class _Resumen extends StatelessWidget {
-  const new({
-    required this.titulo,
-    required this.periodo,
-    required this.cargando,
-    super.key,
-  });
-
-  final String titulo;
+/// Lo de hoy: la cifra en grande. Las monedas no se suman entre sí.
+class _Hoy extends StatelessWidget {
+  const new({required this.periodo, required this.cargando, super.key});
 
   /// null = no se sabe.
   final Periodo? periodo;
@@ -333,50 +346,98 @@ class _Resumen extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
     final periodo = this.periodo;
-    return Tarjeta(
-      child: MergeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            EtiquetaGrupo(titulo),
-            const SizedBox(height: Medidas.xs),
-            if (periodo == null)
-              Text(
-                cargando ? 'Mirando tus viajes…' : 'Sin datos todavía',
-                style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
-              )
-            else ...[
-              // Lo ganado, lo primero. Las monedas no se suman entre sí.
-              if (periodo.cantidades.isNotEmpty) ...[
-                Text(
-                  periodo.cantidades.join(' + '),
-                  style: Letra.titular(Letra.titulo, color: p.primarioTexto),
-                ),
-                const SizedBox(height: Medidas.xs),
-              ],
-              Text(
-                periodo.viajes == 0
-                    ? 'Sin viajes terminados'
-                    : viajesTexto(periodo.viajes),
-                style: const TextStyle(
-                  fontSize: Letra.cuerpo,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (periodo.sinImporte > 0) ...[
-                const SizedBox(height: Medidas.xs),
-                Text(
-                  periodo.sinImporte == 1
-                      ? '1 viaje a precio a acordar: no suma dinero hasta que apuntes lo que cobraste.'
-                      : '${periodo.sinImporte} viajes a precio a acordar: no suman dinero hasta que apuntes lo que '
-                            'cobraste.',
-                  style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
-                ),
-              ],
-            ],
-          ],
-        ),
+    if (periodo == null) return _SinDatos(cargando: cargando);
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (periodo.cantidades.isNotEmpty)
+            Text(
+              periodo.cantidades.join(' + '),
+              style: Letra.titular(Letra.display, color: p.primarioTexto),
+            ),
+          Text(
+            periodo.viajes == 0
+                ? 'Sin viajes terminados'
+                : viajesTexto(periodo.viajes),
+            style: const TextStyle(
+              fontSize: Letra.grande,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (periodo.sinImporte > 0)
+            Text(
+              periodo.sinImporte == 1
+                  ? '1 viaje a precio a acordar: no suma dinero hasta que apuntes lo que cobraste.'
+                  : '${periodo.sinImporte} viajes a precio a acordar: no suman dinero hasta que apuntes lo que '
+                        'cobraste.',
+              style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+            ),
+        ],
       ),
     );
   }
+}
+
+class _Semana extends StatelessWidget {
+  const new({required this.periodo, required this.cargando, super.key});
+
+  final Periodo? periodo;
+  final bool cargando;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final periodo = this.periodo;
+    return MergeSemantics(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.date_range, color: p.tenue),
+          const SizedBox(width: Medidas.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Esta semana',
+                  style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+                ),
+                if (periodo == null)
+                  _SinDatos(cargando: cargando)
+                else ...[
+                  if (periodo.cantidades.isNotEmpty)
+                    Text(
+                      periodo.cantidades.join(' + '),
+                      style: const TextStyle(
+                        fontSize: Letra.grande,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  Text(
+                    periodo.viajes == 0
+                        ? 'Sin viajes terminados'
+                        : viajesTexto(periodo.viajes),
+                    style: const TextStyle(fontSize: Letra.cuerpo),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SinDatos extends StatelessWidget {
+  const new({required this.cargando});
+
+  final bool cargando;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    cargando ? 'Mirando tus viajes…' : 'Sin datos todavía',
+    style: TextStyle(fontSize: Letra.cuerpo, color: Paleta.de(context).tenue),
+  );
 }

@@ -22,6 +22,10 @@ enum TipoTransporte {
   final String nombre;
   final IconData icono;
 
+  /// «Mi moto».
+  String get mio =>
+      this == otro ? 'Mi transporte' : 'Mi ${nombre.toLowerCase()}';
+
   /// Pasajeros que suele llevar: se propone en el alta.
   final int plazas;
   final bool chapaObligatoria;

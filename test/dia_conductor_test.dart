@@ -11,7 +11,7 @@ import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 
-import 'conductor_test.dart' show conductor, mia;
+import 'conductor_test.dart' show conductor, deslizar, mia;
 import 'falsos.dart';
 import 'ofertas_test.dart' show plano;
 import 'pedidos_falso.dart';
@@ -72,7 +72,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining(RegExp(r'^Viaje de unos .+ km$')),
+        find.textContaining(RegExp(r'^Viaje de unos .+ km · ahora$')),
         findsOneWidget,
       );
       expect(
@@ -86,7 +86,7 @@ void main() {
       expect(find.byKey(const Key('ficha-s1')), findsNothing);
 
       await tocar(tester, 'ofrecer-en-mapa');
-      expect(find.text('Tu oferta'), findsOneWidget);
+      expect(find.text('¿Cuánto cobras?'), findsOneWidget);
       expect(find.text('Portal de s2'), findsOneWidget);
       // El mapa pequeño, con los dos puntos.
       expect(find.byType(FlutterMap), findsOneWidget);
@@ -125,7 +125,7 @@ void main() {
       expect(find.byKey(const Key('ficha-s2')), findsOneWidget);
       await tocar(tester, 'solicitud-siguiente');
       expect(find.byKey(const Key('ficha-s1')), findsOneWidget);
-      await tocar(tester, 'solicitud-anterior');
+      await deslizar(tester, 200);
       expect(find.byKey(const Key('ficha-s2')), findsOneWidget);
     });
 
@@ -141,6 +141,11 @@ void main() {
       await tester.pump(const Duration(seconds: 61));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('ya-no-esta')), findsOneWidget);
+      // No pone otra debajo del dedo.
+      expect(find.byKey(const Key('ficha-s1')), findsNothing);
+      expect(find.byKey(const Key('ofrecer-en-mapa')), findsNothing);
+      await tocar(tester, 'ver-otra');
+      expect(find.byKey(const Key('ficha-s1')), findsOneWidget);
       pedidos.cercanas = const [];
       await tester.pump(const Duration(seconds: 61));
       await tester.pumpAndSettle();
@@ -379,6 +384,10 @@ void main() {
           expect(tester.takeException(), isNull);
           await _abrirDia(tester);
           expect(find.byKey(const Key('resumen-hoy')), findsOneWidget);
+          expect(
+            tester.getSize(find.byKey(const Key('actualizar-mi-dia'))).height,
+            greaterThanOrEqualTo(48),
+          );
           expect(tester.takeException(), isNull);
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();

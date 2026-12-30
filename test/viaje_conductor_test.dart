@@ -5,8 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/mapa/trazo.dart';
-import 'package:soliciviajemoto/core/ui/estado_viaje.dart'
-    show TarjetaSiguiente;
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
@@ -44,15 +42,13 @@ void main() {
       tester.widget<MapaCuba>(find.byType(MapaCuba)).trazo?.value;
   String? texto(WidgetTester tester, String clave) =>
       tester.widget<Text>(find.byKey(Key(clave))).data;
-  TarjetaSiguiente tarjeta(WidgetTester tester) =>
-      tester.widget(find.byKey(const Key('estado-viaje')));
 
   testWidgets('el camino va a la recogida y, tras «Ya llegué», al destino', (
     tester,
   ) async {
     await abrir(tester);
-    expect(tarjeta(tester).titulo, 'Recoge a Ana');
-    expect(tarjeta(tester).detalle, 'Portal de s1');
+    expect(texto(tester, 'estado-viaje'), 'Recoge a Ana');
+    expect(texto(tester, 'estado-detalle'), 'Portal de s1');
     expect(trazo(tester)!.todo.last, _recogida);
     expect(rutas.pedidas.single.$3, TipoTransporte.moto);
     expect(texto(tester, 'camino-grande'), '4 min');
@@ -60,12 +56,14 @@ void main() {
 
     await tocar(tester, 'boton-ya-llegue');
     await tocar(tester, 'confirmar-si');
-    expect(tarjeta(tester).titulo, 'Lleva a Ana');
-    expect(tarjeta(tester).detalle, 'Destino de s1');
+    expect(texto(tester, 'estado-viaje'), 'Lleva a Ana');
+    expect(texto(tester, 'estado-detalle'), 'Destino de s1');
     expect(trazo(tester)!.todo.last, _destino);
     expect(rutas.pedidas, hasLength(2));
+    expect(find.byKey(const Key('como-llegar')), findsOneWidget);
     await tocar(tester, 'mas-opciones');
-    expect(find.byKey(const Key('mapas-destino')), findsOneWidget);
+    // Cancelar está fuera: en «Más» no se repite.
+    expect(find.byKey(const Key('boton-cancelar-viaje')), findsOneWidget);
     // Ya es el botón principal: en «Más» no se repite.
     expect(find.byKey(const Key('boton-terminar')), findsOneWidget);
   });
@@ -96,11 +94,24 @@ void main() {
     gps.lectura = const LecturaGps(LatLng(22.4067, -79.9647), 80);
     rutas.sinCamino = true;
     await abrir(tester);
-    expect(texto(tester, 'camino-detalle'), 'en línea recta · ubicación imprecisa');
+    expect(
+      texto(tester, 'camino-detalle'),
+      'en línea recta · ubicación imprecisa',
+    );
     gps.pasos.add(const LecturaGps(LatLng(22.4067, -79.9647), 10));
     await tester.pumpAndSettle();
     expect(texto(tester, 'camino-grande'), '1,0 km');
     expect(texto(tester, 'camino-detalle'), 'en línea recta');
+  });
+
+  testWidgets('«Cancelar», a la vista, pregunta siempre', (tester) async {
+    await abrir(tester);
+    await tocar(tester, 'boton-cancelar-viaje');
+    await tocar(tester, 'confirmar-no');
+    expect(pedidos.viajesCancelados, isEmpty);
+    await tocar(tester, 'boton-cancelar-viaje');
+    await tocar(tester, 'confirmar-si');
+    expect(pedidos.viajesCancelados, ['s1']);
   });
 
   testWidgets('sin permiso de ubicación se puede trabajar igual', (

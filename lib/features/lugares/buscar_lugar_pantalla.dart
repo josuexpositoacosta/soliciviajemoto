@@ -16,9 +16,44 @@ import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/sitio.dart';
 import 'package:soliciviajemoto/features/lugares/texto_lugares.dart';
+import 'package:soliciviajemoto/features/pedidos/borrador.dart' show Recogida;
 import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
+import 'package:soliciviajemoto/features/pedidos/piezas_pedir.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
+import 'package:soliciviajemoto/features/rutas/camino.dart';
+import 'package:soliciviajemoto/features/rutas/rutas.dart'
+    show MarchaDeTransporte;
 import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
+
+/// Para pedir el viaje sin salir del buscador. Al cerrarse, [puesta] y [mandar] dicen cómo quedó.
+class PedirAlBuscar {
+  new({
+    required this.recogida,
+    this.para,
+    this.tipo = TipoTransporte.moto,
+    this.seguir = false,
+  });
+
+  /// Dónde se le recoge; null si no se sabe.
+  final Future<Recogida?> recogida;
+
+  /// A quién se le pide primero.
+  final String? para;
+
+  /// En qué se cuentan los minutos.
+  final TipoTransporte tipo;
+
+  /// Falta algo por ver en «Tu pedido»: el botón lleva allí en vez de mandarlo.
+  final bool seguir;
+
+  /// La recogida que se veía al salir.
+  Recogida? puesta;
+
+  /// Tocó «Pedir precios».
+  bool mandar = false;
+}
 
 /// C2 · «¿A dónde vas?»: busca por nombre o por tipo de sitio en el índice del teléfono, sin internet.
 class BuscarLugarPantalla extends ConsumerStatefulWidget {
@@ -30,9 +65,13 @@ class BuscarLugarPantalla extends ConsumerStatefulWidget {
     this.sugeridos = const [],
     this.paraViaje = false,
     this.nota,
+    this.pedir,
   });
 
   final String titulo;
+
+  /// Con él, el primer resultado queda marcado, tocar otro lo marca, y se pide desde aquí.
+  final PedirAlBuscar? pedir;
 
   /// Qué se está eligiendo, debajo del campo.
   final String? nota;
@@ -62,6 +101,7 @@ class BuscarLugarPantalla extends ConsumerStatefulWidget {
     List<LugarMapa> sugeridos = const [],
     bool paraViaje = false,
     String? nota,
+    PedirAlBuscar? pedir,
   }) => Navigator.of(context).push<LugarMapa>(
     MaterialPageRoute(
       builder: (_) => BuscarLugarPantalla(
@@ -72,6 +112,7 @@ class BuscarLugarPantalla extends ConsumerStatefulWidget {
         // Quien pasa los suyos también los quiere.
         paraViaje: paraViaje || sugeridos.isNotEmpty,
         nota: nota,
+        pedir: pedir,
       ),
     ),
   );
@@ -117,6 +158,27 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
 
   String get _texto => _campo.text.trim();
 
+  /// El que tocó en vez del primero.
+  LugarMapa? _tocado;
+
+  /// Lo que tarda en valer una marca que acaba de salir sola: un toque que ya iba de camino no manda un sitio que no vio.
+  static const _asentarse = Duration(milliseconds: 300);
+  Timer? _asienta;
+  bool _asentada = false;
+
+  /// Dónde se le recoge, y si aún se está mirando.
+  Recogida? _recogida;
+  bool _mirandoRecogida = true;
+
+  /// A dónde va si pide ahora. null mientras se busca, si nada coincide o si lo primero es un municipio, que no es un destino.
+  LugarMapa? get _marcado {
+    if (widget.pedir == null || _texto.isEmpty || _buscando) return null;
+    final todos = [..._mios, ..._encontrados];
+    if (todos.contains(_tocado)) return _tocado;
+    final primero = todos.firstOrNull;
+    return primero?.ambito == null ? primero : null;
+  }
+
   /// Lo que se sabe sin [BuscarLugarPantalla.cerca]; null si ni la ciudad.
   late final Future<LatLng?> _aproximado = _leerAproximado();
 
@@ -161,6 +223,7 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
   void initState() {
     super.initState();
     unawaited(_mirarProvincias());
+    unawaited(_mirarRecogida());
     if (_texto.isEmpty) {
       // El índice tarda un momento en cargarse: que empiece ya.
       unawaited(ref.read(buscadorLugaresProvider).buscar(''));
@@ -173,8 +236,39 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
   @override
   void dispose() {
     _espera?.cancel();
+    _asienta?.cancel();
     _campo.dispose();
     super.dispose();
+  }
+
+  Future<void> _mirarRecogida() async {
+    final recogida = await widget.pedir?.recogida;
+    if (!mounted || !_mirandoRecogida) return;
+    setState(() {
+      _recogida = recogida;
+      _mirandoRecogida = false;
+    });
+  }
+
+  Future<void> _cambiarRecogida() async {
+    FocusScope.of(context).unfocus();
+    final elegido = await ElegirPuntoPantalla.abrir(
+      context,
+      titulo: '¿Dónde te recogen?',
+      boton: 'Usar este punto',
+      inicial: _recogida?.punto ?? widget.cerca,
+    );
+    if (elegido == null || !mounted) return;
+    setState(() {
+      _mirandoRecogida = false;
+      _recogida = (
+        punto: elegido.punto,
+        enMapa: true,
+        direccion: elegido.lugar?.direccion,
+        ciudad: elegido.lugar?.ciudad,
+        de: null,
+      );
+    });
   }
 
   void _abrirSitios() {
@@ -205,6 +299,7 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
     _espera?.cancel();
     _consulta++;
     setState(() {
+      _tocado = null;
       _buscando = _texto.isNotEmpty;
       if (_texto.isEmpty) _encontrados = const [];
     });
@@ -229,7 +324,11 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
     setState(() {
       _encontrados = encontrados;
       _buscando = false;
+      _asentada = false;
     });
+    _asienta?.cancel();
+    if (widget.pedir == null) return;
+    _asienta = Timer(_asentarse, () => setState(() => _asentada = true));
   }
 
   void _escribe(String texto) {
@@ -245,8 +344,21 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
     if (lugar.ambito != null) {
       unawaited(_enElMapa(centro: lugar.punto));
     } else {
-      Navigator.of(context).pop(lugar);
+      _salir(lugar);
     }
+  }
+
+  /// Con [mandar], se pide ya; si no, se sigue en «Tu pedido».
+  void _salir(LugarMapa lugar, {bool mandar = false}) {
+    widget.pedir
+      ?..puesta = _recogida
+      ..mandar = mandar;
+    Navigator.of(context).pop(lugar);
+  }
+
+  void _marcar(LugarMapa lugar) {
+    FocusScope.of(context).unfocus();
+    setState(() => _tocado = lugar);
   }
 
   /// Con [centro], el mapa se abre allí y lo escrito no es el nombre del punto.
@@ -304,8 +416,36 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
   @override
   Widget build(BuildContext context) {
     if (_enSitios) return _sitios(context);
-    const ayuda = BotonAyuda(guia: guiaBuscarLugar, vidrio: false);
+    final ayuda = widget.pedir == null
+        ? const BotonAyuda(guia: guiaBuscarLugar, vidrio: false)
+        : const BotonAyuda(guia: guiaBuscarYPedir, vidrio: false);
     final cabecera = Cabecera(titulo: widget.titulo, accion: ayuda);
+    // Con la letra muy grande o el teléfono tumbado, el campo fijo no dejaría ver nada: se desplaza todo junto.
+    final baja = PantallaConPie.esBaja(context);
+    final juntos = baja || MediaQuery.textScalerOf(context).scale(10) > 15;
+    // Para pedir, el campo va en la cabecera: queda más sitio para lo que sale.
+    final unido = widget.pedir != null && !juntos;
+    final caja = Campo(
+      key: _claveCampo,
+      claveCampo: const Key('campo-buscar-lugar'),
+      etiqueta: unido ? widget.titulo : 'Nombre, calle o tipo de sitio',
+      controlador: _campo,
+      icono: Icons.search,
+      pista: 'Hospital, Trocha…',
+      mayusculas: TextCapitalization.sentences,
+      conFoco: true,
+      accion: TextInputAction.search,
+      alCambiar: _alEscribir,
+      alFinal: _campo.text.isEmpty
+          ? null
+          : IconButton(
+              key: const Key('boton-borrar-busqueda'),
+              icon: const Icon(Icons.close),
+              color: Paleta.de(context).tenue,
+              tooltip: 'Borrar',
+              onPressed: () => _escribe(''),
+            ),
+    );
     final campo = Padding(
       padding: const EdgeInsets.fromLTRB(
         Medidas.m,
@@ -313,27 +453,22 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
         Medidas.m,
         Medidas.sm,
       ),
-      child: Campo(
-        key: _claveCampo,
-        claveCampo: const Key('campo-buscar-lugar'),
-        etiqueta: 'Nombre, calle o tipo de sitio',
-        controlador: _campo,
-        icono: Icons.search,
-        pista: 'Hospital, Trocha…',
-        mayusculas: TextCapitalization.sentences,
-        conFoco: true,
-        accion: TextInputAction.search,
-        alCambiar: _alEscribir,
-        alFinal: _campo.text.isEmpty
-            ? null
-            : IconButton(
-                key: const Key('boton-borrar-busqueda'),
-                icon: const Icon(Icons.close),
-                color: Paleta.de(context).tenue,
-                tooltip: 'Borrar',
-                onPressed: () => _escribe(''),
-              ),
-      ),
+      child: unido
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              spacing: Medidas.s,
+              children: [
+                BotonRedondo(
+                  key: const Key('boton-volver'),
+                  icono: Icons.arrow_back,
+                  descripcion: 'Volver',
+                  alPulsar: () => Navigator.of(context).maybePop(),
+                ),
+                Expanded(child: caja),
+                ayuda,
+              ],
+            )
+          : caja,
     );
     final cuerpo = SliverPadding(
       padding: const EdgeInsets.fromLTRB(Medidas.m, 0, Medidas.m, Medidas.m),
@@ -341,10 +476,7 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
         slivers: _texto.isEmpty ? _alAbrir(context) : _resultados(context),
       ),
     );
-    // Con la letra muy grande o el teléfono tumbado, el campo fijo no dejaría ver nada: se desplaza todo junto.
-    final juntos =
-        PantallaConPie.esBaja(context) ||
-        MediaQuery.textScalerOf(context).scale(10) > 15;
+    final pie = widget.pedir == null || _texto.isEmpty ? null : _pie(context);
     Widget lista(List<Widget> slivers) => CustomScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: slivers,
@@ -354,20 +486,92 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: Medidas.anchoMaximo),
-            child: juntos
-                ? lista([
-                    SliverToBoxAdapter(child: cabecera),
-                    SliverToBoxAdapter(child: campo),
-                    cuerpo,
-                  ])
-                : Column(
-                    children: [
-                      cabecera,
-                      campo,
-                      Expanded(child: lista([cuerpo])),
+            child: Column(
+              children: [
+                if (!juntos) ...[if (!unido) cabecera, campo],
+                Expanded(
+                  child: lista([
+                    if (juntos) ...[
+                      SliverToBoxAdapter(child: cabecera),
+                      SliverToBoxAdapter(child: campo),
                     ],
-                  ),
+                    cuerpo,
+                    if (baja && pie != null) SliverToBoxAdapter(child: pie),
+                  ]),
+                ),
+                if (!baja) ?pie,
+              ],
+            ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Dónde te recogen y «Pedir precios», que manda [_marcado]: el que se ve.
+  Widget _pie(BuildContext context) {
+    final pedir = widget.pedir!;
+    final p = Paleta.de(context);
+    final marcado = _marcado;
+    final recogida = _recogida;
+    final sigue = pedir.seguir || recogida == null;
+    final teclado = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.superficie,
+        border: Border(top: BorderSide(color: p.borde)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Medidas.m,
+          Medidas.s,
+          Medidas.m,
+          Medidas.sm,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FilaPuesta(
+              key: const Key('recogida-al-buscar'),
+              icono: Icons.my_location,
+              color: p.acento,
+              etiqueta: 'Te recogen en',
+              valor: _mirandoRecogida
+                  ? 'Buscando tu posición…'
+                  : recogida == null
+                  ? 'Elegir en el mapa'
+                  : recogida.direccion ??
+                        (recogida.enMapa
+                            ? 'Punto elegido en el mapa'
+                            : 'Tu ubicación actual'),
+              alPulsar: _cambiarRecogida,
+            ),
+            const SizedBox(height: Medidas.s),
+            // Con otra marca es otro botón: un toque empezado con la de antes no vale.
+            KeyedSubtree(
+              key: ValueKey(marcado),
+              child: Boton(
+                key: const Key('pedir-ya'),
+                texto: sigue
+                    ? 'Seguir'
+                    : pedir.para == null
+                    ? 'Pedir precios'
+                    : 'Pedir a ${pedir.para}',
+                icono: sigue ? Icons.arrow_forward : Icons.sell,
+                alPulsar: marcado == null || !_asentada
+                    ? null
+                    : () => _salir(marcado, mandar: !sigue),
+              ),
+            ),
+            if (marcado != null && !sigue && !teclado)
+              EnlaceAccion(
+                key: const Key('mas-del-pedido'),
+                texto: 'Hora, transporte o nota',
+                icono: Icons.tune,
+                alPulsar: () => _salir(marcado),
+              ),
+          ],
         ),
       ),
     );
@@ -412,7 +616,12 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
           children: [
             for (final clase in [ClaseLugar.casa, ClaseLugar.trabajo])
               if (de[clase.nombre] case final l?)
-                chip('ir-${clase.name}', l.nombre, clase.icono, () => _elige(l)),
+                chip(
+                  'ir-${clase.name}',
+                  l.nombre,
+                  clase.icono,
+                  () => _elige(l),
+                ),
             for (final l in _primeroLosMios(
               guardados.where((l) => !fijos.contains(l.nombre)).take(3),
             ))
@@ -595,7 +804,17 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
   Widget _fila(LugarMapa lugar, {bool mio = false, IconData? icono}) {
     final desde = widget.cerca;
     final punto = lugar.puntoConocido;
+    final pedir = _enSitios || _texto.isEmpty ? null : widget.pedir;
+    // Un municipio no se marca: abre el mapa.
+    final seMarca = pedir != null && lugar.ambito == null;
+    final marcado = seMarca && lugar == _marcado;
+    final recogida = _recogida;
     return _FilaLugar(
+      key: marcado ? const Key('lugar-marcado') : null,
+      marcado: seMarca ? marcado : null,
+      trayecto: !marcado || recogida == null || punto == null
+          ? null
+          : (desde: recogida.punto, hasta: punto, tipo: pedir.tipo),
       lugar: lugar,
       mio: mio,
       icono: icono,
@@ -604,7 +823,7 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
       metros: desde == null || punto == null
           ? null
           : const Distance().distance(desde, punto),
-      alPulsar: () => _elige(lugar),
+      alPulsar: () => seMarca ? _marcar(lugar) : _elige(lugar),
     );
   }
 }
@@ -616,9 +835,18 @@ class _FilaLugar extends ConsumerWidget {
     required this.mio,
     required this.metros,
     required this.alPulsar,
+    super.key,
     this.repetido = false,
     this.icono,
+    this.marcado,
+    this.trayecto,
   });
+
+  /// null: tocarla no marca, elige.
+  final bool? marcado;
+
+  /// Del marcado: para decir cuánto tarda.
+  final Trayecto? trayecto;
 
   /// En vez del de su tipo.
   final IconData? icono;
@@ -637,8 +865,11 @@ class _FilaLugar extends ConsumerWidget {
         (punto == null ? null : ref.watch(sitioDePuntoProvider(punto)).value);
     final m = metros;
     final ambito = lugar.ambito;
-    return Semantics(
+    final p = Paleta.de(context);
+    final elegido = marcado ?? false;
+    final fila = Semantics(
       button: true,
+      selected: marcado,
       child: InkWell(
         borderRadius: BorderRadius.circular(Medidas.radioS),
         onTap: alPulsar,
@@ -649,12 +880,13 @@ class _FilaLugar extends ConsumerWidget {
             child: Row(
               children: [
                 IconoCirculo(
-                  icono:
-                      icono ??
-                      (ambito == null
-                          ? iconoDeLugar(lugar.tipo)
-                          : Icons.travel_explore),
-                  tono: mio ? Tono.primario : Tono.neutro,
+                  icono: elegido
+                      ? Icons.check_circle
+                      : icono ??
+                            (ambito == null
+                                ? iconoDeLugar(lugar.tipo)
+                                : Icons.travel_explore),
+                  tono: mio || elegido ? Tono.primario : Tono.neutro,
                 ),
                 const SizedBox(width: Medidas.sm),
                 Expanded(
@@ -668,6 +900,7 @@ class _FilaLugar extends ConsumerWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                      if (trayecto case final t?) _Tiempo(t),
                       _Datos(
                         _variantes(donde, m == null ? null : distanciaLugar(m)),
                         entero: repetido || ambito != null,
@@ -675,11 +908,23 @@ class _FilaLugar extends ConsumerWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right, color: Paleta.de(context).tenue),
+                if (marcado == null) Icon(Icons.chevron_right, color: p.tenue),
               ],
             ),
           ),
         ),
+      ),
+    );
+    if (!elegido) return fila;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.primarioSuave,
+        borderRadius: BorderRadius.circular(Medidas.radioControl),
+        border: Border.all(color: Colores.primario, width: 2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Medidas.s),
+        child: fila,
       ),
     );
   }
@@ -720,6 +965,34 @@ class _FilaLugar extends ConsumerWidget {
       for (var n = sitio.length; n > 0; n--) linea(partes: n),
       if (sitio.isEmpty) linea(tipo: tipo),
     ];
+  }
+}
+
+/// «9 min · 2,4 km» por las calles; mientras se calcula, o si no hay camino, en línea recta, y lo dice.
+class _Tiempo extends ConsumerWidget {
+  const new(this.trayecto);
+
+  final Trayecto trayecto;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = trayecto;
+    final r = ref.watch(largoPorCallesProvider(t)).value;
+    final recta = const Distance()(t.desde, t.hasta);
+    final minutos = r?.minutos ?? t.tipo.minutosEnRecta(recta);
+    final largo = r != null && r.porCalles
+        ? metrosTexto(r.metros)
+        : rectaTexto(recta);
+    return Text(
+      '$minutos min · $largo',
+      key: const Key('tiempo-marcado'),
+      semanticsLabel: '${unosMinutos(minutos)}, $largo',
+      style: TextStyle(
+        fontSize: Letra.cuerpo,
+        fontWeight: FontWeight.w700,
+        color: Paleta.de(context).primarioTexto,
+      ),
+    );
   }
 }
 

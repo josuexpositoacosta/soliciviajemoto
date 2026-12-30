@@ -83,6 +83,9 @@ void main() {
       }
       if (paso < 4) {
         expect(find.text('Enviando…'), findsOneWidget);
+        // La hoja quedó desplazada al tocar el destino.
+        await tester.ensureVisible(find.byKey(const Key('boton-volver')));
+        await pasar(tester);
         await tester.tap(find.byKey(const Key('boton-volver')));
         await pasar(tester);
         expect(find.byKey(const Key('boton-pedir')), findsOneWidget);
@@ -96,7 +99,7 @@ void main() {
         // El inicio lleva al nuevo.
         await tocar(tester, 'boton-pedir');
       }
-      expect(find.text('Buscando ofertas'), findsOneWidget);
+      expect(find.text('Esperando precios'), findsOneWidget);
       expect(find.textContaining('a Terminal'), findsOneWidget);
     });
   }
@@ -123,6 +126,14 @@ void main() {
     expect(find.text('Enviando tu pedido…'), findsOneWidget);
     expect(find.byKey(const Key('borrar-borrador')), findsNothing);
 
+    // Por otro sitio: tocando un conductor salen sus destinos.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FlutterMap),
+        matching: find.byIcon(TipoTransporte.moto.icono),
+      ),
+    );
+    await pasar(tester);
     await tester.ensureVisible(find.byKey(const Key('acceso-Casa')));
     await tester.tap(find.byKey(const Key('acceso-Casa')));
     await pasar(tester);
@@ -133,7 +144,7 @@ void main() {
     expect(pedidos.llamadas.where((l) => l.startsWith('pedir')), ['pedir p1']);
     expect(pedidos.pedidos.values.single.destino, 'Terminal');
     // Quien volvió a mitad también acaba en las ofertas.
-    expect(find.text('Buscando ofertas'), findsOneWidget);
+    expect(find.text('Esperando precios'), findsOneWidget);
     expect(find.text('A Terminal'), findsOneWidget);
   });
 
@@ -207,8 +218,8 @@ void main() {
     await escribir(tester, 'campo-buscar-lugar', 'Maceo');
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Calle Maceo').first);
-    await tester.pumpAndSettle();
+    // Ya es el marcado.
+    await tocar(tester, 'mas-del-pedido');
     await recogerEnMapa(tester);
     await tocar(tester, 'boton-pedir-ofertas');
     final antes = pedidos.pedidos['p1']!;
@@ -267,7 +278,7 @@ void main() {
     expect(conductores.llamadas.length, antes);
     await tester.tap(find.text('Cerrar'));
     await tester.pumpAndSettle();
-    expect(find.text('Tus ofertas'), findsOneWidget);
+    expect(find.text('Tus precios'), findsOneWidget);
 
     // Quien se acaba de quitar no se ofrece.
     caja(tester).read(misConductoresProvider.notifier).quitar(yunior);

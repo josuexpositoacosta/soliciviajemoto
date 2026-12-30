@@ -120,7 +120,9 @@ AvisoTelefono avisoTelefono(AvisoPuesto aviso, {required bool de24}) {
     hasta: a.empieza,
     titulo: a.nombre,
     texto:
-        'Empieza$dia ${aLasTexto(a.empieza, de24: de24)}${a.sitio.isEmpty ? '' : ' en ${a.sitio}'}.',
+        sinPuntoDoble(
+          'Empieza$dia ${aLasTexto(a.empieza, de24: de24)}${a.sitio.isEmpty ? '' : ' en ${a.sitio}'}.',
+        ),
   );
 }
 

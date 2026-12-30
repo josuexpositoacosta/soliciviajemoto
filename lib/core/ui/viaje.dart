@@ -109,9 +109,10 @@ class _Parada extends StatelessWidget {
 
 /// Marcador de transporte libre en el mapa, con el icono de su tipo (sin nombre: privacidad hasta aceptar).
 class MarcadorTransporte extends StatelessWidget {
-  const new({super.key, this.icono = Icons.two_wheeler});
+  const new({super.key, this.icono = Icons.two_wheeler, this.elegido = false});
 
   final IconData icono;
+  final bool elegido;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -120,7 +121,9 @@ class MarcadorTransporte extends StatelessWidget {
     decoration: BoxDecoration(
       color: Colores.primario,
       shape: BoxShape.circle,
-      border: Border.all(color: Colores.blanco, width: 3),
+      border: elegido
+          ? Border.all(color: Paleta.de(context).acento, width: 4)
+          : Border.all(color: Colores.blanco, width: 3),
       boxShadow: Paleta.de(context).sombraElevada,
     ),
     child: Icon(icono, size: 20, color: Colores.sobrePrimario),

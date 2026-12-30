@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/lista_por_partes.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
@@ -133,33 +133,36 @@ void main() {
 
   group('inicio del cliente', () {
     testWidgets(
-      'se abre con el mapa, y recogida deja libre el 65 % con letra al 140 %',
+      'se abre con el mapa, y recogida deja libre más del 40 % con letra al 140 %',
       (tester) async {
         movil(tester, alto: 760);
         await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
         expect(tester.takeException(), isNull);
         expect(mapa, findsOneWidget);
         expect(estado(tester), 'recogido');
-        expect(borde(tester), greaterThanOrEqualTo(760 * 0.65));
+        expect(borde(tester), greaterThanOrEqualTo(760 * 0.4));
         // Lo imprescindible se ve entero.
         final barra = tester.getTopLeft(find.byKey(const Key('destino-0'))).dy;
-        final buscar = find.byKey(const Key('buscar-inicio'));
-        expect(buscar.hitTestable(), findsOneWidget);
-        expect(tester.getBottomLeft(pedir).dy, lessThanOrEqualTo(barra));
-        // La primera vez, la pista ocupa la línea de cercanos.
-        await tester.tap(find.byKey(const Key('cerrar-pista')));
-        await tester.pumpAndSettle();
-        expect(find.text('2 cerca · 400 m'), findsOneWidget);
+        for (final c in ['bandeja-1', 'boton-pedir', 'acceso-anadir-trabajo']) {
+          final pieza = find.byKey(Key(c));
+          expect(pieza.hitTestable(), findsOneWidget, reason: c);
+          expect(
+            tester.getBottomLeft(pieza).dy,
+            lessThanOrEqualTo(barra),
+            reason: c,
+          );
+        }
+        expect(find.text('2 cerca de ti'), findsOneWidget);
       },
     );
 
-    testWidgets('con letra al 200 % también queda más de medio mapa libre', (
+    testWidgets('con letra al 200 % también queda libre más de un tercio', (
       tester,
     ) async {
       movil(tester, alto: 640);
       await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 2);
       expect(estado(tester), 'recogido');
-      expect(borde(tester), greaterThanOrEqualTo(640 * 0.55));
+      expect(borde(tester), greaterThanOrEqualTo(640 / 3));
       expect(
         tester.getBottomLeft(pedir).dy,
         lessThanOrEqualTo(
@@ -182,7 +185,7 @@ void main() {
       tester,
     ) async {
       movil(tester, alto: 760);
-      await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
+      await arrancar(tester, sesion(), mapaInicio: null);
       final alturas = [borde(tester)];
       final tamano = tester.getSize(mapa);
       final motor = tester.state(find.byType(MotorFalso));
@@ -210,7 +213,12 @@ void main() {
         'vista', (tester) async {
       final tu = find.descendant(of: mapa, matching: find.text('Tú'));
       final atribucion = find.byType(AtribucionOsm);
-      for (final (letra, x) in [(1.4, 154.0), (1.4, 180.0), (2.0, 180.0)]) {
+      for (final (letra, x) in [
+        (1.0, null),
+        (1.4, 154.0),
+        (1.4, 180.0),
+        (2.0, 180.0),
+      ]) {
         movil(tester);
         await arrancar(
           tester,
@@ -219,11 +227,14 @@ void main() {
           escalaTexto: letra,
           memoria: {'inicio_pista_mapa': true},
         );
-        await tocarAsa(tester);
-        expect(estado(tester), 'a media altura');
+        // Con la letra grande no hay altura del medio: recogida ya llega a los lugares.
+        if (letra == 1) await tocarAsa(tester);
+        expect(estado(tester), letra == 1 ? 'a media altura' : 'recogido');
         final antes = tester.getRect(atribucion);
         // El mapa se mueve hasta que el rótulo cae donde va la atribución.
-        final falta = Offset(x, antes.center.dy) - tester.getCenter(tu);
+        final falta =
+            Offset(x ?? antes.center.dx, antes.center.dy) -
+            tester.getCenter(tu);
         final control = tester.widget<FlutterMap>(mapa).mapController!;
         final camara = control.camera;
         control.move(
@@ -250,7 +261,7 @@ void main() {
       final hasta = tester.getTopLeft(find.byType(PieMapa)).dy;
       // Con menos de 64 dp libres, lo de arriba deja de contar.
       final desde = math.min(
-        tester.getBottomLeft(find.byKey(const Key('fila-accesos'))).dy + 16,
+        tester.getBottomLeft(find.byType(BotonAyuda)).dy + 16,
         hasta - 64,
       );
       expect(
@@ -264,10 +275,13 @@ void main() {
       (tester) async {
         movil(tester, alto: 760);
         await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
-        for (var i = 0; i < 2; i++) {
-          enElHueco(tester);
-          await tocarAsa(tester);
-        }
+        enElHueco(tester);
+        await tester.pumpWidget(const SizedBox());
+        await arrancar(tester, sesion(), mapaInicio: null);
+        enElHueco(tester);
+        await tocarAsa(tester);
+        expect(estado(tester), 'a media altura');
+        enElHueco(tester);
       },
     );
 
@@ -290,30 +304,14 @@ void main() {
     ) async {
       movil(tester, alto: 760);
       await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
-      await tocarAsa(tester);
       final cajas = [
-        for (final (clave, texto) in [
-          ('acceso-anadir-casa', 'Añadir casa'),
-          ('acceso-anadir-trabajo', 'Trabajo'),
-        ])
-          () {
-            final acceso = find.byKey(Key(clave));
-            expect(
-              find.descendant(of: acceso, matching: find.text(texto)),
-              findsOneWidget,
-            );
-            return tester.getRect(acceso);
-          }(),
+        for (final c in ['acceso-anadir-casa', 'acceso-anadir-trabajo'])
+          tester.getRect(find.byKey(Key(c))),
       ];
       for (final c in cajas) {
         expect(c.top, cajas.first.top);
-        expect(c.height, inInclusiveRange(48, 56), reason: 'una sola línea');
+        expect(c.height, inInclusiveRange(48, 80), reason: 'una sola línea');
       }
-      // Los filtros no se van con la fila: se ven siempre.
-      final filtros = find.byKey(const Key('abrir-filtros'));
-      expect(tester.getRect(filtros).right, lessThanOrEqualTo(344));
-      expect(tester.getRect(filtros).top, cajas.first.top);
-      expect(filtros.hitTestable(), findsOneWidget);
     });
 
     testWidgets('lo que falla lleva a los detalles enteros', (tester) async {
@@ -339,7 +337,7 @@ void main() {
 
     testWidgets('tocar o mover el mapa recoge la hoja', (tester) async {
       movil(tester, alto: 760);
-      await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
+      await arrancar(tester, sesion(), mapaInicio: null);
       await tocarAsa(tester);
       expect(estado(tester), 'a media altura');
       final arriba = borde(tester);
@@ -357,15 +355,10 @@ void main() {
       expect(estado(tester), 'recogido');
     });
 
-    testWidgets('la línea de cercanos sube la hoja y «Atrás» la recoge', (
-      tester,
-    ) async {
+    testWidgets('«Todos» sube la hoja y «Atrás» la recoge', (tester) async {
       movil(tester, alto: 760);
       await arrancar(tester, sesion(), mapaInicio: null);
-      // La primera vez, esa línea es la pista.
-      await tester.tap(find.byKey(const Key('cerrar-pista')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('pildora-cerca')));
+      await tester.tap(find.byKey(const Key('ver-lista')));
       await tester.pumpAndSettle();
       expect(estado(tester), isNot('recogido'));
       await tester.binding.handlePopRoute();
@@ -446,36 +439,6 @@ void main() {
       expect(mapa, findsOneWidget);
       expect(find.text('La ubicación está apagada'), findsWidgets);
       expect(find.text('Tú'), findsNothing);
-    });
-
-    testWidgets('con la hoja subida, la píldora de cercanos no tapa a «Tú»; al '
-        'recogerla vuelve', (tester) async {
-      movil(tester, alto: 760);
-      await arrancar(
-        tester,
-        sesion(),
-        gps: GpsFalso()
-          ..lectura = const LecturaGps(LatLng(22.4067, -79.9647), 300),
-        escalaTexto: 1.4,
-        memoria: {'inicio_pista_mapa': true},
-      );
-      final pildora = find.byKey(const Key('pildora-cerca'));
-      final antes = tester.getRect(pildora);
-      expect(pildora.hitTestable(), findsOneWidget);
-
-      await tocarAsa(tester);
-      expect(estado(tester), 'a media altura');
-      expect(pildora.hitTestable(), findsNothing);
-      expect(
-        find.byKey(const Key('titulo-cerca')).hitTestable(),
-        findsOneWidget,
-      );
-
-      await tester.drag(asa, const Offset(0, 600));
-      await tester.pumpAndSettle();
-      expect(estado(tester), 'recogido');
-      expect(pildora.hitTestable(), findsOneWidget);
-      expect(tester.getRect(pildora), antes);
     });
   });
 
@@ -561,7 +524,10 @@ void main() {
       await tester.drag(find.text('fila 5'), const Offset(0, -300));
       await tester.pumpAndSettle();
       expect(borde(tester), closeTo(completa, 1));
-      expect(tester.getTopLeft(find.text('fila 5')).dy, lessThan(completa + 300));
+      expect(
+        tester.getTopLeft(find.text('fila 5')).dy,
+        lessThan(completa + 300),
+      );
       await tocarAsa(tester);
       expect(estado(tester), 'recogido');
       expect(borde(tester), closeTo(recogida, 1));

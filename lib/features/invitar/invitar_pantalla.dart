@@ -408,8 +408,6 @@ class _Avance extends StatelessWidget {
               value: cuantos / meta,
               minHeight: 8,
               borderRadius: BorderRadius.circular(Medidas.radioPildora),
-              color: Colores.primario,
-              backgroundColor: p.superficieAlta,
             ),
           ),
           const SizedBox(height: Medidas.s),

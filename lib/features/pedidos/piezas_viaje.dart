@@ -150,8 +150,9 @@ class MapaViaje extends StatefulWidget {
     required this.puntos,
     required this.marcadores,
     required this.hoja,
-    required this.alVolver,
     super.key,
+    this.alVolver,
+    this.arriba,
     this.encuadre,
     this.seguir,
     this.tocables = false,
@@ -161,7 +162,11 @@ class MapaViaje extends StatefulWidget {
     this.buscando,
     this.trazo,
     this.ayuda,
+    this.sobreMapa,
   });
+
+  /// Un botón sobre el mapa, abajo a la izquierda.
+  final Widget? sobreMapa;
 
   /// El «?», arriba a la derecha.
   final Widget? ayuda;
@@ -186,7 +191,10 @@ class MapaViaje extends StatefulWidget {
   final List<MarcadorMapa> marcadores;
   final Hoja hoja;
   final bool tocables;
-  final VoidCallback alVolver;
+  final VoidCallback? alVolver;
+
+  /// En vez de volver, [estado] y [ayuda].
+  final Widget? arriba;
 
   /// Lo único que importa, sobre el mapa: cuándo llega.
   final Widget? estado;
@@ -326,38 +334,47 @@ class _MapaViajeState extends State<MapaViaje> {
       },
       arriba: Padding(
         padding: const EdgeInsets.all(Medidas.m),
-        child: Row(
-          children: [
-            BotonRedondo(
-              key: const Key('boton-volver'),
-              icono: Icons.arrow_back,
-              descripcion: 'Volver',
-              tono: TonoRedondo.vidrio,
-              alPulsar: widget.alVolver,
+        child:
+            widget.arriba ??
+            Row(
+              children: [
+                BotonRedondo(
+                  key: const Key('boton-volver'),
+                  icono: Icons.arrow_back,
+                  descripcion: 'Volver',
+                  tono: TonoRedondo.vidrio,
+                  alPulsar: widget.alVolver,
+                ),
+                const SizedBox(width: Medidas.s),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: widget.estado,
+                  ),
+                ),
+                if (widget.ayuda case final ayuda?) ...[
+                  const SizedBox(width: Medidas.s),
+                  ayuda,
+                ],
+              ],
             ),
-            const SizedBox(width: Medidas.s),
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: widget.estado,
-              ),
-            ),
-            if (widget.ayuda case final ayuda?) ...[
-              const SizedBox(width: Medidas.s),
-              ayuda,
-            ],
-          ],
-        ),
       ),
       abajo: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Medidas.m),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            const Expanded(
-              child: Align(
-                alignment: Alignment.bottomLeft,
-                child: AtribucionOsm(),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.sobreMapa case final boton?) ...[
+                    boton,
+                    const SizedBox(height: Medidas.s),
+                  ],
+                  const AtribucionOsm(),
+                ],
               ),
             ),
             const SizedBox(width: Medidas.s),
@@ -463,10 +480,14 @@ class PersonaViaje extends StatelessWidget {
     required this.detalle,
     super.key,
     this.recibe,
+    this.conPrecio = true,
   });
 
   final Viaje viaje;
   final String detalle;
+
+  /// false si el precio ya está a la vista en otro sitio.
+  final bool conPrecio;
 
   /// Quien recibe el domicilio, en vez de la otra parte del viaje: sin precio, que no es con él.
   final String? recibe;
@@ -508,11 +529,11 @@ class PersonaViaje extends StatelessWidget {
                 key: const Key('viaje-detalle'),
                 style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
               ),
-              if (debajo && recibe == null) precio,
+              if (debajo && conPrecio && recibe == null) precio,
             ],
           ),
         ),
-        if (!debajo && recibe == null) ...[
+        if (!debajo && conPrecio && recibe == null) ...[
           const SizedBox(width: Medidas.s),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 130),
@@ -643,22 +664,12 @@ class QueBuscar extends StatelessWidget {
 
 /// Las acciones del viaje. Llamar y SMS no necesitan internet; sin teléfono no salen.
 class AccionesViaje extends ConsumerWidget {
-  const new({
-    required this.viaje,
-    required this.alMas,
-    super.key,
-    this.alCompartir,
-    this.conMas = true,
-  });
+  const new({required this.viaje, required this.alMas, super.key});
 
   final Viaje viaje;
 
   /// null mientras se termina o se cancela.
   final VoidCallback? alMas;
-
-  /// En un domicilio no hay nada que terminar desde aquí.
-  final bool conMas;
-  final VoidCallback? alCompartir;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -692,24 +703,13 @@ class AccionesViaje extends ConsumerWidget {
                 contactar(context, ref, Medio.sms, telefono, origen: origen),
           ),
         ],
-        if (alCompartir != null)
-          AccionRedonda(
-            clave: const Key('boton-compartir'),
-            icono: Icons.share,
-            texto: 'Compartir',
-            descripcion: viaje.domicilio == null
-                ? 'Compartir mi viaje'
-                : 'Compartir quién lo lleva',
-            alPulsar: alCompartir,
-          ),
-        if (conMas)
-          AccionRedonda(
-            clave: const Key('mas-opciones'),
-            icono: Icons.more_horiz,
-            texto: 'Más',
-            descripcion: 'Más opciones',
-            alPulsar: alMas,
-          ),
+        AccionRedonda(
+          clave: const Key('mas-opciones'),
+          icono: Icons.more_horiz,
+          texto: 'Más',
+          descripcion: 'Más opciones',
+          alPulsar: alMas,
+        ),
       ],
     );
   }
@@ -728,6 +728,9 @@ Future<Cierre?> masOpciones(
 
   /// Bajo «Terminar viaje»; null si ya es el botón principal.
   String? terminar,
+
+  /// false si «Cancelar» ya está a la vista en la pantalla.
+  bool conCancelar = true,
 }) => showModalBottomSheet<Cierre>(
   context: context,
   isScrollControlled: true,
@@ -740,7 +743,9 @@ Future<Cierre?> masOpciones(
         separacion: Medidas.sm,
         children: [
           Text(
-            'Tu viaje con ${primerNombre(viaje.nombre)}',
+            viaje.domicilio == null
+                ? 'Tu viaje con ${primerNombre(viaje.nombre)}'
+                : 'El domicilio de ${primerNombre(viaje.nombre)}',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           Ruta(recogida: recogida, destino: viaje.destino),
@@ -755,34 +760,38 @@ Future<Cierre?> masOpciones(
               alPulsar: () => Navigator.of(context).pop(Cierre.terminar),
             ),
           ...mapas,
-          Divider(height: 1, color: p.borde),
-          Semantics(
-            button: true,
-            child: InkWell(
-              key: const Key('boton-cancelar-viaje'),
-              borderRadius: BorderRadius.circular(Medidas.radioS),
-              onTap: () => Navigator.of(context).pop(Cierre.cancelar),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Medidas.altoToque),
-                child: Row(
-                  children: [
-                    Icon(Icons.cancel, size: 22, color: p.peligro),
-                    const SizedBox(width: Medidas.s),
-                    Expanded(
-                      child: Text(
-                        'Cancelar el viaje',
-                        style: TextStyle(
-                          fontSize: Letra.cuerpo,
-                          fontWeight: FontWeight.w700,
-                          color: p.peligro,
+          if (conCancelar) ...[
+            Divider(height: 1, color: p.borde),
+            Semantics(
+              button: true,
+              child: InkWell(
+                key: const Key('boton-cancelar-viaje'),
+                borderRadius: BorderRadius.circular(Medidas.radioS),
+                onTap: () => Navigator.of(context).pop(Cierre.cancelar),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: Medidas.altoToque,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.cancel, size: 22, color: p.peligro),
+                      const SizedBox(width: Medidas.s),
+                      Expanded(
+                        child: Text(
+                          'Cancelar el viaje',
+                          style: TextStyle(
+                            fontSize: Letra.cuerpo,
+                            fontWeight: FontWeight.w700,
+                            color: p.peligro,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
           Boton(
             key: const Key('cerrar-mas'),
             texto: 'Cerrar',

@@ -112,7 +112,7 @@ class _TarifaPantallaState extends ConsumerState<TarifaPantalla> {
       ),
       cuerpo: [
         Text(
-          'Una referencia para quien mire tu ficha. El precio de cada viaje lo sigues poniendo en la oferta.',
+          'Una referencia para quien mire tu ficha. El precio de cada viaje lo sigues poniendo tú.',
           style: TextStyle(fontSize: Letra.cuerpo, color: p.tenue),
         ),
         const SizedBox(height: Medidas.m),

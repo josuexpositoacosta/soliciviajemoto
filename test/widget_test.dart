@@ -38,7 +38,8 @@ void main() {
     await tester.tap(find.byKey(const Key('destino-2')));
     await tester.pumpAndSettle();
     expect(find.text('Yunior Pérez'), findsOneWidget);
-    expect(find.text('Cliente · Santa Clara'), findsOneWidget);
+    expect(find.text('Cliente'), findsOneWidget);
+    expect(find.text('Estoy en Santa Clara'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('boton-salir')));
     await tester.pumpAndSettle();
@@ -99,7 +100,10 @@ void main() {
         await tester.tap(find.byKey(const Key('boton-google')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text('¿A dónde vas?'), findsOneWidget);
+        expect(
+          find.text(escala > 1.5 ? '¿A dónde?' : '¿A dónde vas?'),
+          findsOneWidget,
+        );
         await tester.tap(find.byKey(const Key('destino-2')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

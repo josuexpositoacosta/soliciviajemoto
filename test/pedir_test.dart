@@ -2,7 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
@@ -61,6 +65,12 @@ Future<void> opcion(WidgetTester tester, String cual, String clave) async {
   await tocar(tester, 'listo');
 }
 
+Future<void> escribirReferencia(WidgetTester tester, String texto) async {
+  await tocar(tester, 'opcion-referencia');
+  await escribir(tester, 'campo-referencia', texto);
+  await tocar(tester, 'listo');
+}
+
 Future<void> escribirNota(WidgetTester tester, String texto) async {
   await tocar(tester, 'opcion-nota');
   await escribir(tester, 'campo-nota', texto);
@@ -75,12 +85,12 @@ void main() {
     expect(find.text('Calle Independencia 52'), findsOneWidget);
 
     await escribirDestino(tester, ' Hospital Arnaldo Milián ');
-    await escribir(tester, 'campo-referencia', 'Portal verde');
+    await escribirReferencia(tester, 'Portal verde');
     await opcion(tester, 'tipo', 'tipo-bicitaxi');
     await escribirNota(tester, 'Llevo una maleta');
     // El valor de cada opción queda a la vista.
     expect(find.text('Bicitaxi'), findsOneWidget);
-    expect(find.text('Nota: Llevo una maleta'), findsOneWidget);
+    expect(find.text('Llevo una maleta'), findsOneWidget);
     await tocar(tester, 'boton-pedir-ofertas');
 
     final p = pedidos.pedidos.values.single;
@@ -91,16 +101,18 @@ void main() {
     expect(p.hora, isNull);
     expect(p.ciudad, 'Santa Clara');
     expect(p.recogida, GpsFalso().lectura.punto);
-    expect(find.text('Buscando ofertas'), findsOneWidget);
+    expect(find.text('Esperando precios'), findsOneWidget);
     expect(find.text('4 conductores cerca al pedirlo'), findsOneWidget);
   });
 
-  testWidgets('sin destino no se envía y lo dice', (tester) async {
+  testWidgets('sin destino no hay cómo enviar: el botón lo pregunta', (
+    tester,
+  ) async {
     movil(tester);
     final pedidos = PedidosFalso();
     await abrirPedir(tester, pedidos: pedidos);
-    await tocar(tester, 'boton-pedir-ofertas');
-    expect(find.byKey(const Key('falta-pedir')), findsOneWidget);
+    expect(find.byKey(const Key('boton-pedir-ofertas')), findsNothing);
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
     expect(pedidos.veces('pedir'), 0);
   });
 
@@ -132,7 +144,7 @@ void main() {
       'pedir p1',
     ]);
     expect(pedidos.pedidos, hasLength(1));
-    expect(find.text('Buscando ofertas'), findsOneWidget);
+    expect(find.text('Esperando precios'), findsOneWidget);
   });
 
   testWidgets(
@@ -184,7 +196,7 @@ void main() {
         find.text('Tu licencia no está activa: no puedes pedir viajes'),
         findsOneWidget,
       );
-      expect(find.text('Pedir ofertas'), findsOneWidget);
+      expect(find.text('Pedir precios'), findsOneWidget);
     },
   );
 
@@ -223,7 +235,7 @@ void main() {
     expect(falta.inHours, inInclusiveRange(24, 72));
   });
 
-  testWidgets('el mapa solo se abre si se pide y rellena el destino', (
+  testWidgets('elegir en el mapa rellena el destino, y se ve el camino', (
     tester,
   ) async {
     movil(tester);
@@ -231,8 +243,7 @@ void main() {
     final geo = GeoFalso();
     final pedidos = PedidosFalso();
     await abrirPedir(tester, pedidos: pedidos, mapa: mapa, geo: geo);
-    // El del inicio, detrás; en Pedir no hay ninguno.
-    expect(find.byType(FlutterMap), findsNothing);
+    expect(find.byType(FlutterMap), findsOneWidget);
 
     geo.lugar = const Lugar(ciudad: 'Santa Clara', direccion: 'Calle Maceo 9');
     await tocar(tester, 'buscar-destino');
@@ -246,7 +257,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.textContaining('en línea recta'), findsNothing);
-    expect(find.textContaining('en moto · unos '), findsOneWidget);
+    expect(find.textContaining('de viaje en moto · '), findsOneWidget);
 
     await tocar(tester, 'boton-pedir-ofertas');
     expect(pedidos.pedidos.values.single.destinoPunto, isNotNull);
@@ -304,7 +315,7 @@ void main() {
     freno.complete();
     await tester.pumpAndSettle();
     expect(pedidos.veces('pedir'), 1);
-    expect(find.text('Buscando ofertas'), findsOneWidget);
+    expect(find.text('Esperando precios'), findsOneWidget);
   });
 
   testWidgets('sin internet, espera a que vuelva; se puede probar igualmente', (
@@ -327,7 +338,7 @@ void main() {
     expect(pedidos.veces('pedir'), 0);
 
     await tocar(tester, 'probar-igualmente');
-    expect(find.text('Pedir ofertas'), findsOneWidget);
+    expect(find.text('Pedir precios'), findsOneWidget);
     await tocar(tester, 'boton-volver');
     await tocar(tester, 'boton-pedir');
     expect(find.text('Esperando internet…'), findsOneWidget);
@@ -359,6 +370,38 @@ void main() {
     final p = pedidos.pedidos.values.single.recogida;
     expect(p.latitude, closeTo(gps.lectura.punto.latitude, 1e-9));
     expect(p.longitude, closeTo(gps.lectura.punto.longitude, 1e-9));
+  });
+
+  testWidgets('Casa, Trabajo y el último destino, a un toque', (tester) async {
+    movil(tester);
+    final pedidos = PedidosFalso();
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      pedidos: pedidos,
+    );
+    final lugares = ProviderScope.containerOf(
+      tester.element(find.byType(Navigator).first),
+    ).read(misLugaresProvider.notifier);
+    await lugares.guardar(
+      const LugarGuardado(
+        clase: ClaseLugar.casa,
+        etiqueta: 'Casa',
+        lugar: LugarMapa(
+          nombre: 'Calle Colón 118',
+          punto: LatLng(22.4, -79.96),
+        ),
+      ),
+    );
+    await lugares.usado(const DestinoViaje(texto: 'Terminal, Centro'));
+    await irAPedir(tester);
+    expect(find.text('Terminal'), findsOneWidget);
+    await tocar(tester, 'ir-casa');
+    expect(find.text('Calle Colón 118'), findsOneWidget);
+    // Un toque pone el destino; pedir es otro.
+    expect(pedidos.veces('pedir'), 0);
+    await tocar(tester, 'boton-pedir-ofertas');
+    expect(pedidos.pedidos.values.single.destino, 'Calle Colón 118');
   });
 
   for (final tema in Brightness.values) {
@@ -424,6 +467,7 @@ void main() {
             'corregir-recogida',
             'opcion-cuando',
             'opcion-tipo',
+            'opcion-referencia',
             'opcion-nota',
           ]);
           // Con el teclado abierto tampoco desborda.

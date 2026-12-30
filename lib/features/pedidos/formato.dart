@@ -142,8 +142,8 @@ String quedaTexto(Duration falta) {
   return '${texto.startsWith('1 ') ? 'Queda' : 'Quedan'} $texto';
 }
 
-/// «2 ofertas», «1 oferta».
-String ofertasTexto(int n) => n == 1 ? '1 oferta' : '$n ofertas';
+/// «2 precios», «1 precio».
+String preciosTexto(int n) => n == 1 ? '1 precio' : '$n precios';
 
 /// «Hoy», «Mañana», «Vie 25»: para los botones pequeños.
 String diaCorto(DateTime dia, DateTime ahora) {
@@ -162,6 +162,12 @@ String inicialesDe(String nombre) {
   final letras = partes.take(2).map((p) => String.fromCharCode(p.runes.first));
   return letras.isEmpty ? '?' : letras.join().toUpperCase();
 }
+
+/// Una frase que acaba en «a. m.» o «p. m.» ya tiene su punto.
+String sinPuntoDoble(String texto) => texto.replaceAllMapped(
+  RegExp(r'([ap]\.[ \u00A0]m\.)\.(?!\.)'),
+  (m) => m[1]!,
+);
 
 /// «a las 15:04», «a la 1:05».
 String aLasTexto(DateTime hora, {required bool de24}) {

@@ -47,7 +47,8 @@ class SolicitudesMapa extends StatefulWidget {
     this.minimo,
     this.viaje,
     this.alActualizar,
-    this.ayuda,
+    this.alPasar,
+    this.gente,
     this.auxilio,
     this.servicios,
   });
@@ -75,13 +76,16 @@ class SolicitudesMapa extends StatefulWidget {
   /// null = sin botón sobre el mapa.
   final VoidCallback? alActualizar;
 
-  /// El «?», con los botones de abajo: ahí no quita alto al mapa ni a lo fijo.
-  final Widget? ayuda;
+  /// Al deslizar [contenido] de lado: 1, la siguiente; -1, la anterior.
+  final ValueChanged<int>? alPasar;
+
+  /// Dónde hay gente hoy, mientras espera: sale en el mapa aunque no tenga encendido «Ver en el mapa».
+  final Actividad? gente;
 
   /// «Necesito ayuda», encima de la atribución.
   final Widget? auxilio;
 
-  /// «Más servicios», encima de ella.
+  /// «Servicios», encima de ella.
   final Widget? servicios;
 
   @override
@@ -115,6 +119,24 @@ class _SolicitudesMapaState extends State<SolicitudesMapa> {
   static const _marcoHoja = 48.0 + Medidas.sm;
   static const double _separacion = Medidas.s;
 
+  /// Más despacio que esto no es un gesto.
+  static const _velocidad = 100.0;
+
+  Widget _deLado(Widget hijo) {
+    final pasar = widget.alPasar;
+    if (pasar == null) return hijo;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      // El lector tiene el botón y la lista.
+      excludeFromSemantics: true,
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v.abs() > _velocidad) pasar(v < 0 ? 1 : -1);
+      },
+      child: hijo,
+    );
+  }
+
   List<Widget> _medidos(String de, List<Widget> hijos) => [
     for (final (i, hijo) in hijos.indexed)
       _Alto(
@@ -129,7 +151,9 @@ class _SolicitudesMapaState extends State<SolicitudesMapa> {
   /// Los trozos de la hoja, en orden, y cuántos se ven recogida para que quepan en [sitio]. Lo demás, al subirla.
   (List<Widget>, int) _repartir(double sitio) {
     final antes = _medidos('antes', widget.antes);
-    final contenido = _medidos('contenido', widget.contenido);
+    final contenido = _medidos('contenido', [
+      for (final hijo in widget.contenido) _deLado(hijo),
+    ]);
     final cuantos = widget.recogidos ?? contenido.length;
     final minimo = widget.minimo;
     double alto(Iterable<Widget> hijos) =>
@@ -187,11 +211,14 @@ class _SolicitudesMapaState extends State<SolicitudesMapa> {
       required int recogidos,
     }) => MapaConHoja(
       control: _hoja,
+      // Sin solicitud no hay puntos que guardar: que quepa lo que toca.
+      topeRecogida: widget.minimo == null ? 0.62 : 0.5,
       mapa: _Mapa(
         key: _mapa,
         control: _control,
         hoja: _hoja,
         viaje: widget.viaje,
+        gente: widget.gente,
         // Tumbado, el aviso va dentro y no se mide aquí.
         tapado: alLado ? (widget.aviso == null ? 0 : 1) : arriba.round(),
       ),
@@ -228,23 +255,28 @@ class _SolicitudesMapaState extends State<SolicitudesMapa> {
                   ],
                 ),
               ),
-              if (widget.ayuda case final ayuda?) ...[
-                const SizedBox(width: Medidas.s),
-                ayuda,
-              ],
-              if (widget.alActualizar case final actualizar?) ...[
-                const SizedBox(width: Medidas.s),
-                BotonRedondo(
-                  key: const Key('boton-actualizar-solicitudes'),
-                  icono: Icons.refresh,
-                  descripcion: 'Actualizar las solicitudes',
-                  tono: TonoRedondo.vidrio,
-                  alPulsar: actualizar,
-                ),
-              ],
-              const SizedBox(width: Medidas.sm),
-              _Ubicarse(
-                alPulsar: () => unawaited(_mapa.currentState?.ubicarse()),
+              const SizedBox(width: Medidas.s),
+              Flex(
+                // Con las dos píldoras al lado ya hay alto, y falta ancho para sus palabras.
+                direction: widget.servicios != null && widget.auxilio != null
+                    ? Axis.vertical
+                    : Axis.horizontal,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.alActualizar case final actualizar?) ...[
+                    BotonRedondo(
+                      key: const Key('boton-actualizar-solicitudes'),
+                      icono: Icons.refresh,
+                      descripcion: 'Actualizar las solicitudes',
+                      tono: TonoRedondo.vidrio,
+                      alPulsar: actualizar,
+                    ),
+                    const SizedBox(width: Medidas.sm, height: Medidas.s),
+                  ],
+                  _Ubicarse(
+                    alPulsar: () => unawaited(_mapa.currentState?.ubicarse()),
+                  ),
+                ],
               ),
             ],
           ),
@@ -390,6 +422,7 @@ class _Mapa extends ConsumerStatefulWidget {
     required this.control,
     required this.hoja,
     required this.viaje,
+    required this.gente,
     required this.tapado,
     super.key,
   });
@@ -397,6 +430,7 @@ class _Mapa extends ConsumerStatefulWidget {
   final ControlMapa control;
   final ControlHoja hoja;
   final Viaje? viaje;
+  final Actividad? gente;
 
   /// Lo que quitan de mapa la tarjeta y el aviso. Al cambiar se vuelve a encuadrar, si él no ha movido el mapa.
   final int tapado;
@@ -534,15 +568,17 @@ class _MapaState extends ConsumerState<_Mapa> {
     // Sin estar disponible no se usa el GPS: la última lectura puede ser vieja.
     final yo = disponible || viaje != null ? posicion : _suya;
     final actual = viaje == null ? mirada.actual : null;
+    final gente = viaje == null && actual == null ? widget.gente : null;
     final puntos = [
       ?yo,
       ?viaje?.recogida,
       ?viaje?.destinoPunto,
       ?actual?.recogida,
       ?actual?.destinoPunto,
+      ?gente?.punto,
     ];
     // Un refresco o una solicitud nueva no mueven el mapa; pasar a otra, sí.
-    final encuadre = (viaje?.id ?? actual?.id, yo == null);
+    final encuadre = (viaje?.id ?? actual?.id, yo == null, gente == null);
     final otro = encuadre != _encuadre;
     if (otro || (_tapado != widget.tapado && !_loMovio)) {
       _encuadre = encuadre;
@@ -572,7 +608,10 @@ class _MapaState extends ConsumerState<_Mapa> {
       centro: inicio.centro,
       zoom: inicio.zoom,
       control: widget.control,
-      marcadores: _marcadores(yo, viaje, actual, mirada, actividades),
+      marcadores: _marcadores(yo, viaje, actual, mirada, [
+        if (gente != null && !actividades.contains(gente)) gente,
+        ...actividades,
+      ]),
       marcadoresTocables: true,
       atribucion: false,
     );
@@ -664,10 +703,7 @@ class _MapaState extends ConsumerState<_Mapa> {
           in actividades
               .where((a) => a.esDeHoy(hora) && !a.pasada(hora))
               .take(_maxActividades))
-        uno(
-          a,
-          () => marcadorActividad(a, alPulsar: () => _verActividad(a)),
-        ),
+        uno(a, () => marcadorActividad(a, alPulsar: () => _verActividad(a))),
       if (yo != null) uno(('yo', yo), () => marcadorTu(yo)),
       if (destino != null)
         uno(('destino', destino), () => marcadorDestino(destino)),

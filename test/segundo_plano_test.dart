@@ -476,7 +476,7 @@ void main() {
       expect(find.text('Sin conexión: pueden dejar de verte'), findsOneWidget);
       perfil.sinRedDisponible = true;
       await tocar(tester, 'interruptor-disponible');
-      expect(find.text('No disponible'), findsOneWidget);
+      expect(find.text('Ahora no te ven'), findsOneWidget);
       expect(servicio.enMarcha, isFalse);
     });
 

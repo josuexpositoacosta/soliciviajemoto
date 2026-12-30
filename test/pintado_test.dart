@@ -152,13 +152,12 @@ void main() {
     }
 
     await leer(22.4067, 12);
-    expect(find.textContaining('±12 m'), findsOneWidget);
-    // A pocos metros, y sin que cambie la cifra.
-    expect(
-      await reconstrucciones<ConductorInicio>(() => leer(22.4068, 12.3)),
-      0,
-    );
-    await leer(22.4068, 20);
-    expect(find.textContaining('±20 m'), findsOneWidget);
+    // Ni a pocos metros ni con otra precisión, que ya no se enseña.
+    for (final precision in [12.3, 20.0]) {
+      expect(
+        await reconstrucciones<ConductorInicio>(() => leer(22.4068, precision)),
+        0,
+      );
+    }
   });
 }

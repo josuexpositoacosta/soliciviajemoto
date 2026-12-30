@@ -19,7 +19,7 @@ final Finder _destino = find.byWidgetPredicate(
     find
         .ancestor(
           of: clave('titulo-disponible'),
-          matching: find.byType(AnimatedContainer),
+          matching: find.byType(DecoratedBox),
         )
         .first,
   );

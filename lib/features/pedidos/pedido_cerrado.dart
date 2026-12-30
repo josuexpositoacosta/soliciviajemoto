@@ -55,7 +55,7 @@ class PedidoCerrado extends ConsumerWidget {
       _ => (
         Icons.timer_off,
         'Tu pedido caducó',
-        'Pasaron 30 minutos sin elegir una oferta. Lo que escribiste sigue guardado.',
+        'Pasaron 30 minutos sin elegir un precio. Lo que escribiste sigue guardado.',
       ),
     };
     final p = Paleta.de(context);

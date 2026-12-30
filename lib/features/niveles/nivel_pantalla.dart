@@ -139,11 +139,7 @@ class _NivelPantallaState extends ConsumerState<NivelPantalla> {
     );
   }
 
-  static List<Widget> _falta(
-    BuildContext context,
-    MiNivel d,
-    bool conInvitar,
-  ) {
+  static List<Widget> _falta(BuildContext context, MiNivel d, bool conInvitar) {
     final p = Paleta.de(context);
     if (d.nivel == 3) {
       return const [
@@ -254,7 +250,7 @@ class _NivelPantallaState extends ConsumerState<NivelPantalla> {
         _fila(
           Icons.check_circle,
           'Todo para trabajar',
-          'Solicitudes, ofertas y mapa',
+          'Solicitudes, precios y mapa',
         ),
     ];
   }
@@ -274,7 +270,8 @@ class _NivelPantallaState extends ConsumerState<NivelPantalla> {
     );
   }
 
-  static String _mayuscula(String t) => '${t[0].toUpperCase()}${t.substring(1)}';
+  static String _mayuscula(String t) =>
+      '${t[0].toUpperCase()}${t.substring(1)}';
 
   /// Solo para quien ya subió: lo que cambia si baja un nivel.
   static List<Widget> _perderia(MiNivel d) {

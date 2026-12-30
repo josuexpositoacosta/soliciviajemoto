@@ -278,9 +278,7 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
 
   /// El servidor ya no tiene [antes] en curso. De un domicilio que llevaban se trae cómo acabó; de lo demás, nada.
   Future<EnCurso?> _comoAcabo(Ref r, EnCurso? antes) async {
-    if (antes == null ||
-        !antes.asignada ||
-        antes.solicitud.domicilio == null) {
+    if (antes == null || !antes.asignada || antes.solicitud.domicilio == null) {
       return null;
     }
     final s = await r
@@ -578,12 +576,14 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
 
   static String _titulo(ResumenOfertas? o) => o == null || o.cuantas == 0
       ? 'Tienes un pedido abierto'
-      : '${ofertasTexto(o.cuantas)}'
+      : '${preciosTexto(o.cuantas)}'
             '${o.desde == null ? '' : ', ${o.cuantas == 1 ? 'por' : 'desde'} ${precioTexto(o.desde!)} ${o.moneda}'}';
 
   static (IconData, String, String) _domicilio(EnCurso e) {
     final d = e.solicitud.domicilio!;
-    final lleva = e.viaje == null ? 'Tu conductor' : primerNombre(e.viaje!.nombre);
+    final lleva = e.viaje == null
+        ? 'Tu conductor'
+        : primerNombre(e.viaje!.nombre);
     return switch (e.solicitud.estado) {
       EstadoSolicitud.completada => (
         Icons.check_circle,
@@ -605,8 +605,11 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
     final p = Paleta.de(context);
     final fallo = enCurso.fallo;
     final destino = enCurso.solicitud.destino;
-    final (icono, titulo, detalle) = enCurso.solicitud.domicilio != null &&
-            !enCurso.abierta
+    final (
+      icono,
+      titulo,
+      detalle,
+    ) = enCurso.solicitud.domicilio != null && !enCurso.abierta
         ? _domicilio(enCurso)
         : enCurso.asignada
         ? enCurso.llegadaEn != null

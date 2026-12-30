@@ -1,10 +1,17 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soliciviajemoto/core/router/rutas.dart';
+import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
+import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
+import 'package:soliciviajemoto/features/negocios/negocios_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
@@ -79,16 +86,17 @@ class ServidorFalso {
   }
 }
 
-Map<String, Object> _memoria({bool negocios = true, bool domicilio = false}) => {
-  'copia.funciones': jsonEncode({
-    'usuario': 'u1',
-    'datos': {
-      'v': '1',
-      if (negocios) 'negocios': <String, dynamic>{},
-      if (domicilio) 'domicilio': {'dom_cobro_max': 5000},
-    },
-  }),
-};
+Map<String, Object> _memoria({bool negocios = true, bool domicilio = false}) =>
+    {
+      'copia.funciones': jsonEncode({
+        'usuario': 'u1',
+        'datos': {
+          'v': '1',
+          if (negocios) 'negocios': <String, dynamic>{},
+          if (domicilio) 'domicilio': {'dom_cobro_max': 5000},
+        },
+      }),
+    };
 
 Future<void> _abrir(
   WidgetTester tester,
@@ -96,6 +104,7 @@ Future<void> _abrir(
   TelefonoFalso? telefono,
   Map<String, Object>? memoria,
   double escala = 1,
+  AvisoRedFalso? red,
 }) async {
   await arrancar(
     tester,
@@ -104,44 +113,48 @@ Future<void> _abrir(
     telefono: telefono,
     memoria: memoria ?? _memoria(),
     escalaTexto: escala,
+    red: red,
   );
-  await tocar(tester, 'mas-servicios');
+  await tocar(tester, 'servicio-negocios');
 }
 
 void main() {
-  test('el horario: abierto, cerrado, el que pasa de medianoche y cuándo abre', () {
-    final h = Horario.leer([
-      {
-        'dias': [1, 2, 3, 4, 5, 6],
-        'de': '08:00',
-        'a': '18:00',
-      },
-    ]);
-    // El 8 de marzo de 2027 es lunes.
-    expect(h.abierto(DateTime(2027, 3, 8, 8)), isTrue);
-    expect(h.abierto(DateTime(2027, 3, 8, 18)), isFalse);
-    expect(h.abierto(DateTime(2027, 3, 14, 12)), isFalse);
-    expect(
-      h.proximaApertura(DateTime(2027, 3, 8, 19), de24: true),
-      'Abre mañana a las 8:00',
-    );
-    expect(
-      h.proximaApertura(DateTime(2027, 3, 13, 19), de24: true),
-      'Abre el lunes a las 8:00',
-    );
-    expect(h.resumen(de24: true), 'Lunes a sábado, de 8:00 a 18:00');
+  test(
+    'el horario: abierto, cerrado, el que pasa de medianoche y cuándo abre',
+    () {
+      final h = Horario.leer([
+        {
+          'dias': [1, 2, 3, 4, 5, 6],
+          'de': '08:00',
+          'a': '18:00',
+        },
+      ]);
+      // El 8 de marzo de 2027 es lunes.
+      expect(h.abierto(DateTime(2027, 3, 8, 8)), isTrue);
+      expect(h.abierto(DateTime(2027, 3, 8, 18)), isFalse);
+      expect(h.abierto(DateTime(2027, 3, 14, 12)), isFalse);
+      expect(
+        h.proximaApertura(DateTime(2027, 3, 8, 19), de24: true),
+        'Abre mañana a las 8:00',
+      );
+      expect(
+        h.proximaApertura(DateTime(2027, 3, 13, 19), de24: true),
+        'Abre el lunes a las 8:00',
+      );
+      expect(h.resumen(de24: true), 'Lunes a sábado, de 8:00 a 18:00');
 
-    final noche = Horario.leer([
-      {
-        'dias': [1],
-        'de': '20:00',
-        'a': '02:00',
-      },
-    ]);
-    expect(noche.abierto(DateTime(2027, 3, 8, 23)), isTrue);
-    expect(noche.abierto(DateTime(2027, 3, 9, 1)), isTrue);
-    expect(noche.abierto(DateTime(2027, 3, 8, 1)), isFalse);
-  });
+      final noche = Horario.leer([
+        {
+          'dias': [1],
+          'de': '20:00',
+          'a': '02:00',
+        },
+      ]);
+      expect(noche.abierto(DateTime(2027, 3, 8, 23)), isTrue);
+      expect(noche.abierto(DateTime(2027, 3, 9, 1)), isTrue);
+      expect(noche.abierto(DateTime(2027, 3, 8, 1)), isFalse);
+    },
+  );
 
   test('de cuándo es un precio, y el enlace de WhatsApp', () {
     final ahora = DateTime(2027, 3, 8, 9);
@@ -216,7 +229,7 @@ void main() {
       negocios: servidor.call,
       memoria: _memoria(negocios: false, domicilio: true),
     );
-    expect(find.byKey(const Key('mas-servicios')), findsNothing);
+    expect(find.byKey(const Key('servicio-negocios')), findsNothing);
     expect(find.textContaining('Negocios'), findsNothing);
     expect(servidor.llamadas, isEmpty);
   });
@@ -262,12 +275,16 @@ void main() {
     expect(servidor.funciones, isNot(contains('foto_negocio')));
     servidor.sinRed = true;
     await tocar(tester, 'ver-foto-negocio');
-    expect(find.text('Sin internet no se puede traer la foto.'), findsOneWidget);
+    expect(
+      find.text('Sin internet no se puede traer la foto.'),
+      findsOneWidget,
+    );
     servidor.sinRed = false;
     await tocar(tester, 'reintentar-foto');
     expect(find.byKey(const Key('foto-del-negocio')), findsOneWidget);
     expect(servidor.llamadas.last.$2, {'p_id': 'n1', 'p_foto': 'f1'});
-    Navigator.of(tester.element(find.byKey(const Key('foto-del-negocio')))).pop();
+    Navigator.of(tester.element(find.byKey(const Key('foto-del-negocio'))))
+        .pop();
     await tester.pumpAndSettle();
     final antes = servidor.llamadas.length;
     await tocar(tester, 'ver-foto-negocio');
@@ -296,11 +313,98 @@ void main() {
     Navigator.of(tester.element(find.text('Taller Los Pinos'))).pop();
     await tester.pumpAndSettle();
     servidor.sinRed = true;
-    await tocar(tester, 'mas-servicios');
+    // Con la copia, la hoja del inicio la enseña sin pedir nada; la lista entera está en «Todos».
+    final antes = servidor.llamadas.length;
+    await tocar(tester, 'servicio-negocios');
+    expect(find.byKey(const Key('buscar-negocio')), findsOneWidget);
+    expect(find.byKey(const Key('marca-n1')), findsOneWidget);
+    expect(servidor.llamadas, hasLength(antes));
+    await tocar(tester, 'todos-negocios');
     expect(find.byKey(const Key('negocios-guardados')), findsOneWidget);
     expect(find.textContaining('Sin internet. Esto es de '), findsOneWidget);
     expect(find.text('¿Abierto?'), findsOneWidget);
     expect(find.byKey(const Key('buscar-otra-vez')), findsOneWidget);
+  });
+
+  testWidgets('al volver la red se busca sola y se quita «Sin internet»', (
+    tester,
+  ) async {
+    movil(tester);
+    final servidor = ServidorFalso();
+    final red = AvisoRedFalso();
+    await _abrir(tester, servidor, red: red);
+    Navigator.of(tester.element(find.text('Taller Los Pinos'))).pop();
+    await tester.pumpAndSettle();
+    servidor.sinRed = true;
+    await tocar(tester, 'servicio-negocios');
+    await tocar(tester, 'todos-negocios');
+    expect(find.byKey(const Key('negocios-guardados')), findsOneWidget);
+    servidor.sinRed = false;
+    red.avisar();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('negocios-guardados')), findsNothing);
+    expect(find.text('Taller Los Pinos'), findsOneWidget);
+  });
+
+  testWidgets('el borrado sale de lo ya buscado y de lo guardado', (
+    tester,
+  ) async {
+    movil(tester);
+    await _abrir(tester, ServidorFalso());
+    final app = ProviderScope.containerOf(
+      tester.element(find.byType(NegociosPantalla)),
+    );
+    unawaited(app.read(misNegociosProvider.notifier).borrar('n1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('negocio-n1')), findsNothing);
+    expect((await guardado())['copia.negocios'], isNot(contains('Los Pinos')));
+  });
+
+  testWidgets('con el teclado abierto, lo encontrado se ve', (tester) async {
+    movil(tester);
+    // Antes de arrancar: `arrancar` toma las medidas una vez. Sin texto escrito no cambia nada.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      negocios: ServidorFalso().call,
+      memoria: _memoria(),
+    );
+    // Sin pasar por el inicio: con el teclado abierto no hay sitio para su selector.
+    GoRouter.of(tester.element(find.byType(InicioPantalla)))
+        .push(Rutas.negocios)
+        .ignore();
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('campo-buscar-negocio')),
+      'ponche',
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('categorias-negocio')), findsNothing);
+    expect(find.byKey(const Key('buscar-mas-lejos')), findsNothing);
+    expect(
+      tester.getBottomLeft(find.byKey(const Key('negocio-n1'))).dy,
+      lessThanOrEqualTo(780 - 320),
+    );
+  });
+
+  testWidgets('en el mapa, el no elegido lleva aro', (tester) async {
+    movil(tester);
+    final servidor = ServidorFalso();
+    servidor.filas = [
+      ...servidor.filas,
+      {...servidor.filas.single, 'id': 'n2', 'lat': 22.41},
+    ];
+    await _abrir(tester, servidor);
+    await tester.tap(find.text('Mapa'));
+    await tester.pumpAndSettle();
+    BoxBorder? aro(String id) =>
+        (tester.widget<DecoratedBox>(find.byKey(Key('aro-$id'))).decoration
+                as BoxDecoration)
+            .border;
+    expect(aro('n1'), isNull);
+    expect(aro('n2'), isNotNull);
   });
 
   testWidgets('vacío y sin internet sin nada guardado', (tester) async {
@@ -354,7 +458,7 @@ void main() {
       negocios: servidor.call,
       memoria: _memoria(),
     );
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'ir-negocios');
     expect(find.text('Taller Los Pinos'), findsOneWidget);
   });
 }

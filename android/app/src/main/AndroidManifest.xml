@@ -14,6 +14,10 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Volver a poner «Avisarme antes» de una actividad al encender el teléfono. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- «Avisarme antes» a su hora. Ninguno abre una pantalla de permiso: USE_ desde Android 13 y SCHEDULE_ en 12 y 12L.
+         Google Play limita USE_EXACT_ALARM a despertadores y calendarios; la app va por GitHub y Apklis. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <!-- Sin copia en Google ni al pasar a otro teléfono: llevaría la sesión, los lugares guardados (que prometen quedarse aquí)
          y el identificador de la licencia, que es de este teléfono. -->
     <application

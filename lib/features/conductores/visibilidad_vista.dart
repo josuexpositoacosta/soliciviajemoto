@@ -7,6 +7,7 @@ import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
+import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
@@ -126,7 +127,7 @@ class VisibilidadConductor extends ConsumerWidget {
           Semantics(
             header: true,
             child: const Text(
-              'Lo que ven los clientes',
+              'Ven de mí',
               style: TextStyle(
                 fontSize: Letra.grande,
                 fontWeight: FontWeight.w700,
@@ -183,9 +184,10 @@ class VisibilidadConductor extends ConsumerWidget {
             const SizedBox(height: Medidas.xs),
             FilaInterruptor(
               key: const Key('interruptor-ficha'),
-              titulo: 'Ficha pública',
+              titulo: 'Mi ficha',
+              icono: Icons.badge,
               detalle: permisos.ficha
-                  ? 'Te pueden encontrar'
+                  ? null
                   : estado.porApagar.contains(Permiso.ficha)
                   ? _faltaEnviar(estado)
                   : 'Apagada',
@@ -194,51 +196,56 @@ class VisibilidadConductor extends ConsumerWidget {
               relleno: _relleno,
               alCambiar: (si) => _cambiarFicha(context, ref, si),
             ),
+            _Interruptor(
+              permiso: Permiso.guardarme,
+              clave: 'guardarme',
+              titulo: 'Que me guarden',
+              icono: Icons.bookmark,
+              encendido: null,
+              apagado: 'Nadie te tiene guardado.',
+              estado: estado,
+            ),
             if (permisos.ficha) ...[
-              if (telefono)
-                _InterruptorNumero(
-                  permiso: Permiso.telefono,
-                  clave: 'telefono',
-                  estado: estado,
-                ),
               if (conChapa)
                 _InterruptorNumero(
                   permiso: Permiso.chapa,
                   clave: 'chapa',
                   estado: estado,
+                  corto: true,
+                ),
+              if (telefono)
+                _InterruptorNumero(
+                  permiso: Permiso.telefono,
+                  clave: 'telefono',
+                  estado: estado,
+                  corto: true,
                 ),
             ],
+            if (ref.watch(funcionesProvider.select((f) => f.niveles)))
+              const InterruptorInsignia(relleno: _relleno, corto: true),
             if (conTarifa) ...[
               if (permisos.ficha && tarifa != null)
                 _InterruptorNumero(
                   permiso: Permiso.tarifa,
                   clave: 'tarifa',
                   estado: estado,
+                  corto: true,
                 ),
-              EnlaceAccion(
+              FilaAccion(
                 key: const Key('poner-tarifa'),
-                texto: tarifa == null
-                    ? 'Poner mi tarifa orientativa'
-                    : 'Mi tarifa: ${tarifa.texto}. Cambiar',
+                suelta: true,
                 icono: Icons.sell,
+                titulo: 'Mi tarifa',
+                detalle: tarifa?.texto ?? 'Sin poner',
                 alPulsar: () => TarifaPantalla.abrir(context),
               ),
             ],
-            _Interruptor(
-              permiso: Permiso.guardarme,
-              clave: 'guardarme',
-              titulo: 'Que me guarden',
-              encendido: 'Clientes de otros viajes. Si lo apagas, sales de sus listas.',
-              apagado: 'Nadie te tiene guardado.',
-              estado: estado,
-            ),
-            if (ref.watch(funcionesProvider.select((f) => f.niveles)))
-              const InterruptorInsignia(relleno: _relleno),
             if (permisos.ficha)
-              EnlaceAccion(
+              FilaAccion(
                 key: const Key('ver-ficha'),
-                texto: 'Ver mi ficha',
-                icono: Icons.badge,
+                suelta: true,
+                icono: Icons.visibility,
+                titulo: 'Ver mi ficha',
                 alPulsar: () => VistaFicha.abrir(context),
               ),
           ],
@@ -263,6 +270,7 @@ class _Interruptor extends ConsumerStatefulWidget {
     required this.encendido,
     required this.apagado,
     required this.estado,
+    this.icono,
   });
 
   final Permiso permiso;
@@ -271,8 +279,10 @@ class _Interruptor extends ConsumerStatefulWidget {
   final String clave;
   final String titulo;
 
-  /// Lo que se explica debajo, según esté.
-  final String encendido;
+  final IconData? icono;
+
+  /// Lo que se explica debajo, según esté. Encendido puede no decir nada: lo explica el «?».
+  final String? encendido;
   final String apagado;
   final VisibilidadEstado estado;
 
@@ -311,6 +321,7 @@ class _InterruptorState extends ConsumerState<_Interruptor> {
         FilaInterruptor(
           key: Key('interruptor-${w.clave}'),
           titulo: w.titulo,
+          icono: w.icono,
           detalle: si
               ? w.encendido
               : seVe && w.estado.porApagar.contains(w.permiso)
@@ -347,11 +358,19 @@ class InterruptorTarifa extends ConsumerWidget {
 
 /// Teléfono, chapa o tarifa en la ficha. El mismo texto en el perfil y en la vista previa.
 class _InterruptorNumero extends StatelessWidget {
-  const new({required this.permiso, required this.clave, required this.estado});
+  const new({
+    required this.permiso,
+    required this.clave,
+    required this.estado,
+    this.corto = false,
+  });
 
   final Permiso permiso;
   final String clave;
   final VisibilidadEstado estado;
+
+  /// En el perfil, bajo «Ven de mí»: título corto y, encendido, sin explicación.
+  final bool corto;
 
   @override
   Widget build(BuildContext context) {
@@ -375,8 +394,21 @@ class _InterruptorNumero extends StatelessWidget {
     return _Interruptor(
       permiso: permiso,
       clave: clave,
-      titulo: titulo,
-      encendido: encendido,
+      titulo: !corto
+          ? titulo
+          : switch (permiso) {
+              Permiso.telefono => 'Mi teléfono',
+              Permiso.tarifa => 'Enseñar tarifa',
+              _ => 'Mi chapa',
+            },
+      icono: !corto
+          ? null
+          : switch (permiso) {
+              Permiso.telefono => Icons.call,
+              Permiso.tarifa => Icons.visibility,
+              _ => Icons.pin,
+            },
+      encendido: corto ? null : encendido,
       apagado: apagado,
       estado: estado,
     );

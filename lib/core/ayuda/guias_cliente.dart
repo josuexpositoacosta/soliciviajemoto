@@ -10,24 +10,24 @@ const guiaInicioCliente = GuiaAyuda(
   pantalla: 'Inicio del cliente',
   pasos: [
     PasoAyuda(
-      'buscar-inicio',
+      'boton-pedir',
       '¿A dónde vas?',
-      'Toca aquí y di a qué sitio quieres ir.',
+      'Di a qué sitio. Los conductores cercanos te mandan su precio y tú eliges.',
     ),
     PasoAyuda(
-      'boton-pedir',
-      'Pide tu viaje',
-      'Los conductores cercanos te mandan su precio y tú eliges.',
+      'bandeja-0',
+      'Los más cercanos',
+      'Toca a uno para ver quién es y pedirle a él.',
     ),
     PasoAyuda(
       'ver-lista',
-      'Quién hay cerca',
-      'Aquí ves la lista de conductores libres cerca de ti.',
+      'Todos',
+      'La lista entera, por distancia y por transporte.',
     ),
     PasoAyuda(
-      'abrir-filtros',
-      'Filtrar',
-      'Elige el tipo de transporte y hasta qué distancia buscar.',
+      'servicio-domicilio',
+      'Mandar algo',
+      'Cambia aquí a domicilio para mandar un paquete.',
     ),
     PasoAyuda(
       'destino-1',
@@ -46,7 +46,7 @@ const guiaInicioConPedido = GuiaAyuda(
     PasoAyuda(
       'boton-pedir',
       'Tu pedido',
-      'Toca aquí para volver a él y ver sus ofertas o tu viaje.',
+      'Toca aquí para volver a él y ver sus precios o tu viaje.',
     ),
     PasoAyuda(
       'ver-lista',
@@ -104,7 +104,7 @@ const guiaCerca = GuiaAyuda(
     PasoAyuda(
       'filtro-distancia',
       'Filtrar',
-      'Cambia hasta qué distancia mirar y qué transporte.',
+      'Toca hasta qué distancia mirar y qué transporte. Cambia al momento.',
     ),
     PasoAyuda(
       'boton-pedir',
@@ -112,30 +112,6 @@ const guiaCerca = GuiaAyuda(
       'Empieza tu pedido: lo ven todos los de cerca y te mandan precios.',
     ),
     PasoAyuda('cerrar-lista', 'Volver', 'Cierra la lista y deja el mapa.'),
-  ],
-);
-
-const guiaFiltros = GuiaAyuda(
-  id: 'filtros',
-  rol: RolGuia.cliente,
-  orden: 130,
-  pantalla: 'Filtrar conductores',
-  pasos: [
-    PasoAyuda(
-      'barra-distancia',
-      'Distancia',
-      'Mueve la barra, o toca menos y más.',
-    ),
-    PasoAyuda(
-      'fila-tipos',
-      'Transporte',
-      'Toca los que te sirvan. El mapa cambia al momento.',
-    ),
-    PasoAyuda(
-      'ver-filtrados',
-      'Ver el resultado',
-      'Enseña la lista de los que quedan.',
-    ),
   ],
 );
 
@@ -152,8 +128,8 @@ const guiaConductor = GuiaAyuda(
     ),
     PasoAyuda(
       'pedir-a',
-      'Pedirle a él',
-      'Tu pedido le llega primero. 1 minuto después lo ven los demás.',
+      '¿A dónde te lleva?',
+      'Di el sitio. Tu pedido le llega primero. 1 minuto después lo ven los demás.',
     ),
     PasoAyuda(
       'boton-pedir',
@@ -203,6 +179,40 @@ const guiaBuscarLugar = GuiaAyuda(
   ],
 );
 
+const guiaBuscarYPedir = GuiaAyuda(
+  id: 'buscar_y_pedir',
+  rol: RolGuia.cliente,
+  orden: 155,
+  pantalla: 'Buscar a dónde vas',
+  pasos: [
+    PasoAyuda(
+      'campo-buscar-lugar',
+      'Escribe',
+      'Nombre, calle o tipo de sitio. Busca en tu teléfono: no gasta datos.',
+    ),
+    PasoAyuda(
+      'lugar-marcado',
+      'El marcado',
+      'Es a donde vas. Si no es ese, toca otro.',
+    ),
+    PasoAyuda(
+      'recogida-al-buscar',
+      'Dónde te recogen',
+      'Tócalo si no estás ahí.',
+    ),
+    PasoAyuda(
+      'pedir-ya',
+      'Pedir precios',
+      'Los conductores ven tu pedido y te mandan su precio.',
+    ),
+    PasoAyuda(
+      'mas-del-pedido',
+      'Hora, transporte o nota',
+      'Para cambiarlos antes de pedir.',
+    ),
+  ],
+);
+
 const guiaElegirPunto = GuiaAyuda(
   id: 'elegir_punto',
   rol: RolGuia.cliente,
@@ -236,18 +246,18 @@ const guiaPedido = GuiaAyuda(
     ),
     PasoAyuda('buscar-destino', 'A dónde vas', 'Busca el destino o cámbialo.'),
     PasoAyuda(
-      'campo-referencia',
-      'Cómo te encuentra',
-      'Una seña ayuda: un portal, un comercio, un color.',
-    ),
-    PasoAyuda(
       'opcion-cuando',
       'Cuándo y en qué',
-      'Estos botones cambian la hora, el transporte y la nota.',
+      'Estos cuadros cambian la hora, el transporte y la nota.',
+    ),
+    PasoAyuda(
+      'opcion-referencia',
+      'Referencia',
+      'Cómo te encuentra: un portal, un comercio, un color.',
     ),
     PasoAyuda(
       'boton-pedir-ofertas',
-      'Enviar',
+      'Pedir precios',
       'Los conductores ven tu pedido y te mandan su precio.',
     ),
   ],
@@ -265,12 +275,12 @@ const guiaDomicilio = GuiaAyuda(
       'Los conductores lo ven y te ponen precio.',
     ),
     PasoAyuda(
-      'campo-recibe',
-      'Quién recibe',
-      'Su nombre y su teléfono solo los ve el conductor que elijas.',
+      'seguir-domicilio',
+      'Lo que falta',
+      'Este botón te lo pregunta de uno en uno. El nombre y el teléfono de quien recibe solo los ve el conductor que elijas.',
     ),
     PasoAyuda(
-      'quien-paga',
+      'opcion-paga',
       'El envío se paga en la mano',
       'La app no cobra nada.',
     ),
@@ -279,11 +289,7 @@ const guiaDomicilio = GuiaAyuda(
       'Lo que se ve antes',
       'Esto es lo que saben los conductores antes de que elijas a uno.',
     ),
-    PasoAyuda(
-      'lo-que-no',
-      'Lo que no se lleva',
-      'Míralo antes de mandarlo.',
-    ),
+    PasoAyuda('lo-que-no', 'Lo que no se lleva', 'Míralo antes de mandarlo.'),
   ],
 );
 
@@ -291,27 +297,32 @@ const guiaEspera = GuiaAyuda(
   id: 'espera',
   rol: RolGuia.cliente,
   orden: 180,
-  pantalla: 'Esperando ofertas',
+  pantalla: 'Esperando precios',
   pasos: [
     PasoAyuda(
       'cuenta-atras',
       'El tiempo',
-      'Lo que le queda abierto a tu pedido.',
+      'Lo que le queda abierto a tu pedido. Puedes salir y volver.',
     ),
     PasoAyuda(
-      'volver-al-inicio',
-      'Volver al inicio',
-      'Tu pedido sigue abierto: puedes volver cuando quieras.',
+      'primer-precio',
+      'Los precios',
+      'Aquí sale el primero que te manden.',
+    ),
+    PasoAyuda(
+      'llamar-guardado',
+      'Los tuyos',
+      'Llama a uno de tus guardados sin esperar precios.',
+    ),
+    PasoAyuda(
+      'cambiar-pedido',
+      'Cambiar',
+      'Corrige tu pedido. El de antes sigue hasta que envíes el nuevo.',
     ),
     PasoAyuda(
       'boton-cancelar-pedido',
       'Cancelar',
       'Los conductores dejan de verlo. Antes te lo preguntamos.',
-    ),
-    PasoAyuda(
-      'llamar-guardado',
-      'Llamar',
-      'Llama a uno de tus guardados sin esperar ofertas.',
     ),
   ],
 );
@@ -320,12 +331,12 @@ const guiaOfertas = GuiaAyuda(
   id: 'ofertas',
   rol: RolGuia.cliente,
   orden: 190,
-  pantalla: 'Las ofertas',
+  pantalla: 'Los precios',
   pasos: [
     PasoAyuda(
       'precio-primera-oferta',
       'Precio y tiempo',
-      'Lo que pide cada uno, o «Precio a acordar» si lo hablan antes de subir; lo que tarda y a qué distancia está.',
+      'Lo que pide cada uno, o «Precio a acordar» si lo hablan antes de subir; debajo, lo que tarda.',
     ),
     PasoAyuda(
       'elegir-primera',
@@ -335,9 +346,14 @@ const guiaOfertas = GuiaAyuda(
     PasoAyuda(
       'mas-opciones',
       'Más opciones',
-      'Cambiar el pedido, rechazar las ofertas o cancelarlo.',
+      'Cambiar el pedido o rechazar los precios.',
     ),
     PasoAyuda('cuenta-atras', 'El tiempo', 'Elige antes de que se acabe.'),
+    PasoAyuda(
+      'boton-cancelar-pedido',
+      'Cancelar',
+      'Los conductores dejan de verlo. Antes te lo preguntamos.',
+    ),
   ],
 );
 
@@ -370,7 +386,7 @@ const guiaViajeCliente = GuiaAyuda(
     PasoAyuda(
       'mas-opciones',
       'Más',
-      'Terminar o cancelar el viaje. Antes te lo preguntamos.',
+      'Terminar el viaje o verlo en tu app de mapas.',
     ),
   ],
 );
@@ -450,14 +466,14 @@ const guiaMisConductores = GuiaAyuda(
       'Por nombre, teléfono o chapa.',
     ),
     PasoAyuda(
+      'primer-guardado',
+      'Tus guardados',
+      'Desde aquí les llamas. Toca su nombre para ver su ficha, mandarle un SMS o quitarlo.',
+    ),
+    PasoAyuda(
       'sugerido',
       'El último',
       'Guarda al conductor de tu último viaje con un toque.',
-    ),
-    PasoAyuda(
-      'primer-guardado',
-      'Tus guardados',
-      'Desde aquí les llamas. Los tres puntos sirven también para quitarlos.',
     ),
   ],
 );
@@ -590,7 +606,7 @@ const guiaPerfilCliente = GuiaAyuda(
     ),
     PasoAyuda(
       'boton-cambiar-tipo',
-      'Ser conductor',
+      'Ganar como conductor',
       'Pon los datos de tu transporte y recibe pedidos.',
     ),
     PasoAyuda(
