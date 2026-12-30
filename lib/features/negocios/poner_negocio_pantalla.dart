@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
@@ -395,25 +394,16 @@ class _PonerNegocioPantallaState extends ConsumerState<PonerNegocioPantalla> {
       _eligiendoFoto = true;
       _falloFoto = null;
     });
-    String? fallo;
-    try {
-      final jpg = await elegirFoto();
-      if (!mounted) return;
-      if (jpg != null) {
-        if (await fotos.poner(id, ref.read(nuevoIdProvider)(), jpg)) {
-          // La quitó y luego eligió otra: la de antes se ve hasta que se apruebe esta.
-          _datos['foto'] = widget.borrador.base['foto'];
-          _sucio = true;
-        } else {
-          fallo = 'No se pudo guardar la foto. Mira si el teléfono tiene sitio.';
-        }
+    var (:jpg, :fallo) = await elegirFoto();
+    if (!mounted) return;
+    if (jpg != null) {
+      if (await fotos.poner(id, ref.read(nuevoIdProvider)(), jpg)) {
+        // La quitó y luego eligió otra: la de antes se ve hasta que se apruebe esta.
+        _datos['foto'] = widget.borrador.base['foto'];
+        _sucio = true;
+      } else {
+        fallo = noSeGuardoFoto;
       }
-    } on PlatformException catch (e) {
-      fallo = e.code == 'sin_selector'
-          ? 'Este teléfono no tiene con qué elegir fotos.'
-          : 'Esa foto no se puede usar. Prueba con otra.';
-    } on MissingPluginException {
-      fallo = 'Aquí no se pueden elegir fotos.';
     }
     if (!mounted) return;
     setState(() {
