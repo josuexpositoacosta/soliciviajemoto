@@ -158,12 +158,7 @@ const guiaViajeConductor = GuiaAyuda(
     PasoAyuda(
       'boton-ya-llegue',
       'Ya llegué',
-      'Avisa al cliente. Si parece que estás lejos, antes te pregunta.',
-    ),
-    PasoAyuda(
-      'boton-terminar',
-      'Terminar',
-      'Guarda el viaje como hecho. Antes te lo preguntamos.',
+      'Avisa al cliente. Después el mismo botón termina el viaje.',
     ),
     PasoAyuda(
       'acordar-precio',
@@ -171,17 +166,20 @@ const guiaViajeConductor = GuiaAyuda(
       'Sin precio fijado: acuérdenlo antes de subir.',
     ),
     PasoAyuda(
+      'como-llegar',
+      'Cómo llegar',
+      'Abre tu app de mapas. Puede gastar datos.',
+    ),
+    PasoAyuda(
       'boton-llamar',
       'Llamar',
       'Abre tu teléfono con su número. Al lado puedes mandar un SMS.',
     ),
     PasoAyuda(
-      'como-llegar',
-      'Cómo llegar',
-      'Abre tu app de mapas. Puede gastar datos.',
+      'boton-cancelar-viaje',
+      'Cancelar',
+      'Antes te lo preguntamos. En «Más», a dónde va y su nota.',
     ),
-    PasoAyuda('boton-cancelar-viaje', 'Cancelar', 'Antes te lo preguntamos.'),
-    PasoAyuda('mas-opciones', 'Más', 'A dónde va y su nota.'),
   ],
 );
 
@@ -200,11 +198,6 @@ const guiaDomicilioConductor = GuiaAyuda(
       'no-lo-llevo',
       'No lo llevo',
       'Si no es lo que decía o no puedes. Nos dices por qué.',
-    ),
-    PasoAyuda(
-      'como-llegar',
-      'Cómo llegar',
-      'Abre tu app de mapas. Puede gastar datos.',
     ),
     PasoAyuda(
       'que-cobrar',
@@ -396,59 +389,24 @@ const guiaPerfilConductor = GuiaAyuda(
       'Si es gratis, si toca pagar o si está en pausa.',
     ),
     PasoAyuda(
+      'que-recibes',
+      'Recibo',
+      'Domicilios: te salen con las solicitudes. Avisos de ayuda: te avisamos si un conductor cercano la necesita.',
+    ),
+    PasoAyuda(
+      'visibilidad',
+      'Ven de mí',
+      'Mi ficha: te encuentran y ven tu nombre y transporte; en ella, tu chapa y tu teléfono si los enciendes. Que me guarden: quien viajó contigo te tiene en su lista.',
+    ),
+    PasoAyuda(
       'boton-datos-conductor',
       'Tu transporte',
       'Cambia tus datos y tu teléfono.',
     ),
     PasoAyuda(
-      'interruptor-domicilios',
-      'Domicilios',
-      'Encendido, te salen con las solicitudes. Apagado, solo ves viajes.',
-    ),
-    PasoAyuda(
-      'interruptor-ayudar',
-      'Avisos de ayuda',
-      'Te avisamos si un conductor cercano necesita ayuda y estás disponible.',
-    ),
-    PasoAyuda(
-      'interruptor-ficha',
-      'Mi ficha',
-      'Encendida, los clientes te encuentran y ven tu nombre y tu transporte. Al encenderla, primero ves cómo quedará.',
-    ),
-    PasoAyuda(
-      'interruptor-guardarme',
-      'Que me guarden',
-      'Clientes de otros viajes te ven en su lista. Si lo apagas, sales de ella.',
-    ),
-    PasoAyuda(
-      'interruptor-chapa',
-      'Mi chapa',
-      'Encendido, se ve en tu ficha y te buscan por ella.',
-    ),
-    PasoAyuda(
-      'interruptor-telefono',
-      'Mi teléfono',
-      'Encendido, cualquier cliente lo ve en tu ficha y te busca por él. Apagado, solo quien te elige.',
-    ),
-    PasoAyuda(
-      'interruptor-tarifa',
-      'Enseñar tarifa',
-      'Encendido, se ve en tu ficha.',
-    ),
-    PasoAyuda(
-      'poner-tarifa',
-      'Mi tarifa',
-      'Una referencia en tu ficha; no obliga.',
-    ),
-    PasoAyuda(
-      'boton-cambiar-tipo',
-      'Volver a cliente',
-      'Dejas de recibir solicitudes. Antes te lo preguntamos.',
-    ),
-    PasoAyuda(
       'boton-salir',
-      'Salir',
-      'Sales de tu cuenta en este teléfono y dejas de recibir solicitudes. Antes te lo preguntamos.',
+      'Cliente o salir',
+      'Con «Volver a cliente» o «Salir» dejas de recibir solicitudes. Antes te lo preguntamos.',
     ),
   ],
 );
