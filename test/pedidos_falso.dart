@@ -483,8 +483,8 @@ class TelefonoFalso implements Telefono {
   }
 
   @override
-  Future<bool> whatsapp(String numero) async {
-    llamadas.add('whatsapp $numero');
+  Future<bool> whatsapp(String numero, String texto) async {
+    llamadas.add('whatsapp $numero $texto');
     return funciona;
   }
 

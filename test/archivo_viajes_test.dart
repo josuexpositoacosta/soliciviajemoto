@@ -114,7 +114,10 @@ void main() {
       expect(find.text('P111001'), findsOneWidget);
       await tocar(tester, 'boton-llamar');
       await tocar(tester, 'boton-sms');
-      expect(telefono.llamadas, ['tel +53 5 111 0011', 'sms +53 5 111 0011']);
+      expect(telefono.llamadas, [
+        'tel +53 5 111 0011',
+        'sms +53 5 111 0011 Hola, soy Yunior, te escribo por el viaje que hicimos con SoliciViajeMoto.',
+      ]);
       expect(find.byKey(const Key('boton-guardar-conductor')), findsOneWidget);
 
       await tocar(tester, 'viaje-pedir-otra-vez');

@@ -820,7 +820,7 @@ void main() {
     await _miNegocio(tester, servidor, telefono: telefono);
     await tocar(tester, 'ayuda-negocio');
     expect(telefono.mensajes, [
-      '5350000001 Hola. Mi negocio «Taller Los Pinos» no se publicó y tengo una duda.',
+      '5350000001 Hola. Mi negocio «Taller Los Pinos» no se publicó y tengo una duda. Me dieron este motivo: El sitio no es ese.',
     ]);
     telefono.hayWhatsapp = false;
     await tocar(tester, 'ayuda-negocio');

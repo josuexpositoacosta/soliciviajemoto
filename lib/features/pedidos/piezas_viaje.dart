@@ -699,8 +699,14 @@ class AccionesViaje extends ConsumerWidget {
             icono: Icons.sms,
             texto: 'SMS',
             descripcion: 'Enviar SMS a $nombre',
-            alPulsar: () =>
-                contactar(context, ref, Medio.sms, telefono, origen: origen),
+            alPulsar: () => contactar(
+              context,
+              ref,
+              Medio.sms,
+              telefono,
+              origen: origen,
+              asunto: asuntoViaje(viaje),
+            ),
           ),
         ],
         AccionRedonda(

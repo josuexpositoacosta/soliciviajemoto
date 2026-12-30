@@ -462,7 +462,10 @@ void main() {
       expect(find.text('150 CUP'), findsOneWidget);
       await tocar(tester, 'boton-llamar');
       await tocar(tester, 'boton-sms');
-      expect(telefono.llamadas, ['tel +53 5 765 4321', 'sms +53 5 765 4321']);
+      expect(telefono.llamadas, [
+        'tel +53 5 765 4321',
+        'sms +53 5 765 4321 Hola, soy Yunior, tu conductor de SoliciViajeMoto.',
+      ]);
       expect(find.byType(FlutterMap), findsOneWidget);
       await tocar(tester, 'como-llegar');
       expect(telefono.llamadas.last, 'mapa 22.4067,-79.9647 Recogida');

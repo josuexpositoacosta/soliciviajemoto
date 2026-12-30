@@ -167,7 +167,10 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
         .read(telefonoPagoProvider)
         .whatsapp(
           numero,
-          'Hola. Mi negocio «${n.nombre}» no se publicó y tengo una duda.',
+          [
+            'Hola. Mi negocio «${n.nombre}» no se publicó y tengo una duda.',
+            if (n.motivo case final motivo?) 'Me dieron este motivo: $motivo',
+          ].join(' '),
         ),
     siNo: 'No se pudo abrir WhatsApp. Escríbenos al +$numero.',
   ).ignore();

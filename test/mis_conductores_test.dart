@@ -193,7 +193,10 @@ void main() {
     await tocar(tester, 'menu-sms');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(telefono.llamadas, ['tel +53 5 123 4567', 'sms +53 5 123 4567']);
+    expect(telefono.llamadas, [
+      'tel +53 5 123 4567',
+      'sms +53 5 123 4567 Hola, soy Yunior, vi tu contacto en SoliciViajeMoto. ¿Puedes llevarme?',
+    ]);
     expect(en('g2', 'boton-llamar'), findsNothing);
     expect(find.text('Su teléfono ahora no está disponible.'), findsOneWidget);
   });

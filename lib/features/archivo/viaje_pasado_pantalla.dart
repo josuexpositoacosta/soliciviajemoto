@@ -364,8 +364,14 @@ class _Contacto extends ConsumerWidget {
             texto: 'Enviar SMS',
             icono: Icons.sms,
             tipo: TipoBoton.tonal,
-            alPulsar: () =>
-                contactar(context, ref, Medio.sms, telefono, origen: origen),
+            alPulsar: () => contactar(
+              context,
+              ref,
+              Medio.sms,
+              telefono,
+              origen: origen,
+              asunto: asuntoViajePasado,
+            ),
           ),
         ] else
           Nota(
