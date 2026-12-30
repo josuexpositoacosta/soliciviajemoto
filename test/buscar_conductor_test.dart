@@ -122,7 +122,10 @@ void main() {
     await tester.tap(en('g1', 'boton-llamar'));
     await tester.tap(en('g1', 'boton-sms'));
     await tester.pumpAndSettle();
-    expect(telefono.llamadas, ['tel +53 5 123 4567', 'sms +53 5 123 4567']);
+    expect(telefono.llamadas, [
+      'tel +53 5 123 4567',
+      'sms +53 5 123 4567 Hola, soy Yunior, vi tu contacto en SoliciViajeMoto. ¿Puedes llevarme?',
+    ]);
     expect(conductores.veces('buscar'), 0);
   });
 

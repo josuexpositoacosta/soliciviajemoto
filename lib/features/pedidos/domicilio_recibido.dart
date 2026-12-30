@@ -38,6 +38,7 @@ class DomicilioRecibido extends ConsumerWidget {
     medio,
     telefono,
     origen: Origen.viaje(solicitud.id),
+    asunto: 'te escribo por mi domicilio en SoliciViajeMoto.',
   );
 
   /// La app no media en el dinero: solo ayuda a hablarlo.

@@ -160,8 +160,18 @@ void main() {
     final ahora = DateTime(2027, 3, 8, 9);
     expect(edadDePrecio(DateTime(2027, 3, 8), ahora), 'de hoy');
     expect(edadDePrecio(DateTime(2027, 3, 5), ahora), 'de hace 3 días');
-    expect('${uriWhatsapp('50000000')}', 'https://wa.me/5350000000');
-    expect('${uriWhatsapp('+53 5000 0000')}', 'https://wa.me/5350000000');
+    expect(
+      '${uriWhatsapp('50000000', 'Información')}',
+      'https://wa.me/5350000000?text=Informaci%C3%B3n',
+    );
+    expect(
+      '${uriWhatsapp('+53 5000 0000', 'Hola')}',
+      'https://wa.me/5350000000?text=Hola',
+    );
+    expect(
+      '${uriSms('50000000', '¿Está?')}',
+      'sms:50000000?body=%C2%BFEsta%3F',
+    );
   });
 
   group('visitas y llamadas', () {
@@ -256,7 +266,10 @@ void main() {
     expect(find.byKey(const Key('pedir-domicilio-negocio')), findsNothing);
     await tocar(tester, 'llamar-negocio');
     await tocar(tester, 'whatsapp-negocio');
-    expect(telefono.llamadas, ['tel 50000000', 'whatsapp 5350000000']);
+    expect(telefono.llamadas, [
+      'tel 50000000',
+      'whatsapp 5350000000 Hola, vi tu negocio «Taller Los Pinos» en SoliciViajeMoto. ¿Me puedes dar información?',
+    ]);
 
     await tocar(tester, 'denunciar-negocio');
     await tocar(tester, 'motivo-El precio no es ese');

@@ -150,7 +150,7 @@ void main() {
     await tocar(tester, 'como-llegar-negocio');
     expect(telefono.llamadas, [
       'tel 50000000',
-      'whatsapp 5350000000',
+      'whatsapp 5350000000 Hola, vi tu negocio «Taller Los Pinos» en SoliciViajeMoto. ¿Me puedes dar información?',
       'mapa 22.4075,-79.9647 Taller Los Pinos',
     ]);
     await tocar(tester, 'pedir-domicilio-negocio');
