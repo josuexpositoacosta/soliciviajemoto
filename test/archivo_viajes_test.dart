@@ -131,7 +131,11 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).hitTestable().last,
     );
-    expect(archivo.llamadas, ['viajes', 'viajes antes v20', 'viajes antes v40']);
+    expect(archivo.llamadas, [
+      'viajes',
+      'viajes antes v20',
+      'viajes antes v40',
+    ]);
 
     final marca = archivo.viajes.first.archivado;
     archivo.viajes = [pasado(0), ...archivo.viajes];
@@ -181,7 +185,10 @@ void main() {
     await _verViajes(tester);
     expect(find.text('Lo canceló el conductor'), findsOneWidget);
     await tocar(tester, 'viaje-pasado-v1');
-    expect(find.text('El teléfono de Yunior ahora no está disponible.'), findsOneWidget);
+    expect(
+      find.text('El teléfono de Yunior ahora no está disponible.'),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('boton-llamar')), findsNothing);
     expect(find.byKey(const Key('boton-guardar-conductor')), findsNothing);
     await tocar(tester, 'boton-volver');
@@ -217,6 +224,22 @@ void main() {
     await tocar(tester, 'viaje-pasado-v1');
     expect(find.textContaining('solo se ve mientras dura'), findsOneWidget);
     expect(find.byKey(const Key('viaje-pedir-otra-vez')), findsNothing);
+  });
+
+  testWidgets('«Mi día» no lista lo que pidió como cliente, ni al final de una '
+      'página', (tester) async {
+    // La primera página entera es de cliente: hay que seguir pidiendo hasta lo suyo.
+    final archivo = ArchivoFalso()
+      ..viajes = [
+        for (var n = 1; n <= 25; n++) pasado(n),
+        pasado(26, soyConductor: true, nombre: 'Clara'),
+      ];
+    movil(tester);
+    await conductor(tester, PedidosFalso(), archivo: archivo);
+    await tocar(tester, 'destino-1');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('viaje-pasado-v26')), findsOneWidget);
+    expect(find.byKey(const Key('viaje-pasado-v1')), findsNothing);
   });
 
   for (final escala in [1.4, 2.0]) {

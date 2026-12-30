@@ -161,7 +161,8 @@ class MiDiaPantalla extends ConsumerWidget {
     final fallo = estado.fallo;
     final conDomicilios = ref.watch(
       archivoProvider.select(
-        (a) => a.lista?.any((v) => v.domicilio != null) ?? false,
+        (a) =>
+            a.lista?.any((v) => v.soyConductor && v.domicilio != null) ?? false,
       ),
     );
     // Cuándo se supo: lo de hoy, solo la hora.
@@ -317,7 +318,7 @@ class MiDiaPantalla extends ConsumerWidget {
                                 ],
                               ),
                             ),
-                            const ListaViajes(porApuntarPrimero: true),
+                            const ListaViajes(soloConductor: true),
                           ],
                         ),
                       ),

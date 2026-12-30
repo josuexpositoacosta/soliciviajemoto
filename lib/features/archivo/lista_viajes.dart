@@ -57,10 +57,11 @@ String cuandoViaje(BuildContext context, ViajePasado v, DateTime ahora) =>
 /// Los viajes pasados. Es un sliver: va en un [CustomScrollView]. Solo los pide mientras está a la vista, y los más viejos
 /// al acercarse al final.
 class ListaViajes extends ConsumerStatefulWidget {
-  const new({super.key, this.porApuntarPrimero = false});
+  const new({super.key, this.soloConductor = false});
 
-  /// En «Mi día»: delante, los que aún esperan lo que se cobró.
-  final bool porApuntarPrimero;
+  /// En «Mi día»: solo lo que hizo como conductor, y delante lo que aún espera lo cobrado. Lo que pidió como cliente
+  /// sigue en su historial.
+  final bool soloConductor;
 
   @override
   ConsumerState<ListaViajes> createState() => _ListaViajesState();
@@ -111,13 +112,17 @@ class _ListaViajesState extends ConsumerState<ListaViajes> {
     final fallo = estado.fallo;
     final hora = estado.hora;
     final sinRed = fallo?.motivo == MotivoFallo.sinRed;
+    final solo = widget.soloConductor;
     // Lo siguiente se pide tras el más viejo, aunque otro quede al final por el orden.
-    final filas = lista != null && widget.porApuntarPrimero
+    var filas = lista != null && solo
         ? [
             ...lista.where((v) => v.sePuedeApuntar(ahora)),
             ...lista.where((v) => !v.sePuedeApuntar(ahora)),
           ]
         : lista;
+    final primero = filas?.where((v) => !solo || v.soyConductor).firstOrNull;
+    // Sin nada suyo y sin más que pedir, está vacía.
+    if (solo && primero == null && !estado.mas && filas != null) filas = [];
     return SliverMainAxisGroup(
       key: const Key('lista-viajes'),
       slivers: [
@@ -154,13 +159,20 @@ class _ListaViajesState extends ConsumerState<ListaViajes> {
         ListaPorPartes<ViajePasado>(
           filas: filas,
           clave: (v) => v.id,
-          separador: const SizedBox(height: Medidas.sm),
-          fila: (context, v, i) => _Fila(
-            key: Key('viaje-pasado-${v.id}'),
-            viaje: v,
-            ahora: ahora,
-            primero: i == 0,
-          ),
+          // Lo que pidió como cliente no ocupa sitio, pero cuenta para seguir pidiendo. El hueco va en cada fila.
+          fila: (context, v, i) => solo && !v.soyConductor
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: EdgeInsets.only(
+                    top: v.id == primero?.id ? 0 : Medidas.sm,
+                  ),
+                  child: _Fila(
+                    key: Key('viaje-pasado-${v.id}'),
+                    viaje: v,
+                    ahora: ahora,
+                    primero: v.id == primero?.id,
+                  ),
+                ),
           hayMas: estado.mas,
           pedirMas: (_) => unawaited(control.verMas()),
           pidiendoMas: estado.cargandoMas,
