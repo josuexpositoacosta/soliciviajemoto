@@ -68,7 +68,8 @@ class CercaControl extends AsyncNotifier<EstadoCerca> {
     }
   }
 
-  /// Pregunta quién hay hasta [Cerca.radio] metros de [yo]. No lanza nada: lo que pasó queda en el estado.
+  /// Pregunta por todos los que haya cerca de [yo]: hasta dónde, lo decide el servidor. No lanza nada: lo que
+  /// pasó queda en el estado.
   Future<void> consultar(LatLng yo) async {
     final r = ref;
     final id = r.read(usuarioConPerfilProvider);
@@ -84,7 +85,7 @@ class CercaControl extends AsyncNotifier<EstadoCerca> {
     try {
       final transportes = await r
           .read(cercaniaProvider)
-          .transportesEnMapa(yo, ciudad, radio: Cerca.radio)
+          .transportesEnMapa(yo, ciudad, radio: FiltroCerca.sinTope)
           .timeout(plazo);
       if (!vale()) return;
       final hora = r.read(relojProvider)();

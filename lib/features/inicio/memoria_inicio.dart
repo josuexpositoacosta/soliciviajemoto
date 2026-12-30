@@ -64,21 +64,23 @@ class MemoriaInicio {
     }
   }
 
-  /// Hasta dónde y qué tipos de transporte quiso ver la última vez.
-  Future<FiltroCerca> filtro() async {
+  /// Hasta dónde y qué tipos de transporte quiso ver la última vez. Si esa distancia ya no se ofrece, hasta [tope].
+  Future<FiltroCerca> filtro({int tope = Cerca.radio}) async {
+    final todos = FiltroCerca(tope: tope);
     try {
       final prefs = await SharedPreferences.getInstance();
       final metros = prefs.getInt(_claveMetros);
       final tipos = TipoTransporte.values.asNameMap();
       return FiltroCerca(
-        metros: FiltroCerca.paradas.contains(metros) ? metros! : Cerca.radio,
+        tope: tope,
+        metros: todos.paradas.contains(metros) ? metros : tope,
         tipos: {
           for (final t in prefs.getStringList(_claveTipos) ?? const <String>[])
             ?tipos[t],
         },
       );
     } on Object {
-      return const FiltroCerca();
+      return todos;
     }
   }
 

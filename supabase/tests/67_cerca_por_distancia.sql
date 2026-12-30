@@ -32,8 +32,9 @@ create function pg_temp.cuantos_lo_llevan(pedido uuid) returns integer language 
   select privado.cuantos_lo_llevan(s) from public.solicitudes s where s.id = pedido;
 $$;
 
--- c1 y a2 son de «Velasco»; a1, de «Gibara», vive a 500 m de c1. a2 está a 30 km.
-insert into auth.users (id, email) select pg_temp.id(s), 'distancia-' || s || '@prueba.test' from unnest(array['c1', 'a1', 'a2']) s;
+-- ad, administrador · c1 y a2 son de «Velasco»; a1, de «Gibara», vive a 500 m de c1. a2 está a 30 km.
+insert into auth.users (id, email, raw_app_meta_data)
+select pg_temp.id(s), 'distancia-' || s || '@prueba.test', case s when 'ad' then '{"rol": "admin"}' else '{}' end::jsonb from unnest(array['c1', 'a1', 'a2', 'ad']) s;
 insert into public.perfiles (id, nombre, rol, ciudad, telefono, telefono_visible, ubicacion, ubicacion_en) values
   (pg_temp.id('c1'), 'Clara', 'cliente', 'Velasco', '+53 5 967 0001', false, pg_temp.a_metros(0), now()),
   (pg_temp.id('a1'), 'Ana', 'conductor', 'Gibara', '+53 5 967 0002', true, pg_temp.a_metros(500), now()),
@@ -46,6 +47,7 @@ insert into public.licencias (usuario_id, hasta) select pg_temp.id(s), now() + i
 on conflict do nothing;
 update public.ajustes set cobro_desde = null, version_minima = null, version_ultima = null, comprobar_numero_sms = false;
 update public.funciones set encendida = false where clave = 'niveles';
+update public.funciones set valores = '{}' where clave = 'cercania';
 update public.funciones set encendida = true, valores = '{}', desde_version = '0.3.0' where clave = 'domicilio';
 update public.perfiles set disponible = true where id in (pg_temp.id('a1'), pg_temp.id('a2'));
 insert into public.fichas_publicas (id, conductor_id) values ('distancia-a1', pg_temp.id('a1')), ('distancia-a2', pg_temp.id('a2'));
@@ -93,7 +95,48 @@ begin
   end loop;
 end $$;
 
--- 3. Con miles de personas repartidas por Cuba, los cercanos salen del índice de la posición, sin recorrer la tabla, y las respuestas no
+-- 3. El límite se cambia desde control y vale para todas las reglas: a 20 km, con 25 lo ve y puede dar precio; con 10, no.
+create function pg_temp.pon_km(km integer) returns void language plpgsql as $$
+declare marca timestamptz;
+begin
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.id('ad'), 'role', 'authenticated', 'app_metadata', jsonb_build_object('rol', 'admin'))::text, true);
+  select (f ->> 'cambiada_en')::timestamptz into strict marca from jsonb_array_elements(public.control_funciones() -> 'funciones') f where f ->> 'clave' = 'cercania';
+  perform public.control_cambiar_funcion('cercania', marca, jsonb_build_object('cer_km', km));
+end $$;
+create function pg_temp.en_el_mapa(radio integer) returns integer language plpgsql as $$
+begin
+  perform pg_temp.soy('c1');
+  return (select count(*) from pg_temp.transportes_en_mapa(pg_temp.a_metros(0), 'Velasco', null, radio));
+end $$;
+do $$
+declare pedido uuid; km integer; ve boolean;
+begin
+  perform pg_temp.soy('c1');
+  select s.id into strict pedido from public.solicitudes s where s.cliente_id = auth.uid() and s.estado = 'abierta';
+  perform pg_temp.mover('a1', 20000);
+  foreach km in array array[10, 25, 10] loop
+    if km <> 10 or pg_temp.lo_ve('a1', pedido) then perform pg_temp.pon_km(km); end if;
+    ve := km = 25;
+    assert pg_temp.lo_ve('a1', pedido) = ve, format('con %s km, verlo', km);
+    assert pg_temp.puede_dar_precio('a1', pedido) = ve, format('con %s km, dar precio', km);
+    assert pg_temp.cuantos_lo_llevan(pedido) = ve::integer, format('con %s km, contarlo', km);
+    -- Sin radio, y con todo el que haya, como lo pide la app nueva.
+    assert pg_temp.en_el_mapa(null) = ve::integer and pg_temp.en_el_mapa(1 << 30) = ve::integer, format('con %s km, en el mapa', km);
+    assert pg_temp.en_el_mapa(10000) = 0, 'la app instalada pide 10 km y no recibe a nadie de más lejos';
+    assert not pg_temp.lo_ve('a2', pedido), 'a 30 km, nunca';
+    assert public.funciones_al_telefono('0.3.0', '') -> 'cercania' = jsonb_build_object('cer_km', km), 'la app sabe la cifra de verdad';
+  end loop;
+  -- Fuera de los límites no se guarda.
+  foreach km in array array[4, 51] loop
+    begin
+      perform pg_temp.pon_km(km);
+      assert false, 'tenía que fallar';
+    exception when invalid_parameter_value then null;
+    end;
+  end loop;
+end $$;
+
+-- 4. Con miles de personas repartidas por Cuba, los cercanos salen del índice de la posición, sin recorrer la tabla, y las respuestas no
 -- pasan de su tope aunque alrededor haya ciudades de todos los nombres.
 reset role;
 insert into auth.users (id, email)
@@ -112,8 +155,8 @@ select p.id, now() + interval '30 days' from public.perfiles p where p.id::text 
 update public.perfiles set disponible = true where id::text like '00000000-0000-0000-0067-%' and rol = 'conductor';
 insert into public.solicitudes (id, cliente_id, origen, ciudad)
 select gen_random_uuid(), p.id, p.ubicacion, p.ciudad from public.perfiles p where p.id::text like '00000000-0000-0000-0067-%' and p.rol = 'cliente';
-analyze public.perfiles;
-analyze public.solicitudes;
+-- Todas las que se cruzan: con las cuentas de las pruebas de antes, la base cree vacía una de miles.
+analyze public.perfiles, public.solicitudes, public.vehiculos, public.licencias, public.dispositivos, public.fichas_publicas;
 select pg_temp.mover('a1', 500);
 
 -- Ejecuta la orden y dice cuántas veces recorrió entera la tabla y cuántas usó el índice.
@@ -135,7 +178,13 @@ begin
     'public.perfiles', 'public.perfiles_ubicacion_idx', 20);
   perform pg_temp.por_indice('cuántos lo llevan', $q$select generate_series(1, privado.cuantos_lo_llevan(s)) from public.solicitudes s
     where s.cliente_id = pg_temp.id('c1') and s.estado = 'abierta'$q$, 'public.perfiles', 'public.perfiles_ubicacion_idx', 1);
+  -- Con el límite más alto que deja control.
+  update public.funciones set valores = '{"cer_km": 50}' where clave = 'cercania';
+  perform pg_temp.por_indice('mapa a 50 km', $q$select * from pg_temp.transportes_en_mapa(pg_temp.a_metros(0), 'Velasco', null, 1 << 30)$q$,
+    'public.perfiles', 'public.perfiles_ubicacion_idx', 60);
   perform pg_temp.soy('a1');
+  perform pg_temp.por_indice('pedidos a 50 km', 'select * from public.solicitudes_cercanas()', 'public.solicitudes', 'public.solicitudes_origen_idx', 20);
+  update public.funciones set valores = '{}' where clave = 'cercania';
   perform pg_temp.por_indice('pedidos', 'select * from public.solicitudes_cercanas()', 'public.solicitudes', 'public.solicitudes_origen_idx', 20);
 end $$;
 

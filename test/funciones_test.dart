@@ -12,8 +12,10 @@ import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/core/ui/dibujos.dart';
 import 'package:soliciviajemoto/core/ui/iconos.dart';
+import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
+import 'package:soliciviajemoto/features/inicio/memoria_inicio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/uso/abrir_app.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -122,6 +124,24 @@ void main() {
 
   group('lo guardado', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test(
+      'hasta dónde llega un pedido: el filtro dice la cifra del servidor',
+      () async {
+        int km(Object? v) => Funciones.desde({
+          'cercania': {'cer_km': v},
+        }).cercaKm;
+        expect(const Funciones().cercaKm, 10);
+        expect(km(25), 25);
+        expect(km('mucho'), 10);
+        const memoria = MemoriaInicio();
+        // Tenía puesto lo más lejos, que eran 10: sigue en lo más lejos.
+        await memoria.guardarFiltro(const FiltroCerca());
+        expect((await memoria.filtro(tope: 25000)).metros, 25000);
+        await memoria.guardarFiltro(const FiltroCerca(metros: 2000));
+        expect((await memoria.filtro(tope: 25000)).metros, 2000);
+      },
+    );
 
     test(
       'lo que llega sustituye entero; si no llega, vale lo que hay',

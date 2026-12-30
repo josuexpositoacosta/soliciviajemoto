@@ -72,7 +72,7 @@ class TransporteEnMapa {
 
 /// Transportes libres cerca de un punto. En las pruebas se sustituye por uno falso.
 abstract class Cercania {
-  /// Con [radio] (metros, hasta 10 000), todos los que haya dentro, 60 como mucho. Sin él, los 20 más próximos.
+  /// Con [radio] (metros, hasta el límite del servidor), todos los que haya dentro, 60 como mucho. Sin él, los 20 más próximos.
   Future<List<TransporteEnMapa>> transportesEnMapa(
     LatLng punto,
     String ciudad, {

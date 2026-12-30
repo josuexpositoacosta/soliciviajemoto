@@ -43,7 +43,7 @@ y al revés; y buscar conductores por nombre y por números. Tareas: [08](08-tar
 
 ## Datos
 
-- La barra (500 m a 10 km) y los tipos filtran lo descargado: moverlos no hace peticiones. Para eso la consulta trae hasta 10 km, con un
+- La barra (de 500 m al [límite](03-datos.md#cómo-se-emparejan-los-más-cercanos), 10 km de entrada) y los tipos filtran lo descargado: moverlos no hace peticiones. Para eso la consulta trae hasta el límite, con un
   tope de conductores que se mide antes de fijarlo.
 - Nombre, marca y color se piden una vez por ficha y se guardan; en cada consulta solo viaja un identificador corto.
 - Abrir la app gasta hoy 33–34 KB en el Redmi y el tope es 30 KB: D2 tiene que bajarlo, no subirlo.

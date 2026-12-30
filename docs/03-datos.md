@@ -31,9 +31,10 @@
 1. Al abrir la app se toma el GPS y se guarda en `perfiles.ubicacion`; con geocodificación inversa se rellena `ciudad`, que es solo un texto para enseñar, para buscar por nombre y para los filtros de control. El usuario puede **confirmar o corregir** la ubicación (diagrama: «Confirmar» / «Modificar ubicación»).
 2. El conductor **disponible** actualiza su posición según [09-ahorro-de-datos.md](09-ahorro-de-datos.md).
 3. Al crear el cliente una solicitud, la ven en su lista los conductores **disponibles** con ese transporte, con licencia activa y
-   posición de los últimos 30 min, hasta **10 km** (`solicitudes_cercanas()`), ordenada por cercanía.
+   posición de los últimos 30 min, hasta el límite (`solicitudes_cercanas()`), ordenada por cercanía.
    **Decide la distancia, no el nombre de la ciudad:** a 500 m uno puede ser de «Velasco» y otro de «Gibara». Quien ve un pedido puede darle precio.
-   Los límites: `transportes_en_mapa()` y `cuantos_lo_llevan()`, 10 km; `solicitudes_cercanas()`, `enviar_oferta()` y el conductor elegido, 10 km más los de su nivel.
+   **El límite** es uno para todas las reglas, `privado.metros_de_cerca()`: **10 km**, y se cambia en control de 5 a 50 (Funciones → «Hasta dónde llega un pedido», `cer_km`).
+   `solicitudes_cercanas()`, `enviar_oferta()` y el conductor elegido le suman los km de su nivel; `transportes_en_mapa()` y los que se cuentan al pedir, no.
 4. Con la app cerrada solo se avisa al conductor que el cliente eligió, y solo con los [avisos](#avisos-con-la-app-cerrada-71) encendidos.
 5. El cliente ve las ofertas con el precio **y la distancia** del conductor.
 
@@ -109,7 +110,7 @@ Reglas:
   Un `id` de otra persona se rechaza sin decir de quién es.
 - Antes de aceptar, distancias redondeadas a 100 m y ni teléfono, ni chapa, ni punto exacto.
 - **Recogida aproximada:** el servidor la pone en una cuadrícula fija de 0,0015° (~150 m). El mismo sitio da siempre el mismo
-  punto, y la distancia, el límite de 10 km y la de la oferta se miden hasta ese punto: repetir la consulta o moverse no deja
+  punto, y la distancia, el límite y la de la oferta se miden hasta ese punto: repetir la consulta o moverse no deja
   afinar el exacto. El destino va igual, porque puede ser la casa del cliente.
 - **«Hoy» y «esta semana»** (desde el lunes) son los de Cuba (`America/Havana`), sin mirar la hora del teléfono.
 - Pedir, ofertar y aceptar exigen licencia activa. El conductor debe estar disponible para ofertar.
@@ -118,7 +119,7 @@ Reglas:
 - Una solicitud pasada de `caduca_en` cuenta como caducada aunque la tarea programada aún no la haya marcado.
 - El precio no se cambia con el mismo `id` (da error): así el cliente nunca acepta uno que no vio.
 - `solicitudes_cercanas()` sale vacía si el conductor no está disponible, no tiene licencia activa o su posición tiene más
-  de 30 min. Llega hasta 10 km. Para ofertar valen las mismas condiciones.
+  de 30 min. Llega hasta [el límite](#cómo-se-emparejan-los-más-cercanos). Para ofertar valen las mismas condiciones.
 - Topes: listas de 30; referencia y destino 160 letras, nota 200; precio hasta 10 000 000 y moneda de 3 letras; llegada
   0–240 min; hora de recogida hasta 7 días; 10 pedidos por hora y cliente; 10 ofertas por conductor y solicitud.
 - Lectura directa: el cliente lee sus `solicitudes` y el conductor sus `ofertas`; nada del otro.
@@ -291,7 +292,7 @@ solo `numeros_de_ficha` (y el teléfono, `mis_conductores`).
 | `ensenar_en_ficha(p_telefono, p_chapa)` | Conductor | Enseña u oculta cada número en su ficha; lo vacío no cambia. Se leen en `perfiles.ficha_telefono` y `ficha_chapa` |
 | `numeros_de_ficha(p_id)` | Los dos | `{contada, telefono, chapa}` de UNA ficha, solo lo que enseñe. Con `contada: false` hay que llamar otra vez. 30 fichas por hora |
 | `activar_ficha(p_activa, p_telefono, p_chapa)` | Conductor | Activa su ficha pública enseñando lo que se diga (sin decirlo, los dos ocultos) (devuelve el identificador) o la apaga (vacío). Para leer si la tiene: `fichas_publicas`, donde solo ve la suya; se puede pedir junto al perfil con `fichas_publicas(id)` |
-| `transportes_en_mapa(…, p_radio)` | Los dos | Con `p_radio` (metros, hasta 10 000), todos los que haya dentro, máximo 60, para filtrar en el teléfono. Sin él, como siempre: 2 → 5 → 10 km y 20. `ficha`, vacía si no la activó |
+| `transportes_en_mapa(…, p_radio)` | Los dos | Con `p_radio` (metros; si pasa del límite, hasta el límite), todos los que haya dentro, máximo 60, para filtrar en el teléfono. Sin él, como siempre: 2 → 5 → el límite y 20. `ficha`, vacía si no la activó |
 | `fichas(p_ids)` | Los dos | `id`, `nombre`, `tipo`, `marca`, `color`, `disponible` de hasta 60 fichas. **La que no sale ya no vale: hay que borrarla del teléfono** |
 | `buscar_conductor(p_texto)` | Los dos | Lista de hasta 10 con las mismas columnas que `fichas`. De 3 a 60 letras; 30 búsquedas por hora |
 | `pedir_viaje(…, p_ficha)` | Cliente | Ese conductor la ve solo él hasta `preferente_hasta` (1 min). Vacío = sale para todos: no la eligió, o ese conductor no puede verla ahora |

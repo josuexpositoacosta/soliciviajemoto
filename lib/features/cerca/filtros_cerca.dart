@@ -33,7 +33,7 @@ class FiltrosCerca extends StatelessWidget {
           key: const Key('filtro-distancia'),
           children: [
             // De la que más enseña a la que menos: la de siempre se ve sin deslizar.
-            for (final m in FiltroCerca.paradas.reversed)
+            for (final m in filtro.paradas.reversed)
               ChipOpcion(
                 key: Key('hasta-$m'),
                 texto: distanciaCorta(m),
@@ -54,7 +54,9 @@ class FiltrosCerca extends StatelessWidget {
                 texto: 'Todos',
                 icono: filtro.tipos.isEmpty ? Icons.check : Icons.commute,
                 seleccionado: filtro.tipos.isEmpty,
-                alPulsar: () => alCambiar(FiltroCerca(metros: filtro.metros)),
+                alPulsar: () => alCambiar(
+                  FiltroCerca(tope: filtro.tope, metros: filtro.metros),
+                ),
               ),
               for (final t in tipos)
                 ChipOpcion(
