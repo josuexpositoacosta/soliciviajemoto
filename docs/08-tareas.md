@@ -16,7 +16,6 @@ Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfo
 4. **Clave de firma (G8):** cuando se cree, Josué sube la copia cifrada a su Drive.
 5. **Dos teléfonos a la vez:** falta el Xiaomi encendido.
 6. **Plazos de Versiones en control:** si guardó alguno desde noviembre, mirar que la fecha sea la que quería (el fallo de la hora la adelantaba un día; ya corregido).
-7. **Ayuda «?» del inicio:** «Pedir domicilio» no sale en ella porque ya tiene los 5 pasos que caben. ¿Quitar «Tus conductores» para ponerlo?
 
 **Decidido por Josué el 30-12-2026:**
 
@@ -27,6 +26,7 @@ Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfo
 - Repaso de seguridad: sí, por pasos; primero solo se apunta (8K1). Bloquear necesita otro sí.
 - Supabase: la única entrada es Google; la de correo y contraseña está apagada desde el 30-12 y comprobada desde fuera.
 - Diseños (8L0): la pantalla se adapta a lo que se elige (viaje, domicilio, negocios…): cambian la lista, el texto y el botón, sin pasar por menús.
+- Pantallas claras, segunda vuelta aprobada (láminas en `docs/diseno/pantallas-claras.lienzo.json`): un solo botón «¿A dónde vas?»; el primer destino queda marcado al escribir; al conductor le sale primero quien lo eligió y luego lo más cercano. Palabras: «Dar precio», «Paso», «Referencia».
 
 ## Fase 0 · Cimientos ✅ (cerrada el 21-12-2026, probada en el teléfono)
 
@@ -431,8 +431,8 @@ Lo que se ve hoy: al abrir como cliente, la hoja enseña «Pedir viaje» y una p
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8L0 | Láminas: tres opciones del inicio del cliente, y «hoy → ahora» de las demás pantallas principales de cliente y conductor, con una tabla que diga dónde queda cada función. **Lo aprueba Josué antes de programar** | P1 | 🪶 | — | 🔄 |
-| 8L1 | App: lo aprobado, por piezas | P1 | 🏋️ | 8L0 | ⬜ |
+| 8L0 | Láminas: tres opciones del inicio del cliente, y «hoy → ahora» de las demás pantallas principales de cliente y conductor, con una tabla que diga dónde queda cada función. **Lo aprueba Josué antes de programar** | P1 | 🪶 | — | ✅ |
+| 8L1 | App: lo aprobado, por piezas: a) inicio del cliente y conductor tocado; b) pedir, buscar destino y domicilio; c) esperar, elegir y viaje; d) inicio del conductor y dar precio; e) viaje del conductor, Mi día, Conductores y perfiles; f) base: quién lleva domicilios; g) negocios en la hoja, tras a) | P1 | 🏋️ | 8L0 | 🔄 |
 | V8L | Comprobación en un celular con alguien que no conozca la app: pedir un conductor sin ayuda, contando toques | P1 | 🏋️ | 8L1 | ⬜ |
 
 ### Grupo I · Cierre
