@@ -17,7 +17,6 @@ Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfo
 5. **Dos teléfonos a la vez:** falta el Xiaomi encendido.
 6. **Plazos de Versiones en control:** si guardó alguno desde noviembre, mirar que la fecha sea la que quería (el fallo de la hora la adelantaba un día; ya corregido).
 7. **Ayuda «?» del inicio:** «Pedir domicilio» no sale en ella porque ya tiene los 5 pasos que caben. ¿Quitar «Tus conductores» para ponerlo?
-8. **Panel de Supabase:** permiso para dejar como única entrada Google, la que usa la app. Las cuentas que hay ya entran así.
 
 **Decidido por Josué el 30-12-2026:**
 
@@ -26,6 +25,8 @@ Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfo
 - Cuenta abierta en otro teléfono: siguen los viajes acordados y la ayuda.
 - Actividades: cambiar la hora de una que se repite la cambia en todas las semanas. La propuesta que nadie revisó sale «pasada», sin aviso.
 - Repaso de seguridad: sí, por pasos; primero solo se apunta (8K1). Bloquear necesita otro sí.
+- Supabase: la única entrada es Google; la de correo y contraseña está apagada desde el 30-12 y comprobada desde fuera.
+- Diseños (8L0): la pantalla se adapta a lo que se elige (viaje, domicilio, negocios…): cambian la lista, el texto y el botón, sin pasar por menús.
 
 ## Fase 0 · Cimientos ✅ (cerrada el 21-12-2026, probada en el teléfono)
 
@@ -371,7 +372,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8F10 | App: NE5, el producto en la fila de NE1, «Ver todo» en NE2, y marcar uno o varios artículos para preguntar o pedir a domicilio, sin cobro. **Hecha y unida (29-12-2026).** En el celular: el mensaje entero con 20 artículos, volver de WhatsApp y pedir a domicilio con la lista | P3 | 🏋️ | 8F3, 8F9, 8A0a | 🧪 |
 | 8F11 | App: NE6, añadir y cambiar artículos, «Hay» de un toque y cambios guardados sin red. **Hecha y unida (29-12-2026).** En el celular: sin datos, tocar «No hay», cambiar un precio, cerrar, abrir y volver a poner datos; «Deshacer»; más de 30 artículos | P3 | 🏋️ | 8F4, 8F9, 8A0a | 🧪 |
 | 8F12 | Control: ver el catálogo en CN2 y ocultar un artículo con su motivo. **Hecha y unida (29-12-2026).** En el celular: ocultar, deshacer, quitar una oferta y llegar desde una denuncia | P3 | 🪶 | 8F6, 8F9, 8A0b | 🧪 |
-| 8F13 | App: botón al WhatsApp de ayuda en un negocio rechazado | P3 | 🪶 | 8F4 | ⬜ |
+| 8F13 | App: botón al WhatsApp de ayuda en un negocio rechazado | P3 | 🪶 | 8F4 | 🔄 |
 | V8F | Comprobación: alta, rechazo, publicación, precio viejo, vencimiento, categoría nueva sin cambiar la app, negocio con 300 artículos, agotar uno sin red, mandar una lista de varios y bytes por página. 8F7 y 8F8 no la frenan: se comprueban aparte | P3 | 🏋️ | 8F1–8F6, 8F9–8F12 | ⬜ |
 
 ### Grupo G · Actividades
