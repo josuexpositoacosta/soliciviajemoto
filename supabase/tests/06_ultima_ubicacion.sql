@@ -2,6 +2,7 @@
 \set ON_ERROR_STOP on
 begin;
 \ir _turno_compartido.sql
+\ir _mapa.sql
 
 insert into auth.users (id, email)
 select ('00000000-0000-0000-0000-0000000006' || s)::uuid, 'ubic-' || s || '@prueba.test'
@@ -78,7 +79,7 @@ do $$
 declare tipos text[]; minutos integer[];
 begin
   select array_agg(m.tipo::text order by m.orden), array_agg(m.hace_min order by m.orden) into tipos, minutos
-  from public.transportes_en_mapa('SRID=4326;POINT(-79.9600 22.4000)'::extensions.geography, 'Ubicalandia')
+  from pg_temp.transportes_en_mapa('SRID=4326;POINT(-79.9600 22.4000)'::extensions.geography, 'Ubicalandia')
        with ordinality m (lat, lon, distancia_m, tipo, hace_min, orden);
   assert tipos = array['moto', 'auto', 'bicitaxi', 'moto'], format('tipos inesperados: %s', tipos);
   assert minutos = array[0, 11, 29, 12], format('minutos inesperados: %s', minutos);
@@ -110,7 +111,7 @@ select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000
 do $$
 begin
   assert exists (
-    select 1 from public.transportes_en_mapa('SRID=4326;POINT(-79.9600 22.4000)'::extensions.geography, 'Ubicalandia')
+    select 1 from pg_temp.transportes_en_mapa('SRID=4326;POINT(-79.9600 22.4000)'::extensions.geography, 'Ubicalandia')
     where hace_min = 0 and lon = -79.961), 'debería volver a salir';
 end $$;
 
@@ -118,7 +119,7 @@ end $$;
 do $$
 declare r record;
 begin
-  for r in select * from public.transportes_en_mapa('SRID=4326;POINT(-79.9637 22.4021)'::extensions.geography, 'Ubicalandia') loop
+  for r in select * from pg_temp.transportes_en_mapa('SRID=4326;POINT(-79.9637 22.4021)'::extensions.geography, 'Ubicalandia') loop
     assert r.distancia_m = round(extensions.st_distance(
         extensions.st_setsrid(extensions.st_makepoint(r.lon, r.lat), 4326)::extensions.geography,
         'SRID=4326;POINT(-79.9637 22.4021)'::extensions.geography) / 100) * 100,
@@ -131,7 +132,7 @@ end $$;
 create function pg_temp.vistas() returns text language sql as $$
   select string_agg(coalesce((
     select json_agg(m)::text
-    from public.transportes_en_mapa(
+    from pg_temp.transportes_en_mapa(
       ('SRID=4326;POINT(' || -79.9700 - km * 0.00971 - paso * 0.0001 || ' 22.4003)')::extensions.geography,
       'Ubicalandia', 'furgoneta') m), '-'), '|' order by km, paso)
   from unnest(array[0, 2, 5, 10]) km, generate_series(-12, 12) paso;

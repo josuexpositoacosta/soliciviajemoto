@@ -2,6 +2,7 @@
 \set ON_ERROR_STOP on
 begin;
 \ir _turno.sql
+\ir _mapa.sql
 -- Con qué pagar: sin tarifa, tarjeta y teléfono no se puede cobrar.
 insert into public.tarifas (id, nombre, importe, cada_dias, general) values (gen_random_uuid(), 'Normal', 500, 30, true) on conflict do nothing;
 \ir _tarjeta.sql
@@ -70,7 +71,7 @@ select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000
 do $$
 begin
   perform public.registrar_inicio('tel-cliente-0001');
-  assert (select count(*) from public.transportes_en_mapa('SRID=4326;POINT(-79.9610 22.4000)'::extensions.geography,
+  assert (select count(*) from pg_temp.transportes_en_mapa('SRID=4326;POINT(-79.9610 22.4000)'::extensions.geography,
           'Licencialandia')) = 1, 'el conductor con licencia debería aparecer';
 end $$;
 
@@ -99,7 +100,7 @@ end $$;
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000005c1", "role": "authenticated"}', true) \g /dev/null
 do $$
 begin
-  assert not exists (select 1 from public.transportes_en_mapa('SRID=4326;POINT(-79.9610 22.4000)'::extensions.geography,
+  assert not exists (select 1 from pg_temp.transportes_en_mapa('SRID=4326;POINT(-79.9610 22.4000)'::extensions.geography,
           'Licencialandia')), 'un conductor con la licencia desactivada no debería aparecer';
 end $$;
 

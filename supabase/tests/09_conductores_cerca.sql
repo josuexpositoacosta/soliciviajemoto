@@ -3,6 +3,7 @@
 \set ON_ERROR_STOP on
 begin;
 \ir _turno_compartido.sql
+\ir _mapa.sql
 
 -- c1 y c2 clientes · a1…a5 conductores: a1 y a2 motos, a3 auto, a4 moto en otra ciudad, a5 moto que nunca activa la ficha
 insert into auth.users (id, email)
@@ -63,7 +64,7 @@ do $$
 declare una text; otra text;
 begin
   perform pg_temp.soy('c1');
-  assert not exists (select 1 from public.transportes_en_mapa(
+  assert not exists (select 1 from pg_temp.transportes_en_mapa(
     'SRID=4326;POINT(-79.96037 22.40012)'::extensions.geography, 'Cercalandia') where ficha is not null), 'fichas de fábrica';
   assert pg_temp.busca('Yunior') = 'nadie', 'sin activarla no debería salir';
   perform pg_temp.falla('select public.activar_ficha(true)', '23514');
@@ -98,18 +99,18 @@ declare r record; antes jsonb; ahora jsonb;
 begin
   perform pg_temp.soy('c1');
   select jsonb_agg(to_jsonb(t) - 'ficha') into antes
-  from public.transportes_en_mapa(p_ubicacion => 'SRID=4326;POINT(-79.96037 22.40012)'::extensions.geography, p_ciudad => 'Cercalandia') t;
+  from pg_temp.transportes_en_mapa(p_ubicacion => 'SRID=4326;POINT(-79.96037 22.40012)'::extensions.geography, p_ciudad => 'Cercalandia') t;
   assert jsonb_array_length(antes) = 3, format('sin radio, los 3 a menos de 2 km: %s', antes);
   select jsonb_agg(to_jsonb(t) - 'ficha') into ahora
-  from public.transportes_en_mapa('SRID=4326;POINT(-79.96037 22.40012)'::extensions.geography, 'Cercalandia', null, 2000) t;
+  from pg_temp.transportes_en_mapa('SRID=4326;POINT(-79.96037 22.40012)'::extensions.geography, 'Cercalandia', null, 2000) t;
   assert ahora = antes, 'mismas filas, valores y orden';
-  assert (select count(*) from public.transportes_en_mapa(
+  assert (select count(*) from pg_temp.transportes_en_mapa(
     'SRID=4326;POINT(-79.96037 22.40012)'::extensions.geography, 'Cercalandia', null, 10000)) = 4, 'hasta 10 km, también el auto';
-  assert (select count(*) from public.transportes_en_mapa(
+  assert (select count(*) from pg_temp.transportes_en_mapa(
     'SRID=4326;POINT(-79.96037 22.40012)'::extensions.geography, 'Cercalandia', 'auto', 10000)) = 1, 'por tipo';
-  assert (select count(*) from public.transportes_en_mapa(
+  assert (select count(*) from pg_temp.transportes_en_mapa(
     'SRID=4326;POINT(-79.96037 22.36012)'::extensions.geography, 'Cercalandia', 'auto', 50000)) = 0, 'nunca más de 10 km';
-  for r in select * from public.transportes_en_mapa(
+  for r in select * from pg_temp.transportes_en_mapa(
     'SRID=4326;POINT(-79.96037 22.40012)'::extensions.geography, 'Cercalandia', null, 10000)
   loop
     assert round(r.lat::numeric, 3) = r.lat::numeric and round(r.lon::numeric, 3) = r.lon::numeric, format('punto sin redondear: %s', r);
@@ -423,8 +424,8 @@ insert into public.licencias (usuario_id, hasta) select id, now() + interval '9 
 update public.perfiles set disponible = true where ciudad = 'Topelandia';
 do $$
 begin
-  assert (select count(*) from public.transportes_en_mapa('SRID=4326;POINT(-79.96 22.4)'::extensions.geography, 'Topelandia')) = 20, 'sin radio, 20';
-  assert (select count(*) from public.transportes_en_mapa('SRID=4326;POINT(-79.96 22.4)'::extensions.geography, 'Topelandia', null, 10000)) = 60, 'con radio, 60';
+  assert (select count(*) from pg_temp.transportes_en_mapa('SRID=4326;POINT(-79.96 22.4)'::extensions.geography, 'Topelandia')) = 20, 'sin radio, 20';
+  assert (select count(*) from pg_temp.transportes_en_mapa('SRID=4326;POINT(-79.96 22.4)'::extensions.geography, 'Topelandia', null, 10000)) = 60, 'con radio, 60';
 end $$;
 
 -- 12. Sin sesión no se llama a nada, y las internas tampoco con ella.
