@@ -424,8 +424,14 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
             icono: Icons.sms,
             texto: 'SMS',
             descripcion: 'Enviar SMS a $nombre',
-            alPulsar: () =>
-                contactar(context, ref, Medio.sms, telefono, origen: null),
+            alPulsar: () => contactar(
+              context,
+              ref,
+              Medio.sms,
+              telefono,
+              origen: null,
+              asunto: asuntoConductor,
+            ),
           ),
         ],
         AccionRedonda(
@@ -611,8 +617,14 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
             icono: Icons.sms,
             texto: 'SMS',
             descripcion: 'Enviar SMS a $aQuien',
-            alPulsar: () =>
-                contactar(context, ref, Medio.sms, telefono, origen: null),
+            alPulsar: () => contactar(
+              context,
+              ref,
+              Medio.sms,
+              telefono,
+              origen: null,
+              asunto: lleva ? asuntoEntrega : asuntoConductor,
+            ),
           ),
         ],
         if (!lleva)

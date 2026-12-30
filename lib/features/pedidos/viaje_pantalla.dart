@@ -423,6 +423,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       medio,
       telefono!,
       origen: Origen.viaje(viaje.id),
+      asunto: asuntoViaje(viaje),
     );
     final llamar = telefono == null || compacta
         ? null
