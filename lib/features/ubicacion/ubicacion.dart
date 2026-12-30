@@ -134,6 +134,9 @@ abstract class Gps {
   /// Lo que va pasando con el GPS del teléfono: solo mientras se busca. No lo enciende.
   Stream<SenalGps> senal();
 
+  /// Si la ubicación del teléfono está encendida. No enseña nada.
+  Future<bool> estaEncendida();
+
   /// Al encenderse la ubicación del teléfono, y puede que más de una vez. Es un aviso de Android: escucharlo no enciende el
   /// GPS.
   Stream<void> encendida();
@@ -223,12 +226,13 @@ class GeolocatorGps implements Gps {
 
   /// Con [pedir] en false no enseña ningún cuadro: sin permiso, falla.
   Future<void> _permiso({required bool pedir}) async {
-    if (!await _estaEncendida()) throw gpsApagado;
+    if (!await estaEncendida()) throw gpsApagado;
     await _soloPermiso(pedir: pedir);
   }
 
   /// Lo dice Android, igual que [encendida]. Geolocator se lo pregunta a Google, que recién encendida puede decir aún que no.
-  static Future<bool> _estaEncendida() async {
+  @override
+  Future<bool> estaEncendida() async {
     try {
       final si = await _canal
           .invokeMethod<bool>('encendida')
