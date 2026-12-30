@@ -358,6 +358,17 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       ] else if (hora != null)
         '${d == null ? 'Te' : 'Lo'} recoge $nombre',
     ];
+    String titulo(ResumenCamino? r) => lleva
+        ? '$nombre lleva tu paquete'
+        : r != null && r.llegado
+        ? 'Está llegando'
+        : r != null && r.porCalles
+        ? 'Llega en ${r.minutos} min'
+        : viene != null
+        ? va
+        : hora != null
+        ? '${diaTexto(viaje.recogidaEn, ahora)} ${aLasTexto(viaje.recogidaEn, de24: _de24)}'
+        : _cuandoLlega(viaje, ahora);
     Widget cabeza({
       bool conTitulo = true,
       bool conPersona = true,
@@ -365,19 +376,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       valueListenable: camino.resumen,
       builder: (context, r, _) => _Cabeza(
         viaje: viaje,
-        titulo: !conTitulo || llegada != null
-            ? null
-            : lleva
-            ? '$nombre lleva tu paquete'
-            : r != null && r.llegado
-            ? 'Está llegando'
-            : r != null && r.porCalles
-            ? 'Llega en ${r.minutos} min'
-            : viene != null
-            ? va
-            : hora != null
-            ? '${diaTexto(viaje.recogidaEn, ahora)} ${aLasTexto(viaje.recogidaEn, de24: _de24)}'
-            : _cuandoLlega(viaje, ahora),
+        titulo: !conTitulo || llegada != null ? null : titulo(r),
         conPersona: conPersona,
         // Con una posición vieja no hay camino: solo dónde estaba.
         lejos: llegada != null
@@ -524,7 +523,6 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       ] else if (sinRed)
         NotaSinRed(conTelefono: telefono != null),
       if (apretada) ...[
-        if (llegada == null) cabeza(conPersona: false),
         chapa,
         acciones,
         ?acordar,
@@ -559,6 +557,17 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
         trazo: camino.trazo,
         control: _hoja,
         alVolver: () => context.go(Rutas.inicio),
+        // Con poco sitio, cuándo llega va arriba: en la hoja empujaría la chapa y «Llamar».
+        estado: !apretada || llegada != null
+            ? null
+            : ValueListenableBuilder(
+                valueListenable: camino.resumen,
+                builder: (context, r, _) => TarjetaSiguiente(
+                  key: const Key('estado-viaje'),
+                  titulo: titulo(r),
+                  icono: viene == null ? Icons.schedule : Icons.route,
+                ),
+              ),
         ayuda: d == null
             ? const BotonAyuda(guia: guiaViajeCliente)
             : const BotonAyuda(

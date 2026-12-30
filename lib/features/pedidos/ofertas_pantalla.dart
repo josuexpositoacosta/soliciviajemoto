@@ -522,6 +522,18 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _estado(titulo, estado, _queda(falta, puedeSalir: true)),
+            if (_trayecto(enCurso.solicitud) case final trayecto?) ...[
+              const SizedBox(height: Medidas.xs),
+              Text(
+                trayecto,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: Letra.pequeno,
+                  color: Paleta.de(context).tenue,
+                ),
+              ),
+            ],
             const SizedBox(height: Medidas.sm),
             if (estado.sinRed) ...[
               const Nota(
@@ -541,6 +553,13 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
       ),
     ];
   }
+
+  static String? _trayecto(Solicitud s) => switch ((s.referencia, s.destino)) {
+    (final r?, final d?) => 'De $r a $d',
+    (null, final d?) => 'A $d',
+    (final r?, null) => 'De $r',
+    _ => null,
+  };
 
   /// El sitio del primer precio, con lo que se sabe mientras tanto.
   Widget _hueco(EnCurso enCurso, OfertasEstado estado, int minutos) {
