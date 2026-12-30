@@ -98,7 +98,7 @@ void main() {
     await tocar(tester, 'boton-pedir-ofertas');
     expect((await guardado()).keys, contains(copia));
     await reabrir(tester, pedidos);
-    expect(find.text('Buscando ofertas'), findsOneWidget);
+    expect(find.text('Esperando precios'), findsOneWidget);
     expect(pedidos.solicitudes['p1']!.estado, EstadoSolicitud.abierta);
     expect((await guardado()).keys, isNot(contains(copia)));
   });

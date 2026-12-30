@@ -96,7 +96,7 @@ void main() {
         // El inicio lleva al nuevo.
         await tocar(tester, 'boton-pedir');
       }
-      expect(find.text('Buscando ofertas'), findsOneWidget);
+      expect(find.text('Esperando precios'), findsOneWidget);
       expect(find.textContaining('a Terminal'), findsOneWidget);
     });
   }
@@ -133,7 +133,7 @@ void main() {
     expect(pedidos.llamadas.where((l) => l.startsWith('pedir')), ['pedir p1']);
     expect(pedidos.pedidos.values.single.destino, 'Terminal');
     // Quien volvió a mitad también acaba en las ofertas.
-    expect(find.text('Buscando ofertas'), findsOneWidget);
+    expect(find.text('Esperando precios'), findsOneWidget);
     expect(find.text('A Terminal'), findsOneWidget);
   });
 
@@ -267,7 +267,7 @@ void main() {
     expect(conductores.llamadas.length, antes);
     await tester.tap(find.text('Cerrar'));
     await tester.pumpAndSettle();
-    expect(find.text('Tus ofertas'), findsOneWidget);
+    expect(find.text('Tus precios'), findsOneWidget);
 
     // Quien se acaba de quitar no se ofrece.
     caja(tester).read(misConductoresProvider.notifier).quitar(yunior);

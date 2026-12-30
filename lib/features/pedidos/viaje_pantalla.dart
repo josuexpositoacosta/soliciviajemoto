@@ -12,9 +12,10 @@ import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
-import 'package:soliciviajemoto/core/ui/estado_viaje.dart' show PasosViaje;
+import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
+import 'package:soliciviajemoto/features/conductores/contactar.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart'
     show haceTexto;
 import 'package:soliciviajemoto/features/inicio/ritmo_envio.dart';
@@ -31,7 +32,6 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
-import 'package:soliciviajemoto/features/rutas/fila_camino.dart';
 
 /// P08 · El viaje acordado, para el cliente: quién viene, cuándo llega, llamarlo, compartirlo, terminarlo y cancelarlo.
 ///
@@ -177,6 +177,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       viaje: v,
       recogida: v.referencia ?? 'Donde confirmaste al pedir',
       terminar: 'Si ya llegaste a tu destino',
+      conCancelar: false,
       mapas: [
         EnlaceMapas(
           key: const Key('mapas-recogida'),
@@ -198,26 +199,25 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
 
   /// Cuándo llega, si aún no se sabe por dónde viene.
   String _cuandoLlega(Viaje v, DateTime ahora) {
-    final nombre = primerNombre(v.nombre);
     final min = v.llegaMin;
     if (min == null) {
-      return '$nombre va ${v.domicilio == null ? 'por ti' : 'a recogerlo'}';
+      return '${primerNombre(v.nombre)} va ${v.domicilio == null ? 'por ti' : 'a recogerlo'}';
     }
     final llega = v.recogidaEn.add(Duration(minutes: min));
     final falta = (llega.difference(ahora).inSeconds / 60).ceil();
     return falta > 0
         // Con el reloj del teléfono atrasado saldría más de lo que él dijo.
-        ? '$nombre llega en ${falta > min ? min : falta} min'
-        : '$nombre dijo que llegaba ${aLasTexto(llega, de24: _de24)}';
+        ? 'Llega en ${falta > min ? min : falta} min'
+        : 'Dijo que llegaba ${aLasTexto(llega, de24: _de24)}';
   }
 
   /// Lo que prometió, para compararlo con lo que dice el camino.
-  String _loQueDijo(EnCurso enCurso, Viaje v) {
+  String? _loQueDijo(EnCurso enCurso, Viaje v) {
     if (enCurso.solicitud.hora != null) {
       return 'Quedó ${aLasTexto(v.recogidaEn, de24: _de24)}';
     }
     final min = v.llegaMin;
-    if (min == null) return 'Conductor';
+    if (min == null) return null;
     final llega = v.recogidaEn.add(Duration(minutes: min));
     return 'Quedó ${aLasTexto(llega, de24: _de24)}';
   }
@@ -343,20 +343,56 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
         : sinRed
         ? 'Visto ${aLasTexto(viene.hora, de24: _de24)}'
         : 'Visto ${haceTexto(viene.edad(ahora))}';
-    final (titulo, detalle) = lleva
-        ? (
-            '$nombre lleva tu paquete',
-            cuandoVisto ??
-                'Lo recogió ${aLasTexto(recogido, de24: _de24)}',
-          )
+    final va = '$nombre va ${d == null ? 'por ti' : 'a recogerlo'}';
+    final hora = enCurso.solicitud.hora;
+    // Lo de debajo del nombre.
+    final detalles = [
+      if (llegada != null)
+        'Desde ${aLasTexto(llegada, de24: _de24).substring(2)}'
+      else if (lleva) ...[
+        'Lo entrega a ${d!.aQuien}',
+        cuandoVisto ?? 'Lo recogió ${aLasTexto(recogido, de24: _de24)}',
+      ] else if (viene != null) ...[
+        cuandoVisto!,
+        ?_loQueDijo(enCurso, viaje),
+      ] else if (hora != null)
+        '${d == null ? 'Te' : 'Lo'} recoge $nombre',
+    ];
+    String titulo(ResumenCamino? r) => lleva
+        ? '$nombre lleva tu paquete'
+        : r != null && r.llegado
+        ? 'Está llegando'
+        : r != null && r.porCalles
+        ? 'Llega en ${r.minutos} min'
         : viene != null
-        ? ('$nombre va ${d == null ? 'por ti' : 'a recogerlo'}', cuandoVisto)
-        : enCurso.solicitud.hora != null
-        ? (
-            '${diaTexto(viaje.recogidaEn, ahora)} ${aLasTexto(viaje.recogidaEn, de24: _de24)}',
-            '${d == null ? 'Te' : 'Lo'} recoge $nombre',
-          )
-        : (_cuandoLlega(viaje, ahora), null);
+        ? va
+        : hora != null
+        ? '${diaTexto(viaje.recogidaEn, ahora)} ${aLasTexto(viaje.recogidaEn, de24: _de24)}'
+        : _cuandoLlega(viaje, ahora);
+    Widget cabeza({
+      bool conTitulo = true,
+      bool conPersona = true,
+    }) => ValueListenableBuilder(
+      valueListenable: camino.resumen,
+      builder: (context, r, _) => _Cabeza(
+        viaje: viaje,
+        titulo: !conTitulo || llegada != null ? null : titulo(r),
+        conPersona: conPersona,
+        // Con una posición vieja no hay camino: solo dónde estaba.
+        lejos: llegada != null
+            ? null
+            : r != null
+            ? r.llegado
+                  ? 'muy cerca de $sitio'
+                  : 'a ${metrosTexto(r.metros)}${r.porCalles ? ' · ${aLasTexto(ahora.add(Duration(minutes: r.minutos)), de24: _de24)}' : ' en línea recta'}'
+            : viene == null || meta == null
+            ? null
+            : metros < 100
+            ? 'Estaba muy cerca de $sitio'
+            : 'Estaba ${distanciaTexto(metros)} de $sitio',
+        detalles: detalles,
+      ),
+    );
 
     final pasos = d == null
         ? PasosViaje(paso: llegada == null ? 0 : 1)
@@ -364,34 +400,9 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
             paso: lleva ? 1 : 0,
             pasos: const ['Recoger', 'En camino', 'Entrega'],
           );
-    final persona = PersonaViaje(
-      viaje: viaje,
-      detalle: llegada != null
-          ? 'Desde ${aLasTexto(llegada, de24: _de24).substring(2)}'
-          : lleva
-          ? 'Lo entrega a ${d!.aQuien}'
-          : viene != null
-          ? _loQueDijo(enCurso, viaje)
-          : 'Conductor',
-    );
     final chapa = llegada != null
         ? _Llego(viaje: viaje)
         : QueBuscar(viaje: viaje);
-    final acciones = AccionesViaje(
-      viaje: viaje,
-      alCompartir: () => compartirViaje(context, ref, viaje),
-      conMas: d == null,
-      alMas: _cerrando != null ? null : () => _masOpciones(viaje),
-    );
-    final fila = viene == null || meta == null
-        ? null
-        : FilaCamino(
-            camino.resumen,
-            alLlegar: 'muy cerca de $sitio',
-            sinCamino: metros < 100
-                ? 'Estaba muy cerca de $sitio'
-                : 'Estaba ${distanciaTexto(metros)} de $sitio',
-          );
     final apretada = hojaApretada(context);
     // Sin precio fijado: se habla antes de subir, con «Llamar» al lado.
     final acordar = viaje.precio != null || lleva
@@ -404,6 +415,74 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
             icono: Icons.handshake,
             tono: TonoNota.aviso,
           );
+    // Con poco sitio, «Llamar» va en la fila con los demás.
+    final compacta = apretada || sinRed || acordar != null;
+    void contacta(Medio medio) => contactar(
+      context,
+      ref,
+      medio,
+      telefono!,
+      origen: Origen.viaje(viaje.id),
+    );
+    final llamar = telefono == null || compacta
+        ? null
+        : Boton(
+            key: const Key('boton-llamar'),
+            texto: 'Llamar a $nombre',
+            icono: Icons.call,
+            alPulsar: () => contacta(Medio.llamada),
+          );
+    final acciones = FilaAcciones(
+      acciones: [
+        if (telefono != null) ...[
+          if (compacta)
+            AccionRedonda(
+              clave: const Key('boton-llamar'),
+              icono: Icons.call,
+              texto: 'Llamar',
+              descripcion: 'Llamar a $nombre',
+              tono: TonoRedondo.exito,
+              alPulsar: () => contacta(Medio.llamada),
+            ),
+          AccionRedonda(
+            clave: const Key('boton-sms'),
+            icono: Icons.sms,
+            texto: 'SMS',
+            descripcion: 'Enviar SMS a $nombre',
+            alPulsar: () => contacta(Medio.sms),
+          ),
+        ],
+        AccionRedonda(
+          clave: const Key('boton-compartir'),
+          icono: Icons.share,
+          texto: 'Compartir',
+          descripcion: viaje.domicilio == null
+              ? 'Compartir mi viaje'
+              : 'Compartir quién lo lleva',
+          alPulsar: () => compartirViaje(context, ref, viaje),
+        ),
+        // Recogido ya no se cancela. Siempre pregunta antes.
+        if (!lleva)
+          AccionRedonda(
+            clave: const Key('boton-cancelar-viaje'),
+            icono: Icons.close,
+            texto: 'Cancelar',
+            descripcion: d == null ? 'Cancelar el viaje' : 'Cancelar el pedido',
+            tono: TonoRedondo.peligro,
+            alPulsar: _cerrando != null
+                ? null
+                : () => _cerrar(viaje, Cierre.cancelar),
+          ),
+        if (d == null)
+          AccionRedonda(
+            clave: const Key('mas-opciones'),
+            icono: Icons.more_horiz,
+            texto: 'Más',
+            descripcion: 'Más opciones',
+            alPulsar: _cerrando != null ? null : () => _masOpciones(viaje),
+          ),
+      ],
+    );
     // La solicitud va delante: es la que se vuelve a leer.
     final conCodigo = [
       enCurso.solicitud.domicilio,
@@ -428,8 +507,8 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
           icono: Icons.inventory_2,
           tono: TonoNota.aviso,
         ),
-      if (!apretada) pasos,
-      if (_cerrando case final cierre?) 
+      if (d != null && !apretada) pasos,
+      if (_cerrando case final cierre?)
         CerrandoViaje(cierre, domicilio: d != null),
       if (_fallo case (final cierre, final fallo)) ...[
         ErrorViaje(falloTexto(fallo)),
@@ -443,26 +522,23 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
           ),
       ] else if (sinRed)
         NotaSinRed(conTelefono: telefono != null),
-      if (llegada == null) ?detalleEnHoja(context, detalle, Icons.schedule),
-      // Quedaron a una hora: que no la compare con la de su teléfono.
-      if (llegada == null && !lleva && enCurso.solicitud.hora != null)
-        ?notaHoraCuba(ahora),
-      // Sin red ya no dice cuándo llega: antes van Llamar y SMS.
-      if (!sinRed) ?fila,
       if (apretada) ...[
         chapa,
         acciones,
         ?acordar,
-        persona,
-      ] else if (llegada != null) ...[
-        chapa,
-        persona,
-        ?acordar,
+        cabeza(conTitulo: false),
       ] else ...[
-        persona,
+        if (llegada != null) chapa,
+        cabeza(),
+        // Quedaron a una hora: que no la compare con la de su teléfono.
+        if (llegada == null && !lleva && hora != null) ?notaHoraCuba(ahora),
         ?acordar,
-        chapa,
+        if (llegada == null) chapa,
+        ?llamar,
+        acciones,
       ],
+      if (apretada && llegada == null && !lleva && hora != null)
+        ?notaHoraCuba(ahora),
       if (luego)
         Nota(
           key: const Key('lo-veras-venir'),
@@ -470,7 +546,6 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
               'Lo verás venir desde ${Cadencia.margenRecogida.inMinutes} min antes.',
           icono: Icons.visibility,
         ),
-      if (!apretada) acciones,
     ];
     return Scaffold(
       body: MapaViaje(
@@ -482,19 +557,22 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
         trazo: camino.trazo,
         control: _hoja,
         alVolver: () => context.go(Rutas.inicio),
+        // Con poco sitio, cuándo llega va arriba: en la hoja empujaría la chapa y «Llamar».
+        estado: !apretada || llegada != null
+            ? null
+            : ValueListenableBuilder(
+                valueListenable: camino.resumen,
+                builder: (context, r, _) => TarjetaSiguiente(
+                  key: const Key('estado-viaje'),
+                  titulo: titulo(r),
+                  icono: viene == null ? Icons.schedule : Icons.route,
+                ),
+              ),
         ayuda: d == null
             ? const BotonAyuda(guia: guiaViajeCliente)
             : const BotonAyuda(
                 key: ValueKey('ayuda-domicilio'),
                 guia: guiaDomicilioEnMarcha,
-              ),
-        estado: llegada != null
-            ? null
-            : tarjetaViaje(
-                context,
-                titulo: titulo,
-                detalle: detalle,
-                icono: viene == null ? Icons.schedule : Icons.route,
               ),
         marcadores: [
           if (destino != null)
@@ -522,11 +600,10 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
             ),
         ],
         hoja: Hoja(
-          separacion: Medidas.sm,
+          separacion: Medidas.s,
           recogidos: aLaVista.length,
           children: [
             ...aLaVista,
-            if (sinRed) ?fila,
             if (telefono == null)
               const Nota(
                 key: Key('sin-telefono'),
@@ -535,22 +612,104 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
               )
             else
               TelefonoEscrito(telefono),
-            if (d != null && !lleva) ...[
-              ?codigo,
-              EnlaceAccion(
-                key: const Key('boton-cancelar-viaje'),
-                texto: 'Cancelar el pedido',
-                icono: Icons.cancel,
-                peligro: true,
-                alPulsar: _cerrando != null
-                    ? null
-                    : () => _cerrar(viaje, Cierre.cancelar),
-              ),
-            ],
-            if (apretada) pasos,
+            if (d != null && !lleva) ?codigo,
+            if (d == null || apretada) pasos,
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Cuándo llega y el precio; debajo, quién es, a cuánto está y desde cuándo se sabe.
+class _Cabeza extends StatelessWidget {
+  const new({
+    required this.viaje,
+    required this.titulo,
+    required this.conPersona,
+    required this.lejos,
+    required this.detalles,
+  });
+
+  final Viaje viaje;
+
+  /// null si ya llegó (lo dice su tarjeta) o si va aparte.
+  final String? titulo;
+  final bool conPersona;
+  final String? lejos;
+  final List<String> detalles;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final importe = importeTexto(viaje.precio, viaje.moneda);
+    final precio = Text(
+      importe,
+      semanticsLabel: viaje.precio == null
+          ? importe
+          : 'Precio acordado: $importe',
+      style: Letra.titular(Letra.grande, color: p.primarioTexto, espaciado: 0),
+    );
+    final arriba = titulo == null
+        ? null
+        : Semantics(
+            key: const Key('estado-viaje'),
+            container: true,
+            liveRegion: true,
+            child: Text(
+              horaEntera(titulo!),
+              key: const Key('estado-titulo'),
+              style: Letra.titular(
+                Letra.subtitulo,
+                color: p.texto,
+                espaciado: 0,
+              ),
+            ),
+          );
+    final tenue = TextStyle(fontSize: Letra.pequeno, color: p.tenue);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (arriba != null)
+          // Con la letra muy grande el precio no cabe al lado.
+          if (!conPersona || letraMuyGrande(context))
+            arriba
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: arriba),
+                const SizedBox(width: Medidas.s),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 130),
+                  child: precio,
+                ),
+              ],
+            ),
+        if (conPersona) ...[
+          Text(
+            viaje.nombre,
+            key: const Key('viaje-nombre'),
+            style: const TextStyle(
+              fontSize: Letra.cuerpo,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (lejos case final lejos?)
+            Text(
+              horaEntera(lejos),
+              key: const Key('camino-detalle'),
+              style: tenue,
+            ),
+          for (final (i, detalle) in detalles.indexed)
+            Text(
+              horaEntera(detalle),
+              key: i == 0 ? const Key('estado-detalle') : null,
+              style: tenue,
+            ),
+          if (titulo == null || letraMuyGrande(context)) precio,
+        ],
+      ],
     );
   }
 }

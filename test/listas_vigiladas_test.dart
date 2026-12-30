@@ -79,8 +79,10 @@ const recorridos = <String, Set<String>>{
   'lib/features/pedidos/piezas_domicilio.dart': {'cuentas.indexed'},
   // Precios y minutos rápidos.
   'lib/features/pedidos/ofertar_pantalla.dart': {'({ ..._minutos, ?_llega, }.toList()..sort()).indexed', '_rapidos.indexed', 'const [1, 2, 5, 10]'},
-  // Datos y las líneas de estado; las ofertas van por partes.
-  'lib/features/pedidos/ofertas_pantalla.dart': {'estado.vistas', 'lineas.indexed'},
+  // Datos y las tres tarjetas de «los tuyos»; los precios van por partes.
+  'lib/features/pedidos/ofertas_pantalla.dart': {'conTelefono', 'estado.vistas', 'guardados', 'tarjetas', 'var i = 0; i < 3; i++'},
+  // Las dos o tres líneas de debajo del nombre.
+  'lib/features/pedidos/viaje_pantalla.dart': {'detalles.indexed'},
   // Tipos (12 como mucho) y tamaños (5), lo limita el servidor.
   'lib/features/pedidos/pedir_domicilio.dart': {'listas.tamanos', 'listas.tipos', 'widget.fichas.indexed'},
   // Siete días y los transportes.

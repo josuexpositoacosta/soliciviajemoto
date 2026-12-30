@@ -205,7 +205,7 @@ void main() {
       expect(find.text('Ir a tu pedido'), findsOneWidget);
       expect(clave('recogerme-aqui'), findsNothing);
       await tocar(tester, 'ir-aqui');
-      expect(find.text('Buscando ofertas'), findsOneWidget);
+      expect(find.text('Esperando precios'), findsOneWidget);
       expect(pedidos.pedidos, hasLength(1));
       expect(pedidos.veces('pedir'), 1);
     });

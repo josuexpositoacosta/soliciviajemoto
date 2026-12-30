@@ -134,7 +134,6 @@ void main() {
     await irAPedir(tester);
     await escribirDestino(tester, 'Hospital');
     await tocar(tester, 'boton-pedir-ofertas');
-    await tocar(tester, 'mas-opciones');
     await tocar(tester, 'boton-cancelar-pedido');
     await pulsar(tester, clave('confirmar-si'));
     if (clave('boton-al-inicio').evaluate().isNotEmpty) {

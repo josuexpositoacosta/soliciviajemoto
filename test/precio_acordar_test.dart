@@ -173,7 +173,7 @@ void main() {
         ..ofertas['s1'] = [sinPrecio, oferta('o1', 150)];
       await conPedido(tester, pedidos, escala: escala);
       expect(etiqueta('oa', 'Precio a acordar'), findsOneWidget);
-      expect(find.text('Más barata'), findsOneWidget);
+      expect(find.text('Más barato'), findsOneWidget);
       await tocar(tester, 'elegir-oa');
       expect(
         find.text('Acuerda el precio con el conductor antes de subir'),

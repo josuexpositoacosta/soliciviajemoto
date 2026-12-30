@@ -28,6 +28,8 @@ class Boton extends StatelessWidget {
     this.inicio,
     this.cargando = false,
     this.alto = Medidas.altoControl,
+    this.margen = Medidas.l,
+    this.encoger = false,
   });
 
   final String texto;
@@ -39,6 +41,12 @@ class Boton extends StatelessWidget {
   final Widget? inicio;
   final bool cargando;
   final double alto;
+
+  /// Hueco a cada lado del texto.
+  final double margen;
+
+  /// En un botón estrecho: el texto encoge en una línea en vez de partirse, y el botón no cambia de alto.
+  final bool encoger;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +74,15 @@ class Boton extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2.5, color: frente),
           )
         : inicio ?? (icono == null ? null : Icon(icono, size: 22));
+    final rotulo = Text(
+      texto,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        color: frente,
+        fontSize: Letra.grande,
+        fontWeight: FontWeight.w700,
+      ),
+    );
     return Semantics(
       button: true,
       enabled: activo,
@@ -85,8 +102,8 @@ class Boton extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: alto),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Medidas.l,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: margen,
                     vertical: Medidas.s,
                   ),
                   child: IconTheme(
@@ -99,15 +116,9 @@ class Boton extends StatelessWidget {
                           const SizedBox(width: Medidas.s),
                         ],
                         Flexible(
-                          child: Text(
-                            texto,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: frente,
-                              fontSize: Letra.grande,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                          child: encoger
+                              ? FittedBox(fit: BoxFit.scaleDown, child: rotulo)
+                              : rotulo,
                         ),
                       ],
                     ),
@@ -123,7 +134,7 @@ class Boton extends StatelessWidget {
 }
 
 /// Tonos del botón redondo.
-enum TonoRedondo { tonal, vidrio, exito, primario }
+enum TonoRedondo { tonal, vidrio, exito, primario, peligro }
 
 /// Botón de solo icono (48 dp, o 56 con [grande]). Siempre con [descripcion] para el lector de pantalla.
 class BotonRedondo extends StatelessWidget {
@@ -150,6 +161,7 @@ class BotonRedondo extends StatelessWidget {
       TonoRedondo.vidrio => (p.vidrio, p.texto),
       TonoRedondo.exito => (p.exito, Colores.blanco),
       TonoRedondo.primario => (Colores.primario, Colores.sobrePrimario),
+      TonoRedondo.peligro => (p.peligroSuave, p.peligro),
     };
     final lado = grande ? 56.0 : 48.0;
     return Tooltip(
