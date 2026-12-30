@@ -14,6 +14,7 @@ class TransporteEnMapa {
     this.haceMin = 0,
     this.ficha,
     this.lleva = false,
+    this.aMano = false,
   });
 
   factory desde(Map<String, dynamic> fila) => TransporteEnMapa(
@@ -23,6 +24,7 @@ class TransporteEnMapa {
     haceMin: (fila['hace_min'] as num?)?.toInt() ?? 0,
     ficha: fila['ficha'] as String?,
     lleva: fila['dom'] == true,
+    aMano: fila['mano'] == true,
   );
 
   final LatLng punto;
@@ -38,6 +40,9 @@ class TransporteEnMapa {
   /// Puede recibir un domicilio ahora. Falso también si el servidor no lo dice.
   final bool lleva;
 
+  /// Su posición la puso él en el mapa y el GPS aún no la confirma.
+  final bool aMano;
+
   /// El mismo, a otra distancia: el cliente se movió.
   TransporteEnMapa a(double metros) => TransporteEnMapa(
     punto,
@@ -46,6 +51,7 @@ class TransporteEnMapa {
     haceMin: haceMin,
     ficha: ficha,
     lleva: lleva,
+    aMano: aMano,
   );
 
   TransporteEnMapa sinFicha() => TransporteEnMapa(
@@ -54,6 +60,7 @@ class TransporteEnMapa {
     tipo: tipo,
     haceMin: haceMin,
     lleva: lleva,
+    aMano: aMano,
   );
 
   Map<String, dynamic> aMapa() => {
@@ -64,6 +71,7 @@ class TransporteEnMapa {
     'hace_min': haceMin,
     'ficha': ?ficha,
     if (lleva) 'dom': true,
+    if (aMano) 'mano': true,
   };
 
   /// Minutos aproximados en lo suyo, al menos 1. Los mismos en el resumen, la lista y su tarjeta.

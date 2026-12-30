@@ -166,6 +166,33 @@ void main() {
     },
   );
 
+  for (final escala in [1.0, 2.0]) {
+    testWidgets('dice qué conductor puso su ubicación (letra $escala)', (
+      tester,
+    ) async {
+      await conPedido(
+        tester,
+        PedidosFalso()
+          ..ofertas['s1'] = [
+            Oferta.desde(const {
+              'id': 'o1',
+              'precio': 150,
+              'moneda': 'CUP',
+              'distancia_m': 400,
+              'nombre': 'Yunior',
+              'tipo': 'moto',
+              'a_mano': true,
+            }),
+            oferta('o2', 180),
+          ],
+        escala: escala,
+      );
+      expect(etiqueta('o1', textoAMano), findsOneWidget);
+      expect(etiqueta('o2', textoAMano), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('sin avisos en vivo consulta cada 20 s; al reconectar, una vez', (
     tester,
   ) async {

@@ -967,6 +967,7 @@ class TarjetaOferta extends StatelessWidget {
             Text(distanciaTexto(distancia ?? o.distancia), style: tenue),
           ],
         ),
+        if (o.aMano) Text(textoAMano, style: tenue),
         if (o.nivel case final nivel?) InsigniaNivel(nivel),
       ],
     );

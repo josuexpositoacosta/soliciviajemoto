@@ -15,7 +15,7 @@ import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/sitio.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart'
-    show primerNombre, unosMinutos;
+    show primerNombre, textoAMano, unosMinutos;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
@@ -381,6 +381,11 @@ class _Llegada extends StatelessWidget {
             key: const Key('detalle-llegada'),
             style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
           ),
+          if (t.aMano)
+            Text(
+              textoAMano,
+              style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+            ),
         ],
       ),
     );
