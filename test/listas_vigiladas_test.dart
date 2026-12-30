@@ -246,8 +246,11 @@ const recorridos = <String, Set<String>>{
     'sitios.entries',
     'widget.pie.indexed',
   },
-  // Nombres de los lugares, para una frase.
-  'lib/features/perfil/perfil_pantalla.dart': {'mios.guardados'},
+  // Los nombres de los lugares, para una frase; y tres cuadros.
+  'lib/features/perfil/perfil_pantalla.dart': {
+    'cuadros.indexed',
+    'mios.guardados',
+  },
   // Transportes y colores: valores fijos.
   'lib/features/registro/transporte_pantalla.dart': {
     '_colores',
