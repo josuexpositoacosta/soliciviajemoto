@@ -196,14 +196,17 @@ class MiDiaPantalla extends ConsumerWidget {
             descripcion: 'Actualizar',
             alPulsar: alActualizar,
           )
-        : ChipOpcion(
-            key: const Key('actualizar-mi-dia'),
-            icono: Icons.refresh,
-            texto: cuando,
-            descripcion: 'Actualizar. Lo que se ve es de $cuando',
-            seleccionado: false,
-            margen: Medidas.sm,
-            alPulsar: alActualizar,
+        : ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 160),
+            child: ChipOpcion(
+              key: const Key('actualizar-mi-dia'),
+              icono: Icons.refresh,
+              texto: cuando,
+              descripcion: 'Actualizar. Lo que se ve es de $cuando',
+              seleccionado: false,
+              margen: Medidas.sm,
+              alPulsar: alActualizar,
+            ),
           );
     final faltaApuntar = (estado.semana(ahora)?.sinImporte ?? 0) > 0;
     const ayuda = BotonAyuda(guia: guiaMiDia, vidrio: false);
@@ -249,13 +252,10 @@ class MiDiaPantalla extends ConsumerWidget {
                             style: Theme.of(context).textTheme.headlineSmall,
                           ),
                         ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            actualizar,
-                            const SizedBox(width: Medidas.s),
-                            ayuda,
-                          ],
+                        Wrap(
+                          spacing: Medidas.s,
+                          runSpacing: Medidas.s,
+                          children: [actualizar, ayuda],
                         ),
                       ],
                     ),

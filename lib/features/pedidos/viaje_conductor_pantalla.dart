@@ -497,7 +497,10 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
     // Con hora acordada, cuándo es tiene que verse.
     final conHora = _quedaron(v);
     final aLaVista = hojaApretada(context)
-        ? [ahora, boton, ...avisos, acciones, paga, ?acordar]
+        // Con la letra muy grande ni el título cabe antes del botón.
+        ? letraMuyGrande(context)
+              ? [boton, ahora, ...avisos, acciones, paga, ?acordar]
+              : [ahora, boton, ...avisos, acciones, paga, ?acordar]
         // Si algo falló, lo que importa es repetirlo o llamar.
         : _fallo != null
         ? [ahora, ...avisos, boton, acciones, paga, ?acordar]
@@ -692,7 +695,9 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
         ? QueHacerAlEntregar(v, key: const Key('que-cobrar'))
         : null;
     final aLaVista = hojaApretada(context)
-        ? [ahora, boton, ...avisos, acciones, ?cuenta, dinero]
+        ? letraMuyGrande(context)
+              ? [boton, ahora, ...avisos, acciones, ?cuenta, dinero]
+              : [ahora, boton, ...avisos, acciones, ?cuenta, dinero]
         : [ahora, ...avisos, dinero, ?cuenta, boton, acciones];
     return Scaffold(
       body: MapaViaje(

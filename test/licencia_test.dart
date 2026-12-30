@@ -14,12 +14,14 @@ Future<LicenciaFalsa> conLicencia(
   WidgetTester tester,
   Licencia? l, {
   double escala = 1,
+  PerfilFalso? perfil,
 }) async {
   final falsa = LicenciaFalsa(l);
   await arrancar(
     tester,
     AuthFalso(conSesion: AuthFalso.yunior),
     licencia: falsa,
+    perfil: perfil,
     escalaTexto: escala,
   );
   return falsa;
@@ -355,7 +357,7 @@ void main() {
       tester,
     ) async {
       movil(tester);
-      await conLicencia(tester, licencia);
+      await conLicencia(tester, licencia, perfil: inicio.conductor());
       await tester.tap(find.byKey(const Key('destino-2')));
       await tester.pumpAndSettle();
       expect(

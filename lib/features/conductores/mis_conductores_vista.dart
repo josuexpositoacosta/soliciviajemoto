@@ -466,6 +466,8 @@ class _SugeridoState extends ConsumerState<_Sugerido> {
           _Fila(
             nombre: v.nombre,
             detalle: 'Tu último viaje, ${cuando.toLowerCase()}',
+            // «Reintentar» no cabe al lado del nombre.
+            apilar: fallo != null,
             botones: [
               // Prefiere que no le guarden, borró su cuenta…: insistir no sirve.
               if (!(fallo?.cambioDeEstado ?? false))
@@ -473,6 +475,7 @@ class _SugeridoState extends ConsumerState<_Sugerido> {
                   child: Boton(
                     key: const Key('guardar-sugerido'),
                     texto: fallo == null ? 'Guardar' : 'Reintentar',
+                    margen: Medidas.m,
                     tipo: TipoBoton.tonal,
                     alto: Medidas.altoToque,
                     cargando: _guardando,
@@ -513,12 +516,16 @@ class _Fila extends StatelessWidget {
     this.libre = false,
     this.alTocar,
     this.claveTocar,
+    this.apilar = false,
   });
 
   final String nombre;
   final String? detalle;
   final bool libre;
   final List<Widget> botones;
+
+  /// Los botones debajo aunque la letra sea normal.
+  final bool apilar;
 
   /// Abre su ficha.
   final VoidCallback? alTocar;
@@ -564,7 +571,7 @@ class _Fila extends StatelessWidget {
             ),
           );
     final acciones = Wrap(spacing: Medidas.s, children: botones);
-    if (MediaQuery.textScalerOf(context).scale(10) > 12) {
+    if (apilar || MediaQuery.textScalerOf(context).scale(10) > 12) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -744,6 +751,7 @@ class _Conductor extends ConsumerWidget {
                     child: Boton(
                       key: const Key('pedirle'),
                       texto: 'Pedirle',
+                      margen: Medidas.m,
                       tipo: primero ? TipoBoton.primario : TipoBoton.tonal,
                       alto: Medidas.altoToque,
                       alPulsar: () => pedirAConductor(context, ref, ficha),

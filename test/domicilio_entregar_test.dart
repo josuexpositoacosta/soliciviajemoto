@@ -93,10 +93,17 @@ void main() {
       expect(titulo(tester), 'Ve a recogerlo');
       // Aún no se habla de quien recibe, ni hay nada que «terminar».
       expect(find.text('Marta Gil'), findsNothing);
-      for (final k in ['boton-ya-llegue', 'boton-terminar', 'mas-opciones']) {
+      for (final k in ['boton-ya-llegue', 'boton-terminar']) {
         expect(clave(k), findsNothing, reason: k);
       }
       expect(find.textContaining('viaje'), findsNothing);
+      // En «Más» tampoco hay nada que terminar ni que cancelar.
+      await tocar(tester, 'mas-opciones');
+      for (final k in ['boton-terminar', 'boton-cancelar-viaje']) {
+        expect(clave(k), findsNothing, reason: k);
+      }
+      expect(find.textContaining('viaje'), findsNothing);
+      await tocar(tester, 'cerrar-mas');
       await tocar(tester, 'boton-llamar');
       // Un toque no basta: pregunta, y dice que después nadie cancela.
       await tocar(tester, 'boton-ya-lo-tengo');

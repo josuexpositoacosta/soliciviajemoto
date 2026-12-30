@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
-import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 
@@ -110,7 +109,10 @@ void main() {
             ConductorGuardado(id: 'm$n', nombre: 'Conductor $n'),
         ],
     );
-    final construidas = find.byType(DatosConductor, skipOffstage: false);
+    final construidas = find.byKey(
+      const Key('menu-conductor'),
+      skipOffstage: false,
+    );
     expect(construidas, findsAtLeastNWidgets(1));
     expect(construidas.evaluate().length, lessThan(40));
   });
@@ -352,7 +354,8 @@ void main() {
   });
 
   testWidgets('los libres van primero', (tester) async {
-    movil(tester);
+    // Con la letra de las pruebas cada fila es alta.
+    movil(tester, alto: 2000);
     await abrir(tester, ConductoresFalso()..lista = [dayana, yunior]);
     expect(
       tester.getTopLeft(find.byKey(const Key('conductor-g1'))).dy,

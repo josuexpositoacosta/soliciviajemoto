@@ -758,7 +758,9 @@ Future<Cierre?> masOpciones(
         separacion: Medidas.sm,
         children: [
           Text(
-            'Tu viaje con ${primerNombre(viaje.nombre)}',
+            viaje.domicilio == null
+                ? 'Tu viaje con ${primerNombre(viaje.nombre)}'
+                : 'El domicilio de ${primerNombre(viaje.nombre)}',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           Ruta(recogida: recogida, destino: viaje.destino),

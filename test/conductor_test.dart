@@ -431,8 +431,7 @@ void main() {
       await tocar(tester, 'boton-sms');
       expect(telefono.llamadas, ['tel +53 5 765 4321', 'sms +53 5 765 4321']);
       expect(find.byType(FlutterMap), findsOneWidget);
-      await tocar(tester, 'mas-opciones');
-      await tocar(tester, 'mapas-recogida');
+      await tocar(tester, 'como-llegar');
       expect(telefono.llamadas.last, 'mapa 22.4067,-79.9647 Recogida');
     });
 
