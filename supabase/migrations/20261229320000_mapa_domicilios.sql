@@ -14,7 +14,7 @@ begin
     ('FUNCTION public.transportes_en_mapa(', 'FUNCTION privado.transportes('),
     ('ficha text)', 'ficha text, conductor uuid)'),
     ('f.id as ficha', 'f.id as ficha, p.id as conductor'),
-    ('c.ficha', 'c.ficha, c.conductor')) x(viejo, nuevo)
+    (E'c.ficha\n', E'c.ficha, c.conductor\n')) x(viejo, nuevo)
   loop
     if length(cuerpo) - length(replace(cuerpo, c.viejo, '')) <> length(c.viejo) then
       raise exception 'transportes_en_mapa no es la esperada: %', c.viejo;
