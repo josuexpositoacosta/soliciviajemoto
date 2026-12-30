@@ -1,6 +1,9 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 import 'conductores_mapa_test.dart' show clave;
@@ -126,6 +129,26 @@ void main() {
     expect(pedidos.veces('pedir'), 0);
     expect(find.text('Hospital Viejo'), findsOneWidget);
     expect(find.text('Sin ubicación'), findsOneWidget);
+  });
+
+  testWidgets('un punto de recogida de hace horas se confirma antes', (
+    tester,
+  ) async {
+    final pedidos = await abrir(tester);
+    ProviderScope.containerOf(tester.element(find.byType(Navigator).first))
+        .read(borradorProvider)
+      ..recogerEn(const LatLng(22.40, -79.96), direccion: 'Calle Colón')
+      ..recogidaDe = tester.binding.clock.now().subtract(
+        const Duration(hours: 5),
+      );
+    await buscar(tester);
+    expect(find.text('Seguir'), findsOneWidget);
+    await tocar(tester, 'pedir-ya');
+    expect(pedidos.veces('pedir'), 0);
+    expect(clave('recogida-vieja'), findsOneWidget);
+    await tocar(tester, 'confirmar-recogida');
+    await tocar(tester, 'boton-pedir-ofertas');
+    expect(pedidos.pedidos.values.single.recogida, const LatLng(22.40, -79.96));
   });
 
   testWidgets('con el GPS flojo se ve el aviso antes de mandarlo', (

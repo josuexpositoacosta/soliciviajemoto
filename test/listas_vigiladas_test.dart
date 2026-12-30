@@ -81,10 +81,10 @@ const recorridos = <String, Set<String>>{
   'lib/features/pedidos/ofertar_pantalla.dart': {'({ ..._minutos, ?_llega, }.toList()..sort()).indexed', '_rapidos.indexed', 'const [1, 2, 5, 10]'},
   // Datos y las líneas de estado; las ofertas van por partes.
   'lib/features/pedidos/ofertas_pantalla.dart': {'estado.vistas', 'lineas.indexed'},
-  // Tipos (12 como mucho) y tamaños (5), lo limita el servidor.
-  'lib/features/pedidos/pedir_domicilio.dart': {'listas.tamanos', 'listas.tipos', 'widget.fichas.indexed'},
-  // Siete días y los transportes.
-  'lib/features/pedidos/pedir_pantalla.dart': {'TipoTransporte.values', 'dias.indexed', 'var i = 0; i < 7; i++'},
+  // Siete días, los transportes, Casa y Trabajo; tipos (12 como mucho) y tamaños (5) de domicilio, lo limita el servidor.
+  'lib/features/pedidos/pedir_pantalla.dart': {'[…]', 'TipoTransporte.values', 'dias.indexed', 'listas.tamanos', 'listas.tipos', 'var i = 0; i < 7; i++'},
+  // Cuadros de elegir: los de arriba.
+  'lib/features/pedidos/piezas_pedir.dart': {'cuadros.skip(i).take(n)', 'var i = 0; i < cuadros.length; i += n'},
   // Botones.
   'lib/features/pedidos/piezas_viaje.dart': {'redondos'},
   // Los viajes en curso y los domicilios sin cerrar cuentas, muy pocos.
@@ -152,8 +152,6 @@ const enteros = <String, List<int>>{
   'lib/features/pedidos/hoja_moneda.dart': [0, 1, 0, 0],
   // Un aviso largo.
   'lib/features/pedidos/ofertas_pantalla.dart': [0, 1, 0, 0],
-  // Una fila de fichas.
-  'lib/features/pedidos/pedir_domicilio.dart': [0, 1, 0, 0],
   // Hojas y diálogos.
   'lib/features/pedidos/piezas_pedido.dart': [0, 3, 0, 0],
   // Una hoja fija.

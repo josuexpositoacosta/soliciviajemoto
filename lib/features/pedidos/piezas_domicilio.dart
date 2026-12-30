@@ -76,10 +76,13 @@ class CuentasDomicilio extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Cuenta(switch (domicilio.paga) {
-            PagaEnvio.manda => 'Ganas por llevarlo. Lo paga quien manda',
-            PagaEnvio.recibe => 'Ganas por llevarlo. Lo paga quien recibe',
-          }, 'tu precio'),
+          Cuenta(
+            switch (domicilio.paga) {
+              PagaEnvio.manda => 'Ganas por llevarlo. Lo paga quien manda',
+              PagaEnvio.recibe => 'Ganas por llevarlo. Lo paga quien recibe',
+            },
+            'tu precio',
+          ),
           raya,
           Cuenta('Le cobras a quien recibe', cuanto),
           if (cobro != null) ...[
@@ -202,7 +205,8 @@ class TablaCuentas extends StatelessWidget {
 }
 
 /// Lo que el conductor le pide a quien recibe: el cobro y, si lo paga él, el envío. null: nada.
-String? queCobrar(Viaje v) => queCobrarDe(v.domicilio!, v.precio, v.moneda);
+String? queCobrar(Viaje v) =>
+    queCobrarDe(v.domicilio!, v.precio, v.moneda);
 
 String? queCobrarDe(Domicilio d, double? precio, String? moneda) {
   final cobro = d.cobro?.toDouble();

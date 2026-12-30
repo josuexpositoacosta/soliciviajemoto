@@ -155,7 +155,9 @@ Future<void> buscarYPedir(
   final pedir = PedirAlBuscar(
     recogida: _recogidaSabida(ref),
     seguir:
-        borrador.conMas || ref.read(cercaProvider).value?.fallo == Fallo.red,
+        borrador.conMas ||
+        borrador.recogidaEnMapa && borrador.recogidaPorConfirmar ||
+        ref.read(cercaProvider).value?.fallo == Fallo.red,
   );
   final elegido = await BuscarLugarPantalla.abrir(
     context,

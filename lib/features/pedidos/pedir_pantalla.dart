@@ -863,13 +863,23 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
         pantalla.width > pantalla.height || PantallaConPie.esBaja(context);
     // Con la letra muy grande el pie se comería la pantalla: solo queda el botón.
     final grande = MediaQuery.textScalerOf(context).scale(10) > 15;
-    final rapidos = _b.destino.trim().isEmpty && paso != _Paso.tipo
+    final conDestino = _b.destino.trim().isNotEmpty;
+    final escrito = _b.conMas;
+    final rapidos = !conDestino && paso != _Paso.tipo
         ? _destinosRapidos()
         : null;
     final pie = _pie(paso, rapidos: grande ? null : rapidos);
     final contenido = [
       if (_esperando) ..._avisoSinInternet(),
-      // Mientras se envía no se cambia lo que se está enviando.
+      if (paso == _Paso.tipo)
+        _titulo('¿Qué mandas?')
+      else if (domicilio)
+        _tituloDomicilio()
+      else if (trayecto == null)
+        _titulo('Tu pedido')
+      else
+        _tituloViaje(trayecto),
+      // Mientras se envía no se cambia lo que se está enviando, pero se puede salir.
       IgnorePointer(
         ignoring: _enviando,
         child: Column(
@@ -877,30 +887,26 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           spacing: Medidas.sm,
           children: [
             if (paso == _Paso.tipo) ...[
-              _titulo('¿Qué mandas?'),
               _tiposDomicilio(listas, (t) => _anotar(() => _ponerTipo(t))),
               ?_loQueNo(listas),
-            ] else ...[
-              if (domicilio)
-                _tituloDomicilio()
-              else if (trayecto == null)
-                _titulo('Tu pedido')
-              else
-                _tituloViaje(trayecto),
-              if (_b.preferido case final f?) _preferido(f),
+            ],
+            if (_b.preferido case final f?) _preferido(f),
+            // Antes de decir qué, solo si ya viene con algo puesto: un negocio, un artículo.
+            if (paso != _Paso.tipo ||
+                _b.recogidaEnMapa ||
+                conDestino ||
+                escrito)
               ..._recogida(),
-              if (_b.destino.trim().isNotEmpty) ...[
-                _destino(),
-                if (domicilio) ..._quienYCobro(),
-                Cuadros(domicilio ? _cuadrosDomicilio(listas) : _cuadros()),
-              ],
-              if (!domicilio)
-                if (_b.errorHora case final error?)
-                  Nota(texto: error, icono: Icons.error, error: true),
-              if (domicilio && paso == _Paso.listo) ...[
-                AntesDeMandar(entrega: _b.destinoPunto!),
-                ?_loQueNo(listas),
-              ],
+            if (conDestino) _destino(),
+            if (conDestino && domicilio) ..._quienYCobro(),
+            if (conDestino || escrito)
+              Cuadros(domicilio ? _cuadrosDomicilio(listas) : _cuadros()),
+            if (!domicilio)
+              if (_b.errorHora case final error?)
+                Nota(texto: error, icono: Icons.error, error: true),
+            if (domicilio && paso == _Paso.listo) ...[
+              AntesDeMandar(entrega: _b.destinoPunto!),
+              ?_loQueNo(listas),
             ],
             if (grande) ?rapidos,
           ],
@@ -1246,7 +1252,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
             button: true,
             child: InkWell(
               borderRadius: BorderRadius.circular(Medidas.radioS),
-              onTap: _cambiarQue,
+              onTap: _enviando ? null : _cambiarQue,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: Medidas.altoToque),
                 child: Row(
