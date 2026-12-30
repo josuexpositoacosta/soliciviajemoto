@@ -432,8 +432,8 @@ Lo que se ve hoy: al abrir como cliente, la hoja enseña «Pedir viaje» y una p
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | 8L0 | Láminas: tres opciones del inicio del cliente, y «hoy → ahora» de las demás pantallas principales de cliente y conductor, con una tabla que diga dónde queda cada función. **Lo aprueba Josué antes de programar** | P1 | 🪶 | — | ✅ |
-| 8L1 | App: lo aprobado, por piezas: a) inicio del cliente y conductor tocado; b) pedir, buscar destino y domicilio; c) esperar, elegir y viaje; d) inicio del conductor y dar precio; e) viaje del conductor, Mi día, Conductores y perfiles; f) base: quién lleva domicilios; g) negocios en la hoja, tras a) | P1 | 🏋️ | 8L0 | 🔄 |
-| V8L | Comprobación en un celular con alguien que no conozca la app: pedir un conductor sin ayuda, contando toques | P1 | 🏋️ | 8L1 | ⬜ |
+| 8L1 | App: lo aprobado, por piezas: a) inicio del cliente y conductor tocado; b) pedir, buscar destino y domicilio; c) esperar, elegir y viaje; d) inicio del conductor y dar precio; e) viaje del conductor, Mi día, Conductores y perfiles; f) base: quién lleva domicilios; g) negocios en la hoja, tras a) | P1 | 🏋️ | 8L0 | 🧪 |
+| V8L | Comprobación en un celular con alguien que no conozca la app: pedir un conductor sin ayuda, contando toques | P1 | 🏋️ | 8L1 | 🔄 |
 
 ### Grupo I · Cierre
 
