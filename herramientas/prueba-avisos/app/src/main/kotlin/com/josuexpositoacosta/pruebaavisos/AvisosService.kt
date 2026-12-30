@@ -16,12 +16,16 @@ class AvisosService : FirebaseMessagingService() {
      */
     override fun handleIntent(intent: Intent) {
         val extras = intent.extras
+        var completando: Thread? = null
         if (intent.action == "com.google.android.c2dm.intent.RECEIVE" && extras != null &&
             extras.getString("message_type").let { it == null || it == "gcm" }
         ) {
-            Registro.apuntar(this, RemoteMessage(extras))
+            completando = Registro.apuntar(this, RemoteMessage(extras))
         }
         super.handleIntent(intent)
+        // Se espera tras pintar el aviso, para que Android no pare el proceso antes de completar la línea.
+        // shortcut: un segundo aviso seguido se apunta hasta 8 s más tarde; usar WorkManager si eso estorba.
+        completando?.join(9_000)
     }
 
     // Avisos de datos, y los de notificación solo con la app en pantalla.

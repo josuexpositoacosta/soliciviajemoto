@@ -9,14 +9,18 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.Log
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.RemoteMessage
+import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
     private lateinit var estado: TextView
@@ -35,9 +39,36 @@ class MainActivity : Activity() {
         codigo = TextView(this).apply { setTextIsSelectable(true) }
         lista = TextView(this).apply { setTextIsSelectable(true) }
         val margen = (16 * resources.displayMetrics.density).toInt()
+        val lugar = EditText(this).apply {
+            hint = "¿Dónde estás?"
+            isSingleLine = true
+            setText(Registro.lugar(this@MainActivity))
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable) = Registro.guardarLugar(this@MainActivity, s.toString())
+            })
+        }
+        val probar = boton("Probar esta red") {}
+        probar.setOnClickListener {
+            probar.isEnabled = false
+            probar.text = "Probando…"
+            val app = applicationContext
+            thread {
+                Registro.probarRed(app)
+                runOnUiThread {
+                    probar.isEnabled = true
+                    probar.text = "Probar esta red"
+                }
+            }
+        }
         val columna = LinearLayout(this).apply {
+            // Para que el teclado no se abra solo al entrar.
+            isFocusableInTouchMode = true
             orientation = LinearLayout.VERTICAL
             setPadding(margen, margen, margen, margen)
+            addView(lugar)
+            addView(probar)
             addView(estado)
             addView(boton("Reintentar") { conectar() })
             addView(codigo)
@@ -139,7 +170,7 @@ class MainActivity : Activity() {
         estado.text = listOf(firebase, estadoToken, estadoTema, estadoPermiso).joinToString("\n")
         codigo.text = token
         val avisos = Registro.lineas(this)
-        lista.text = "Avisos recibidos: ${avisos.size}\n\n" + avisos.joinToString("\n\n")
+        lista.text = "Registro: ${avisos.size} líneas\n\n" + avisos.joinToString("\n\n")
     }
 
     private fun copiar() {
