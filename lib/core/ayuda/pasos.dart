@@ -78,6 +78,7 @@ const guiasAyuda = [
   guiaNumero,
   guiaInvitar,
   guiaPonerCodigo,
+  guiaBorrarCuenta,
   guiaViajePasado,
   guiaSinConexion,
   guiaPausa,

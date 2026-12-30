@@ -11,6 +11,7 @@ import 'package:soliciviajemoto/core/red/espera_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/pago/almacen_pago.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -154,6 +155,11 @@ abstract class PerfilRepositorio {
   Future<void> aceptarDomicilios({required bool acepta});
 }
 
+/// La sesión sigue abierta en este teléfono, pero su cuenta ya no existe.
+class CuentaBorrada implements Exception {
+  const new();
+}
+
 class SupabasePerfilRepositorio implements PerfilRepositorio {
   new(this._supabase, [this._apertura]);
 
@@ -165,6 +171,16 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
 
   @override
   Future<Perfil> leer(Usuario usuario) async {
+    try {
+      return await _leer(usuario);
+    } on PostgrestException catch (e) {
+      // Su perfil ya no puede apuntar a ninguna cuenta: se borró desde otro teléfono.
+      if (e.code == '23503') throw const CuentaBorrada();
+      rethrow;
+    }
+  }
+
+  Future<Perfil> _leer(Usuario usuario) async {
     final junto = await _apertura?.tomar(ParteApertura.perfil, usuario.id);
     if (junto?.datos case final Map<String, dynamic> datos) {
       return Perfil.desde(datos);
@@ -364,7 +380,13 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
       return guardado;
     }
     final copia = _copia;
-    final leido = await repo.leer(usuario);
+    final Perfil leido;
+    try {
+      leido = await repo.leer(usuario);
+    } on CuentaBorrada {
+      await olvidarCuenta(usuario.id);
+      return null;
+    }
     Perfil perfil;
     try {
       perfil = await _cumplirApagado(copia, repo, leido);
@@ -394,6 +416,8 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
       if (!r.mounted || antes != _cambios) return;
       final igual = mapEquals(perfil.aMapa(), state.value?.aMapa());
       if (!igual) _poner(perfil);
+    } on CuentaBorrada {
+      if (r.mounted) await olvidarCuenta(usuario.id);
     } on Exception {
       if (!r.mounted) return;
       final espera = Timer(
@@ -402,6 +426,18 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
       );
       r.onDispose(espera.cancel);
     }
+  }
+
+  /// Con la cuenta ya borrada en el servidor: quita lo suyo del teléfono y sale. false: el teléfono no pudo quitarlo todo.
+  // shortcut: solo si la app se abre antes de que caduque la sesión (1 h). Después sale sola y queda el diario del pago, sin
+  // nombre y a nombre de una cuenta que no existe; si molesta, limpiar al arrancar los diarios sin cuenta.
+  Future<bool> olvidarCuenta(String usuario) async {
+    final copia = _copia;
+    final auth = ref.read(authRepositorioProvider);
+    final pago = await ref.read(almacenPagoProvider).borrarCuenta(usuario);
+    await auth.salir();
+    // Lo último: con la sesión cerrada ya nadie vuelve a escribir.
+    return await copia.borrarCuenta(usuario) && pago;
   }
 
   /// Dejó de estar disponible sin red: hasta que el servidor lo sepa, lo que él diga no vale.

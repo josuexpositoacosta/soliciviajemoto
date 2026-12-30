@@ -614,5 +614,10 @@ const guiaPerfilCliente = GuiaAyuda(
       'Salir',
       'Se borran tus lugares de este teléfono. Antes te lo preguntamos.',
     ),
+    PasoAyuda(
+      'boton-borrar-cuenta',
+      'Borrar mi cuenta',
+      'Para irte del todo. Antes te decimos qué se pierde.',
+    ),
   ],
 );

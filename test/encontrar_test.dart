@@ -222,8 +222,8 @@ void main() {
     ) async {
       movil(tester);
       await perfil(tester, _memoria(auxilio: true, referidos: true));
-      expect(find.text('Recibo'), findsOneWidget);
-      expect(find.text('Ven de mí'), findsOneWidget);
+      expect(find.text('Qué acepto'), findsOneWidget);
+      expect(find.text('Mi ficha'), findsOneWidget);
       final orden = [
         for (final clave in [
           'boton-mi-licencia',
@@ -264,7 +264,7 @@ void main() {
       movil(tester);
       await perfil(tester, _memoria(domicilio: false, referidos: true));
       expect(_k('que-recibes'), findsNothing);
-      expect(find.text('Recibo'), findsNothing);
+      expect(find.text('Qué acepto'), findsNothing);
       expect(arriba(tester, 'boton-invitar'), lessThan(260));
     });
 

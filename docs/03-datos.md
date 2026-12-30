@@ -262,6 +262,35 @@ Lo de Negocios, Actividades y avisos sale apagado. Los plazos son los de partida
 | Fotos mandadas (`privado.negocio_fotos_dia`) | Cuántas mandó cada persona el último día que mandó, para el tope | Nadie | Hasta borrar la cuenta |
 | Código de avisos de Firebase (`privado.codigos_aviso`) | A qué teléfono mandar los avisos de cada sesión. **Por Google pasa solo el tipo de aviso** | Nadie, ni su dueño ni control | Hasta cerrar la sesión, borrar la cuenta o que Firebase diga que ya no vale ([avisos](#avisos-con-la-app-cerrada-71)) |
 
+## Borrar la cuenta
+
+`borrar_mi_cuenta()` borra al momento la cuenta de quien la llama, en una sola transacción. No recibe ningún id. Repetirla con la cuenta ya borrada no
+falla: si la respuesta se pierde, se vuelve a tocar y ya está. La app no quita nada del teléfono hasta que contesta que sí.
+
+**No deja** (`PT409`; `detail` dice qué y `hint`, cuál, si es quien lo lleva): `viaje` y `domicilio` en marcha, `dinero` de un domicilio entregado sin
+devolver, `ayuda` aceptada, y `admin`. Los tres primeros, hasta 12 horas: después cuentan como olvidados. Un pedido sin conductor se cancela con el
+borrado.
+
+| Qué | Al borrar la cuenta |
+|---|---|
+| Cuenta de Google en Auth, sesiones y registro de entradas | Se borra |
+| `perfiles`, `vehiculos`, `fichas_publicas`, guardados, contactos y búsquedas | Se borra |
+| `solicitudes` que pidió, con sus ofertas y su domicilio | Se borran: también salen del archivo de quien le llevó |
+| `ofertas` que hizo | Se borran |
+| Viajes que llevó a otros, y ayudas a las que fue | Quedan a quien los pidió, sin conductor |
+| `licencias` y sus cambios, `dispositivos`, uso, plazos, niveles, premios, revisiones, códigos y avisos por leer | Se borra |
+| `negocios` con lo que venden, su foto, visitas y denuncias; las denuncias que hizo | Se borra |
+| `pagos` y `pagos_cambios` | Quedan importe, fecha y número de la transferencia, sin persona, teléfono, notas ni motivo |
+| Lo que debía y los pagos avisados (`pagos_esperados`, `esperas_pago`, `avisos_pago`) | Se borra. Si el dinero llega después, queda en «Por revisar», sin conductor |
+| `referidos` | Queda la fila sin su nombre: a quien le invitó le sigue contando |
+| `actividades` que propuso | Quedan, sin autor |
+| `telefonos_usados` | Queda la marca de que ya tuvo su prueba: resúmenes con clave, sin ningún dato. Un cliente que nunca fue conductor no deja ninguna |
+| Avisos por leer de otros que le nombran | «Tu invitado», o se quitan |
+| Teléfono | Todo lo suyo, también el diario del pago. En otro teléfono con la sesión abierta, al abrir la app |
+
+`supabase/tests/68_borrar_cuenta.sql` siembra una cuenta con una fila en cada tabla que apunta a ella y mira que no quede nada. **Una tabla nueva que
+apunte a una cuenta hace fallar esa prueba** hasta que se siembre allí y se decida qué pasa con ella.
+
 ## Abrir la app
 
 `abrir_app(p_instalacion_id, p_modelo, p_version_app)`, para los dos: registra el arranque (`registrar_inicio`) y devuelve un objeto con

@@ -35,6 +35,7 @@ import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio_listas.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_supabase.dart';
+import 'package:soliciviajemoto/features/perfil/borrar_cuenta.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/uso/abrir_app.dart';
 import 'package:soliciviajemoto/features/uso/contactos.dart';
@@ -102,9 +103,7 @@ Future<void> main() async {
               .rpc<dynamic>('domicilio_listas', params: {'p_tiene': tiene})
               .timeout(SupabaseUso.espera),
         ),
-        auxilioRepositorioProvider.overrideWithValue(
-          SupabaseAuxilio(supabase),
-        ),
+        auxilioRepositorioProvider.overrideWithValue(SupabaseAuxilio(supabase)),
         pedirListasAuxilioProvider.overrideWithValue(
           (tiene) => supabase
               .rpc<dynamic>('auxilio_listas', params: {'p_tiene': tiene})
@@ -136,6 +135,11 @@ Future<void> main() async {
             AvisoRedAndroid(alVolver: red.renovar),
           ),
         ],
+        servidorBorrarCuentaProvider.overrideWithValue(
+          () => supabase
+              .rpc<void>('borrar_mi_cuenta')
+              .timeout(SupabaseUso.espera),
+        ),
         usoProvider.overrideWithValue(SupabaseUso(supabase, apertura)),
         contactosProvider.overrideWithValue(contactos),
         servidorNegociosProvider.overrideWithValue(negocios),

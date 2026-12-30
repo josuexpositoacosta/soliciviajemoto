@@ -127,7 +127,7 @@ class VisibilidadConductor extends ConsumerWidget {
           Semantics(
             header: true,
             child: const Text(
-              'Ven de mí',
+              'Mi ficha',
               style: TextStyle(
                 fontSize: Letra.grande,
                 fontWeight: FontWeight.w700,
@@ -184,7 +184,7 @@ class VisibilidadConductor extends ConsumerWidget {
             const SizedBox(height: Medidas.xs),
             FilaInterruptor(
               key: const Key('interruptor-ficha'),
-              titulo: 'Mi ficha',
+              titulo: 'Que me encuentren',
               icono: Icons.badge,
               detalle: permisos.ficha
                   ? null
@@ -369,7 +369,7 @@ class _InterruptorNumero extends StatelessWidget {
   final String clave;
   final VisibilidadEstado estado;
 
-  /// En el perfil, bajo «Ven de mí»: título corto y, encendido, sin explicación.
+  /// En el perfil, bajo «Mi ficha»: título corto y, encendido, sin explicación.
   final bool corto;
 
   @override

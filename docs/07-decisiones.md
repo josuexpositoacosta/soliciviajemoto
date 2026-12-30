@@ -89,6 +89,8 @@ Valores propuestos que el admin puede cambiar en la tabla `ajustes` (fase 6) o q
 - **Avisos con la app cerrada (7.1):** publicada la parte del servidor, apagada, hasta ver que Firebase llega por la red cubana.
 - **A quién le llega un pedido:** decide la distancia, no el nombre de la ciudad. De partida 10 km, y se puede subir desde control.
 - **Borrar la cuenta:** botón al final de Perfil, dos confirmaciones y se borra al momento. Queda el dinero, sin nombre.
+  - Decidido por Claude, se puede cambiar: tampoco se puede con el dinero de un domicilio encima, ni siendo administrador (otro le quita antes el permiso).
+  - Con un pago sin confirmar se avisa de que esos días se pierden, y se deja borrar. Quien vuelve tiene una cuenta nueva y vacía.
 - **Nombres en Perfil del conductor:** «Recibo» pasa a «Qué acepto» y «Ven de mí» a «Mi ficha».
 - **Foto de un negocio quitada desde control:** al dueño se le dice el motivo.
 - **WhatsApp y SMS:** se abren siempre con el mensaje ya escrito, según desde dónde se llega.

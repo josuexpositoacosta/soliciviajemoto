@@ -228,7 +228,8 @@ Future<T?> abrirHoja<T>(
   ),
 );
 
-/// Pregunta antes de algo que no se deshace. true si se confirma.
+/// Pregunta antes de algo que no se deshace. true si se confirma. Con [noPrimero], el «no» va arriba y es el botón
+/// principal: para lo que no puede salir de tocar sin mirar.
 Future<bool> confirmar(
   BuildContext context, {
   required String titulo,
@@ -236,6 +237,7 @@ Future<bool> confirmar(
   required String si,
   required String no,
   bool peligro = true,
+  bool noPrimero = false,
   IconData? icono,
 }) async {
   final respuesta = await showModalBottomSheet<bool>(
@@ -253,19 +255,28 @@ Future<bool> confirmar(
               color: Paleta.de(context).tenue,
             ),
           ),
-          Boton(
-            key: const Key('confirmar-si'),
-            texto: si,
-            icono: icono,
-            tipo: peligro ? TipoBoton.peligro : TipoBoton.primario,
-            alPulsar: () => Navigator.of(context).pop(true),
-          ),
+          if (!noPrimero)
+            Boton(
+              key: const Key('confirmar-si'),
+              texto: si,
+              icono: icono,
+              tipo: peligro ? TipoBoton.peligro : TipoBoton.primario,
+              alPulsar: () => Navigator.of(context).pop(true),
+            ),
           Boton(
             key: const Key('confirmar-no'),
             texto: no,
-            tipo: TipoBoton.tonal,
+            tipo: noPrimero ? TipoBoton.primario : TipoBoton.tonal,
             alPulsar: () => Navigator.of(context).pop(false),
           ),
+          if (noPrimero)
+            Boton(
+              key: const Key('confirmar-si'),
+              texto: si,
+              icono: icono,
+              tipo: peligro ? TipoBoton.peligro : TipoBoton.primario,
+              alPulsar: () => Navigator.of(context).pop(true),
+            ),
           SizedBox(height: MediaQuery.paddingOf(context).bottom),
         ],
       ),

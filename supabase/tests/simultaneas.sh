@@ -1682,4 +1682,38 @@ medir "lo que deben los 5.000, con los dos descuentos" "(select count(privado.es
 medir "solicitudes cerca, con km de más" "$(cerca)" "$(persona 9)"
 medir "control, los del tercer nivel" "public.control_conductores('{\"nivel\": \"3\"}')"
 
+# 20. Un conductor borra su cuenta mientras un cliente acepta su precio: o hay viaje y no se borra, o se borra y no hay viaje. Con datos ya
+# confirmados, y con otro viaje suyo terminado.
+borrar() { como "$1" "select public.borrar_mi_cuenta()" "${2:-0}"; }
+de_borrar() {
+  sql <<'SQL'
+delete from auth.users where right(id::text, 4) in ('08e1', '08e2') and id::text like '00000000-0000-0000-0000-%';
+insert into auth.users (id) select ('00000000-0000-0000-0000-0000000008' || s)::uuid from unnest(array['e1', 'e2']) s;
+insert into perfiles (id, nombre, rol, ciudad, ubicacion, ubicacion_en, telefono, telefono_visible)
+select ('00000000-0000-0000-0000-0000000008' || s)::uuid, 'De paso', rol::rol_usuario, 'Borralandia', '-79.96 22.4', now(), '+53 5 000 0820', true
+from (values ('e1', 'cliente'), ('e2', 'conductor')) v(s, rol);
+insert into vehiculos (conductor_id, tipo, marca, chapa, color) values ('00000000-0000-0000-0000-0000000008e2', 'moto', 'Suzuki', 'P800820', 'Roja');
+insert into licencias (usuario_id, hasta) select id, now() + interval '30 days' from perfiles where ciudad = 'Borralandia' on conflict do nothing;
+insert into solicitudes (id, cliente_id, origen, ciudad) values
+  ('80000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000008e1', '-79.96 22.4', 'Borralandia');
+insert into solicitudes (id, cliente_id, conductor_id, origen, ciudad, estado, recogida_en, cerrada_en) values
+  ('80000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-0000000008e1', '00000000-0000-0000-0000-0000000008e2', '-79.96 22.4', 'Borralandia',
+   'completada', now() - interval '2 days', now() - interval '2 days');
+insert into ofertas (id, solicitud_id, conductor_id, precio, moneda, distancia_m, estado) values
+  ('80000000-0000-0000-0000-0000000000e2', '80000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000008e2', 100, 'CUP', 0, 'enviada'),
+  ('80000000-0000-0000-0000-0000000000e4', '80000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-0000000008e2', 100, 'CUP', 0, 'aceptada');
+update solicitudes set oferta_aceptada_id = '80000000-0000-0000-0000-0000000000e4' where id = '80000000-0000-0000-0000-0000000000e3';
+SQL
+}
+queda() {
+  sql -c "select (select estado from solicitudes where id = '$(id e1)') || ' ' || (select count(*) from auth.users where id::text like '%-0000000008e2')
+    || ' ' || (select estado || ' ' || (conductor_id is null) from solicitudes where id = '$(id e3)')"
+}
+de_borrar
+a_la_vez "aceptar e1 e2 3" "borrar e2"
+igual "acepta y a la vez el conductor borra: hay viaje y no se borra" "bien error PT409 asignada 1 completada false" "$r1 $r2 $codigo$(queda)"
+de_borrar
+a_la_vez "borrar e2 3" "aceptar e1 e2"
+igual "borra y a la vez le aceptan: no hay viaje" "bien error PT409 abierta 0 completada true" "$r1 $r2 $codigo$(queda)"
+
 [ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }

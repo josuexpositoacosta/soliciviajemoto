@@ -33,7 +33,7 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// Pestaña «Perfil»: el conductor ve primero su plan, sus cuadros, qué recibe y qué ven de él; después, para los dos,
-/// sus datos, cambiar de tipo y salir.
+/// sus datos, cambiar de tipo, salir y borrar la cuenta.
 class PerfilPantalla extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -163,7 +163,7 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                   if (domicilios || auxilio) ...[
                     ListaFilas(
                       key: const Key('que-recibes'),
-                      titulo: 'Recibo',
+                      titulo: 'Qué acepto',
                       filas: [
                         if (domicilios) const _FilaDomicilios(),
                         if (auxilio) const FilaQuieroAyudar(),
@@ -214,6 +214,18 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                   const SizedBox(height: Medidas.sm),
                   ListaFilas(filas: [salir]),
                 ],
+                // Aparte y lo último: que no se toque queriendo salir.
+                const SizedBox(height: Medidas.l),
+                ListaFilas(
+                  filas: [
+                    FilaAccion(
+                      key: const Key('boton-borrar-cuenta'),
+                      icono: Icons.delete_forever,
+                      titulo: 'Borrar mi cuenta',
+                      alPulsar: () => context.push(Rutas.borrarCuenta).ignore(),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),

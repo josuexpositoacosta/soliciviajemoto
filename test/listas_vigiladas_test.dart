@@ -59,6 +59,8 @@ const recorridos = <String, Set<String>>{
   },
   // Las novedades: tres como mucho, en una hoja corta.
   'lib/features/funciones/tira_novedades.dart': {'destinos', 'textos'},
+  // Qué se borra y qué se queda: textos fijos.
+  'lib/features/perfil/borrar_cuenta_pantalla.dart': {'[…]'},
   // Los tres niveles.
   'lib/features/niveles/nivel_pantalla.dart': {'var n = 1; n <= 3; n++'},
   // Cuadros de la hoja: tres, o los tipos de domicilio (12 como mucho, lo limita el servidor); y los servicios, tres.
