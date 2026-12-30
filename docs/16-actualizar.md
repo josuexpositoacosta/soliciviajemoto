@@ -105,3 +105,6 @@ Hay que **guardar siempre las dos APK de cada versión publicada**: sin ellas no
 No admite el permiso de instalar aplicaciones en una app como esta. Ese permiso está solo en `android/app/src/actualizar/`, y se deja
 fuera al compilar: `flutter build appbundle --android-project-arg play=true`. La app mira si lo lleva: si no, manda a Google Play. Actions compila las dos y lo comprueba en cada una (`tool/publicar/permiso.sh`). Una copia repartida
 por Google Play tampoco se puede pasar a otro teléfono, porque va en trozos.
+
+Además, la app pide `USE_EXACT_ALARM` («Avisarme antes» de una actividad), que Google Play restringe a despertadores y calendarios: si algún día
+va a Google Play, hay que quitarlo o justificarlo allí. No afecta a GitHub ni a Apklis.

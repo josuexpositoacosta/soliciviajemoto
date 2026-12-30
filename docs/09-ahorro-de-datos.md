@@ -66,6 +66,8 @@ datos; si no los hay, no hacer nada para no gastar batería.
 | `FOREGROUND_SERVICE` y `FOREGROUND_SERVICE_LOCATION` | No | Declarar el servicio |
 | `ACCESS_NETWORK_STATE` | No | Saber si hay red |
 | `WAKE_LOCK` | No | Que el teléfono no se duerma a mitad de un envío (1 min como mucho cada vez) |
+| `RECEIVE_BOOT_COMPLETED` | No | Volver a poner «Avisarme antes» de una actividad al encender el teléfono |
+| `USE_EXACT_ALARM` (Android 13 o más) y `SCHEDULE_EXACT_ALARM` (12 y 12L) | No | Que «Avisarme antes» suene a su hora. Google Play restringe `USE_EXACT_ALARM` a despertadores y calendarios; no afecta a GitHub ni a Apklis |
 | Ubicación «todo el tiempo» | **No se pide** | Solo haría falta para arrancar con la app cerrada |
 
 La notificación se explica antes de pedir su permiso, una sola vez.
@@ -175,9 +177,9 @@ Requisito del usuario (23-12-2026): el GPS debe funcionar «sin datos ni wifi, n
    datos. Solo saber la ciudad pide una consulta pequeña, y no se hace con el mapa alejado.
 4. Sin consultas repetidas: los transportes cercanos se piden al abrir, al volver a la app, al tocar «Actualizar» y, si falló por la red, una
    vez cuando vuelve. Con el mapa a la vista, además, una por minuto, hasta 5 min sin tocar la pantalla. Con la lista, nunca. Filtrar por distancia o tipo no pide nada.
-5. Conexión en vivo (Realtime) solo con la pantalla de ofertas o de solicitudes delante. Con la app cerrada, aviso push.
-   Por eso «Te eligió a ti» solo llega con la app delante: en segundo plano el canal está cerrado, y hasta el push (7.1) el
-   conductor no se entera de su minuto.
+5. Conexión en vivo (Realtime) solo con la pantalla de ofertas o de solicitudes delante. Con la app cerrada, el push (7.1, por Firebase) está hecho y
+   **apagado** hasta probarlo por la red cubana: mientras, «Te eligió a ti» solo llega con la app delante, porque en segundo plano el canal está
+   cerrado.
    Si no conecta, se reintenta con espera creciente (5 s a 1 min). Mientras, las ofertas se consultan cada 20 s y, tras
    seis consultas sin novedad, cada 40 s.
 6. Foto de perfil: iniciales por defecto; la foto se baja una vez y pequeña.
@@ -285,7 +287,7 @@ Documentación oficial, consultada el 22-12-2026:
 | Un viaje entero del cliente, sin mapa | ≤ 100 KB |
 | Conductor disponible 8 h | ≤ 1,5 MB |
 
-Son metas, no medidas. Se comprueban con el contador de datos por aplicación de Android.
+Son metas, no medidas: con la ola 8 encendida se miden en la tarea 8I1, pendiente. Se comprueban con el contador de datos por aplicación de Android.
 
 ## Contar «Llamar» y «SMS»
 
