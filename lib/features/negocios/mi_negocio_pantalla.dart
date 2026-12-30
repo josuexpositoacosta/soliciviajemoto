@@ -175,6 +175,33 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
     siNo: 'No se pudo abrir WhatsApp. Escríbenos al +$numero.',
   ).ignore();
 
+  /// Elige otra y sale sola, sin pasar por «Cambiar datos».
+  Future<void> _otraFoto(MiNegocio n) async {
+    if (_haciendo != null) return;
+    setState(() {
+      _haciendo = 'otra-foto';
+      _error = null;
+    });
+    final fotos = ref.read(porMandarProvider).fotos;
+    var (:jpg, :fallo) = await elegirFoto();
+    if (!mounted) return;
+    if (jpg != null) {
+      if (await fotos.poner(n.id, ref.read(nuevoIdProvider)(), jpg)) {
+        await fotos.soltar(n.id);
+        if (mounted) {
+          fotos.enviar(ref.read(servidorNegociosProvider)).ignore();
+        }
+      } else {
+        fallo = noSeGuardoFoto;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _haciendo = null;
+      _error = fallo;
+    });
+  }
+
   Future<void> _borrar(MiNegocio n, {required bool sinMandar}) async {
     final si = await confirmar(
       context,
@@ -384,6 +411,26 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
               : 'No se puso tu foto: ${foto.motivo}. Toca «Cambiar datos» para elegir otra.',
           icono: foto.motivo == null ? Icons.image : Icons.error,
           tono: foto.motivo == null ? null : TonoNota.error,
+        ),
+      ],
+      if (n.motivoFoto case final motivo?
+          when foto == null || !foto.lista || foto.motivo != null) ...[
+        hueco,
+        Nota(
+          key: const Key('foto-quitada'),
+          texto:
+              'Quitamos la foto de tu negocio: $motivo\nLo demás sigue igual.',
+          icono: Icons.hide_image,
+          tono: TonoNota.aviso,
+        ),
+        hueco,
+        Boton(
+          key: const Key('otra-foto'),
+          texto: 'Poner otra foto',
+          icono: Icons.add_a_photo,
+          tipo: TipoBoton.tonal,
+          cargando: _haciendo == 'otra-foto',
+          alPulsar: () => unawaited(_otraFoto(n)),
         ),
       ],
       if (n.semana case final s? when n.fase == FaseNegocio.publicado) ...[

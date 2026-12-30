@@ -161,6 +161,7 @@ class ServidorDueno {
         if (sinFoto case final no?) throw no;
         return poner({
           'foto': datos['p_foto'],
+          'foto_motivo': null,
           if (filas[id]!['estado'] == 'publicado') 'cambios': 'por_revisar',
         });
       case traerFoto:
@@ -583,6 +584,47 @@ void main() {
     expect(servidor.de('guardar_negocio').single['p_datos'], {'foto': null});
     expect(servidor.de(subirFoto), isEmpty);
     expect(servidor.de('enviar_negocio'), isEmpty);
+  });
+
+  testWidgets('si le quitaron la foto lee por qué, y pone otra desde ahí', (
+    tester,
+  ) async {
+    movil(tester);
+    final servidor = ServidorDueno()
+      ..filas['n1'] = _fila('publicado', {
+        'foto_motivo': 'La foto no es del negocio.',
+      });
+    _elige(null);
+    await _miNegocio(tester, servidor, escala: 2);
+    // Si no elige ninguna, todo sigue igual.
+    await tocar(tester, 'otra-foto');
+    expect(
+      find.textContaining('La foto no es del negocio.', skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(servidor.de(subirFoto), isEmpty);
+    expect(_clave('foto-quitada', enEscena: false), findsOneWidget);
+
+    _elige(base64Decode(fotoDePrueba));
+    servidor.sinRed = true;
+    await tocar(tester, 'otra-foto');
+    // Sin internet espera en el teléfono, y ya no se le pide otra.
+    expect(_clave('foto-quitada', enEscena: false), findsNothing);
+    expect(_clave('foto-sin-subir', enEscena: false), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('puesta la otra foto, el motivo desaparece', (tester) async {
+    movil(tester);
+    final servidor = ServidorDueno()
+      ..filas['n1'] = _fila('publicado', {'foto_motivo': 'No se ve.'});
+    _elige(base64Decode(fotoDePrueba));
+    await _miNegocio(tester, servidor);
+    await tocar(tester, 'otra-foto');
+    expect(servidor.de(subirFoto), hasLength(1));
+    expect(_clave('foto-quitada', enEscena: false), findsNothing);
+    expect(_clave('foto-sin-subir', enEscena: false), findsNothing);
+    expect(find.textContaining('Estamos revisando tus cambios'), findsOneWidget);
   });
 
   testWidgets('con las fotos apagadas no se ofrecen', (tester) async {

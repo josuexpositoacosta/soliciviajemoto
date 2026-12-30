@@ -61,6 +61,18 @@ begin
 exception when sqlstate 'PT404' then
   return false;
 end $$;
+-- La quita control, con la marca de ahora.
+create function pg_temp.quita(n integer, motivo text) returns jsonb language plpgsql as $$
+begin
+  perform pg_temp.soy('ad');
+  return public.control_quitar_foto_negocio(pg_temp.neg(n), (public.control_negocio(pg_temp.neg(n)) ->> 'cambiada_en')::timestamptz, motivo);
+end $$;
+-- Los avisos de d1 que hablan de una foto quitada.
+create function pg_temp.avisos() returns text[] language sql security definer as $$
+  select coalesce(array_agg(x.texto order by x.id), '{}') from privado.novedades x
+  where x.usuario_id = pg_temp.id('d1') and x.app = 'viajes' and x.tipo = 'negocios' and x.texto like 'Quitamos la foto%';
+$$;
+create function pg_temp.mio() returns jsonb language sql as $$ select public.mis_negocios() -> 'filas' -> 0 $$;
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
 insert into auth.users (id, email) select pg_temp.id(s), 'foto-' || s || '@prueba.test' from unnest(array['d1', 'd2', 'c1', 'ad']) s;
@@ -223,7 +235,82 @@ begin
   assert not r ? 'cambios' and pg_temp.hay(1) = '', r::text;
 end $$;
 
--- 7. Nadie llena la base: como mucho dos por negocio y un tope al día, que no se salta borrando el negocio.
+-- 7. La quita control: con motivo, se borra de verdad, sigue publicado sin revisión y su dueño lo lee hasta que pone otra.
+do $$
+declare r jsonb; marca timestamptz;
+begin
+  perform pg_temp.base('delete from privado.negocio_fotos_dia');
+  perform pg_temp.soy('d1');
+  perform pg_temp.falla(format('select public.control_quitar_foto_negocio(%L, now(), ''No.'')', pg_temp.neg(1)), '42501');
+  set local role anon;
+  perform pg_temp.falla(format('select public.control_quitar_foto_negocio(%L, now(), ''No.'')', pg_temp.neg(1)), '42501');
+  set local role authenticated;
+  perform pg_temp.sube(1, 41);
+  perform pg_temp.decide(1, 'publicar');
+  perform pg_temp.falla('select pg_temp.quita(1, ''  '')', '22023', 'motivo');
+  perform pg_temp.falla('select pg_temp.quita(1, null)', '22023', 'motivo');
+  perform pg_temp.falla('select pg_temp.quita(1, repeat(''x'', 81))', '22023', 'motivo');
+  perform pg_temp.falla(format('select public.control_quitar_foto_negocio(%L, now() - interval ''1 day'', ''No.'')', pg_temp.neg(1)), 'PT409', 'cambio');
+  perform pg_temp.falla(format('select public.control_quitar_foto_negocio(%L, null, ''No.'')', pg_temp.neg(1)), 'PT409', 'cambio');
+  assert pg_temp.hay(1) = '41' and pg_temp.avisos() = '{}', 'lo que falla no quita ni avisa';
+
+  r := pg_temp.quita(1, ' La foto no es del negocio. ');
+  assert pg_temp.hay(1) = '' and not r -> 'datos' ? 'foto' and r ->> 'estado' = 'publicado' and not r ? 'enviado_en', r::text;
+  assert r -> 'historial' -> 0 ->> 'que' = 'quitar_foto' and r -> 'historial' -> 0 ->> 'motivo' = 'La foto no es del negocio.'
+     and r -> 'historial' -> 0 ->> 'por' = 'ad@prueba.test', r::text;
+  assert pg_temp.avisos() = array['Quitamos la foto de «Taller Nuevo»: La foto no es del negocio.'], pg_temp.avisos()::text;
+  -- Repetirla, también con la marca de antes: ni falla ni avisa dos veces.
+  marca := (pg_temp.fila(1)).cambiada_en;
+  perform pg_temp.quita(1, 'Otro motivo');
+  perform public.control_quitar_foto_negocio(pg_temp.neg(1), now() - interval '1 day', 'Otro motivo');
+  assert (pg_temp.fila(1)).cambiada_en = marca and cardinality(pg_temp.avisos()) = 1;
+  perform pg_temp.soy('c1');
+  assert public.negocio(pg_temp.neg(1)) ->> 'nombre' = 'Taller Nuevo' and not public.negocio(pg_temp.neg(1))::text like '%foto%', 'la gente no lee el motivo';
+  perform pg_temp.soy('d1');
+  assert pg_temp.mio() ->> 'foto_motivo' = 'La foto no es del negocio.' and pg_temp.mio() ->> 'estado' = 'publicado' and not pg_temp.mio() ? 'cambios';
+  -- Cambiar otra cosa no lo quita; con las fotos apagadas no sale.
+  assert public.guardar_negocio(pg_temp.neg(1), '{"telefono": "50006003"}') ? 'foto_motivo';
+  perform pg_temp.ajusta('{"neg_foto": false}');
+  perform pg_temp.soy('d1');
+  assert not pg_temp.mio() ? 'foto_motivo';
+  perform pg_temp.ajusta('{"neg_foto": true}');
+  perform pg_temp.soy('d1');
+  r := pg_temp.sube(1, 42);
+  assert not r ? 'foto_motivo' and r ->> 'cambios' = 'por_revisar' and (pg_temp.fila(1)).foto_motivo is null, 'al poner otra desaparece';
+
+  -- La que se ve y la que espera, las dos. Lo demás que esperaba sigue esperando.
+  perform pg_temp.decide(1, 'publicar');
+  perform pg_temp.soy('d1');
+  perform pg_temp.sube(1, 43);
+  perform public.guardar_negocio(pg_temp.neg(1), '{"nombre": "Taller Cuarto"}');
+  assert pg_temp.hay(1) = '42,43';
+  r := pg_temp.quita(1, 'No.');
+  assert pg_temp.hay(1) = '' and r ? 'enviado_en' and r -> 'antes' = '{"nombre": "Taller Nuevo"}' and r -> 'datos' ->> 'nombre' = 'Taller Cuarto', r::text;
+  perform pg_temp.soy('d1');
+  assert pg_temp.mio() ->> 'cambios' = 'por_revisar' and pg_temp.mio() ->> 'foto_motivo' = 'No.';
+  perform public.guardar_negocio(pg_temp.neg(1), '{"nombre": "Taller Nuevo"}');
+
+  -- Si solo esperaba la foto, y rechazada, no queda nada pendiente ni su motivo.
+  perform pg_temp.sube(1, 44);
+  perform pg_temp.decide(1, 'rechazar', 'No se ve.');
+  r := pg_temp.quita(1, 'No.');
+  assert pg_temp.hay(1) = '' and not r ? 'antes' and not r ? 'enviado_en' and not r ? 'motivo' and r ->> 'estado' = 'publicado', r::text;
+
+  -- Uno nuevo, sin publicar: sigue esperando.
+  perform pg_temp.soy('d2');
+  perform public.guardar_negocio(pg_temp.neg(3), pg_temp.ficha('Ponchera Inventada', 'Ponchera'));
+  perform pg_temp.sube(3, 45);
+  perform public.enviar_negocio(pg_temp.neg(3));
+  r := pg_temp.quita(3, 'No.');
+  assert pg_temp.hay(3) = '' and r ->> 'estado' = 'por_revisar' and r ? 'enviado_en', r::text;
+  -- Sin dueño no hay a quién decírselo.
+  perform pg_temp.base(format('update public.negocios set dueno_id = null, foto_motivo = null, foto = %L where id = %L', pg_temp.foto(46), pg_temp.neg(3)));
+  perform pg_temp.quita(3, 'No.');
+  assert (pg_temp.fila(3)).foto is null and (pg_temp.fila(3)).foto_motivo is null;
+  perform pg_temp.base(format('delete from public.negocios where id = %L', pg_temp.neg(3)));
+end $$;
+
+-- 8. Nadie llena la base: como mucho dos por negocio y un tope al día, que no se salta borrando el negocio.
 do $$
 declare i integer;
 begin
@@ -245,7 +332,7 @@ begin
 end $$;
 reset role;
 
--- 8. La limpieza se lleva la de un borrador viejo y la de un cambio rechazado que se quedó así; la que se ve y la que espera, no.
+-- 9. La limpieza se lleva la de un borrador viejo y la de un cambio rechazado que se quedó así; la que se ve y la que espera, no.
 insert into public.negocios (id, dueno_id, estado, nombre, publicado_en, enviado_en, foto, propuesta, motivo, cambiada_en)
 select pg_temp.neg(x.n), pg_temp.id('d2'), x.estado, 'Viejo', case when x.estado = 'publicado' then now() end, x.enviado, pg_temp.foto(x.n), x.propuesta, x.motivo, now() - interval '91 days'
 from (values (21, 'borrador', null::timestamptz, null::jsonb, null), (22, 'publicado', null, jsonb_build_object('foto', pg_temp.foto(32)), 'No'),
@@ -261,7 +348,7 @@ do $$ begin
   assert pg_temp.hay(24) = '24,34';
 end $$;
 
--- 9. Al borrar la cuenta, todas las suyas y su cuenta del día.
+-- 10. Al borrar la cuenta, todas las suyas y su cuenta del día.
 delete from auth.users where id in (pg_temp.id('d1'), pg_temp.id('d2'));
 do $$ begin
   assert not exists (select 1 from privado.negocio_fotos) and not exists (select 1 from privado.negocio_fotos_dia);

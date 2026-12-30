@@ -18,10 +18,25 @@ const traerFoto = 'foto_negocio';
 /// Lo que admite el servidor.
 const maximoFoto = 60 * 1024;
 
-/// La que elija, ya pequeña y sin los datos del original; null si no elige. Lanza [PlatformException].
-Future<Uint8List?> elegirFoto() =>
-    const MethodChannel('soliciviajemoto/foto')
+/// La que elija, ya pequeña y sin los datos del original, o por qué no se pudo. Sin ninguna de las dos, no eligió.
+Future<({Uint8List? jpg, String? fallo})> elegirFoto() async {
+  Uint8List? jpg;
+  String? fallo;
+  try {
+    jpg = await const MethodChannel('soliciviajemoto/foto')
         .invokeMethod<Uint8List>('elegir', maximoFoto);
+  } on PlatformException catch (e) {
+    fallo = e.code == 'sin_selector'
+        ? 'Este teléfono no tiene con qué elegir fotos.'
+        : 'Esa foto no se puede usar. Prueba con otra.';
+  } on MissingPluginException {
+    fallo = 'Aquí no se pueden elegir fotos.';
+  }
+  return (jpg: jpg, fallo: fallo);
+}
+
+const noSeGuardoFoto =
+    'No se pudo guardar la foto. Mira si el teléfono tiene sitio.';
 
 /// Una sin subir. Con [lista] sale sola; sin ella, es del formulario y espera a «Guardar». [motivo]: el servidor no la
 /// quiso.

@@ -33,6 +33,9 @@ class MiNegocio {
   String get nombre => _texto('nombre') ?? 'Mi negocio';
   String? get motivo => _texto('motivo');
 
+  /// Por qué le quitaron la foto. null: no se la quitaron, o ya puso otra.
+  String? get motivoFoto => _texto('foto_motivo');
+
   /// El WhatsApp al que preguntar por qué se rechazó. null: no hay, o no está rechazado.
   String? get ayuda => fase == FaseNegocio.rechazado ? _texto('ayuda') : null;
 
