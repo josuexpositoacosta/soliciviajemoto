@@ -287,7 +287,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | 8A0a | App: pieza común de lista que carga solo lo que se ve y por páginas ([regla 8](17-ola-8.md#reglas-comunes)), con su prueba de 1 000 filas. Pasar a ella las que ya existen y pueden crecer: archivo, Mis conductores, Mi día, buscar conductor, buscar lugar, Mis lugares y ofertas. **Hecha y en verde (28-12-2026):** `lib/core/ui/lista_por_partes.dart`; `test/listas_vigiladas_test.dart` avisa si aparece una lista nueva sin ella. En el celular: más de 10 viajes pasados, que lleguen solos y «Reintentar» sin red; Mis conductores, quitar y deshacer; buscar conductor y lugar con letra grande. **Visto en el Redmi:** 13 viajes que llegan solos, posición, buscadores y Mis lugares; 1,4 % de cuadros lentos. Falta quitar y «Deshacer», y «Reintentar» sin red | P2 | 🏋️ | etapa 1 | 🧪 |
-| 8A0c | Lo que queda de la regla 8, corto hoy: solicitudes del conductor y lista de «cerca» (hasta 30, dentro de la hoja del mapa: toca `mapa_con_hoja.dart`), y en la base páginas de 20 en `mis_viajes` y por partes en `mis_conductores` (hoy hasta 100 de una vez). En control, la base da de una vez o con tope fijo `control_tarifas`, `pago_para_control`, `control_bajas`, `control_asignaciones`, `control_ficha`, `control_ajustes` y `control_funciones`; y `control_por_revisar` pide de 30 en 30 | P3 | 🏋️ | 8A0a, 8A2 | 🔄 |
+| 8A0c | Lo que queda de la regla 8, corto hoy: solicitudes del conductor y lista de «cerca» (hasta 30, dentro de la hoja del mapa: toca `mapa_con_hoja.dart`), y en la base páginas de 20 en `mis_viajes` y por partes en `mis_conductores` (hoy hasta 100 de una vez). En control, la base da de una vez o con tope fijo `control_tarifas`, `pago_para_control`, `control_bajas`, `control_asignaciones`, `control_ficha`, `control_ajustes` y `control_funciones`; y `control_por_revisar` pide de 30 en 30 | P3 | 🏋️ | 8A0a, 8A2 | 🧪 |
 | 8A0b | Control: la misma pieza. Hoy `core/ui/pantalla.dart` construye todas las filas; pasar Conductores, Pagos, Por revisar e historial. **Hecha y en verde (28-12-2026)**, con la hora «4:12 p. m.». En el celular: Conductores, Pagos, Por revisar y Quién no la usa hasta el final y sin red; volver de una ficha; el «?» en listas largas | P2 | 🏋️ | 8.0 | 🧪 |
 | 8A1 | Base: funciones, campos con límites, historial, `control_funciones` y `control_cambiar_funcion`. **Hecha y aplicada en la nube (28-12-2026);** prueba 35 en verde también allí. Sin `desde_version` una función no se puede encender: cada grupo la pone en su migración, con su `privado.en_marcha_<clave>()`. Se ve en el celular con 8A4 | P2 | 🪶 | 8.0 | 🧪 |
 | 8A2 | Base: `funciones` y `novedades` en `abrir_app`, solo si cambió, y `funcion_vale` según la versión de la app. **Hecha y en verde (28-12-2026).** Una app ya instalada recibe lo mismo byte por byte. **Aplicada en la nube:** 10, 13, 21, 34, 35 y 36 en verde allí | P2 | 🪶 | 8A1 | 🧪 |
@@ -364,7 +364,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8F2 | Base: buscar por páginas, productos con fecha, visitas y llamadas, denuncias, vencer, limpieza, y que cuente como referido. Y que el dueño pueda borrar su negocio, confirmando antes (decidido el 29-12-2026). Hecha en `feat/negocios-buscar` **Aplicada en la nube (29-12-2026), apagada.** | P3 | 🪶 | 8F1, 8D1 | 🧪 |
 | 8F3 | App: NE1 y NE2, y «Pedir domicilio» desde la ficha. **Hecha y unida (29-12-2026)**, con «Pedir domicilio» como botón propio en el inicio, «Más servicios» que abre Negocios, y el Perfil del conductor con lo que quiere recibir e Invitar arriba. En el celular: cuánto mapa queda, también con letra grande | P3 | 🏋️ | 8F2, 8A3, 8C3 | 🧪 |
 | 8F4 | App: NE3 con borrador, y NE4. **Hecha y unida (29-12-2026)**, con las ofertas. En el celular: los 4 pasos con teclado, cerrar la app a mitad, mandar con mala conexión, el mapa y los calendarios | P3 | 🏋️ | 8F2, 8A3 | 🧪 |
-| 8F5 | Base y app: foto opcional, ligera y borrada con el negocio | P3 | 🏋️ | 8F4 | 🔄 |
+| 8F5 | Base y app: foto opcional, ligera y borrada con el negocio | P3 | 🏋️ | 8F4 | 🧪 |
 | 8F6 | Control: CN1, CN2 y CN3 **Unida (29-12-2026).** Falta verla en el celular | P3 | 🏋️ | 8F2, 8A4 | 🧪 |
 | 8F7 | Base: tarifa de negocio y poder deber dos cosas a la vez (plan y negocio) | P3 | 🪶 | 8F2, 8D2, V6 | ⬜ |
 | 8F8 | App y control: pagar y cobrar el negocio. `neg_cobro` no se enciende antes | P3 | 🏋️ | 8F7, V8B | ⬜ |
@@ -372,7 +372,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8F10 | App: NE5, el producto en la fila de NE1, «Ver todo» en NE2, y marcar uno o varios artículos para preguntar o pedir a domicilio, sin cobro. **Hecha y unida (29-12-2026).** En el celular: el mensaje entero con 20 artículos, volver de WhatsApp y pedir a domicilio con la lista | P3 | 🏋️ | 8F3, 8F9, 8A0a | 🧪 |
 | 8F11 | App: NE6, añadir y cambiar artículos, «Hay» de un toque y cambios guardados sin red. **Hecha y unida (29-12-2026).** En el celular: sin datos, tocar «No hay», cambiar un precio, cerrar, abrir y volver a poner datos; «Deshacer»; más de 30 artículos | P3 | 🏋️ | 8F4, 8F9, 8A0a | 🧪 |
 | 8F12 | Control: ver el catálogo en CN2 y ocultar un artículo con su motivo. **Hecha y unida (29-12-2026).** En el celular: ocultar, deshacer, quitar una oferta y llegar desde una denuncia | P3 | 🪶 | 8F6, 8F9, 8A0b | 🧪 |
-| 8F13 | App: botón al WhatsApp de ayuda en un negocio rechazado | P3 | 🪶 | 8F4 | 🔄 |
+| 8F13 | App: botón al WhatsApp de ayuda en un negocio rechazado | P3 | 🪶 | 8F4 | 🧪 |
 | V8F | Comprobación: alta, rechazo, publicación, precio viejo, vencimiento, categoría nueva sin cambiar la app, negocio con 300 artículos, agotar uno sin red, mandar una lista de varios y bytes por página. 8F7 y 8F8 no la frenan: se comprueban aparte | P3 | 🏋️ | 8F1–8F6, 8F9–8F12 | ⬜ |
 
 ### Grupo G · Actividades
@@ -391,15 +391,15 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8H1 | Base: contador de viajes propio, subir, bajar avisando, km de más, descuento e insignia. **Hecha y aplicada (29-12-2026)**, apagada | P3 | 🪶 | 8D2, 8C2 | 🧪 |
 | 8H2 | App: NI1, aviso de subida e insignia en la ficha y la oferta. **Hecha y unida (29-12-2026).** En el celular: las tres columnas con letra grande y que la insignia no empuje el precio | P3 | 🏋️ | 8H1, 8A3 | 🧪 |
 | 8H3 | Control: nivel y su porqué en la ficha del conductor, y filtro. **Hecha y unida (29-12-2026).** En el celular: la ficha, el filtro y cambiar los tres nombres | P3 | 🏋️ | 8H1, 8A4 | 🧪 |
-| 8H4 | Base y pantallas: tope de viajes que cuentan con el mismo cliente (3 al mes; se enciende, se apaga y se cambia en control), de dónde sale el descuento en la ficha de control, contar aparte los descuentos por nivel y por invitar en la vista previa de una tarifa, y el nivel al buscar un conductor. **Antes de encender Niveles** | P3 | 🏋️ | 8H1–8H3 | 🔄 |
+| 8H4 | Base y pantallas: tope de viajes que cuentan con el mismo cliente (3 al mes; se enciende, se apaga y se cambia en control), de dónde sale el descuento en la ficha de control, contar aparte los descuentos por nivel y por invitar en la vista previa de una tarifa, y el nivel al buscar un conductor. **Antes de encender Niveles** | P3 | 🏋️ | 8H1–8H3 | 🧪 |
 | V8H | Comprobación: subir por viajes y por referidos, bajar, cambiar metas y que al nuevo no se le quite nada | P3 | 🏋️ | 8H1–8H3 | ⬜ |
 
 ### Grupo K · Cuentas
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
-| 8K1 | Base: primer paso del repaso de seguridad de las cuentas, solo apuntar; control lo ve. No cambia nada para nadie. Antes de cobrar | P1 | 🏋️ | 8B16 | 🔄 |
-| 8K2 | Control: ver la foto de un negocio antes de aprobarla y motivo «La foto no es del negocio»; lista de cuentas de la 8K1; «Ver más» en los historiales; y lo que deje la 8H4. **La foto, antes de encender Negocios** | P2 | 🏋️ | 8F5, 8A0c, 8H4, 8K1 | ⬜ |
+| 8K1 | Base: primer paso del repaso de seguridad de las cuentas, solo apuntar; control lo ve. No cambia nada para nadie. Antes de cobrar | P1 | 🏋️ | 8B16 | 🧪 |
+| 8K2 | Control: ver la foto de un negocio antes de aprobarla y motivo «La foto no es del negocio»; lista de cuentas de la 8K1; «Ver más» en los historiales; y lo que deje la 8H4. **La foto, antes de encender Negocios** | P2 | 🏋️ | 8F5, 8A0c, 8H4, 8K1 | 🧪 |
 
 ### Grupo J · Control fácil de entender y con recorrido
 

@@ -70,7 +70,7 @@ Contrato que siguen las dos apps:
 - `completar_registro(p_rol, p_telefono, p_telefono_visible, p_marca, p_chapa, p_color, p_tipo, p_plazas)`.
 - `enviar_posicion(p_lat, p_lon)`: guarda la última posición y no devuelve nada. Si va a recoger a alguien, se la manda a ese cliente
   (evento `posicion`).
-- `transportes_en_mapa(p_ubicacion, p_ciudad, p_tipo, p_radio)` → `lat`, `lon`, `distancia_m`, `tipo`, `hace_min`, `ficha`. Es la que
+- `transportes_en_mapa(p_ubicacion, p_ciudad, p_tipo, p_radio)` → `lat`, `lon`, `distancia_m`, `tipo`, `hace_min`, `ficha` y, solo en quien puede recibir un domicilio y con la función encendida, `dom`. Es la que
   llama la app (`p_radio` y `ficha`: [ola 2c](#conductores-cerca-ola-2c)). Distancia, radio y orden salen de la posición **ya redondeada** a ~100 m, y `distancia_m` va a 100 m:
   con la exacta se podría deducir dónde está un conductor consultando desde varios puntos.
 - `conductores_cercanos(p_ubicacion, p_ciudad, p_tipo, p_minimo, p_limite)` → `conductor_id`, `distancia_m`, `hace_min`.
@@ -160,7 +160,7 @@ queda el recorrido.
 
 | Función | Quién | Devuelve |
 |---|---|---|
-| `mis_viajes(p_antes, p_antes_id, p_desde)` | Los dos | `{viajes, mas}`: 10 viajes propios con conductor, de los últimos `lim_viajes_meses` (12 meses), el último primero. Sin teléfono ni chapa. `p_antes*`: la página siguiente; `p_desde`: solo lo nuevo |
+| `mis_viajes(p_antes, p_antes_id, p_desde, p_cuantos)` | Los dos | `{viajes, mas}`: `p_cuantos` viajes propios (10 si no se dice, 50 como mucho) con conductor, de los últimos `lim_viajes_meses` (12 meses), el último primero. Sin teléfono ni chapa. `p_antes*`: la página siguiente; `p_desde`: solo lo nuevo |
 | `viaje_contacto(p_id)` | Los dos | `telefono`, `tipo`, `marca`, `color`, `chapa`, `guardable`, `guardado`, al abrir un viaje terminado o sin cerrar. El cliente ve teléfono y chapa solo si el conductor los enseña hoy; el conductor no recibe el teléfono de un viaje terminado. Cancelado: nada |
 
 La app guarda en el teléfono la lista (sin contactos) y después pide solo lo nuevo. Cada página pesa unos 3 KB.
@@ -239,6 +239,8 @@ solo `numeros_de_ficha` (y el teléfono, `mis_conductores`).
 | `guardar_conductor(p_solicitud)` | Cliente | Guarda en «Mis conductores» al del viaje **terminado** y devuelve el `id` de lo guardado. Máximo 100 |
 | `quitar_conductor(p_id)` | Cliente | Lo quita |
 | `mis_conductores()` | Cliente | `id`, `nombre`, `telefono`, `tipo`, `marca`, `color`, `ficha`, `disponible`. El último guardado, primero |
+| `mis_conductores_por_partes(p_antes, p_antes_id, p_cuantos)` | Cliente | Lo mismo, de 20 en 20 (50 como mucho). `p_antes*`: `guardado_en` e `id` del último recibido |
+| `control_cambios(p_que, p_persona, p_antes)` | Control | Quién cambió qué, de 20 en 20 y lo último primero: `ajustes`, `funciones` o la `licencia` de una persona |
 | `permitir_guardarme(p_permitir)` | Conductor | Con `false` sale de todas las listas y nadie puede volver a guardarlo. Se lee en `perfiles.guardable` |
 
 - **Ficha:** apagada de fábrica. El identificador son 12 letras al azar y **cambia al apagarla y encenderla**: lo que guardaron los
