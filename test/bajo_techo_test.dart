@@ -147,6 +147,11 @@ void main() {
         AuthFalso(conSesion: AuthFalso.yunior),
         gps: gps,
         escalaTexto: escala,
+        // Con su punto ya dicho, como al pedir sin señal.
+        memoria: {
+          'copia.punto':
+              '{"usuario":"u1","datos":{"punto":[22.4063,-79.9649],"en":${ahoraPrueba.millisecondsSinceEpoch},"nombre":"Gimnasio de Boxeo","ciudad":"Santa Clara"}}',
+        },
       );
       await irAPedir(tester);
       await _tocar(tester, _k('buscar-destino'));
@@ -160,12 +165,17 @@ void main() {
         of: _k('buscar-destino'),
         matching: find.text('Calle Maceo'),
       );
-      expect(destino.hitTestable(), findsOneWidget);
+      expect(destino, findsOneWidget);
       final abajo = tester.getRect(destino).bottom;
+      final boton = _k('boton-pedir-ofertas');
       expect(
         abajo,
-        lessThanOrEqualTo(tester.getRect(_k('boton-pedir-ofertas')).top),
+        lessThanOrEqualTo(tester.getRect(boton).top),
+        reason:
+            'recogida ${tester.getRect(_k('corregir-recogida'))}, '
+            'destino ${tester.getRect(destino)}, botón ${tester.getRect(boton)}',
       );
+      expect(destino.hitTestable(), findsOneWidget);
       expect(tester.getRect(_boton).top, greaterThanOrEqualTo(abajo));
     });
   }
