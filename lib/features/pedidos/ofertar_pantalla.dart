@@ -248,10 +248,10 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
   Future<void> _retirar(MiOferta oferta) async {
     final si = await confirmar(
       context,
-      titulo: '¿Retirar tu oferta?',
-      detalle: 'El cliente dejará de verla. Puedes ofrecer otra después.',
+      titulo: '¿Retirar tu precio?',
+      detalle: 'El cliente dejará de verlo. Puedes dar otro después.',
       si: 'Retirar',
-      no: 'Dejarla',
+      no: 'Dejarlo',
     );
     if (!si || !mounted || _enviando || _retirando) return;
     setState(() {
@@ -318,7 +318,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
 
   /// La cerraron antes de que ofreciera.
   Widget _yaNoEsta() => PantallaConPie(
-    cabecera: const Cabecera(titulo: 'Tu oferta'),
+    cabecera: const Cabecera(titulo: 'Tu precio'),
     cuerpo: [
       const SizedBox(height: Medidas.l),
       Vacio(
@@ -360,7 +360,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
     final retirar = _botonRetirar(oferta, 'Retirar');
     return PantallaConPie(
       cabecera: const Cabecera(
-        titulo: 'Tu oferta',
+        titulo: 'Tu precio',
         accion: BotonAyuda(guia: guiaOfertaEnviada, vidrio: false),
       ),
       cuerpo: [
@@ -370,7 +370,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
             key: Key('oferta-enviada'),
             icono: Icons.check_circle,
             tono: Tono.exito,
-            titulo: 'Oferta enviada',
+            titulo: 'Precio enviado',
             texto: 'Si el cliente te elige, sale aquí.',
           ),
         ),
@@ -380,8 +380,6 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
           child: MergeSemantics(
             child: Column(
               children: [
-                const EtiquetaGrupo('Tu precio'),
-                const SizedBox(height: Medidas.xs),
                 Text(
                   importeTexto(oferta.precio, oferta.moneda),
                   textAlign: TextAlign.center,
@@ -446,9 +444,9 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
         key: const Key('error-ofertar'),
         texto: fallo.faltaPrecio
             ? 'Este cliente necesita que le pongas un precio. No se envió nada: escríbelo y envía.'
-                  '${_solicitud?.oferta?.estado == EstadoOferta.enviada ? ' Tu oferta anterior sigue.' : ''}'
+                  '${_solicitud?.oferta?.estado == EstadoOferta.enviada ? ' Tu precio anterior sigue.' : ''}'
             : fallo.dudoso
-            ? '${fallo.mensaje} Repetirlo no manda dos ofertas.'
+            ? '${fallo.mensaje} Repetirlo no manda dos precios.'
             : fallo.mensaje,
         icono: fallo.motivo == MotivoFallo.sinRed
             ? Icons.cloud_off
@@ -640,7 +638,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
               _Trayecto(solicitud: s, conMapa: !mapaArriba),
               if (enviada) ...[
                 const SizedBox(height: Medidas.l),
-                _botonRetirar(oferta!, 'Retirar mi oferta'),
+                _botonRetirar(oferta!, 'Retirar mi precio'),
               ],
             ],
           ),
@@ -655,7 +653,7 @@ class _OfertarPantallaState extends ConsumerState<OfertarPantalla> {
               : _enviando
               ? 'Enviando $cuanto…'
               : sinCambios
-              ? 'Oferta enviada · $cuanto'
+              ? 'Precio enviado · $cuanto'
               : reintentar
               ? 'Reintentar · $cuanto'
               : enviada

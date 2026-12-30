@@ -119,7 +119,7 @@ const guiaOfertaEnviada = GuiaAyuda(
   id: 'oferta_enviada',
   rol: RolGuia.conductor,
   orden: 330,
-  pantalla: 'Oferta enviada',
+  pantalla: 'Precio enviado',
   pasos: [
     PasoAyuda(
       'oferta-enviada',
@@ -129,7 +129,7 @@ const guiaOfertaEnviada = GuiaAyuda(
     PasoAyuda(
       'ver-otras-solicitudes',
       'Seguir mirando',
-      'Tu oferta sigue puesta.',
+      'Tu precio sigue puesto.',
     ),
     PasoAyuda(
       'boton-cambiar-oferta',
@@ -139,7 +139,7 @@ const guiaOfertaEnviada = GuiaAyuda(
     PasoAyuda(
       'boton-retirar',
       'Retirar',
-      'El cliente deja de verla. Antes te lo preguntamos.',
+      'El cliente deja de verlo. Antes te lo preguntamos.',
     ),
   ],
 );

@@ -110,7 +110,7 @@ void main() {
       expect(find.text('Llevar a: Hospital Arnaldo Milián'), findsNWidgets(3));
       expect(find.text('3 cerca'), findsOneWidget);
       expect(find.text('150 CUP · esperando respuesta'), findsOneWidget);
-      expect(find.text('150 CUP · rechazada'), findsOneWidget);
+      expect(find.text('150 CUP · rechazado'), findsOneWidget);
       await tocar(tester, 'solicitud-s3');
       expect(find.text('Dar otro precio'), findsOneWidget);
       expect(find.text('3 de 3'), findsOneWidget);
@@ -215,7 +215,7 @@ void main() {
       final o = pedidos.ofertasEnviadas.values.single;
       expect((o.precio, o.moneda, o.llegaMin), (30, 'USD', 10));
       // Se queda diciendo que salió; de ahí, a las demás.
-      expect(find.text('Oferta enviada'), findsOneWidget);
+      expect(find.text('Precio enviado'), findsOneWidget);
       expect(find.text('30 USD'), findsOneWidget);
       expect(find.text('Llegas en 10 min'), findsOneWidget);
       await tocar(tester, 'ver-otras-solicitudes');
@@ -253,7 +253,7 @@ void main() {
       await darPrecio(tester, 's1');
       await tocar(tester, 'boton-enviar-oferta');
       expect(find.byKey(const Key('error-ofertar')), findsOneWidget);
-      expect(find.textContaining('no manda dos ofertas'), findsOneWidget);
+      expect(find.textContaining('no manda dos precios'), findsOneWidget);
       expect(find.text('Reintentar · 100 CUP'), findsOneWidget);
       // Salir y volver conserva la oferta pendiente.
       await tocar(tester, 'boton-volver');
@@ -266,7 +266,7 @@ void main() {
         'enviarOferta p1',
       ]);
       expect(pedidos.ofertasEnviadas, hasLength(1));
-      expect(find.text('Oferta enviada'), findsOneWidget);
+      expect(find.text('Precio enviado'), findsOneWidget);
       expect(find.text('100 CUP'), findsOneWidget);
     });
 
@@ -279,11 +279,11 @@ void main() {
         ..fallos['enviarOferta'] = [sinRed];
       await conductor(tester, pedidos, lista: true);
       await darPrecio(tester, 's1');
-      expect(find.text('Oferta enviada'), findsOneWidget);
+      expect(find.text('Precio enviado'), findsOneWidget);
       expect(find.byKey(const Key('campo-precio')), findsNothing);
       await tocar(tester, 'boton-cambiar-oferta');
       // Lo mismo que ya está enviado no se manda otra vez.
-      expect(find.text('Oferta enviada · 150 CUP'), findsOneWidget);
+      expect(find.text('Precio enviado · 150 CUP'), findsOneWidget);
       await tocar(tester, 'boton-enviar-oferta');
       expect(pedidos.veces('enviarOferta'), 0);
 
@@ -296,7 +296,7 @@ void main() {
         'enviarOferta p1',
         'enviarOferta p2',
       ]);
-      expect(find.text('Oferta enviada'), findsOneWidget);
+      expect(find.text('Precio enviado'), findsOneWidget);
       expect(find.text('170 CUP'), findsOneWidget);
     });
 
@@ -321,7 +321,7 @@ void main() {
       pedidos.freno = null;
       freno.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Oferta enviada'), findsOneWidget);
+      expect(find.text('Precio enviado'), findsOneWidget);
       expect(pedidos.veces('enviarOferta'), 1);
     });
 
@@ -376,7 +376,7 @@ void main() {
       await tocar(tester, 'boton-cambiar-oferta');
       await tocar(tester, 'precio-mas');
       await tocar(tester, 'boton-volver');
-      expect(find.text('Oferta enviada'), findsOneWidget);
+      expect(find.text('Precio enviado'), findsOneWidget);
       expect(find.text('150 CUP'), findsOneWidget);
       await tocar(tester, 'boton-volver');
       expect(find.byKey(const Key('ficha-s1')), findsOneWidget);
@@ -618,7 +618,7 @@ void main() {
           );
           expect(tester.takeException(), isNull);
           await darPrecio(tester, 's1');
-          expect(find.text('Oferta enviada'), findsOneWidget);
+          expect(find.text('Precio enviado'), findsOneWidget);
           for (final clave in ['boton-cambiar-oferta', 'boton-retirar']) {
             expect(
               tester.getSize(find.byKey(Key(clave))).height,

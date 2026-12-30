@@ -655,9 +655,9 @@ class EtiquetaOferta extends StatelessWidget {
         Icons.hourglass_top,
         Tono.primario,
       ),
-      EstadoOferta.aceptada => ('aceptada', Icons.check_circle, Tono.exito),
-      EstadoOferta.rechazada => ('rechazada', Icons.block, Tono.peligro),
-      EstadoOferta.retirada => ('retirada', Icons.block, Tono.peligro),
+      EstadoOferta.aceptada => ('aceptado', Icons.check_circle, Tono.exito),
+      EstadoOferta.rechazada => ('rechazado', Icons.block, Tono.peligro),
+      EstadoOferta.retirada => ('retirado', Icons.block, Tono.peligro),
     };
     return Etiqueta(
       texto:

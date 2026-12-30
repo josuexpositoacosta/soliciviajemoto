@@ -320,7 +320,7 @@ void main() {
     await tocar(tester, 'a-acordar');
     expect(find.textContaining('antes de recogerlo'), findsOneWidget);
     await tocar(tester, 'boton-enviar-oferta');
-    expect(find.text('Oferta enviada'), findsOneWidget);
+    expect(find.text('Precio enviado'), findsOneWidget);
     expect(pedidos.ofertasEnviadas.values.single.precio, isNull);
     seSabeTodo();
   });
