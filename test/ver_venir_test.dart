@@ -65,9 +65,9 @@ void main() {
     expect(marcador, findsOneWidget);
     expect(find.text('hace 1 min'), findsOneWidget);
     expect(detalle(tester), 'Visto hace 1 min');
-    // Por las calles: minutos y metros.
+    // Por las calles: minutos, metros y a qué hora.
     expect(texto(tester, 'estado-titulo'), 'Llega en 4 min');
-    expect(texto(tester, 'camino-detalle'), 'a 1,1 km');
+    expect(texto(tester, 'camino-detalle'), startsWith('a 1,1 km · a la'));
     expect(trazo(tester)!.recta, isFalse);
     expect(
       find.bySemanticsLabel(RegExp('Yunior.*a 1,1 km de la recogida')),
@@ -216,7 +216,7 @@ void main() {
     final antes = pedidos.llamadas.length;
     avisos.emitir(const Aviso(TipoAviso.posicion, 's1', cerca));
     await tester.pumpAndSettle();
-    expect(texto(tester, 'camino-detalle'), 'a 370 m');
+    expect(texto(tester, 'camino-detalle'), startsWith('a 370 m · a la'));
     expect(trazo(tester)!.todo, same(todo));
     expect(trazo(tester)!.falta.first, cerca);
     expect(pedidos.llamadas.length, antes);

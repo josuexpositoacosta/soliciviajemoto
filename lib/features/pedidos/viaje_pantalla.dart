@@ -384,7 +384,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
             : r != null
             ? r.llegado
                   ? 'muy cerca de $sitio'
-                  : 'a ${metrosTexto(r.metros)}${r.porCalles ? '' : ' en línea recta'}'
+                  : 'a ${metrosTexto(r.metros)}${r.porCalles ? ' · ${aLasTexto(ahora.add(Duration(minutes: r.minutos)), de24: _de24)}' : ' en línea recta'}'
             : viene == null || meta == null
             ? null
             : metros < 100
@@ -696,7 +696,11 @@ class _Cabeza extends StatelessWidget {
             ),
           ),
           if (lejos case final lejos?)
-            Text(lejos, key: const Key('camino-detalle'), style: tenue),
+            Text(
+              horaEntera(lejos),
+              key: const Key('camino-detalle'),
+              style: tenue,
+            ),
           for (final (i, detalle) in detalles.indexed)
             Text(
               horaEntera(detalle),
