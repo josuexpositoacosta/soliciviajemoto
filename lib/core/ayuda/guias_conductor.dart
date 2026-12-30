@@ -41,7 +41,7 @@ const guiaInicioConductor = GuiaAyuda(
   id: 'inicio_conductor',
   rol: RolGuia.conductor,
   orden: 300,
-  pantalla: 'Inicio del conductor',
+  pantalla: 'Solicitudes',
   pasos: [
     PasoAyuda(
       'titulo-disponible',
