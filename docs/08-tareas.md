@@ -420,6 +420,18 @@ las reglas del negocio. Las piezas y su reparto se ajustan con el diseño aproba
 | 8J8 | Control: el «?» de cada pantalla, reescrito: qué hago aquí y qué pasa si toco esto. **Hecha y unida (29-12-2026)**, con «Lo decidió: …» en la ficha. En el celular: abrir los «?» de Pagos, de un pago y de «Cómo se busca un pago», con letra grande | P2 | 🪶 | 8J2 a 8J6 | 🧪 |
 | V8J | Comprobación en un celular, por alguien que no la hizo: cada tarea de la 8J0 sin ayuda y contando toques, la guía desde cero y dejada a medias, letra al 200 %, claro y oscuro, sin internet, y que no falta ninguna función. Con ella se cierra V5 | P1 | 🏋️ | 8J1–8J8 | ⬜ |
 
+### Grupo L · Pantallas principales más claras
+
+Pedido por Josué el 30-12-2026: «quiero que lo que va a hacer cada pantalla sea lo primero […] al momento ubicarme y decirme quienes hay cerca en una bandeja o algo. Porque el problema es que las personas no leen mucho». Y: «ninguna funcion o cosas por hacer o hecha debe quedar excluida, simplemente mejorada».
+
+Lo que se ve hoy: al abrir como cliente, la hoja enseña «Pedir viaje» y una pregunta sobre la ubicación, pero no quién hay cerca.
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 8L0 | Láminas: tres opciones del inicio del cliente, y «hoy → ahora» de las demás pantallas principales de cliente y conductor, con una tabla que diga dónde queda cada función. **Lo aprueba Josué antes de programar** | P1 | 🪶 | — | 🔄 |
+| 8L1 | App: lo aprobado, por piezas | P1 | 🏋️ | 8L0 | ⬜ |
+| V8L | Comprobación en un celular con alguien que no conozca la app: pedir un conductor sin ayuda, contando toques | P1 | 🏋️ | 8L1 | ⬜ |
+
 ### Grupo I · Cierre
 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
