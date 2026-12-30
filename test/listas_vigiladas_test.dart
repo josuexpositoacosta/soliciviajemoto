@@ -178,6 +178,8 @@ const recorridos = <String, Set<String>>{
     'estado.viajes ?? const <Viaje>[]',
     'ref.watch(entregasProvider).values',
   },
+  // Lo que le pagan y, en un domicilio, lo que cobra para otro: una o dos líneas.
+  'lib/features/pedidos/viaje_conductor_pantalla.dart': {'lineas.indexed'},
   // Cuatro motivos y las categorías (30 como mucho) en sus fichas; los primeros artículos de una ficha; los tres huecos
   // de «Buscando». Las filas de la búsqueda van por partes.
   'lib/features/negocios/negocio_pantalla.dart': {
@@ -252,8 +254,11 @@ const recorridos = <String, Set<String>>{
     'widget.contenido',
     'widget.pie.indexed',
   },
-  // Nombres de los lugares, para una frase.
-  'lib/features/perfil/perfil_pantalla.dart': {'mios.guardados'},
+  // Los nombres de los lugares, para una frase; y tres cuadros.
+  'lib/features/perfil/perfil_pantalla.dart': {
+    'cuadros.indexed',
+    'mios.guardados',
+  },
   // Transportes y colores: valores fijos.
   'lib/features/registro/transporte_pantalla.dart': {
     '_colores',

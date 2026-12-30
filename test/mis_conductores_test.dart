@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
-import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 
@@ -110,7 +109,10 @@ void main() {
             ConductorGuardado(id: 'm$n', nombre: 'Conductor $n'),
         ],
     );
-    final construidas = find.byType(DatosConductor, skipOffstage: false);
+    final construidas = find.byKey(
+      const Key('menu-conductor'),
+      skipOffstage: false,
+    );
     expect(construidas, findsAtLeastNWidgets(1));
     expect(construidas.evaluate().length, lessThan(40));
   });
@@ -180,12 +182,17 @@ void main() {
       telefono: telefono,
     );
     expect(find.text('Yunior Pérez Muñoz'), findsOneWidget);
-    expect(find.textContaining('Moto · Suzuki GN 125 · roja'), findsOneWidget);
-    // Dayana no tiene ficha activa: de ella no se dice nada.
-    expect(find.text('Disponible ahora'), findsOneWidget);
-    expect(find.text('No disponible ahora'), findsNothing);
+    // Dayana no tiene ficha activa: de ella no se dice si está libre.
+    expect(find.text('Libre · moto'), findsOneWidget);
+    expect(find.textContaining('Ocupado'), findsNothing);
     await tocarEn(tester, 'g1', 'boton-llamar');
-    await tocarEn(tester, 'g1', 'boton-sms');
+    // Lo demás, en su ficha.
+    await tocarEn(tester, 'g1', 'menu-conductor');
+    expect(find.textContaining('Moto · Suzuki GN 125 · roja'), findsOneWidget);
+    expect(find.text('Disponible ahora'), findsOneWidget);
+    await tocar(tester, 'menu-sms');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(telefono.llamadas, ['tel +53 5 123 4567', 'sms +53 5 123 4567']);
     expect(en('g2', 'boton-llamar'), findsNothing);
     expect(find.text('Su teléfono ahora no está disponible.'), findsOneWidget);
@@ -210,7 +217,7 @@ void main() {
       find.textContaining('Llamar y SMS funcionan sin internet'),
       findsOneWidget,
     );
-    expect(find.text('Disponible ahora'), findsNothing);
+    expect(find.textContaining('Libre'), findsNothing);
     await tocarEn(tester, 'g1', 'boton-llamar');
     expect(telefono.llamadas, ['tel +53 5 123 4567']);
 
@@ -344,6 +351,16 @@ void main() {
     expect(en('g2', 'pedirle'), findsNothing);
     await tocarEn(tester, 'g1', 'pedirle');
     expect(find.text('Lo ve primero'), findsOneWidget);
+  });
+
+  testWidgets('los libres van primero', (tester) async {
+    // Con la letra de las pruebas cada fila es alta.
+    movil(tester, alto: 2000);
+    await abrir(tester, ConductoresFalso()..lista = [dayana, yunior]);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('conductor-g1'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('conductor-g2'))).dy),
+    );
   });
 
   testWidgets('el del último viaje se puede guardar más tarde', (tester) async {
@@ -503,7 +520,7 @@ void main() {
         await tester.pump(const Duration(minutes: 2));
         await tocar(tester, 'destino-0');
         await tocar(tester, 'destino-1');
-        for (final c in ['menu-conductor', 'boton-sms', 'boton-llamar']) {
+        for (final c in ['menu-conductor', 'pedirle', 'boton-llamar']) {
           await bajarA(tester, en('g1', c));
           expect(
             tester.getSize(en('g1', c)).height,

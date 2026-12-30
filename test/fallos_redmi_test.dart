@@ -355,7 +355,7 @@ void main() {
           find.descendant(
             of: find.descendant(
               of: find.byKey(const Key('boton-cambiar-ubicacion')),
-              matching: find.text('Santiago de Cuba'),
+              matching: find.text('Estoy en Santiago de Cuba'),
             ),
             matching: find.byType(RichText),
           ),
@@ -529,7 +529,7 @@ void main() {
     movil(tester);
     await arrancar(tester, sesion());
     await tocar(tester, 'destino-1');
-    expect(find.text('Mis conductores'), findsOneWidget);
+    expect(find.text('Los tuyos'), findsOneWidget);
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
     expect(find.text('¿A dónde vas?'), findsOneWidget);
@@ -559,7 +559,7 @@ void main() {
       await tocar(tester, 'casilla-telefono');
       await tocar(tester, 'boton-guardar-transporte');
       expect(perfil.rol, Rol.conductor);
-      expect(find.text('Conductor · Santa Clara'), findsOneWidget);
+      expect(find.text('Conductor'), findsOneWidget);
       await tocar(tester, 'destino-0');
       expect(find.text('Ahora no te ven'), findsOneWidget);
     });
@@ -576,7 +576,7 @@ void main() {
       await tocar(tester, 'confirmar-si');
       expect(perfil.rol, Rol.cliente);
       expect(perfil.disponible, isFalse);
-      expect(find.text('Cliente · Santa Clara'), findsOneWidget);
+      expect(find.text('Cliente'), findsOneWidget);
 
       // Al volver a conductor, sus datos siguen ahí.
       await tocar(tester, 'boton-cambiar-tipo');

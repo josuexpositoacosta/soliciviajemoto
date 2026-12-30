@@ -14,12 +14,14 @@ Future<LicenciaFalsa> conLicencia(
   WidgetTester tester,
   Licencia? l, {
   double escala = 1,
+  PerfilFalso? perfil,
 }) async {
   final falsa = LicenciaFalsa(l);
   await arrancar(
     tester,
     AuthFalso(conSesion: AuthFalso.yunior),
     licencia: falsa,
+    perfil: perfil,
     escalaTexto: escala,
   );
   return falsa;
@@ -322,9 +324,7 @@ void main() {
         );
         await tester.tap(find.byKey(const Key('destino-2')));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(
-          find.byKey(const Key('boton-mi-licencia')),
-        );
+        await tester.ensureVisible(find.byKey(const Key('boton-mi-licencia')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('boton-mi-licencia')));
         await tester.pumpAndSettle();
@@ -340,6 +340,34 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  }
+
+  for (final (licencia, estado) in [
+    (activa, 'Al día'),
+    (
+      const Licencia(
+        estado: EstadoLicencia.activa,
+        tipo: TipoLicencia.prueba,
+        dias: 23,
+      ),
+      'Prueba',
+    ),
+  ]) {
+    testWidgets('el perfil dice arriba cómo está el plan: $estado', (
+      tester,
+    ) async {
+      movil(tester);
+      await conLicencia(tester, licencia, perfil: inicio.conductor());
+      await tester.tap(find.byKey(const Key('destino-2')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('boton-mi-licencia')),
+          matching: find.text(estado),
+        ),
+        findsWidgets,
+      );
+    });
   }
 
   testWidgets('al cliente no se le enseña «Mi plan»', (tester) async {

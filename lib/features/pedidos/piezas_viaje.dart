@@ -162,7 +162,11 @@ class MapaViaje extends StatefulWidget {
     this.buscando,
     this.trazo,
     this.ayuda,
+    this.sobreMapa,
   });
+
+  /// Un botón sobre el mapa, abajo a la izquierda.
+  final Widget? sobreMapa;
 
   /// El «?», arriba a la derecha.
   final Widget? ayuda;
@@ -360,10 +364,17 @@ class _MapaViajeState extends State<MapaViaje> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            const Expanded(
-              child: Align(
-                alignment: Alignment.bottomLeft,
-                child: AtribucionOsm(),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.sobreMapa case final boton?) ...[
+                    boton,
+                    const SizedBox(height: Medidas.s),
+                  ],
+                  const AtribucionOsm(),
+                ],
               ),
             ),
             const SizedBox(width: Medidas.s),
@@ -469,10 +480,14 @@ class PersonaViaje extends StatelessWidget {
     required this.detalle,
     super.key,
     this.recibe,
+    this.conPrecio = true,
   });
 
   final Viaje viaje;
   final String detalle;
+
+  /// false si el precio ya está a la vista en otro sitio.
+  final bool conPrecio;
 
   /// Quien recibe el domicilio, en vez de la otra parte del viaje: sin precio, que no es con él.
   final String? recibe;
@@ -514,11 +529,11 @@ class PersonaViaje extends StatelessWidget {
                 key: const Key('viaje-detalle'),
                 style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
               ),
-              if (debajo && recibe == null) precio,
+              if (debajo && conPrecio && recibe == null) precio,
             ],
           ),
         ),
-        if (!debajo && recibe == null) ...[
+        if (!debajo && conPrecio && recibe == null) ...[
           const SizedBox(width: Medidas.s),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 130),
@@ -728,7 +743,9 @@ Future<Cierre?> masOpciones(
         separacion: Medidas.sm,
         children: [
           Text(
-            'Tu viaje con ${primerNombre(viaje.nombre)}',
+            viaje.domicilio == null
+                ? 'Tu viaje con ${primerNombre(viaje.nombre)}'
+                : 'El domicilio de ${primerNombre(viaje.nombre)}',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           Ruta(recogida: recogida, destino: viaje.destino),

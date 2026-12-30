@@ -453,7 +453,7 @@ void main() {
       await tocar(tester, 'destino-1');
       await mirar(tester, 'Hoy');
       await tocar(tester, 'destino-2');
-      await mirar(tester, 'Ficha pública');
+      await mirar(tester, 'Mi ficha');
       await ir(tester, 'boton-mi-licencia');
       await mirar(tester, 'Cómo vas');
     });

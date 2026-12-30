@@ -292,8 +292,6 @@ class _Avance extends StatelessWidget {
               key: const Key('avance-version'),
               value: parte,
               minHeight: 8,
-              color: Colores.primario,
-              backgroundColor: Paleta.de(context).superficieAlta,
             ),
           ),
           const SizedBox(height: Medidas.s),

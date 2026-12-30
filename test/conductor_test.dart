@@ -464,8 +464,7 @@ void main() {
       await tocar(tester, 'boton-sms');
       expect(telefono.llamadas, ['tel +53 5 765 4321', 'sms +53 5 765 4321']);
       expect(find.byType(FlutterMap), findsOneWidget);
-      await tocar(tester, 'mas-opciones');
-      await tocar(tester, 'mapas-recogida');
+      await tocar(tester, 'como-llegar');
       expect(telefono.llamadas.last, 'mapa 22.4067,-79.9647 Recogida');
     });
 
@@ -558,11 +557,12 @@ void main() {
           ..asignarme('s1');
         await conductor(tester, pedidos);
         await tocar(tester, 'viaje-s1');
-        await tocar(tester, 'mas-opciones');
+        // «Terminar» está en «Más»; «Cancelar», a la vista.
+        if (terminado) await tocar(tester, 'mas-opciones');
         await tocar(tester, boton);
         await tocar(tester, 'confirmar-no');
         expect(find.byKey(const Key('error-viaje')), findsNothing);
-        await tocar(tester, 'mas-opciones');
+        if (terminado) await tocar(tester, 'mas-opciones');
         await tocar(tester, boton);
         await tocar(tester, 'confirmar-si');
         expect(find.byKey(const Key('error-viaje')), findsOneWidget);
@@ -676,6 +676,7 @@ void main() {
           }
           await tocar(tester, 'mas-opciones');
           expect(tester.takeException(), isNull);
+          await tocar(tester, 'cerrar-mas');
           await tocar(tester, 'boton-cancelar-viaje');
           expect(tester.takeException(), isNull);
           await tocar(tester, 'confirmar-no');

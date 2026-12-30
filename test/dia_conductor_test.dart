@@ -384,6 +384,10 @@ void main() {
           expect(tester.takeException(), isNull);
           await _abrirDia(tester);
           expect(find.byKey(const Key('resumen-hoy')), findsOneWidget);
+          expect(
+            tester.getSize(find.byKey(const Key('actualizar-mi-dia'))).height,
+            greaterThanOrEqualTo(48),
+          );
           expect(tester.takeException(), isNull);
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();

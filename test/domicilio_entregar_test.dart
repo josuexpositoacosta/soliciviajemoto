@@ -40,7 +40,11 @@ PedidosFalso llevando(WidgetTester tester, {Domicilio domicilio = entero}) =>
       ..asignarme('s1', telefono: deAna);
 
 String titulo(WidgetTester tester) =>
-    tester.widget<TarjetaSiguiente>(clave('estado-viaje')).titulo;
+    switch (tester.widget(clave('estado-viaje'))) {
+      // El conductor lo lleva en la hoja; el cliente, en la tarjeta del mapa.
+      final Text t => t.data!,
+      final w => (w as TarjetaSiguiente).titulo,
+    };
 
 Future<void> codigo(WidgetTester tester, String cifras) async {
   for (final c in cifras.split('')) {
@@ -89,10 +93,17 @@ void main() {
       expect(titulo(tester), 'Ve a recogerlo');
       // Aún no se habla de quien recibe, ni hay nada que «terminar».
       expect(find.text('Marta Gil'), findsNothing);
-      for (final k in ['boton-ya-llegue', 'boton-terminar', 'mas-opciones']) {
+      for (final k in ['boton-ya-llegue', 'boton-terminar']) {
         expect(clave(k), findsNothing, reason: k);
       }
       expect(find.textContaining('viaje'), findsNothing);
+      // En «Más» tampoco hay nada que terminar ni que cancelar.
+      await tocar(tester, 'mas-opciones');
+      for (final k in ['boton-terminar', 'boton-cancelar-viaje']) {
+        expect(clave(k), findsNothing, reason: k);
+      }
+      expect(find.textContaining('viaje'), findsNothing);
+      await tocar(tester, 'cerrar-mas');
       await tocar(tester, 'boton-llamar');
       // Un toque no basta: pregunta, y dice que después nadie cancela.
       await tocar(tester, 'boton-ya-lo-tengo');

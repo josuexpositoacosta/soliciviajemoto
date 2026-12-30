@@ -49,9 +49,7 @@ final _conUltimo = {
 final _puntoViejo = {
   'copia.punto': _copia({
     'punto': [22.4063, -79.9649],
-    'en': ahoraPrueba
-        .subtract(const Duration(hours: 5))
-        .millisecondsSinceEpoch,
+    'en': ahoraPrueba.subtract(const Duration(hours: 5)).millisecondsSinceEpoch,
     'nombre': 'Parque Vidal',
     'ciudad': 'Santa Clara',
   }),
@@ -220,14 +218,16 @@ void main() {
     ) async {
       movil(tester);
       await perfil(tester, _memoria(auxilio: true, referidos: true));
-      expect(find.text('Qué quieres recibir'), findsOneWidget);
+      expect(find.text('Recibo'), findsOneWidget);
+      expect(find.text('Ven de mí'), findsOneWidget);
       final orden = [
         for (final clave in [
+          'boton-mi-licencia',
+          'boton-datos-conductor',
+          'boton-invitar',
           'interruptor-domicilios',
           'interruptor-ayudar',
-          'boton-invitar',
           'visibilidad',
-          'boton-datos-conductor',
           'boton-salir',
         ])
           arriba(tester, clave),
@@ -243,7 +243,9 @@ void main() {
       }
     });
 
-    testWidgets('solo ayuda encendida: el grupo lleva una fila', (tester) async {
+    testWidgets('solo ayuda encendida: el grupo lleva una fila', (
+      tester,
+    ) async {
       movil(tester);
       await perfil(tester, _memoria(domicilio: false, auxilio: true));
       expect(_k('que-recibes'), findsOneWidget);
@@ -258,8 +260,8 @@ void main() {
       movil(tester);
       await perfil(tester, _memoria(domicilio: false, referidos: true));
       expect(_k('que-recibes'), findsNothing);
-      expect(find.text('Qué quieres recibir'), findsNothing);
-      expect(arriba(tester, 'boton-invitar'), lessThan(150));
+      expect(find.text('Recibo'), findsNothing);
+      expect(arriba(tester, 'boton-invitar'), lessThan(260));
     });
 
     for (final escala in [1.4, 2.0]) {

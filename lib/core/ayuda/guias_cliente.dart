@@ -490,14 +490,14 @@ const guiaMisConductores = GuiaAyuda(
       'Por nombre, teléfono o chapa.',
     ),
     PasoAyuda(
+      'primer-guardado',
+      'Tus guardados',
+      'Desde aquí les llamas. Toca su nombre para ver su ficha, mandarle un SMS o quitarlo.',
+    ),
+    PasoAyuda(
       'sugerido',
       'El último',
       'Guarda al conductor de tu último viaje con un toque.',
-    ),
-    PasoAyuda(
-      'primer-guardado',
-      'Tus guardados',
-      'Desde aquí les llamas. Los tres puntos sirven también para quitarlos.',
     ),
   ],
 );
@@ -630,7 +630,7 @@ const guiaPerfilCliente = GuiaAyuda(
     ),
     PasoAyuda(
       'boton-cambiar-tipo',
-      'Ser conductor',
+      'Ganar como conductor',
       'Pon los datos de tu transporte y recibe pedidos.',
     ),
     PasoAyuda(

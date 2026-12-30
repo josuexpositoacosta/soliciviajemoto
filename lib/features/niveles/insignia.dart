@@ -30,9 +30,16 @@ class InsigniaNivel extends ConsumerWidget {
 
 /// «Enseñar mi insignia», en «Lo que ven los clientes» y en «Mi nivel». En el primer nivel no hay insignia que ocultar.
 class InterruptorInsignia extends ConsumerStatefulWidget {
-  const new({super.key, this.relleno = const EdgeInsets.all(Medidas.m)});
+  const new({
+    super.key,
+    this.relleno = const EdgeInsets.all(Medidas.m),
+    this.corto = false,
+  });
 
   final EdgeInsets relleno;
+
+  /// En el perfil: título corto y, encendido, sin explicación.
+  final bool corto;
 
   @override
   ConsumerState<InterruptorInsignia> createState() =>
@@ -58,9 +65,12 @@ class _InterruptorInsigniaState extends ConsumerState<InterruptorInsignia> {
       children: [
         FilaInterruptor(
           key: const Key('interruptor-insignia'),
-          titulo: 'Enseñar mi insignia',
+          titulo: widget.corto ? 'Mi insignia' : 'Enseñar mi insignia',
+          icono: widget.corto ? Icons.workspace_premium : null,
           detalle: estado.ensena
-              ? 'Los clientes ven «${datos.nombre}» junto a tu nombre'
+              ? (widget.corto
+                    ? null
+                    : 'Los clientes ven «${datos.nombre}» junto a tu nombre')
               : estado.porOcultar
               ? 'Oculta. Falta enviarlo: se manda al volver la conexión'
               : 'Oculta: los clientes no la ven',
