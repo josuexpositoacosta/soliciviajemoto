@@ -928,6 +928,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     final mapa = MapaViaje(
       puntos: [?_b.recogida, ?_b.destinoPunto],
       encuadre: (_b.recogida, _b.destinoPunto),
+      arribaALaVista: true,
       trazo: _camino.trazo,
       marcadores: [
         if (_b.recogida case final punto?)

@@ -138,9 +138,7 @@ class Hoja extends StatelessWidget {
           sliver: SliverMainAxisGroup(
             slivers: [
               for (final trozo in trozos)
-                trozo is FilasDeHoja
-                    ? trozo
-                    : SliverToBoxAdapter(child: trozo),
+                trozo is FilasDeHoja ? trozo : SliverToBoxAdapter(child: trozo),
             ],
           ),
         ),
@@ -187,6 +185,7 @@ class MapaConHoja extends StatefulWidget {
     this.control,
     this.altoPin = 0,
     this.topeRecogida = 0.5,
+    this.arribaALaVista = false,
   });
 
   final Widget mapa;
@@ -207,6 +206,9 @@ class MapaConHoja extends StatefulWidget {
 
   /// Qué parte del alto puede tapar como mucho la hoja recogida.
   final double topeRecogida;
+
+  /// La hoja recogida se queda más baja si hace falta para que quepa [arriba].
+  final bool arribaALaVista;
 
   @override
   State<MapaConHoja> createState() => _MapaConHojaState();
@@ -417,10 +419,7 @@ class _MapaConHojaState extends State<MapaConHoja>
         clave.currentContext == null &&
         sitio.pixels < sitio.maxScrollExtent) {
       sitio.jumpTo(
-        math.min(
-          sitio.pixels + sitio.viewportDimension,
-          sitio.maxScrollExtent,
-        ),
+        math.min(sitio.pixels + sitio.viewportDimension, sitio.maxScrollExtent),
       );
       await WidgetsBinding.instance.endOfFrame;
     }
@@ -524,7 +523,17 @@ class _MapaConHojaState extends State<MapaConHoja>
     final justa = _medidaRecogida == null
         ? math.min(lleno, alto * 0.4)
         : _medidaRecogida! + _asa + margen.bottom;
-    final recogida = math.min(math.min(justa, alto * widget.topeRecogida), tope);
+    final recogida = [
+      justa,
+      alto * widget.topeRecogida,
+      tope,
+      // Un dp menos por los redondeos, y siempre queda hoja de la que tirar.
+      if (widget.arribaALaVista)
+        math.max(
+          2.0 * Medidas.altoToque,
+          alto - _medidaArriba - _medidaAbajo - _sobresale - 1,
+        ),
+    ].reduce(math.min);
     final completa = lleno.clamp(recogida, tope);
     _alturas = (
       recogida: recogida,
@@ -884,11 +893,7 @@ class _Asa extends StatelessWidget {
 
 /// Cuánto hay, en dp, del centro del mapa al borde de abajo de [MapaConHoja.abajo]: lo que va ahí sabe así qué tapa.
 class BajoElCentro extends InheritedWidget {
-  const new({
-    required this.dp,
-    required super.child,
-    super.key,
-  });
+  const new({required this.dp, required super.child, super.key});
 
   final double dp;
 
@@ -952,11 +957,7 @@ class _RenderMedir extends RenderProxyBox {
 
 /// Como [_Medir], para un sliver. Lo que aún no se construye va a ojo, así que por encima de [tope] no se cuenta.
 class _MedirSliver extends SingleChildRenderObjectWidget {
-  const new({
-    required this.alMedir,
-    required this.tope,
-    required super.child,
-  });
+  const new({required this.alMedir, required this.tope, required super.child});
 
   final ValueChanged<double> alMedir;
   final double tope;
