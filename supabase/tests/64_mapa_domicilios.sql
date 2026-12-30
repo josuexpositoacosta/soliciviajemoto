@@ -92,7 +92,7 @@ end $$;
 do $$
 begin
   perform pg_temp.soy('c1');
-  assert public.transportes_en_mapa('SRID=4326;POINT(-79.95 22.4)', 'Ninguna')::text = '[]';
+  assert public.transportes_en_mapa('SRID=4326;POINT(-79.95 20.5)', 'Mapadomilandia')::text = '[]';
   perform pg_temp.falla($q$select * from privado.transportes('SRID=4326;POINT(-79.95 22.4)', 'Mapadomilandia')$q$);
   set local role anon;
   perform pg_temp.falla($q$select public.transportes_en_mapa('SRID=4326;POINT(-79.95 22.4)', 'Mapadomilandia')$q$);

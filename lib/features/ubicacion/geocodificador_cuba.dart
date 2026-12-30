@@ -4,7 +4,7 @@ import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// Ciudad y calle con internet o sin él.
 ///
-/// Cliente y conductor se emparejan por el nombre exacto de la ciudad, y el que está guardado es el de Nominatim. El
+/// Buscar un conductor por su nombre compara el nombre exacto de la ciudad, y el que está guardado es el de Nominatim. El
 /// índice del teléfono no siempre da el mismo: en el campo Nominatim dice el municipio y el índice, el caserío. Por eso
 /// **Nominatim va primero** y, si no contesta, el índice solo responde dentro de las ciudades comprobadas una a una
 /// ([ciudadesComprobadas]). Para dejar Nominatim del todo hacen falta los límites de los municipios.

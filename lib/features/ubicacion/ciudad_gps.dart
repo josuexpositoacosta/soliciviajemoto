@@ -9,8 +9,8 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
-/// El GPS dice en qué ciudad está: si no es la del perfil, la cambia. Cliente y conductor se emparejan por ella, y quien viaja
-/// seguiría viendo la de antes.
+/// El GPS dice en qué ciudad está: si no es la del perfil, la cambia. Se enseña y sirve para buscar conductores por nombre; quién
+/// está cerca lo dice la distancia.
 ///
 /// La ciudad sale del índice del teléfono, sin datos. Solo si no la sabe (en el campo) se pregunta a Nominatim, una vez cada
 /// [_cerca] metros. El estado es la última a la que se cambió, para avisar.

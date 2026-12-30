@@ -26,12 +26,14 @@
 - **Un conductor solo puede estar disponible** con teléfono visible para sus clientes y transporte registrado (lo comprueba
   un disparador en el servidor, no solo la app).
 
-## «Los más cercanos de la misma ciudad»
+## Cómo se emparejan: los más cercanos
 
-1. Al abrir la app se toma el GPS y se guarda en `perfiles.ubicacion`; con geocodificación inversa se rellena `ciudad`. El usuario puede **confirmar o corregir** la ubicación (diagrama: «Confirmar» / «Modificar ubicación»).
+1. Al abrir la app se toma el GPS y se guarda en `perfiles.ubicacion`; con geocodificación inversa se rellena `ciudad`, que es solo un texto para enseñar, para buscar por nombre y para los filtros de control. El usuario puede **confirmar o corregir** la ubicación (diagrama: «Confirmar» / «Modificar ubicación»).
 2. El conductor **disponible** actualiza su posición según [09-ahorro-de-datos.md](09-ahorro-de-datos.md).
-3. Al crear el cliente una solicitud, la ven en su lista los conductores **disponibles** de su misma `ciudad` y transporte, con licencia activa y
+3. Al crear el cliente una solicitud, la ven en su lista los conductores **disponibles** con ese transporte, con licencia activa y
    posición de los últimos 30 min, hasta **10 km** (`solicitudes_cercanas()`), ordenada por cercanía.
+   **Decide la distancia, no el nombre de la ciudad:** a 500 m uno puede ser de «Velasco» y otro de «Gibara». Quien ve un pedido puede darle precio.
+   Los límites: `transportes_en_mapa()` y `cuantos_lo_llevan()`, 10 km; `solicitudes_cercanas()`, `enviar_oferta()` y el conductor elegido, 10 km más los de su nivel.
 4. Con la app cerrada solo se avisa al conductor que el cliente eligió, y solo con los [avisos](#avisos-con-la-app-cerrada-71) encendidos.
 5. El cliente ve las ofertas con el precio **y la distancia** del conductor.
 
@@ -70,6 +72,7 @@ Contrato que siguen las dos apps:
 - `transportes_en_mapa(p_ubicacion, p_ciudad, p_tipo, p_radio)` → `lat`, `lon`, `distancia_m`, `tipo`, `hace_min`, `ficha` y, solo en quien puede recibir un domicilio y con la función encendida, `dom`. Es la que
   llama la app (`p_radio` y `ficha`: [ola 2c](#conductores-cerca-ola-2c)). Distancia, radio y orden salen de la posición **ya redondeada** a ~100 m, y `distancia_m` va a 100 m:
   con la exacta se podría deducir dónde está un conductor consultando desde varios puntos.
+  `p_ciudad` se sigue mandando, pero ya no cuenta.
 - `conductores_cercanos(p_ubicacion, p_ciudad, p_tipo, p_minimo, p_limite)` → `conductor_id`, `distancia_m`, `hace_min`.
   **Interna**: la app no puede llamarla; solo la usan funciones `security definer` del servidor.
 - `p_tipo` vacío = cualquiera. Orden: primero los de hasta 12 min, luego hasta 30 min; dentro de cada grupo, por distancia.
@@ -88,7 +91,7 @@ Contrato que siguen la base y la app. Todo se escribe con funciones; las tablas 
 | Función | Quién | Qué hace |
 |---|---|---|
 | `pedir_viaje(p_id, p_lat, p_lon, p_ciudad, p_referencia, p_destino, p_destino_lat, p_destino_lon, p_hora, p_tipo, p_nota, p_ficha)` | Cliente | Crea la solicitud. Devuelve `id`, `caduca_en`, `conductores_cerca`, `preferente_hasta` ([ola 2c](#conductores-cerca-ola-2c)) |
-| `solicitudes_cercanas()` | Conductor | Abiertas de su ciudad y transporte, cerca de su última posición: referencia, destino, hora, nota, distancia, `caduca_en`, su oferta si la hizo, y la recogida y el destino **redondeados a ~150 m** |
+| `solicitudes_cercanas()` | Conductor | Abiertas para su transporte, cerca de su última posición: referencia, destino, hora, nota, distancia, `caduca_en`, su oferta si la hizo, y la recogida y el destino **redondeados a ~150 m** |
 | `enviar_oferta(p_id, p_solicitud, p_precio, p_moneda, p_llega_min)` | Conductor | Envía su oferta o, con un `id` nuevo, cambia la que tenía (la vieja queda retirada). Devuelve `id`, `estado` |
 | `retirar_oferta(p_id)` | Conductor | La retira si no está aceptada |
 | `ofertas_recibidas(p_solicitud)` | Cliente | Precio, moneda, `llega_min`, distancia, nombre, tipo, marca y color. Sin teléfono ni chapa |

@@ -5,7 +5,7 @@ begin;
 \ir _turno_compartido.sql
 \ir _mapa.sql
 
--- c1 y c2 clientes · a1…a5 conductores: a1 y a2 motos, a3 auto, a4 moto en otra ciudad, a5 moto que nunca activa la ficha
+-- c1 y c2 clientes · a1…a5 conductores: a1 y a2 motos, a3 auto, a4 moto en otra ciudad, a más de 10 km, a5 moto que nunca activa la ficha
 insert into auth.users (id, email)
 select ('00000000-0000-0000-0000-000000000a' || s)::uuid, 'cerca-' || s || '@prueba.test'
 from unnest(array['c1', 'c2', 'a1', 'a2', 'a3', 'a4', 'a5']) s;
@@ -20,7 +20,7 @@ insert into public.perfiles (id, nombre, rol, ciudad, ubicacion, ubicacion_en, t
   ('00000000-0000-0000-0000-000000000aa3', 'Ñico Saquito', 'conductor', 'Cercalandia',
    'SRID=4326;POINT(-79.96037 22.46012)', now(), '53 5 911 0013', true),
   ('00000000-0000-0000-0000-000000000aa4', 'Yunior Lejos', 'conductor', 'Otralandia',
-   'SRID=4326;POINT(-79.95037 22.40012)', now(), '+53 5 911 0014', true),
+   'SRID=4326;POINT(-79.95037 22.70012)', now(), '+53 5 911 0014', true),
   ('00000000-0000-0000-0000-000000000aa5', 'Yunior Oculto', 'conductor', 'Cercalandia',
    'SRID=4326;POINT(-79.95137 22.40012)', now(), '+53 5 911 0015', true);
 insert into public.vehiculos (conductor_id, tipo, marca, chapa, color, plazas) values
@@ -299,7 +299,7 @@ declare a1 text := pg_temp.ficha('a1');
 begin
   perform pg_temp.sin_ventaja('ficha que no existe', 'xxxxxxxxxxxx');
   perform pg_temp.sin_ventaja('otro tipo', pg_temp.ficha('a3'), 'moto');
-  perform pg_temp.sin_ventaja('otra ciudad', pg_temp.ficha('a4'));
+  perform pg_temp.sin_ventaja('otra ciudad, lejos', pg_temp.ficha('a4'));
   update public.perfiles set disponible = false where id = '00000000-0000-0000-0000-000000000aa1';
   perform pg_temp.sin_ventaja('no disponible', a1);
   update public.perfiles set disponible = true, ubicacion_en = now() - interval '31 minutes' where id = '00000000-0000-0000-0000-000000000aa1';

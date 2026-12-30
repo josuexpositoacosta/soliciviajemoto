@@ -198,7 +198,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       final l =
           lectura ??
           await ref.read(busquedaGpsProvider.notifier).leer(pedir: true);
-      // Antes de aparecer: en la ciudad de antes no lo vería nadie de esta.
+      // Antes de aparecer: que su perfil diga la ciudad en la que está.
       await ref.read(ciudadGpsProvider.notifier).mirar(l);
       await compartir.enviarAhora(l.punto);
       await ref
