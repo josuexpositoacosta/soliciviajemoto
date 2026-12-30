@@ -159,7 +159,17 @@ Requisito del usuario (23-12-2026): el GPS debe funcionar «sin datos ni wifi, n
   de cercanos, ya en la nueva. Sin red queda en el teléfono y se sube al volver (`EsperaRed`).
 - **«Estoy aquí»** (al tocar el mapa) usa ese mismo punto confirmado y vale sin internet: la calle y la ciudad salen del teléfono.
   Con red cuesta una consulta de cercanos y, si cambia la ciudad, una escritura del perfil; «Deshacer» cuesta lo mismo. Solo sale
-  sin GPS o con uno flojo, y nunca con un pedido abierto, un viaje acordado ni en la parte del conductor.
+  sin GPS o con uno flojo, y nunca con un pedido abierto ni un viaje acordado. El conductor tiene el suyo:
+- **«Decir dónde estoy», del conductor** (30-12-2026): desde el primer segundo de búsqueda, sin esperar los 20 s. El GPS sigue encendido y corrige
+  el punto con la primera lectura buena, o con una mala que diga seguro que está lejos (la regla de `CorreccionUbicacion`).
+  - Un corte de red no lo borra (una lectura del GPS sí caduca), y queda en el teléfono para cuando se reabra la app.
+  - Se repite cada 10 min como cualquier posición: no gasta más. Al cliente le cuesta unos 12 bytes en cada mapa u oferta de quien lo puso y, en los demás,
+    solo el nombre de una columna vacía en las ofertas.
+  - A las 3 h se le pregunta «¿Sigues aquí?», y también con 20 min con red y sin posición. Sin respuesta en 10 min deja de estar disponible. Con la app
+    escondida sale en la notificación, con «Sigo aquí». En un viaje no se pregunta.
+- **Aviso para mejorar la ubicación** (30-12-2026): una tira en el inicio si la «Precisión de ubicación» está apagada (y hay Google e internet) o, para
+  el conductor, si lo está la ubicación entera; al cliente eso ya se lo dice el mapa. Se mira al abrir y al volver, sin gastar datos. Cerrada, no vuelve en
+  7 días. No sale en un viaje, buscando la posición ni con novedades.
 - **«Tu pedido» empieza en la posición del inicio** si tiene menos de 5 min, y la afina por detrás.
 - **Datos de ayuda de los satélites: descartado.** Se miró pedirlos con `LocationManager.sendExtraCommand` (`force_psds_injection`,
   `force_time_injection`) cuando hay red, para que la primera posición sin ella llegue antes. La referencia de Android solo dice que

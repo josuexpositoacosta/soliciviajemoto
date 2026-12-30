@@ -215,7 +215,6 @@ const guiaBuscarYPedir = GuiaAyuda(
 
 const guiaElegirPunto = GuiaAyuda(
   id: 'elegir_punto',
-  rol: RolGuia.cliente,
   orden: 160,
   pantalla: 'Elegir un punto en el mapa',
   pasos: [
@@ -336,7 +335,7 @@ const guiaOfertas = GuiaAyuda(
     PasoAyuda(
       'precio-primera-oferta',
       'Precio y tiempo',
-      'Lo que pide cada uno, o «Precio a acordar» si lo hablan antes de subir; debajo, lo que tarda.',
+      'Lo que pide cada uno, o «Precio a acordar» si lo hablan antes de subir; debajo, lo que tarda. «Ubicación puesta por el conductor»: el GPS aún no la confirma.',
     ),
     PasoAyuda(
       'elegir-primera',
