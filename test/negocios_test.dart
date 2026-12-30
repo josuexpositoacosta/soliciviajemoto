@@ -344,8 +344,9 @@ void main() {
 
   testWidgets('con el teclado abierto, lo encontrado se ve', (tester) async {
     movil(tester);
-    await _abrir(tester, ServidorFalso());
+    // Antes de arrancar: `arrancar` toma las medidas una vez. Sin texto escrito no cambia nada.
     tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await _abrir(tester, ServidorFalso());
     await tester.enterText(
       find.byKey(const Key('campo-buscar-negocio')),
       'ponche',
