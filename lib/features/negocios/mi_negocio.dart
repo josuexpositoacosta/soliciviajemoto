@@ -108,6 +108,9 @@ class MiNegocio {
 
   List<Oferta> get ofertas => leerOfertas(crudo['ofertas']);
 
+  /// Con la que espera revisión, si la hay.
+  String? get foto => _texto('foto');
+
   MiNegocio con(String clave, Object? valor) =>
       MiNegocio({...crudo, clave: valor}..removeWhere((_, v) => v == null));
 
@@ -210,6 +213,7 @@ class BorradorNegocio {
     'horario',
     'descripcion',
     'domicilios',
+    'foto',
   ];
 
   /// Los que, con el negocio aprobado, esperan a otra revisión.
@@ -281,6 +285,8 @@ class BorradorNegocio {
       c['lat'] = datos['lat'];
       c['lon'] = datos['lon'];
     }
+    // Aquí solo se quita: ponerla va aparte (`ColaFotos`).
+    if (c['foto'] != null) c.remove('foto');
     return c;
   }
 
@@ -440,6 +446,12 @@ class MisNegociosControl extends Notifier<MisNegocios> {
   MisNegocios build() {
     final id = ref.watch(usuarioConPerfilProvider);
     _lectura = id == null ? Future.value() : _leer(ref, id);
+    final r = ref;
+    final subidas = r.read(porMandarProvider).fotos.cambios.listen((e) async {
+      await _lectura;
+      if (r.mounted && e.fila != null) await _ponerFila(r, e.fila);
+    });
+    r.onDispose(subidas.cancel);
     return const MisNegocios();
   }
 
@@ -582,6 +594,10 @@ class MisNegociosControl extends Notifier<MisNegocios> {
       fila = MiNegocio.leer(f) ?? fila;
     }
     await _ponerFila(r, fila.crudo, olvidar: true);
+    // La foto va sola detrás: no hace esperar a lo demás y, si no llega, se repite.
+    final fotos = r.read(porMandarProvider).fotos;
+    await fotos.soltar(b.id);
+    if (r.mounted) fotos.enviar(r.read(servidorNegociosProvider)).ignore();
   }
 
   /// Se salió de la cuenta a la mitad: lo que falta no se manda con otra.
@@ -659,6 +675,8 @@ class MisNegociosControl extends Notifier<MisNegocios> {
     if (!soloAqui) await r.read(negociosRepositorioProvider).borrar(id);
     if (!r.mounted) return;
     await r.read(porMandarProvider).articulos.olvidar(id);
+    if (!r.mounted) return;
+    await r.read(porMandarProvider).fotos.quitar(id);
     if (!r.mounted) return;
     await _poner(
       r,

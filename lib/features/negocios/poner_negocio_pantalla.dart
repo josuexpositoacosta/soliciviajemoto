@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
@@ -12,12 +14,15 @@ import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
+import 'package:soliciviajemoto/features/negocios/foto_negocio.dart';
+import 'package:soliciviajemoto/features/negocios/foto_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio_hojas.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_pantalla.dart'
     show FilaNegocio;
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
+import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
 import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart' show precioTexto;
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart'
@@ -88,6 +93,9 @@ class _PonerNegocioPantallaState extends ConsumerState<PonerNegocioPantalla> {
 
   /// Ya tiene los que caben.
   bool _yaTiene = false;
+
+  bool _eligiendoFoto = false;
+  String? _falloFoto;
 
   final Map<String, GlobalKey> _sitios = {};
 
@@ -206,8 +214,18 @@ class _PonerNegocioPantallaState extends ConsumerState<PonerNegocioPantalla> {
     };
   }
 
-  static bool _vaARevision(MiNegocio fila, BorradorNegocio b) =>
-      MisNegociosControl.porMandar(fila) || fila.aprobado && b.hayQueRevisar;
+  bool _vaARevision(MiNegocio fila, BorradorNegocio b) =>
+      MisNegociosControl.porMandar(fila) ||
+      fila.aprobado && (b.hayQueRevisar || _fotoNueva);
+
+  FotoSinSubir? get _foto =>
+      ref.read(fotoSinSubirProvider(widget.borrador.id)).value;
+
+  /// Eligió una y todavía no la ha mandado, o no la quisieron.
+  bool get _fotoNueva => switch (_foto) {
+    final f? => !f.lista || f.motivo != null,
+    null => false,
+  };
 
   /// Lleva la pantalla hasta lo primero que falta.
   void _ensenar(String clave) {
@@ -335,6 +353,76 @@ class _PonerNegocioPantallaState extends ConsumerState<PonerNegocioPantalla> {
     _anotar();
   }
 
+  Future<void> _tocarFoto() async {
+    FocusScope.of(context).unfocus();
+    final id = widget.borrador.id;
+    final fotos = ref.read(porMandarProvider).fotos;
+    final nueva = _foto;
+    final puesta = _datos['foto'] as String?;
+    if (nueva != null || puesta != null) {
+      final vuelve = nueva != null && puesta != null;
+      final que = await elegirOpcionFoto(
+        context,
+        quitar: vuelve ? 'Dejar la de antes' : 'Quitar la foto',
+        detalleQuitar: nueva == null
+            ? 'Deja de verse en cuanto guardes'
+            : null,
+      );
+      if (!mounted || que == null) return;
+      switch (que) {
+        case OpcionFoto.ver:
+          return FotoPantalla.abrir(
+            context,
+            nombre: _escrito().datos['nombre'] as String? ?? 'Mi negocio',
+            negocio: id,
+            foto: puesta,
+            bytes: nueva == null ? null : base64Decode(nueva.jpg),
+          );
+        case OpcionFoto.quitar:
+          if (nueva != null) {
+            await fotos.quitar(id);
+            if (mounted) _anotar();
+          } else {
+            _poner('foto', null);
+          }
+          return;
+        case OpcionFoto.otra:
+          break;
+      }
+    }
+    if (_eligiendoFoto) return;
+    setState(() {
+      _eligiendoFoto = true;
+      _falloFoto = null;
+    });
+    String? fallo;
+    try {
+      final jpg = await elegirFoto();
+      if (!mounted) return;
+      if (jpg != null) {
+        if (await fotos.poner(id, ref.read(nuevoIdProvider)(), jpg)) {
+          // La quitó y luego eligió otra: la de antes se ve hasta que se apruebe esta.
+          _datos['foto'] = widget.borrador.base['foto'];
+          _sucio = true;
+        } else {
+          fallo = 'No se pudo guardar la foto. Mira si el teléfono tiene sitio.';
+        }
+      }
+    } on PlatformException catch (e) {
+      fallo = e.code == 'sin_selector'
+          ? 'Este teléfono no tiene con qué elegir fotos.'
+          : 'Esa foto no se puede usar. Prueba con otra.';
+    } on MissingPluginException {
+      fallo = 'Aquí no se pueden elegir fotos.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _eligiendoFoto = false;
+      _falloFoto = fallo;
+    });
+    _guardar();
+  }
+
   Future<void> _mandar(MiNegocio? fila) async {
     final faltan = _errores(fila);
     if (faltan.isNotEmpty) {
@@ -407,6 +495,7 @@ class _PonerNegocioPantallaState extends ConsumerState<PonerNegocioPantalla> {
     );
     final encendido = ref.watch(funcionesProvider.select((f) => f.negocios));
     final listas = ref.watch(listasNegociosProvider);
+    ref.watch(fotoSinSubirProvider(widget.borrador.id));
     if (!encendido) {
       return const PantallaConPie(
         cabecera: Cabecera(titulo: 'Mi negocio'),
@@ -503,6 +592,7 @@ class _PonerNegocioPantallaState extends ConsumerState<PonerNegocioPantalla> {
               hueco,
               _haceDomicilios(),
               hueco,
+              ..._laFoto(listas),
               Nota(
                 texto:
                     '${_escrito().pide(listas).contains('precio') ? '' : 'Puedes seguir sin poner nada y añadirlo otro día. '}'
@@ -561,6 +651,7 @@ class _PonerNegocioPantallaState extends ConsumerState<PonerNegocioPantalla> {
       ..._queEs(listas, errores),
       hueco,
       ..._dondeEsta(errores),
+      if (listas.foto) ...[hueco, ..._laFoto(listas)],
     ];
     if (!fila.aprobado) {
       return [
@@ -952,6 +1043,36 @@ class _PonerNegocioPantallaState extends ConsumerState<PonerNegocioPantalla> {
     );
   }
 
+  List<Widget> _laFoto(ListasNegocios listas) {
+    if (!listas.foto) return const [];
+    final hay = _foto != null || _datos['foto'] != null;
+    return [
+      ListaFilas(
+        filas: [
+          FilaAccion(
+            key: const Key('foto-negocio'),
+            icono: hay ? Icons.image : Icons.add_a_photo,
+            tono: hay ? Tono.acento : Tono.neutro,
+            titulo: hay ? 'Tu foto está puesta' : 'Poner una foto',
+            detalle: hay
+                ? 'Toca para verla, cambiarla o quitarla'
+                : 'Opcional. Una sola, ligera',
+            cargando: _eligiendoFoto,
+            alPulsar: _tocarFoto,
+          ),
+        ],
+      ),
+      ..._mal(
+        _falloFoto ??
+            switch (_foto?.motivo) {
+              final motivo? => 'No se puso: $motivo.',
+              null => null,
+            },
+      ),
+      const SizedBox(height: Medidas.m),
+    ];
+  }
+
   List<Widget> _revisar(ListasNegocios listas, MiNegocio? fila) {
     final d = _escrito().datos;
     final conPrecio =
@@ -1025,6 +1146,13 @@ class _PonerNegocioPantallaState extends ConsumerState<PonerNegocioPantalla> {
             ],
             raya,
             Cuenta('Domicilios', d['domicilios'] == true ? 'Sí' : 'No'),
+            if (listas.foto) ...[
+              raya,
+              Cuenta(
+                'Foto',
+                _foto != null || d['foto'] != null ? 'Sí' : 'No',
+              ),
+            ],
           ],
         ),
       ),

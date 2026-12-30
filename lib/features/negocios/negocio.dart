@@ -37,6 +37,7 @@ class ListasNegocios {
     this.diasPrecio = 15,
     this.listaMax = 20,
     this.serviciosPrimero = const {},
+    this.foto = false,
   });
 
   final List<CategoriaNegocio> categorias;
@@ -68,6 +69,9 @@ class ListasNegocios {
 
   /// Las categorías en que se abren antes los servicios.
   final Set<int> serviciosPrimero;
+
+  /// Se puede poner una foto.
+  final bool foto;
 
   /// null si no trae categorías (ya se tiene esa versión).
   static ListasNegocios? leer(Object? f) {
@@ -124,6 +128,7 @@ class ListasNegocios {
         for (final c in f['categorias'] as List)
           if (c case {'id': final int id, 'servicios_primero': true}) id,
       },
+      foto: f['foto'] == true,
     );
   }
 
@@ -423,6 +428,7 @@ class Negocio {
     this.cuantosArticulos = 0,
     this.ofertas = const [],
     this.cuantosServicios = 0,
+    this.foto,
   });
 
   final String id;
@@ -446,6 +452,9 @@ class Negocio {
   final int cuantosArticulos;
   final List<Oferta> ofertas;
   final int cuantosServicios;
+
+  /// Cuál es su foto, que se baja aparte. Solo en la ficha.
+  final String? foto;
 
   static Negocio? leer(Object? f) {
     if (f is! Map) return null;
@@ -482,6 +491,7 @@ class Negocio {
         {'servicios': final int n} => n,
         _ => 0,
       },
+      foto: _texto(f['foto']),
     );
   }
 

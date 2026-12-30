@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -9,13 +10,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
+import 'package:soliciviajemoto/features/negocios/foto_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
 import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import 'falsos.dart';
+import 'negocios_test.dart' show fotoDePrueba;
 import 'pedir_test.dart' show escribir, tocar;
 
 String _dia(DateTime d) => d.toIso8601String().substring(0, 10);
@@ -45,6 +49,7 @@ const Map<String, dynamic> _listas = {
   'otras': 2,
   'dias_precio': 15,
   'ofertas': {'caben': 1, 'dias': 30},
+  'foto': true,
   'denuncias': [
     {'nombre': 'El precio no es ese'},
   ],
@@ -84,6 +89,11 @@ class ServidorDueno {
   final filas = <String, Map<String, dynamic>>{};
   bool sinRed = false;
 
+  bool conFotos = true;
+
+  /// Lo que contesta a una foto que no quiere.
+  PostgrestException? sinFoto;
+
   /// Esta la hace, pero la respuesta no llega.
   String? seCorta;
 
@@ -110,7 +120,7 @@ class ServidorDueno {
           ..removeWhere((_, v) => v == null);
     switch (funcion) {
       case 'negocio_listas':
-        return _listas;
+        return {..._listas, 'foto': conFotos};
       case 'negocios_cerca':
         return {'filas': <Object>[]};
       case 'mis_negocios':
@@ -146,6 +156,14 @@ class ServidorDueno {
         return filas[id]!['estado'] == 'publicado'
             ? poner({'cambios': 'por_revisar'})
             : poner({'estado': 'por_revisar', 'motivo': null});
+      case subirFoto:
+        if (sinFoto case final no?) throw no;
+        return poner({
+          'foto': datos['p_foto'],
+          if (filas[id]!['estado'] == 'publicado') 'cambios': 'por_revisar',
+        });
+      case traerFoto:
+        return fotoDePrueba;
       case 'pausar_negocio':
         return poner({
           'estado': 'pausado',
@@ -221,7 +239,17 @@ Future<void> _miNegocio(
   await tester.pumpAndSettle();
 }
 
-Finder _clave(String c) => find.byKey(Key(c));
+Finder _clave(String c, {bool enEscena = true}) =>
+    find.byKey(Key(c), skipOffstage: enEscena);
+
+/// Lo que se elige en el selector de Android; null, nada.
+void _elige(Uint8List? foto) {
+  const canal = MethodChannel('soliciviajemoto/foto');
+  final mensajero =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        ..setMockMethodCallHandler(canal, (_) async => foto);
+  addTearDown(() => mensajero.setMockMethodCallHandler(canal, null));
+}
 
 /// Hasta «Revisa: así te verán».
 Future<void> _rellenar(WidgetTester tester) async {
@@ -378,6 +406,163 @@ void main() {
       await control.pedir();
       expect(c.read(misNegociosProvider).borradores, isEmpty);
     });
+  });
+
+  group('la foto sin subir', () {
+    late ServidorDueno servidor;
+    late ColaFotos fotos;
+    final jpg = Uint8List.fromList([1, 2, 3]);
+
+    setUp(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      SharedPreferences.setMockInitialValues({});
+      servidor = ServidorDueno()..filas['n1'] = _fila('publicado');
+      fotos = PorMandar(usuario: () => 'u1').fotos;
+      await fotos.poner('n1', 'f1', jpg);
+    });
+
+    test('espera a que se guarde el formulario', () async {
+      await fotos.enviar(servidor.call);
+      expect(servidor.llamadas, isEmpty);
+      await fotos.soltar('n1');
+      await fotos.enviar(servidor.call);
+      expect(servidor.de(subirFoto).single, {
+        'p_id': 'n1',
+        'p_foto': 'f1',
+        'p_jpg': base64Encode(jpg),
+      });
+      expect(await fotos.leer('n1'), isNull);
+    });
+
+    test('se corta y se repite, también tras cerrar la app: es la misma', () async {
+      await fotos.soltar('n1');
+      servidor.seCorta = subirFoto;
+      await expectLater(
+        fotos.enviar(servidor.call),
+        throwsA(isA<http.ClientException>()),
+      );
+      final otra = PorMandar(usuario: () => 'u1').fotos;
+      await otra.enviar(servidor.call);
+      await otra.enviar(servidor.call);
+      expect([for (final d in servidor.de(subirFoto)) d['p_foto']], ['f1', 'f1']);
+      expect(await otra.leer('n1'), isNull);
+    });
+
+    test('si no la quieren no insiste, y al guardar otra vez sí', () async {
+      await fotos.soltar('n1');
+      servidor.sinFoto = const PostgrestException(
+        message: 'Prueba mañana',
+        code: 'PT409',
+      );
+      await fotos.enviar(servidor.call);
+      await fotos.enviar(servidor.call);
+      expect(servidor.de(subirFoto), hasLength(1));
+      expect((await fotos.leer('n1'))?.motivo, 'Prueba mañana');
+      servidor.sinFoto = null;
+      await fotos.soltar('n1');
+      await fotos.enviar(servidor.call);
+      expect(await fotos.leer('n1'), isNull);
+    });
+
+    test('elegir otra mientras sube no pierde la nueva', () async {
+      await fotos.soltar('n1');
+      await fotos.enviar((funcion, datos) async {
+        await fotos.poner('n1', 'f2', jpg);
+        return servidor.call(funcion, datos);
+      });
+      final queda = await fotos.leer('n1');
+      expect(queda?.id, 'f2');
+      expect(queda?.lista, isFalse);
+    });
+
+    test('la de otra cuenta no sale con esta', () async {
+      await fotos.soltar('n1');
+      await PorMandar(usuario: () => 'u2').fotos.enviar(servidor.call);
+      expect(servidor.llamadas, isEmpty);
+    });
+
+    test('ponerla no viaja con los datos; quitarla, sí', () {
+      final b = BorradorNegocio.de(
+        MiNegocio(_fila('publicado', {'foto': 'f0'})),
+      );
+      expect(b.sinCambios, isTrue);
+      final sin = b.con(datos: {...b.datos}..remove('foto'));
+      expect(sin.cambios, {'foto': null});
+      expect(sin.hayQueRevisar, isFalse);
+      expect(b.con(intentados: {'foto'}).cambios, isEmpty);
+    });
+  });
+
+  testWidgets('poner la foto: lo demás se guarda aunque ella no llegue, y sale sola después', (
+    tester,
+  ) async {
+    movil(tester);
+    final servidor = ServidorDueno()..filas['n1'] = _fila('publicado');
+    _elige(base64Decode(fotoDePrueba));
+    await _miNegocio(tester, servidor);
+    await tocar(tester, 'cambiar-datos');
+    await escribir(tester, 'telefono-negocio', '50000001');
+    expect(find.text('Guardar'), findsOneWidget);
+    await tocar(tester, 'foto-negocio');
+    expect(find.text('Tu foto está puesta'), findsOneWidget);
+    expect(find.text('Guardar y mandar a revisar'), findsOneWidget);
+    expect(servidor.de(subirFoto), isEmpty);
+    servidor.seCorta = subirFoto;
+    await tocar(tester, 'seguir-negocio');
+    expect(servidor.filas['n1']!['telefono'], '50000001');
+    expect(_clave('foto-sin-subir'), findsOneWidget);
+
+    // Al volver a entrar sale la misma.
+    final antes = await guardado();
+    await tester.pumpWidget(const SizedBox());
+    await _miNegocio(tester, servidor, memoria: antes);
+    expect(_clave('foto-sin-subir'), findsNothing);
+    expect(find.textContaining('Estamos revisando tus cambios'), findsOneWidget);
+    expect({for (final d in servidor.de(subirFoto)) d['p_foto']}, hasLength(1));
+  });
+
+  testWidgets('la foto puesta: verla, dejar la de antes y quitarla', (
+    tester,
+  ) async {
+    movil(tester);
+    final servidor = ServidorDueno()
+      ..filas['n1'] = _fila('publicado', {'foto': 'f0'});
+    _elige(base64Decode(fotoDePrueba));
+    await _miNegocio(tester, servidor);
+    await tocar(tester, 'cambiar-datos');
+    expect(servidor.de(traerFoto), isEmpty);
+    await tocar(tester, 'foto-negocio');
+    await tocar(tester, 'foto-ver');
+    expect(servidor.de(traerFoto), hasLength(1));
+    Navigator.of(tester.element(_clave('foto-del-negocio'))).pop();
+    await tester.pumpAndSettle();
+
+    await tocar(tester, 'foto-negocio');
+    await tocar(tester, 'foto-otra');
+    expect(find.text('Guardar y mandar a revisar'), findsOneWidget);
+    await tocar(tester, 'foto-negocio');
+    expect(find.text('Dejar la de antes'), findsOneWidget);
+    await tocar(tester, 'foto-quitar');
+    expect(find.text('Guardar'), findsOneWidget);
+
+    await tocar(tester, 'foto-negocio');
+    await tocar(tester, 'foto-quitar');
+    expect(find.text('Poner una foto'), findsOneWidget);
+    await tocar(tester, 'seguir-negocio');
+    expect(servidor.de('guardar_negocio').single['p_datos'], {'foto': null});
+    expect(servidor.de(subirFoto), isEmpty);
+    expect(servidor.de('enviar_negocio'), isEmpty);
+  });
+
+  testWidgets('con las fotos apagadas no se ofrecen', (tester) async {
+    movil(tester);
+    final servidor = ServidorDueno()
+      ..conFotos = false
+      ..filas['n1'] = _fila('publicado');
+    await _miNegocio(tester, servidor);
+    await tocar(tester, 'cambiar-datos');
+    expect(_clave('nombre-negocio', enEscena: false), findsOneWidget);
+    expect(_clave('foto-negocio', enEscena: false), findsNothing);
   });
 
   testWidgets('apagada no se ve nada ni se pide nada', (tester) async {
@@ -711,7 +896,7 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await _miNegocio(tester, servidor, escala: escala);
         for (final (entrada, dentro) in [
-          ('cambiar-datos', 'direccion-escrita'),
+          ('cambiar-datos', 'foto-negocio'),
           ('poner-oferta', 'dia-oferta'),
           ('cerrar-unos-dias', 'vuelve-noSabe'),
         ]) {
