@@ -1,8 +1,6 @@
 /// Lo que lleva escrito el mensaje de «Necesito ayuda con mi pago» (PA7). Lógica pura. Nunca la tarjeta ni el PIN.
 library;
 
-import 'dart:math';
-
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -40,7 +38,7 @@ String textoAyudaPago({
     if (aviso != null) 'Aviso $aviso.',
     // Quien puso su tarjeta en la casilla del número no la manda.
     if (numero != null && !_comoTarjeta.hasMatch(numero))
-      'Transacción terminada en ${numero.substring(max(0, numero.length - 4))}.',
+      'Transacción $numero.',
   ].join(' ');
 }
 

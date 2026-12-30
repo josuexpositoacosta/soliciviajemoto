@@ -67,7 +67,8 @@ String asuntoViaje(Viaje viaje) {
     return 'te escribo por mi domicilio en SoliciViajeMoto.';
   }
   final destino = viaje.destino;
-  return destino == null
+  // Con uno largo serían dos SMS, y se cobran.
+  return destino == null || destino.length > 80
       ? 'te elegí en SoliciViajeMoto para mi viaje.'
       : 'te elegí en SoliciViajeMoto para el viaje a $destino.';
 }
