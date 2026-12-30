@@ -188,6 +188,15 @@ class _NivelPantallaState extends ConsumerState<NivelPantalla> {
               ].join(' '),
               style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
             ),
+            if (d.topeCliente case final tope?) ...[
+              const SizedBox(height: Medidas.xs),
+              Text(
+                '${tope == 1 ? 'Suma' : 'Suman hasta'} ${viajesTexto(tope)} al mes con cada cliente; '
+                'los demás los cobras igual.',
+                key: const Key('nivel-tope'),
+                style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+              ),
+            ],
           ],
         ),
       ),

@@ -217,6 +217,7 @@ Future<void> _app(
   Map<String, Object>? memoria,
   double escala = 1,
   GpsFalso? gps,
+  TelefonoPagoFalso? telefono,
 }) => arrancar(
   tester,
   AuthFalso(conSesion: AuthFalso.yunior),
@@ -224,6 +225,7 @@ Future<void> _app(
   memoria: memoria ?? _memoria(),
   escalaTexto: escala,
   gps: gps,
+  telefonoPago: telefono,
 );
 
 Future<void> _miNegocio(
@@ -231,8 +233,15 @@ Future<void> _miNegocio(
   ServidorDueno servidor, {
   double escala = 1,
   Map<String, Object>? memoria,
+  TelefonoPagoFalso? telefono,
 }) async {
-  await _app(tester, servidor, escala: escala, memoria: memoria);
+  await _app(
+    tester,
+    servidor,
+    escala: escala,
+    memoria: memoria,
+    telefono: telefono,
+  );
   GoRouter.of(tester.element(find.byType(InicioPantalla)))
       .push(Rutas.miNegocio)
       .ignore();
@@ -677,7 +686,10 @@ void main() {
         'renovar-negocio',
       ),
       'rechazado': (
-        _fila('rechazado', {'motivo': 'El sitio no es ese.'}),
+        _fila('rechazado', {
+          'motivo': 'El sitio no es ese.',
+          'ayuda': '5350000001',
+        }),
         'No se publicó',
         'corregir-negocio',
       ),
@@ -715,6 +727,10 @@ void main() {
             expect(find.textContaining(motivo), findsOneWidget);
           }
           if (boton != null) expect(_clave(boton), findsOneWidget);
+          expect(
+            _clave('ayuda-negocio'),
+            nombre == 'rechazado' ? findsOneWidget : findsNothing,
+          );
           if (nombre == 'pausado por nosotros') {
             expect(_clave('abrir-negocio'), findsNothing);
           }
@@ -723,6 +739,32 @@ void main() {
         });
       }
     }
+  });
+
+  testWidgets('rechazado: pregunta por WhatsApp, si hay a quién', (
+    tester,
+  ) async {
+    movil(tester, alto: 1200);
+    final telefono = TelefonoPagoFalso();
+    final servidor = ServidorDueno()
+      ..filas['n1'] = _fila('rechazado', {
+        'motivo': 'El sitio no es ese.',
+        'ayuda': '5350000001',
+      });
+    await _miNegocio(tester, servidor, telefono: telefono);
+    await tocar(tester, 'ayuda-negocio');
+    expect(telefono.mensajes, [
+      '5350000001 Hola. Mi negocio «Taller Los Pinos» no se publicó y tengo una duda.',
+    ]);
+    telefono.hayWhatsapp = false;
+    await tocar(tester, 'ayuda-negocio');
+    expect(find.textContaining('Escríbenos al +5350000001'), findsOneWidget);
+    // Sin número, o ya mandado otra vez, no sale.
+    expect(MiNegocio(_fila('rechazado')).ayuda, isNull);
+    expect(
+      MiNegocio(_fila('por_revisar', {'ayuda': '5350000001'})).ayuda,
+      isNull,
+    );
   });
 
   testWidgets('publicado: visitas, precios al día, cerrar y abrir', (
