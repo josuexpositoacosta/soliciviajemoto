@@ -1,12 +1,14 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio_codigo.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio_escrito.dart';
@@ -242,6 +244,35 @@ void main() {
     await tocar(tester, 'boton-pedir-ofertas');
     final d = pedidos.pedidos.values.single.domicilio!;
     expect((d.tipo, d.tamano, d.cobro), ('Comida', 'Cabe en mochila', null));
+  });
+
+  testWidgets('decir que falta cuánto ocupa no tapa las opciones', (
+    tester,
+  ) async {
+    movil(tester, alto: 640);
+    await abrir(tester, PedidosFalso(), escala: 1.4);
+    await elegirDomicilio(tester);
+    await decirQue(tester);
+    // Lo que había elegido ya no está en control.
+    ProviderScope.containerOf(tester.element(find.byType(Navigator).first))
+            .read(borradorProvider)
+            .domicilio
+            .tamano =
+        'Un saco';
+    await tocar(tester, 'cambiar-que');
+    await tocar(tester, 'que-Comida');
+    expect(find.text('¿Cuánto ocupa?'), findsOneWidget);
+    await tocar(tester, 'seguir-domicilio');
+    final listo = tester.getRect(find.byKey(const Key('listo')));
+    for (final t in ListasDomicilio.fabrica.tamanos) {
+      final opcion = find.byKey(Key('ocupa-$t'));
+      expect(opcion.hitTestable(), findsOneWidget, reason: t);
+      // Entera, no solo su centro.
+      expect(tester.getRect(opcion).bottom, lessThanOrEqualTo(listo.top));
+    }
+    await tocar(tester, 'ocupa-Una caja');
+    await tocar(tester, 'listo');
+    expect(find.text('¿Quién recibe?'), findsOneWidget);
   });
 
   testWidgets('lo puesto se puede cambiar, y pasar a Viaje y volver no lo '

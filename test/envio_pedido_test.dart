@@ -83,6 +83,9 @@ void main() {
       }
       if (paso < 4) {
         expect(find.text('Enviando…'), findsOneWidget);
+        // La hoja quedó desplazada al tocar el destino.
+        await tester.ensureVisible(find.byKey(const Key('boton-volver')));
+        await pasar(tester);
         await tester.tap(find.byKey(const Key('boton-volver')));
         await pasar(tester);
         expect(find.byKey(const Key('boton-pedir')), findsOneWidget);
