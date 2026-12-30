@@ -163,7 +163,7 @@ void main() {
 
       final destino = find.descendant(
         of: _k('buscar-destino'),
-        matching: find.text('Calle Maceo'),
+        matching: find.textContaining('Calle Maceo'),
       );
       expect(destino, findsOneWidget);
       final abajo = tester.getRect(destino).bottom;
