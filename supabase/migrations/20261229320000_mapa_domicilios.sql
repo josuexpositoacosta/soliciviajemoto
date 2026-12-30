@@ -60,3 +60,18 @@ comment on function privado.transportes is
   'Lo que enseña transportes_en_mapa(), con de quién es cada fila: eso no sale nunca del servidor.';
 comment on function public.transportes_en_mapa is
   'Transportes libres cerca: lat, lon, distancia_m, tipo, hace_min y ficha, que solo la llevan los que la activaron. Todo sale de la posición redondeada a ~100 m. «dom», solo en quien puede recibir un domicilio y si está encendido.';
+
+-- La regla, tal cual, pero en plpgsql: así la base guarda cómo hacerla y no la prepara de nuevo en cada fila, que era casi todo lo que tardaba
+-- «dom» (14 ms con 60 filas). Vale para todos los que la usan.
+do $$
+declare
+  f regprocedure;
+  regla text;
+begin
+  set local lock_timeout = '5s';
+  foreach f in array array['public.version_numero(text)', 'privado.entiende_funcion(uuid, text)', 'privado.lleva_domicilios(uuid)']::regprocedure[] loop
+    select p.prosrc into strict regla from pg_catalog.pg_proc p where p.oid = f and p.prosrc ~ '^\s*select [^;]*;\s*$';
+    execute replace(replace(pg_get_functiondef(f), 'LANGUAGE sql', 'LANGUAGE plpgsql'), regla,
+      E'\nbegin\n  return (' || rtrim(regla, E'; \n') || E');\nend;\n');
+  end loop;
+end $$;
