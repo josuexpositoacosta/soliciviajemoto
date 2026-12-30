@@ -2,6 +2,7 @@
 \set ON_ERROR_STOP on
 begin;
 \ir _turno.sql
+\ir _mapa.sql
 -- Con qué pagar: sin tarifa, tarjeta y teléfono no se puede cobrar.
 insert into public.tarifas (id, nombre, importe, cada_dias, general) values (gen_random_uuid(), 'Normal', 500, 30, true) on conflict do nothing;
 \ir _tarjeta.sql
@@ -161,13 +162,13 @@ begin
   assert l ->> 'estado' = 'activa' and l ->> 'dias_restantes' = '0'
     and (l ->> 'pagar_antes')::timestamptz = now() + interval '3 days', l::text;
   perform pg_temp.soy('c1');
-  assert (select count(*) from public.transportes_en_mapa('SRID=4326;POINT(-79.95 22.4)', 'Ajustelandia')) = 1, 'sale en el mapa';
+  assert (select count(*) from pg_temp.transportes_en_mapa('SRID=4326;POINT(-79.95 22.4)', 'Ajustelandia')) = 1, 'sale en el mapa';
   perform pg_temp.empezo('36 days');
   l := pg_temp.lic('a1');
   assert l = '{"estado": "caducada", "tipo": "prueba", "dias_restantes": 0, "este_telefono": true, "causa": "sin_pagar"}', l::text;
   assert public.abrir_app('ajustes-telefono-a1') #> '{solicitudes,filas}' = '[]', 'no ve solicitudes';
   perform pg_temp.soy('c1');
-  assert (select count(*) from public.transportes_en_mapa('SRID=4326;POINT(-79.95 22.4)', 'Ajustelandia')) = 0, 'ni sale en el mapa';
+  assert (select count(*) from pg_temp.transportes_en_mapa('SRID=4326;POINT(-79.95 22.4)', 'Ajustelandia')) = 0, 'ni sale en el mapa';
   assert pg_temp.lic('c1') = '{"estado": "activa", "tipo": "prueba", "dias_restantes": 30, "este_telefono": true}', 'el cliente sigue igual';
 end $$;
 

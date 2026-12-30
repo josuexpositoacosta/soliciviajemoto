@@ -97,8 +97,8 @@ begin
   assert to_jsonb(array(select f from public.fichas(array[la]) f))::text !~ '912', 'en fichas()';
   assert public.buscar_conductor('Ana Ruiz')::text !~ '912', 'al buscar por nombre';
   assert public.buscar_conductor('P912001')::text !~ '912', 'ni por la chapa';
-  assert to_jsonb(array(select t from public.transportes_en_mapa(
-    'SRID=4326;POINT(-79.96037 22.40012)'::extensions.geography, 'Numerolandia', null, 10000) t))::text !~ '912 ?00', 'en el mapa';
+  assert public.transportes_en_mapa(
+    'SRID=4326;POINT(-79.96037 22.40012)'::extensions.geography, 'Numerolandia', null, 10000)::text !~ '912 ?00', 'en el mapa';
 end $$;
 
 -- 3. Lo oculto ni sale ni encuentra; cada uno por separado. Por el nombre, igual.
