@@ -104,6 +104,7 @@ const conAyuda = <String, Map<String, GuiaAyuda>>{
   'ActividadPantalla': {'guiaActividad': guiaActividad},
   'ProponerPantalla': {'guiaProponer': guiaProponer},
   'PropuestaPantalla': {'guiaPropuesta': guiaPropuesta},
+  'BorrarCuentaPantalla': {'guiaBorrarCuenta': guiaBorrarCuenta},
   'PonerCodigoPantalla': {'guiaPonerCodigo': guiaPonerCodigo},
   'LicenciaPantalla': {'guiaPausa': guiaPausa},
   'ActualizarPantalla': {'guiaActualizar': guiaActualizar},

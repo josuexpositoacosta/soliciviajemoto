@@ -290,6 +290,25 @@ class CopiaLocal {
     }
   }
 
+  /// Al borrar la cuenta: también lo que [borrar] deja a su nombre. false: quedó algo.
+  Future<bool> borrarCuenta(String usuario) async {
+    await borrar();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final suya = '{"usuario":${jsonEncode(usuario)},';
+      var todo = true;
+      for (final clave in {...prefs.getKeys()}) {
+        final valor = prefs.get(clave);
+        if (valor is String && (valor == usuario || valor.startsWith(suya))) {
+          todo = await prefs.remove(clave) && todo;
+        }
+      }
+      return todo;
+    } on Exception {
+      return false;
+    }
+  }
+
   static String _claveMarca(Marca marca) => 'marca.${marca.name}';
 
   Future<bool> marcado(String usuario, Marca marca) async {

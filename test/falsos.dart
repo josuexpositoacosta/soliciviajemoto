@@ -47,6 +47,7 @@ import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio_listas.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
+import 'package:soliciviajemoto/features/perfil/borrar_cuenta.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/rutas/calles.dart';
 import 'package:soliciviajemoto/features/rutas/ruta.dart';
@@ -1057,6 +1058,9 @@ Future<void> arrancar(
   /// Lo que contestan las funciones de «Invitar».
   ServidorInvitar? invitar,
 
+  /// Lo que hace el servidor al borrar la cuenta.
+  Future<void> Function()? borrarCuenta,
+
   /// Lo que contestan las funciones de «Mi nivel».
   ServidorNivel? nivel,
 
@@ -1141,6 +1145,8 @@ Future<void> arrancar(
         if (listasAuxilio != null)
           pedirListasAuxilioProvider.overrideWithValue(listasAuxilio),
         if (invitar != null) servidorInvitarProvider.overrideWithValue(invitar),
+        if (borrarCuenta != null)
+          servidorBorrarCuentaProvider.overrideWithValue(borrarCuenta),
         if (nivel != null) servidorNivelProvider.overrideWithValue(nivel),
         if (negocios != null)
           servidorNegociosProvider.overrideWithValue(negocios),

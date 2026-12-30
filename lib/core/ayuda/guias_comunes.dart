@@ -474,3 +474,27 @@ const guiaMiLista = GuiaAyuda(
     ),
   ],
 );
+
+const guiaBorrarCuenta = GuiaAyuda(
+  id: 'borrar_cuenta',
+  rol: RolGuia.ambos,
+  orden: 399,
+  pantalla: 'Borrar tu cuenta',
+  pasos: [
+    PasoAyuda(
+      'que-se-borra',
+      'Qué se borra',
+      'Tus datos, de la app y de este teléfono. Es al momento y no se recupera.',
+    ),
+    PasoAyuda(
+      'que-se-queda',
+      'Qué se queda',
+      'Lo que hace falta para las cuentas, sin nada que diga quién eres.',
+    ),
+    PasoAyuda(
+      'borrar-cuenta',
+      'Borrar',
+      'Te lo preguntamos otra vez antes de hacerlo.',
+    ),
+  ],
+);

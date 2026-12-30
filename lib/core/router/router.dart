@@ -30,6 +30,7 @@ import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/pedir_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/viaje_conductor_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/viaje_pantalla.dart';
+import 'package:soliciviajemoto/features/perfil/borrar_cuenta_pantalla.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/registro/tipo_pantalla.dart';
 import 'package:soliciviajemoto/features/registro/transporte_pantalla.dart';
@@ -242,6 +243,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Rutas.ponerCodigo,
         builder: (context, state) =>
             PonerCodigoPantalla(enAlta: state.extra == true),
+      ),
+      GoRoute(
+        path: Rutas.borrarCuenta,
+        builder: (context, state) => const BorrarCuentaPantalla(),
       ),
       GoRoute(
         path: Rutas.miNivel,

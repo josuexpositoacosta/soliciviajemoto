@@ -400,8 +400,8 @@ const guiaPerfilConductor = GuiaAyuda(
     ),
     PasoAyuda(
       'boton-salir',
-      'Cliente o salir',
-      'Con «Volver a cliente» o «Salir» dejas de recibir solicitudes. Antes te lo preguntamos.',
+      'Cliente, salir o borrar',
+      'Con «Volver a cliente» o «Salir» dejas de recibir solicitudes. «Borrar mi cuenta», al final, es para irte del todo.',
     ),
   ],
 );
