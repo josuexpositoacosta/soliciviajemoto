@@ -19,8 +19,8 @@ const recorridos = <String, Set<String>>{
   'lib/core/ui/estado_viaje.dart': {'acciones', 'pasos.indexed'},
   // «ListaFilas», solo para listas cortas y fijas.
   'lib/core/ui/fila.dart': {'filas.indexed'},
-  // El contenido de una hoja corta.
-  'lib/core/ui/mapa_con_hoja.dart': {'hijos.indexed'},
+  // Los trozos fijos de una hoja: lo que puede crecer va en «FilasDeHoja».
+  'lib/core/ui/mapa_con_hoja.dart': {'hijos.indexed', 'trozos'},
   // Opciones y pasos.
   'lib/core/ui/piezas.dart': {'chips.indexed', 'opciones', 'var i = 1; i <= total; i++'},
   // Archivos y parches: no son filas.
@@ -49,8 +49,6 @@ const recorridos = <String, Set<String>>{
   'lib/features/inicio/conductor_inicio.dart': {'[…]', 'avisos', 'primero', 'ref.watch(entregasProvider).values', 'viajes'},
   // Llamar sin red: los que quepan según «maximo».
   'lib/features/inicio/hojas_inicio.dart': {'guardados'},
-  // PENDIENTE: los de cerca, de diez en diez con «Ver más», dentro de la hoja del mapa.
-  'lib/features/inicio/lista_cerca.dart': {'todos.take(n).indexed'},
   // Puntos del mapa.
   'lib/features/inicio/mapa_cerca.dart': {'anterior.conductores', 'widget.conductores', 'widget.conductores.indexed.toList().reversed'},
   // Datos, accesos fijos y los títulos de grupo; las filas van por partes.
@@ -111,7 +109,7 @@ const recorridos = <String, Set<String>>{
   'lib/features/actividades/actividades_pantalla.dart': {'lista?.filas ?? const <Actividad>[]', 'propuestas'},
   // Los tipos: 12 como mucho.
   'lib/features/actividades/proponer_pantalla.dart': {'e.lista?.tipos ?? const <TipoActividad>[]'},
-  // PENDIENTE: marcas y pie del mapa de solicitudes: las que haya cargado, de 20 en 20. Las actividades, 30 como mucho.
+  // Marcas y pie del mapa: no son filas, y el mapa solo dibuja las que caen dentro. Las actividades, 30 como mucho.
   'lib/features/pedidos/solicitudes_mapa.dart': {'actividades .where((a) => a.esDeHoy(hora) && !a.pasada(hora)) .take(_maxActividades)', 'hijos.indexed', 'mirada.nuevas', 'sitios.entries', 'widget.pie.indexed'},
   // Nombres de los lugares, para una frase.
   'lib/features/perfil/perfil_pantalla.dart': {'mios.guardados'},
@@ -136,8 +134,8 @@ const enteros = <String, List<int>>{
   'lib/core/mapa/mapa_cuba.dart': [0, 1, 0, 0],
   // «PantallaConPie» para formularios; las listas usan «porPartes».
   'lib/core/ui/cabecera.dart': [0, 2, 0, 0],
-  // La hoja del mapa.
-  'lib/core/ui/mapa_con_hoja.dart': [0, 2, 0, 0],
+  // La hoja del mapa cuando no lleva filas que puedan crecer.
+  'lib/core/ui/mapa_con_hoja.dart': [0, 1, 0, 0],
   // El detalle de un viaje.
   'lib/features/archivo/viaje_pasado_pantalla.dart': [1, 0, 0, 0],
   // La entrada.

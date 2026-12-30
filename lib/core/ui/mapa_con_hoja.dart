@@ -47,6 +47,17 @@ class ControlHoja {
   }
 }
 
+/// Lo de una [Hoja] que puede crecer: [child] es un sliver, como `ListaPorPartes`, y solo construye lo que se ve. Solo sobre un
+/// mapa ([MapaConHoja]), que es quien desplaza.
+class FilasDeHoja extends StatelessWidget {
+  const new({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 /// Contenido de la hoja inferior: esquinas de 28 dp arriba, asa y sombra hacia arriba. Dentro de [MapaConHoja] el fondo y
 /// el asa los pone él, para que no se desplacen con lo demás.
 class Hoja extends StatelessWidget {
@@ -63,10 +74,13 @@ class Hoja extends StatelessWidget {
   /// Cuántos de [children], desde el primero, se ven con la hoja recogida: lo imprescindible, con el botón principal.
   final int? recogidos;
 
+  bool get _porPartes => children.any((w) => w is FilasDeHoja);
+
   @override
   Widget build(BuildContext context) {
     final ambito = _AmbitoHoja.de(context);
-    if (ambito != null) return _sobreMapa(ambito);
+    if (ambito != null) return _sobreMapa(context, ambito);
+    assert(!_porPartes, '«FilasDeHoja» necesita un «MapaConHoja».');
     final p = Paleta.de(context);
     return Container(
       decoration: BoxDecoration(
@@ -91,35 +105,55 @@ class Hoja extends StatelessWidget {
     );
   }
 
-  Widget _sobreMapa(_AmbitoHoja ambito) {
+  Widget _sobreMapa(BuildContext context, _AmbitoHoja ambito) {
     final n = math.min(recogidos ?? 0, children.length);
     final resto = children.sublist(n);
+    final trozos = [
+      if (n > 0)
+        _Medir(
+          alMedir: ambito.alMedirRecogida,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: Medidas.sm),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: _separados(children.sublist(0, n)),
+            ),
+          ),
+        ),
+      if (resto.isNotEmpty) ...[
+        if (n > 0) const SizedBox(height: Medidas.xs),
+        ..._separados(resto),
+        const SizedBox(height: Medidas.m),
+      ],
+    ];
+    const margen = EdgeInsets.symmetric(horizontal: Medidas.m);
+    if (_porPartes) {
+      return _MedirSliver(
+        alMedir: ambito.alMedirTodo,
+        // Más alta que la pantalla da igual cuánto.
+        tope: MediaQuery.sizeOf(context).longestSide,
+        child: SliverPadding(
+          padding: margen,
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              for (final trozo in trozos)
+                trozo is FilasDeHoja
+                    ? trozo
+                    : SliverToBoxAdapter(child: trozo),
+            ],
+          ),
+        ),
+      );
+    }
     return _Medir(
       alMedir: ambito.alMedirTodo,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Medidas.m),
+        padding: margen,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (n > 0)
-              _Medir(
-                alMedir: ambito.alMedirRecogida,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: Medidas.sm),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: _separados(children.sublist(0, n)),
-                  ),
-                ),
-              ),
-            if (resto.isNotEmpty) ...[
-              if (n > 0) const SizedBox(height: Medidas.xs),
-              ..._separados(resto),
-              const SizedBox(height: Medidas.m),
-            ],
-          ],
+          children: trozos,
         ),
       ),
     );
@@ -190,6 +224,9 @@ class _MapaConHojaState extends State<MapaConHoja>
 
   final _hoja = DraggableScrollableController();
   final _claveHoja = GlobalKey();
+
+  /// La de una hoja por partes: es otra clase de pieza y no puede ocupar el sitio de la normal.
+  final _clavePartes = GlobalKey();
   ScrollController? _dentro;
 
   /// Lleva la hoja a [_altura], que se mira en cada cuadro: puede medir otra cosa antes de llegar. No vale el `animateTo` del
@@ -364,7 +401,36 @@ class _MapaConHojaState extends State<MapaConHoja>
     }
   }
 
+  bool get _porPartes => switch (widget.hoja) {
+    final Hoja h => h._porPartes,
+    _ => false,
+  };
+
+  /// Baja por las filas hasta que se construya lo que lleva [clave].
+  Future<void> _buscar(GlobalKey clave) async {
+    final hoja = _clavePartes.currentContext;
+    if (hoja == null) return;
+    final sitio = Scrollable.maybeOf(hoja)?.position;
+    if (sitio == null) return;
+    while (mounted &&
+        hoja.mounted &&
+        clave.currentContext == null &&
+        sitio.pixels < sitio.maxScrollExtent) {
+      sitio.jumpTo(
+        math.min(
+          sitio.pixels + sitio.viewportDimension,
+          sitio.maxScrollExtent,
+        ),
+      );
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
+
   Future<void> _ensenar(GlobalKey clave) async {
+    if (_porPartes && clave.currentContext == null) {
+      await _irA(AlturaHoja.media);
+      await _buscar(clave);
+    }
     final alto = clave.currentContext?.size?.height;
     if (alto == null) return;
     bool cabe(double altura) => alto + Medidas.m <= altura - _asa;
@@ -653,12 +719,11 @@ class _MapaConHojaState extends State<MapaConHoja>
                 if (n.depth == 0 && n.dragDetails != null) _anima.stop();
                 return false;
               },
-              child: SingleChildScrollView(
-                controller: dentro,
-                padding: EdgeInsets.only(
+              child: _desplazable(
+                dentro: dentro,
+                margen: EdgeInsets.only(
                   bottom: MediaQuery.paddingOf(context).bottom,
                 ),
-                child: _contenido(),
               ),
             ),
           ),
@@ -694,8 +759,27 @@ class _MapaConHojaState extends State<MapaConHoja>
   Widget _contenido() => _AmbitoHoja(
     alMedirRecogida: (alto) => _medido(() => _medidaRecogida = alto),
     alMedirTodo: (alto) => _medido(() => _medidaTodo = alto),
-    child: KeyedSubtree(key: _claveHoja, child: widget.hoja),
+    child: KeyedSubtree(
+      key: _porPartes ? _clavePartes : _claveHoja,
+      child: widget.hoja,
+    ),
   );
+
+  Widget _desplazable({required EdgeInsets margen, ScrollController? dentro}) =>
+      _porPartes
+      ? CustomScrollView(
+          controller: dentro,
+          // Sin subir del todo construye una pantalla más: así sabe cuánto mide y hasta dónde puede subir.
+          scrollCacheExtent: dentro == null || _altura == AlturaHoja.completa
+              ? null
+              : ScrollCacheExtent.pixels(_alto),
+          slivers: [SliverPadding(padding: margen, sliver: _contenido())],
+        )
+      : SingleChildScrollView(
+          controller: dentro,
+          padding: margen,
+          child: _contenido(),
+        );
 
   List<Widget> _alLado(BuildContext context, Size hueco, EdgeInsets margen) {
     final p = Paleta.de(context);
@@ -762,9 +846,8 @@ class _MapaConHojaState extends State<MapaConHoja>
             color: p.superficie,
             child: SafeArea(
               left: false,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.only(top: Medidas.m),
-                child: _contenido(),
+              child: _desplazable(
+                margen: const EdgeInsets.only(top: Medidas.m),
               ),
             ),
           ),
@@ -889,6 +972,57 @@ class _RenderMedir extends RenderProxyBox {
     super.performLayout();
     if (size.height == _contado) return;
     final alto = _contado = size.height;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (attached) alMedir(alto);
+    });
+  }
+}
+
+/// Como [_Medir], para un sliver. Lo que aún no se construye va a ojo, así que por encima de [tope] no se cuenta.
+class _MedirSliver extends SingleChildRenderObjectWidget {
+  const new({
+    required this.alMedir,
+    required this.tope,
+    required super.child,
+  });
+
+  final ValueChanged<double> alMedir;
+  final double tope;
+
+  @override
+  _RenderMedirSliver createRenderObject(BuildContext context) =>
+      _RenderMedirSliver(alMedir, tope);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderMedirSliver renderObject,
+  ) => renderObject
+    ..alMedir = alMedir
+    ..tope = tope;
+}
+
+class _RenderMedirSliver extends RenderProxySliver {
+  new(this.alMedir, this._tope);
+
+  ValueChanged<double> alMedir;
+  double _tope;
+  double? _contado;
+
+  set tope(double tope) {
+    if (tope == _tope) return;
+    _tope = tope;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    // Se va a volver a colocar: todavía no vale.
+    if (geometry!.scrollOffsetCorrection != null) return;
+    final alto = math.min(geometry!.scrollExtent, _tope);
+    if (alto == _contado) return;
+    _contado = alto;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (attached) alMedir(alto);
     });

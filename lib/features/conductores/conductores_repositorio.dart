@@ -17,6 +17,7 @@ class ConductorGuardado {
     this.telefono,
     this.ficha,
     this.disponible,
+    this.guardadoEn,
   });
 
   factory desde(Map<String, dynamic> f) => ConductorGuardado(
@@ -28,6 +29,7 @@ class ConductorGuardado {
     telefono: f['telefono'] as String?,
     ficha: f['ficha'] as String?,
     disponible: f['disponible'] as bool?,
+    guardadoEn: f['guardado_en'] as String?,
   );
 
   /// El de lo guardado, no el de la cuenta: sirve para quitarlo.
@@ -46,6 +48,12 @@ class ConductorGuardado {
   /// Al consultar; null si no tiene ficha activa.
   final bool? disponible;
 
+  /// Cuándo se guardó, tal como lo dice el servidor: es el orden. null si aún no lo ha dicho.
+  final String? guardadoEn;
+
+  /// Lo que se sabe sin preguntar otra vez: si está disponible, no.
+  ConductorGuardado get sinPreguntar => ConductorGuardado.desde(aMapa());
+
   /// Para el teléfono. Sin [disponible]: guardado engañaría.
   Map<String, dynamic> aMapa() => {
     'id': id,
@@ -55,7 +63,18 @@ class ConductorGuardado {
     'color': ?color,
     'telefono': ?telefono,
     'ficha': ?ficha,
+    'guardado_en': ?guardadoEn,
   };
+}
+
+@immutable
+class PaginaConductores {
+  const new(this.conductores, {this.mas = false});
+
+  final List<ConductorGuardado> conductores;
+
+  /// Quedan otros guardados antes.
+  final bool mas;
 }
 
 /// Lo que el conductor deja que hagan con él.
@@ -200,8 +219,8 @@ class NumerosFicha {
 
 /// «Mis conductores», buscar conductores y los permisos del conductor. Todo lanza `PedidoFallido`; repetir cualquiera no hace daño.
 abstract class ConductoresRepositorio {
-  /// El último guardado, primero.
-  Future<List<ConductorGuardado>> misConductores();
+  /// Veinte, el último guardado primero. Con [antes] y [antesId], los que siguen a ese.
+  Future<PaginaConductores> misConductores({String? antes, String? antesId});
 
   /// Guarda al del viaje terminado [solicitudId]. Devuelve el id de lo guardado.
   Future<String> guardar(String solicitudId);

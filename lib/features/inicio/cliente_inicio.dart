@@ -828,11 +828,13 @@ class _ClienteInicioState extends _Base
         if (_gpsFlojo != null || conductores.isEmpty || _errorGps != null)
           _resumen(todos, conductores, filtro, conTitulo: false),
         if (conductores.isNotEmpty) ...[
-          ListaCerca(
-            conductores: conductores,
-            elegido: elegido,
-            claveElegido: _claveFila,
-            alElegir: _elegir,
+          FilasDeHoja(
+            child: ListaCerca(
+              conductores: conductores,
+              elegido: elegido,
+              claveElegido: _claveFila,
+              alElegir: _elegir,
+            ),
           ),
           const NotaParaTodos(),
         ],

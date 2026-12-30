@@ -117,21 +117,21 @@ void main() {
     },
   );
 
-  testWidgets('de diez en diez, y al actualizar solo se baja lo nuevo', (
+  testWidgets('de veinte en veinte, y al actualizar solo se baja lo nuevo', (
     tester,
   ) async {
     final archivo = ArchivoFalso()
-      ..viajes = [for (var n = 1; n <= 12; n++) pasado(n)];
+      ..viajes = [for (var n = 1; n <= 45; n++) pasado(n)];
     await _cliente(tester, archivo);
     await _verViajes(tester);
-    expect(find.byKey(const Key('viaje-pasado-v11')), findsNothing);
+    expect(find.byKey(const Key('viaje-pasado-v21')), findsNothing);
     // Sin tocar nada: al acercarse al final llegan los que siguen.
     await tester.scrollUntilVisible(
-      find.byKey(const Key('viaje-pasado-v12')),
+      find.byKey(const Key('viaje-pasado-v45')),
       300,
       scrollable: find.byType(Scrollable).hitTestable().last,
     );
-    expect(archivo.llamadas, ['viajes', 'viajes antes v10']);
+    expect(archivo.llamadas, ['viajes', 'viajes antes v20', 'viajes antes v40']);
 
     final marca = archivo.viajes.first.archivado;
     archivo.viajes = [pasado(0), ...archivo.viajes];
@@ -140,7 +140,7 @@ void main() {
     expect(archivo.llamadas.last, 'viajes desde $marca');
     expect(find.byKey(const Key('viaje-pasado-v0')), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.byKey(const Key('viaje-pasado-v12')),
+      find.byKey(const Key('viaje-pasado-v45')),
       300,
       scrollable: find.byType(Scrollable).hitTestable().last,
     );

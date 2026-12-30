@@ -229,6 +229,8 @@ void main() {
       movil(tester);
       final dicho = find.textContaining(
         RegExp('ubicación( del teléfono)? está apagada'),
+        // Con la letra grande, en la lista queda por debajo de lo que se ve.
+        skipOffstage: false,
       );
       for (final (memoria, enMapa) in [
         (const <String, Object>{}, true),
@@ -248,6 +250,7 @@ void main() {
         );
         final caso = 'con punto: ${memoria.isNotEmpty}, mapa: $enMapa';
         expect(dicho, findsOneWidget, reason: caso);
+        await traer(tester, 'activar-gps');
         await _tocar(tester, 'activar-gps');
         expect(gps.ajustesAbiertos, [AjustesGps.ubicacion], reason: caso);
         // Al tocar el botón de ubicarse tampoco se repite.
