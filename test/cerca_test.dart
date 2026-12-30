@@ -114,6 +114,23 @@ void main() {
       expect(const FiltroCerca(metros: 500).ampliado(const []), isNull);
     });
 
+    test('la última parada es hasta donde llega un pedido', () {
+      expect(const FiltroCerca().paradas, [500, 1000, 2000, 3000, 5000, 10000]);
+      const lejos = FiltroCerca(tope: 25000);
+      expect(lejos.metros, 25000);
+      expect(lejos.paradas.last, 25000);
+      expect(const FiltroCerca(tope: 5000).paradas, [
+        500,
+        1000,
+        2000,
+        3000,
+        5000,
+      ]);
+      final todos = cerca([a(20000)]).todos(ahora: hora);
+      expect(lejos.con(metros: 500).ampliado(todos)!.metros, 25000);
+      expect(const FiltroCerca(metros: 500).ampliado(todos), isNull);
+    });
+
     test('el elegido se reconoce después de otra consulta', () {
       final c = cerca([a(300, ficha: 'f1'), a(900), a(900)]);
       final vistos = c.todos(ahora: hora);
@@ -289,11 +306,11 @@ void main() {
         ..activas = [ficha('f1', 'Yunior')];
     });
 
-    test('pide hasta 10 km; las fichas, aparte y una sola vez', () async {
+    test('pide a todos, hasta donde diga el servidor; las fichas, aparte y una sola vez', () async {
       final c = await abrir();
       expect(servidor.consultas, 0, reason: 'nunca sola');
       await consultar(c);
-      expect(servidor.ultimoRadio, 10000);
+      expect(servidor.ultimoRadio, FiltroCerca.sinTope);
       expect(servidor.fichasPedidas, isEmpty);
       await c.read(cercaProvider.notifier).pedirFichas();
       await consultar(c);

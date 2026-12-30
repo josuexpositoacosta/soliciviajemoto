@@ -24,7 +24,7 @@ insert into public.perfiles (id, nombre, rol, ciudad, ubicacion, ubicacion_en, d
   ('00000000-0000-0000-0000-00000000a003', 'Lejos',       'conductor', 'Madrid',   'SRID=4326;POINT(-3.6074 40.4155)', now(), false),
   -- cerca pero no disponible
   ('00000000-0000-0000-0000-00000000a004', 'Ocupado',     'conductor', 'Madrid',   'SRID=4326;POINT(-3.7070 40.4155)', now(), false),
-  -- cerca pero en otra ciudad
+  -- ~20 m, en otra ciudad: cuenta igual, decide la distancia
   ('00000000-0000-0000-0000-00000000a005', 'Otra ciudad', 'conductor', 'Getafe',   'SRID=4326;POINT(-3.7072 40.4155)', now(), false),
   -- cerca pero con la posición de hace 31 minutos: ya no sale
   ('00000000-0000-0000-0000-00000000a006', 'GPS viejo',   'conductor', 'Madrid',   'SRID=4326;POINT(-3.7073 40.4155)', now() - interval '31 minutes', false);
@@ -41,25 +41,25 @@ where id in ('00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-00
              '00000000-0000-0000-0000-00000000a003', '00000000-0000-0000-0000-00000000a005',
              '00000000-0000-0000-0000-00000000a006');
 
--- 1. Con mínimo 1: se queda en 2 km y solo encuentra al cercano.
+-- 1. Con mínimo 1: se queda en 2 km y solo encuentra a los dos cercanos, sean de la ciudad que sean.
 do $$
 declare ids uuid[];
 begin
   select array_agg(conductor_id order by distancia_m) into ids
   from public.conductores_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid', null, 1);
-  assert ids = array['00000000-0000-0000-0000-00000000a001']::uuid[],
-    format('radio 2 km: esperaba solo «Cerca», salió %s', ids);
+  assert ids = array['00000000-0000-0000-0000-00000000a005', '00000000-0000-0000-0000-00000000a001']::uuid[],
+    format('radio 2 km: esperaba «Otra ciudad» y «Cerca», salió %s', ids);
 end $$;
 
--- 2. Con mínimo 3: amplía hasta 10 km y los devuelve del más cercano al más lejano.
+-- 2. Con mínimo 4: amplía hasta 10 km y los devuelve del más cercano al más lejano.
 do $$
 declare ids uuid[];
 begin
   select array_agg(conductor_id order by distancia_m) into ids
-  from public.conductores_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid', null, 3);
-  assert ids = array['00000000-0000-0000-0000-00000000a001', '00000000-0000-0000-0000-00000000a002',
-                     '00000000-0000-0000-0000-00000000a003']::uuid[],
-    format('radio ampliado: esperaba Cerca, Medio, Lejos; salió %s', ids);
+  from public.conductores_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid', null, 4);
+  assert ids = array['00000000-0000-0000-0000-00000000a005', '00000000-0000-0000-0000-00000000a001',
+                     '00000000-0000-0000-0000-00000000a002', '00000000-0000-0000-0000-00000000a003']::uuid[],
+    format('radio ampliado: esperaba Otra ciudad, Cerca, Medio, Lejos; salió %s', ids);
 end $$;
 
 -- 3. Las distancias son metros reales (Cerca ≈ 500 m).
@@ -67,15 +67,17 @@ do $$
 declare d double precision;
 begin
   select distancia_m into d
-  from public.conductores_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid', null, 1);
+  from public.conductores_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, 'Madrid', null, 1)
+  where conductor_id = '00000000-0000-0000-0000-00000000a001';
   assert d between 450 and 550, format('distancia de «Cerca»: esperaba ~500 m, salió %s', d);
 end $$;
 
--- 4. Sin ciudad no devuelve nada.
+-- 4. Sin ciudad devuelve lo mismo; sin posición, nada.
 do $$
 begin
-  assert not exists (select 1 from public.conductores_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, null)),
-    'sin ciudad no debería devolver conductores';
+  assert (select count(*) from public.conductores_cercanos('SRID=4326;POINT(-3.7074 40.4155)'::extensions.geography, null)) = 3,
+    'sin ciudad, los tres a menos de 5 km';
+  assert not exists (select 1 from public.conductores_cercanos(null, 'Madrid')), 'sin posición no debería devolver conductores';
 end $$;
 
 -- 5. Un cliente no puede marcarse como disponible.

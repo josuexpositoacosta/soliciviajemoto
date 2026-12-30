@@ -99,7 +99,7 @@ libre una franja pequeña. El asa parecía que se arrastraba y no hacía nada.
 
 ### La ciudad sigue siendo la de Nominatim (M3)
 
-Cliente y conductor se emparejan por el nombre exacto de la ciudad. Preguntando a Nominatim por 66 puntos de Cuba, el índice da la
+Cliente y conductor se emparejan [por distancia](03-datos.md#cómo-se-emparejan-los-más-cercanos); el nombre exacto de la ciudad solo cuenta al buscar un conductor por su nombre. Preguntando a Nominatim por 66 puntos de Cuba, el índice da la
 misma en 38 de los 40 urbanos y en 5 de los 26 repartidos por el campo: allí Nominatim dice el municipio y el índice, el
 caserío. Y hay nombres distintos: Pinar del Río es «Ciudad de Pinar del Río» y Varadero, «Cárdenas».
 

@@ -48,6 +48,7 @@ class Funciones {
     this.actividades = false,
     this.niveles = false,
     this.avisos = false,
+    this.cercaKm = 10,
   });
 
   /// El `funciones` de `abrir_app`, tal como llegó.
@@ -71,7 +72,10 @@ class Funciones {
       domicilio = (cobroMax: max < 9999999 ? max : null);
     }
     if (dato['auxilio'] case final Map<String, dynamic> a) {
-      auxilio = (km: _numero(a, 'aux_km', 5), minutos: _numero(a, 'aux_min', 60));
+      auxilio = (
+        km: _numero(a, 'aux_km', 5),
+        minutos: _numero(a, 'aux_min', 60),
+      );
     }
     return Funciones(
       referidos: referidos,
@@ -81,6 +85,10 @@ class Funciones {
       actividades: dato['actividades'] is Map,
       niveles: dato['niveles'] is Map,
       avisos: dato['avisos'] is Map,
+      cercaKm: switch (dato['cercania']) {
+        final Map<String, dynamic> a => _numero(a, 'cer_km', 10),
+        _ => 10,
+      },
     );
   }
 
@@ -100,6 +108,9 @@ class Funciones {
   /// Avisos con la app cerrada, por Firebase.
   final bool avisos;
 
+  /// Hasta dónde llega un pedido.
+  final int cercaKm;
+
   @override
   bool operator ==(Object other) =>
       other is Funciones &&
@@ -109,7 +120,8 @@ class Funciones {
       other.negocios == negocios &&
       other.actividades == actividades &&
       other.niveles == niveles &&
-      other.avisos == avisos;
+      other.avisos == avisos &&
+      other.cercaKm == cercaKm;
 
   @override
   int get hashCode => Object.hash(
@@ -120,6 +132,7 @@ class Funciones {
     actividades,
     niveles,
     avisos,
+    cercaKm,
   );
 }
 
@@ -150,7 +163,10 @@ class AlmacenFunciones {
   /// Lo que hay que mandar en `abrir_app`: la versión guardada y el id de la última novedad recibida.
   Future<Map<String, dynamic>> parametros(String usuario) async {
     final v = (await funciones(usuario))?['v'];
-    final ultima = (await _copia.leer(usuario, ParteCopia.novedades))?['ultima'];
+    final ultima = (await _copia.leer(
+      usuario,
+      ParteCopia.novedades,
+    ))?['ultima'];
     return {
       'p_funciones': v is String ? v : '0',
       'p_novedad': ultima is int ? ultima : 0,
@@ -191,7 +207,8 @@ class AlmacenFunciones {
                     .any(
                       (p) =>
                           p.tipo == 'negocios' &&
-                          p.texto == '${n.texto.split('» ').first}» ya está publicado.',
+                          p.texto ==
+                              '${n.texto.split('» ').first}» ya está publicado.',
                     )))
               n,
         ];

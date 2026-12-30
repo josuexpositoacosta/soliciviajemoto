@@ -33,10 +33,18 @@ enum EdadPosicion {
 
 /// Hasta dónde y qué tipos se enseñan. Filtra lo ya guardado: cambiarlo no hace ninguna petición.
 class FiltroCerca {
-  const new({this.metros = Cerca.radio, this.tipos = const {}});
+  const new({int? metros, this.tipos = const {}, this.tope = Cerca.radio})
+    : metros = metros ?? tope;
 
-  /// Las paradas de la barra de distancia, en metros.
-  static const paradas = [500, 1000, 2000, 3000, 5000, Cerca.radio];
+  /// Las paradas de la barra de distancia, en metros. La última, hasta donde llega un pedido.
+  List<int> get paradas => [
+    for (final m in const [500, 1000, 2000, 3000, 5000])
+      if (m < tope) m,
+    tope,
+  ];
+
+  /// Hasta dónde llega un pedido: lo pone control.
+  final int tope;
 
   static const sinTope = 1 << 30;
 
@@ -45,11 +53,9 @@ class FiltroCerca {
   /// Vacío = todos.
   final Set<TipoTransporte> tipos;
 
-  /// Deja ver a todos los que manda el servidor.
-  bool get todo => metros >= Cerca.radio && tipos.isEmpty;
-
   /// Con otra distancia o con el tipo puesto o quitado.
   FiltroCerca con({int? metros, TipoTransporte? alternar}) => FiltroCerca(
+    tope: tope,
     metros: metros ?? this.metros,
     tipos: alternar == null
         ? tipos
@@ -67,7 +73,7 @@ class FiltroCerca {
     for (final tipos in [this.tipos, const <TipoTransporte>{}]) {
       for (final m in paradas) {
         if (m < metros) continue;
-        final f = FiltroCerca(metros: m, tipos: tipos);
+        final f = FiltroCerca(tope: tope, metros: m, tipos: tipos);
         if (sirve(f)) return f;
       }
     }
@@ -173,7 +179,7 @@ class Cerca {
     },
   );
 
-  /// Lo que se pide al servidor: todo hasta aquí, para poder filtrar en el teléfono.
+  /// Hasta dónde llega un pedido mientras el servidor no diga otra cosa.
   static const radio = 10000;
 
   /// Fichas por petición (lo limita el servidor).

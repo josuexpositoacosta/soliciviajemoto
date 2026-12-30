@@ -501,7 +501,7 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
         await copia.marcado(id, Marca.apagadoPendiente);
     if (pendiente) await copia.desmarcar(Marca.apagadoPendiente);
     try {
-      // En la ciudad de antes no lo vería nadie de esta.
+      // Antes de aparecer: su punto y su ciudad de ahora.
       if (disponible) await _subirUbicacion(repo);
       final perfil = await repo.cambiarDisponible(disponible: disponible);
       if (ref.mounted) _poner(perfil);

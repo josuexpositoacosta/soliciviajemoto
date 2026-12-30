@@ -41,7 +41,7 @@ const recorridos = <String, Set<String>>{
   },
   // Filtros fijos.
   'lib/features/cerca/filtros_cerca.dart': {
-    'FiltroCerca.paradas.reversed',
+    'filtro.paradas.reversed',
     'TipoTransporte.values',
     'tipos',
   },
