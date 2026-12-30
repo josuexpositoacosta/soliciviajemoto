@@ -252,7 +252,7 @@ void main() {
       await _abrir(
         tester,
         ServidorFalso(),
-        filas: [_otro('n1', 22.418), _otro('n2', 22.402)],
+        filas: [_otro('n1', 22.4098), _otro('n2', 22.4047)],
       );
       final tu = GpsFalso().lectura.punto;
       final c = _camara(tester);
@@ -273,7 +273,7 @@ void main() {
 
     testWidgets('si ya se ven, no se mueve', (tester) async {
       movil(tester);
-      await _abrir(tester, ServidorFalso());
+      await _abrir(tester, ServidorFalso(), filas: [_otro('n1', 22.407)]);
       expect(_camara(tester).zoom, 16);
     });
 
