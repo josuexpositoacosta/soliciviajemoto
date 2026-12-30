@@ -892,7 +892,7 @@ void main() {
         await _rellenar(tester);
         await tocar(tester, 'seguir-negocio');
         servidor.filas.clear();
-        servidor.filas['n1'] = _fila('publicado');
+        servidor.filas['n1'] = _fila('publicado', {'foto': 'f0'});
         await tester.pumpWidget(const SizedBox());
         await _miNegocio(tester, servidor, escala: escala);
         for (final (entrada, dentro) in [
@@ -906,6 +906,13 @@ void main() {
           Navigator.of(tester.element(_clave(dentro))).pop();
           await tester.pumpAndSettle();
         }
+        await tocar(tester, 'cambiar-datos');
+        await tocar(tester, 'foto-negocio');
+        expect(tester.takeException(), isNull);
+        servidor.sinRed = true;
+        await tocar(tester, 'foto-ver');
+        expect(_clave('reintentar-foto'), findsOneWidget);
+        expect(tester.takeException(), isNull);
       },
     );
   }

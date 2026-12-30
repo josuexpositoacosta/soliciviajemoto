@@ -550,7 +550,7 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
       detalle: pendiente
           ? 'Tienes cambios escritos sin guardar'
           : n.aprobado
-          ? 'Si cambias el nombre, el sitio o la foto, lo revisamos antes'
+          ? 'Nombre, sitio y foto se revisan antes'
           : 'Nombre, sitio, teléfono y horario',
       alPulsar: () => _cambiar(n),
     );
