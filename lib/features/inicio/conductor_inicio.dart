@@ -883,7 +883,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         key: const Key('ya-no-esta'),
         titulo: 'Esa ya no está',
         texto:
-            'Se cerró mientras la mirabas. ${mirada.lista.length == 1 ? 'Queda' : 'Quedan'} '
+            'La que mirabas se cerró o ya no está cerca. ${mirada.lista.length == 1 ? 'Queda' : 'Quedan'} '
             '${_cuantasCerca(mirada.lista.length, hayMas: estado.hayMas)}.',
       ),
     ],
@@ -1038,13 +1038,16 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
                   alPulsar: pasar,
                 )
               else
-                Boton(
-                  key: clavePasar,
-                  texto: d == null ? 'Siguiente' : 'Paso',
-                  tipo: TipoBoton.tonal,
-                  alto: _altoPrincipal,
-                  margen: Medidas.sm,
-                  alPulsar: pasar,
+                // Lo que mide su palabra; el resto es de «Dar precio».
+                IntrinsicWidth(
+                  child: Boton(
+                    key: clavePasar,
+                    texto: d == null ? 'Siguiente' : 'Paso',
+                    tipo: TipoBoton.tonal,
+                    alto: _altoPrincipal,
+                    margen: Medidas.sm,
+                    alPulsar: pasar,
+                  ),
                 ),
               const SizedBox(width: Medidas.sm),
               Expanded(child: dar),

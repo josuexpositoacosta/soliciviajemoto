@@ -443,9 +443,11 @@ void main() {
           }
           await tocar(tester, 'ver-lista');
           expect(tester.takeException(), isNull);
-          for (final k in ['ver-mapa', 'solicitud-s2']) {
-            expect(tester.getSize(clave(k)).height, greaterThanOrEqualTo(48));
-          }
+          expect(clave('solicitud-s2').hitTestable(), findsOneWidget);
+          // Tumbado, la cabecera se desplaza con la lista.
+          await tester.drag(clave('lista-solicitudes'), const Offset(0, 2000));
+          await tester.pumpAndSettle();
+          expect(tester.getSize(clave('ver-mapa')).height, 48);
           await tocar(tester, 'ver-mapa');
           await tocar(tester, 'interruptor-disponible');
           expect(find.text('Ahora no te ven'), findsOneWidget);

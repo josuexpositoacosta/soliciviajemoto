@@ -202,13 +202,7 @@ void main() {
           ),
         ];
       final archivo = ArchivoFalso()..viajes = [aAcordar()];
-      await conductor(
-        tester,
-        pedidos,
-        archivo: archivo,
-        lista: true,
-        escala: escala,
-      );
+      await conductor(tester, pedidos, archivo: archivo, escala: escala);
       await tocar(tester, 'destino-1');
       if (find.byKey(const Key('ir-a-mi-dia')).evaluate().isNotEmpty) {
         await tocar(tester, 'ir-a-mi-dia');

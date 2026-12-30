@@ -58,8 +58,8 @@ const guiaInicioConductor = GuiaAyuda(
       'Dar precio',
       'Si te interesa, toca aquí. Si no, pasa a la siguiente.',
     ),
-    PasoAyuda('ver-lista', 'Todas', 'Toca aquí para verlas en una lista.'),
     PasoAyuda('destino-1', 'Mi día', 'Aquí ves tus viajes del día.'),
+    PasoAyuda('destino-2', 'Tu perfil', 'Tus datos, tu transporte y tu plan.'),
   ],
 );
 
