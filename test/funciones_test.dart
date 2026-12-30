@@ -159,7 +159,10 @@ void main() {
           aviso(2, '«B» todavía no se publica. Mira por qué en «Mi negocio».'),
         ],
       );
-      await almacen.recibir('u1', novedades: [aviso(3, '«A» ya está publicado.')]);
+      await almacen.recibir(
+        'u1',
+        novedades: [aviso(3, '«A» ya está publicado.')],
+      );
       expect([for (final n in await almacen.novedades('u1')) n.id], [2, 3]);
     });
 
@@ -366,14 +369,15 @@ void main() {
           perfil: perfil(),
           memoria: _enElTelefono(funciones: _todo),
         );
-        // Lo que ya tiene entrada en el inicio: la ayuda entre conductores, los negocios («Más servicios» o, del
-        // conductor, su botón) y, del cliente, «Pedir domicilio».
+        // Lo que ya tiene entrada en el inicio: la ayuda entre conductores, los negocios en «Más servicios» y, del
+        // cliente, el selector de arriba.
         final nuevos = [
           for (final t in loQueSeVe())
             if (t != null && t.startsWith('Más') && t.endsWith('servicios')) t,
           if (rol == 'cliente') ...[
-            'Pedir domicilio',
-            'Manda o recibe un paquete',
+            'Viaje',
+            'Domicilio',
+            'Negocios',
           ] else ...[
             'Actividades',
             'Negocios',

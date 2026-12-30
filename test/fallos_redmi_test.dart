@@ -612,7 +612,7 @@ void main() {
       salirYVolver(tester);
       await tester.pumpAndSettle();
       expect(aviso, findsNothing);
-      expect(find.text('2 conductores libres cerca'), findsOneWidget);
+      expect(find.text('2 cerca de ti'), findsOneWidget);
     });
 
     testWidgets('P04 también', (tester) async {

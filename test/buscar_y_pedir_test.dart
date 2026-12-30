@@ -42,7 +42,7 @@ void main() {
 
   Future<void> buscar(
     WidgetTester tester, {
-    String desde = 'buscar-inicio',
+    String desde = 'boton-pedir',
   }) async {
     await tocar(tester, desde);
     await escribir(tester, 'campo-buscar-lugar', 'hosp');

@@ -71,6 +71,7 @@ String nadieTexto(FiltroCerca filtro) {
 
 /// Título y detalle de quién hay cerca, según lo último visto y si la consulta falló. [sinConexion]: «Sin conexión desde…».
 /// Si no se enseña a nadie, [ocultos] es a cuántos quitan los filtros, y [viejos], que los que había ya no valen.
+/// [desdePunto]: se cuenta desde el punto que confirmó.
 (String, String) textosCerca(
   CercaniaVista? vista, {
   required DateTime ahora,
@@ -79,16 +80,17 @@ String nadieTexto(FiltroCerca filtro) {
   FiltroCerca filtro = const FiltroCerca(),
   int ocultos = 0,
   bool viejos = false,
+  bool desdePunto = false,
 }) {
   if (vista == null) {
     return switch (fallo) {
       Fallo.red => (
         sinConexion,
-        'No podemos ver quién hay cerca. Activa los datos o el Wi-Fi y toca «Actualizar».',
+        'No podemos ver quién hay cerca. Activa los datos o el Wi-Fi y vuelve a probar.',
       ),
       Fallo.servidor => (
         'El servidor no responde',
-        'No es tu conexión. Toca «Actualizar» dentro de un rato.',
+        'No es tu conexión. Vuelve a probar dentro de un rato.',
       ),
       null => ('Buscando conductores cerca…', 'Tarda unos segundos.'),
     };
@@ -125,44 +127,15 @@ String nadieTexto(FiltroCerca filtro) {
     );
   }
   if (n == 0) {
-    return (
-      'Ahora no hay conductores libres cerca',
-      'Puedes pedir igual. Actualizado $hace.',
-    );
+    return ('Nadie cerca ahora', 'Puedes pedir igual. Actualizado $hace.');
   }
   // Los vistos hace poco van delante: el primero solo es antiguo si lo son todos.
   final primero = vista.transportes.first;
   final visto = vistoTexto(primero, edad);
   return (
-    '$cuantos cerca',
+    '$n cerca de ${desdePunto ? 'ahí' : 'ti'}',
     'El más próximo a ${distanciaTexto(primero.distancia)}, ${unosMin(primero.minutos)}${visto == null ? '' : ' ($visto)'}. Actualizado $hace.',
   );
-}
-
-/// Quién hay cerca en una línea, para ponerla sobre el mapa.
-String lineaCerca(
-  CercaniaVista? vista, {
-  required DateTime ahora,
-  Fallo? fallo,
-  String sinConexion = 'Sin conexión',
-  FiltroCerca filtro = const FiltroCerca(),
-  int ocultos = 0,
-  bool desdePunto = false,
-}) {
-  // Desde cuándo no la hay importa más que cuántos había: eso está en los detalles.
-  if (fallo == Fallo.red) return sinConexion;
-  final motivo = fallo == null ? null : 'El servidor no responde';
-  if (vista == null) return motivo ?? 'Buscando conductores…';
-  final n = vista.transportes.length;
-  if (n == 0 && ocultos > 0) return nadieTexto(filtro);
-  final cuantos = n == 1 ? '1 conductor' : '$n conductores';
-  final edad = ahora.difference(vista.hora);
-  if (motivo != null || edad > cercaAhora) {
-    return '${motivo == null ? '' : '$motivo · '}$cuantos ${haceSinSaber(edad)}';
-  }
-  return n == 0
-      ? 'Nadie libre cerca'
-      : '$n cerca${desdePunto ? ' de tu punto' : ''} · ${distanciaTexto(vista.transportes.first.distancia)}';
 }
 
 /// Tocar a un conductor no es pedírselo solo a él.
@@ -180,40 +153,32 @@ class NotaParaTodos extends StatelessWidget {
 /// Quién hay cerca, en texto, y lo que hace falta para verlo.
 class ResumenCerca extends StatelessWidget {
   const new({
-    required this.titulo,
     required this.detalle,
     super.key,
     this.aviso,
-    this.ampliar,
     this.arreglarGps,
     this.cambiarPunto,
+    this.conPunto = false,
   });
 
-  /// null si el título y el detalle ya van encima.
-  final String? titulo;
-  final String detalle;
+  /// null si ya va encima.
+  final String? detalle;
 
   /// Lo que hay que saber antes de fiarse de las distancias.
   final String? aviso;
 
-  /// Cuando los filtros no dejan a nadie: qué se puede abrir, y abrirlo.
-  final ({String texto, VoidCallback alPulsar})? ampliar;
-
   /// Encender la ubicación o dar el permiso, si es lo que falta.
   final ({String texto, VoidCallback alPulsar})? arreglarGps;
 
-  /// Se cuenta desde el punto que confirmó: decir otro.
+  /// Decir a mano dónde está. [conPunto]: ya lo dijo y se cuenta desde ahí.
   final VoidCallback? cambiarPunto;
+  final bool conPunto;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (titulo case final titulo?) ...[
-        TituloCerca(titulo: titulo),
-        const SizedBox(height: Medidas.xxs),
-        DetalleCerca(detalle),
-      ],
+      if (detalle case final detalle?) DetalleCerca(detalle),
       if (aviso case final aviso?) ...[
         const SizedBox(height: Medidas.sm),
         Nota(
@@ -221,16 +186,6 @@ class ResumenCerca extends StatelessWidget {
           texto: aviso,
           icono: Icons.gps_not_fixed,
           tono: TonoNota.aviso,
-        ),
-      ],
-      if (ampliar case final ampliar?) ...[
-        const SizedBox(height: Medidas.sm),
-        Boton(
-          key: const Key('ampliar-filtro'),
-          texto: ampliar.texto,
-          icono: Icons.zoom_out_map,
-          tipo: TipoBoton.tonal,
-          alPulsar: ampliar.alPulsar,
         ),
       ],
       if (arreglarGps case final arreglar?) ...[
@@ -247,7 +202,7 @@ class ResumenCerca extends StatelessWidget {
       if (cambiarPunto case final cambiar?)
         EnlaceAccion(
           key: const Key('cambiar-punto'),
-          texto: 'Cambiar tu punto',
+          texto: conPunto ? 'Cambiar tu punto' : 'Decir dónde estoy',
           icono: Icons.edit_location_alt,
           alPulsar: cambiar,
         ),
@@ -255,7 +210,8 @@ class ResumenCerca extends StatelessWidget {
   );
 }
 
-/// El punto que confirmó es de hace horas: antes de contar con él se le pregunta, una vez. Va en la hoja, sin tapar el mapa.
+/// El punto que confirmó es de hace horas: antes de contar con él se le pregunta, una vez. Va sobre el mapa:
+/// la hoja sigue igual.
 class PreguntaPunto extends StatelessWidget {
   const new({
     required this.punto,
@@ -271,49 +227,77 @@ class PreguntaPunto extends StatelessWidget {
   final VoidCallback alCambiar;
 
   @override
-  Widget build(BuildContext context) => Column(
-    key: const Key('sigues-aqui'),
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Semantics(
-        header: true,
-        child: Text(
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final radio = BorderRadius.circular(Medidas.radioTarjeta);
+    final pregunta = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
           '¿Sigues en ${punto.ciudad ?? 'el mismo sitio'}?',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-      ),
-      const SizedBox(height: Medidas.xxs),
-      Text(
-        'Aún no sabemos dónde estás. ${puntoHace(punto.en, ahora)}',
-        style: TextStyle(
-          fontSize: Letra.pequeno,
-          color: Paleta.de(context).tenue,
-        ),
-      ),
-      const SizedBox(height: Medidas.s),
-      Wrap(
-        spacing: Medidas.s,
-        runSpacing: Medidas.s,
-        children: [
-          ChipOpcion(
-            key: const Key('si-sigo'),
-            texto: 'Sí',
-            descripcion: 'Sí, sigo en ${punto.ciudad ?? 'el mismo sitio'}',
-            icono: Icons.check,
-            seleccionado: false,
-            alPulsar: alSeguir,
+          style: TextStyle(
+            fontSize: Letra.cuerpo,
+            fontWeight: FontWeight.w700,
+            color: p.texto,
           ),
-          ChipOpcion(
-            key: const Key('no-sigo'),
-            texto: 'No, elegir dónde estoy',
-            icono: Icons.edit_location_alt,
-            seleccionado: false,
-            alPulsar: alCambiar,
-          ),
-        ],
+        ),
+        Text(
+          puntoHace(punto.en, ahora),
+          style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+        ),
+      ],
+    );
+    final si = ChipOpcion(
+      key: const Key('si-sigo'),
+      texto: 'Sí',
+      icono: Icons.check,
+      seleccionado: false,
+      margen: Medidas.sm,
+      alPulsar: alSeguir,
+    );
+    final cambiar = ChipOpcion(
+      key: const Key('no-sigo'),
+      texto: 'Cambiar',
+      seleccionado: false,
+      margen: Medidas.sm,
+      alPulsar: alCambiar,
+    );
+    return DecoratedBox(
+      key: const Key('sigues-aqui'),
+      decoration: BoxDecoration(
+        color: p.superficie,
+        borderRadius: radio,
+        border: Border.all(color: p.acento, width: 2),
+        boxShadow: p.sombraElevada,
       ),
-    ],
-  );
+      child: Padding(
+        padding: const EdgeInsets.all(Medidas.sm),
+        // Con la letra grande la pregunta quedaría en una columna estrecha.
+        child: MediaQuery.textScalerOf(context).scale(10) > 12
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  pregunta,
+                  const SizedBox(height: Medidas.s),
+                  Wrap(
+                    spacing: Medidas.s,
+                    runSpacing: Medidas.xs,
+                    children: [si, cambiar],
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: pregunta),
+                  const SizedBox(width: Medidas.s),
+                  si,
+                  const SizedBox(width: Medidas.s),
+                  cambiar,
+                ],
+              ),
+      ),
+    );
+  }
 }
 
 /// «Tu punto es de hace 5 h.»

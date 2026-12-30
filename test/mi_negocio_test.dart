@@ -608,7 +608,7 @@ void main() {
     movil(tester);
     final servidor = ServidorDueno();
     await _app(tester, servidor);
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'servicio-negocios');
     expect(find.text('¿Tienes uno? Ponlo aquí'), findsOneWidget);
     await tocar(tester, 'poner-negocio');
     // Sin nada escrito dice qué falta y no pasa.
@@ -932,7 +932,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     servidor.sinRed = true;
     await _app(tester, servidor, memoria: antes);
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'servicio-negocios');
     expect(_clave('poner-negocio'), findsNothing);
     await tocar(tester, 'mi-negocio');
     expect(_clave('mi-negocio-guardado'), findsOneWidget);

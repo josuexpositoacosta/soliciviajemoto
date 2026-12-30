@@ -1,6 +1,6 @@
 part of 'cliente_inicio.dart';
 
-/// Lo que se toca: el mapa, un conductor, la lista y los filtros. Una cosa a la vez en la hoja.
+/// Lo que se toca: el servicio, el mapa, un conductor y la lista. Una cosa a la vez en la hoja.
 mixin _Acciones on _Base, _Consultas, _Camara {
   final _claveCerca = GlobalKey();
   final _claveFila = GlobalKey();
@@ -292,6 +292,13 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     ref.read(memoriaInicioProvider).guardarMapaAbierto(abierto: mapa),
   );
 
+  /// Con poco sitio, la lista sube del todo: a media altura solo se verían el título y los filtros.
+  AlturaHoja get _alturaLista {
+    final alto = MediaQuery.sizeOf(context).height;
+    final escala = MediaQuery.textScalerOf(context).scale(10) / 10;
+    return alto / escala < 650 ? AlturaHoja.completa : AlturaHoja.media;
+  }
+
   /// La lista en la hoja, con la fila marcada a la vista si la hay.
   Future<void> _abrirLista({bool recordar = false}) async {
     if (recordar) _recordarVista(mapa: false);
@@ -314,7 +321,7 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     _abriendo = false;
     _subida = false;
     if (!lista || _vista != _Vista.lista) return;
-    _hoja.ir(AlturaHoja.media);
+    _hoja.ir(_alturaLista);
     if (_elegido != null) await _hoja.ensenar(_claveFila);
   }
 
@@ -347,24 +354,30 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     return false;
   }
 
-  Future<void> _abrirFiltros() async {
-    _filtrosDeLista = _vista == _Vista.lista;
-    // Antes de subir, el principio.
-    setState(() => _vista = _Vista.filtros);
-    _hoja.ir(AlturaHoja.recogida);
-    _ajustarVivo();
-    _quitarPista();
-    if (await _medida() && _vista == _Vista.filtros) {
-      _hoja.ir(AlturaHoja.media);
+  /// Cambia la hoja y los puntos del mapa; no pide nada. Sin negocios que enseñar se abre su pantalla, que los busca.
+  Future<void> _cambiarServicio(Servicio servicio) async {
+    if (servicio == Servicio.negocios) {
+      await _leerNegocios();
+      if (!mounted) return;
+      if (_negocios == null) return await _abrirNegocios();
     }
+    unawaited(ref.read(memoriaInicioProvider).guardarServicio(servicio));
+    setState(() => _servicio = servicio);
+    _hoja.ir(AlturaHoja.recogida);
   }
 
-  void _cerrarFiltros() {
-    if (_filtrosDeLista) return unawaited(_abrirLista());
-    setState(() => _vista = _Vista.mapa);
-    _hoja.ir(AlturaHoja.recogida);
-    _ajustarVivo();
+  /// Al volver, la hoja enseña lo que se buscó.
+  Future<void> _abrirNegocios([String ruta = Rutas.negocios]) async {
+    await context.push(ruta);
+    if (mounted) await _leerNegocios();
   }
+
+  void _mandar(FichaDomicilio tipo) => pedirCon(context, ref, (b) {
+    b.pideDomicilio = true;
+    b.domicilio
+      ..tipo = tipo.nombre
+      ..icono = tipo.icono ?? claveOtros;
+  });
 
   /// Al mapa, con su tarjeta. No cambia lo que prefiere ver al abrir la app.
   @override
@@ -434,9 +447,8 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     if (mounted && _punto == punto) setState(() => _lugar = lugar);
   }
 
-  /// Una cosa atrás: los filtros, la lista o la tarjeta.
+  /// Una cosa atrás: la lista o la tarjeta.
   void _atras() => switch (_vista) {
-    _Vista.filtros => _cerrarFiltros(),
     // Solo sale de ella: la próxima vez se abrirá como prefiere.
     _Vista.lista => _cerrarLista(recordar: false),
     _ => _cerrarTarjeta(),
@@ -459,8 +471,10 @@ mixin _Acciones on _Base, _Consultas, _Camara {
 
   /// Sube la hoja hasta que se ven enteros los detalles de quién hay cerca.
   Future<void> _verDetalles() async {
-    if (_punto != null || _elegido != null) {
+    if (_punto != null || _elegido != null || _servicio != Servicio.viaje) {
       _quitarTarjeta();
+      // Solo ahora: la próxima vez se abre con el que eligió.
+      setState(() => _servicio = Servicio.viaje);
       if (!await _medida()) return;
     }
     await _hoja.ensenar(_claveCerca);

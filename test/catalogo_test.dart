@@ -100,7 +100,7 @@ Future<void> _catalogo(
     memoria: _memoria(),
     escalaTexto: escala,
   );
-  await tocar(tester, 'mas-servicios');
+  await tocar(tester, 'servicio-negocios');
   await tocar(tester, 'negocio-n1');
   await tocar(tester, 'ver-todo');
 }

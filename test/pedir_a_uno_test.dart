@@ -5,7 +5,7 @@ import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'conductores_mapa_test.dart' show abrir, clave, tres;
 import 'falsos.dart';
 import 'pedidos_falso.dart';
-import 'pedir_test.dart' show escribirDestino, opcion, tocar;
+import 'pedir_test.dart' show escribir, opcion, tocar;
 
 Future<void> pedirAYunior(
   WidgetTester tester,
@@ -21,11 +21,15 @@ Future<void> pedirAYunior(
     mapaInicio: false,
   );
   await tocar(tester, 'cerca-0');
-  expect(find.text('Pedir a Yunior'), findsOneWidget);
+  expect(find.text('¿A dónde te lleva?'), findsOneWidget);
   // Antes de pedir ya se sabe que después lo ven todos.
   expect(find.textContaining('Después lo ven todos'), findsOneWidget);
   await tocar(tester, 'pedir-a');
-  await escribirDestino(tester, 'Terminal');
+  // Se dice a dónde y el pedido ya sale con él puesto.
+  await escribir(tester, 'campo-buscar-lugar', 'Terminal');
+  await tester.pump(const Duration(milliseconds: 200));
+  await tester.pumpAndSettle();
+  await tocar(tester, 'boton-usar-escrito');
 }
 
 void main() {
@@ -33,7 +37,7 @@ void main() {
 
   for (final (escala, alto) in [(1.0, 640.0), (1.0, 780.0), (1.4, 780.0)]) {
     testWidgets(
-      'al elegirlo, «Pedir a…» se ve sin arrastrar: letra ${(escala * 100).round()} %, alto ${alto.round()}',
+      'al elegirlo, «¿A dónde te lleva?» se ve sin arrastrar: letra ${(escala * 100).round()} %, alto ${alto.round()}',
       (tester) async {
         movil(tester, alto: alto);
         await arrancar(

@@ -27,7 +27,6 @@ const guiasAyuda = [
   guiaInicioConPedido,
   guiaPunto,
   guiaCerca,
-  guiaFiltros,
   guiaConductor,
   guiaBuscarLugar,
   guiaBuscarYPedir,

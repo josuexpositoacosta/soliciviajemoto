@@ -20,21 +20,25 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
-import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/core/ui/iconos.dart'
+    show claveOtros, iconoDeClave;
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/cerca/cerca_control.dart';
 import 'package:soliciviajemoto/features/cerca/conductor_elegido.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/cerca/filtro_control.dart';
 import 'package:soliciviajemoto/features/cerca/filtros_cerca.dart';
+import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart'
+    show ConductorGuardado;
+import 'package:soliciviajemoto/features/conductores/contactar.dart';
+import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
-import 'package:soliciviajemoto/features/inicio/accesos_rapidos.dart';
-import 'package:soliciviajemoto/features/inicio/barra_buscar.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/hojas_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/lista_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/memoria_inicio.dart';
+import 'package:soliciviajemoto/features/inicio/piezas_inicio.dart';
 import 'package:soliciviajemoto/features/inicio/posicion_enviada.dart';
 import 'package:soliciviajemoto/features/inicio/refresco_mapa.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
@@ -43,13 +47,19 @@ import 'package:soliciviajemoto/features/lugares/guardar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
-import 'package:soliciviajemoto/features/negocios/mas_servicios.dart';
+import 'package:soliciviajemoto/features/negocios/negocio.dart';
+import 'package:soliciviajemoto/features/negocios/negocio_pantalla.dart';
+import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart'
-    show primerNombre;
+    show primerNombre, unosMinutos;
+import 'package:soliciviajemoto/features/pedidos/domicilio_listas.dart';
+import 'package:soliciviajemoto/features/pedidos/pedir_domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
     show EnlaceAccion, Nota, NotaPrimero;
+import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart'
+    show letraMuyGrande;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
 import 'package:soliciviajemoto/features/rutas/rutas.dart' show rutasProvider;
@@ -68,15 +78,14 @@ part 'cliente_acciones.dart';
 part 'cliente_camara.dart';
 part 'cliente_consultas.dart';
 
-/// P05 · Inicio del cliente: el mapa con quién hay cerca, a dónde va arriba y pedir viaje en la hoja. El mapa va en la app
+/// P05 · Inicio del cliente: arriba, qué se pide; en el mapa, quién hay cerca; en la hoja, los tres primeros, «¿A dónde
+/// vas?» y sus lugares. El mapa va en la app
 /// y no gasta datos. La hoja abierta es la lista de los cercanos, y bajarla es volver al mapa; el teléfono recuerda cómo se
 /// dejó. Tocar el mapa es elegir un punto.
 ///
 /// Cuándo se consulta está en [_Consultas]; a dónde mira el mapa, en [_Camara]; lo que se toca, en [_Acciones].
 class ClienteInicio extends ConsumerStatefulWidget {
-  const new({required this.alAbrirPerfil, this.alMostrar, super.key});
-
-  final VoidCallback alAbrirPerfil;
+  const new({this.alMostrar, super.key});
 
   /// Se abrió un conductor desde otro sitio: esta pestaña tiene que quedar delante.
   final VoidCallback? alMostrar;
@@ -170,7 +179,7 @@ class _ClienteInicioState extends _Base
 
   @override
   Widget build(BuildContext context) => PopScope(
-    // «Atrás» quita la tarjeta, la lista o los filtros antes de salir. En otra pestaña manda InicioPantalla.
+    // «Atrás» quita la tarjeta o la lista antes de salir. En otra pestaña manda InicioPantalla.
     canPop:
         !_visible ||
         _vista == null ||
@@ -266,8 +275,8 @@ class _ClienteInicioState extends _Base
     _verPedido = ofertas == 0 || caduca == null || !caduca.isAfter(_ahora)
         ? 'Ir a tu pedido'
         : ofertas == 1
-        ? 'Ver la oferta'
-        : 'Ver las $ofertas ofertas';
+        ? 'Ver el precio'
+        : 'Ver los $ofertas precios';
     final vista = _vista;
     // Un instante, al abrir la app.
     if (vista == null) return const SizedBox.shrink();
@@ -282,6 +291,24 @@ class _ClienteInicioState extends _Base
     ];
     final punto = _punto;
     final yo = _yo;
+    final servicios = _servicios(conPedido: conPedido);
+    // Uno solo, o el que se recordaba está apagado: un viaje.
+    final servicio = servicios.contains(_servicio) ? _servicio : Servicio.viaje;
+    // Si el servidor no dice quién los lleva, salen todos.
+    final llevan = servicio == Servicio.domicilio
+        ? conductores.where((c) => c.transporte.lleva).length
+        : 0;
+    final enElMapa = [
+      for (final c in conductores)
+        if (vista == _Vista.lista ||
+            c.indice == elegido?.indice ||
+            servicio != Servicio.negocios &&
+                (llevan == 0 || c.transporte.lleva))
+          c,
+    ];
+    final negocios = servicio == Servicio.negocios
+        ? _negociosCerca()
+        : const <Negocio>[];
     if (vista == _Vista.mapa) {
       _ponerCamino(punto, elegido?.transporte);
     } else {
@@ -295,22 +322,24 @@ class _ClienteInicioState extends _Base
         elegido,
         conPedido: conPedido,
       ),
-      _Vista.filtros => _hojaFiltros(todos, conductores, filtro),
       _Vista.mapa when punto != null => _hojaPunto(punto, conPedido: conPedido),
       _Vista.mapa when _elegido != null => _hojaElegido(
         elegido,
         conPedido: conPedido,
       ),
-      _Vista.mapa => _hojaNormal(
+      _Vista.mapa when servicio == Servicio.domicilio => _hojaDomicilio(llevan),
+      _Vista.mapa when servicio == Servicio.negocios => _hojaNegocios(
+        negocios,
+        conPedido: conPedido,
+      ),
+      _Vista.mapa => _hojaViaje(
         todos,
         conductores,
         filtro,
         conPedido: conPedido,
       ),
     };
-    final pie = _tumbado
-        ? null
-        : _pie(conductores, conPedido: conPedido, elegido: elegido);
+    final pie = _tumbado ? null : _pie(conPedido: conPedido, elegido: elegido);
     return Column(
       children: [
         Expanded(
@@ -319,14 +348,24 @@ class _ClienteInicioState extends _Base
             child: MapaConHoja(
               control: _hoja,
               inicial: vista == _Vista.lista
-                  ? AlturaHoja.media
+                  ? _alturaLista
                   : AlturaHoja.recogida,
               altoPin: punto == null ? 0 : PinRecogida.alto,
+              // Hasta los lugares, también con la letra al 140 %. Con un aviso sobre el mapa hace falta más sitio arriba.
+              topeRecogida:
+                  vista == _Vista.mapa &&
+                      punto == null &&
+                      !_refresco.pausado &&
+                      _pildoraProblema() == null &&
+                      _confirmado == null
+                  ? 0.6
+                  : 0.5,
               mapa: MapaCerca(
                 yo: yo,
                 precision: _corregido ? null : _lectura?.precision,
                 corregido: _corregido,
-                conductores: conductores,
+                conductores: enElMapa,
+                otros: _marcadoresNegocios(negocios),
                 control: _mapa,
                 confirmado: _confirmado,
                 sabido: _sabido,
@@ -339,7 +378,7 @@ class _ClienteInicioState extends _Base
                   if (conGesto) _siguiendo = _irAYo = false;
                 },
               ),
-              arriba: _arriba(filtro, conductores, conPedido: conPedido),
+              arriba: _arriba(servicios, servicio, conPedido: conPedido),
               abajo: PieMapa(
                 control: _mapa,
                 yo: yo,
@@ -347,7 +386,7 @@ class _ClienteInicioState extends _Base
                 sinGps: _errorGps != null,
                 buscando: _afinando ? true : null,
                 alUbicarse: _ubicarse,
-                pildora: conPedido ? null : _pildora(conductores),
+                pildora: _pildora(),
               ),
               hoja: hoja,
             ),
@@ -372,67 +411,82 @@ class _ClienteInicioState extends _Base
 
   // Sobre el mapa.
 
-  /// El buscador con los accesos o, en su lugar, lo que pasa. Con una tarjeta o la lista delante no hace falta nada.
+  /// Lo que se puede pedir. Con un pedido abierto no se manda otro.
+  List<Servicio> _servicios({required bool conPedido}) {
+    final (domicilio, negocios) = ref.watch(
+      funcionesProvider.select((f) => (f.domicilio != null, f.negocios)),
+    );
+    return [
+      Servicio.viaje,
+      if (domicilio && !conPedido) Servicio.domicilio,
+      if (negocios) Servicio.negocios,
+    ];
+  }
+
+  /// Qué se pide, si hay más de una cosa, y lo que pasa. Con una tarjeta o la lista delante no hace falta nada.
   Widget _arriba(
-    FiltroCerca filtro,
-    List<ConductorCerca> conductores, {
+    List<Servicio> servicios,
+    Servicio servicio, {
     required bool conPedido,
   }) {
-    final enMapa = _vista == _Vista.mapa && _elegido == null;
+    final enMapa = _vista == _Vista.mapa && _elegido == null && _punto == null;
     final pausa = _refresco.pausado ? _pildoraPausa() : null;
-    final usuario = ref.watch(usuarioProvider).value;
-    final accesos = AccesosRapidos(
-      cerca: _yo,
-      filtrando: !filtro.todo,
-      alFiltrar: _abrirFiltros,
-    );
-    final linea = !enMapa || _punto != null
-        ? pausa
-        : pausa ??
-              _pildoraProblema() ??
-              (conPedido ? _pildora(conductores) : accesos);
+    final confirmado = _confirmado;
+    final pregunta =
+        enMapa && !conPedido && confirmado != null && confirmado.viejo(_ahora)
+        ? PreguntaPunto(
+            punto: confirmado,
+            ahora: _ahora,
+            alSeguir: _sigoAqui,
+            alCambiar: () => _decirDonde(ModoUbicacion.elegir),
+          )
+        : null;
+    // Con la letra muy grande solo cabe una cosa.
+    final linea = pregunta != null && _apretado
+        ? null
+        : pausa ?? (enMapa ? _pildoraProblema() : null);
+    final selector = enMapa && servicios.length > 1
+        ? SelectorServicio(
+            key: const Key('selector-servicio'),
+            servicios: servicios,
+            elegido: servicio,
+            alElegir: (s) => unawaited(_cambiarServicio(s)),
+          )
+        : null;
     return Padding(
       padding: const EdgeInsets.all(Medidas.m),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (enMapa && !conPedido) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: BarraBuscar(
-                    iniciales: usuario?.iniciales ?? '?',
-                    alAbrirPerfil: widget.alAbrirPerfil,
-                    alPulsar: () => buscarYPedir(context, ref, cerca: _yo),
-                  ),
-                ),
-                const SizedBox(width: Medidas.s),
-                _botonAyuda(),
-              ],
-            ),
-            if (linea != null) const SizedBox(height: Medidas.s),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child:
+                    selector ??
+                    Align(alignment: Alignment.topLeft, child: linea),
+              ),
+              const SizedBox(width: Medidas.s),
+              _botonAyuda(),
+            ],
+          ),
+          if (selector != null && linea != null) ...[
+            const SizedBox(height: Medidas.s),
+            linea,
           ],
-          // Sin el buscador, el «?» va igualmente arriba a la derecha.
-          if (enMapa && !conPedido)
-            ?linea
-          else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Align(alignment: Alignment.topLeft, child: linea),
-                ),
-                const SizedBox(width: Medidas.s),
-                _botonAyuda(),
-              ],
-            ),
-          if (enMapa && !conPedido && _punto == null && pausa == null)
-            // Desde su punto se puede hacer lo mismo. Con la letra muy grande solo cabe una línea.
-            if (!_ubicado && linea != null && !_apretado)
-              if (_fallo != null || _confirmado != null) ...[
-                const SizedBox(height: Medidas.s),
-                if (_fallo != null) _pildoraFallo() else accesos,
-              ],
+          if (pregunta != null) ...[
+            const SizedBox(height: Medidas.s),
+            pregunta,
+          ] else if (enMapa &&
+              !conPedido &&
+              pausa == null &&
+              !_ubicado &&
+              linea != null &&
+              !_apretado &&
+              _fallo != null) ...[
+            const SizedBox(height: Medidas.s),
+            _pildoraFallo(),
+          ],
         ],
       ),
     );
@@ -443,7 +497,6 @@ class _ClienteInicioState extends _Base
   Widget _botonAyuda() {
     final guia = switch (_vista) {
       _Vista.lista => guiaCerca,
-      _Vista.filtros => guiaFiltros,
       _ when _punto != null => guiaPunto,
       _ when _elegido != null => guiaConductor,
       _ when ref.read(pedidoEnCursoProvider).value != null =>
@@ -556,9 +609,13 @@ class _ClienteInicioState extends _Base
     );
   }
 
-  /// Quién hay cerca, en una línea que abre la lista. La primera vez, en su lugar, la pista.
-  Widget? _pildora(List<ConductorCerca> conductores) {
-    if (_vista != _Vista.mapa || _elegido != null || _punto != null) {
+  /// Lo que se puede hacer con el mapa: decir dónde está o, la primera vez, tocarlo. Con poco sitio no sale: taparía el
+  /// selector de arriba.
+  Widget? _pildora() {
+    if (_vista != _Vista.mapa ||
+        _elegido != null ||
+        _punto != null ||
+        _apretado) {
       return null;
     }
     final p = Paleta.de(context);
@@ -573,40 +630,22 @@ class _ClienteInicioState extends _Base
         alPulsar: () => _decirDonde(ModoUbicacion.elegir),
       );
     }
-    if (_sinSitio || _fallo != null) return null;
-    if (_verPista && _yo != null) {
-      return PildoraMapa(
-        key: const Key('cerrar-pista'),
-        texto: 'Toca el mapa para elegir un punto',
-        icono: Icons.touch_app,
-        color: p.exito,
-        ayuda: 'Quitar este aviso',
-        cerrable: true,
-        alPulsar: _quitarPista,
-      );
-    }
-    // Que no hay nadie ya lo dice la hoja.
-    if (_cerca != null && conductores.isEmpty) return null;
-    // Con la hoja subida, su título ya lo dice, y la píldora taparía a «Tú».
-    return SoloRecogida(
-      child: PildoraMapa(
-        key: const Key('pildora-cerca'),
-        texto: lineaCerca(
-          _contados(conductores),
-          ahora: _ahora,
-          desdePunto: _confirmado != null,
-        ),
-        icono: conductores.firstOrNull?.transporte.tipo.icono ?? Icons.commute,
-        color: p.exito,
-        ayuda: 'Ver la lista',
-        alPulsar: () => _abrirLista(recordar: true),
-      ),
+    if (_sinSitio || _fallo != null || !_verPista || _yo == null) return null;
+    return PildoraMapa(
+      key: const Key('cerrar-pista'),
+      texto: 'Toca el mapa para elegir un punto',
+      icono: Icons.touch_app,
+      color: p.exito,
+      ayuda: 'Quitar este aviso',
+      cerrable: true,
+      alPulsar: _quitarPista,
     );
   }
 
   // La hoja.
 
-  Hoja _hojaNormal(
+  /// Quién hay cerca, a dónde va y sus lugares. Pase lo que pase tiene la misma forma: título, tres cuadros y el botón.
+  Hoja _hojaViaje(
     List<ConductorCerca> todos,
     List<ConductorCerca> conductores,
     FiltroCerca filtro, {
@@ -614,160 +653,345 @@ class _ClienteInicioState extends _Base
   }) {
     final sinRed = _fallo == Fallo.red;
     final sinEnviar = conPedido ? null : ref.watch(pedidoSinEnviarProvider);
-    final aMedias = sinEnviar != null;
-    final ultimo = ref.watch(
-      misLugaresProvider.select((m) => m.value?.recientes.firstOrNull),
+    final buscando =
+        !sinRed &&
+        ((_yo == null || _sinSitio) && (_busqueda?.ocupada ?? false) ||
+            !_sinSitio && _cerca == null && _fallo == null);
+    // Falta la ubicación: lo que hay que arreglar va tras el botón. Encima, con la letra grande, lo sacaría de la vista.
+    final sinSitio = _sinSitio && !buscando && !sinRed;
+    final cuantos = letraMuyGrande(context) ? 2 : 3;
+    // Si no se ve a nadie, lo que queda es llamar a los suyos.
+    final mios = sinRed || !buscando && !sinSitio && conductores.isEmpty
+        ? [
+            ...?ref
+                .watch(misConductoresProvider.select((e) => e.visibles))
+                ?.where((c) => c.telefono != null)
+                .take(cuantos),
+          ]
+        : const <ConductorGuardado>[];
+    final (titulo, detalle) = _textos(todos, conductores, filtro);
+    final cabeza = CabezaHoja(
+      titulo: buscando
+          ? 'Mirando quién hay…'
+          : sinRed && mios.isNotEmpty
+          ? 'Llama a los tuyos'
+          : titulo,
+      accion: buscando || sinSitio ? null : _accionCerca(todos, filtro),
     );
-    final resumen = _resumen(todos, conductores, filtro);
-    // Sin nadie o sin GPS, lo que pasa y cómo arreglarlo van con el botón.
-    final delante =
-        _sinSitio || (_fallo == null && _cerca != null && conductores.isEmpty);
-    final confirmado = _confirmado;
-    final preguntar = confirmado != null && confirmado.viejo(_ahora)
-        ? confirmado
-        : null;
-    final bloque = conPedido
+    final resumen = KeyedSubtree(
+      key: _claveCerca,
+      child: _resumen(detalle: detalle),
+    );
+    final Widget? cuadros = buscando
+        ? const HuecosCuadros()
+        : mios.isNotEmpty
+        ? Cuadros([
+            for (final c in mios)
+              Cuadro(
+                clave: 'llamar-${c.id}',
+                icono: Icons.call,
+                tono: Tono.exito,
+                cifra: 'Llamar',
+                verde: true,
+                texto: primerNombre(c.nombre),
+                alPulsar: () => contactar(
+                  context,
+                  ref,
+                  Medio.llamada,
+                  c.telefono!,
+                  origen: Origen.guardado(c.id),
+                ),
+              ),
+          ])
+        : sinSitio || conductores.isEmpty
         ? null
-        : aMedias
-        ? TarjetaSinEnviar(
-            detalle: sinEnviar.dudoso
-                ? 'No sabemos si llegó: ábrelo para volver a intentarlo.'
-                : [
-                    if (sinEnviar.destino case final destino?)
-                      'A $destino'
-                    else
-                      'Falta decir a dónde vas',
-                    if (sinEnviar.para case final para?) 'para $para',
-                  ].join(' · '),
-            alBorrar: () => ref.read(borradorProvider).descartar(),
-          )
-        : preguntar != null
-        ? PreguntaPunto(
-            punto: preguntar,
-            ahora: _ahora,
-            alSeguir: _sigoAqui,
-            alCambiar: () => _decirDonde(ModoUbicacion.elegir),
-          )
-        : sinRed
-        ? LlamarSinRed(maximo: MediaQuery.sizeOf(context).height < 700 ? 1 : 2)
-        : delante
-        ? resumen
-        : ultimo != null && OtraVez.aMano(ultimo, _yo)
-        ? OtraVez(destino: ultimo)
-        : null;
-    final apretado = _apretado && bloque != null;
-    // Los que pueden ser más altos que la hoja recogida van tras el botón: encima lo empujaban bajo la barra.
-    final trasBoton = bloque is ResumenCerca || bloque is PreguntaPunto;
-    final pedir = conPedido
-        ? Boton(
-            key: const Key('boton-pedir'),
-            texto: _verPedido,
-            icono: Icons.sell,
-            alPulsar: () => abrirPedido(context, ref),
-          )
-        : Boton(
-            key: const Key('boton-pedir'),
-            texto: sinEnviar?.enviando ?? false
-                ? 'Ver el envío'
-                : aMedias
-                ? 'Seguir con el pedido'
-                : sinRed
-                ? 'Preparar un viaje'
-                : 'Pedir viaje',
-            icono: aMedias ? Icons.arrow_forward : Icons.hail,
-            alPulsar: () => aMedias
-                ? abrirPedido(context, ref)
-                : buscarYPedir(context, ref, cerca: _yo),
-          );
-    final negocios = ref.watch(funcionesProvider.select((f) => f.negocios));
-    final domicilios = ref.watch(
-      funcionesProvider.select((f) => f.domicilio != null),
+        : Cuadros([
+            for (final (i, c) in conductores.take(cuantos).indexed)
+              Cuadro(
+                clave: 'bandeja-$i',
+                icono: c.transporte.tipo.icono,
+                tono: c.estado == EdadPosicion.haceRato
+                    ? Tono.neutro
+                    : Tono.primario,
+                cifra: '${c.transporte.minutos} min',
+                cifraDicha: unosMinutos(c.transporte.minutos),
+                texto: switch (c.ficha) {
+                  final ficha? => primerNombre(ficha.nombre),
+                  null => c.transporte.tipo.nombre,
+                },
+                ayuda: 'Ver quién es',
+                alPulsar: () => _elegir(c),
+              ),
+          ]);
+    final boton = Boton(
+      key: const Key('boton-pedir'),
+      texto: letraMuyGrande(context) ? '¿A dónde?' : '¿A dónde vas?',
+      icono: Icons.search,
+      alPulsar: () => buscarYPedir(context, ref, cerca: _yo),
     );
+    final principal = conPedido
+        ? [
+            Boton(
+              key: const Key('boton-pedir'),
+              texto: _verPedido,
+              icono: Icons.sell,
+              alPulsar: () => abrirPedido(context, ref),
+            ),
+            cabeza,
+          ]
+        : sinEnviar != null
+        ? [..._sinEnviar(sinEnviar), cabeza]
+        : [
+            // Con poco sitio, el botón primero: debajo se saldría de la vista.
+            if (_apretado) boton,
+            cabeza,
+            if (!sinSitio) ?cuadros,
+            if (!_apretado) boton,
+            if (sinSitio) resumen,
+            Atajos(cerca: _yo),
+          ];
     return Hoja(
       separacion: Medidas.s,
       recogidos: 1,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Siempre puesto: es quien vuelve a las ofertas al abrir la app.
-            const AvisoPedidoEnCurso(),
-            if (conPedido) const SizedBox(height: Medidas.s),
-            if (!apretado && !trasBoton && bloque != null) ...[
-              const SizedBox(height: Medidas.s),
-              bloque,
-              const SizedBox(height: Medidas.sm),
-            ],
-            if (negocios)
-              Row(
-                children: [
-                  Expanded(child: pedir),
-                  const SizedBox(width: Medidas.sm),
-                  const SizedBox(width: 88, child: BotonServicios()),
-                ],
-              )
-            else
-              pedir,
-            if (domicilios && !conPedido) ...[
-              const SizedBox(height: Medidas.sm),
-              PedirDomicilio(cerca: _yo),
-            ],
-            if (!apretado && trasBoton) ...[
-              const SizedBox(height: Medidas.sm),
-              ?bloque,
-            ],
-            if (bloque == null && !conPedido) ...[
-              const SizedBox(height: Medidas.sm),
-              const Nota(
-                texto: 'Di a dónde vas y te mandan precios.',
-                icono: Icons.sell,
-              ),
-            ],
-          ],
-        ),
-        if (apretado) bloque,
-        if (aMedias)
-          Boton(
-            key: const Key('pedir-otro'),
-            texto: 'Pedir otro viaje',
-            icono: Icons.hail,
-            tipo: TipoBoton.tonal,
-            alto: Medidas.altoToque,
-            alPulsar: () => buscarYPedir(context, ref, cerca: _yo),
-          ),
-        KeyedSubtree(
-          key: _claveCerca,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (bloque != resumen) ...[
-                resumen,
-                const SizedBox(height: Medidas.sm),
-              ],
-              Wrap(
-                spacing: Medidas.s,
-                runSpacing: Medidas.s,
-                children: [
-                  ChipOpcion(
-                    key: const Key('boton-actualizar'),
-                    texto: _cargando ? 'Actualizando…' : 'Actualizar',
-                    icono: Icons.refresh,
-                    seleccionado: false,
-                    alPulsar: _cargando ? null : _actualizar,
-                  ),
-                  ChipOpcion(
-                    key: const Key('ver-lista'),
-                    texto: 'Ver la lista',
-                    icono: Icons.list,
-                    seleccionado: false,
-                    alPulsar: () => _abrirLista(recordar: true),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+        _juntos(principal, conPedido: conPedido),
+        if (!sinSitio || conPedido || sinEnviar != null) resumen,
+        if (sinRed) const LlamarSinRed(maximo: 2),
         _buscarConductor(),
+      ],
+    );
+  }
+
+  /// Lo de la hoja recogida, con el pedido abierto encima. Siempre puesto: es quien vuelve a las ofertas al abrir la app.
+  Widget _juntos(List<Widget> piezas, {bool conPedido = false}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const AvisoPedidoEnCurso(),
+      for (final (i, pieza) in piezas.indexed) ...[
+        if (i > 0 || conPedido) const SizedBox(height: Medidas.s),
+        pieza,
+      ],
+    ],
+  );
+
+  /// A la derecha de cuántos hay: probar otra vez, mirar más lejos o verlos todos.
+  Widget _accionCerca(List<ConductorCerca> todos, FiltroCerca filtro) {
+    final cerca = _cerca;
+    if (_fallo != null || cerca == null || cerca.edad(_ahora) > cercaAhora) {
+      return EnlaceCorto(
+        key: const Key('boton-actualizar'),
+        texto: _cargando ? 'Probando…' : 'Probar',
+        icono: Icons.refresh,
+        alPulsar: _cargando ? null : _actualizar,
+      );
+    }
+    final ampliar = _ampliar(todos, filtro);
+    if (ampliar != null) return ampliar;
+    return EnlaceCorto(
+      key: const Key('ver-lista'),
+      texto: 'Todos',
+      alPulsar: () => _abrirLista(recordar: true),
+    );
+  }
+
+  /// Si los filtros no dejan a nadie y hay alguien más allá: abrirlos lo justo.
+  Widget? _ampliar(List<ConductorCerca> todos, FiltroCerca filtro) {
+    final ampliado = filtro.ampliado(todos);
+    return ampliado == null
+        ? null
+        : EnlaceCorto(
+            key: const Key('ampliar-filtro'),
+            texto: ampliado.metros == filtro.metros
+                ? 'De todos los tipos'
+                : 'Hasta ${distanciaCorta(ampliado.metros)}',
+            alPulsar: () => _filtrar(ampliado),
+          );
+  }
+
+  /// El pedido a medias, y seguir con él o empezar otro.
+  List<Widget> _sinEnviar(PedidoSinEnviar pedido) => [
+    TarjetaSinEnviar(
+      detalle: pedido.dudoso
+          ? 'No sabemos si llegó: ábrelo para volver a intentarlo.'
+          : [
+              if (pedido.destino case final destino?)
+                'A $destino'
+              else
+                'Falta decir a dónde vas',
+              if (pedido.para case final para?) 'para $para',
+            ].join(' · '),
+      alBorrar: () => ref.read(borradorProvider).descartar(),
+    ),
+    Boton(
+      key: const Key('boton-pedir'),
+      texto: pedido.enviando ? 'Ver el envío' : 'Seguir con el pedido',
+      icono: Icons.arrow_forward,
+      alPulsar: () => abrirPedido(context, ref),
+    ),
+    Boton(
+      key: const Key('pedir-otro'),
+      texto: 'Pedir otro viaje',
+      icono: Icons.search,
+      tipo: TipoBoton.tonal,
+      alto: Medidas.altoToque,
+      alPulsar: () => buscarYPedir(context, ref, cerca: _yo),
+    ),
+  ];
+
+  /// Tocar qué manda ya abre el pedido. Las listas son las del teléfono: aquí no se piden.
+  Hoja _hojaDomicilio(int llevan) {
+    final listas = ref.watch(listasDomicilioProvider);
+    final sinEnviar = ref.watch(pedidoSinEnviarProvider);
+    return Hoja(
+      separacion: Medidas.s,
+      recogidos: 1,
+      children: [
+        _juntos([
+          CabezaHoja(
+            titulo: '¿Qué mandas?',
+            accion: llevan == 0
+                ? null
+                : Text(
+                    llevan == 1 ? '1 lo lleva' : '$llevan lo llevan',
+                    key: const Key('lo-llevan'),
+                    style: TextStyle(
+                      fontSize: Letra.pequeno,
+                      color: Paleta.de(context).tenue,
+                    ),
+                  ),
+          ),
+          Cuadros([
+            for (final t in listas.tipos)
+              Cuadro(
+                clave: 'manda-${t.nombre}',
+                icono: iconoDeClave(t.icono),
+                texto: t.nombre,
+                ayuda: 'Pedir un domicilio',
+                alPulsar: () => _mandar(t),
+              ),
+          ]),
+          EnlaceAccion(
+            key: const Key('que-no-se-lleva'),
+            texto: 'Qué no se puede llevar',
+            icono: Icons.block,
+            alPulsar: () => NoSeLlevaPantalla.abrir(context, listas.noSeLleva),
+          ),
+        ]),
+        if (sinEnviar != null) ..._sinEnviar(sinEnviar),
+      ],
+    );
+  }
+
+  /// Los de la última búsqueda, del más próximo al más lejano.
+  List<Negocio> _negociosCerca() {
+    final guardada = _negocios;
+    if (guardada == null) return const [];
+    final desde = _yo ?? guardada.busqueda.punto;
+    double metros(Negocio n) => const Distance()(desde, n.punto);
+    return Negocio.lista(guardada.filas)
+      ..sort((a, b) => metros(a).compareTo(metros(b)));
+  }
+
+  void _abrirNegocio(Negocio n) =>
+      NegocioPantalla.abrir(context, n, desde: _yo);
+
+  List<MarcadorMapa> _marcadoresNegocios(List<Negocio> negocios) => [
+    for (final n in negocios)
+      MarcadorMapa(
+        punto: n.punto,
+        tamano: const Size.square(Medidas.altoToque),
+        hijo: Semantics(
+          container: true,
+          button: true,
+          label: n.nombre,
+          excludeSemantics: true,
+          onTap: () => _abrirNegocio(n),
+          child: GestureDetector(
+            key: Key('marca-${n.id}'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _abrirNegocio(n),
+            child: const Center(
+              child: MarcadorTransporte(icono: Icons.storefront),
+            ),
+          ),
+        ),
+      ),
+  ];
+
+  /// Lo que ya hay en el teléfono de la última búsqueda; buscar otra cosa y verlos todos, en su pantalla.
+  Hoja _hojaNegocios(List<Negocio> negocios, {required bool conPedido}) {
+    final abiertos = [
+      for (final n in negocios)
+        if (n.horario.abierto(_ahora)) n,
+    ];
+    final desde = _yo ?? _negocios?.busqueda.punto;
+    final en = _negocios?.en;
+    final sinEnviar = conPedido ? null : ref.watch(pedidoSinEnviarProvider);
+    return Hoja(
+      separacion: Medidas.s,
+      recogidos: 1,
+      children: [
+        _juntos([
+          CabezaHoja(
+            titulo: switch (abiertos.length) {
+              0 => 'Ninguno abierto ahora',
+              1 => '1 abierto cerca',
+              final n => '$n abiertos cerca',
+            },
+            accion: EnlaceCorto(
+              key: const Key('todos-negocios'),
+              texto: 'Todos',
+              alPulsar: _abrirNegocios,
+            ),
+          ),
+          if (abiertos.isNotEmpty)
+            Cuadros([
+              for (final n in abiertos.take(letraMuyGrande(context) ? 2 : 3))
+                Cuadro(
+                  clave: 'cerca-${n.id}',
+                  icono: Icons.storefront,
+                  tono: Tono.primario,
+                  cifra: desde == null
+                      ? null
+                      : distanciaTexto(
+                          (const Distance()(desde, n.punto) / 100).round() *
+                              100.0,
+                        ).replaceFirst('menos de', '<'),
+                  texto: n.nombre,
+                  dicho: n.nombre,
+                  ayuda: 'Ver el negocio',
+                  alPulsar: () => _abrirNegocio(n),
+                ),
+            ]),
+          Boton(
+            key: const Key('buscar-negocio'),
+            texto: '¿Qué buscas?',
+            icono: Icons.search,
+            alPulsar: _abrirNegocios,
+          ),
+          EnlaceAccion(
+            key: const Key('inicio-mi-negocio'),
+            texto: 'Mi negocio',
+            icono: Icons.store,
+            alPulsar: () => _abrirNegocios(Rutas.miNegocio),
+          ),
+        ], conPedido: conPedido),
+        if (en != null)
+          Nota(
+            texto:
+                'Es lo de tu última búsqueda, de ${haceTexto(_ahora.difference(en))}.',
+            icono: Icons.history,
+          ),
+        if (conPedido)
+          Boton(
+            key: const Key('boton-pedir'),
+            texto: _verPedido,
+            icono: Icons.sell,
+            tipo: TipoBoton.tonal,
+            alPulsar: () => abrirPedido(context, ref),
+          )
+        else if (sinEnviar != null)
+          ..._sinEnviar(sinEnviar),
       ],
     );
   }
@@ -814,19 +1038,24 @@ class _ClienteInicioState extends _Base
             CabezaLista(
               titulo: titulo,
               detalle: detalle,
-              filtro: filtro,
+              filtros: FiltrosCerca(
+                filtro: filtro,
+                hay: {for (final c in todos) c.transporte.tipo},
+                alCambiar: _filtrar,
+              ),
               cargando: _cargando,
               alActualizar: _actualizar,
-              alFiltrar: _abrirFiltros,
+              alBuscar: _irABuscar,
               alCerrar: _cerrarLista,
             ),
             // Sin pedido no ocupa, pero tiene que estar: es quien vuelve a las ofertas al abrir la app.
             const AvisoPedidoEnCurso(),
           ],
         ),
-        if (_tumbado) ?_pie(conductores, conPedido: conPedido),
+        if (_tumbado) ?_pie(conPedido: conPedido),
         if (_gpsFlojo != null || conductores.isEmpty || _errorGps != null)
-          _resumen(todos, conductores, filtro, conTitulo: false),
+          _resumen(),
+        ?_ampliar(todos, filtro),
         if (conductores.isNotEmpty) ...[
           FilasDeHoja(
             child: ListaCerca(
@@ -838,58 +1067,20 @@ class _ClienteInicioState extends _Base
           ),
           const NotaParaTodos(),
         ],
-        _buscarConductor(),
       ],
     );
   }
 
-  Hoja _hojaFiltros(
-    List<ConductorCerca> todos,
-    List<ConductorCerca> conductores,
-    FiltroCerca filtro,
-  ) => Hoja(
-    separacion: Medidas.sm,
-    recogidos: 1,
-    children: [
-      CabezaFiltros(alCerrar: _cerrarFiltros),
-      if (_tumbado) ?_pie(conductores, conPedido: false),
-      FiltrosCerca(
-        filtro: filtro,
-        hay: {for (final c in todos) c.transporte.tipo},
-        alCambiar: _filtrar,
-      ),
-    ],
-  );
-
-  /// El botón de la lista, el de los filtros y, con poco sitio, el de la tarjeta: fijo, porque lo de encima se desplaza.
-  Widget? _pie(
-    List<ConductorCerca> conductores, {
-    required bool conPedido,
-    ConductorCerca? elegido,
-  }) {
-    final n = conductores.length;
+  /// El botón de la lista y, con poco sitio, el de la tarjeta: fijo, porque lo de encima se desplaza.
+  Widget? _pie({required bool conPedido, ConductorCerca? elegido}) {
     final boton = switch (_vista) {
       _Vista.lista => Boton(
         key: const Key('boton-pedir'),
-        texto: conPedido ? _verPedido : 'Pedir viaje a todos',
-        icono: conPedido ? Icons.sell : Icons.campaign,
+        texto: conPedido ? _verPedido : '¿A dónde vas?',
+        icono: conPedido ? Icons.sell : Icons.search,
         alPulsar: () => conPedido
             ? abrirPedido(context, ref)
             : buscarYPedir(context, ref, cerca: _yo),
-      ),
-      _Vista.filtros => Boton(
-        key: const Key('ver-filtrados'),
-        texto: n == 0
-            ? 'No hay nadie así: ver el mapa'
-            : n == 1
-            ? 'Ver 1 conductor'
-            : 'Ver $n conductores',
-        icono: n == 0 ? Icons.map : Icons.check,
-        alPulsar: () {
-          if (n > 0) return unawaited(_abrirLista());
-          _filtrosDeLista = false;
-          _cerrarFiltros();
-        },
       ),
       _Vista.mapa when _elegido != null && _apretado => _botonElegido(
         elegido,
@@ -925,15 +1116,16 @@ class _ClienteInicioState extends _Base
     if (ficha != null && _primero(c, conPedido: conPedido)) {
       return Boton(
         key: const Key('pedir-a'),
-        texto: 'Pedir a ${primerNombre(ficha.nombre)}',
-        icono: Icons.hail,
-        alPulsar: () => pedirAConductor(context, ref, ficha),
+        texto: '¿A dónde te lleva?',
+        icono: Icons.search,
+        alPulsar: () =>
+            buscarYPedir(context, ref, cerca: _yo, conductor: ficha),
       );
     }
     return Boton(
       key: const Key('boton-pedir'),
-      texto: conPedido ? _verPedido : 'Pedir a todos',
-      icono: conPedido ? Icons.sell : Icons.campaign,
+      texto: conPedido ? _verPedido : '¿A dónde vas?',
+      icono: conPedido ? Icons.sell : Icons.search,
       alPulsar: () => conPedido
           ? abrirPedido(context, ref)
           : buscarYPedir(context, ref, cerca: _yo),
@@ -960,7 +1152,11 @@ class _ClienteInicioState extends _Base
     final abajo = alto / escala < 700;
     return Hoja(
       separacion: Medidas.sm,
-      recogidos: _apretado ? 1 : 2,
+      recogidos: _apretado
+          ? 1
+          : conPedido
+          ? 2
+          : 3,
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -988,6 +1184,7 @@ class _ClienteInicioState extends _Base
           ],
         ),
         if (!_apretado) _botonElegido(c, conPedido: conPedido),
+        if (!conPedido) Atajos(cerca: _yo, conductor: primero ? ficha : null),
         if (abajo && ficha != null) ContactoFicha(ficha: ficha),
         if (primero && ficha != null)
           NotaPrimero(nombre: ficha.nombre)
@@ -1062,23 +1259,16 @@ class _ClienteInicioState extends _Base
       filtro: filtro,
       ocultos: todos.length - conductores.length,
       viejos: todos.isEmpty && (_cerca?.transportes.isNotEmpty ?? false),
+      desdePunto: _confirmado != null,
     ),
   };
 
-  /// Quién hay cerca y qué hacer si no se ve a nadie. [conductores]: los de [todos] que pasan los filtros.
-  ResumenCerca _resumen(
-    List<ConductorCerca> todos,
-    List<ConductorCerca> conductores,
-    FiltroCerca filtro, {
-    bool conTitulo = true,
-  }) {
+  /// Desde dónde se cuenta y qué hay que arreglar para verlos bien.
+  ResumenCerca _resumen({String? detalle}) {
     final arreglar = _porArreglar;
     final busqueda = _busqueda;
-    final (titulo, detalle) = _textos(todos, conductores, filtro);
-    final ampliado = conductores.isEmpty ? filtro.ampliado(todos) : null;
     final yaDicho = _vista == _Vista.mapa && (arreglar?.apagada ?? false);
     return ResumenCerca(
-      titulo: conTitulo ? titulo : null,
       detalle: detalle,
       aviso: switch (_confirmado) {
         final punto? =>
@@ -1102,25 +1292,17 @@ class _ClienteInicioState extends _Base
               texto: arreglar.textoArreglo,
               alPulsar: () => _arreglarGps(arreglar),
             ),
-      cambiarPunto: _confirmado == null
-          ? null
-          : () => _decirDonde(ModoUbicacion.elegir),
-      ampliar: ampliado == null
-          ? null
-          : (
-              texto: ampliado.metros == filtro.metros
-                  ? 'Ver todos los tipos'
-                  : 'Ver hasta ${distanciaCorta(ampliado.metros)}'
-                        '${ampliado.tipos.length == filtro.tipos.length ? '' : ', de cualquier tipo'}',
-              alPulsar: () => _filtrar(ampliado),
-            ),
+      cambiarPunto: _ubicado ? null : () => _decirDonde(ModoUbicacion.elegir),
+      conPunto: _confirmado != null,
     );
   }
+
+  void _irABuscar() => context.push(Rutas.buscarConductor).ignore();
 
   Widget _buscarConductor() => EnlaceAccion(
     key: const Key('inicio-buscar-conductor'),
     texto: 'Buscar un conductor por nombre, teléfono o chapa',
     icono: Icons.person_search,
-    alPulsar: () => context.push(Rutas.buscarConductor).ignore(),
+    alPulsar: _irABuscar,
   );
 }

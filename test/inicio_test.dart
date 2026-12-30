@@ -38,7 +38,7 @@ void main() {
     final perfil = PerfilFalso();
     await conSesion(tester, perfil: perfil);
     expect(find.text('¿A dónde vas?'), findsOneWidget);
-    expect(find.text('2 conductores libres cerca'), findsOneWidget);
+    expect(find.text('2 cerca de ti'), findsOneWidget);
     expect(
       find.text(
         'El más próximo a 400\u00A0m, unos 2\u00A0min. Actualizado ahora mismo.',
@@ -52,7 +52,7 @@ void main() {
   testWidgets('cliente: sin transportes cerca lo dice', (tester) async {
     movil(tester);
     await conSesion(tester, cercania: CercaniaFalsa()..transportes = const []);
-    expect(find.text('Ahora no hay conductores libres cerca'), findsOneWidget);
+    expect(find.text('Nadie cerca ahora'), findsOneWidget);
   });
 
   testWidgets('cliente: sin red lo dice', (tester) async {

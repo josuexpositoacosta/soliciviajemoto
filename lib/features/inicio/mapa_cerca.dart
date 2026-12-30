@@ -34,7 +34,11 @@ class MapaCerca extends StatefulWidget {
     this.sabido,
     this.alMover,
     this.trazo,
+    this.otros = const [],
   });
+
+  /// Otros marcadores que se tocan: los negocios.
+  final List<MarcadorMapa> otros;
 
   /// null mientras no hay GPS ni un punto confirmado: no se enseña un sitio que no es el suyo.
   final LatLng? yo;
@@ -317,6 +321,7 @@ class _MapaCercaState extends State<MapaCerca>
             ),
           ),
         ..._marcadores(),
+        ...widget.otros,
         // Tocar aquí es tocar lo que hay debajo.
         if (yo != null)
           MarcadorMapa(
@@ -549,7 +554,7 @@ class _Anillo extends StatelessWidget {
   }
 }
 
-/// Junto al borde de la hoja: quién hay cerca, la atribución y volver a «tú».
+/// Junto al borde de la hoja: un aviso, la atribución y volver a «tú».
 class PieMapa extends StatelessWidget {
   const new({
     required this.control,
@@ -672,7 +677,7 @@ class _SinTaparTu extends SingleChildLayoutDelegate {
       antes.control != control || antes.yo != yo || antes.bajo != bajo;
 }
 
-/// Una línea sobre el mapa que se toca: quién hay cerca, un lugar guardado, un aviso o la pista de la primera vez.
+/// Una línea sobre el mapa que se toca: un aviso o la pista de la primera vez.
 class PildoraMapa extends StatelessWidget {
   const new({
     required this.texto,

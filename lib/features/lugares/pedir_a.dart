@@ -10,11 +10,13 @@ import 'package:soliciviajemoto/features/lugares/lugar.dart'
     show buscadorLugaresProvider;
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
-import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart'
+    show primerNombre;
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/pedir_domicilio.dart'
     show cercaDe;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
@@ -58,13 +60,16 @@ void pedirCon(
 
 /// «Pedir a Yunior»: él lo ve primero y, un minuto después, todos.
 void pedirAConductor(BuildContext context, WidgetRef ref, Ficha ficha) =>
-    pedirCon(context, ref, (b) {
-      b.preferido = ficha;
-      // Pidiendo otro transporte no le llegaría.
-      if (b.tipo != ficha.tipo) b.tipo = null;
-    });
+    pedirCon(context, ref, (b) => _aEl(b, ficha));
+
+void _aEl(Borrador b, Ficha ficha) {
+  b.preferido = ficha;
+  // Pidiendo otro transporte no le llegaría.
+  if (b.tipo != ficha.tipo) b.tipo = null;
+}
 
 /// Pedir a un destino. [otraVez]: también en el mismo tipo de transporte. [recogida] y [mandar]: lo que dijo en el buscador.
+/// [conductor]: él lo ve primero.
 void pedirA(
   BuildContext context,
   WidgetRef ref,
@@ -72,6 +77,7 @@ void pedirA(
   bool otraVez = false,
   Recogida? recogida,
   bool mandar = false,
+  Ficha? conductor,
 }) => pedirCon(context, ref, (b) {
   if (recogida != null) b.recogerDonde(recogida);
   b.irA(destino.texto, punto: destino.punto);
@@ -79,6 +85,7 @@ void pedirA(
   b.pideDomicilio = false;
   if (otraVez) b.tipo = destino.tipo;
   b.mandarAlAbrir = mandar;
+  if (conductor != null) _aEl(b, conductor);
 });
 
 /// La posición que ya tiene el inicio, si sirve para empezar. Una más vieja puede quedar lejos: se espera a la nueva.
@@ -148,12 +155,15 @@ Future<void> buscarYPedir(
   BuildContext context,
   WidgetRef ref, {
   LatLng? cerca,
+  Ficha? conductor,
 }) async {
   if (irAlAbierto(context, ref)) return;
   final mios = ref.read(misLugaresProvider).value ?? const MisLugares();
   final borrador = ref.read(borradorProvider);
   final pedir = PedirAlBuscar(
     recogida: _recogidaSabida(ref),
+    para: conductor == null ? null : primerNombre(conductor.nombre),
+    tipo: conductor?.tipo ?? TipoTransporte.moto,
     seguir:
         borrador.conMas ||
         borrador.recogidaEnMapa && borrador.recogidaPorConfirmar ||
@@ -161,7 +171,7 @@ Future<void> buscarYPedir(
   );
   final elegido = await BuscarLugarPantalla.abrir(
     context,
-    titulo: '¿A dónde vas?',
+    titulo: conductor == null ? '¿A dónde vas?' : '¿A dónde te lleva?',
     cerca: cerca,
     sugeridos: mios.sugeridos,
     paraViaje: true,
@@ -176,45 +186,6 @@ Future<void> buscarYPedir(
     ahora.destinoDe(elegido),
     recogida: pedir.puesta,
     mandar: pedir.mandar,
+    conductor: conductor,
   );
-}
-
-/// «Pedir domicilio»: dónde se entrega y, con eso puesto, «Tu pedido».
-Future<void> buscarYMandar(
-  BuildContext context,
-  WidgetRef ref, {
-  LatLng? cerca,
-}) async {
-  if (irAlAbierto(context, ref)) return;
-  const titulo = '¿Dónde se entrega?';
-  final mios = ref.read(misLugaresProvider).value ?? const MisLugares();
-  final elegido = await BuscarLugarPantalla.abrir(
-    context,
-    titulo: titulo,
-    nota: 'Es a donde llega el paquete. Dónde se recoge lo dices después.',
-    cerca: cerca,
-    sugeridos: mios.sugeridos,
-    paraViaje: true,
-  );
-  if (elegido == null || !context.mounted) return;
-  // Pudo añadir o cambiar un lugar mientras buscaba.
-  final ahora = ref.read(misLugaresProvider).value ?? mios;
-  final destino = ahora.destinoDe(elegido);
-  var punto = destino.punto;
-  // Escrito a mano no tiene punto, y un domicilio lo necesita. Si vuelve sin señalarlo, «Tu pedido» lo pide.
-  if (punto == null) {
-    final marcado = await ElegirPuntoPantalla.abrir(
-      context,
-      titulo: titulo,
-      boton: 'Usar este punto',
-      inicial: cerca,
-    );
-    if (!context.mounted) return;
-    punto = marcado?.punto;
-  }
-  pedirCon(context, ref, (b) {
-    b
-      ..irA(destino.texto, punto: punto)
-      ..pideDomicilio = true;
-  });
 }

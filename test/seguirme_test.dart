@@ -79,11 +79,15 @@ void main() {
 
   testWidgets('las distancias cambian al andar, sin consultar', (tester) async {
     await abrir(tester);
-    await tester.tap(clave('cerrar-pista'));
-    await tester.pumpAndSettle();
-    expect(find.text('3 cerca · 100 m'), findsOneWidget);
+    List<String> minutos() => [
+      for (final t in tester.widgetList<Text>(find.textContaining(' min')))
+        t.data!,
+    ];
+    final antes = minutos();
+    expect(antes, hasLength(3));
     await andar(tester, lejos);
-    expect(find.text('3 cerca · 100 m'), findsNothing);
+    expect(minutos(), hasLength(3));
+    expect(minutos(), isNot(antes));
     expect(cercania.consultas, 1);
   });
 
@@ -91,7 +95,7 @@ void main() {
     tester,
   ) async {
     await abrir(tester);
-    await tester.dragFrom(const Offset(60, 330), const Offset(60, 40));
+    await tester.dragFrom(const Offset(60, 180), const Offset(60, 40));
     await tester.pumpAndSettle();
     final suyo = centro(tester);
     final yo = tester.getCenter(find.byType(MarcadorYo));
