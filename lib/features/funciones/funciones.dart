@@ -36,6 +36,15 @@ typedef AjustesDomicilio = ({int? cobroMax});
 
 typedef AjustesAuxilio = ({int km, int minutos});
 
+/// Cada cuánto se pregunta con el punto a mano, cuánto se espera al GPS y a la respuesta, y lo que tarda en volver el aviso
+/// para mejorar la ubicación.
+typedef AjustesUbicacion = ({
+  int horas,
+  int sinGpsMin,
+  int esperaMin,
+  int avisoDias,
+});
+
 /// Las funciones encendidas. Las que llevan ajustes son null si están apagadas. Lo que el servidor no mande de una
 /// encendida sale con su valor inicial; lo que mande de más, se ignora.
 @immutable
@@ -49,6 +58,7 @@ class Funciones {
     this.niveles = false,
     this.avisos = false,
     this.cercaKm = 10,
+    this.ubicacion = ubicacionInicial,
   });
 
   /// El `funciones` de `abrir_app`, tal como llegó.
@@ -89,6 +99,15 @@ class Funciones {
         final Map<String, dynamic> a => _numero(a, 'cer_km', 10),
         _ => 10,
       },
+      ubicacion: switch (dato['ubicacion']) {
+        final Map<String, dynamic> a => (
+          horas: _numero(a, 'ubi_horas', ubicacionInicial.horas),
+          sinGpsMin: _numero(a, 'ubi_sin_gps', ubicacionInicial.sinGpsMin),
+          esperaMin: _numero(a, 'ubi_espera', ubicacionInicial.esperaMin),
+          avisoDias: _numero(a, 'ubi_aviso', ubicacionInicial.avisoDias),
+        ),
+        _ => ubicacionInicial,
+      },
     );
   }
 
@@ -111,6 +130,15 @@ class Funciones {
   /// Hasta dónde llega un pedido.
   final int cercaKm;
 
+  final AjustesUbicacion ubicacion;
+
+  static const AjustesUbicacion ubicacionInicial = (
+    horas: 3,
+    sinGpsMin: 20,
+    esperaMin: 10,
+    avisoDias: 7,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is Funciones &&
@@ -121,7 +149,8 @@ class Funciones {
       other.actividades == actividades &&
       other.niveles == niveles &&
       other.avisos == avisos &&
-      other.cercaKm == cercaKm;
+      other.cercaKm == cercaKm &&
+      other.ubicacion == ubicacion;
 
   @override
   int get hashCode => Object.hash(
@@ -133,6 +162,7 @@ class Funciones {
     niveles,
     avisos,
     cercaKm,
+    ubicacion,
   );
 }
 

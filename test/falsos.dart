@@ -209,6 +209,17 @@ class PerfilFalso implements PerfilRepositorio {
     posiciones.add(punto);
   }
 
+  /// Los puntos que puso a mano, y por qué el servidor no los quiere.
+  final aMano = <LatLng>[];
+  RegistroFallido? falloAMano;
+
+  @override
+  Future<void> ponerAMano(LatLng punto) async {
+    if (sinRedPosicion) throw const RegistroFallido('Sin red', sinRed: true);
+    if (falloAMano case final fallo?) throw fallo;
+    aMano.add(punto);
+  }
+
   @override
   Future<Perfil> cambiarDisponible({required bool disponible}) async {
     if (sinRedDisponible) throw http.ClientException('sin red');
@@ -715,6 +726,11 @@ class GpsFalso implements Gps {
   @override
   Future<bool> conPermiso() async => permiso;
 
+  bool prendida = true;
+
+  @override
+  Future<bool> estaEncendida() async => prendida;
+
   @override
   Future<LecturaGps> leer({bool pedir = false}) async {
     lecturas++;
@@ -840,6 +856,12 @@ class ServicioTurnoFalso implements ServicioTurno {
 
   @override
   Future<void> despierto({required bool si}) async {}
+
+  /// Las veces que dijo que ya no está disponible.
+  int despedidas = 0;
+
+  @override
+  Future<void> despedir() async => despedidas++;
 
   @override
   Future<void> parar() async => enMarcha = false;

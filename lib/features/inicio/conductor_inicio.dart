@@ -41,6 +41,7 @@ import 'package:soliciviajemoto/features/pago/aviso_pago.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio_conductor.dart';
+import 'package:soliciviajemoto/features/pedidos/elegir_punto_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/entregas.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/mirada.dart';
@@ -55,6 +56,7 @@ import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_mapa.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/bajo_techo.dart';
+import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart';
 import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/ciudad_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
@@ -97,6 +99,15 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
 
   /// Quiere ponerse disponible y falta la primera posición.
   bool _esperaGps = false;
+
+  /// La primera lectura tarda: se enseña que se busca y qué se puede hacer mientras.
+  bool _leyendo = false;
+
+  /// Deja de esperar esa lectura: con el punto que dijo él, o con null si canceló.
+  Completer<PuntoElegido?>? _sinEsperar;
+
+  /// El mapa de «Decir dónde estoy», mientras está abierto.
+  Future<PuntoElegido?>? _mapa;
 
   /// Por qué no se pudo cambiar.
   String? _error;
@@ -183,7 +194,11 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     }
   }
 
-  Future<void> _aplicar({required bool disponible, LecturaGps? lectura}) async {
+  Future<void> _aplicar({
+    required bool disponible,
+    LecturaGps? lectura,
+    PuntoElegido? aMano,
+  }) async {
     setState(() {
       _cambiando = true;
       _esperaGps = false;
@@ -195,12 +210,32 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     try {
       if (!disponible) return await compartir.dejar();
       // Antes de aparecer: permiso de GPS y una posición fresca, para que los clientes lo encuentren ya.
-      final l =
-          lectura ??
-          await ref.read(busquedaGpsProvider.notifier).leer(pedir: true);
-      // Antes de aparecer: que su perfil diga la ciudad en la que está.
-      await ref.read(ciudadGpsProvider.notifier).mirar(l);
-      await compartir.enviarAhora(l.punto);
+      final donde = aMano ?? lectura ?? await _primeraLectura();
+      if (!mounted) return;
+      final (l, suyo) = switch (donde) {
+        // Con el mapa abierto, una buena manda y lo cierra; una mala espera a lo que diga él.
+        final LecturaGps l when gpsFlojo(l.error()) => (l, await _mapa),
+        final LecturaGps l => (l, null),
+        final PuntoElegido p => (null, p),
+        _ => (null, null),
+      };
+      if (!mounted) return;
+      if (suyo != null) {
+        ref.read(busquedaGpsProvider.notifier).parar();
+        await compartir.ponerAMano(suyo.punto);
+        final ciudad = suyo.lugar?.ciudad;
+        if (ciudad != null &&
+            ciudad != ref.read(perfilProvider).value?.ciudad) {
+          ref.read(perfilProvider.notifier).mudarse(suyo.punto, ciudad);
+        }
+      } else if (l != null) {
+        _cerrarMapa();
+        // Antes de aparecer: que su perfil diga la ciudad en la que está.
+        await ref.read(ciudadGpsProvider.notifier).mirar(l);
+        await compartir.enviarAhora(l.punto);
+      } else {
+        return;
+      }
       await ref
           .read(perfilProvider.notifier)
           .cambiarDisponible(disponible: true);
@@ -218,6 +253,65 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     } finally {
       if (mounted) setState(() => _cambiando = false);
     }
+  }
+
+  /// Una lectura, o lo que haga él mientras se espera: decir dónde está o cancelar (null).
+  Future<Object?> _primeraLectura() async {
+    final sinEsperar = _sinEsperar = Completer<PuntoElegido?>();
+    // Si llega enseguida, no se enseña nada.
+    final tarda = Timer(const Duration(seconds: 1), () {
+      if (mounted) setState(() => _leyendo = true);
+    });
+    try {
+      return await Future.any<Object?>([
+        ref.read(busquedaGpsProvider.notifier).leer(pedir: true),
+        sinEsperar.future,
+      ]);
+    } finally {
+      tarda.cancel();
+      _sinEsperar = null;
+      if (mounted) setState(() => _leyendo = false);
+    }
+  }
+
+  /// «Decir dónde estoy»: el mapa se abre en lo último que se sabe de él, y el GPS sigue buscando.
+  Future<void> _decirDonde() async {
+    if (_mapa != null) return;
+    final mapa = _mapa = ElegirPuntoPantalla.abrir(
+      context,
+      titulo: 'Los clientes te verán aquí',
+      boton: 'Estoy aquí',
+    );
+    final p = await mapa;
+    _mapa = null;
+    if (p == null || !mounted) return;
+    if (_sinEsperar case final espera?) return espera.complete(p);
+    if (ref.read(perfilProvider).value?.disponible ?? false) {
+      _avisar(null);
+      try {
+        await ref.read(compartirPosicionProvider.notifier).ponerAMano(p.punto);
+      } on RegistroFallido catch (e) {
+        _avisar(e.mensaje);
+      } on Exception catch (e) {
+        _avisar(Fallo.de(e).mensaje);
+      }
+      return;
+    }
+    if (_ocupado) return;
+    _ocupado = true;
+    try {
+      await _aplicar(disponible: true, aMano: p);
+    } finally {
+      _ocupado = false;
+    }
+  }
+
+  /// Llegó el GPS: ya no hace falta que lo diga.
+  void _cerrarMapa() {
+    if (_mapa == null) return;
+    final aqui = ModalRoute.of(context);
+    Navigator.of(context).popUntil((r) => r == aqui);
+    avisarGps(context, 'El GPS te encontró.');
   }
 
   /// Está disponible y el GPS no va: lo arregla quien lo toca, nunca la app sola.
@@ -247,6 +341,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   void _dejarDeEsperar() {
     // Antes: al parar se avisa a quien espera, y aquí ya nadie espera.
     setState(() => _esperaGps = false);
+    _sinEsperar?.complete();
     ref.read(busquedaGpsProvider.notifier).parar();
   }
 
@@ -311,6 +406,14 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         _avisar(sinPosicion.mensaje, sinPosicion);
       }
     });
+    // Estando disponible también puede tener el mapa abierto.
+    ref.listen(compartirPosicionProvider.select((e) => e.lectura), (_, l) {
+      if (l != null &&
+          !gpsFlojo(l.error()) &&
+          !ref.read(compartirPosicionProvider).aMano) {
+        _cerrarMapa();
+      }
+    });
     return ConsultasConductor(alElegido: _alElegido, child: _pantalla());
   }
 
@@ -323,7 +426,13 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     // Solo lo que se enseña: con cada lectura del GPS cambia lo demás.
     final turno = ref.watch(
       compartirPosicionProvider.select(
-        (e) => (aviso: e.aviso, cortado: e.cortado, sinGps: e.sinGps),
+        (e) => (
+          aviso: e.aviso,
+          cortado: e.cortado,
+          sinGps: e.sinGps,
+          aMano: e.aMano,
+          dejado: e.dejado,
+        ),
       ),
     );
     // Después de mirar el turno, que no se puede soltar: su posición se sigue mandando.
@@ -386,7 +495,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     final pregunta = !disponible
         ? null
         : turno.aviso.pregunta != null
-        ? _sigues(turno.aviso.pregunta!)
+        ? _sigues(turno.aviso)
         : turno.cortado
         ? _cortado()
         : null;
@@ -398,7 +507,9 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         ? _Accesos(negocios: negocios, actividades: actividades)
         : null;
     final sinLista = !disponible
-        ? (_esperaGps ? _buscando() : _noDisponible(accesos))
+        ? (_esperaGps || _leyendo
+              ? _buscando()
+              : _noDisponible(accesos, dejado: turno.dejado))
         : esperando
         ? _sinSolicitudes(estado)
         : null;
@@ -406,6 +517,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     final interruptor = _Disponible(
       cambiando: _cambiando,
       aviso: turno.aviso,
+      aMano: turno.aMano,
       alApagar: () => _cambiar(disponible: false),
     );
     // La lista es el mismo inicio: se explica lo suyo y se recuerda como una.
@@ -630,24 +742,35 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
           key: const Key('buscando-satelites'),
           titulo: busqueda.titulo,
           texto:
-              '${busqueda.consejoConductor} En cuanto llegue tu posición estarás disponible.',
+              '${busqueda.consejoConductor} En cuanto se sepa, estarás disponible.',
         ),
         const BotonBajoTecho(),
       ],
       [
+        _botonDonde(),
         Boton(
           key: const Key('cancelar-busqueda'),
           texto: 'Cancelar',
           icono: Icons.close,
           tipo: TipoBoton.tonal,
-          alto: _altoPrincipal,
+          alto: Medidas.altoToque,
           alPulsar: _dejarDeEsperar,
         ),
       ],
+      minimo: 1,
     );
   }
 
-  _Panel _noDisponible(Widget? accesos) {
+  Widget _botonDonde({TipoBoton tipo = TipoBoton.primario}) => Boton(
+    key: const Key('decir-donde'),
+    texto: 'Decir dónde estoy',
+    icono: Icons.person_pin_circle,
+    tipo: tipo,
+    alto: tipo == TipoBoton.primario ? _altoPrincipal : Medidas.altoToque,
+    alPulsar: () => unawaited(_decirDonde()),
+  );
+
+  _Panel _noDisponible(Widget? accesos, {required bool dejado}) {
     // Con la letra muy grande, los accesos van en la hoja: abajo taparían el mapa.
     final enHoja = letraMuyGrande(context);
     return _Panel(
@@ -672,10 +795,18 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
             ),
           ],
         ),
+        if (dejado && _error == null)
+          const Nota(
+            key: Key('dejado-solo'),
+            texto: textoDejado,
+            icono: Icons.info,
+          ),
         if (enHoja) ?accesos,
       ],
       [
         if (_error != null) _notaError(),
+        // Sin permiso no: con la app escondida, el teléfono no dejaría mandar nada.
+        if (_errorGps?.apagada ?? false) _botonDonde(tipo: TipoBoton.tonal),
         Boton(
           // La misma que el interruptor: es el mismo control, y nunca están los dos.
           key: const Key('interruptor-disponible'),
@@ -691,21 +822,27 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     );
   }
 
-  _Panel _sigues(String pregunta) => _Panel(
+  _Panel _sigues(AvisoTurno aviso) => _Panel(
     [
       _Texto(
         key: const Key('aviso-sigues'),
-        titulo: '¿Sigues trabajando?',
-        texto: pregunta,
+        titulo: aviso.duda!,
+        texto: aviso.pregunta!,
       ),
     ],
     [
-      Boton(
-        texto: 'Sigo trabajando',
-        icono: Icons.check,
-        alto: _altoPrincipal,
-        alPulsar: ref.read(compartirPosicionProvider.notifier).seguir,
-      ),
+      if (aviso.seguir case final seguir?)
+        Boton(
+          key: const Key('sigo-aqui'),
+          texto: seguir,
+          icono: Icons.check,
+          alto: _altoPrincipal,
+          alPulsar: ref.read(compartirPosicionProvider.notifier).seguir,
+        ),
+      if (aviso != AvisoTurno.preguntando)
+        _botonDonde(
+          tipo: aviso.seguir == null ? TipoBoton.primario : TipoBoton.tonal,
+        ),
     ],
   );
 
@@ -844,7 +981,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     final (titulo, texto) = estado.sinPosicion
         ? (
             'Buscando tu ubicación…',
-            'Hace falta para ver las solicitudes de cerca.',
+            'Sin ella no hay solicitudes. Si el GPS no llega, di dónde estás.',
           )
         : estado.solicitudes == null
         ? ('Buscando solicitudes…', 'Las que haya cerca salen aquí.')
@@ -861,19 +998,22 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       seleccionado: false,
       alPulsar: estado.consultando ? null : actualizar,
     );
-    return _Panel([
-      if (letraMuyGrande(context)) ...[
-        que,
-        Align(alignment: Alignment.centerLeft, child: mirar),
-      ] else
-        Row(
-          children: [
-            Expanded(child: que),
-            const SizedBox(width: Medidas.s),
-            mirar,
-          ],
-        ),
-    ], const []);
+    return _Panel(
+      [
+        if (letraMuyGrande(context)) ...[
+          que,
+          Align(alignment: Alignment.centerLeft, child: mirar),
+        ] else
+          Row(
+            children: [
+              Expanded(child: que),
+              const SizedBox(width: Medidas.s),
+              mirar,
+            ],
+          ),
+      ],
+      [if (estado.sinPosicion) _botonDonde()],
+    );
   }
 
   /// La que miraba se cerró. No se pone otra en su sitio: la pide él.
@@ -1433,10 +1573,14 @@ class _Disponible extends StatelessWidget {
   const new({
     required this.cambiando,
     required this.aviso,
+    required this.aMano,
     required this.alApagar,
   });
 
   final bool cambiando;
+
+  /// Está donde dijo él, no donde dice el GPS.
+  final bool aMano;
   final AvisoTurno aviso;
   final VoidCallback alApagar;
 
@@ -1447,7 +1591,8 @@ class _Disponible extends StatelessWidget {
     final detalle = switch (aviso) {
       AvisoTurno.sinConexion => 'Sin conexión: pueden dejar de verte',
       AvisoTurno.preguntando => 'Llevas 12 horas',
-      _ => null,
+      AvisoTurno.sinGps || AvisoTurno.sinSitio => 'No nos llega tu ubicación',
+      _ => aMano ? 'En el punto que pusiste' : null,
     };
     return DecoratedBox(
       decoration: BoxDecoration(

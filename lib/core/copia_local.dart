@@ -45,6 +45,12 @@ enum ParteCopia {
   /// Dónde estaba la última vez que hubo GPS y cuándo, para abrir ahí el mapa.
   ultimaLectura,
 
+  /// Conductor: el punto que puso él en el mapa y cuándo dijo que sigue ahí, mientras el GPS no lo corrija.
+  aMano,
+
+  /// Cuándo cerró el aviso para mejorar la ubicación.
+  avisoUbicacion,
+
   /// La última ciudad que dijo el GPS y dónde: cerca de ahí no se vuelve a mirar.
   ciudadVista,
 

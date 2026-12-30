@@ -56,6 +56,9 @@ class RitmoEnvio {
   final DateTime Function() _ahora;
 
   LatLng? _ultima;
+
+  /// El que puso él en el mapa, hasta que el GPS dé uno bueno.
+  LatLng? _aMano;
   LatLng? _enviando;
   LatLng? _enviada;
   DateTime? _enviadaEn;
@@ -67,7 +70,21 @@ class RitmoEnvio {
   /// Una lectura nueva del GPS: sustituye a la anterior.
   // Es un suceso, no una propiedad.
   // ignore: use_setters_to_change_properties
-  void posicion(LatLng punto) => _ultima = punto;
+  void posicion(LatLng punto) {
+    _ultima = punto;
+    _aMano = null;
+  }
+
+  LatLng? get aMano => _aMano;
+
+  /// Lo dijo él: no envejece como una lectura, y vale hasta la próxima del GPS.
+  void ponerAMano(LatLng punto) => _ultima = _aMano = punto;
+
+  /// El servidor no lo quiso.
+  void quitarAMano() => _ultima = _aMano = null;
+
+  /// Hay algo que enviar o que ya se envió desde que se encendió el GPS.
+  bool get sabeDonde => _ultima != null;
 
   /// Cuánto falta para enviar: cero si toca ya, null si no hay nada que enviar (sin posición, enviando o en pausa).
   Duration? faltan() {
@@ -119,8 +136,8 @@ class RitmoEnvio {
   /// Se espera una lectura del GPS o la respuesta de un envío.
   bool get ocupado => _ultima == null || _enviando != null;
 
-  /// El GPS se apaga: la última lectura quedará vieja y no se debe enviar.
-  void olvidar() => _ultima = null;
+  /// El GPS se apaga: la última lectura quedará vieja y no se debe enviar. El punto a mano sí.
+  void olvidar() => _ultima = _aMano;
 
   /// Sin internet: no se intenta nada hasta [reanudar].
   void pausar() => _pausado = true;

@@ -22,10 +22,17 @@ import android.os.PowerManager
 import android.os.SystemClock
 
 /**
- * Lo que dice la notificación fija; con [pregunta], además, un aviso con sonido y el botón «Sigo trabajando». [dejar]: lleva el
- * botón «Dejar de estar disponible».
+ * Lo que dice la notificación fija; con [pregunta], además, un aviso con sonido, el título [duda] y el botón [seguir], si lo
+ * lleva. [dejar]: lleva el botón «Dejar de estar disponible».
  */
-class Aviso(val titulo: String, val texto: String, val pregunta: String? = null, val dejar: Boolean = true)
+class Aviso(
+    val titulo: String,
+    val texto: String,
+    val pregunta: String? = null,
+    val duda: String? = null,
+    val seguir: String? = null,
+    val dejar: Boolean = true,
+)
 
 /**
  * Mantiene viva la app mientras el conductor está disponible. No decide nada ni lee el GPS: avisa a Dart de la red, de
@@ -192,12 +199,20 @@ class ServicioTurno : Service() {
 
     private fun pregunta(texto: String): Notification =
         nueva(CANAL_PREGUNTA, NOMBRE_PREGUNTA, NotificationManager.IMPORTANCE_HIGH)
-            .setContentTitle("¿Sigues trabajando?")
+            .setContentTitle(aviso.duda)
             .setContentText(texto)
             .setStyle(Notification.BigTextStyle().bigText(texto))
             .setOnlyAlertOnce(true)
-            .addAction(boton("Sigo trabajando", SEGUIR))
+            .apply { aviso.seguir?.let { addAction(boton(it, SEGUIR)) } }
             .addAction(boton("Dejar de estar disponible", DEJAR))
+            .build()
+
+    private fun despedida(aviso: Aviso): Notification =
+        nueva(CANAL_PREGUNTA, NOMBRE_PREGUNTA, NotificationManager.IMPORTANCE_HIGH)
+            .setContentTitle(aviso.titulo)
+            .setContentText(aviso.texto)
+            .setStyle(Notification.BigTextStyle().bigText(aviso.texto))
+            .setAutoCancel(true)
             .build()
 
     /** Al tocarla, [MainActivity] se lo cuenta a Dart, que abre la pantalla. */
@@ -255,6 +270,7 @@ class ServicioTurno : Service() {
         private const val FIJA = 7300
         private const val PREGUNTA = 7301
         const val AYUDA = 7302
+        private const val DEJADO = 7303
 
         /** Un poco más que el plazo de un envío (30 s) para dar tiempo también a la lectura del GPS. */
         private const val SOSTENER_MS = 60_000L
@@ -277,6 +293,7 @@ class ServicioTurno : Service() {
         fun empezar(contexto: Context, aviso: Aviso, alSuceder: (String) -> Unit): Boolean {
             this.aviso = aviso
             this.alSuceder = alSuceder
+            contexto.getSystemService(NotificationManager::class.java).cancel(DEJADO)
             if (enMarcha) {
                 actual?.mostrar()
                 return true
@@ -299,6 +316,12 @@ class ServicioTurno : Service() {
             val servicio = actual ?: return
             val avisos = servicio.getSystemService(NotificationManager::class.java)
             if (aviso == null) avisos.cancel(AYUDA) else avisos.notify(AYUDA, servicio.ayuda(aviso, suena))
+        }
+
+        /** Se queda al parar el servicio. */
+        fun despedir(aviso: Aviso) {
+            val servicio = actual ?: return
+            servicio.getSystemService(NotificationManager::class.java).notify(DEJADO, servicio.despedida(aviso))
         }
 
         fun tocaronAyuda() = contar("ayuda")

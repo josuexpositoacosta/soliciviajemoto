@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 import 'falsos.dart';
@@ -154,7 +157,11 @@ void main() {
   });
 
   group('el conductor', () {
-    Future<PerfilFalso> conductor(WidgetTester tester, GpsFalso gps) async {
+    Future<PerfilFalso> conductor(
+      WidgetTester tester,
+      GpsFalso gps, {
+      double escala = 1,
+    }) async {
       movil(tester);
       final perfil = inicio.conductor();
       await arrancar(
@@ -162,10 +169,121 @@ void main() {
         AuthFalso(conSesion: AuthFalso.yunior),
         perfil: perfil,
         gps: gps,
+        escalaTexto: escala,
       );
-      await _tocar(tester, 'interruptor-disponible');
+      await tester.tap(find.byKey(const Key('interruptor-disponible')));
+      // Si tarda más de un segundo, ya se ve que busca. Antes, el botón da vueltas.
+      await tester.pump(const Duration(milliseconds: 1100));
+      await tester.pumpAndSettle();
       return perfil;
     }
+
+    /// El turno escucha aquí: nada llega hasta que se ponga.
+    GpsFalso callado(GpsFalso gps) {
+      final flujo = StreamController<LecturaGps>.broadcast();
+      addTearDown(flujo.close);
+      return gps..flujo = flujo;
+    }
+
+    testWidgets('dice dónde está sin esperar los 20 s, y el GPS lo corrige', (
+      tester,
+    ) async {
+      final gps = callado(GpsFalso()..espera = Completer());
+      final perfil = await conductor(tester, gps);
+      expect(find.byKey(const Key('buscando-satelites')), findsOneWidget);
+      await _tocar(tester, 'decir-donde');
+      await _tocar(tester, 'boton-usar-punto');
+      expect(perfil.disponible, isTrue);
+      expect(perfil.aMano, hasLength(1));
+      expect(perfil.posiciones, isEmpty);
+      final suyo = find.text('En el punto que pusiste');
+      expect(suyo, findsOneWidget);
+      final punto = perfil.aMano.single;
+      // Peor que lo que dijo él.
+      gps.flujo!.add(LecturaGps(punto, 90));
+      await tester.pumpAndSettle();
+      expect(suyo, findsOneWidget);
+      await tester.pump(const Duration(minutes: 2));
+      gps.flujo!.add(LecturaGps(_aqui.punto, 12));
+      await tester.pumpAndSettle();
+      expect(suyo, findsNothing);
+      expect(perfil.posiciones.last, _aqui.punto);
+      gps.espera!.complete();
+      await tester.pumpAndSettle();
+      expect(perfil.aMano, hasLength(1));
+    });
+
+    testWidgets('después de los 20 s también, y se deja de buscar', (
+      tester,
+    ) async {
+      final gps = callado(_frio());
+      final perfil = await conductor(tester, gps);
+      await _tocar(tester, 'decir-donde');
+      expect(gps.satelites.hasListener, isTrue);
+      await _tocar(tester, 'boton-usar-punto');
+      expect(perfil.disponible, isTrue);
+      expect(perfil.aMano, hasLength(1));
+      expect(gps.satelites.hasListener, isFalse);
+    });
+
+    testWidgets('una buena con el mapa abierto lo cierra y manda ella', (
+      tester,
+    ) async {
+      final gps = callado(_frio());
+      final perfil = await conductor(tester, gps);
+      await _tocar(tester, 'decir-donde');
+      gps.satelites.add(_aqui);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('boton-usar-punto')), findsNothing);
+      expect(find.text('El GPS te encontró.'), findsOneWidget);
+      expect(perfil.disponible, isTrue);
+      expect(perfil.posiciones.first, _aqui.punto);
+      expect(perfil.aMano, isEmpty);
+    });
+
+    testWidgets('una mala con el mapa abierto espera a lo que diga', (
+      tester,
+    ) async {
+      final gps = callado(_frio());
+      final perfil = await conductor(tester, gps);
+      await _tocar(tester, 'decir-donde');
+      gps.satelites.add(LecturaGps(_aqui.punto, 120));
+      await tester.pump(const Duration(seconds: 1));
+      expect(perfil.disponible, isFalse);
+      await _tocar(tester, 'boton-usar-punto');
+      expect(perfil.disponible, isTrue);
+      expect(perfil.aMano, hasLength(1));
+      expect(perfil.posiciones, isEmpty);
+    });
+
+    testWidgets('si el servidor no lo quiere, dice por qué', (tester) async {
+      final perfil = await conductor(tester, callado(_frio()));
+      perfil.falloAMano = const RegistroFallido('Ese punto está muy lejos.');
+      await _tocar(tester, 'decir-donde');
+      await _tocar(tester, 'boton-usar-punto');
+      expect(find.text('Ese punto está muy lejos.'), findsOneWidget);
+      expect(perfil.disponible, isFalse);
+    });
+
+    testWidgets('«Cancelar» en los primeros 20 s: no se sigue', (tester) async {
+      final gps = _frio()..espera = Completer();
+      final perfil = await conductor(tester, gps);
+      await _tocar(tester, 'cancelar-busqueda');
+      gps.espera!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('buscando-satelites')), findsNothing);
+      expect(gps.satelites.hasListener, isFalse);
+      expect(perfil.disponible, isFalse);
+    });
+
+    testWidgets('buscando, cabe con la letra al 200 %', (tester) async {
+      await conductor(tester, _frio(), escala: 2);
+      expect(
+        find.byKey(const Key('decir-donde')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('espera y se pone disponible solo', (tester) async {
       final gps = _frio();

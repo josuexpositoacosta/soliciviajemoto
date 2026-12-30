@@ -16,7 +16,7 @@ enum SucesoTurno {
   /// «Dejar de estar disponible» en la notificación.
   dejar,
 
-  /// «Sigo trabajando» en la notificación.
+  /// «Sigo trabajando» o «Sigo aquí» en la notificación.
   seguir,
 
   /// Tocó la notificación de [ServicioTurno.ayuda]: la app se está abriendo.
@@ -25,6 +25,10 @@ enum SucesoTurno {
   /// El servicio no pudo empezar o Android lo paró.
   cerrado,
 }
+
+const tituloDejado = 'Ya no estás disponible';
+const textoDejado =
+    'No contestaste si seguías ahí y los clientes dejaron de verte.';
 
 /// La notificación de la ayuda entre conductores. Se lee con la pantalla bloqueada: ni teléfono, ni nota, ni sitio.
 typedef AvisoAyuda = ({String clave, String titulo, String texto});
@@ -43,6 +47,9 @@ abstract class ServicioTurno {
   /// Una notificación aparte, que sustituye a la anterior; null la quita. Con [suena] false solo cambia lo que dice.
   /// Solo con el servicio en marcha.
   Future<void> ayuda(AvisoAyuda? aviso, {bool suena = true});
+
+  /// Una notificación que se queda al parar: dejó de estar disponible porque no contestó. Se quita al volver a empezar.
+  Future<void> despedir();
 
   /// Una sola alarma: la nueva sustituye a la anterior. Con el teléfono dormido los relojes de Dart no corren.
   Future<void> despertarEn(Duration espera);
@@ -74,6 +81,9 @@ class SinServicioTurno implements ServicioTurno {
 
   @override
   Future<void> ayuda(AvisoAyuda? aviso, {bool suena = true}) async {}
+
+  @override
+  Future<void> despedir() async {}
 
   @override
   Future<void> despertarEn(Duration espera) async {}
@@ -110,6 +120,8 @@ class ServicioTurnoAndroid implements ServicioTurno {
     'titulo': aviso.titulo,
     'texto': aviso.texto,
     'pregunta': aviso.pregunta,
+    'duda': aviso.duda,
+    'seguir': aviso.seguir,
     'dejar': aviso.dejar,
   };
 
@@ -133,12 +145,14 @@ class ServicioTurnoAndroid implements ServicioTurno {
       _llamar<void>('avisar', _textos(aviso));
 
   @override
-  Future<void> ayuda(AvisoAyuda? aviso, {bool suena = true}) =>
-      _llamar<void>('ayuda', {
-        'titulo': aviso?.titulo,
-        'texto': aviso?.texto,
-        'suena': suena,
-      });
+  Future<void> ayuda(AvisoAyuda? aviso, {bool suena = true}) => _llamar<void>(
+    'ayuda',
+    {'titulo': aviso?.titulo, 'texto': aviso?.texto, 'suena': suena},
+  );
+
+  @override
+  Future<void> despedir() =>
+      _llamar<void>('despedir', {'titulo': tituloDejado, 'texto': textoDejado});
 
   @override
   Future<void> despertarEn(Duration espera) =>

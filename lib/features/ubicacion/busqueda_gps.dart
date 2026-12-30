@@ -55,12 +55,13 @@ class EstadoBusqueda {
     null => buscandoTitulo,
   };
 
-  /// Lo mismo para el conductor: sin GPS no puede trabajar, y elegir en el mapa no le sirve.
-  String get consejoConductor => conSatelites == false
-      ? 'Aquí no llega señal de satélites: sal al aire libre.'
-      : fase == FaseBusqueda.larga
-      ? 'Aún no llega. Ponte al aire libre.'
-      : consejo;
+  /// Lo mismo para el conductor, corto: tiene un botón para decir dónde está.
+  String get consejoConductor =>
+      conSatelites == false || fase == FaseBusqueda.larga
+      ? 'Aquí no llega el GPS. Sal al aire libre o di dónde estás.'
+      : apagada
+      ? 'Enciéndela o di dónde estás.'
+      : 'Puede tardar. Si tienes prisa, di dónde estás.';
 
   /// Qué puede hacer mientras.
   String get consejo => apagada
@@ -90,6 +91,9 @@ class BusquedaGps extends Notifier<EstadoBusqueda> {
   Timer? _reloj;
   Timer? _relojSenal;
   Future<LecturaGps>? _leyendo;
+
+  /// Se dejó de esperar a mitad de la lectura normal: si no da nada, no se sigue.
+  bool _dejada = false;
 
   /// La app se escondió a mitad.
   bool _interrumpida = false;
@@ -122,6 +126,7 @@ class BusquedaGps extends Notifier<EstadoBusqueda> {
   /// Mientras se busca no se lee otra vez: falla en el acto.
   Future<LecturaGps> leer({bool pedir = false}) {
     if (state.buscando) return Future.error(sinPosicion);
+    _dejada = false;
     return _leyendo ??= _leer(pedir: pedir).whenComplete(() => _leyendo = null);
   }
 
@@ -134,7 +139,7 @@ class BusquedaGps extends Notifier<EstadoBusqueda> {
     try {
       return await gps.leer(pedir: pedir);
     } on GpsNoDisponible catch (e) {
-      sigue = e.sinLectura;
+      sigue = e.sinLectura && !_dejada;
       rethrow;
     } finally {
       if (ref.mounted) sigue ? _empezar() : _acabar();
@@ -144,6 +149,7 @@ class BusquedaGps extends Notifier<EstadoBusqueda> {
   /// Ya no hace falta.
   void parar() {
     _interrumpida = false;
+    _dejada = true;
     _acabar();
   }
 

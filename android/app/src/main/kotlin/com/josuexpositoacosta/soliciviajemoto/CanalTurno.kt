@@ -36,6 +36,10 @@ class CanalTurno(private val contexto: Context, motor: FlutterEngine) {
                 ServicioTurno.ayuda(if (quitar) null else aviso(llamada), llamada.argument<Boolean>("suena")!!)
                 resultado.success(null)
             }
+            "despedir" -> {
+                ServicioTurno.despedir(aviso(llamada))
+                resultado.success(null)
+            }
             "despertarEn" -> {
                 ServicioTurno.despertarEn(llamada.argument<Number>("ms")!!.toLong())
                 resultado.success(null)
@@ -60,6 +64,8 @@ class CanalTurno(private val contexto: Context, motor: FlutterEngine) {
         titulo = llamada.argument<String>("titulo")!!,
         texto = llamada.argument<String>("texto")!!,
         pregunta = llamada.argument<String>("pregunta"),
+        duda = llamada.argument<String>("duda"),
+        seguir = llamada.argument<String>("seguir"),
         dejar = llamada.argument<Boolean>("dejar") ?: true,
     )
 
