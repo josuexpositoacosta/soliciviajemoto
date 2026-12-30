@@ -19,22 +19,35 @@ class ArchivoFalso implements ArchivoRepositorio {
 
   @override
   Future<PaginaViajes> misViajes({
-    String? antes,
-    String? antesId,
+    ViajePasado? tras,
     String? desde,
+    bool conductor = false,
   }) async {
     llamadas.add(
-      antes != null
-          ? 'viajes antes $antesId'
+      tras != null
+          ? 'viajes antes ${tras.id}'
           : desde != null
           ? 'viajes desde $desde'
           : 'viajes',
     );
     await freno?.future;
     if (fallo case final f?) throw f;
+    final orden = ViajePasado.orden((v) => v.falta);
     var todos = viajes;
-    if (antes != null) {
-      todos = todos.skip(todos.indexWhere((v) => v.id == antesId) + 1).toList();
+    if (conductor) {
+      final ahora = DateTime.now();
+      todos = [
+        for (final v in viajes)
+          if (v.soyConductor)
+            ViajePasado.deFila({
+              ...v.aMapa(),
+              'falta': v.sePuedeApuntar(ahora),
+            }),
+      ]..sort(orden);
+      // Como el servidor: lo que va detrás de la marca, aunque esa fila ya no esté ahí.
+      if (tras != null) todos.removeWhere((v) => orden(tras, v) >= 0);
+    } else if (tras != null) {
+      todos = todos.skip(todos.indexWhere((v) => v.id == tras.id) + 1).toList();
     }
     if (desde != null) {
       final marca = DateTime.parse(desde);

@@ -169,7 +169,7 @@ class PedidosFalso implements PedidosRepositorio {
             if (solicitudes[id]!.estado != EstadoSolicitud.abierta) {
               throw const PedidoFallido(
                 MotivoFallo.yaNoSePuede,
-                'Ya aceptaste otra oferta para este viaje',
+                'Ya aceptaste otro precio para este viaje',
               );
             }
             aceptadas[id] = ofertaId;
@@ -179,7 +179,7 @@ class PedidosFalso implements PedidosRepositorio {
             return viajes[id] = viajeCon(o, solicitudes[id]!);
           }
         }
-        throw const PedidoFallido(MotivoFallo.noExiste, 'No existe esa oferta');
+        throw const PedidoFallido(MotivoFallo.noExiste, 'No existe ese precio');
       });
 
   Viaje viajeCon(Oferta o, Solicitud s) => Viaje(

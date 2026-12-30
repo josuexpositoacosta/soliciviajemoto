@@ -204,6 +204,7 @@ Prueba de la función, antes de desplegarla: `deno test --no-lock --allow-env su
 | Función | Quién | Devuelve |
 |---|---|---|
 | `mis_viajes(p_antes, p_antes_id, p_desde, p_cuantos)` | Los dos | `{viajes, mas}`: `p_cuantos` viajes propios (10 si no se dice, 50 como mucho) con conductor, de los últimos `lim_viajes_meses` (12 meses), el último primero. Sin teléfono ni chapa. `p_antes*`: la página siguiente; `p_desde`: solo lo nuevo |
+| `mis_viajes_conductor(…, p_antes_falta)` | Conductor | «Mi día»: como `mis_viajes`, solo con los que hizo como conductor y primero los que le falta apuntar (`falta`). La página siguiente lleva también el `falta` del último. Uno apuntado entre dos páginas vuelve a salir en su fecha: la app se queda con ese |
 | `viaje_contacto(p_id)` | Los dos | `telefono`, `tipo`, `marca`, `color`, `chapa`, `guardable`, `guardado`, al abrir un viaje terminado o sin cerrar. El cliente ve teléfono y chapa solo si el conductor los enseña hoy; el conductor no recibe el teléfono de un viaje terminado. Cancelado: nada |
 
 La app guarda en el teléfono la lista (sin contactos) y después pide solo lo nuevo. Cada página pesa unos 3 KB.

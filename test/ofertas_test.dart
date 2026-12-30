@@ -310,14 +310,14 @@ void main() {
     pedidos.fallos['aceptar'] = [
       const PedidoFallido(
         MotivoFallo.yaNoSePuede,
-        'Esa oferta ya no está disponible: elige otra',
+        'Ese precio ya no está disponible: elige otro',
       ),
     ];
     pedidos.ofertas['s1'] = [oferta('o2', 180, nombre: 'Marcos Ruiz')];
     await tester.tap(find.byKey(const Key('elegir-o1')));
     await tester.pumpAndSettle();
     expect(
-      find.text('Esa oferta ya no está disponible: elige otra'),
+      find.text('Ese precio ya no está disponible: elige otro'),
       findsOneWidget,
     );
     expect(find.text('1 precio'), findsOneWidget);
