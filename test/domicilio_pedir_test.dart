@@ -1,12 +1,14 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio_codigo.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio_escrito.dart';
@@ -21,7 +23,7 @@ import 'borrador_test.dart' show reabrir, sinEnviar;
 import 'falsos.dart';
 import 'ofertas_test.dart' show conPedido, oferta;
 import 'pedidos_falso.dart';
-import 'pedir_test.dart' show escribir, escribirDestino, tocar;
+import 'pedir_test.dart' show escribir, escribirDestino, escribirNota, tocar;
 
 /// Los domicilios encendidos, como los guarda la app para la cuenta «u1».
 Map<String, Object> encendida({int cobroMax = 5000}) => {
@@ -59,27 +61,30 @@ Future<void> elegirDomicilio(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Paso 1, hasta tocar «Seguir».
+/// Qué se manda y a dónde.
 Future<void> decirQue(WidgetTester tester) async {
+  await tocar(tester, 'que-Paquete');
   await escribirDestino(tester, 'Casa de Marta, número 118');
   // Escrito a mano no tiene punto: se señala.
   await tocar(tester, 'boton-usar-punto');
-  await tocar(tester, 'que-Paquete');
-  await tocar(tester, 'ocupa-Cabe en mochila');
-  await escribir(tester, 'campo-que-es', 'Un par de botas');
-  await tocar(tester, 'seguir-domicilio');
+  await escribirNota(tester, 'Un par de botas');
 }
 
 Future<void> decirQuien(WidgetTester tester) async {
+  await tocar(tester, 'seguir-domicilio');
   await escribir(tester, 'campo-recibe', 'Marta Gil');
   await escribir(tester, 'campo-telefono-recibe', '5 000 0000');
+  await tocar(tester, 'listo');
 }
 
+/// Con todo puesto, a falta de «Pedir precios».
 Future<void> hastaRevisar(WidgetTester tester) async {
   await elegirDomicilio(tester);
   await decirQue(tester);
   await decirQuien(tester);
+  // «No le cobra nada».
   await tocar(tester, 'seguir-domicilio');
+  await tocar(tester, 'listo');
   expect(find.byKey(const Key('lo-que-ven')), findsOneWidget);
 }
 
@@ -127,7 +132,7 @@ void main() {
 
   for (final (escala, alto) in [(1.4, 640.0), (2.0, 780.0)]) {
     testWidgets(
-      'los tres pasos caben a 360 × ${alto.round()} con letra al ${(escala * 100).round()} %, y lo pide',
+      'de uno en uno cabe a 360 × ${alto.round()} con letra al ${(escala * 100).round()} %, y lo pide',
       (tester) async {
         movil(tester, alto: alto);
         final pedidos = PedidosFalso();
@@ -135,22 +140,46 @@ void main() {
         await elegirDomicilio(tester);
         expect(tester.takeException(), isNull);
         await decirQue(tester);
-        expect(find.text('Quién recibe'), findsWidgets);
+        expect(find.text('¿Quién recibe?'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await decirQuien(tester);
+        expect(find.text('¿Le cobra algo?'), findsOneWidget);
+        await tocar(tester, 'seguir-domicilio');
         await tocar(tester, 'cobrar-al-entregar');
         await escribir(tester, 'campo-cobro', '2 500');
-        await tester.ensureVisible(find.byKey(const Key('quien-paga')));
-        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tocar(tester, 'seguir-domicilio');
+        await tocar(tester, 'listo');
+        await tocar(tester, 'opcion-tamano');
+        await tocar(tester, 'ocupa-Una caja');
+        await tocar(tester, 'listo');
+        await tocar(tester, 'opcion-paga');
+        expect(find.byKey(const Key('quien-paga')), findsOneWidget);
+        await tester.tap(find.text('Quien recibe'));
+        await tocar(tester, 'listo');
+        for (final clave in [
+          'cambiar-que',
+          'corregir-recogida',
+          'buscar-destino',
+          'cambiar-quien',
+          'cambiar-cobro',
+          'opcion-tamano',
+          'opcion-paga',
+          'opcion-referencia',
+          'opcion-nota',
+        ]) {
+          expect(
+            tester.getSize(find.byKey(Key(clave))).height,
+            greaterThanOrEqualTo(48),
+            reason: clave,
+          );
+        }
         expect(tester.takeException(), isNull);
         expect(find.text('Un par de botas'), findsOneWidget);
-        expect(find.text('Le cobra a Marta'), findsOneWidget);
+        expect(find.text('Le cobra a Marta Gil'), findsOneWidget);
+        expect(find.textContaining('CUP, y te los trae'), findsOneWidget);
+        expect(find.text('Paga quien recibe'), findsOneWidget);
         expect(
-          tester
-              .getRect(find.byKey(const Key('boton-pedir-ofertas')))
-              .bottom,
+          tester.getRect(find.byKey(const Key('boton-pedir-ofertas'))).bottom,
           lessThanOrEqualTo(alto),
         );
         await tocar(tester, 'boton-pedir-ofertas');
@@ -162,9 +191,9 @@ void main() {
         expect(p.hora, isNull);
         expect(p.tipo, isNull);
         final d = p.domicilio!;
-        expect((d.tipo, d.tamano), ('Paquete', 'Cabe en mochila'));
+        expect((d.tipo, d.tamano), ('Paquete', 'Una caja'));
         expect((d.recibe, d.telefono), ('Marta Gil', '5 000 0000'));
-        expect((d.cobro, d.paga), (2500, PagaEnvio.manda));
+        expect((d.cobro, d.paga), (2500, PagaEnvio.recibe));
         // La calle, no lo que escribió la persona.
         expect(d.cerca, 'Calle Maceo');
         expect(find.text('Esperando precios'), findsOneWidget);
@@ -172,47 +201,97 @@ void main() {
     );
   }
 
-  testWidgets('cada paso dice lo que falta y no deja seguir', (tester) async {
+  testWidgets('el botón pide lo que falta, de uno en uno', (tester) async {
     movil(tester);
-    await abrir(tester, PedidosFalso());
+    final pedidos = PedidosFalso();
+    await abrir(tester, pedidos);
     await elegirDomicilio(tester);
-    await tocar(tester, 'seguir-domicilio');
-    expect(find.text('Falta dónde se entrega.'), findsOneWidget);
+    // Sin decir qué, no hay botón.
+    expect(find.text('¿Qué mandas?'), findsOneWidget);
+    expect(find.byKey(const Key('buscar-destino')), findsNothing);
+    await tocar(tester, 'que-Comida');
+    expect(find.text('Mandas comida'), findsOneWidget);
+    expect(find.text('¿Dónde se entrega?'), findsOneWidget);
     await escribirDestino(tester, 'Terminal');
     // Sale del mapa sin señalarlo.
-    Navigator.of(
-      tester.element(find.byKey(const Key('boton-usar-punto'))),
-    ).pop();
+    Navigator.of(tester.element(find.byKey(const Key('boton-usar-punto'))))
+        .pop();
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('falta-punto-entrega')), findsOneWidget);
-    expect(find.text('Señala en el mapa dónde se entrega.'), findsOneWidget);
-    await decirQue(tester);
+    expect(find.text('Terminal'), findsOneWidget);
+    expect(find.text('Señalar dónde se entrega'), findsOneWidget);
     await tocar(tester, 'seguir-domicilio');
-    expect(find.text('Falta el nombre de quien recibe.'), findsWidgets);
-    // Volver es al paso de antes, sin perder nada.
-    await tocar(tester, 'boton-volver');
-    expect(find.text('Un par de botas'), findsOneWidget);
-  });
-
-  testWidgets('al volver al primer paso se ve lo elegido en «¿Qué se lleva?»', (
-    tester,
-  ) async {
-    movil(tester);
-    await abrir(tester, PedidosFalso(), escala: 2);
-    await elegirDomicilio(tester);
-    await escribirDestino(tester, 'Casa de Marta, número 118');
     await tocar(tester, 'boton-usar-punto');
-    // La última de la fila, fuera de la vista al empezar.
-    await tocar(tester, 'que-Otro');
-    await tocar(tester, 'ocupa-Cabe en mochila');
-    await escribir(tester, 'campo-que-es', 'Un par de botas');
+    expect(find.text('Terminal'), findsOneWidget);
+    // Lo más pequeño, si no dice otra cosa.
+    expect(find.text('Cabe en mochila'), findsOneWidget);
+    await tocar(tester, 'seguir-domicilio');
+    await tocar(tester, 'listo');
+    expect(find.text('Falta el nombre de quien recibe.'), findsOneWidget);
+    await escribir(tester, 'campo-recibe', 'Marta Gil');
+    await escribir(tester, 'campo-telefono-recibe', '5 000 0000');
+    await tocar(tester, 'listo');
+    expect(find.text('¿Le cobra algo?'), findsOneWidget);
+    // Cerrarla sin contestar no es contestar.
     await tocar(tester, 'seguir-domicilio');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    final x = tester.getCenter(find.byKey(const Key('que-Otro'))).dx;
-    final ancho =
-        tester.view.physicalSize.width / tester.view.devicePixelRatio;
-    expect(x, inExclusiveRange(0, ancho));
+    expect(find.text('¿Le cobra algo?'), findsOneWidget);
+    await tocar(tester, 'seguir-domicilio');
+    await tocar(tester, 'listo');
+    expect(find.text('Nada'), findsOneWidget);
+    expect(find.text('Pedir precios'), findsOneWidget);
+    expect(pedidos.veces('pedir'), 0);
+    await tocar(tester, 'boton-pedir-ofertas');
+    final d = pedidos.pedidos.values.single.domicilio!;
+    expect((d.tipo, d.tamano, d.cobro), ('Comida', 'Cabe en mochila', null));
+  });
+
+  testWidgets('decir que falta cuánto ocupa no tapa las opciones', (
+    tester,
+  ) async {
+    movil(tester, alto: 640);
+    await abrir(tester, PedidosFalso(), escala: 1.4);
+    await elegirDomicilio(tester);
+    await decirQue(tester);
+    // Lo que había elegido ya no está en control.
+    ProviderScope.containerOf(tester.element(find.byType(Navigator).first))
+            .read(borradorProvider)
+            .domicilio
+            .tamano =
+        'Un saco';
+    await tocar(tester, 'cambiar-que');
+    await tocar(tester, 'que-Comida');
+    expect(find.text('¿Cuánto ocupa?'), findsOneWidget);
+    await tocar(tester, 'seguir-domicilio');
+    final listo = tester.getRect(find.byKey(const Key('listo')));
+    for (final t in ListasDomicilio.fabrica.tamanos) {
+      final opcion = find.byKey(Key('ocupa-$t'));
+      expect(opcion.hitTestable(), findsOneWidget, reason: t);
+      // Entera, no solo su centro.
+      expect(tester.getRect(opcion).bottom, lessThanOrEqualTo(listo.top));
+    }
+    await tocar(tester, 'ocupa-Una caja');
+    await tocar(tester, 'listo');
+    expect(find.text('¿Quién recibe?'), findsOneWidget);
+  });
+
+  testWidgets('lo puesto se puede cambiar, y pasar a Viaje y volver no lo '
+      'pierde', (tester) async {
+    movil(tester);
+    await abrir(tester, PedidosFalso());
+    await hastaRevisar(tester);
+    await tocar(tester, 'cambiar-que');
+    await tocar(tester, 'que-Otro');
+    expect(find.text('Mandas otra cosa'), findsOneWidget);
+    await tester.tap(find.text('Viaje'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vas a'), findsOneWidget);
+    expect(find.text('Casa de Marta, número 118'), findsOneWidget);
+    expect(find.byKey(const Key('opcion-cuando')), findsOneWidget);
+    await elegirDomicilio(tester);
+    expect(find.text('Mandas otra cosa'), findsOneWidget);
+    expect(find.text('Marta Gil · 5 000 0000'), findsOneWidget);
+    expect(find.text('Pedir precios'), findsOneWidget);
   });
 
   testWidgets('revisar enseña lo que verán los conductores', (tester) async {
@@ -236,10 +315,11 @@ void main() {
     await elegirDomicilio(tester);
     await decirQue(tester);
     await decirQuien(tester);
+    await tocar(tester, 'seguir-domicilio');
     await tocar(tester, 'cobrar-al-entregar');
     await escribir(tester, 'campo-cobro', '1001');
     expect(find.textContaining('Pasa del máximo'), findsOneWidget);
-    expect(find.byKey(const Key('seguir-domicilio')), findsNothing);
+    expect(find.byKey(const Key('listo')), findsNothing);
     await tocar(tester, 'seguir-sin-cobro');
     await tocar(tester, 'boton-pedir-ofertas');
     expect(pedidos.pedidos.values.single.domicilio!.cobro, isNull);
@@ -254,7 +334,7 @@ void main() {
     await hastaRevisar(tester);
     await tocar(tester, 'boton-pedir-ofertas');
     expect(find.byKey(const Key('error-pedir')), findsOneWidget);
-    expect(find.text('Mandar otra vez'), findsOneWidget);
+    expect(find.text('Reintentar'), findsOneWidget);
 
     await reabrir(tester, pedidos);
     expect(sinEnviar(tester)?.dudoso, isTrue);
@@ -275,9 +355,9 @@ void main() {
     await abrir(tester, pedidos);
     await hastaRevisar(tester);
     await tocar(tester, 'boton-pedir-ofertas');
-    await tocar(tester, 'boton-volver');
+    await tocar(tester, 'cambiar-quien');
     await escribir(tester, 'campo-recibe', 'Ana Ruiz');
-    await tocar(tester, 'seguir-domicilio');
+    await tocar(tester, 'listo');
     await tocar(tester, 'boton-pedir-ofertas');
     expect(pedidos.solicitudes['p1']!.estado, EstadoSolicitud.cancelada);
     final abiertas = pedidos.solicitudes.values.where(
@@ -297,8 +377,9 @@ void main() {
     await reabrir(tester, pedidos);
     await irAPedir(tester);
     expect(find.text('Un par de botas'), findsOneWidget);
-    await tocar(tester, 'seguir-domicilio');
-    expect(find.text('Marta Gil'), findsOneWidget);
+    expect(find.text('Marta Gil · 5 000 0000'), findsOneWidget);
+    // Sigue por donde iba.
+    expect(find.text('¿Le cobra algo?'), findsOneWidget);
   });
 
   testWidgets('si se apaga a mitad lo explica, y el trayecto vale para un '
@@ -317,7 +398,7 @@ void main() {
     expect(p.destino, 'Casa de Marta, número 118');
   });
 
-  testWidgets('lo que rechaza el servidor lleva al paso donde se arregla', (
+  testWidgets('lo que rechaza el servidor se dice, y se arregla tocándolo', (
     tester,
   ) async {
     movil(tester);
@@ -333,7 +414,12 @@ void main() {
     await hastaRevisar(tester);
     await tocar(tester, 'boton-pedir-ofertas');
     expect(find.text('El teléfono no vale'), findsOneWidget);
-    expect(find.byKey(const Key('campo-telefono-recibe')), findsOneWidget);
+    await tocar(tester, 'cambiar-quien');
+    await escribir(tester, 'campo-telefono-recibe', '5 000 0001');
+    await tocar(tester, 'listo');
+    expect(find.text('El teléfono no vale'), findsNothing);
+    await tocar(tester, 'boton-pedir-ofertas');
+    expect(pedidos.pedidos.values.single.domicilio!.telefono, '5 000 0001');
   });
 
   testWidgets('se abre como la última vez', (tester) async {
@@ -344,7 +430,7 @@ void main() {
     await tocar(tester, 'boton-volver');
     await reabrir(tester, pedidos);
     await irAPedir(tester);
-    expect(find.text('Pedir domicilio'), findsOneWidget);
+    expect(find.text('¿Qué mandas?'), findsOneWidget);
   });
 
   testWidgets('las listas de control sustituyen a las de fábrica', (
@@ -369,8 +455,11 @@ void main() {
     );
     await elegirDomicilio(tester);
     expect(find.byKey(const Key('que-Flores')), findsOneWidget);
-    expect(find.byKey(const Key('ocupa-Un ramo')), findsOneWidget);
     expect(find.byKey(const Key('que-Comida')), findsNothing);
+    await tocar(tester, 'que-Flores');
+    await escribirDestino(tester, 'Terminal');
+    await tocar(tester, 'boton-usar-punto');
+    expect(find.text('Un ramo'), findsOneWidget);
     expect(consultas, [null]);
     expect((await guardado()).keys, contains('copia.listasDomicilio'));
   });
@@ -588,9 +677,7 @@ void main() {
       fallo = {'code': '23514', 'message': 'No', 'details': 'cobro'};
       await expectLater(
         repo.pedirViaje(pedido),
-        throwsA(
-          isA<PedidoFallido>().having((e) => e.campo, 'campo', 'cobro'),
-        ),
+        throwsA(isA<PedidoFallido>().having((e) => e.campo, 'campo', 'cobro')),
       );
     });
   });

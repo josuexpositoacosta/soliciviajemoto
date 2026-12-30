@@ -1,5 +1,4 @@
-/// «Más servicios»: la entrada a lo nuevo desde el inicio. Los negocios, para todos; las actividades, solo para el conductor.
-/// Sin nada encendido no sale.
+/// «Más servicios»: la entrada a los negocios y a las actividades desde el inicio del conductor. Sin nada encendido no sale.
 library;
 
 import 'package:flutter/material.dart';
@@ -20,7 +19,7 @@ Future<void> abrirServiciosConductor(
   final ruta = negocios && actividades
       ? await abrirHoja<String>(
           context,
-          titulo: 'Más servicios',
+          titulo: 'Servicios',
           cuerpo: (context, _) => const _Cuadros(),
           pie: (context) => [
             Boton(
@@ -124,51 +123,6 @@ class _Cuadro extends StatelessWidget {
                 Text(
                   detalle,
                   style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// El del cliente, junto a «Pedir viaje»: él no tiene actividades.
-class BotonServicios extends StatelessWidget {
-  const new({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    final radio = BorderRadius.circular(Medidas.radioControl);
-    return Material(
-      color: p.superficieAlta,
-      borderRadius: radio,
-      child: InkWell(
-        key: const Key('mas-servicios'),
-        borderRadius: radio,
-        onTap: () => context.push(Rutas.negocios).ignore(),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Medidas.altoControl),
-          child: const Padding(
-            padding: EdgeInsets.all(Medidas.xs),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.apps, size: 22),
-                // Se encoge antes que partir «servicios».
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    'Más\nservicios',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: Letra.mini,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
                 ),
               ],
             ),

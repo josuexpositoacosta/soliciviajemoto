@@ -272,7 +272,7 @@ void main() {
       await tester.tap(find.byKey(const Key('destino-0')));
       await tester.pumpAndSettle();
       expect(cercania.consultas, 2);
-      expect(find.text('2 conductores libres cerca'), findsOneWidget);
+      expect(find.text('2 cerca de ti'), findsOneWidget);
     });
 
     testWidgets('sin red enseña lo último guardado y cuándo fue', (

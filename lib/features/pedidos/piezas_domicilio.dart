@@ -97,12 +97,9 @@ class CuentasDomicilio extends StatelessWidget {
 
 /// Lo mismo para quien lo manda: cuánto se le cobra a quien recibe y quién paga el envío.
 class CuentasDeQuienManda extends StatelessWidget {
-  const new(this.domicilio, {super.key, this.precio});
+  const new(this.domicilio, {super.key});
 
   final Domicilio domicilio;
-
-  /// Lo que se dice del precio del envío, si aún no hay ofertas.
-  final String? precio;
 
   @override
   Widget build(BuildContext context) {
@@ -130,10 +127,6 @@ class CuentasDeQuienManda extends StatelessWidget {
             PagaEnvio.manda => const Cuenta('El envío lo pagas', 'tú'),
             PagaEnvio.recibe => Cuenta('El envío lo paga', nombre),
           },
-          if (precio case final precio?) ...[
-            raya,
-            Cuenta('Precio del envío', precio),
-          ],
         ],
       ),
     );

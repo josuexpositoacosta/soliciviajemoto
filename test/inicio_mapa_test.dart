@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
@@ -61,17 +62,13 @@ void main() {
 
   group('la hoja', () {
     testWidgets(
-      'la primera vez: añadir casa, y «Pedir viaje» abre el buscador',
+      'la primera vez: añadir casa, y «¿A dónde vas?» abre el buscador',
       (tester) async {
         movil(tester);
         await abrir(tester);
         expect(clave('acceso-anadir-casa').hitTestable(), findsOneWidget);
         expect(clave('pedir-otra-vez'), findsNothing);
-        expect(
-          find.text('Di a dónde vas y te mandan precios.'),
-          findsOneWidget,
-        );
-        expect(principal(tester), 'Pedir viaje');
+        expect(principal(tester), '¿A dónde vas?');
         await tocar(tester, 'boton-pedir');
         expect(find.byType(BuscarLugarPantalla), findsOneWidget);
       },
@@ -86,15 +83,16 @@ void main() {
         cercania: tres()..transportes = [tres().transportes.last],
         memoria: {'cerca_metros': 2000},
       );
-      expect(clave('pildora-cerca'), findsNothing);
+      expect(clave('bandeja-0'), findsNothing);
       aLaVista(tester, find.text('Nadie a menos de 2 km'));
       aLaVista(tester, clave('ampliar-filtro'));
       aLaVista(tester, clave('boton-pedir'));
+      expect(find.text('Hasta 5 km'), findsOneWidget);
       await tocar(tester, 'ampliar-filtro');
-      expect(clave('pildora-cerca'), findsOneWidget);
+      expect(clave('bandeja-0'), findsOneWidget);
     });
 
-    testWidgets('sin GPS y con su punto, «Pedir viaje» se ve sin subir la hoja', (
+    testWidgets('sin GPS y con su punto, el botón se ve sin subir la hoja', (
       tester,
     ) async {
       for (final (alto, escala) in [
@@ -122,7 +120,11 @@ void main() {
             },
           );
           final caso = '$alto, $escala, $hace, $fallo';
-          expect(principal(tester), 'Pedir viaje', reason: caso);
+          expect(
+            principal(tester),
+            escala > 1.5 ? '¿A dónde?' : '¿A dónde vas?',
+            reason: caso,
+          );
           aLaVista(tester, clave('boton-pedir'), caso);
           // Lo demás no se pierde: está al subirla.
           for (final c in ['aviso-gps', 'cambiar-punto']) {
@@ -148,7 +150,7 @@ void main() {
       await tocar(tester, 'boton-volver');
       await tocar(tester, 'borrar-borrador');
       expect(clave('pedido-sin-enviar'), findsNothing);
-      expect(principal(tester), 'Pedir viaje');
+      expect(principal(tester), '¿A dónde vas?');
     });
 
     testWidgets('si no se sabe si llegó lo dice, y reintentar no lo repite', (
@@ -180,10 +182,11 @@ void main() {
       await tester.pumpAndSettle();
       aLaVista(tester, clave('pedido-en-curso'));
       expect(clave('pedido-sin-enviar'), findsNothing);
-      expect(clave('buscar-inicio'), findsNothing);
+      expect(clave('pedir-otro'), findsNothing);
+      expect(clave('acceso-anadir-casa'), findsNothing);
       expect(principal(tester), 'Ir a tu pedido');
       aLaVista(tester, clave('boton-pedir'));
-      expect(clave('pildora-cerca').hitTestable(), findsOneWidget);
+      expect(clave('ver-lista').hitTestable(), findsOneWidget);
     });
 
     testWidgets('con ofertas, el botón dice cuántas; caducado, ya no', (
@@ -197,7 +200,7 @@ void main() {
         final consultas = pedidos.llamadas.length;
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
-        expect(principal(tester), 'Ver las $n ofertas');
+        expect(principal(tester), 'Ver los $n precios');
         aLaVista(tester, clave('pedido-en-curso'));
         aLaVista(tester, clave('boton-pedir'));
         expect(pedidos.llamadas.length, consultas, reason: 'nada nuevo');
@@ -229,9 +232,12 @@ void main() {
         memoria: memoria,
       );
       expect(find.textContaining('Sin red desde'), findsOneWidget);
-      expect(principal(tester), 'Preparar un viaje');
+      expect(principal(tester), '¿A dónde vas?');
       aLaVista(tester, clave('boton-pedir'));
-      // Solo quien tiene teléfono guardado.
+      // Solo quien tiene teléfono guardado. Con un toque; el SMS, subiendo la hoja.
+      expect(find.text('Llama a los tuyos'), findsOneWidget);
+      aLaVista(tester, find.text('Yunior'));
+      expect(find.text('Dayana'), findsNothing);
       expect(clave('boton-llamar'), findsOneWidget);
       await tocar(tester, 'boton-llamar');
       await tocar(tester, 'boton-sms');
@@ -269,21 +275,21 @@ void main() {
   });
 
   group('la lista es la hoja abierta', () {
-    testWidgets('la píldora la abre, bajarla vuelve al mapa, y se recuerda', (
+    testWidgets('«Todos» la abre, bajarla vuelve al mapa, y se recuerda', (
       tester,
     ) async {
       movil(tester);
       await abrir(tester);
-      await tocar(tester, 'pildora-cerca');
+      await tocar(tester, 'ver-lista');
       expect(clave('cerca-0').hitTestable(), findsOneWidget);
-      expect(principal(tester), 'Pedir viaje a todos');
+      expect(principal(tester), '¿A dónde vas?');
       aLaVista(tester, clave('boton-pedir'));
       expect((await guardado())['inicio_mapa_abierto'], isFalse);
 
       await tester.drag(clave('asa-hoja'), const Offset(0, 400));
       await tester.pumpAndSettle();
       expect(clave('cerca-0'), findsNothing);
-      expect(principal(tester), 'Pedir viaje');
+      expect(principal(tester), '¿A dónde vas?');
       expect((await guardado())['inicio_mapa_abierto'], isTrue);
     });
 
@@ -299,25 +305,20 @@ void main() {
       expect((await guardado())['inicio_mapa_abierto'], isFalse);
     });
 
-    testWidgets('los filtros: del mapa a la lista, sin pedir nada', (
+    testWidgets('las fichas filtran al tocarlas, sin pedir nada', (
       tester,
     ) async {
       movil(tester);
       final cercania = tres();
       await abrir(tester, cercania: cercania);
-      await tocar(tester, 'abrir-filtros');
-      aLaVista(tester, clave('ver-filtrados'));
-      expect(find.text('Ver 3 conductores'), findsOneWidget);
+      await tocar(tester, 'ver-lista');
+      aLaVista(tester, clave('boton-pedir'));
+      expect(find.text('3 cerca de ti'), findsOneWidget);
       await tocar(tester, 'filtro-bicitaxi');
-      expect(find.text('Ver 1 conductor'), findsOneWidget);
+      expect(find.text('1 cerca de ti'), findsOneWidget);
       expect(marcador(TipoTransporte.moto), findsNothing);
-      await tocar(tester, 'ver-filtrados');
       expect(clave('cerca-0').hitTestable(), findsOneWidget);
       expect(clave('cerca-1'), findsNothing);
-      // Desde la lista se vuelve a ella.
-      await tocar(tester, 'filtro-distancia');
-      await tocar(tester, 'cerrar-filtros');
-      expect(clave('cerca-0').hitTestable(), findsOneWidget);
       expect(cercania.consultas, 1);
     });
   });
@@ -326,7 +327,7 @@ void main() {
     movil(tester);
     final cercania = tres();
     await abrir(tester, cercania: cercania);
-    await tocar(tester, 'pildora-cerca');
+    await tocar(tester, 'ver-lista');
     await pasan(tester, 10);
     expect(cercania.consultas, 1, reason: 'con la lista');
     // Con la lista abierta, en otra pestaña y con la app detrás, tampoco.
@@ -365,16 +366,18 @@ void main() {
           ),
         ],
     );
-    expect(clave('pildora-cerca'), findsOneWidget);
     await tester.tap(marcador(TipoTransporte.moto));
     await tester.pumpAndSettle();
-    expect(clave('pildora-cerca'), findsNothing);
     final letrero = find.descendant(
       of: mapa,
       matching: find.text('hace 7 min'),
     );
     expect(letrero, findsOneWidget);
-    for (final encima in ['buscar-inicio', 'pildora-cerca', 'fila-accesos']) {
+    for (final encima in [
+      'selector-servicio',
+      'pildora-problema',
+      'cerrar-pista',
+    ]) {
       expect(clave(encima), findsNothing);
     }
   });
@@ -420,7 +423,7 @@ void main() {
             expect(contraste(iconos, color), greaterThan(7));
             if (!conductor) {
               expect(
-                tester.getTopLeft(clave('buscar-inicio')).dy,
+                tester.getTopLeft(find.byType(BotonAyuda)).dy,
                 greaterThanOrEqualTo(24),
               );
             }
@@ -432,26 +435,26 @@ void main() {
   }
 
   for (final escala in [1.0, 1.4, 2.0]) {
-    testWidgets('S-F10 · «Trabajo» no queda bajo los filtros, letra '
+    testWidgets('S-F10 · Casa y Trabajo se leen enteros, letra '
         '${(escala * 100).round()} %', (tester) async {
       movil(tester);
       await abrir(tester, escala: escala);
       final casa = tester.getRect(clave('acceso-anadir-casa'));
       final trabajo = tester.getRect(clave('acceso-anadir-trabajo'));
-      final filtros = tester.getRect(clave('abrir-filtros'));
-      expect(casa.right, lessThan(trabajo.left));
-      expect(trabajo.right, lessThan(filtros.left));
-      expect(filtros.right, lessThanOrEqualTo(344));
-      for (final (caja, texto) in [
-        (casa, 'Añadir casa'),
-        (trabajo, 'Trabajo'),
-      ]) {
-        expect(caja.height, greaterThanOrEqualTo(48));
-        // Encogido para caber, nunca se lee más pequeño que con la letra normal.
-        final alto = tester.getRect(find.text(texto)).height;
-        expect(alto, greaterThanOrEqualTo(17), reason: texto);
+      // Con la letra muy grande, uno debajo de otro.
+      if (escala > 1.5) {
+        expect(casa.bottom, lessThan(trabajo.top));
+      } else {
+        expect(casa.right, lessThan(trabajo.left));
       }
-      expect(clave('acceso-anadir-trabajo').hitTestable(), findsOneWidget);
+      for (final (caja, texto) in [(casa, 'Casa'), (trabajo, 'Trabajo')]) {
+        expect(caja.height, greaterThanOrEqualTo(48));
+        expect(caja.right, lessThanOrEqualTo(344));
+        final letra = tester.getRect(find.text(texto));
+        expect(letra.height, lessThan(13 * escala * 2), reason: 'una línea');
+        expect(caja.contains(letra.topLeft), isTrue);
+        expect(caja.contains(letra.bottomRight), isTrue);
+      }
       expect(tester.takeException(), isNull);
     });
   }
@@ -462,7 +465,7 @@ void main() {
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await abrir(tester);
-    await tester.tap(clave('pildora-cerca'));
+    await tester.tap(clave('ver-lista'));
     for (var i = 0; i < 4; i++) {
       await tester.pump();
     }
@@ -475,13 +478,16 @@ void main() {
     movil(tester);
     final semantica = tester.ensureSemantics();
     await abrir(tester);
-    for (final nombre in [
-      'Tu perfil',
-      'Filtrar conductores',
-      'Añadir casa',
+    for (final nombre in <Pattern>[
+      '¿A dónde vas?',
+      'Casa',
+      'Trabajo',
+      'Todos',
+      // Sin su ficha en el teléfono, solo el transporte.
+      RegExp(r'^Alrededor de 1 minuto\nMoto$'),
       'Centrar en mi ubicación',
     ]) {
-      expect(find.bySemanticsLabel(nombre), findsOneWidget, reason: nombre);
+      expect(find.bySemanticsLabel(nombre), findsOneWidget, reason: '$nombre');
     }
     semantica.dispose();
   });
@@ -508,16 +514,16 @@ void main() {
         }
 
         await abrir(tester, escala: escala);
-        for (final c in ['abrir-filtros', 'tu-perfil', 'acceso-anadir-casa']) {
+        for (final c in ['ver-lista', 'bandeja-0', 'acceso-anadir-casa']) {
           final caja = tester.getSize(clave(c));
           expect(caja.height, greaterThanOrEqualTo(48), reason: c);
           expect(caja.width, greaterThanOrEqualTo(48), reason: c);
         }
         await bien('normal');
-        await tocar(tester, 'abrir-filtros');
-        await bien('filtros', 'ver-filtrados');
-        await tocar(tester, 'ver-filtrados');
+        await tocar(tester, 'ver-lista');
         await bien('lista');
+        await tocar(tester, 'hasta-5000');
+        await bien('filtrada');
         await tocar(tester, 'cerca-1');
         await bien('sin ficha');
         await tocar(tester, 'cerrar-tarjeta');

@@ -298,8 +298,10 @@ abstract final class Tema {
           (e) => e.contains(WidgetState.selected) ? null : p.tenue,
         ),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
+      // Sin el fondo puesto, Material lo pinta turquesa y una barra a cero parece llena.
+      progressIndicatorTheme: ProgressIndicatorThemeData(
         color: Colores.primario,
+        linearTrackColor: p.superficieAlta,
       ),
       textTheme: TextTheme(
         displaySmall: Letra.titular(Letra.display, espaciado: -1),

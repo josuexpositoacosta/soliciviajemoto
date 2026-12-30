@@ -3,8 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:soliciviajemoto/core/theme/tema.dart';
-import 'package:soliciviajemoto/core/ui/barra_pasos.dart';
+import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/conductor_elegido.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
@@ -74,35 +73,39 @@ void main() {
       movil(tester);
       final cercania = tres();
       await abrir(tester, cercania: cercania);
-      expect(titulo(tester), '3 conductores libres cerca');
+      expect(titulo(tester), '3 cerca de ti');
       final fichas = cercania.fichasPedidas.length;
       Future<void> filtrar(List<String> toques) async {
-        await tocar(tester, 'filtro-distancia');
         for (final t in toques) {
           await tocar(tester, t);
         }
-        await tocar(tester, 'ver-filtrados');
       }
 
-      await filtrar(['barra-menos', 'barra-menos', 'barra-menos']);
-      expect(find.text('Hasta 2 km'), findsOneWidget);
-      expect(titulo(tester), '2 conductores libres cerca');
+      await filtrar(['hasta-2000']);
+      expect(
+        tester.widget<ChipOpcion>(clave('hasta-2000')).seleccionado,
+        isTrue,
+      );
+      expect(titulo(tester), '2 cerca de ti');
       await filtrar(['filtro-bicitaxi']);
-      expect(titulo(tester), '1 conductor libre cerca');
+      expect(titulo(tester), '1 cerca de ti');
       // Varios a la vez.
       await filtrar(['filtro-moto']);
-      expect(titulo(tester), '2 conductores libres cerca');
+      expect(titulo(tester), '2 cerca de ti');
       expect(cercania.consultas, 1);
       expect(cercania.fichasPedidas, hasLength(fichas));
 
       final memoria = await guardado();
       await tester.pumpWidget(const SizedBox());
       await abrir(tester, memoria: memoria);
-      expect(find.text('Hasta 2 km'), findsOneWidget);
-      expect(titulo(tester), '2 conductores libres cerca');
+      expect(
+        tester.widget<ChipOpcion>(clave('hasta-2000')).seleccionado,
+        isTrue,
+      );
+      expect(titulo(tester), '2 cerca de ti');
       // De 2 a 5 km: el carro está a 4.
-      await filtrar(['filtro-todos', 'barra-mas', 'barra-mas']);
-      expect(titulo(tester), '3 conductores libres cerca');
+      await filtrar(['filtro-todos', 'hasta-5000']);
+      expect(titulo(tester), '3 cerca de ti');
     });
 
     testWidgets('si no queda nadie, ofrece ampliar lo justo', (tester) async {
@@ -113,7 +116,7 @@ void main() {
       expect(titulo(tester), 'Nadie a menos de 500 m');
       expect(find.textContaining('Hay 2 más lejos'), findsOneWidget);
       expect(clave('cerca-0'), findsNothing);
-      expect(find.text('Ver hasta 1 km'), findsOneWidget);
+      expect(find.text('Hasta 1 km'), findsOneWidget);
       await tocar(tester, 'ampliar-filtro');
       expect(clave('cerca-0'), findsOneWidget);
       expect(clave('ampliar-filtro'), findsNothing);
@@ -162,72 +165,11 @@ void main() {
       Finder marcador(TipoTransporte t) =>
           find.descendant(of: mapa, matching: find.byIcon(t.icono));
       expect(marcador(TipoTransporte.bicitaxi), findsOneWidget);
-      expect(
-        find.descendant(of: mapa, matching: clave('barra-distancia')),
-        findsNothing,
-      );
       await tocar(tester, 'cerrar-pista');
-      await tocar(tester, 'abrir-filtros');
+      await tocar(tester, 'ver-lista');
       await tocar(tester, 'filtro-moto');
       expect(marcador(TipoTransporte.bicitaxi), findsNothing);
       expect(marcador(TipoTransporte.moto), findsOneWidget);
-    });
-  });
-
-  group('la barra', () {
-    Future<List<int>> barra(WidgetTester tester) async {
-      final pasos = <int>[];
-      var paso = 1;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: Tema.claro,
-          home: Scaffold(
-            body: StatefulBuilder(
-              builder: (context, cambiar) => BarraPasos(
-                etiqueta: 'Ver hasta',
-                textos: const ['500 m', '1 km', '2 km'],
-                paso: paso,
-                alCambiar: (p) => cambiar(() => pasos.add(paso = p)),
-              ),
-            ),
-          ),
-        ),
-      );
-      return pasos;
-    }
-
-    testWidgets('se arrastra o se toca en los botones, sin salirse', (
-      tester,
-    ) async {
-      movil(tester);
-      final pasos = await barra(tester);
-      await tester.drag(find.byType(Slider), const Offset(400, 0));
-      await tester.pumpAndSettle();
-      expect(pasos.last, 2);
-      final antes = pasos.length;
-      await tester.tap(clave('barra-mas'));
-      await tester.pump();
-      expect(pasos, hasLength(antes));
-      await tester.tap(clave('barra-menos'));
-      await tester.pump();
-      expect(pasos.last, 1);
-    });
-
-    testWidgets('para dedo gordo y lector de pantalla', (tester) async {
-      movil(tester);
-      final semantica = tester.ensureSemantics();
-      await barra(tester);
-      expect(
-        tester.getSize(find.byType(Slider)).height,
-        greaterThanOrEqualTo(48),
-      );
-      for (final b in ['barra-menos', 'barra-mas']) {
-        expect(tester.getSize(clave(b)).height, greaterThanOrEqualTo(48));
-      }
-      final datos = tester.getSemantics(find.byType(Slider)).getSemanticsData();
-      expect(datos.label, contains('Ver hasta'));
-      expect(datos.value, '1 km');
-      semantica.dispose();
     });
   });
 
@@ -432,6 +374,8 @@ void main() {
       final cercania = tres()..sinRed = true;
       await abrir(tester, cercania: cercania, red: red, memoria: memoria);
       expect(titulo(tester), startsWith('Sin conexión desde'));
+      // Lo de la conexión ocupa: se sube la hoja.
+      await tocar(tester, 'asa-hoja');
       expect(find.text('Yunior Pérez'), findsOneWidget);
       expect(red.escuchando, isTrue);
 
@@ -443,7 +387,7 @@ void main() {
       await tester.pump(const Duration(seconds: 21));
       await tester.pumpAndSettle();
       expect(cercania.consultas, 2);
-      expect(titulo(tester), '3 conductores libres cerca');
+      expect(titulo(tester), '3 cerca de ti');
       expect(red.escuchando, isFalse);
     });
 
@@ -490,10 +434,8 @@ void main() {
         addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
         await abrir(tester, escala: escala);
         expect(tester.takeException(), isNull);
-        await tocar(tester, 'filtro-distancia');
-        await tocar(tester, 'barra-menos');
+        await tocar(tester, 'hasta-5000');
         expect(tester.takeException(), isNull);
-        await tocar(tester, 'ver-filtrados');
         await tocar(tester, 'cerca-0');
         expect(tester.takeException(), isNull);
         expect(clave('tarjeta-transporte'), findsOneWidget);

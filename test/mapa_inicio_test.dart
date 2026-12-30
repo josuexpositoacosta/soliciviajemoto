@@ -39,8 +39,9 @@ Offset huecoDelMapa(WidgetTester tester) {
 /// Toca el mapa y devuelve qué punto era.
 Future<LatLng> tocarMapa(
   WidgetTester tester, [
-  Offset donde = const Offset(60, 330),
+  Offset? sitio,
 ]) async {
+  final donde = sitio ?? huecoDelMapa(tester);
   final punto = tester
       .widget<FlutterMap>(mapa)
       .mapController!
@@ -99,7 +100,6 @@ void main() {
       final pedidos = PedidosFalso();
       await abrir(tester, pedidos: pedidos);
       expect(clave('cerrar-pista'), findsOneWidget);
-      expect(clave('pildora-cerca'), findsNothing);
       final punto = await tocarMapa(tester);
       expect(clave('cerrar-pista'), findsNothing);
       expect(find.text('Calle Maceo, Centro'), findsOneWidget);
@@ -171,7 +171,7 @@ void main() {
       await tocar(tester, 'cerrar-tarjeta');
       expect(clave('tarjeta-punto'), findsNothing);
       expect(clave('pin-punto'), findsNothing);
-      expect(clave('buscar-inicio'), findsOneWidget);
+      expect(clave('boton-pedir'), findsOneWidget);
 
       await tocarMapa(tester);
       expect(clave('tarjeta-punto'), findsOneWidget);
@@ -205,7 +205,7 @@ void main() {
       expect(find.text('Ir a tu pedido'), findsOneWidget);
       expect(clave('recogerme-aqui'), findsNothing);
       await tocar(tester, 'ir-aqui');
-      expect(find.text('Buscando ofertas'), findsOneWidget);
+      expect(find.text('Esperando precios'), findsOneWidget);
       expect(pedidos.pedidos, hasLength(1));
       expect(pedidos.veces('pedir'), 1);
     });

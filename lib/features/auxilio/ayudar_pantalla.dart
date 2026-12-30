@@ -42,15 +42,13 @@ class FilaAyudar extends StatelessWidget {
   );
 }
 
-/// En Perfil: «Quiero ayudar a otros». Vale al tocarlo; sin internet se manda al volver.
+/// En Perfil: «Avisos de ayuda». Vale al tocarlo; sin internet se manda al volver.
 class FilaQuieroAyudar extends ConsumerWidget {
   const new({super.key});
 
   Future<void> _cambiar(BuildContext context, WidgetRef ref, bool si) async {
     final avisos = ScaffoldMessenger.of(context);
-    final fallo = await ref
-        .read(auxilioProvider.notifier)
-        .quieroAyudar(si: si);
+    final fallo = await ref.read(auxilioProvider.notifier).quieroAyudar(si: si);
     if (fallo == null || fallo.dudoso || !avisos.mounted) return;
     avisos.showSnackBar(SnackBar(content: Text(fallo.mensaje)));
   }
@@ -62,11 +60,12 @@ class FilaQuieroAyudar extends ConsumerWidget {
     final si = quiereAyudar(estado, ref.watch(perfilProvider).value);
     return FilaInterruptor(
       key: const Key('interruptor-ayudar'),
-      titulo: 'Quiero ayudar a otros',
+      titulo: 'Avisos de ayuda',
+      icono: Icons.sos,
       detalle: estado.quiere != null && estado.sinRed
           ? 'Sin internet. Se guarda en cuanto vuelva'
           : si
-          ? 'Te avisamos a menos de $km km si estás disponible'
+          ? null
           : 'Apagado. Enciéndelo y te avisamos a menos de $km km',
       valor: si,
       alCambiar: (si) => unawaited(_cambiar(context, ref, si)),

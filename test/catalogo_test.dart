@@ -100,7 +100,7 @@ Future<void> _catalogo(
     memoria: _memoria(),
     escalaTexto: escala,
   );
-  await tocar(tester, 'mas-servicios');
+  await tocar(tester, 'servicio-negocios');
   await tocar(tester, 'negocio-n1');
   await tocar(tester, 'ver-todo');
 }
@@ -221,6 +221,19 @@ void main() {
     expect(pago.mensajes.single, contains('2 × Aceite de girasol'));
     await tocar(tester, 'ya-la-mande');
     expect(find.byKey(const Key('ver-mi-lista')), findsNothing);
+  });
+
+  testWidgets('al marcar, ni la fila crece ni el «+» se mueve', (tester) async {
+    movil(tester);
+    await _catalogo(tester, _Servidor());
+    double arriba(String clave) => tester.getTopLeft(find.byKey(Key(clave))).dy;
+    Offset mas(String clave) =>
+        tester.getCenter(find.byKey(Key(clave))) - Offset(0, arriba('articulo-a1'));
+    final antes = mas('poner-a1');
+    final alto = arriba('articulo-a2') - arriba('articulo-a1');
+    await tocar(tester, 'poner-a1');
+    expect(mas('mas-a1'), antes);
+    expect(arriba('articulo-a2') - arriba('articulo-a1'), alto);
   });
 
   testWidgets('quitar deja deshacer, y a domicilio va en la nota', (

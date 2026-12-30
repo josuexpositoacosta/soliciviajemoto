@@ -300,7 +300,7 @@ void main() {
     testWidgets('la primera vez sale solo, y solo esa vez', (tester) async {
       movil(tester);
       await app(tester);
-      expect(find.text('1 de 5'), findsOneWidget);
+      expect(find.text('1 de 4'), findsOneWidget);
       await tocar(tester, 'ayuda-salir');
       final memoria = await guardado();
       await tester.pumpWidget(const SizedBox());
@@ -308,7 +308,7 @@ void main() {
       expect(find.text('¿A dónde vas?'), findsOneWidget);
       expect(globo, findsNothing);
       await tocar(tester, 'boton-ayuda');
-      expect(find.text('1 de 5'), findsOneWidget);
+      expect(find.text('1 de 4'), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(globo, findsNothing);
@@ -327,7 +327,7 @@ void main() {
       );
     }
 
-    testWidgets('sin punto espera; al llegar salen los 5 pasos, una vez', (
+    testWidgets('sin punto espera; al llegar salen los 4 pasos, una vez', (
       tester,
     ) async {
       movil(tester);
@@ -350,7 +350,7 @@ void main() {
       expect(globo, findsNothing);
       otro.espera!.complete();
       await tester.pumpAndSettle();
-      expect(find.text('1 de 5'), findsOneWidget);
+      expect(find.text('1 de 4'), findsOneWidget);
       await tocar(tester, 'ayuda-salir');
       await tester.pump(const Duration(minutes: 2));
       await tester.pumpAndSettle();
@@ -453,7 +453,7 @@ void main() {
       await tocar(tester, 'destino-1');
       await mirar(tester, 'Hoy');
       await tocar(tester, 'destino-2');
-      await mirar(tester, 'Ficha pública');
+      await mirar(tester, 'Mi ficha');
       await ir(tester, 'boton-mi-licencia');
       await mirar(tester, 'Cómo vas');
     });

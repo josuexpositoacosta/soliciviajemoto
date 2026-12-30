@@ -115,7 +115,6 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
     ref.listen(ciudadGpsProvider, (_, nueva) {
       if (nueva != null) avisarGps(context, 'Estás en ${nueva.ciudad}.');
     });
-    void abrirPerfil() => _ir(2);
     // «Atrás» vuelve a la primera pestaña; desde ella, sale de la app.
     return PopScope(
       canPop: _pestana == 0,
@@ -132,7 +131,6 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
               const ConductorInicio()
             else
               ClienteInicio(
-                alAbrirPerfil: abrirPerfil,
                 alMostrar: () => setState(() => _pestana = 0),
               ),
             if (conductor)

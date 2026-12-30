@@ -18,6 +18,15 @@ import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 
+/// Dónde se recoge, con lo que se sabe del sitio. `de`: de cuándo es.
+typedef Recogida = ({
+  LatLng punto,
+  bool enMapa,
+  String? direccion,
+  String? ciudad,
+  DateTime? de,
+});
+
 /// Lo que se escribe en P06. Vive fuera de la pantalla: si falla la red o se sale un momento, no se pierde nada y el
 /// reintento va con el mismo id.
 ///
@@ -85,6 +94,32 @@ class Borrador extends ChangeNotifier {
   }
 
   void confirmarRecogida() => recogidaDe = _ahora();
+
+  /// null si no hay, o si es la de uno que ya se envió.
+  Recogida? get recogidaPuesta => switch (_recogida) {
+    final punto? when !_enviado => (
+      punto: punto,
+      enMapa: recogidaEnMapa,
+      direccion: direccion,
+      ciudad: ciudad,
+      de: recogidaDe,
+    ),
+    _ => null,
+  };
+
+  /// La recogida que se vio en el buscador, tal cual.
+  void recogerDonde(Recogida r) {
+    if (_enviando) return;
+    empezar();
+    recogida = r.punto;
+    recogidaDe = r.de ?? recogidaDe;
+    recogidaEnMapa = r.enMapa;
+    direccion = r.direccion;
+    ciudad = r.ciudad;
+  }
+
+  /// En el buscador ya tocó «Pedir precios»: P06 lo manda al abrirse, si no falta nada.
+  bool mandarAlAbrir = false;
 
   String? direccion;
 
@@ -169,6 +204,14 @@ class Borrador extends ChangeNotifier {
                   esDomicilio && domicilio.algo ||
                   hora != null ||
                   [destino, referencia, nota].any((t) => t.trim().isNotEmpty)));
+
+  /// Además del trayecto hay algo escrito, o un envío sin respuesta: que lo vea antes de mandarlo.
+  bool get conMas =>
+      !_enviado &&
+      (hayEnvioSinRespuesta ||
+          hora != null ||
+          tipo != null ||
+          [referencia, nota].any((t) => t.trim().isNotEmpty));
 
   /// Al abrir P06: si lo anterior ya se envió, se empieza en blanco.
   void empezar() {
@@ -364,6 +407,7 @@ class Borrador extends ChangeNotifier {
     _reemplaza = null;
     _cambiando = false;
     _revisarRecogida = false;
+    mandarAlAbrir = false;
     _enviado = false;
   }
 

@@ -34,15 +34,17 @@ const deAna = '51111111';
 
 Finder clave(String k) => find.byKey(Key(k));
 
-PedidosFalso llevando(
-  WidgetTester tester, {
-  Domicilio domicilio = entero,
-}) => PedidosFalso(reloj: tester.binding.clock.now)
-  ..cercanas = [solicitud('s1', domicilio: domicilio)]
-  ..asignarme('s1', telefono: deAna);
+PedidosFalso llevando(WidgetTester tester, {Domicilio domicilio = entero}) =>
+    PedidosFalso(reloj: tester.binding.clock.now)
+      ..cercanas = [solicitud('s1', domicilio: domicilio)]
+      ..asignarme('s1', telefono: deAna);
 
 String titulo(WidgetTester tester) =>
-    tester.widget<TarjetaSiguiente>(clave('estado-viaje')).titulo;
+    switch (tester.widget(clave('estado-viaje'))) {
+      // El conductor lo lleva en la hoja; el cliente, en la tarjeta del mapa.
+      final Text t => t.data!,
+      final w => (w as TarjetaSiguiente).titulo,
+    };
 
 Future<void> codigo(WidgetTester tester, String cifras) async {
   for (final c in cifras.split('')) {
@@ -69,7 +71,7 @@ void main() {
         ..cercanas = [solicitud('s1', domicilio: entero)];
       await conductor(tester, pedidos, avisos: avisos, escala: 2);
       // Sin subir la hoja del mapa.
-      expect(find.text('Cobras 1\u00A0500 CUP'), findsOneWidget);
+      expect(find.textContaining('Cobras 1\u00A0500 CUP'), findsOneWidget);
       pedidos.asignarme('s1', telefono: deAna);
       avisos.emitir(const Aviso(TipoAviso.viaje, 's1'));
       await tester.pumpAndSettle();
@@ -91,10 +93,17 @@ void main() {
       expect(titulo(tester), 'Ve a recogerlo');
       // Aún no se habla de quien recibe, ni hay nada que «terminar».
       expect(find.text('Marta Gil'), findsNothing);
-      for (final k in ['boton-ya-llegue', 'boton-terminar', 'mas-opciones']) {
+      for (final k in ['boton-ya-llegue', 'boton-terminar']) {
         expect(clave(k), findsNothing, reason: k);
       }
       expect(find.textContaining('viaje'), findsNothing);
+      // En «Más» tampoco hay nada que terminar ni que cancelar.
+      await tocar(tester, 'mas-opciones');
+      for (final k in ['boton-terminar', 'boton-cancelar-viaje']) {
+        expect(clave(k), findsNothing, reason: k);
+      }
+      expect(find.textContaining('viaje'), findsNothing);
+      await tocar(tester, 'cerrar-mas');
       await tocar(tester, 'boton-llamar');
       // Un toque no basta: pregunta, y dice que después nadie cancela.
       await tocar(tester, 'boton-ya-lo-tengo');
@@ -133,7 +142,11 @@ void main() {
       await tocar(tester, 'deshacer-dinero');
       expect(find.text('Entregado a Marta'), findsOneWidget);
       await tocar(tester, 'dinero-dado');
-      expect(pedidos.toques.skip(2), ['dinero si 0', 'dinero no 0', 'dinero si 0']);
+      expect(pedidos.toques.skip(2), [
+        'dinero si 0',
+        'dinero no 0',
+        'dinero si 0',
+      ]);
       await tocar(tester, 'boton-al-inicio');
       expect(clave('entrega-s1'), findsNothing);
       expect(clave('viaje-s1'), findsNothing);
@@ -155,7 +168,9 @@ void main() {
       await codigo(tester, '4827');
       expect(find.text('Entregado y guardado'), findsOneWidget);
       expect(
-        find.text('No hay internet. El código se comprueba solo cuando vuelva.'),
+        find.text(
+          'No hay internet. El código se comprueba solo cuando vuelva.',
+        ),
         findsOneWidget,
       );
       expect(clave('puedes-irte'), findsOneWidget);
@@ -400,7 +415,10 @@ void main() {
 
       cambiar(EstadoSolicitud.asignada, {'recogido_en': hora});
       await avisa(tester);
-      expect(titulo(tester), endsWith('lleva tu paquete'));
+      expect(
+        tester.widget<Text>(clave('estado-titulo')).data,
+        endsWith('lleva tu paquete'),
+      );
       expect(clave('mandar-codigo'), findsOneWidget);
       expect(clave('boton-cancelar-viaje'), findsNothing);
       expect(clave('dale-el-paquete'), findsNothing);

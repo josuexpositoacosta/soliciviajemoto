@@ -78,15 +78,20 @@ class _Marca extends StatelessWidget {
 
 /// AC2 · Una actividad: cómo llegar y «Avisarme antes». Todo sale del teléfono, sin internet.
 class ActividadPantalla extends ConsumerStatefulWidget {
-  const new(this.actividad, {super.key});
+  const new(this.actividad, {super.key, this.yendo = false});
 
   final Actividad actividad;
 
-  static void abrir(BuildContext context, Actividad a) => unawaited(
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => ActividadPantalla(a)),
-    ),
-  );
+  /// Se abre ya buscando el camino.
+  final bool yendo;
+
+  /// Con [yendo], como si ya hubiera tocado «Cómo llegar».
+  static void abrir(BuildContext context, Actividad a, {bool yendo = false}) =>
+      unawaited(
+        Navigator.of(context).push<void>(
+          MaterialPageRoute(builder: (_) => ActividadPantalla(a, yendo: yendo)),
+        ),
+      );
 
   @override
   ConsumerState<ActividadPantalla> createState() => _ActividadPantallaState();
@@ -113,6 +118,16 @@ class _ActividadPantallaState extends ConsumerState<ActividadPantalla>
     _seguir();
     // Puede volver de los ajustes.
     if (visible) unawaited(_mirarPermiso());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.yendo) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_comoLlegar());
+      });
+    }
   }
 
   void _seguir() {
@@ -166,15 +181,13 @@ class _ActividadPantallaState extends ConsumerState<ActividadPantalla>
     final id = ref.read(usuarioConPerfilProvider);
     final copia = ref.read(copiaLocalProvider);
     // Se explica una vez; después queda el enlace a los ajustes debajo del interruptor.
-    if (id != null &&
-        !await copia.marcado(id, Marca.avisarAntesExplicado)) {
+    if (id != null && !await copia.marcado(id, Marca.avisarAntesExplicado)) {
       await copia.marcar(id, Marca.avisarAntesExplicado, puesta: true);
       if (!mounted) return;
       final sigue = await confirmar(
         context,
         titulo: 'Para avisarte hace falta un permiso',
-        detalle:
-            'Android te va a preguntar si la app puede enseñar notificaciones. Sin ese permiso el aviso no sale.',
+        detalle: 'Android te va a preguntar si la app puede enseñar notificaciones. Sin ese permiso el aviso no sale.',
         si: 'Continuar',
         no: 'Ahora no',
         peligro: false,
@@ -222,10 +235,7 @@ class _ActividadPantallaState extends ConsumerState<ActividadPantalla>
             puntos: [?yo, a.punto],
             seguir: yo,
             trazo: camino.trazo,
-            marcadores: [
-              marcadorActividad(a),
-              if (yo != null) marcadorTu(yo),
-            ],
+            marcadores: [marcadorActividad(a), if (yo != null) marcadorTu(yo)],
             alVolver: () => Navigator.of(context).maybePop(),
             ayuda: const BotonAyuda(guia: guiaActividad),
             hoja: Hoja(
@@ -292,9 +302,7 @@ class _ActividadPantallaState extends ConsumerState<ActividadPantalla>
     if (!_a.empieza.isAfter(ahora)) return const [];
     final de24 = MediaQuery.alwaysUse24HourFormatOf(context);
     final (puesto, minutos) = ref.watch(
-      actividadesProvider.select(
-        (e) => (e.aviso(_a), e.lista?.avisoMin ?? 60),
-      ),
+      actividadesProvider.select((e) => (e.aviso(_a), e.lista?.avisoMin ?? 60)),
     );
     final cuando =
         puesto?.cuando ?? _a.empieza.subtract(Duration(minutes: minutos));

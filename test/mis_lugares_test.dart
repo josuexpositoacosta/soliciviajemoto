@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:soliciviajemoto/features/inicio/hojas_inicio.dart';
+import 'package:soliciviajemoto/features/inicio/piezas_inicio.dart';
 import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
@@ -51,7 +51,7 @@ Future<void> abrir(
 );
 
 Future<void> irAMisLugares(WidgetTester tester) async {
-  await tocar(tester, 'buscar-inicio');
+  await tocar(tester, 'boton-pedir');
   await tocar(tester, 'mis-lugares');
 }
 
@@ -69,7 +69,7 @@ void main() {
     movil(tester);
     final pedidos = PedidosFalso();
     await abrir(tester, pedidos: pedidos);
-    await tocar(tester, 'buscar-inicio');
+    await tocar(tester, 'boton-pedir');
     await elegir(tester, hospital);
     await tocar(tester, 'boton-pedir-ofertas');
     final p = pedidos.pedidos.values.single;
@@ -80,10 +80,10 @@ void main() {
   testWidgets('volver del buscador sin elegir no abre nada', (tester) async {
     movil(tester);
     await abrir(tester);
-    await tocar(tester, 'buscar-inicio');
+    await tocar(tester, 'boton-pedir');
     await elegir(tester, null);
     expect(clave('buscar-destino'), findsNothing);
-    expect(clave('buscar-inicio'), findsOneWidget);
+    expect(clave('boton-pedir'), findsOneWidget);
   });
 
   testWidgets(
@@ -180,7 +180,7 @@ void main() {
     movil(tester);
     final pedidos = PedidosFalso();
     await abrir(tester, pedidos: pedidos);
-    await tocar(tester, 'buscar-inicio');
+    await tocar(tester, 'boton-pedir');
     await elegir(tester, hospital);
     await opcion(tester, 'tipo', 'tipo-bicitaxi');
     await tocar(tester, 'boton-pedir-ofertas');
@@ -211,12 +211,12 @@ void main() {
       texto: 'Terminal, Santa Clara',
       punto: LatLng(22.4069, -79.9647),
     );
-    expect(OtraVez.aMano(destino, const LatLng(22.41, -79.97)), isTrue);
-    expect(OtraVez.aMano(destino, const LatLng(20.0217, -75.8294)), isFalse);
+    expect(aMano(destino, const LatLng(22.41, -79.97)), isTrue);
+    expect(aMano(destino, const LatLng(20.0217, -75.8294)), isFalse);
     // Sin saber dónde está, o sin el punto, no se quita.
-    expect(OtraVez.aMano(destino, null), isTrue);
+    expect(aMano(destino, null), isTrue);
     expect(
-      OtraVez.aMano(
+      aMano(
         const DestinoViaje(texto: 'Terminal'),
         const LatLng(20.0217, -75.8294),
       ),
@@ -258,7 +258,7 @@ void main() {
       lugares: LugaresFalso(),
       mapaInicio: null,
     );
-    await tocar(tester, 'buscar-inicio');
+    await tocar(tester, 'boton-pedir');
     await tester.enterText(
       find.byKey(const Key('campo-buscar-lugar')),
       'La bodega de Pepe',

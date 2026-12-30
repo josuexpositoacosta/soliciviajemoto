@@ -1,7 +1,7 @@
 part of 'cliente_inicio.dart';
 
 /// Qué enseña la hoja cuando no hay nada tocado en el mapa.
-enum _Vista { mapa, lista, filtros }
+enum _Vista { mapa, lista }
 
 /// Dónde está: la lectura que vale, de cuándo es y el punto corregido a mano si manda él.
 typedef _Sitio = ({LecturaGps lectura, DateTime leida, LatLng? corregido});
@@ -64,8 +64,14 @@ abstract class _Base extends ConsumerState<ClienteInicio> {
   /// El mapa se abrió al tocar una fila: al cerrar la tarjeta se vuelve a la lista.
   bool _deLista = false;
 
-  /// Los filtros se abrieron desde la lista: al cerrarlos se vuelve a ella.
-  bool _filtrosDeLista = false;
+  /// Lo último que se eligió arriba. El que esté apagado no cuenta: ver `_servicioDe`.
+  Servicio _servicio = Servicio.viaje;
+
+  /// La última búsqueda de negocios, del teléfono; null si no hay ninguna.
+  BusquedaGuardada? _negocios;
+
+  /// El negocio que tocó en la bandeja o en el mapa. Nunca a la vez que [_elegido] o [_punto].
+  Negocio? _negocio;
 
   bool _visible = true;
 
@@ -105,15 +111,28 @@ abstract class _Base extends ConsumerState<ClienteInicio> {
       ? _elegido?.datos
       : null;
 
-  /// Los filtros que se abren desde la lista son parte de ella: tampoco consultan ni encienden el GPS.
-  bool get _mapaALaVista =>
-      _visible &&
-      _delante &&
-      switch (_vista) {
-        null || _Vista.lista => false,
-        _Vista.filtros => !_filtrosDeLista,
-        _Vista.mapa => true,
-      };
+  bool get _mapaALaVista => _visible && _delante && _vista == _Vista.mapa;
+
+  /// Sin internet: la copia del teléfono.
+  Future<void> _leerNegocios() async {
+    unawaited(ref.read(listasNegociosProvider.notifier).recordar());
+    final guardada = await ref.read(negociosGuardadosProvider).busqueda();
+    if (!mounted) return;
+    setState(
+      () => _negocios = guardada?.filas.isEmpty ?? true ? null : guardada,
+    );
+  }
+
+  LatLng? get _desdeNegocios => _yo ?? _negocios?.busqueda.punto;
+
+  /// Los de la última búsqueda, del más próximo al más lejano.
+  List<Negocio> _negociosCerca() {
+    final desde = _desdeNegocios;
+    if (desde == null) return const [];
+    double metros(Negocio n) => const Distance()(desde, n.punto);
+    return Negocio.lista(_negocios?.filas ?? const [])
+      ..sort((a, b) => metros(a).compareTo(metros(b)));
+  }
 
   /// Lo que puede fallar «Tú», si hay que avisar: la misma regla que al pedir.
   double? get _gpsFlojo {
@@ -396,9 +415,17 @@ mixin _Consultas on _Base {
     final memoria = ref.read(memoriaInicioProvider);
     final abierto = await memoria.mapaAbierto();
     final pistaVista = await memoria.pistaVista();
+    final servicio = await memoria.servicio();
+    if (servicio == Servicio.negocios && mounted) await _leerNegocios();
     if (!mounted) return;
     setState(() {
-      _vista ??= abierto ? _Vista.mapa : _Vista.lista;
+      // La lista es de «Viaje».
+      _vista ??= abierto || servicio != Servicio.viaje
+          ? _Vista.mapa
+          : _Vista.lista;
+      if (servicio != Servicio.negocios || _negocios != null) {
+        _servicio = servicio;
+      }
       _verPista = !pistaVista;
     });
     _ajustarVivo();
@@ -609,7 +636,8 @@ mixin _Consultas on _Base {
       hoja:
           delante &&
               alto != null &&
-              MediaQuery.sizeOf(context).height - alto > 380
+              MediaQuery.sizeOf(context).height - alto >
+                  (letraMuyGrande(context) ? 540 : 380)
           ? alto
           : null,
     );
@@ -670,7 +698,10 @@ mixin _Consultas on _Base {
     if (punto != antes) {
       setState(() => _yo = punto);
       // Con algo elegido, moverlo lo sacaría de la vista.
-      if (_siguiendo && _punto == null && _elegido == null) {
+      if (_siguiendo &&
+          _punto == null &&
+          _elegido == null &&
+          _negocio == null) {
         // Podía estar viéndose la ciudad, o toda Cuba.
         _mapa.mover(punto, zoom: antes == null ? MapaCuba.zoomInicial : null);
       }

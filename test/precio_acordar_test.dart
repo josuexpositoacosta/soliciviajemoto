@@ -7,7 +7,7 @@ import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 
 import 'archivo_falso.dart';
-import 'conductor_test.dart' show cercana, conductor;
+import 'conductor_test.dart' show cercana, conductor, darPrecio;
 import 'conductores_falso.dart';
 import 'falsos.dart';
 import 'inicio_test.dart' as inicio;
@@ -123,9 +123,9 @@ void main() {
         escala: escala,
         memoria: {'oferta_moneda': 'USD', 'oferta_precio': 20.0},
       );
-      await tocar(tester, 'ofrecer-s1');
+      await darPrecio(tester, 's1');
       await tocar(tester, 'a-acordar');
-      expect(find.text('Enviar oferta · a acordar'), findsOneWidget);
+      expect(find.text('Enviar «A acordar»'), findsOneWidget);
       await tocar(tester, 'boton-enviar-oferta');
       final o = pedidos.ofertasEnviadas.values.single;
       expect((o.precio, o.moneda), (null, null));
@@ -143,14 +143,14 @@ void main() {
       ..cercanas = [cercana('s1')]
       ..fallos['enviarOferta'] = [faltaPrecio];
     await conductor(tester, pedidos, lista: true);
-    await tocar(tester, 'ofrecer-s1');
+    await darPrecio(tester, 's1');
     await tester.enterText(find.byKey(const Key('campo-precio')), '175');
     await tester.pumpAndSettle();
     await tocar(tester, 'a-acordar');
     await tocar(tester, 'boton-enviar-oferta');
     expect(find.textContaining('necesita que le pongas'), findsOneWidget);
     expect(find.byKey(const Key('a-acordar')), findsNothing);
-    expect(find.text('Enviar oferta · 175 CUP'), findsOneWidget);
+    expect(find.text('Enviar 175 CUP'), findsOneWidget);
   });
 
   testWidgets('sin permiso no se ofrece «a acordar»', (tester) async {
@@ -159,7 +159,7 @@ void main() {
       ..cercanas = [cercana('s1')]
       ..opciones = const OpcionesConductor(aAcordar: false);
     await conductor(tester, pedidos, lista: true);
-    await tocar(tester, 'ofrecer-s1');
+    await darPrecio(tester, 's1');
     expect(find.byKey(const Key('campo-precio')), findsOneWidget);
     expect(find.byKey(const Key('a-acordar')), findsNothing);
   });
@@ -173,7 +173,7 @@ void main() {
         ..ofertas['s1'] = [sinPrecio, oferta('o1', 150)];
       await conPedido(tester, pedidos, escala: escala);
       expect(etiqueta('oa', 'Precio a acordar'), findsOneWidget);
-      expect(find.text('Más barata'), findsOneWidget);
+      expect(find.text('Más barato'), findsOneWidget);
       await tocar(tester, 'elegir-oa');
       expect(
         find.text('Acuerda el precio con el conductor antes de subir'),
@@ -202,13 +202,7 @@ void main() {
           ),
         ];
       final archivo = ArchivoFalso()..viajes = [aAcordar()];
-      await conductor(
-        tester,
-        pedidos,
-        archivo: archivo,
-        lista: true,
-        escala: escala,
-      );
+      await conductor(tester, pedidos, archivo: archivo, escala: escala);
       await tocar(tester, 'destino-1');
       if (find.byKey(const Key('ir-a-mi-dia')).evaluate().isNotEmpty) {
         await tocar(tester, 'ir-a-mi-dia');
@@ -219,6 +213,7 @@ void main() {
         300,
         scrollable: find.byType(Scrollable).hitTestable().last,
       );
+      expect(find.text('Apuntar precio'), findsOneWidget);
       await tocar(tester, 'viaje-pasado-v1');
       // Con la letra grande queda debajo y aún no está construido.
       await tester.scrollUntilVisible(

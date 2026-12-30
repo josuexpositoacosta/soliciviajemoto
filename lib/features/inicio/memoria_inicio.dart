@@ -1,7 +1,20 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
+
+/// Qué se pide desde el inicio.
+enum Servicio {
+  viaje('Viaje', Icons.hail),
+  domicilio('Domicilio', Icons.inventory_2),
+  negocios('Negocios', Icons.storefront);
+
+  const new(this.nombre, this.icono);
+
+  final String nombre;
+  final IconData icono;
+}
 
 /// Lo que el inicio del cliente recuerda en el teléfono. Si no se puede leer o guardar, se sigue sin ello.
 class MemoriaInicio {
@@ -9,6 +22,7 @@ class MemoriaInicio {
 
   static const _claveMapa = 'inicio_mapa_abierto';
   static const _clavePista = 'inicio_pista_mapa';
+  static const _claveServicio = 'inicio_servicio';
   static const _claveMetros = 'cerca_metros';
   static const _claveTipos = 'cerca_tipos';
 
@@ -26,6 +40,25 @@ class MemoriaInicio {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_claveMapa, abierto);
+    } on Exception {
+      // Solo se pierde la preferencia.
+    }
+  }
+
+  Future<Servicio> servicio() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return Servicio.values.asNameMap()[prefs.getString(_claveServicio)] ??
+          Servicio.viaje;
+    } on Object {
+      return Servicio.viaje;
+    }
+  }
+
+  Future<void> guardarServicio(Servicio servicio) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_claveServicio, servicio.name);
     } on Exception {
       // Solo se pierde la preferencia.
     }

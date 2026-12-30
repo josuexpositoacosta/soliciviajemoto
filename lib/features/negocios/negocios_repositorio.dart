@@ -17,8 +17,10 @@ import 'package:soliciviajemoto/features/negocios/negocio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// Una función del servidor con sus parámetros. main.dart pone la de verdad.
-typedef ServidorNegocios =
-    Future<Object?> Function(String funcion, Map<String, dynamic> datos);
+typedef ServidorNegocios = Future<Object?> Function(
+  String funcion,
+  Map<String, dynamic> datos,
+);
 
 final servidorNegociosProvider = Provider<ServidorNegocios>(
   (ref) =>
@@ -26,12 +28,7 @@ final servidorNegociosProvider = Provider<ServidorNegocios>(
 );
 
 /// Lo que se busca. [punto] es el mismo en todas las páginas, aunque la persona se mueva.
-typedef Busqueda = ({
-  LatLng punto,
-  int? categoria,
-  String texto,
-  bool lejos,
-});
+typedef Busqueda = ({LatLng punto, int? categoria, String texto, bool lejos});
 
 /// Lo que llegó de una búsqueda o de una ficha, sin tocar: así se guarda.
 typedef Pagina = ({List<dynamic> filas, Object? tras});
@@ -251,6 +248,19 @@ class NegociosGuardados {
     final claves = todas.keys.toList();
     claves.take(max(0, claves.length - fichas)).forEach(todas.remove);
     await _copia.guardar(usuario, parte, todas);
+    // Tampoco sale en lo último buscado.
+    if (ficha == null && parte == ParteCopia.negociosFichas) {
+      final d = await _copia.leer(usuario, ParteCopia.negocios);
+      if (d?['filas'] case final List<dynamic> filas) {
+        await _copia.guardar(usuario, ParteCopia.negocios, {
+          ...?d,
+          'filas': [
+            for (final f in filas)
+              if (f is! Map || f['id'] != id) f,
+          ],
+        });
+      }
+    }
   }
 }
 
@@ -273,6 +283,17 @@ class ListasNegociosControl extends Notifier<ListasNegocios> {
     return const ListasNegocios();
   }
 
+  /// Las guardadas, sin pedir nada.
+  Future<void> recordar() async {
+    final id = ref.read(usuarioConPerfilProvider);
+    if (id == null || state.categorias.isNotEmpty) return;
+    final r = ref;
+    final guardadas = ListasNegocios.leer(
+      await r.read(copiaLocalProvider).leer(id, ParteCopia.negociosListas),
+    );
+    if (r.mounted && guardadas != null) state = guardadas;
+  }
+
   /// Una vez por arranque basta. Sin red vale lo que hay.
   Future<void> pedir() async {
     final id = ref.read(usuarioConPerfilProvider);
@@ -280,15 +301,12 @@ class ListasNegociosControl extends Notifier<ListasNegocios> {
     _pedidas = true;
     final r = ref;
     final copia = r.read(copiaLocalProvider);
-    final guardadas = ListasNegocios.leer(
-      await copia.leer(id, ParteCopia.negociosListas),
-    );
+    await recordar();
     if (!r.mounted) return;
-    if (guardadas != null) state = guardadas;
     try {
       final datos = await r
           .read(negociosRepositorioProvider)
-          .listas(guardadas?.version);
+          .listas(state.version);
       final nuevas = ListasNegocios.leer(datos);
       if (!r.mounted || nuevas == null) return;
       state = nuevas;

@@ -93,6 +93,15 @@ Widget catalogo() => Column(
 );
 
 void main() {
+  test('una barra de progreso a cero se ve vacía', () {
+    for (final (tema, p) in [
+      (Tema.oscuro, Paleta.oscura),
+      (Tema.claro, Paleta.clara),
+    ]) {
+      expect(tema.progressIndicatorTheme.linearTrackColor, p.superficieAlta);
+    }
+  });
+
   for (final escala in [1.0, 1.4, 2.0]) {
     testWidgets(
       'los componentes caben a 360 dp con letra al ${(escala * 100).round()} %',

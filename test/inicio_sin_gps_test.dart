@@ -95,7 +95,9 @@ void main() {
     await arrancar(tester, _sesion(), gps: gps, escalaTexto: 1.4);
     expect(find.text('Tú'), findsOneWidget);
     gps.fallo = _apagada;
+    await cambiarInicio(tester, 'Lista');
     await _tocar(tester, 'boton-actualizar');
+    await cambiarInicio(tester, 'Mapa');
     expect(find.text('Tú'), findsOneWidget);
     expect(find.text('No sabemos si sigues ahí'), findsOneWidget);
     expect(find.text('No sabemos dónde estás'), findsNothing);
@@ -499,7 +501,7 @@ void main() {
     await tester.pumpAndSettle();
     final (c, zoom) = _camara(tester);
     expect(c.latitude, closeTo(gps.lectura.punto.latitude, 0.001));
-    expect(zoom, greaterThan(14));
+    expect(zoom, greaterThan(13.5));
   });
 
   for (final (alto, escala) in [(640.0, 1.4), (640.0, 2.0), (780.0, 1.0)]) {

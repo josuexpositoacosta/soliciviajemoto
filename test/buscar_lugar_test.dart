@@ -72,6 +72,7 @@ Future<_Vuelta> _abrir(
   LatLng? cerca = _aqui,
   List<LugarMapa> sugeridos = const [],
   SitioSabido sabido = SitioSabido.cuba,
+  PedirAlBuscar? pedir,
 }) async {
   tester.view
     ..physicalSize = tumbado ? const Size(640, 360) : const Size(360, 640)
@@ -104,6 +105,7 @@ Future<_Vuelta> _abrir(
                   cerca: cerca,
                   texto: texto,
                   sugeridos: sugeridos,
+                  pedir: pedir,
                 )
                 ..cerrada = true;
             },
@@ -413,6 +415,177 @@ void main() {
     expect(distanciaLugar(998), 'a 1,0 km');
     expect(distanciaLugar(1234), 'a 1,2 km');
     expect(distanciaLugar(506700), 'a 507 km');
+  });
+
+  group('para pedir desde aquí', () {
+    PedirAlBuscar paraPedir({String? para, bool seguir = false}) =>
+        PedirAlBuscar(
+          recogida: Future.value((
+            punto: _aqui,
+            enMapa: false,
+            direccion: 'Calle Enramadas',
+            ciudad: 'Santiago de Cuba',
+            de: null,
+          )),
+          para: para,
+          seguir: seguir,
+        );
+    final marcado = find.byKey(const Key('lugar-marcado'));
+    final pedirYa = find.byKey(const Key('pedir-ya'));
+
+    /// Escribe y espera a que la marca valga.
+    Future<void> escribir(WidgetTester tester, String texto) async {
+      await _escribir(tester, texto);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+    }
+
+    Finder enMarcado(String texto) =>
+        find.descendant(of: marcado, matching: find.text(texto));
+
+    testWidgets('el primero sale marcado, con su tiempo, y se pide ese', (
+      tester,
+    ) async {
+      final pedir = paraPedir();
+      final vuelta = await _abrir(tester, LugaresFalso(_lugares), pedir: pedir);
+      expect(pedirYa, findsNothing);
+      await escribir(tester, 'hosp');
+      expect(enMarcado('Hospital Provincial Saturnino Lora'), findsOneWidget);
+      expect(find.byKey(const Key('tiempo-marcado')), findsOneWidget);
+      expect(find.text('Calle Enramadas'), findsOneWidget);
+      await tester.tap(pedirYa);
+      await tester.pumpAndSettle();
+      expect(vuelta.lugar, _lugares.first);
+      expect(pedir.mandar, isTrue);
+      expect(pedir.puesta?.punto, _aqui);
+    });
+
+    testWidgets('tocar otro lo marca, sin salir, y se pide el que se ve', (
+      tester,
+    ) async {
+      final pedir = paraPedir(para: 'Yunior');
+      final vuelta = await _abrir(tester, LugaresFalso(_lugares), pedir: pedir);
+      await escribir(tester, 'hosp');
+      await tester.tap(find.text(_lugares[1].nombre));
+      await tester.pumpAndSettle();
+      expect(vuelta.cerrada, isFalse);
+      expect(enMarcado(_lugares[1].nombre), findsOneWidget);
+      expect(find.text('Pedir a Yunior'), findsOneWidget);
+      await tester.tap(pedirYa);
+      await tester.pumpAndSettle();
+      expect(vuelta.lugar, _lugares[1]);
+    });
+
+    testWidgets('si los resultados cambian justo al tocar, no sale otro', (
+      tester,
+    ) async {
+      final pedir = paraPedir();
+      final buscador = LugaresFalso(_lugares);
+      final vuelta = await _abrir(tester, buscador, pedir: pedir);
+      await escribir(tester, 'hosp');
+      // El dedo ya está en el botón cuando llegan otros.
+      final dedo = await tester.startGesture(tester.getCenter(pedirYa));
+      await tester.pump(const Duration(milliseconds: 20));
+      await _escribir(tester, 'farm');
+      expect(enMarcado('Farmacia'), findsOneWidget);
+      await dedo.up();
+      await tester.pumpAndSettle();
+      expect(vuelta.cerrada, isFalse);
+      // Un toque que ya iba de camino cuando salieron, tampoco.
+      await _escribir(tester, 'hosp');
+      expect(marcado, findsOneWidget);
+      await tester.tap(pedirYa);
+      await tester.pump();
+      expect(vuelta.cerrada, isFalse);
+      // Con la marca ya a la vista, sí.
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(pedirYa);
+      await tester.pumpAndSettle();
+      expect(vuelta.lugar, _lugares.first);
+    });
+
+    testWidgets('buscando, o si nada coincide, no hay marca ni manda', (
+      tester,
+    ) async {
+      final buscador = LugaresFalso(_lugares);
+      final vuelta = await _abrir(tester, buscador, pedir: paraPedir());
+      await escribir(tester, 'hosp');
+      final lenta = buscador.freno = Completer<void>();
+      await _escribir(tester, 'farm');
+      expect(marcado, findsNothing);
+      await tester.tap(pedirYa, warnIfMissed: false);
+      buscador.freno = null;
+      lenta.complete();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(marcado, findsOneWidget);
+      await escribir(tester, 'nada de nada');
+      expect(marcado, findsNothing);
+      await tester.tap(pedirYa, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(vuelta.cerrada, isFalse);
+    });
+
+    testWidgets('con algo por ver antes, el botón solo sigue', (tester) async {
+      final pedir = paraPedir(seguir: true);
+      final vuelta = await _abrir(tester, LugaresFalso(_lugares), pedir: pedir);
+      await escribir(tester, 'hosp');
+      expect(find.text('Seguir'), findsOneWidget);
+      await tester.tap(pedirYa);
+      await tester.pumpAndSettle();
+      expect(vuelta.lugar, _lugares.first);
+      expect(pedir.mandar, isFalse);
+    });
+
+    for (final escala in [1.0, 1.4, 2.0]) {
+      for (final (nombreTema, tema) in [
+        ('claro', Tema.claro),
+        ('oscuro', Tema.oscuro),
+      ]) {
+        for (final tumbado in [false, true]) {
+          testWidgets(
+            'cabe con la letra al ${(escala * 100).round()} %, $nombreTema${tumbado ? ', tumbado' : ''}, y se oye lo marcado',
+            (tester) async {
+              final semantica = tester.ensureSemantics();
+              await _abrir(
+                tester,
+                LugaresFalso(_lugares),
+                escala: escala,
+                tema: tema,
+                tumbado: tumbado,
+                sugeridos: [_casa],
+                pedir: paraPedir(),
+              );
+              expect(tester.takeException(), isNull);
+              await escribir(tester, 'hosp');
+              expect(tester.takeException(), isNull);
+              await tester.scrollUntilVisible(
+                tumbado ? pedirYa : marcado,
+                60,
+                scrollable: find
+                    .descendant(
+                      of: find.byType(CustomScrollView),
+                      matching: find.byType(Scrollable),
+                    )
+                    .first,
+              );
+              await tester.pumpAndSettle();
+              if (!tumbado) {
+                expect(
+                  tester.getSemantics(marcado),
+                  isSemantics(isButton: true, isSelected: true),
+                );
+                expect(pedirYa.hitTestable(), findsOneWidget);
+              }
+              await expectLater(
+                tester,
+                meetsGuideline(androidTapTargetGuideline),
+              );
+              semantica.dispose();
+            },
+          );
+        }
+      }
+    }
   });
 
   for (final escala in [1.4, 2.0]) {

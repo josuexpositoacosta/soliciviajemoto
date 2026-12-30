@@ -63,14 +63,14 @@ void main() {
   ) async {
     movil(tester);
     final pedidos = await enViaje(tester);
-    expect(find.text('Yunior llega en 3 min'), findsOneWidget);
+    expect(find.text('Llega en 3 min'), findsOneWidget);
     final antes = pedidos.llamadas.length;
     await tester.pump(const Duration(seconds: 90));
     await tester.pump();
-    expect(find.text('Yunior llega en 2 min'), findsOneWidget);
+    expect(find.text('Llega en 2 min'), findsOneWidget);
     await tester.pump(const Duration(minutes: 5));
     await tester.pump();
-    expect(find.textContaining('Yunior dijo que llegaba a las'), findsOne);
+    expect(find.textContaining('Dijo que llegaba a las'), findsOne);
     expect(pedidos.llamadas.length, antes);
   });
 
@@ -154,11 +154,13 @@ void main() {
     expect((await guardado()).keys, isNot(contains(clave)));
   });
 
-  testWidgets('cancelar está en «Más opciones» y pregunta', (tester) async {
+  testWidgets('cancelar está a la vista y pregunta', (tester) async {
     movil(tester);
     final pedidos = await enViaje(tester);
-    expect(find.byKey(const Key('boton-cancelar-viaje')), findsNothing);
+    // Ya no se repite en «Más».
     await tocar(tester, 'mas-opciones');
+    expect(find.byKey(const Key('boton-cancelar-viaje')), findsOneWidget);
+    await tocar(tester, 'cerrar-mas');
     await tocar(tester, 'boton-cancelar-viaje');
     expect(pedidos.veces('cancelar'), 0);
     await tocar(tester, 'confirmar-si');
@@ -177,7 +179,6 @@ void main() {
     pedidos.fallos['cancelar'] = [
       const PedidoFallido(MotivoFallo.yaNoSePuede, 'Ese viaje ya terminó'),
     ];
-    await tocar(tester, 'mas-opciones');
     await tocar(tester, 'boton-cancelar-viaje');
     await tocar(tester, 'confirmar-si');
     expect(find.byKey(const Key('viaje-terminado')), findsOneWidget);
@@ -317,11 +318,7 @@ void main() {
           await tocar(tester, 'confirmar-no');
           await tocar(tester, 'mas-opciones');
           expect(tester.takeException(), isNull);
-          for (final fila in [
-            'boton-terminar',
-            'mapas-recogida',
-            'boton-cancelar-viaje',
-          ]) {
+          for (final fila in ['boton-terminar', 'mapas-recogida']) {
             expect(
               tester.getSize(find.byKey(Key(fila))).height,
               greaterThanOrEqualTo(48),

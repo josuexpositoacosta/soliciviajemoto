@@ -106,7 +106,7 @@ void main() {
       expect(cercania.consultas, 2);
     });
 
-    testWidgets('los filtros abiertos desde la lista tampoco consultan', (
+    testWidgets('filtrar en la lista tampoco consulta', (
       tester,
     ) async {
       movil(tester);
@@ -114,12 +114,11 @@ void main() {
       final gps = GpsFalso();
       await abrir(tester, cercania: cercania, gps: gps);
       await pasan(tester, 3);
-      await tocar(tester, 'filtro-distancia');
-      expect(clave('ver-filtrados'), findsOneWidget);
+      await tocar(tester, 'hasta-5000');
       await pasan(tester, 10);
       expect(cercania.consultas, 1);
       expect(gps.seguimientos, 0);
-      await tocar(tester, 'ver-filtrados');
+      await tocar(tester, 'filtro-todos');
       await pasan(tester, 3);
       expect(cercania.consultas, 1);
       expect(gps.seguimientos, 0);

@@ -13,8 +13,8 @@ import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
-import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
 import 'package:soliciviajemoto/features/negocios/catalogo_pantalla.dart';
+import 'package:soliciviajemoto/features/negocios/ficha_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/foto_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
@@ -24,9 +24,6 @@ import 'package:soliciviajemoto/features/negocios/oferta_pantalla.dart'
     show NotaOferta;
 import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
-import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
-import 'package:soliciviajemoto/features/pedidos/telefono.dart';
-import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:uuid/uuid.dart';
 
@@ -38,9 +35,17 @@ class NegocioPantalla extends ConsumerStatefulWidget {
     this.desde,
     this.mia = false,
     this.sinPublicar = false,
+    this.traida,
+    this.visitado = false,
   });
 
   final Negocio negocio;
+
+  /// Recién traída en la hoja del inicio: no se pide otra vez.
+  final Negocio? traida;
+
+  /// La visita ya se apuntó en la hoja.
+  final bool visitado;
 
   /// Desde dónde se mide la distancia.
   final LatLng? desde;
@@ -57,6 +62,8 @@ class NegocioPantalla extends ConsumerStatefulWidget {
     LatLng? desde,
     bool mia = false,
     bool sinPublicar = false,
+    Negocio? traida,
+    bool visitado = false,
   }) => Navigator.of(context)
       .push<void>(
         MaterialPageRoute(
@@ -65,6 +72,8 @@ class NegocioPantalla extends ConsumerStatefulWidget {
             desde: desde,
             mia: mia,
             sinPublicar: sinPublicar,
+            traida: traida,
+            visitado: visitado,
           ),
         ),
       )
@@ -74,83 +83,36 @@ class NegocioPantalla extends ConsumerStatefulWidget {
   ConsumerState<NegocioPantalla> createState() => _NegocioPantallaState();
 }
 
-class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
-  Negocio? _ficha;
+class _NegocioPantallaState extends ConsumerState<NegocioPantalla>
+    with FichaDeNegocio {
+  @override
+  Negocio get negocio => widget.negocio;
 
-  /// Lo que se ve es lo guardado, de entonces.
-  DateTime? _de;
-  bool _cargando = true;
-  bool _yaNoEsta = false;
-  Object? _fallo;
+  @override
+  bool get mia => widget.mia;
 
   @override
   void initState() {
     super.initState();
-    if (widget.sinPublicar) {
-      _ficha = widget.negocio;
-      _cargando = false;
+    if (widget.sinPublicar || widget.traida != null) {
+      ficha = widget.traida ?? widget.negocio;
+      cargando = false;
       return;
     }
-    _apuntar('visita');
-    unawaited(_cargar());
-  }
-
-  void _apuntar(String que) {
-    if (widget.mia) return;
-    unawaited(ref.read(porMandarProvider).apuntar(widget.negocio.id, que));
-  }
-
-  Future<void> _cargar() async {
-    await null;
-    if (!mounted) return;
-    setState(() {
-      _cargando = true;
-      _fallo = null;
-    });
-    final id = widget.negocio.id;
-    final guardados = ref.read(negociosGuardadosProvider);
-    try {
-      final r = await ref.read(negociosRepositorioProvider).ficha(id);
-      if (!mounted) return;
-      final ficha = Negocio.leer(r);
-      setState(() {
-        _cargando = false;
-        _ficha = ficha;
-        _de = null;
-      });
-      if (ficha != null) await guardados.guardarFicha(id, r);
-    } on Exception catch (e) {
-      if (!mounted) return;
-      ref.read(funcionesProvider.notifier).siSeApago(e);
-      if (e is PostgrestException && e.code == 'PT404') {
-        setState(() {
-          _cargando = false;
-          _yaNoEsta = true;
-        });
-        return guardados.guardarFicha(id, null);
-      }
-      final g = sinRedPara(e) ? await guardados.ficha(id) : null;
-      if (!mounted) return;
-      setState(() {
-        _cargando = false;
-        _fallo = e;
-        if (g == null) return;
-        _ficha = Negocio.leer(g.ficha);
-        _de = g.en;
-      });
-    }
+    if (!widget.visitado) apuntar('visita');
+    unawaited(cargar());
   }
 
   @override
   Widget build(BuildContext context) {
     final encendido = ref.watch(funcionesProvider.select((f) => f.negocios));
-    final ficha = _ficha;
+    final ficha = this.ficha;
     final n = ficha ?? widget.negocio;
     final cabecera = Cabecera(
       titulo: n.nombre,
       accion: const BotonAyuda(guia: guiaNegocio, vidrio: false),
     );
-    if (!encendido || _yaNoEsta) {
+    if (!encendido || borrado) {
       return PantallaConPie(
         cabecera: cabecera,
         cuerpo: [
@@ -171,8 +133,8 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
     }
     final p = Paleta.de(context);
     final listas = ref.watch(listasNegociosProvider);
-    final mia =
-        widget.mia ||
+    final suyo =
+        mia ||
         ref.watch(misNegociosProvider.select((m) => m.fila(n.id) != null));
     final ahora = ref.read(relojProvider)();
     final de24 = MediaQuery.alwaysUse24HourFormatOf(context);
@@ -183,17 +145,11 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
         ?listas.categoria(id)?.nombre,
     ].join(' y ');
     final telefono = ficha?.telefono;
-    final domicilio =
-        ficha != null &&
-        ficha.domicilios &&
-        ref.watch(funcionesProvider.select((f) => f.domicilio != null)) &&
-        // Pide quien va de cliente.
-        ref.watch(perfilProvider.select((v) => v.value?.rol != Rol.conductor));
     return PantallaConPie(
       cabecera: cabecera,
       enBarra: true,
       cuerpo: [
-        if (_de case final de?) ...[
+        if (de case final de?) ...[
           Nota(
             key: const Key('ficha-guardada'),
             texto:
@@ -215,13 +171,13 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  EstadoNegocio(n, desde: widget.desde, viejo: _de != null),
+                  EstadoNegocio(n, desde: widget.desde, viejo: de != null),
                   if (categorias.isNotEmpty)
                     Text(
                       categorias,
                       style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
                     ),
-                  if (_de == null && !n.horario.abierto(ahora))
+                  if (de == null && !n.horario.abierto(ahora))
                     if (n.horario.proximaApertura(ahora, de24: de24)
                         case final abre?)
                       Text(
@@ -240,25 +196,21 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
           runSpacing: Medidas.sm,
           children: [
             if (ficha?.whatsapp case final numero?)
-              _Accion(
+              AccionNegocio(
                 key: const Key('whatsapp-negocio'),
                 icono: Icons.chat,
                 texto: 'WhatsApp',
-                alPulsar: () => _whatsapp(numero),
+                alPulsar: () => escribirWhatsapp(numero),
               ),
-            _Accion(
+            AccionNegocio(
               key: const Key('como-llegar-negocio'),
               icono: Icons.directions,
               texto: 'Cómo llegar',
-              alPulsar: () => abrirFuera(
-                context,
-                ref.read(telefonoProvider).mapa(n.punto, n.nombre),
-                siNo: 'No hay ninguna app de mapas.',
-              ).ignore(),
+              alPulsar: () => comoLlegar(n),
             ),
             // Se baja solo si la pide: gasta datos.
             if (ficha?.foto case final foto?)
-              _Accion(
+              AccionNegocio(
                 key: const Key('ver-foto-negocio'),
                 icono: Icons.image,
                 texto: 'Ver foto',
@@ -271,7 +223,7 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
               ),
           ],
         ),
-        if (_cargando) ...[
+        if (cargando) ...[
           const SizedBox(height: Medidas.m),
           const Center(
             child: CircularProgressIndicator(
@@ -279,14 +231,14 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
             ),
           ),
         ],
-        if (ficha == null && _fallo != null) ...[
+        if (ficha == null && fallo != null) ...[
           const SizedBox(height: Medidas.sm),
           Nota(
             key: const Key('fallo-ficha'),
-            texto: sinRedPara(_fallo!)
+            texto: sinRedPara(fallo!)
                 ? 'Sin internet: esta ficha no la habías abierto en los últimos días.'
                 : 'No se pudo traer la ficha.',
-            icono: sinRedPara(_fallo!) ? Icons.cloud_off : Icons.error,
+            icono: sinRedPara(fallo!) ? Icons.cloud_off : Icons.error,
             tono: TonoNota.aviso,
           ),
         ],
@@ -336,17 +288,17 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
                 flecha: false,
                 alPulsar: null,
               ),
-              if (domicilio)
+              if (conDomicilio)
                 FilaAccion(
                   key: const Key('pedir-domicilio-negocio'),
                   icono: Icons.inventory_2,
                   titulo: 'Pedir a domicilio',
                   detalle: 'Te lo lleva un conductor',
-                  alPulsar: () => _pedirDomicilio(ficha),
+                  alPulsar: () => pedirDomicilio(ficha),
                 ),
             ],
           ),
-          if (!mia && listas.denuncias.isNotEmpty) ...[
+          if (!suyo && listas.denuncias.isNotEmpty) ...[
             const SizedBox(height: Medidas.xs),
             EnlaceAccion(
               key: const Key('denunciar-negocio'),
@@ -370,83 +322,18 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
             key: const Key('llamar-negocio'),
             texto: 'Llamar',
             icono: Icons.call,
-            alPulsar: () => _llamar(telefono),
+            alPulsar: () => llamar(telefono),
           )
-        else if (ficha == null && _fallo != null)
+        else if (ficha == null && fallo != null)
           Boton(
             key: const Key('reintentar-ficha'),
             texto: 'Reintentar',
             icono: Icons.refresh,
-            alPulsar: _cargar,
+            alPulsar: cargar,
           ),
       ],
     );
   }
-
-  void _llamar(String numero) {
-    abrirFuera(
-      context,
-      ref.read(telefonoProvider).llamar(numero),
-      siNo: 'No se pudo abrir. Marca tú al $numero.',
-    ).ignore();
-    _apuntar('llamada');
-  }
-
-  void _whatsapp(String numero) {
-    abrirFuera(
-      context,
-      ref.read(telefonoProvider).whatsapp(numero),
-      siNo: 'No se pudo abrir WhatsApp. Su número es el $numero.',
-    ).ignore();
-    _apuntar('llamada');
-  }
-
-  /// Un domicilio con la recogida puesta en el negocio. Lo demás lo dice quien pide.
-  void _pedirDomicilio(Negocio n) => pedirCon(
-    context,
-    ref,
-    (b) => b
-      ..pideDomicilio = true
-      ..recogerEn(n.punto, direccion: n.direccion)
-      ..referencia = n.nombre,
-  );
-}
-
-/// Un botón redondo con su palabra debajo.
-class _Accion extends StatelessWidget {
-  const new({
-    required this.icono,
-    required this.texto,
-    required this.alPulsar,
-    super.key,
-  });
-
-  final IconData icono;
-  final String texto;
-  final VoidCallback alPulsar;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      BotonRedondo(
-        icono: icono,
-        descripcion: texto,
-        grande: true,
-        alPulsar: alPulsar,
-      ),
-      const SizedBox(height: Medidas.xs),
-      ExcludeSemantics(
-        child: Text(
-          texto,
-          style: const TextStyle(
-            fontSize: Letra.pequeno,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-    ],
-  );
 }
 
 /// Los primeros que puso, con de cuándo es cada precio, y «Ver todo».

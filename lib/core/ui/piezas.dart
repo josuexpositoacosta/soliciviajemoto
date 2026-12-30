@@ -338,8 +338,7 @@ class Segmentado<T> extends StatelessWidget {
               : CrossAxisAlignment.center,
           children: [
             for (final (i, chip) in chips.indexed) ...[
-              if (i > 0)
-                const SizedBox(width: Medidas.xs, height: Medidas.xs),
+              if (i > 0) const SizedBox(width: Medidas.xs, height: Medidas.xs),
               if (apiladas) chip else Expanded(child: chip),
             ],
           ],
@@ -558,12 +557,16 @@ class FilaInterruptor extends StatelessWidget {
     required this.valor,
     required this.alCambiar,
     super.key,
+    this.icono,
     this.cambiando = false,
     this.relleno = const EdgeInsets.all(Medidas.m),
   });
 
   final String titulo;
-  final String detalle;
+
+  /// null = con el título basta.
+  final String? detalle;
+  final IconData? icono;
   final bool valor;
   final bool cambiando;
   final ValueChanged<bool> alCambiar;
@@ -588,6 +591,10 @@ class FilaInterruptor extends StatelessWidget {
             padding: relleno,
             child: Row(
               children: [
+                if (icono != null) ...[
+                  Icon(icono, size: 22, color: p.tenue),
+                  const SizedBox(width: Medidas.sm),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -599,14 +606,16 @@ class FilaInterruptor extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: Medidas.xxs),
-                      Text(
-                        detalle,
-                        style: TextStyle(
-                          fontSize: Letra.pequeno,
-                          color: p.tenue,
+                      if (detalle case final detalle?) ...[
+                        const SizedBox(height: Medidas.xxs),
+                        Text(
+                          detalle,
+                          style: TextStyle(
+                            fontSize: Letra.pequeno,
+                            color: p.tenue,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
