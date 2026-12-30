@@ -7,16 +7,17 @@ import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
+import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio_conductor.dart';
 import 'package:soliciviajemoto/features/pedidos/en_primer_plano.dart';
 import 'package:soliciviajemoto/features/pedidos/entregas.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
-import 'package:soliciviajemoto/features/pedidos/piezas_domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
@@ -342,12 +343,12 @@ class Vacio extends StatelessWidget {
   );
 }
 
-/// «Tarjeta de solicitud» del diseño, con la nota del cliente y la oferta propia.
-class TarjetaSolicitud extends ConsumerWidget {
+/// Una solicitud en la lista: a cuánto está, de dónde a dónde y lo que hay que saber para elegirla. Al tocarla se sirve
+/// entera.
+class FilaSolicitud extends ConsumerWidget {
   const new({
     required this.solicitud,
-    required this.principal,
-    required this.alOfrecer,
+    required this.alPulsar,
     super.key,
     this.primera = false,
   });
@@ -356,96 +357,124 @@ class TarjetaSolicitud extends ConsumerWidget {
 
   /// La que señala la ayuda.
   final bool primera;
-
-  /// Solo una lleva el botón amarillo.
-  final bool principal;
-  final VoidCallback alOfrecer;
+  final VoidCallback alPulsar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = Paleta.de(context);
     final s = solicitud;
-    final distancia = distanciaTexto(s.distancia);
-    return Tarjeta(
+    final d = s.domicilio;
+    final tenue = TextStyle(fontSize: Letra.pequeno, color: p.tenue);
+    return MergeSemantics(
       key: primera ? const Key('primera-solicitud') : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (s.paraTi) ...[
-            TeEligio(solicitud: s, corto: true),
-            const SizedBox(height: Medidas.sm),
-          ],
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: Medidas.s,
-            runSpacing: Medidas.xs,
-            children: [
-              Text(
-                distancia,
-                style: Letra.titular(Letra.subtitulo, color: p.primarioTexto),
+      child: Semantics(
+        button: true,
+        child: Tarjeta(
+          relleno: EdgeInsets.zero,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(Medidas.radioTarjeta),
+              onTap: alPulsar,
+              child: Padding(
+                padding: const EdgeInsets.all(Medidas.sm),
+                child: Row(
+                  children: [
+                    Icon(
+                      d == null ? Icons.hail : iconoDeClave(d.icono),
+                      size: 28,
+                      color: p.primarioTexto,
+                    ),
+                    const SizedBox(width: Medidas.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (s.paraTi) ...[
+                            TeEligio(solicitud: s, corto: true),
+                            const SizedBox(height: Medidas.xs),
+                          ],
+                          Text(
+                            distanciaTexto(s.distancia),
+                            style: Letra.titular(
+                              Letra.subtitulo,
+                              color: p.primarioTexto,
+                            ),
+                          ),
+                          if (d != null)
+                            Text('Domicilio · ${d.resumen}', style: tenue),
+                          Text(
+                            s.referencia ?? 'El cliente no dio referencia',
+                            style: const TextStyle(
+                              fontSize: Letra.cuerpo,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (s.aDonde case final destino?)
+                            Text(
+                              '${d == null ? 'Llevar a' : 'Entregar en'}: $destino',
+                              style: tenue,
+                            ),
+                          if (d != null) Text(cobroTexto(d), style: tenue),
+                          if (s.hora != null) ...[
+                            const SizedBox(height: Medidas.xs),
+                            Etiqueta(
+                              texto: cuandoTexto(
+                                context,
+                                s.hora,
+                                ref.read(relojProvider)(),
+                              ),
+                              icono: Icons.schedule,
+                              tono: Tono.acento,
+                            ),
+                          ],
+                          if (s.oferta case final o?) ...[
+                            const SizedBox(height: Medidas.xs),
+                            EtiquetaOferta(
+                              key: Key('mi-oferta-${s.id}'),
+                              oferta: o,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: p.tenue),
+                  ],
+                ),
               ),
-              Etiqueta(
-                texto: cuandoTexto(context, s.hora, ref.read(relojProvider)()),
-                icono: s.hora == null ? Icons.bolt : Icons.schedule,
-                tono: Tono.acento,
-              ),
-            ],
-          ),
-          if (s.domicilio case final d?) ...[
-            const SizedBox(height: Medidas.sm),
-            EtiquetasDomicilio(d),
-          ],
-          const SizedBox(height: Medidas.m),
-          RutaSolicitud(s),
-          if (s.domicilio case final d?) ...[
-            const SizedBox(height: Medidas.sm),
-            CuentasDomicilio(d),
-          ],
-          if (s.recogida != null) ...[
-            const SizedBox(height: Medidas.sm),
-            LargoViaje(solicitud: s),
-          ],
-          if (s.nota case final nota?) ...[
-            const SizedBox(height: Medidas.sm),
-            Nota(texto: nota, icono: Icons.sticky_note_2),
-          ],
-          if (s.oferta case final o?) ...[
-            const SizedBox(height: Medidas.sm),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: EtiquetaOferta(key: Key('mi-oferta-${s.id}'), oferta: o),
             ),
-          ],
-          const SizedBox(height: Medidas.m),
-          Boton(
-            key: Key('ofrecer-${s.id}'),
-            texto: textoOfrecer(s),
-            tipo: principal ? TipoBoton.primario : TipoBoton.tonal,
-            alto: Medidas.altoToque,
-            alPulsar: alOfrecer,
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// De dónde a dónde. Un domicilio se recoge y se entrega; en un viaje, la recogida puede llevar su [etiqueta].
+/// Cuánto cobra al entregar un domicilio, a quién se lo lleva y quién le paga a él.
+String cobroTexto(Domicilio d) {
+  final recibe = d.paga == PagaEnvio.recibe;
+  return switch (d.cobro) {
+    final cobro? =>
+      'Cobras ${importeTexto(cobro.toDouble(), 'CUP')} y se los llevas a quien manda'
+          '${recibe ? '. Tu envío lo paga quien recibe' : ''}',
+    null when recibe => 'Solo cobras tu envío, a quien recibe',
+    null => 'No cobras al entregar. Tu envío lo paga quien manda',
+  };
+}
+
+/// De dónde a dónde.
 class RutaSolicitud extends StatelessWidget {
-  const new(this.solicitud, {super.key, this.etiqueta});
+  const new(this.solicitud, {super.key});
 
   final SolicitudCercana solicitud;
-  final String? etiqueta;
 
   @override
   Widget build(BuildContext context) {
     final s = solicitud;
-    final viaje = s.domicilio == null;
     return Ruta(
-      recogidaEtiqueta: etiqueta ?? (viaje ? 'Recogida' : 'Recoger'),
+      recogidaEtiqueta: 'Recoger en',
       recogida: s.referencia ?? 'El cliente no dio referencia',
-      destinoEtiqueta: viaje ? 'Destino' : 'Entregar',
+      destinoEtiqueta: s.domicilio == null ? 'Llevar a' : 'Entregar en',
       destino: s.aDonde,
     );
   }
@@ -551,18 +580,26 @@ class _TeEligioState extends ConsumerState<TeEligio> {
 
 /// Lo que se puede hacer con una solicitud, según su oferta.
 String textoOfrecer(SolicitudCercana s) => switch (s.oferta?.estado) {
-  null || EstadoOferta.retirada => 'Ofrecer precio',
-  EstadoOferta.rechazada => 'Ofrecer otro precio',
+  null || EstadoOferta.retirada => 'Dar precio',
+  EstadoOferta.rechazada => 'Dar otro precio',
   _ => 'Cambiar o retirar',
 };
 
 /// Cuánto hay de la recogida al destino. Por las calles solo si [porCalles], para la única que se mira: en una lista serían
 /// muchos cálculos seguidos, y se queda en línea recta.
 class LargoViaje extends ConsumerWidget {
-  const new({required this.solicitud, super.key, this.porCalles = false});
+  const new({
+    required this.solicitud,
+    super.key,
+    this.porCalles = false,
+    this.como,
+  });
 
   final SolicitudCercana solicitud;
   final bool porCalles;
+
+  /// En una línea de texto con algo más, en vez de en una nota.
+  final String Function(String largo)? como;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -583,14 +620,24 @@ class LargoViaje extends ConsumerWidget {
             .value,
       _ => null,
     };
-    return Nota(
-      texto: largo == null
-          ? 'El cliente no marcó el destino en el mapa'
-          : r != null && r.porCalles
-          ? 'Viaje de unos ${metrosTexto(r.metros)}'
-          : largoTexto(largo),
-      icono: Icons.straighten,
-    );
+    final texto = largo == null
+        ? como == null
+              ? 'El cliente no marcó el destino en el mapa'
+              : 'Sin destino en el mapa'
+        : r != null && r.porCalles
+        ? 'Viaje de unos ${metrosTexto(r.metros)}'
+        : largoTexto(largo);
+    if (como case final como?) {
+      return Text(
+        como(texto),
+        key: const Key('largo-viaje'),
+        style: TextStyle(
+          fontSize: Letra.pequeno,
+          color: Paleta.de(context).tenue,
+        ),
+      );
+    }
+    return Nota(texto: texto, icono: Icons.straighten);
   }
 }
 

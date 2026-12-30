@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 
@@ -23,7 +22,8 @@ class Mirada {
   final List<SolicitudCercana> nuevas;
   final String? elegida;
 
-  /// La que miraba ya no está y se enseña otra.
+  /// La que miraba ya no está: [elegida] sigue siendo ella y [actual] es null hasta que pase a otra. Así un refresco nunca
+  /// pone otra debajo del dedo que iba a «Dar precio».
   final bool perdida;
 
   SolicitudCercana? get actual =>
@@ -83,19 +83,20 @@ class Miradas extends Notifier<Mirada> {
         ? [...vistas, ...otras]
         : vistas;
     final sigue = porId.containsKey(antes.elegida);
+    final perdida =
+        !sigue &&
+        antes.elegida != null &&
+        // Si ya es un viaje suyo, no se perdió.
+        ref.read(conductorProvider).viaje(antes.elegida!) == null;
     return Mirada(
       lista: lista,
       nuevas: _siguientes && !todas
           ? [for (final s in antes.nuevas) ?porId[s.id]]
           : otras,
-      elegida: sigue
+      elegida: sigue || perdida
           ? antes.elegida
           : lista[antes.indice.clamp(0, lista.length - 1)].id,
-      perdida: sigue
-          ? antes.perdida
-          : antes.elegida != null &&
-                // Si ya es un viaje suyo, no se perdió.
-                ref.read(conductorProvider).viaje(antes.elegida!) == null,
+      perdida: perdida,
     );
   }
 
@@ -149,32 +150,3 @@ class Miradas extends Notifier<Mirada> {
 
 final NotifierProvider<Miradas, Mirada> miradaProvider =
     NotifierProvider.autoDispose<Miradas, Mirada>(Miradas.new);
-
-/// La última vista que eligió el conductor, guardada en el teléfono. Si no se puede leer o guardar, el mapa.
-class MemoriaVista {
-  const new();
-
-  static const clave = 'solicitudes_en_lista';
-
-  Future<bool> enLista() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.getBool(clave) ?? false;
-    } on Exception {
-      return false;
-    }
-  }
-
-  Future<void> guardar({required bool enLista}) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(clave, enLista);
-    } on Exception {
-      // Solo se pierde la preferencia.
-    }
-  }
-}
-
-final memoriaVistaProvider = Provider<MemoriaVista>(
-  (ref) => const MemoriaVista(),
-);

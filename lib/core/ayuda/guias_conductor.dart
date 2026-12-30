@@ -55,8 +55,8 @@ const guiaInicioConductor = GuiaAyuda(
     ),
     PasoAyuda(
       'ofrecer-en-mapa',
-      'Di tu precio',
-      'Si te interesa el viaje, manda tu precio desde aquí.',
+      'Dar precio',
+      'Si te interesa, toca aquí. Si no, pasa a la siguiente.',
     ),
     PasoAyuda('destino-1', 'Mi día', 'Aquí ves tus viajes del día.'),
     PasoAyuda('destino-2', 'Tu perfil', 'Tus datos, tu transporte y tu plan.'),
@@ -71,16 +71,11 @@ const guiaSolicitudes = GuiaAyuda(
   pantalla: 'Solicitudes en lista',
   pasos: [
     PasoAyuda(
-      'titulo-disponible',
-      'Tu estado',
-      'Aquí ves si los clientes te pueden ver.',
-    ),
-    PasoAyuda(
       'primera-solicitud',
       'Cada solicitud',
-      'Distancia, recogida y destino. Su botón sirve para mandar tu precio.',
+      'Distancia, recogida y destino. Tócala para verla y dar precio.',
     ),
-    PasoAyuda('ver-mapa', 'El mapa', 'Vuelve a verlas sobre el mapa.'),
+    PasoAyuda('ver-mapa', 'El mapa', 'Vuelve a verlas de una en una.'),
     PasoAyuda('destino-1', 'Mi día', 'Aquí ves tus viajes del día.'),
     PasoAyuda('destino-2', 'Tu perfil', 'Tus datos, tu transporte y tu plan.'),
   ],
@@ -90,7 +85,7 @@ const guiaOfertar = GuiaAyuda(
   id: 'ofertar',
   rol: RolGuia.conductor,
   orden: 320,
-  pantalla: 'Tu oferta',
+  pantalla: 'Dar precio',
   pasos: [
     PasoAyuda(
       'campo-precio',
@@ -99,8 +94,8 @@ const guiaOfertar = GuiaAyuda(
     ),
     PasoAyuda(
       'precios-rapidos',
-      'Rápido y moneda',
-      'Toca un precio ya hecho, o la moneda para cambiarla.',
+      'Precios rápidos',
+      'Toca un precio ya hecho. La moneda también se cambia tocándola.',
     ),
     PasoAyuda(
       'a-acordar',
@@ -115,7 +110,7 @@ const guiaOfertar = GuiaAyuda(
     PasoAyuda(
       'boton-enviar-oferta',
       'Enviar',
-      'El cliente ve tu oferta. Tu teléfono, solo si te elige.',
+      'El cliente ve tu precio, tu nombre y tu transporte.',
     ),
   ],
 );
@@ -665,11 +660,7 @@ const guiaAvisar = GuiaAyuda(
       'Sí, pagué',
       'Nos avisas y buscamos tu pago, aunque todavía no te llegue el SMS.',
     ),
-    PasoAyuda(
-      'no-pague',
-      'No',
-      'Vuelves a los datos para pagar.',
-    ),
+    PasoAyuda('no-pague', 'No', 'Vuelves a los datos para pagar.'),
     PasoAyuda(
       'no-se',
       'No sé',
@@ -1065,10 +1056,6 @@ const guiaPropuesta = GuiaAyuda(
       'Corregirla',
       'Cambias lo que haga falta sin escribirla otra vez.',
     ),
-    PasoAyuda(
-      'dejar-propuesta',
-      'Dejarla',
-      'Se quita y nadie la ve.',
-    ),
+    PasoAyuda('dejar-propuesta', 'Dejarla', 'Se quita y nadie la ve.'),
   ],
 );

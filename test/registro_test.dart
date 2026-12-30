@@ -165,7 +165,7 @@ void main() {
     expect(perfil.vehiculo?.color, 'Rojo');
     expect(perfil.vehiculo?.tipo, TipoTransporte.moto);
     expect(perfil.vehiculo?.plazas, 1);
-    expect(find.text('No disponible'), findsOneWidget);
+    expect(find.text('Ahora no te ven'), findsOneWidget);
   });
 
   for (final escala in const [1.4, 2.0]) {
@@ -198,10 +198,7 @@ void main() {
           find.byKey(const Key('casilla-telefono')).hitTestable(),
           findsOneWidget,
         );
-        expect(
-          tester.widget<Casilla>(find.byType(Casilla)).valor,
-          isFalse,
-        );
+        expect(tester.widget<Casilla>(find.byType(Casilla)).valor, isFalse);
         expect(tester.takeException(), isNull);
 
         await tocar(tester, 'casilla-telefono');

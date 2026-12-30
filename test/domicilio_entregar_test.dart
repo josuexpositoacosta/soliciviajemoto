@@ -34,12 +34,10 @@ const deAna = '51111111';
 
 Finder clave(String k) => find.byKey(Key(k));
 
-PedidosFalso llevando(
-  WidgetTester tester, {
-  Domicilio domicilio = entero,
-}) => PedidosFalso(reloj: tester.binding.clock.now)
-  ..cercanas = [solicitud('s1', domicilio: domicilio)]
-  ..asignarme('s1', telefono: deAna);
+PedidosFalso llevando(WidgetTester tester, {Domicilio domicilio = entero}) =>
+    PedidosFalso(reloj: tester.binding.clock.now)
+      ..cercanas = [solicitud('s1', domicilio: domicilio)]
+      ..asignarme('s1', telefono: deAna);
 
 String titulo(WidgetTester tester) =>
     tester.widget<TarjetaSiguiente>(clave('estado-viaje')).titulo;
@@ -69,7 +67,7 @@ void main() {
         ..cercanas = [solicitud('s1', domicilio: entero)];
       await conductor(tester, pedidos, avisos: avisos, escala: 2);
       // Sin subir la hoja del mapa.
-      expect(find.text('Cobras 1\u00A0500 CUP'), findsOneWidget);
+      expect(find.textContaining('Cobras 1\u00A0500 CUP'), findsOneWidget);
       pedidos.asignarme('s1', telefono: deAna);
       avisos.emitir(const Aviso(TipoAviso.viaje, 's1'));
       await tester.pumpAndSettle();
@@ -133,7 +131,11 @@ void main() {
       await tocar(tester, 'deshacer-dinero');
       expect(find.text('Entregado a Marta'), findsOneWidget);
       await tocar(tester, 'dinero-dado');
-      expect(pedidos.toques.skip(2), ['dinero si 0', 'dinero no 0', 'dinero si 0']);
+      expect(pedidos.toques.skip(2), [
+        'dinero si 0',
+        'dinero no 0',
+        'dinero si 0',
+      ]);
       await tocar(tester, 'boton-al-inicio');
       expect(clave('entrega-s1'), findsNothing);
       expect(clave('viaje-s1'), findsNothing);
@@ -155,7 +157,9 @@ void main() {
       await codigo(tester, '4827');
       expect(find.text('Entregado y guardado'), findsOneWidget);
       expect(
-        find.text('No hay internet. El código se comprueba solo cuando vuelva.'),
+        find.text(
+          'No hay internet. El código se comprueba solo cuando vuelva.',
+        ),
         findsOneWidget,
       );
       expect(clave('puedes-irte'), findsOneWidget);

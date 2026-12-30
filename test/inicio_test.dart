@@ -68,20 +68,20 @@ void main() {
     movil(tester);
     final perfil = conductor();
     await conSesion(tester, perfil: perfil);
-    expect(find.text('No disponible'), findsOneWidget);
+    expect(find.text('Ahora no te ven'), findsOneWidget);
     expect(find.text('Solicitudes'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('interruptor-disponible')));
     await tester.pumpAndSettle();
     expect(perfil.disponible, isTrue);
-    expect(find.text('Estás disponible'), findsOneWidget);
+    expect(find.text('Disponible'), findsOneWidget);
     // Una sola vez: la primera lectura del seguimiento no repite el envío.
     expect(perfil.posiciones, hasLength(1));
 
     await tester.tap(find.byKey(const Key('interruptor-disponible')));
     await tester.pumpAndSettle();
     expect(perfil.disponible, isFalse);
-    expect(find.text('No disponible'), findsOneWidget);
+    expect(find.text('Ahora no te ven'), findsOneWidget);
   });
 
   testWidgets('conductor sin transporte: no puede estar disponible y lo dice', (

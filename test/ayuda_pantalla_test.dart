@@ -9,11 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/auxilio/auxilio_control.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
-import 'package:soliciviajemoto/features/pedidos/mirada.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 import 'auxilio_falso.dart';
+import 'conductor_test.dart' show cercana;
 import 'conductores_falso.dart' show yunior;
 import 'falsos.dart';
 import 'inicio_test.dart' as inicio;
@@ -42,13 +42,14 @@ void main() {
     GpsFalso? gps,
     AvisoRedFalso? red,
     LicenciaFalsa? licencia,
-    bool lista = false,
+    PedidosFalso? pedidos,
     double escala = 1,
     Map<String, Object>? memoria,
   }) => arrancar(
     tester,
     AuthFalso(conSesion: AuthFalso.yunior),
     perfil: inicio.conductor()..disponible = true,
+    pedidos: pedidos,
     auxilio: servidor,
     avisos: avisos,
     telefono: telefono,
@@ -56,10 +57,7 @@ void main() {
     red: red,
     licencia: licencia,
     escalaTexto: escala,
-    memoria: {
-      if (lista) MemoriaVista.clave: true,
-      ...memoria ?? ayudaEncendida(),
-    },
+    memoria: {...memoria ?? ayudaEncendida()},
   );
 
   DateTime ahora(WidgetTester tester) => tester.binding.clock.now();
@@ -93,7 +91,11 @@ void main() {
     for (final lista in [false, true]) {
       testWidgets(lista ? 'en la lista' : 'en el mapa', (tester) async {
         movil(tester);
-        await abrir(tester, lista: lista);
+        await abrir(
+          tester,
+          pedidos: PedidosFalso()..cercanas = [cercana('s1')],
+        );
+        if (lista) await tocar(tester, 'ver-lista');
         expect(clave('necesito-ayuda').hitTestable(), findsOneWidget);
         await tocar(tester, 'necesito-ayuda');
         expect(clave('boton-pedir-ayuda'), findsOneWidget);
@@ -479,9 +481,10 @@ void main() {
       await abrir(
         tester,
         escala: 2,
-        lista: true,
+        pedidos: PedidosFalso()..cercanas = [cercana('s1')],
         gps: GpsFalso(fallo: gpsApagado),
       );
+      await tocar(tester, 'ver-lista');
       await tocar(tester, 'necesito-ayuda');
       await traer(tester, 'arreglar-gps');
       expect(tester.takeException(), isNull);

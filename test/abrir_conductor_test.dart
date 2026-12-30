@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'conductor_test.dart' show cercana, conductor;
 import 'falsos.dart';
 import 'pedidos_falso.dart';
+import 'pedir_test.dart' show tocar;
 
 void main() {
   group('peticiones al abrir como conductor', () {
@@ -206,9 +207,10 @@ void main() {
           desde: const LatLng(22.42, -79.9647),
         )
         ..cercanas = [cercana('s2')];
-      await conductor(tester, pedidos, lista: true);
-      expect(find.byKey(const Key('solicitud-s1')), findsNothing);
-      expect(find.byKey(const Key('solicitud-s2')), findsOneWidget);
+      await conductor(tester, pedidos);
+      expect(find.byKey(const Key('ficha-s1')), findsNothing);
+      await tocar(tester, 'ver-otra');
+      expect(find.byKey(const Key('ficha-s2')), findsOneWidget);
       expect(pedidos.veces('cercanas'), 1);
     });
 
@@ -231,7 +233,7 @@ void main() {
       gps.flujo!.add(gps.lectura);
       await tester.pumpAndSettle();
       expect(pedidos.veces('cercanas'), 2);
-      expect(find.textContaining('Aún no hay solicitudes'), findsOneWidget);
+      expect(find.text('Esperando viajes'), findsOneWidget);
     });
   });
 }

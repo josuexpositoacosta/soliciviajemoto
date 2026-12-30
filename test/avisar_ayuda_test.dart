@@ -23,7 +23,6 @@ import 'package:soliciviajemoto/features/inicio/ritmo_envio.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
-import 'package:soliciviajemoto/features/pedidos/mirada.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
@@ -239,28 +238,29 @@ void main() {
       await cerrar(tester);
     });
 
-    testWidgets('con la app delante no hay notificación, y al volver se quita', (
-      tester,
-    ) async {
-      await abrir(tester);
-      servidor.fichas['p1'] = deOtro(ahora(tester));
-      await mover(tester, 0);
-      expect(estado().cerca, isNotNull);
-      expect(servicio.sonaron, isEmpty);
-      // Ya la vio: al esconderla no suena.
-      esconder(tester);
-      await mover(tester, 1000);
-      expect(servicio.sonaron, isEmpty);
-      servidor.fichas
-        ..clear()
-        ..['p2'] = {...deOtro(ahora(tester)), 'id': 'p2'};
-      await mover(tester, 2000);
-      expect(servicio.sonaron, hasLength(1));
-      volver(tester);
-      await asentar(tester);
-      expect(servicio.avisoAyuda, isNull);
-      await cerrar(tester, escondida: false);
-    });
+    testWidgets(
+      'con la app delante no hay notificación, y al volver se quita',
+      (tester) async {
+        await abrir(tester);
+        servidor.fichas['p1'] = deOtro(ahora(tester));
+        await mover(tester, 0);
+        expect(estado().cerca, isNotNull);
+        expect(servicio.sonaron, isEmpty);
+        // Ya la vio: al esconderla no suena.
+        esconder(tester);
+        await mover(tester, 1000);
+        expect(servicio.sonaron, isEmpty);
+        servidor.fichas
+          ..clear()
+          ..['p2'] = {...deOtro(ahora(tester)), 'id': 'p2'};
+        await mover(tester, 2000);
+        expect(servicio.sonaron, hasLength(1));
+        volver(tester);
+        await asentar(tester);
+        expect(servicio.avisoAyuda, isNull);
+        await cerrar(tester, escondida: false);
+      },
+    );
 
     testWidgets('a quien pidió: va, llegó y ya no puede, cada una una vez', (
       tester,
@@ -395,7 +395,6 @@ void main() {
     Future<void> abrir(
       WidgetTester tester, {
       PedidosFalso? pedidos,
-      bool lista = true,
       double escala = 1,
       Map<String, Object>? memoria,
     }) => arrancar(
@@ -407,10 +406,7 @@ void main() {
       pedidos: pedidos,
       red: AvisoRedFalso(),
       escalaTexto: escala,
-      memoria: {
-        if (lista) MemoriaVista.clave: true,
-        ...memoria ?? ayudaEncendida(),
-      },
+      memoria: memoria ?? ayudaEncendida(),
     );
 
     Future<void> abrirAyudar(WidgetTester tester) async {
@@ -432,9 +428,9 @@ void main() {
         servidor.fichas['p1'] = deOtro(ahora(tester));
         await abrir(
           tester,
-          lista: lista,
           pedidos: PedidosFalso()..cercanas = [solicitud('s1')],
         );
+        if (lista) await tocar(tester, 'ver-lista');
         expect(clave(suya), findsOneWidget);
         expect(
           find.byKey(const Key('fila-ayudar'), skipOffstage: false),
@@ -507,10 +503,7 @@ void main() {
       await tester.pumpAndSettle();
       servicio.suceder(SucesoTurno.ayuda);
       await tester.pumpAndSettle();
-      expect(
-        find.byType(AyudarPantalla, skipOffstage: false),
-        findsOneWidget,
-      );
+      expect(find.byType(AyudarPantalla, skipOffstage: false), findsOneWidget);
       await tocar(tester, 'voy-a-ayudar');
       await tocar(tester, 'boton-volver');
       servicio.suceder(SucesoTurno.ayuda);
@@ -533,9 +526,8 @@ void main() {
       perfil.quiereAyudar = false;
       await abrir(tester);
       await tocar(tester, 'destino-2');
-      bool encendido() => tester
-          .widget<FilaInterruptor>(clave('interruptor-ayudar'))
-          .valor;
+      bool encendido() =>
+          tester.widget<FilaInterruptor>(clave('interruptor-ayudar')).valor;
       expect(encendido(), isFalse);
       expect(find.textContaining('a menos de 5 km'), findsOneWidget);
       await tocar(tester, 'interruptor-ayudar');

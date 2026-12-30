@@ -79,16 +79,17 @@ class ServidorFalso {
   }
 }
 
-Map<String, Object> _memoria({bool negocios = true, bool domicilio = false}) => {
-  'copia.funciones': jsonEncode({
-    'usuario': 'u1',
-    'datos': {
-      'v': '1',
-      if (negocios) 'negocios': <String, dynamic>{},
-      if (domicilio) 'domicilio': {'dom_cobro_max': 5000},
-    },
-  }),
-};
+Map<String, Object> _memoria({bool negocios = true, bool domicilio = false}) =>
+    {
+      'copia.funciones': jsonEncode({
+        'usuario': 'u1',
+        'datos': {
+          'v': '1',
+          if (negocios) 'negocios': <String, dynamic>{},
+          if (domicilio) 'domicilio': {'dom_cobro_max': 5000},
+        },
+      }),
+    };
 
 Future<void> _abrir(
   WidgetTester tester,
@@ -109,39 +110,42 @@ Future<void> _abrir(
 }
 
 void main() {
-  test('el horario: abierto, cerrado, el que pasa de medianoche y cuándo abre', () {
-    final h = Horario.leer([
-      {
-        'dias': [1, 2, 3, 4, 5, 6],
-        'de': '08:00',
-        'a': '18:00',
-      },
-    ]);
-    // El 8 de marzo de 2027 es lunes.
-    expect(h.abierto(DateTime(2027, 3, 8, 8)), isTrue);
-    expect(h.abierto(DateTime(2027, 3, 8, 18)), isFalse);
-    expect(h.abierto(DateTime(2027, 3, 14, 12)), isFalse);
-    expect(
-      h.proximaApertura(DateTime(2027, 3, 8, 19), de24: true),
-      'Abre mañana a las 8:00',
-    );
-    expect(
-      h.proximaApertura(DateTime(2027, 3, 13, 19), de24: true),
-      'Abre el lunes a las 8:00',
-    );
-    expect(h.resumen(de24: true), 'Lunes a sábado, de 8:00 a 18:00');
+  test(
+    'el horario: abierto, cerrado, el que pasa de medianoche y cuándo abre',
+    () {
+      final h = Horario.leer([
+        {
+          'dias': [1, 2, 3, 4, 5, 6],
+          'de': '08:00',
+          'a': '18:00',
+        },
+      ]);
+      // El 8 de marzo de 2027 es lunes.
+      expect(h.abierto(DateTime(2027, 3, 8, 8)), isTrue);
+      expect(h.abierto(DateTime(2027, 3, 8, 18)), isFalse);
+      expect(h.abierto(DateTime(2027, 3, 14, 12)), isFalse);
+      expect(
+        h.proximaApertura(DateTime(2027, 3, 8, 19), de24: true),
+        'Abre mañana a las 8:00',
+      );
+      expect(
+        h.proximaApertura(DateTime(2027, 3, 13, 19), de24: true),
+        'Abre el lunes a las 8:00',
+      );
+      expect(h.resumen(de24: true), 'Lunes a sábado, de 8:00 a 18:00');
 
-    final noche = Horario.leer([
-      {
-        'dias': [1],
-        'de': '20:00',
-        'a': '02:00',
-      },
-    ]);
-    expect(noche.abierto(DateTime(2027, 3, 8, 23)), isTrue);
-    expect(noche.abierto(DateTime(2027, 3, 9, 1)), isTrue);
-    expect(noche.abierto(DateTime(2027, 3, 8, 1)), isFalse);
-  });
+      final noche = Horario.leer([
+        {
+          'dias': [1],
+          'de': '20:00',
+          'a': '02:00',
+        },
+      ]);
+      expect(noche.abierto(DateTime(2027, 3, 8, 23)), isTrue);
+      expect(noche.abierto(DateTime(2027, 3, 9, 1)), isTrue);
+      expect(noche.abierto(DateTime(2027, 3, 8, 1)), isFalse);
+    },
+  );
 
   test('de cuándo es un precio, y el enlace de WhatsApp', () {
     final ahora = DateTime(2027, 3, 8, 9);
@@ -262,12 +266,16 @@ void main() {
     expect(servidor.funciones, isNot(contains('foto_negocio')));
     servidor.sinRed = true;
     await tocar(tester, 'ver-foto-negocio');
-    expect(find.text('Sin internet no se puede traer la foto.'), findsOneWidget);
+    expect(
+      find.text('Sin internet no se puede traer la foto.'),
+      findsOneWidget,
+    );
     servidor.sinRed = false;
     await tocar(tester, 'reintentar-foto');
     expect(find.byKey(const Key('foto-del-negocio')), findsOneWidget);
     expect(servidor.llamadas.last.$2, {'p_id': 'n1', 'p_foto': 'f1'});
-    Navigator.of(tester.element(find.byKey(const Key('foto-del-negocio')))).pop();
+    Navigator.of(tester.element(find.byKey(const Key('foto-del-negocio'))))
+        .pop();
     await tester.pumpAndSettle();
     final antes = servidor.llamadas.length;
     await tocar(tester, 'ver-foto-negocio');
@@ -354,7 +362,7 @@ void main() {
       negocios: servidor.call,
       memoria: _memoria(),
     );
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'ir-negocios');
     expect(find.text('Taller Los Pinos'), findsOneWidget);
   });
 }

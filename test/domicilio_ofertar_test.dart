@@ -12,7 +12,7 @@ import 'package:soliciviajemoto/features/pedidos/pedidos_supabase.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'conductor_test.dart' show conductor;
+import 'conductor_test.dart' show conductor, darPrecio, deslizar;
 import 'falsos.dart';
 import 'pedidos_falso.dart';
 import 'pedir_test.dart' show tocar;
@@ -25,17 +25,18 @@ const paquete = Domicilio(
   cerca: 'Calle Colón',
 );
 
-SolicitudCercana solicitud(String id, {Domicilio? domicilio}) => SolicitudCercana(
-  id: id,
-  distancia: 600,
-  caducaEn: DateTime(2100),
-  referencia: 'Portal de $id',
-  destino: domicilio == null ? 'Hospital' : null,
-  nota: 'Dos pares de zapatos',
-  recogida: const LatLng(22.4100, -79.9605),
-  destinoPunto: const LatLng(22.3700, -79.9605),
-  domicilio: domicilio,
-);
+SolicitudCercana solicitud(String id, {Domicilio? domicilio}) =>
+    SolicitudCercana(
+      id: id,
+      distancia: 600,
+      caducaEn: DateTime(2100),
+      referencia: 'Portal de $id',
+      destino: domicilio == null ? 'Hospital' : null,
+      nota: 'Dos pares de zapatos',
+      recogida: const LatLng(22.4100, -79.9605),
+      destinoPunto: const LatLng(22.3700, -79.9605),
+      domicilio: domicilio,
+    );
 
 List<SolicitudCercana> muchas(int n) => [
   for (var i = 0; i < n; i++) solicitud('s$i'),
@@ -54,9 +55,7 @@ final encendida = <String, Object>{
 /// Lo que hay que saber antes de ofertar. Con [subiendo], también lo que se ve al subir la hoja.
 void seSabeTodo({bool subiendo = false}) {
   for (final t in [
-    'Domicilio',
-    'Paquete · cabe en una mochila',
-    'Entregar',
+    'Entregar en',
     'Cerca de Calle Colón',
     'Ganas por llevarlo. Lo paga quien manda',
     'Le cobras a quien recibe',
@@ -65,6 +64,13 @@ void seSabeTodo({bool subiendo = false}) {
   ]) {
     expect(find.text(t, skipOffstage: !subiendo), findsOneWidget, reason: t);
   }
+  expect(
+    find.textContaining(
+      'Paquete · cabe en una mochila',
+      skipOffstage: !subiendo,
+    ),
+    findsOneWidget,
+  );
   expect(
     find.text('1\u00A0500 CUP', skipOffstage: !subiendo),
     findsNWidgets(2),
@@ -92,6 +98,8 @@ Future<void> bajarHasta(WidgetTester tester, String k) async {
 }
 
 void main() {
+  setUpAll(letraReal);
+
   test('al servidor se le dice tras cuál, y solo si la hay', () async {
     final cuerpos = <Object?>[];
     final supabase = SupabaseClient(
@@ -131,14 +139,23 @@ void main() {
       final pedidos = PedidosFalso()
         ..cercanas = [solicitud('d1', domicilio: paquete)];
       await conductor(tester, pedidos, lista: true);
-      seSabeTodo();
+      for (final t in [
+        'Domicilio · Paquete · cabe en una mochila',
+        'Portal de d1',
+        'Entregar en: Cerca de Calle Colón',
+        'Cobras 1\u00A0500 CUP y se los llevas a quien manda',
+      ]) {
+        expect(find.text(t), findsOneWidget, reason: t);
+      }
+      await tocar(tester, 'solicitud-d1');
+      seSabeTodo(subiendo: true);
+      await tocar(tester, 'ver-lista');
       pedidos.cercanas = [solicitud('v1')];
       await tocar(tester, 'boton-actualizar-solicitudes');
-      expect(clave('etiquetas-domicilio'), findsNothing);
-      expect(clave('cuentas-domicilio'), findsNothing);
-      expect(find.text('Recogida'), findsOneWidget);
-      expect(find.text('Destino'), findsOneWidget);
-      expect(find.text('Hospital'), findsOneWidget);
+      expect(find.textContaining('Domicilio'), findsNothing);
+      expect(find.textContaining('Cobras'), findsNothing);
+      expect(find.text('Portal de v1'), findsOneWidget);
+      expect(find.text('Llevar a: Hospital'), findsOneWidget);
     });
 
     testWidgets('sin cobro y pagando quien recibe', (tester) async {
@@ -147,17 +164,22 @@ void main() {
         ..cercanas = [
           solicitud(
             'd1',
-            domicilio: const Domicilio(
-              tipo: 'Comida',
-              paga: PagaEnvio.recibe,
-            ),
+            domicilio: const Domicilio(tipo: 'Comida', paga: PagaEnvio.recibe),
           ),
         ];
       await conductor(tester, pedidos, lista: true);
-      expect(find.textContaining('Lo paga quien recibe'), findsOneWidget);
-      expect(find.text('nada'), findsOneWidget);
-      expect(find.text('Se los llevas a quien manda'), findsNothing);
-      expect(find.text('Comida'), findsOneWidget);
+      expect(find.text('Solo cobras tu envío, a quien recibe'), findsOneWidget);
+      expect(find.text('Domicilio · Comida'), findsOneWidget);
+      await tocar(tester, 'solicitud-d1');
+      expect(
+        find.textContaining('Lo paga quien recibe', skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(find.text('nada', skipOffstage: false), findsOneWidget);
+      expect(
+        find.text('Se los llevas a quien manda', skipOffstage: false),
+        findsNothing,
+      );
     });
 
     testWidgets('de 20 en 20, sin repetidas y construyendo solo lo que se ve', (
@@ -166,7 +188,7 @@ void main() {
       movil(tester);
       final pedidos = PedidosFalso()..cercanas = muchas(45);
       await conductor(tester, pedidos, lista: true);
-      expect(find.text('20+ solicitudes cerca'), findsOneWidget);
+      expect(find.text('20+ cerca'), findsOneWidget);
       expect(pedidos.veces('cercanas'), 1);
       // Se alejó de la primera: ahora va detrás de la 19 y vuelve a venir.
       final todas = muchas(45);
@@ -177,13 +199,10 @@ void main() {
         'cercanas s19',
         'cercanas s38',
       ]);
+      expect(find.text('45 cerca', skipOffstage: false), findsOneWidget);
       expect(
-        find.text('45 solicitudes cerca', skipOffstage: false),
-        findsOneWidget,
-      );
-      expect(
-        find.byType(TarjetaSolicitud, skipOffstage: false).evaluate().length,
-        lessThan(12),
+        find.byType(FilaSolicitud, skipOffstage: false).evaluate().length,
+        lessThan(20),
       );
       // Al refrescar siguen todas.
       await refrescar(tester);
@@ -210,29 +229,31 @@ void main() {
       final pedidos = PedidosFalso()..porPagina = 30;
       pedidos.cercanas = muchas(30);
       await conductor(tester, pedidos, lista: true);
-      expect(find.text('30 solicitudes cerca'), findsOneWidget);
+      expect(find.text('30 cerca'), findsOneWidget);
       await bajarHasta(tester, 'solicitud-s29');
       expect(pedidos.veces('cercanas'), 1);
     });
   });
 
   group('el mapa', () {
-    testWidgets('lo dice todo, y «No me interesa» pasa a la siguiente', (
-      tester,
-    ) async {
+    testWidgets('lo dice todo, y «Paso» enseña a la siguiente', (tester) async {
       movil(tester);
       final pedidos = PedidosFalso()
         ..cercanas = [solicitud('d1', domicilio: paquete), solicitud('v1')];
       await conductor(tester, pedidos);
       seSabeTodo(subiendo: true);
       expect(
-        find.bySemanticsLabel(RegExp(r'^Domicilio\. Recogida a 600 m')),
-        findsOneWidget,
+        find.bySemanticsLabel(RegExp('Recogida a 600 m de ti')),
+        findsWidgets,
       );
-      await tocar(tester, 'no-me-interesa');
+      expect(find.text('Siguiente'), findsNothing);
+      await tester.tap(find.text('Paso'));
+      await tester.pumpAndSettle();
       expect(clave('ficha-v1'), findsOneWidget);
-      expect(clave('no-me-interesa'), findsNothing);
-      expect(clave('etiquetas-domicilio'), findsNothing);
+      // De un viaje no se pasa: se mira la siguiente.
+      expect(find.text('Paso'), findsNothing);
+      expect(find.text('Siguiente'), findsOneWidget);
+      expect(find.textContaining('Domicilio'), findsNothing);
       expect(pedidos.veces('cercanas'), 1);
     });
 
@@ -243,7 +264,7 @@ void main() {
         PedidosFalso()..cercanas = [solicitud('d1', domicilio: paquete)],
       );
       expect(clave('ficha-d1'), findsOneWidget);
-      expect(clave('no-me-interesa'), findsNothing);
+      expect(clave('solicitud-siguiente'), findsNothing);
     });
 
     testWidgets('al acercarse al final trae las siguientes sin mover la que '
@@ -266,7 +287,7 @@ void main() {
       movil(tester);
       final pedidos = PedidosFalso()..cercanas = muchas(25);
       await conductor(tester, pedidos);
-      await tocar(tester, 'solicitud-anterior');
+      await deslizar(tester, 200);
       expect(clave('ficha-s19'), findsOneWidget);
       pedidos.cercanas = [solicitud('n0'), ...muchas(25)];
       await refrescar(tester);
@@ -281,7 +302,7 @@ void main() {
     });
   });
 
-  testWidgets('«Tu oferta»: lo mismo antes y después de enviarla', (
+  testWidgets('El precio: lo mismo antes y después de enviarla', (
     tester,
   ) async {
     movil(tester, alto: 1800);
@@ -293,9 +314,9 @@ void main() {
       lista: true,
       memoria: {'oferta_precio': 200.0},
     );
-    await tocar(tester, 'ofrecer-d1');
+    await darPrecio(tester, 'd1');
     seSabeTodo();
-    expect(find.text('Recoger ahora · a 600 m'), findsOneWidget);
+    expect(find.textContaining('Recoges a 600 m · viaje de'), findsOneWidget);
     await tocar(tester, 'a-acordar');
     expect(find.textContaining('antes de recogerlo'), findsOneWidget);
     await tocar(tester, 'boton-enviar-oferta');
@@ -305,9 +326,8 @@ void main() {
   });
 
   group('«Acepto domicilios»', () {
-    bool encendido(WidgetTester tester) => tester
-        .widget<FilaInterruptor>(clave('interruptor-domicilios'))
-        .valor;
+    bool encendido(WidgetTester tester) =>
+        tester.widget<FilaInterruptor>(clave('interruptor-domicilios')).valor;
 
     testWidgets('con la función apagada no se ve', (tester) async {
       movil(tester);
@@ -332,6 +352,8 @@ void main() {
       pedidos.cercanas = [solicitud('v1')];
       await tocar(tester, 'destino-0');
       expect(pedidos.veces('cercanas'), 2);
+      // Miraba el domicilio: lo dice antes de poner otra.
+      await tocar(tester, 'ver-otra');
       expect(clave('ficha-v1'), findsOneWidget);
     });
 
@@ -398,26 +420,22 @@ void main() {
             escala: escala,
           );
           expect(clave('ofrecer-en-mapa').hitTestable(), findsOneWidget);
-          final enlace = find.byKey(
-            const Key('no-me-interesa'),
-            skipOffstage: false,
-          );
-          if (alto / escala > 520) {
-            expect(enlace.hitTestable(), findsOneWidget);
-          }
+          expect(find.text('Paso').hitTestable(), findsOneWidget);
           expect(
-            tester.getSize(enlace).height,
+            tester.getSize(clave('solicitud-siguiente')).height,
             greaterThanOrEqualTo(48),
           );
+          expect(clave('que-se-lleva').hitTestable(), findsOneWidget);
           if (escala < 2) {
-            expect(find.text('Domicilio').hitTestable(), findsOneWidget);
+            // Cuánto cobra y a quién se lo lleva, sin subir la hoja.
+            expect(clave('cobro-domicilio').hitTestable(), findsOneWidget);
           }
           expect(tester.takeException(), isNull);
           await tocar(tester, 'solicitud-siguiente');
           await tocar(tester, 'ver-lista');
           expect(clave('solicitud-d2'), findsOneWidget);
           expect(tester.takeException(), isNull);
-          await tocar(tester, 'ofrecer-d2');
+          await darPrecio(tester, 'd2');
           expect(clave('boton-enviar-oferta').hitTestable(), findsOneWidget);
           expect(tester.takeException(), isNull);
           await tocar(tester, 'boton-volver');
