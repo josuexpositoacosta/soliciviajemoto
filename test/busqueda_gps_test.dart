@@ -170,6 +170,11 @@ void main() {
         perfil: perfil,
         gps: gps,
         escalaTexto: escala,
+        // Donde estuvo la última vez: ahí se abre el mapa.
+        memoria: {
+          'copia.ultimaLectura':
+              '{"usuario":"u1","datos":{"punto":[22.4063,-79.9649],"en":${ahoraPrueba.millisecondsSinceEpoch}}}',
+        },
       );
       await tester.tap(find.byKey(const Key('interruptor-disponible')));
       // Si tarda más de un segundo, ya se ve que busca. Antes, el botón da vueltas.

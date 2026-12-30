@@ -39,7 +39,7 @@ insert into public.perfiles (id, nombre, rol, ciudad, telefono, telefono_visible
   (pg_temp.id('a1'), 'Ana', 'conductor', 'Mar', '+53 5 969 0002', true);
 insert into public.vehiculos (conductor_id, tipo, marca, chapa, color) values (pg_temp.id('a1'), 'moto', 'Suzuki', 'P969001', 'Roja');
 insert into public.dispositivos (usuario_id, instalacion_id, version_app)
-select pg_temp.id(s), 'mano-' || s, '0.3.0' from unnest(array['c1', 'a1']) s;
+select pg_temp.id(s), 'punto-a-mano-' || s, '0.3.0' from unnest(array['c1', 'a1']) s;
 insert into public.licencias (usuario_id, hasta) select pg_temp.id(s), now() + interval '30 days' from unnest(array['c1', 'a1']) s
 on conflict do nothing;
 update public.ajustes set cobro_desde = null, version_minima = null, version_ultima = null, comprobar_numero_sms = false;

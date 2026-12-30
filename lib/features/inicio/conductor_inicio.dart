@@ -59,6 +59,7 @@ import 'package:soliciviajemoto/features/ubicacion/bajo_techo.dart';
 import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart';
 import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/ciudad_gps.dart';
+import 'package:soliciviajemoto/features/ubicacion/sitio_sabido.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/ubicacion/vigia_ubicacion.dart';
 
@@ -277,6 +278,8 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   /// «Decir dónde estoy»: el mapa se abre en lo último que se sabe de él, y el GPS sigue buscando.
   Future<void> _decirDonde() async {
     if (_mapa != null) return;
+    // Desde que se miró pudo moverse.
+    ref.invalidate(sitioSabidoProvider);
     final mapa = _mapa = ElegirPuntoPantalla.abrir(
       context,
       titulo: 'Los clientes te verán aquí',
