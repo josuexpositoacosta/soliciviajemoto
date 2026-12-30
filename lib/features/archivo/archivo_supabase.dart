@@ -35,6 +35,7 @@ class SupabaseArchivo implements ArchivoRepositorio {
       'p_antes': ?antes,
       'p_antes_id': ?antesId,
       'p_desde': ?desde,
+      'p_cuantos': 20,
     });
     return PaginaViajes([
       for (final f in r['viajes'] as List)

@@ -97,6 +97,9 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
     final hora = estado.hora;
     final sinRed = fallo?.motivo == MotivoFallo.sinRed;
     final vacia = lista?.isEmpty ?? false;
+    // Detrás de lo que mandó el servidor no queda nada del teléfono.
+    final alFinal =
+        lista != null && !vacia && estado.frescos.contains(lista.last.id);
     final sugerido =
         ultimo != null &&
             lista != null &&
@@ -186,26 +189,39 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
                         ],
                       ),
                     ),
-                    // El servidor los manda todos (100 como mucho): aquí solo se construyen los que se ven.
                     ListaPorPartes<ConductorGuardado>(
                       filas: lista,
                       clave: (c) => c.id,
                       separador: const SizedBox(height: Medidas.sm),
-                      fila: (context, c, i) => switch (estado.quitando[c.id]) {
-                        final quitando? => _Quitado(
-                          key: Key('quitado-${c.id}'),
-                          conductor: c,
-                          enviando: quitando == Quitando.enviando,
-                        ),
-                        null => _Conductor(
-                          key: Key('conductor-${c.id}'),
-                          conductor: c,
-                          disponible: estado.reciente(ahora)
-                              ? c.disponible
-                              : null,
-                          fallo: estado.sinQuitar[c.id],
-                          primero: i == 0,
-                        ),
+                      hayMas: estado.mas && alFinal,
+                      pedirMas: (_) => unawaited(_control.verMas()),
+                      pidiendoMas: estado.cargandoMas && alFinal,
+                      refrescando: estado.cargando,
+                      fallo: estado.falloMas?.mensaje,
+                      fila: (context, c, i) {
+                        if (_visible &&
+                            estado.faltanPara(i + ListaPorPartes.cerca)) {
+                          // Fuera de la construcción: cambia el estado.
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) unawaited(_control.verMas());
+                          });
+                        }
+                        return switch (estado.quitando[c.id]) {
+                          final quitando? => _Quitado(
+                            key: Key('quitado-${c.id}'),
+                            conductor: c,
+                            enviando: quitando == Quitando.enviando,
+                          ),
+                          null => _Conductor(
+                            key: Key('conductor-${c.id}'),
+                            conductor: c,
+                            disponible: estado.reciente(ahora)
+                                ? c.disponible
+                                : null,
+                            fallo: estado.sinQuitar[c.id],
+                            primero: i == 0,
+                          ),
+                        };
                       },
                       // Solo mientras se pregunta: en la pestaña tapada gastaría batería girando.
                       mientras: estado.cargando

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/lista_por_partes.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 
-/// Los conductores cerca, en filas. Tocar una lleva a él en el mapa; la del último que se eligió queda marcada.
+/// Los conductores cerca, en filas. Es un sliver: va en unas `FilasDeHoja`. Tocar una lleva a él en el mapa; la del último que se eligió queda marcada.
 class ListaCerca extends StatefulWidget {
   const new({
     required this.conductores,
@@ -39,30 +40,28 @@ class _ListaCercaState extends State<ListaCerca> {
       todos.length,
       if (marcada < _tope) _tope else marcada + 1,
     ].reduce((a, b) => a < b ? a : b);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, c) in todos.take(n).indexed) ...[
-          if (i > 0) const Divider(height: 1),
-          if (i == marcada)
-            KeyedSubtree(
+    return ListaPorPartes<ConductorCerca>(
+      filas: todos.sublist(0, n),
+      clave: (c) => c.indice,
+      separador: const Divider(height: 1),
+      fila: (context, c, i) => i == marcada
+          ? KeyedSubtree(
               key: widget.claveElegido,
               child: _fila(context, i, c, marcada: true),
             )
-          else
-            _fila(context, i, c, marcada: false),
-        ],
-        if (n < todos.length) ...[
-          const SizedBox(height: Medidas.s),
-          Boton(
-            key: const Key('ver-mas'),
-            texto: 'Ver ${todos.length - n} más',
-            tipo: TipoBoton.tonal,
-            alto: Medidas.altoToque,
-            alPulsar: () => setState(() => _tope = n + _tanda),
-          ),
-        ],
-      ],
+          : _fila(context, i, c, marcada: false),
+      fin: n == todos.length
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(top: Medidas.s),
+              child: Boton(
+                key: const Key('ver-mas'),
+                texto: 'Ver ${todos.length - n} más',
+                tipo: TipoBoton.tonal,
+                alto: Medidas.altoToque,
+                alPulsar: () => setState(() => _tope = n + _tanda),
+              ),
+            ),
     );
   }
 

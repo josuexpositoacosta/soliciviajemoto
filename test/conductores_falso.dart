@@ -46,6 +46,9 @@ class ConductoresFalso implements ConductoresRepositorio {
   /// Lo que enseña cada ficha, por su identificador.
   final numerosDe = <String, NumerosFicha>{};
 
+  /// Si no es null, los que siguen a los primeros veinte fallan con esto.
+  PedidoFallido? falloMas;
+
   /// Todo falla hasta que se ponga a false.
   bool sinConexion = false;
 
@@ -74,8 +77,19 @@ class ConductoresFalso implements ConductoresRepositorio {
   }
 
   @override
-  Future<List<ConductorGuardado>> misConductores() =>
-      _hacer('lista', () => [...lista]);
+  Future<PaginaConductores> misConductores({String? antes, String? antesId}) {
+    if (antesId != null) fallo ??= falloMas;
+    return _hacer('lista${antesId == null ? '' : ' $antesId'}', () {
+      // Como el servidor: vale aunque a ese ya lo hayan quitado.
+      final siguen = antes != null
+          ? lista.where((c) => c.guardadoEn!.compareTo(antes) < 0)
+          : lista;
+      return PaginaConductores(
+        siguen.take(20).toList(),
+        mas: siguen.length > 20,
+      );
+    });
+  }
 
   @override
   Future<String> guardar(String solicitudId) =>
