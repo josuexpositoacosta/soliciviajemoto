@@ -163,7 +163,7 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                   if (domicilios || auxilio) ...[
                     ListaFilas(
                       key: const Key('que-recibes'),
-                      titulo: 'Recibo',
+                      titulo: 'Qué acepto',
                       filas: [
                         if (domicilios) const _FilaDomicilios(),
                         if (auxilio) const FilaQuieroAyudar(),

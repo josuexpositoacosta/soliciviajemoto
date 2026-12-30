@@ -385,13 +385,13 @@ const guiaPerfilConductor = GuiaAyuda(
     ),
     PasoAyuda(
       'que-recibes',
-      'Recibo',
+      'Qué acepto',
       'Domicilios: te salen con las solicitudes. Avisos de ayuda: te avisamos si un conductor cercano la necesita.',
     ),
     PasoAyuda(
       'visibilidad',
-      'Ven de mí',
-      'Mi ficha: te encuentran y ven tu nombre y transporte; en ella, tu chapa y tu teléfono si los enciendes. Que me guarden: quien viajó contigo te tiene en su lista.',
+      'Mi ficha',
+      'Que me encuentren: ven tu nombre y transporte, y tu chapa y tu teléfono si los enciendes. Que me guarden: quien viajó contigo te tiene en su lista.',
     ),
     PasoAyuda(
       'boton-datos-conductor',
