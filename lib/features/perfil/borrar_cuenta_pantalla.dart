@@ -144,7 +144,10 @@ class _BorrarCuentaState extends ConsumerState<BorrarCuentaPantalla> {
               ),
               for (final (icono, texto) in [
                 if (conductor) ...const [
-                  (Icons.payments, 'Los pagos que hiciste: importe y fecha'),
+                  (
+                    Icons.payments,
+                    'Los pagos que hiciste: importe, fecha y número de la transferencia',
+                  ),
                   (Icons.hail, 'Los viajes que hicieron contigo tus clientes'),
                   (
                     Icons.lock,
