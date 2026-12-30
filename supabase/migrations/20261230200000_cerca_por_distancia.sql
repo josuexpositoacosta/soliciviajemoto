@@ -13,12 +13,13 @@ set local lock_timeout = '5s';
 
 -- Una «función» sin interruptor, como «pago»: control la dibuja sola. Viaja al teléfono para que el filtro diga la cifra de verdad; la app
 -- que no la conozca no la mira.
-insert into public.funciones (clave, orden, nombre, que_hace, con_interruptor, encendida, desde_version) values
-  ('cercania', 10, 'Hasta dónde llega un pedido', 'A qué distancia se ven un cliente y un conductor, sean de la ciudad que sean.', false, true, '0.3.0');
+insert into public.funciones (clave, orden, nombre, que_hace, con_interruptor, encendida, desde_version, grupos) values
+  ('cercania', 10, 'Hasta dónde llega un pedido', 'A qué distancia se ven un cliente y un conductor, sean de la ciudad que sean.', false, true, '0.3.0',
+   array['Distancia']);
 -- Menos de 5 dejaría fuera pueblos vecinos. Más de 50 ya es otra provincia: el mapa y la lista se llenarían de quien no va a venir, y cada
 -- consulta miraría a miles.
-insert into privado.campos_funcion (funcion, orden, clave, tipo, minimo, maximo, inicial, al_telefono, unidad, titulo, que_cambia) values
-  ('cercania', 1, 'cer_km', 'numero', 5, 50, '10', true, 'km', 'A qué distancia se ven',
+insert into privado.campos_funcion (funcion, orden, clave, tipo, minimo, maximo, inicial, al_telefono, grupo, unidad, titulo, que_cambia) values
+  ('cercania', 1, 'cer_km', 'numero', 5, 50, '10', true, 'Distancia', 'km', 'A qué distancia se ven',
    'Vale al momento para todos, también en los pedidos abiertos. Los km de más de cada nivel se suman a estos.');
 
 create function privado.metros_de_cerca()
