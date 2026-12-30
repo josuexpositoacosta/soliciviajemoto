@@ -125,6 +125,7 @@ SQL
   } | sql -1 -f - >/dev/null
 done
 niveles_antes=$(sql -c "select viajes || ' ' || nivel from privado.niveles where usuario_id = '00000000-0000-0000-0000-0000000590f0'")
+del_mes=$(sql -c "select viajes from privado.niveles_clientes where conductor_id = '00000000-0000-0000-0000-0000000590f0'")
 sql -c "delete from solicitudes; delete from auth.users where id = '00000000-0000-0000-0000-0000000590f0'"
 
 # c1…c4 clientes, a1 y a2 conductores.
@@ -1190,13 +1191,14 @@ sql -c "update ajustes set dias_margen = 5, cobro_desde = null; update funciones
 
 # 11q. Los niveles (8H1). La prueba SQL usa distancias y va en «SQL con PostGIS»; aquí, lo de a la vez. Su nivel: nivel, viajes y novedades de a2.
 igual "los viajes de antes se cuentan al aplicarla" "3 1" "$niveles_antes"
+igual "y los de este mes gastan el tope con ese cliente" "3" "$del_mes"
 sql -c "update funciones set encendida = true, desde_version = '0.3.0' where clave = 'niveles'"
 su_nivel() { sql -c "select nivel || ' ' || viajes || ' · ' || (select count(*) from privado.novedades where tipo = 'niveles') from privado.niveles where usuario_id::text like '%8a2'"; }
 repasa() { servidor "select privado.repasar_niveles()" "${1:-0}"; }
 # con_nivel NIVEL VIAJES DÍAS: así está a2, con dos viajes en marcha; con más de 90 días, ya avisado y le toca bajar.
 con_nivel() {
   le_faltan 2
-  sql -c "delete from privado.niveles; insert into privado.niveles (usuario_id, nivel, viajes, ultimo_viaje, desde, avisado_en, baja_en)
+  sql -c "delete from privado.niveles; delete from privado.niveles_clientes; insert into privado.niveles (usuario_id, nivel, viajes, ultimo_viaje, desde, avisado_en, baja_en)
     select '00000000-0000-0000-0000-0000000008a2', $1, $2, d, d, case when $3 > 90 then now() - interval '16 days' end, case when $3 > 90 then now() - interval '1 day' end
     from (select now() - interval '$3 days' as d) x"
 }
@@ -1206,6 +1208,13 @@ igual "dos viajes a la vez: cuentan los dos y sube una vez" "bien bien 1 · 2 50
 con_nivel 1 49 0
 a_la_vez "terminar a2 c1 1" "terminar c1 c1"
 igual "el mismo viaje, terminado por los dos: cuenta uno" "bien bien 1 · 2 50 · 1" "$r1 $r2 $esperando · $(su_nivel)"
+# Los dos con c1, que ya lleva 2 de 3 este mes (8H4).
+con_nivel 1 10 0
+sql -c "update solicitudes set cliente_id = '00000000-0000-0000-0000-0000000008c1' where id = '$(id d1)'; insert into privado.niveles_clientes
+  values ('00000000-0000-0000-0000-0000000008a2', '00000000-0000-0000-0000-0000000008c1', date_trunc('month', now() at time zone 'America/Havana')::date, 2)"
+a_la_vez "terminar a2 c1 1" "terminar c1 d1"
+igual "dos viajes a la vez con el mismo cliente y sitio para uno: suma uno" "bien bien 1 · 1 11 · 0 · 3" \
+  "$r1 $r2 $esperando · $(su_nivel) · $(sql -c 'select viajes from privado.niveles_clientes')"
 con_nivel 1 50 0
 a_la_vez "como a2 'select public.mi_nivel()' 1" "repasa"
 igual "subir al mirarlo y en el repaso, a la vez" "bien bien 1 · 2 50 · 1" "$r1 $r2 $esperando · $(su_nivel)"
@@ -1226,7 +1235,7 @@ for v in 1 2 3 4 5 6; do
   wait
 done
 igual "6 vueltas de viajes, repaso y «Mi nivel» cruzados" "0 3 302" "$(grep -c 'ERROR' "$DIR/cruces" || true) $(su_nivel | cut -d· -f1 | xargs)"
-sql -c "update funciones set encendida = false, desde_version = null where clave = 'niveles'; delete from privado.niveles"
+sql -c "update funciones set encendida = false, desde_version = null where clave = 'niveles'; delete from privado.niveles; delete from privado.niveles_clientes"
 sin_invitados
 sql -c "delete from privado.codigos_invitar; delete from dispositivos; update funciones set encendida = false, desde_version = null where clave = 'referidos'"
 

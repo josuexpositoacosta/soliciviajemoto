@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
@@ -147,6 +148,29 @@ void main() {
     expect(find.text('Lo que perderías'), findsNothing);
   });
 
+  testWidgets('cuántos suman con cada cliente: solo si hay tope, con el número del servidor', (
+    tester,
+  ) async {
+    expect(MiNivel.leer(respuesta())!.topeCliente, isNull);
+    movil(tester, alto: 1200);
+    final servidor = ServidorFalso();
+    await _arrancar(tester, servidor);
+    await _entrar(tester);
+    expect(_clave('nivel-falta'), findsOneWidget);
+    expect(_clave('nivel-tope'), findsNothing);
+    for (final (tope, texto) in [
+      (4, 'Suman hasta 4 viajes al mes con cada cliente; los demás los cobras igual.'),
+      (1, 'Suma 1 viaje al mes con cada cliente; los demás los cobras igual.'),
+    ]) {
+      servidor.extra = {'tope_cliente': tope};
+      await ProviderScope.containerOf(tester.element(_clave('nivel-falta')))
+          .read(nivelProvider.notifier)
+          .abrir();
+      await tester.pumpAndSettle();
+      expect(find.text(texto), findsOneWidget);
+    }
+  });
+
   testWidgets('avisado: hasta cuándo, cómo evitarlo y qué cambiaría', (
     tester,
   ) async {
@@ -246,8 +270,13 @@ void main() {
       tester,
     ) async {
       movil(tester);
-      await _arrancar(tester, ServidorFalso(), escala: escala);
+      await _arrancar(
+        tester,
+        ServidorFalso()..extra = {'tope_cliente': 3},
+        escala: escala,
+      );
       await _entrar(tester);
+      expect(_clave('nivel-tope'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
