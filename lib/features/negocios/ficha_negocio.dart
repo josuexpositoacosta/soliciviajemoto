@@ -95,7 +95,12 @@ mixin FichaDeNegocio<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   void escribirWhatsapp(String numero) {
     abrirFuera(
       context,
-      ref.read(telefonoProvider).whatsapp(numero),
+      ref
+          .read(telefonoProvider)
+          .whatsapp(
+            numero,
+            'Hola, vi tu negocio «${(ficha ?? negocio).nombre}» en SoliciViajeMoto. ¿Me puedes dar información?',
+          ),
       siNo: 'No se pudo abrir WhatsApp. Su número es el $numero.',
     ).ignore();
     apuntar('llamada');

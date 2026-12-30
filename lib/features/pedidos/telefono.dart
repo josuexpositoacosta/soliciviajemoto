@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/pago/ayuda_pago.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Abre otras apps del teléfono: el marcador, los mensajes, la de mapas o el menú de compartir. Esta app no gasta internet
@@ -8,11 +9,11 @@ import 'package:url_launcher/url_launcher.dart';
 abstract class Telefono {
   Future<bool> llamar(String numero);
 
-  /// Los mensajes con [numero] y, si se da, [texto] ya escrito. No manda nada: lo toca la persona.
-  Future<bool> sms(String numero, [String? texto]);
+  /// Los mensajes con [numero] y [texto] ya escrito. No manda nada: lo toca la persona.
+  Future<bool> sms(String numero, String texto);
 
-  /// El chat de WhatsApp con [numero], con su 53.
-  Future<bool> whatsapp(String numero);
+  /// El chat de WhatsApp con [numero], con su 53, y [texto] ya escrito.
+  Future<bool> whatsapp(String numero, String texto);
 
   /// La app de mapas que elija el usuario, con [punto] marcado como [nombre].
   Future<bool> mapa(LatLng punto, String nombre);
@@ -38,15 +39,15 @@ class TelefonoDelSistema implements Telefono {
   Future<bool> llamar(String numero) => _abrir(uriTelefono('tel', numero));
 
   @override
-  Future<bool> sms(String numero, [String? texto]) =>
+  Future<bool> sms(String numero, String texto) =>
       _abrir(uriSms(numero, texto));
 
   @override
-  Future<bool> whatsapp(String numero) async {
+  Future<bool> whatsapp(String numero, String texto) async {
     try {
       // Sin esto, el enlace se abriría dentro de la app.
       return await launchUrl(
-        uriWhatsapp(numero),
+        uriWhatsapp(numero, texto),
         mode: LaunchMode.externalApplication,
       );
     } on Exception {
@@ -73,18 +74,20 @@ class TelefonoDelSistema implements Telefono {
 Uri uriTelefono(String esquema, String numero) =>
     Uri(scheme: esquema, path: numero.replaceAll(RegExp('[^0-9+]'), ''));
 
-/// `https://wa.me/5351234567`: solo cifras; a las 8 de Cuba se les pone el 53.
-Uri uriWhatsapp(String numero) {
+/// `https://wa.me/5351234567?text=Hola`: solo cifras; a las 8 de Cuba se les pone el 53.
+Uri uriWhatsapp(String numero, String texto) {
   final cifras = numero.replaceAll(RegExp('[^0-9]'), '');
-  return Uri.parse('https://wa.me/${cifras.length == 8 ? '53' : ''}$cifras');
+  return Uri.parse(
+    'https://wa.me/${cifras.length == 8 ? '53' : ''}$cifras?text=${Uri.encodeComponent(texto)}',
+  );
 }
 
-/// `sms:+5351234567?body=Hola`.
+/// `sms:+5351234567?body=Hola`. El texto va sin tildes: con ellas el SMS cuesta el doble.
 Uri uriSms(String numero, [String? texto]) {
   final uri = uriTelefono('sms', numero);
   return texto == null
       ? uri
-      : Uri.parse('$uri?body=${Uri.encodeComponent(texto)}');
+      : Uri.parse('$uri?body=${Uri.encodeComponent(textoParaSms(texto))}');
 }
 
 /// `geo:22.4,-79.9?q=22.4,-79.9(Recogida)`: la entienden todas las apps de mapas de Android.

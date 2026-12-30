@@ -241,7 +241,10 @@ void main() {
       expect(clave('boton-llamar'), findsOneWidget);
       await tocar(tester, 'boton-llamar');
       await tocar(tester, 'boton-sms');
-      expect(telefono.llamadas, ['tel +53 5 123 4567', 'sms +53 5 123 4567']);
+      expect(telefono.llamadas, [
+        'tel +53 5 123 4567',
+        'sms +53 5 123 4567 Hola, soy Yunior, vi tu contacto en SoliciViajeMoto. ¿Puedes llevarme?',
+      ]);
       expect(despues.llamadas, isEmpty, reason: 'sale de lo guardado');
     });
 

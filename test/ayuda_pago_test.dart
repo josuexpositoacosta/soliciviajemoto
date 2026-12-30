@@ -299,7 +299,13 @@ void main() {
           textoAyudaPago(perfil: null, guardado: g, pago: p);
       expect(
         texto(const PagoGuardado(), pago),
-        allOf(contains('Aviso 1043.'), contains('Transacción $numero.')),
+        allOf(
+          contains('Aviso 1043.'),
+          contains(
+            'Transacción terminada en ${numero.substring(numero.length - 4)}.',
+          ),
+          isNot(contains(numero)),
+        ),
       );
       // Puso su tarjeta donde iba el número.
       expect(

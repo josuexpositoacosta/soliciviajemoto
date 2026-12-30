@@ -131,8 +131,14 @@ Widget _acciones(
           icono: Icons.sms,
           texto: 'SMS',
           descripcion: 'Enviar SMS a $nombre',
-          alPulsar: () =>
-              contactar(context, ref, Medio.sms, telefono, origen: null),
+          alPulsar: () => contactar(
+            context,
+            ref,
+            Medio.sms,
+            telefono,
+            origen: null,
+            asunto: asuntoAyuda,
+          ),
         ),
       ],
       ...mas,
