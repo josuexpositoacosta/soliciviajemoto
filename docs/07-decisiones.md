@@ -81,3 +81,9 @@ Valores propuestos que el admin puede cambiar en la tabla `ajustes` (fase 6) o q
 - **«Pedir domicilio»** tiene su propio botón en el inicio del cliente, debajo de «Pedir viaje», que siempre pide un viaje.
 - **Perfil del conductor:** arriba, «Acepto domicilios», «Quiero ayudar a otros» e «Invitar»; después, «Lo que ven los clientes».
 - **Aviso de ayuda con la app escondida:** no se acelera; se espera a Firebase.
+
+## Decididas por Josué el 30-12-2026
+
+- **Invitar, siendo cliente:** por ahora no gana nada. Puede pasar la app a otros, pero ninguna pantalla le promete premio.
+- **Hora de Cuba:** la de la app es la buena. Este invierno Cuba no volvió a la hora normal; muchos teléfonos van una hora por detrás.
+- **Avisos con la app cerrada (7.1):** publicada la parte del servidor, apagada, hasta ver que Firebase llega por la red cubana.
