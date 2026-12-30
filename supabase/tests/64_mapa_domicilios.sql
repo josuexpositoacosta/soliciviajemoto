@@ -37,7 +37,7 @@ insert into public.vehiculos (conductor_id, tipo, marca, chapa, color)
 select pg_temp.id(s), 'moto', 'Suzuki', 'P96400' || right(s, 1), 'Roja' from unnest(array['a1', 'a2', 'a3', 'a4', 'a5']) s;
 insert into public.dispositivos (usuario_id, instalacion_id, version_app)
 select pg_temp.id(s), 'mapadomi-' || s, case when s in ('c2', 'a3') then '0.2.0' else '0.3.0' end from unnest(array['c1', 'c2', 'a1', 'a2', 'a3', 'a5']) s;
-insert into public.licencias (usuario_id, hasta) select pg_temp.id(s), now() + interval '30 days' from unnest(array['a1', 'a2', 'a3', 'a4', 'a5']) s
+insert into public.licencias (usuario_id, hasta) select pg_temp.id(s), now() + interval '30 days' from unnest(array['c1', 'c2', 'a1', 'a2', 'a3', 'a4', 'a5']) s
 on conflict do nothing;
 update public.ajustes set cobro_desde = null, version_minima = null, version_ultima = null, comprobar_numero_sms = false;
 update public.perfiles set disponible = true where ciudad = 'Mapadomilandia' and rol = 'conductor';
