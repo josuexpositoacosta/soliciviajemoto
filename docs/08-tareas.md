@@ -17,6 +17,7 @@ Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfo
 5. **Dos teléfonos a la vez:** falta el Xiaomi encendido.
 6. **Plazos de Versiones en control:** si guardó alguno desde noviembre, mirar que la fecha sea la que quería (el fallo de la hora la adelantaba un día; ya corregido).
 7. **Ayuda «?» del inicio:** «Pedir domicilio» no sale en ella porque ya tiene los 5 pasos que caben. ¿Quitar «Tus conductores» para ponerlo?
+8. **Panel de Supabase:** permiso para dejar como única entrada Google, la que usa la app. Las cuentas que hay ya entran así.
 
 **Decidido por Josué el 30-12-2026:**
 
@@ -397,6 +398,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | 8K1 | Base: primer paso del repaso de seguridad de las cuentas, solo apuntar; control lo ve. No cambia nada para nadie. Antes de cobrar | P1 | 🏋️ | 8B16 | 🔄 |
+| 8K2 | Control: ver la foto de un negocio antes de aprobarla y motivo «La foto no es del negocio»; lista de cuentas de la 8K1; «Ver más» en los historiales; y lo que deje la 8H4. **La foto, antes de encender Negocios** | P2 | 🏋️ | 8F5, 8A0c, 8H4, 8K1 | ⬜ |
 
 ### Grupo J · Control fácil de entender y con recorrido
 
