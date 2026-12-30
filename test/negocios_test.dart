@@ -14,6 +14,10 @@ import 'inicio_test.dart' show conductor;
 import 'pedidos_falso.dart';
 import 'pedir_test.dart' show tocar;
 
+/// Un punto, en base64.
+const fotoDePrueba =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
 class ServidorFalso {
   final llamadas = <(String, Map<String, dynamic>)>[];
   bool sinRed = false;
@@ -61,6 +65,7 @@ class ServidorFalso {
         'telefono': '50000000',
         'whatsapp': '5350000000',
         'domicilios': true,
+        'foto': 'f1',
         'articulos': {
           'cuantos': 6,
           'filas': [
@@ -68,6 +73,7 @@ class ServidorFalso {
           ],
         },
       },
+      'foto_negocio' => fotoDePrueba,
       _ => null,
     };
   }
@@ -244,6 +250,29 @@ void main() {
     await tocar(tester, 'mandar-denuncia');
     expect(servidor.llamadas.last.$2['p_motivo'], 'El precio no es ese');
     expect(find.text('Gracias por avisar'), findsOneWidget);
+  });
+
+  testWidgets('la foto se baja solo al tocar «Ver foto», y una vez', (
+    tester,
+  ) async {
+    movil(tester);
+    final servidor = ServidorFalso();
+    await _abrir(tester, servidor);
+    await tocar(tester, 'negocio-n1');
+    expect(servidor.funciones, isNot(contains('foto_negocio')));
+    servidor.sinRed = true;
+    await tocar(tester, 'ver-foto-negocio');
+    expect(find.text('Sin internet no se puede traer la foto.'), findsOneWidget);
+    servidor.sinRed = false;
+    await tocar(tester, 'reintentar-foto');
+    expect(find.byKey(const Key('foto-del-negocio')), findsOneWidget);
+    expect(servidor.llamadas.last.$2, {'p_id': 'n1', 'p_foto': 'f1'});
+    Navigator.of(tester.element(find.byKey(const Key('foto-del-negocio')))).pop();
+    await tester.pumpAndSettle();
+    final antes = servidor.llamadas.length;
+    await tocar(tester, 'ver-foto-negocio');
+    expect(find.byKey(const Key('foto-del-negocio')), findsOneWidget);
+    expect(servidor.llamadas, hasLength(antes));
   });
 
   testWidgets('pedir a domicilio pone la recogida en el negocio', (

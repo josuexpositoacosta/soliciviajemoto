@@ -174,6 +174,8 @@ const enteros = <String, List<int>>{
   'lib/features/negocios/catalogo_hojas.dart': [0, 1, 0, 0],
   // La fila de secciones.
   'lib/features/negocios/catalogo_pantalla.dart': [0, 1, 0, 0],
+  // La hoja con las tres cosas que se pueden hacer con la foto.
+  'lib/features/negocios/foto_pantalla.dart': [0, 1, 0, 0],
   // Formulario.
   'lib/features/perfil/perfil_pantalla.dart': [0, 1, 0, 0],
 };

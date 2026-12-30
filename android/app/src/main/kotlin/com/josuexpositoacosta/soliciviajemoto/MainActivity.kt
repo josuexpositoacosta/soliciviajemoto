@@ -5,8 +5,10 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import com.google.android.gms.auth.api.phone.SmsRetriever
 import com.google.android.gms.common.api.ResolvableApiException
 import io.flutter.embedding.android.FlutterActivity
@@ -24,6 +26,7 @@ class MainActivity : FlutterActivity() {
     private var alResponder: (() -> Unit)? = null
     private var alActivar: ((Boolean?) -> Unit)? = null
     private var alPreguntar: ((Boolean?, String?) -> Unit)? = null
+    private var alElegir: ((Boolean, Uri?) -> Unit)? = null
 
     /** Se ve, aunque tenga algo encima. */
     var aLaVista = false
@@ -71,6 +74,7 @@ class MainActivity : FlutterActivity() {
         CanalActualizar(applicationContext, flutterEngine)
         CanalPago(applicationContext, flutterEngine)
         CanalSms(applicationContext, flutterEngine)
+        CanalFoto(applicationContext, flutterEngine)
         // El motor puede vivir más que esta pantalla: lo que sigue va con el contexto de la app.
         val contexto = applicationContext
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "soliciviajemoto/actividades")
@@ -150,6 +154,35 @@ class MainActivity : FlutterActivity() {
         responder?.invoke(permitio, texto)
     }
 
+    /** El selector de fotos de Android, que no pide permiso: false si no se pudo abrir y, si eligió una, cuál. */
+    fun elegirFoto(alContestar: (Boolean, Uri?) -> Unit) {
+        // Dos toques seguidos: el selector ya está abierto y contesta al primero.
+        if (alElegir != null) return alContestar(true, null)
+        alElegir = alContestar
+        val suelta = Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
+        val selectores = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            listOf(Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*"), suelta)
+        } else {
+            listOf(suelta)
+        }
+        for (selector in selectores) {
+            try {
+                @Suppress("DEPRECATION")
+                startActivityForResult(selector, PEDIR_FOTO)
+                return
+            } catch (_: ActivityNotFoundException) {
+                // Este teléfono no trae ese.
+            }
+        }
+        responderFoto(false, null)
+    }
+
+    private fun responderFoto(se: Boolean, uri: Uri?) {
+        val responder = alElegir
+        alElegir = null
+        responder?.invoke(se, uri)
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         when (requestCode) {
             PEDIR_PRECISION -> {
@@ -162,6 +195,7 @@ class MainActivity : FlutterActivity() {
                 data?.removeExtra(SmsRetriever.EXTRA_SMS_MESSAGE)
                 responderSms(permitio, texto)
             }
+            PEDIR_FOTO -> responderFoto(true, if (resultCode == RESULT_OK) data?.data else null)
             else -> super.onActivityResult(requestCode, resultCode, data)
         }
     }
@@ -173,6 +207,7 @@ class MainActivity : FlutterActivity() {
         alActivar?.invoke(null)
         alActivar = null
         responderSms(null, null)
+        responderFoto(true, null)
         super.onDestroy()
     }
 
@@ -181,6 +216,7 @@ class MainActivity : FlutterActivity() {
         const val PEDIR_NOTIFICACIONES = 7301
         const val PEDIR_PRECISION = 7302
         const val PEDIR_SMS = 7303
+        const val PEDIR_FOTO = 7304
         val motores: FlutterEngineCache get() = FlutterEngineCache.getInstance()
 
         /** Dónde está el mapa dentro del APK (va sin comprimir) y dónde guardar la copia, que no entra en la copia de seguridad. */

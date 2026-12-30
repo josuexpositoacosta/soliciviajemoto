@@ -26,6 +26,7 @@ import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/invitar/invitar.dart';
 import 'package:soliciviajemoto/features/niveles/nivel.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/negocios/foto_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
 import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
 import 'package:soliciviajemoto/features/numero/numero.dart';
@@ -64,7 +65,12 @@ Future<void> main() async {
   Future<Object?> negocios(String funcion, Map<String, dynamic> datos) =>
       supabase
           .rpc<dynamic>(funcion, params: datos)
-          .timeout(SupabaseUso.espera);
+          .timeout(
+            // Unos 80 KB: con mala conexión no caben en la espera de lo demás.
+            funcion == subirFoto || funcion == traerFoto
+                ? const Duration(minutes: 2)
+                : SupabaseUso.espera,
+          );
   final porMandar = PorMandar(
     usuario: () => supabase.auth.currentUser?.id,
     servidor: negocios,

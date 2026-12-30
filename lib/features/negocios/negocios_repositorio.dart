@@ -2,7 +2,9 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -10,6 +12,7 @@ import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
+import 'package:soliciviajemoto/features/negocios/foto_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
@@ -79,6 +82,19 @@ class NegociosRepositorio {
 
   Future<void> denunciar(Map<String, dynamic> datos) =>
       _servidor('denunciar_negocio', datos);
+
+  static const _fotosAMano = 5;
+  final _fotos = <String, Uint8List>{};
+
+  /// La [foto] de un negocio, o de la caché: volver a verla no gasta datos.
+  Future<Uint8List> foto(String id, String foto) async {
+    if (_fotos.remove(foto) case final vista?) return _fotos[foto] = vista;
+    final r = await _servidor(traerFoto, {'p_id': id, 'p_foto': foto});
+    if (r is! String) throw const FormatException(traerFoto);
+    final bytes = base64Decode(r);
+    if (_fotos.length >= _fotosAMano) _fotos.remove(_fotos.keys.first);
+    return _fotos[foto] = bytes;
+  }
 
   // Lo del dueño. Repetir cualquiera de estas no cambia nada: el id lo pone el teléfono.
 

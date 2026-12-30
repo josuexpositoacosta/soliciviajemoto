@@ -12,6 +12,7 @@ import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/negocios/cerrar_negocio_pantalla.dart';
+import 'package:soliciviajemoto/features/negocios/foto_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/mis_articulos_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
@@ -84,6 +85,13 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
         // Sigue guardado y se ve en la lista.
       }
       await _control.pedir();
+      if (mounted) {
+        ref
+            .read(porMandarProvider)
+            .fotos
+            .enviar(ref.read(servidorNegociosProvider))
+            .ignore();
+      }
     } on Exception catch (e) {
       fallo = e;
       if (mounted) ref.read(funcionesProvider.notifier).siSeApago(e);
@@ -158,7 +166,7 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
       titulo: sinMandar ? '¿Borrar lo que escribiste?' : '¿Borrar «${n.nombre}»?',
       detalle: sinMandar
           ? 'Tendrás que empezar de nuevo.'
-          : 'Se borran la ficha, los precios, las ofertas y las visitas. No se puede deshacer.'
+          : 'Se borran la ficha, la foto, los precios, las ofertas y las visitas. No se puede deshacer.'
                 '${n.fase == FaseNegocio.publicado ? ' Si es por unos días, mejor «Cerrar unos días».' : ''}',
       si: 'Sí, borrar',
       no: 'No, dejarlo',
@@ -247,6 +255,7 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
     final ahora = ref.read(relojProvider)();
     final listas = ref.watch(listasNegociosProvider);
     final sinMandar = mios.fila(n.id) == null;
+    final foto = ref.watch(fotoSinSubirProvider(n.id)).value;
     const hueco = SizedBox(height: Medidas.sm);
     final categorias = [
       for (final id in [
@@ -256,7 +265,13 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
         if (id is int) ?listas.categoria(id)?.nombre,
     ].join(' y ');
     final (icono, titulo, texto, tono) = _estado(n, ahora, listas);
-    final filas = _filas(mios, n, ahora, listas);
+    final filas = _filas(
+      mios,
+      n,
+      ahora,
+      listas,
+      conFoto: foto != null && !foto.lista,
+    );
     return [
       if (_fallo != null) ...[
         Nota(
@@ -333,6 +348,17 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
           texto: error,
           icono: Icons.error,
           tono: TonoNota.error,
+        ),
+      ],
+      if (foto != null && (foto.lista || foto.motivo != null)) ...[
+        hueco,
+        Nota(
+          key: const Key('foto-sin-subir'),
+          texto: foto.motivo == null
+              ? 'Tu foto está guardada en este teléfono y se manda sola cuando haya internet.'
+              : 'No se puso tu foto: ${foto.motivo}. Toca «Cambiar datos» para elegir otra.',
+          icono: foto.motivo == null ? Icons.image : Icons.error,
+          tono: foto.motivo == null ? null : TonoNota.error,
         ),
       ],
       if (n.semana case final s? when n.fase == FaseNegocio.publicado) ...[
@@ -512,9 +538,10 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
     MisNegocios mios,
     MiNegocio n,
     DateTime ahora,
-    ListasNegocios listas,
-  ) {
-    final pendiente = mios.borradores[n.id] != null;
+    ListasNegocios listas, {
+    required bool conFoto,
+  }) {
+    final pendiente = conFoto || mios.borradores[n.id] != null;
     final cambiar = FilaAccion(
       key: const Key('cambiar-datos'),
       icono: Icons.edit,
@@ -523,7 +550,7 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
       detalle: pendiente
           ? 'Tienes cambios escritos sin guardar'
           : n.aprobado
-          ? 'Si cambias el nombre o el sitio, lo revisamos antes'
+          ? 'Nombre, sitio y foto se revisan antes'
           : 'Nombre, sitio, teléfono y horario',
       alPulsar: () => _cambiar(n),
     );
