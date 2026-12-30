@@ -535,7 +535,7 @@ class _MapaConHojaState extends State<MapaConHoja>
       // Un dp menos por los redondeos, y siempre queda hoja de la que tirar.
       if (widget.arribaALaVista)
         math.max(
-          2.0 * Medidas.altoToque,
+          Medidas.altoToque,
           alto - _medidaArriba - _medidaAbajo - _sobresale - 1,
         ),
     ].reduce(math.min);
