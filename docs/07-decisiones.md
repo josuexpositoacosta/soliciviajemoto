@@ -95,4 +95,9 @@ Valores propuestos que el admin puede cambiar en la tabla `ajustes` (fase 6) o q
 - **Foto de un negocio quitada desde control:** al dueño se le dice el motivo.
 - **WhatsApp y SMS:** se abren siempre con el mensaje ya escrito, según desde dónde se llega.
 - **Privacidad:** contacto, el WhatsApp de ayuda; edad mínima, 18 años; se promete «No vendemos tus datos» y nada sobre publicidad.
+- **El conductor también puede decir dónde está** en el mapa si el GPS no llega; el GPS sigue y corrige el punto. Al cliente se le dice hasta entonces.
+- **«¿Sigues aquí?»:** cada 3 h con el punto a mano. Sin respuesta deja de estar disponible.
+  - Decidido por Claude, se puede cambiar en control: 10 min para contestar, y la misma pregunta con 20 min sin posición.
+- **Mejorar la ubicación:** aviso que se puede cerrar, para los dos. Decidido por Claude: cerrado, no vuelve en 7 días.
+- **Borrar la cuenta en pausa:** el conductor también lo tiene en esa pantalla, porque no llega a Perfil.
 - **Token corto (O2):** se prueba; si algo falla, se apaga.

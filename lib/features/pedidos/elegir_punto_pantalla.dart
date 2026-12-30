@@ -187,7 +187,9 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
     } on Exception {
       // Sin dirección el punto vale igual.
     }
-    if (mounted) Navigator.of(context).pop(PuntoElegido(punto, lugar));
+    // Pudo cerrarla quien la abrió mientras se buscaba la dirección.
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    Navigator.of(context).pop(PuntoElegido(punto, lugar));
   }
 
   @override

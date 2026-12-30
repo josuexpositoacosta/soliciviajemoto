@@ -15,6 +15,7 @@ import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ciudad_gps.dart';
+import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/ubicacion/vigia_ubicacion.dart';
 
@@ -66,9 +67,11 @@ class EstadoTurno {
     this.aviso = AvisoTurno.disponible,
     this.cortado = false,
     this.sinGps,
+    this.aMano = false,
+    this.dejado = false,
   });
 
-  /// La última del GPS.
+  /// La última del GPS, o el punto que puso él mientras el GPS no dé uno mejor ([aMano]).
   final LecturaGps? lectura;
 
   /// La última que llegó al servidor.
@@ -81,12 +84,18 @@ class EstadoTurno {
   /// Por qué el GPS no da posiciones; null si las da.
   final GpsNoDisponible? sinGps;
 
+  final bool aMano;
+
+  /// No contestó si seguía ahí y se le quitó «Disponible».
+  final bool dejado;
+
   EstadoTurno conSinGps(GpsNoDisponible? sinGps) => EstadoTurno(
     lectura: lectura,
     enviada: enviada,
     aviso: aviso,
     cortado: cortado,
     sinGps: sinGps,
+    aMano: aMano,
   );
 
   EstadoTurno con({
@@ -94,12 +103,14 @@ class EstadoTurno {
     LatLng? enviada,
     AvisoTurno? aviso,
     bool? cortado,
+    bool? aMano,
   }) => EstadoTurno(
     lectura: lectura ?? this.lectura,
     enviada: enviada ?? this.enviada,
     aviso: aviso ?? this.aviso,
     cortado: cortado ?? this.cortado,
     sinGps: sinGps,
+    aMano: aMano ?? this.aMano,
   );
 }
 
@@ -140,6 +151,9 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
   bool _hayRed = true;
   bool _despierto = false;
 
+  /// El punto a mano que el servidor ya tiene marcado: repetirlo es un «sigo aquí» como los demás.
+  LatLng? _marcado;
+
   /// Se está preguntando por una ayuda: el teléfono no debe dormirse aún.
   bool _preguntando = false;
 
@@ -159,8 +173,7 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
   bool get _ayudando {
     if (_conductor == null) return false;
     final ayuda = ref.read(auxilioProvider);
-    return ayuda.enCamino &&
-        (ayuda.actual!.caducaEn?.isAfter(_ahora) ?? false);
+    return ayuda.enCamino && (ayuda.actual!.caducaEn?.isAfter(_ahora) ?? false);
   }
 
   bool get _disponible => _conductor?.disponible ?? false;
@@ -229,8 +242,67 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
   /// Lanza una excepción si no llega.
   Future<void> enviarAhora(LatLng punto) async {
     final turno = Turno(ahora: ref.read(relojProvider))..posicion(punto);
-    if (!_enMarcha) _turno = turno;
+    if (!_enMarcha) {
+      _turno = turno;
+      _olvidarAMano();
+    }
     unawaited(_mirarAyuda(await _enviar(turno)));
+  }
+
+  /// Dice en el mapa dónde está, antes de ponerse disponible o ya estándolo. Lanza [RegistroFallido] si el servidor no lo
+  /// recibe o no lo quiere, y entonces todo sigue como estaba.
+  Future<void> ponerAMano(LatLng punto) async {
+    await ref.read(perfilRepositorioProvider).ponerAMano(punto).timeout(_plazo);
+    if (!ref.mounted) return;
+    _marcado = punto;
+    final turno = _enMarcha ? _turno! : Turno(ahora: ref.read(relojProvider));
+    turno
+      ..ponerAMano(punto)
+      ..sinPreguntas()
+      ..empezarEnvio()
+      ..enviado();
+    _turno = turno;
+    _guardarAMano();
+    _apuntarSitio(punto);
+    if (!_enMarcha) return;
+    state = state.con(
+      lectura: LecturaGps(punto, 0),
+      enviada: punto,
+      aMano: true,
+    );
+    _revisar();
+  }
+
+  /// Para seguir ahí si el teléfono cierra la app.
+  void _guardarAMano() {
+    final turno = _turno;
+    final id = ref.read(perfilProvider).value?.id;
+    if (id == null || turno == null) return;
+    if ((turno.aMano, turno.aManoEn) case (final p?, final en?)) {
+      unawaited(
+        ref.read(copiaLocalProvider).guardar(id, ParteCopia.aMano, {
+          'punto': [p.latitude, p.longitude],
+          'en': en.millisecondsSinceEpoch,
+        }),
+      );
+    }
+  }
+
+  void _olvidarAMano() {
+    _marcado = null;
+    unawaited(ref.read(copiaLocalProvider).quitar(ParteCopia.aMano));
+  }
+
+  /// En el teléfono siempre, haya red o no: la próxima vez el mapa abre aquí.
+  void _apuntarSitio(LatLng punto) {
+    if (ref.read(perfilProvider).value?.id case final id?) {
+      unawaited(
+        ref.read(copiaLocalProvider).guardar(id, ParteCopia.ultimaLectura, {
+          'punto': [punto.latitude, punto.longitude],
+          'en': _ahora.millisecondsSinceEpoch,
+        }),
+      );
+    }
   }
 
   /// Deja de estar disponible aunque no haya red: aquí ya, y en el servidor en cuanto se pueda.
@@ -249,9 +321,23 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
     }
   }
 
-  /// «Sigo trabajando».
+  /// No contestó: se le quita y se le dice, también con la app escondida.
+  Future<void> _dejarSolo() async {
+    if (_dejando) return;
+    if (_conServicio && !appALaVista) unawaited(_servicio.despedir());
+    await dejar();
+    if (ref.mounted && !_enMarcha) state = const EstadoTurno(dejado: true);
+  }
+
+  /// «Sigo trabajando» o «Sigo aquí».
   void seguir() {
-    _turno?.seguir();
+    final turno = _turno;
+    if (turno == null) return;
+    turno.seguir();
+    if (turno.aMano case final punto?) {
+      _guardarAMano();
+      state = state.con(lectura: LecturaGps(punto, 0), aMano: true);
+    }
     _revisar();
   }
 
@@ -327,12 +413,14 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
       ..cadencia = _ayudando
           ? Cadencia.recogida
           : Cadencia.segun(ref.read(recogidasProvider), _ahora)
-      ..gpsSinRed = appALaVista || _enViaje;
-    // «¿Sigues trabajando?» es para quien está disponible.
-    if (!trabaja) turno.seguir();
+      ..gpsSinRed = appALaVista || _enViaje
+      ..enViaje = _enViaje
+      ..ajustes = ref.read(funcionesProvider).ubicacion;
+    // Las preguntas son para quien está disponible.
+    if (!trabaja) turno.sinPreguntas();
     final paso = turno.paso();
     if (paso.parar) {
-      unawaited(dejar());
+      unawaited(_dejarSolo());
       return;
     }
     final aviso = !trabaja
@@ -358,7 +446,14 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
   void _empezar() {
     _enMarcha = true;
     final nuevo = _turno == null;
-    _turno ??= Turno(ahora: ref.read(relojProvider));
+    final turno = _turno ??= Turno(ahora: ref.read(relojProvider));
+    state = turno.aMano == null
+        ? state.con()
+        : state.con(
+            lectura: LecturaGps(turno.aMano!, 0),
+            enviada: turno.aMano,
+            aMano: true,
+          );
     if (!_hayRed) _turno!.red(hay: false);
     unawaited(_apuntarInicio(mirarCorte: nuevo));
   }
@@ -371,8 +466,40 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
     final cortado = mirarCorte && await copia.marcado(id, Marca.turnoAbierto);
     if (!ref.mounted || !_enMarcha) return;
     if (cortado) state = state.con(cortado: true);
+    if (mirarCorte) await _recordarSitio(id);
+    if (!ref.mounted || !_enMarcha) return;
     await copia.marcar(id, Marca.turnoAbierto, puesta: true);
   }
+
+  /// Abre la app estando disponible: sigue en el punto que puso, si el GPS no contestó antes. Si no puso ninguno, se recuerda
+  /// dónde estaba por si hay que preguntárselo.
+  Future<void> _recordarSitio(String id) async {
+    final copia = ref.read(copiaLocalProvider);
+    final suyo = _leerSitio(await copia.leer(id, ParteCopia.aMano));
+    final ultimo = _leerSitio(await copia.leer(id, ParteCopia.ultimaLectura));
+    final turno = _turno;
+    if (!ref.mounted || !_enMarcha || turno == null || !turno.sinPosicion) {
+      return;
+    }
+    if (suyo != null) {
+      turno.ponerAMano(suyo.punto, en: suyo.en);
+      state = state.con(lectura: LecturaGps(suyo.punto, 0), aMano: true);
+      _revisar();
+    } else if (ultimo != null &&
+        _ahora.difference(ultimo.en).abs() < PuntoConfirmado.vale) {
+      turno.sitio ??= ultimo.punto;
+    }
+  }
+
+  static ({LatLng punto, DateTime en})? _leerSitio(
+    Map<String, dynamic>? datos,
+  ) => switch (datos) {
+    {'punto': [final num lat, final num lon], 'en': final int en} => (
+      punto: LatLng(lat.toDouble(), lon.toDouble()),
+      en: DateTime.fromMillisecondsSinceEpoch(en),
+    ),
+    _ => null,
+  };
 
   void _parar() {
     if (!_enMarcha) return;
@@ -384,6 +511,7 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
     if (_conServicio) unawaited(_servicio.parar());
     _conServicio = false;
     _hayRed = true;
+    _olvidarAMano();
     state = const EstadoTurno();
     unawaited(ref.read(copiaLocalProvider).desmarcar(Marca.turnoAbierto));
   }
@@ -419,8 +547,13 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
           (l) {
             if (vez != _vez) return;
             _vigia.mirar(si: false);
-            state = state.con(lectura: l).conSinGps(null);
-            _turno?.posicion(l.punto);
+            if (!(_turno?.posicion(l.punto, error: l.error()) ?? true)) {
+              // Vale más lo que dijo él.
+              state = state.conSinGps(null);
+              return _revisar();
+            }
+            if (state.aMano) _olvidarAMano();
+            state = state.con(lectura: l, aMano: false).conSinGps(null);
             // Con un cliente, la ciudad por la que pasa no cuenta. Preguntarla gastaría datos.
             if (!_enViaje) {
               unawaited(
@@ -453,18 +586,16 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
   Future<AuxilioDicho?> _enviar(Turno turno) async {
     final punto = turno.empezarEnvio();
     if (punto == null) return null;
-    // En el teléfono siempre, haya red o no: la próxima vez el mapa abre aquí.
-    if (ref.read(perfilProvider).value?.id case final id?) {
-      unawaited(
-        ref.read(copiaLocalProvider).guardar(id, ParteCopia.ultimaLectura, {
-          'punto': [punto.latitude, punto.longitude],
-          'en': _ahora.millisecondsSinceEpoch,
-        }),
-      );
-    }
+    _apuntarSitio(punto);
     try {
       AuxilioDicho? dicho;
-      if (_conAyuda) {
+      if (turno.aMano == punto && _marcado != punto) {
+        await ref
+            .read(perfilRepositorioProvider)
+            .ponerAMano(punto)
+            .timeout(_plazo);
+        _marcado = punto;
+      } else if (_conAyuda) {
         dicho = await ref
             .read(auxilioRepositorioProvider)
             .enviarPosicion(punto)
@@ -478,6 +609,14 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
       turno.enviado();
       if (ref.mounted) state = state.con(enviada: punto);
       return dicho;
+    } on RegistroFallido catch (e) {
+      turno.fallo();
+      if (!e.sinRed && turno.aMano == punto) {
+        turno.quitarAMano();
+        _olvidarAMano();
+        if (ref.mounted) state = state.con(aMano: false);
+      }
+      rethrow;
     } on Object {
       turno.fallo();
       rethrow;

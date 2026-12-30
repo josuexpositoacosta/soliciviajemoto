@@ -51,7 +51,7 @@ const guiaInicioConductor = GuiaAyuda(
     PasoAyuda(
       'interruptor-disponible',
       'Disponible o no',
-      'Toca aquí para empezar o dejar de recibir pedidos.',
+      'Toca aquí para empezar o dejar de recibir pedidos. Si el GPS no llega, di dónde estás en el mapa.',
     ),
     PasoAyuda(
       'ofrecer-en-mapa',

@@ -92,7 +92,7 @@ class CanalAvisos(private val contexto: Context, motor: FlutterEngine) {
         private const val ENCENDIDOS = "encendidos"
         const val ABRIR = "com.josuexpositoacosta.soliciviajemoto.ABRIR_AVISO."
 
-        /** 7300 a 7302 son del turno y 7401 a 7404, del pago y las actividades. La ayuda sustituye a la que pone Dart, para no salir dos veces. */
+        /** 7300 a 7303 son del turno y 7401 a 7404, del pago y las actividades. La ayuda sustituye a la que pone Dart, para no salir dos veces. */
         val AVISOS = mapOf(
             "pedido" to Textos(7411, "Te eligió un cliente", "Toca para ver su solicitud."),
             "viaje" to Textos(7411, "Te eligieron para un viaje", "Un cliente aceptó tu precio. Toca para verlo."),

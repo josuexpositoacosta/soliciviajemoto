@@ -121,7 +121,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     final seguir = seguirEn;
     seguirEn = null;
     if (seguir != null) return seguir == aqui ? null : seguir;
-    return aqui == Rutas.licencia || viajePorAcabar(aqui) != null
+    return aqui == Rutas.licencia ||
+            // En pausa también se puede borrar la cuenta.
+            aqui == Rutas.borrarCuenta ||
+            viajePorAcabar(aqui) != null
         ? null
         : Rutas.licencia;
   }

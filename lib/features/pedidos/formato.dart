@@ -22,6 +22,9 @@ String precioTexto(double precio) {
   return resto == 0 ? entero : '$entero,${'$resto'.padLeft(2, '0')}';
 }
 
+/// Al cliente: el GPS de ese conductor aún no confirma dónde está.
+const textoAMano = 'Ubicación puesta por el conductor';
+
 /// «a 400 m», «a 1,2 km». La distancia ya viene redondeada a 100 m; 0 es «a menos de 100 m».
 String distanciaTexto(int metros) => metros < 100
     ? 'a menos de 100 m'

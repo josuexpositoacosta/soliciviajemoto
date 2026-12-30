@@ -20,6 +20,7 @@ import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/perfil/perfil_pantalla.dart';
 import 'package:soliciviajemoto/features/ubicacion/boton_ubicarse.dart';
 import 'package:soliciviajemoto/features/ubicacion/ciudad_gps.dart';
+import 'package:soliciviajemoto/features/ubicacion/tira_ubicacion.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
 
 /// Inicio tras el alta, con la barra inferior: P05, Conductores y Perfil (cliente) o P10, Mi día y Perfil (conductor).
@@ -50,7 +51,8 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
 
   /// Solo mira el teléfono; consulta únicamente si quedó un código sin mandar.
   Future<void> _invitar() async {
-    if (!mounted || ref.read(perfilProvider).value?.rol != Rol.conductor) return;
+    if (!mounted || ref.read(perfilProvider).value?.rol != Rol.conductor)
+      return;
     final preguntar = await ref.read(invitarProvider.notifier).alEntrar();
     if (preguntar && mounted) {
       context.push(Rutas.ponerCodigo, extra: true).ignore();
@@ -96,7 +98,8 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
             ? 'Código puesto. Te invitó ${ahora.puesta!.nombre ?? 'un conductor'}.'
             : null;
         if (texto == null) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(texto)));
       });
     }
     // Si apagó su ficha sin red, hay que mandarlo aunque no abra el perfil.
@@ -130,9 +133,7 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
             if (conductor)
               const ConductorInicio()
             else
-              ClienteInicio(
-                alMostrar: () => setState(() => _pestana = 0),
-              ),
+              ClienteInicio(alMostrar: () => setState(() => _pestana = 0)),
             if (conductor)
               const MiDiaPantalla()
             else
@@ -144,7 +145,7 @@ class _InicioPantallaState extends ConsumerState<InicioPantalla> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_pestana == 0) const TiraNovedades(),
+            if (_pestana == 0) ...const [TiraNovedades(), TiraUbicacion()],
             const AvisoVersionTira(),
             BarraInferior(
               elegido: _pestana,

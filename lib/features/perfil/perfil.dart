@@ -148,6 +148,9 @@ abstract class PerfilRepositorio {
   /// Posición al día (conductor disponible o cliente al abrir el inicio). Sin red no pasa nada.
   Future<void> actualizarPosicion(LatLng punto);
 
+  /// Conductor: el punto que puso él en el mapa. Lanza [RegistroFallido]; sin `sinRed`, el servidor no lo quiere.
+  Future<void> ponerAMano(LatLng punto);
+
   /// Conductor: aparecer o no a los clientes. Lanza [RegistroFallido] (p. ej. sin transporte o sin teléfono).
   Future<Perfil> cambiarDisponible({required bool disponible});
 
@@ -288,6 +291,18 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
       'enviar_posicion',
       params: {'p_lat': punto.latitude, 'p_lon': punto.longitude},
     );
+  }
+
+  @override
+  Future<void> ponerAMano(LatLng punto) async {
+    try {
+      await _supabase.rpc<void>(
+        'enviar_posicion_a_mano',
+        params: {'p_lat': punto.latitude, 'p_lon': punto.longitude},
+      );
+    } on Exception catch (e) {
+      throw registroFallido(e);
+    }
   }
 
   @override

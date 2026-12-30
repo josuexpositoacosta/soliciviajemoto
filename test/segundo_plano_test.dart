@@ -93,6 +93,84 @@ void main() {
     caja.dispose();
   });
 
+  Map<String, Object> sitio(String parte, DateTime en) => {
+    'copia.$parte':
+        '{"usuario":"u1","datos":{"punto":[22.4,-79.96],"en":${en.millisecondsSinceEpoch}}}',
+  };
+
+  testWidgets('el punto a mano vuelve tras un corte, sin lecturas del GPS', (
+    tester,
+  ) async {
+    await abrir(tester);
+    final turno = caja.read(compartirPosicionProvider.notifier);
+    await turno.ponerAMano(lectura(0).punto);
+    await asentar(tester);
+    expect(estado().aMano, isTrue);
+    expect(perfil.aMano, hasLength(1));
+    esconder(tester);
+    servicio.suceder(SucesoTurno.sinRed);
+    await asentar(tester);
+    await tester.pump(const Duration(minutes: 5));
+    servicio.suceder(SucesoTurno.hayRed);
+    await asentar(tester);
+    // Repetirlo es como cualquier «sigo aquí».
+    expect(perfil.posiciones, [lectura(0).punto]);
+    expect(perfil.aMano, hasLength(1));
+    // Una lectura mala no lo toca; una buena, sí.
+    flujo.add(LecturaGps(lectura(100).punto, 90));
+    await asentar(tester);
+    expect(estado().aMano, isTrue);
+    await leer(tester, 100);
+    expect(estado().aMano, isFalse);
+    volver(tester);
+    caja.dispose();
+  });
+
+  testWidgets('al reabrir la app sigue en el punto que puso', (tester) async {
+    await abrir(tester, memoria: sitio('aMano', tester.binding.clock.now()));
+    expect(estado().aMano, isTrue);
+    expect(perfil.aMano, [lectura(0).punto]);
+    caja.dispose();
+  });
+
+  testWidgets('a las 3 h sin respuesta deja de estar disponible y se le dice', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await caja
+        .read(compartirPosicionProvider.notifier)
+        .ponerAMano(lectura(0).punto);
+    esconder(tester);
+    await tester.pump(const Duration(hours: 3));
+    await asentar(tester);
+    expect(servicio.aviso, AvisoTurno.sigues);
+    await tester.pump(const Duration(minutes: 11));
+    await asentar(tester);
+    expect(perfil.disponible, isFalse);
+    expect(servicio.despedidas, 1);
+    expect(estado().dejado, isTrue);
+    volver(tester);
+    caja.dispose();
+  });
+
+  testWidgets('20 min sin GPS: pregunta y «Sigo aquí» manda su último sitio', (
+    tester,
+  ) async {
+    await abrir(
+      tester,
+      memoria: sitio('ultimaLectura', tester.binding.clock.now()),
+    );
+    await tester.pump(const Duration(minutes: 21));
+    await asentar(tester);
+    expect(servicio.aviso, AvisoTurno.sinGps);
+    servicio.suceder(SucesoTurno.seguir);
+    await asentar(tester);
+    expect(perfil.aMano, [lectura(0).punto]);
+    expect(estado().aMano, isTrue);
+    expect(servicio.aviso, AvisoTurno.disponible);
+    caja.dispose();
+  });
+
   testWidgets('sin red y a la vista: se ve dónde está, sin enviar', (
     tester,
   ) async {

@@ -432,6 +432,7 @@ class Oferta {
     this.marca,
     this.color,
     this.nivel,
+    this.aMano = false,
   });
 
   factory desde(Map<String, dynamic> f) => Oferta(
@@ -445,6 +446,7 @@ class Oferta {
     marca: f['marca'] as String?,
     color: f['color'] as String?,
     nivel: f['nivel'] as String?,
+    aMano: f['a_mano'] == true,
   );
 
   final String id;
@@ -463,6 +465,9 @@ class Oferta {
 
   /// El nombre del nivel del conductor, si lo enseña y no es el primero.
   final String? nivel;
+
+  /// Su posición la puso él en el mapa y el GPS aún no la confirma.
+  final bool aMano;
 }
 
 /// Un viaje asignado con los datos cruzados (`viaje_actual`, `aceptar_oferta`).

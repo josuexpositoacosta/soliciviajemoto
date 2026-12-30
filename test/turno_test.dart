@@ -180,6 +180,7 @@ void main() {
     });
 
     test('«Sigo trabajando» da otras 12 h', () {
+      enviar(0);
       pasan(const Duration(hours: 12));
       turno
         ..paso()
@@ -201,8 +202,113 @@ void main() {
     });
 
     test('si atrasan la hora del teléfono, no se alarga más de 12 h', () {
+      turno.red(hay: false);
       ahora = ahora.subtract(const Duration(days: 2));
       expect(turno.paso().revisarEn, const Duration(hours: 12));
+    });
+  });
+
+  group('el punto a mano', () {
+    void aMano(double metros) => turno
+      ..ponerAMano(a(metros))
+      ..empezarEnvio()
+      ..enviado();
+
+    test('sin red se queda, y al volver se repite sin esperar al GPS', () {
+      aMano(0);
+      pasan(const Duration(minutes: 5));
+      turno
+        ..red(hay: false)
+        ..red(hay: true);
+      expect(turno.paso().enviar, isTrue);
+      expect(turno.empezarEnvio(), a(0));
+    });
+
+    test('lo cambia una lectura buena, no una mala de cerca', () {
+      aMano(0);
+      expect(turno.posicion(a(250), error: 80), isFalse);
+      expect(turno.aMano, a(0));
+      expect(turno.posicion(a(20), error: 15), isTrue);
+      expect(turno.aMano, isNull);
+      aMano(0);
+      // Mala, pero seguro que ya no está ahí.
+      expect(turno.posicion(a(900), error: 200), isTrue);
+      expect(turno.aMano, isNull);
+    });
+
+    test('a las 3 h pregunta y, sin respuesta en 10 min, se para', () {
+      aMano(0);
+      pasan(const Duration(hours: 2, minutes: 59));
+      expect(turno.paso().aviso, AvisoTurno.disponible);
+      pasan(const Duration(minutes: 1));
+      expect(turno.paso().aviso, AvisoTurno.sigues);
+      pasan(const Duration(minutes: 9));
+      expect(turno.paso().parar, isFalse);
+      pasan(const Duration(minutes: 1));
+      expect(turno.paso().parar, isTrue);
+    });
+
+    test('«Sigo aquí» da otras 3 h, y el GPS quita la pregunta', () {
+      aMano(0);
+      pasan(const Duration(hours: 3));
+      expect(turno.paso().aviso, AvisoTurno.sigues);
+      turno.seguir();
+      expect(turno.paso().aviso, AvisoTurno.disponible);
+      pasan(const Duration(hours: 3));
+      expect(turno.paso().aviso, AvisoTurno.sigues);
+      turno.posicion(a(5), error: 10);
+      expect(turno.paso().aviso, AvisoTurno.disponible);
+    });
+
+    test('las horas se cambian desde control, y en un viaje no pregunta', () {
+      turno.ajustes = (horas: 1, sinGpsMin: 20, esperaMin: 5, avisoDias: 7);
+      aMano(0);
+      turno.enViaje = true;
+      pasan(const Duration(hours: 1));
+      expect(turno.paso().aviso, AvisoTurno.disponible);
+      turno.enViaje = false;
+      expect(turno.paso().aviso, AvisoTurno.sigues);
+      pasan(const Duration(minutes: 5));
+      expect(turno.paso().parar, isTrue);
+    });
+  });
+
+  group('el GPS calla', () {
+    test('a los 20 min pregunta; «Sigo aquí» vuelve a mandar su sitio', () {
+      enviar(0);
+      turno
+        ..red(hay: false)
+        ..red(hay: true)
+        ..paso();
+      pasan(const Duration(minutes: 19));
+      expect(turno.paso().aviso, AvisoTurno.disponible);
+      pasan(const Duration(minutes: 1));
+      expect(turno.paso().aviso, AvisoTurno.sinGps);
+      turno.seguir();
+      expect(turno.aMano, a(0));
+      expect(turno.paso().enviar, isTrue);
+    });
+
+    test('sin saber dónde estaba, no se le ofrece decir que sí', () {
+      turno.paso();
+      pasan(const Duration(minutes: 20));
+      expect(turno.paso().aviso, AvisoTurno.sinSitio);
+      expect(AvisoTurno.sinSitio.seguir, isNull);
+      pasan(const Duration(minutes: 10));
+      expect(turno.paso().parar, isTrue);
+    });
+
+    test('sin red no se cuenta', () {
+      turno
+        ..red(hay: false)
+        ..paso();
+      pasan(const Duration(hours: 2));
+      expect(turno.paso().aviso, AvisoTurno.sinConexion);
+      turno
+        ..red(hay: true)
+        ..paso();
+      pasan(const Duration(minutes: 19));
+      expect(turno.paso().aviso, AvisoTurno.disponible);
     });
   });
 

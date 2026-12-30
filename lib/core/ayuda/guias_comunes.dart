@@ -206,7 +206,7 @@ const guiaPausa = GuiaAyuda(
     PasoAyuda(
       'salir-pausa',
       'Salir',
-      'Cierra tu cuenta en este teléfono. Antes te lo preguntamos.',
+      'Cierra tu cuenta en este teléfono, sin borrarla. Antes te lo preguntamos.',
     ),
   ],
 );

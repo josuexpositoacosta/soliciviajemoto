@@ -70,13 +70,23 @@ Contrato que siguen las dos apps:
 - `completar_registro(p_rol, p_telefono, p_telefono_visible, p_marca, p_chapa, p_color, p_tipo, p_plazas)`.
 - `enviar_posicion(p_lat, p_lon)`: guarda la última posición y no devuelve nada. Si va a recoger a alguien, se la manda a ese cliente
   (evento `posicion`).
-- `transportes_en_mapa(p_ubicacion, p_ciudad, p_tipo, p_radio)` → `lat`, `lon`, `distancia_m`, `tipo`, `hace_min`, `ficha` y, solo en quien puede recibir un domicilio y con la función encendida, `dom`. Es la que
+- `enviar_posicion_a_mano(p_lat, p_lon)`: lo mismo con el punto que puso en el mapa. Ver [El punto puesto a mano](#el-punto-puesto-a-mano).
+- `transportes_en_mapa(p_ubicacion, p_ciudad, p_tipo, p_radio)` → `lat`, `lon`, `distancia_m`, `tipo`, `hace_min`, `ficha` y, solo en quien puede recibir un domicilio y con la función encendida, `dom`; `mano`, solo en quien puso su punto. Es la que
   llama la app (`p_radio` y `ficha`: [ola 2c](#conductores-cerca-ola-2c)). Distancia, radio y orden salen de la posición **ya redondeada** a ~100 m, y `distancia_m` va a 100 m:
   con la exacta se podría deducir dónde está un conductor consultando desde varios puntos.
   `p_ciudad` se sigue mandando, pero ya no cuenta.
 - `conductores_cercanos(p_ubicacion, p_ciudad, p_tipo, p_minimo, p_limite)` → `conductor_id`, `distancia_m`, `hace_min`.
   **Interna**: la app no puede llamarla; solo la usan funciones `security definer` del servidor.
 - `p_tipo` vacío = cualquiera. Orden: primero los de hasta 12 min, luego hasta 30 min; dentro de cada grupo, por distancia.
+
+### El punto puesto a mano
+
+- Solo un conductor con sesión. Queda marcado en `perfiles.ubicacion_a_mano` y el cliente lo ve en la ficha (`mano`) y en su precio (`a_mano`), que
+  solo viajan cuando es que sí. `enviar_posicion` no cambia para las apps instaladas: con un punto distinto quita la marca.
+- **No puede estar muy lejos** de su última posición: 3 km y uno más por cada minuto que haya pasado. Si no, `23514` con `detail` `lejos`.
+  Sin última posición se acepta.
+- Los ajustes son la función sin interruptor `ubicacion`: `ubi_km`, `ubi_km_min`, `ubi_horas`, `ubi_sin_gps`, `ubi_espera` y `ubi_aviso`. Los
+  cuatro últimos llegan al teléfono.
 
 ## Pedidos y ofertas (ola 2)
 
