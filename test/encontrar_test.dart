@@ -99,8 +99,9 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tocar(tester, 'manda-Medicina');
-    expect(_k('seguir-domicilio'), findsOneWidget);
-    final b = ProviderScope.containerOf(tester.element(_k('seguir-domicilio')))
+    // Lo primero que falta con el tipo ya puesto.
+    expect(find.text('¿Dónde se entrega?'), findsOneWidget);
+    final b = ProviderScope.containerOf(tester.element(_k('buscar-destino')))
         .read(borradorProvider);
     expect(b.esDomicilio, isTrue);
     expect((b.domicilio.tipo, b.domicilio.icono), ('Medicina', 'medicina'));

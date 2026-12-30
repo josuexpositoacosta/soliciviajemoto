@@ -4,8 +4,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soliciviajemoto/core/router/rutas.dart';
+import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_pantalla.dart';
@@ -333,7 +336,8 @@ void main() {
     Navigator.of(tester.element(find.text('Taller Los Pinos'))).pop();
     await tester.pumpAndSettle();
     servidor.sinRed = true;
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'servicio-negocios');
+    await tocar(tester, 'todos-negocios');
     expect(find.byKey(const Key('negocios-guardados')), findsOneWidget);
     servidor.sinRed = false;
     red.avisar();
@@ -360,7 +364,17 @@ void main() {
     movil(tester);
     // Antes de arrancar: `arrancar` toma las medidas una vez. Sin texto escrito no cambia nada.
     tester.view.viewInsets = const FakeViewPadding(bottom: 320);
-    await _abrir(tester, ServidorFalso());
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      negocios: ServidorFalso().call,
+      memoria: _memoria(),
+    );
+    // Sin pasar por el inicio: con el teclado abierto no hay sitio para su selector.
+    GoRouter.of(tester.element(find.byType(InicioPantalla)))
+        .push(Rutas.negocios)
+        .ignore();
+    await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('campo-buscar-negocio')),
       'ponche',

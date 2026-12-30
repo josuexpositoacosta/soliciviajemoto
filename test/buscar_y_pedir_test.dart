@@ -2,8 +2,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/cerca/ficha.dart';
+import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
+import 'package:soliciviajemoto/features/perfil/transporte.dart';
+import 'package:soliciviajemoto/features/rutas/rutas.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 import 'conductores_mapa_test.dart' show clave;
@@ -26,6 +30,7 @@ void main() {
     GpsFalso? gps,
     CercaniaFalsa? cercania,
     PedidosFalso? pedidos,
+    RutasFalsas? rutas,
   }) async {
     movil(tester);
     final p = pedidos ?? PedidosFalso();
@@ -35,6 +40,7 @@ void main() {
       pedidos: p,
       gps: gps,
       cercania: cercania,
+      rutas: rutas,
       lugares: LugaresFalso([_hospital]),
     );
     return p;
@@ -64,6 +70,57 @@ void main() {
     expect(p.recogida, GpsFalso().lectura.punto);
     expect(p.ciudad, 'Santa Clara');
     expect(pedidos.veces('pedir'), 1);
+  });
+
+  testWidgets('desde un conductor tocado se le pide a él, con sus minutos', (
+    tester,
+  ) async {
+    const bicitaxi = TipoTransporte.bicitaxi;
+    final rutas = RutasFalsas()..sinCamino = true;
+    final pedidos = await abrir(
+      tester,
+      rutas: rutas,
+      cercania: CercaniaFalsa()
+        ..transportes = const [
+          TransporteEnMapa(
+            LatLng(22.4075, -79.964),
+            100,
+            tipo: bicitaxi,
+            ficha: 'f1',
+          ),
+        ]
+        ..activas = const [
+          Ficha(
+            id: 'f1',
+            nombre: 'Yunior Pérez',
+            tipo: bicitaxi,
+            disponible: true,
+          ),
+        ],
+      pedidos: PedidosFalso()..puedenRecibir = {'f1'},
+    );
+    await tocar(tester, 'bandeja-0');
+    expect(find.text('¿A dónde te lleva?'), findsOneWidget);
+    await buscar(tester, desde: 'pedir-a');
+    // Hasta el hospital se cuenta en bicitaxi, no en moto.
+    expect(
+      {
+        for (final (_, hasta, tipo) in rutas.pedidas)
+          if (hasta == _hospital.punto) tipo,
+      },
+      {bicitaxi},
+    );
+    final metros = const Distance()(GpsFalso().lectura.punto, _hospital.punto);
+    final minutos = bicitaxi.minutosEnRecta(metros);
+    expect(minutos, isNot(TipoTransporte.moto.minutosEnRecta(metros)));
+    expect(
+      tester.widget<Text>(clave('tiempo-marcado')).data,
+      startsWith('$minutos min'),
+    );
+    expect(find.text('Pedir a Yunior'), findsOneWidget);
+    await tocar(tester, 'pedir-ya');
+    final p = pedidos.pedidos.values.single;
+    expect((p.ficha, p.destino), ('f1', 'Hospital Viejo'));
   });
 
   testWidgets('si no sale, queda en «Tu pedido» y se reintenta el mismo', (

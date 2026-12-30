@@ -465,7 +465,7 @@ void main() {
   ) async {
     movil(tester, alto: 1400);
     await _app(tester, ServidorFalso());
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'ir-actividades');
     await tocar(tester, 'proponer-actividad');
     await escribir(tester, 'campo-que-es', 'Fiesta');
     await tocar(tester, 'punto-propuesta');
