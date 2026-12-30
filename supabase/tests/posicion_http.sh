@@ -24,7 +24,7 @@ update public.funciones set encendida = true, desde_version = '0.3.0' where clav
 SQL
 
 # La de antes de 8L1 f, sacada de su migración, y 60 conductores que llevan domicilios. $1: desde cuál; $2: hasta cuál.
-sed -n '/^create function public\.transportes_en_mapa(/,/^\$\$;/p' ../migrations/20261222230000_conductores_cerca.sql |
+sed -n '/^create function public\.transportes_en_mapa(/,/^\$\$;/p' "$(dirname "$0")/../migrations/20261222230000_conductores_cerca.sql" |
   sed 's/public\.transportes_en_mapa(/public.mapa_de_antes(/' | sql
 sql -c "grant execute on function public.mapa_de_antes to authenticated"
 conductores() {
