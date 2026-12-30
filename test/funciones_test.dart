@@ -142,6 +142,24 @@ void main() {
       expect(await almacen.funciones('u1'), isNull);
     });
 
+    test('«ya está publicado» quita su «todavía no se publica»', () async {
+      final almacen = AlmacenFunciones();
+      Map<String, Object> aviso(int id, String texto) => {
+        'id': id,
+        'tipo': 'negocios',
+        'texto': texto,
+      };
+      await almacen.recibir(
+        'u1',
+        novedades: [
+          aviso(1, '«A» todavía no se publica. Mira por qué en «Mi negocio».'),
+          aviso(2, '«B» todavía no se publica. Mira por qué en «Mi negocio».'),
+        ],
+      );
+      await almacen.recibir('u1', novedades: [aviso(3, '«A» ya está publicado.')]);
+      expect([for (final n in await almacen.novedades('u1')) n.id], [2, 3]);
+    });
+
     test('el id se confirma con los textos ya guardados', () async {
       final almacen = AlmacenFunciones();
       await almacen.recibir(

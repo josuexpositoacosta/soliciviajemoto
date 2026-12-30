@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
+import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/foto_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
@@ -403,6 +404,27 @@ void main() {
       expect(c.read(misNegociosProvider).hay, isFalse);
     });
 
+    test('sin ninguno sin publicar, se va el aviso de que no se publicaba', () async {
+      final almacen = AlmacenFunciones();
+      await almacen.recibir(
+        'u1',
+        novedades: [
+          {
+            'id': 1,
+            'tipo': 'negocios',
+            'texto': '«Taller» todavía no se publica. Mira por qué en «Mi negocio».',
+          },
+        ],
+      );
+      servidor.filas['n1'] = _fila('rechazado');
+      final control = app().read(misNegociosProvider.notifier);
+      await control.pedir();
+      expect(await almacen.novedades('u1'), hasLength(1));
+      servidor.filas['n1'] = _fila('publicado');
+      await control.pedir();
+      expect(await almacen.novedades('u1'), isEmpty);
+    });
+
     test('los cambios de uno que ya no está no lo crean otra vez', () async {
       servidor.filas['n1'] = _fila('publicado');
       final c = app();
@@ -618,6 +640,8 @@ void main() {
     expect(servidor.de('guardar_articulos').single['p_lote'], [
       containsPair('clase', 'servicio'),
     ]);
+    // El tope es 1: recién puesto, no se ofrece otro.
+    expect(_clave('poner-otro', enEscena: false), findsNothing);
 
     await tocar(tester, 'ver-mi-ficha');
     expect(_clave('saldran-articulos'), findsOneWidget);

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/features/actividades/actividad.dart';
 import 'package:soliciviajemoto/features/actividades/avisos.dart';
+import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
@@ -403,7 +405,7 @@ void main() {
     });
   });
 
-  testWidgets('se pide como mucho cada seis horas; sin internet, lo último', (
+  testWidgets('al entrar pide lo nuevo si lo guardado es viejo; sin internet, lo último', (
     tester,
   ) async {
     movil(tester);
@@ -431,7 +433,7 @@ void main() {
     await tocar(tester, 'actualizar-actividades');
     expect(_k('actividades-guardadas'), findsNothing);
 
-    // Al abrir otra vez la app sale de lo guardado, y a las seis horas se pregunta.
+    // Al abrir otra vez la app sale de lo guardado; si ya es de hace un rato, se pregunta.
     final memoria = await guardado();
     await tester.pumpWidget(const SizedBox());
     await _app(tester, servidor, memoria: memoria);
@@ -445,7 +447,7 @@ void main() {
         jsonDecode(memoria['copia.actividades']! as String)
             as Map<String, dynamic>;
     (copia['datos'] as Map<String, dynamic>)['visto'] =
-        '2014-12-31T17:59:00.000Z';
+        '2014-12-31T23:42:00.000Z';
     await _app(
       tester,
       servidor,
@@ -453,6 +455,41 @@ void main() {
     );
     await tocar(tester, 'mas-servicios');
     expect(servidor.llamadas, hasLength(antes + 1));
+  });
+
+  testWidgets('proponer: tras el mapa o el calendario no vuelve el teclado', (
+    tester,
+  ) async {
+    movil(tester, alto: 1400);
+    await _app(tester, ServidorFalso());
+    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'proponer-actividad');
+    await escribir(tester, 'campo-que-es', 'Fiesta');
+    await tocar(tester, 'punto-propuesta');
+    await tocar(tester, 'centrar-punto');
+    await tocar(tester, 'boton-usar-punto');
+    expect(tester.testTextInput.isVisible, isFalse);
+    await escribir(tester, 'campo-que-es', 'Fiesta de');
+    await tocar(tester, 'dia-propuesta');
+    await _aceptar(tester, DatePickerDialog);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
+  test('«Avisarme antes» pide alarma exacta; los demás avisos, no', () {
+    const kotlin = 'android/app/src/main/kotlin/com/josuexpositoacosta/soliciviajemoto';
+    final manifiesto = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    expect(manifiesto, contains('android.permission.USE_EXACT_ALARM"'));
+    expect(manifiesto, contains('android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"'));
+    expect(File('$kotlin/Alarmas.kt').readAsStringSync(), contains('canScheduleExactAlarms()'));
+    expect(File('$kotlin/AvisoActividad.kt').readAsStringSync(), contains('exacta = true'));
+    expect(File('$kotlin/RecordatorioPago.kt').readAsStringSync(), isNot(contains('exacta')));
+  });
+
+  test('una frase que acaba en «a. m.» no lleva otro punto', () {
+    expect(sinPuntoDoble('a las 11:34 a. m..'), 'a las 11:34 a. m.');
+    expect(sinPuntoDoble('a las 1:00 p.\u00A0m.. Sigue'), 'a las 1:00 p.\u00A0m. Sigue');
+    expect(sinPuntoDoble('a las 11:34 a. m...'), 'a las 11:34 a. m...');
+    expect(sinPuntoDoble('a las 15:04.'), 'a las 15:04.');
   });
 
   testWidgets('la página siguiente se pide al llegar al final', (tester) async {

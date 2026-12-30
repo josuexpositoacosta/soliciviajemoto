@@ -1,5 +1,5 @@
-/// Las actividades del conductor: la lista guardada, los avisos puestos y las propuestas. Solo se pide al abrir la pantalla
-/// y como mucho cada seis horas; el mapa y los avisos usan lo guardado.
+/// Las actividades del conductor: la lista guardada, los avisos puestos y las propuestas. Solo se pide al abrir la pantalla;
+/// el mapa y los avisos usan lo guardado.
 library;
 
 import 'dart:async';
@@ -119,8 +119,8 @@ class Actividades {
 }
 
 class ActividadesControl extends Notifier<Actividades> {
-  /// Lo guardado vale este tiempo sin preguntar.
-  static const vale = Duration(hours: 6);
+  /// Ir y venir no vuelve a preguntar; si nada cambió, el servidor contesta vacío.
+  static const vale = Duration(minutes: 1);
 
   Future<void> _leido = Future.value();
   EsperaRed? _espera;

@@ -7,6 +7,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
 import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
+import 'package:soliciviajemoto/core/red/aviso_red.dart';
+import 'package:soliciviajemoto/core/red/espera_red.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -54,6 +56,13 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
   Timer? _espera;
   Timer? _reloj;
 
+  /// Sin red, se vuelve a buscar sola cuando vuelva.
+  late final EsperaRed _red = EsperaRed(
+    vuelve: () => ref.read(avisoRedProvider).vuelve,
+    ahora: ref.read(relojProvider),
+    intentar: () => unawaited(_buscar()),
+  );
+
   _Vista _vista = _Vista.lista;
   LatLng? _punto;
 
@@ -97,6 +106,7 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
   void dispose() {
     _espera?.cancel();
     _reloj?.cancel();
+    _red.dejar();
     _campo.dispose();
     super.dispose();
   }
@@ -181,6 +191,7 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
     try {
       final r = await ref.read(negociosRepositorioProvider).cerca(b);
       if (!mounted || consulta != _consulta) return;
+      _red.dejar();
       setState(() {
         _crudas = r.filas;
         _filas = Negocio.lista(r.filas);
@@ -200,8 +211,9 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
         _fallo = e;
       });
       final g = _guardada;
-      if (sinRedPara(e) && g != null && _mismo(g.busqueda, b)) {
-        _verGuardado(g);
+      if (sinRedPara(e)) {
+        _red.falto();
+        if (g != null && _mismo(g.busqueda, b)) _verGuardado(g);
       }
     } finally {
       if (consulta == _consulta) _reloj?.cancel();
@@ -298,19 +310,25 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
     }
     // Quien ya tiene uno, o lo dejó a medias, lo ve arriba.
     final mio = ref.watch(misNegociosProvider.select((m) => m.hay));
-    final filas = _filas;
+    final borrados = ref.watch(misNegociosProvider.select((m) => m.borrados));
+    final filas = _filas?.where((n) => !borrados.contains(n.id)).toList();
+    // Con el teclado abierto, casi toda la pantalla es para lo encontrado.
+    final escribiendo =
+        _campo.text.isNotEmpty && MediaQuery.viewInsetsOf(context).bottom > 0;
     if (_vista == _Vista.mapa && filas != null && filas.isNotEmpty) {
       return _enMapa(listas, filas);
     }
     return PantallaConPie(
       cabecera: const _Cabecera(),
       porPartes: [
-        SliverToBoxAdapter(child: _arriba(listas, mio: mio)),
-        ..._cuerpo(listas),
+        SliverToBoxAdapter(
+          child: _arriba(listas, mio: mio, escribiendo: escribiendo),
+        ),
+        ..._cuerpo(listas, filas),
         if (!mio && (_sinSitio || _fallo != null || filas != null))
           SliverToBoxAdapter(child: _ponerElTuyo(filas)),
       ],
-      pie: _pie(listas),
+      pie: escribiendo && (filas?.isNotEmpty ?? false) ? const [] : _pie(listas),
     );
   }
 
@@ -395,7 +413,11 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
     ),
   );
 
-  Widget _arriba(ListasNegocios listas, {required bool mio}) => Column(
+  Widget _arriba(
+    ListasNegocios listas, {
+    required bool mio,
+    required bool escribiendo,
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (_de case final de?) ...[
@@ -410,10 +432,12 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
       ],
       _buscador(),
       const SizedBox(height: Medidas.sm),
-      _categorias(listas),
-      const SizedBox(height: Medidas.sm),
-      _cambiarVista(),
-      if (_sitio case final sitio?) ...[
+      if (!escribiendo) ...[
+        _categorias(listas),
+        const SizedBox(height: Medidas.sm),
+        _cambiarVista(),
+      ],
+      if (_sitio case final sitio? when !escribiendo) ...[
         const SizedBox(height: Medidas.xs),
         EnlaceAccion(
           key: const Key('cambiar-sitio'),
@@ -422,7 +446,7 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
           alPulsar: _elegirSitio,
         ),
       ],
-      if (mio) ...[
+      if (mio && !escribiendo) ...[
         const SizedBox(height: Medidas.xs),
         EnlaceAccion(
           key: const Key('mi-negocio'),
@@ -431,11 +455,11 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
           alPulsar: _miNegocio,
         ),
       ],
-      const SizedBox(height: Medidas.sm),
+      if (!escribiendo) const SizedBox(height: Medidas.sm),
     ],
   );
 
-  List<Widget> _cuerpo(ListasNegocios listas) {
+  List<Widget> _cuerpo(ListasNegocios listas, List<Negocio>? filas) {
     Widget fijo(Widget hijo) => SliverToBoxAdapter(child: hijo);
     if (_sinSitio) {
       return [
@@ -449,7 +473,6 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
         ),
       ];
     }
-    final filas = _filas;
     if (filas == null) {
       if (_fallo case final fallo?) {
         final red = sinRedPara(fallo);
@@ -621,14 +644,25 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
               MarcadorMapa(
                 punto: n.punto,
                 tamano: const Size.square(Medidas.altoToque),
-                hijo: BotonRedondo(
-                  key: Key('marca-${n.id}'),
-                  icono: iconoDeClave(listas.categoria(n.categoria)?.icono),
-                  descripcion: n.nombre,
-                  tono: n.id == elegido.id
-                      ? TonoRedondo.primario
-                      : TonoRedondo.vidrio,
-                  alPulsar: () => setState(() => _elegido = n.id),
+                // El aro separa del mapa oscuro a los no elegidos.
+                hijo: DecoratedBox(
+                  key: Key('aro-${n.id}'),
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: n.id == elegido.id
+                        ? null
+                        : Border.all(color: p.primarioTexto, width: 2),
+                  ),
+                  child: BotonRedondo(
+                    key: Key('marca-${n.id}'),
+                    icono: iconoDeClave(listas.categoria(n.categoria)?.icono),
+                    descripcion: n.nombre,
+                    tono: n.id == elegido.id
+                        ? TonoRedondo.primario
+                        : TonoRedondo.tonal,
+                    alPulsar: () => setState(() => _elegido = n.id),
+                  ),
                 ),
               ),
           ],

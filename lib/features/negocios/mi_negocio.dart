@@ -411,7 +411,11 @@ class MisNegocios {
     this.puedeOtro = true,
     this.en,
     this.borradores = const {},
+    this.borrados = const {},
   });
+
+  /// Los borrados desde que se abrió la app: lo ya buscado no los enseña.
+  final Set<String> borrados;
 
   final List<MiNegocio> filas;
   final bool puedeOtro;
@@ -433,7 +437,9 @@ class MisNegocios {
     bool? puedeOtro,
     DateTime? en,
     Map<String, BorradorNegocio>? borradores,
+    Set<String>? borrados,
   }) => MisNegocios(
+    borrados: borrados ?? this.borrados,
     filas: filas ?? this.filas,
     puedeOtro: puedeOtro ?? this.puedeOtro,
     en: en ?? this.en,
@@ -507,6 +513,11 @@ class MisNegociosControl extends Notifier<MisNegocios> {
     if (!r.mounted) return;
     final filas = _filas(d is Map ? d['filas'] : null);
     final ids = {for (final n in filas) n.id};
+    final usuario = r.read(usuarioConPerfilProvider);
+    if (usuario != null && !filas.any((n) => n.fase == FaseNegocio.rechazado)) {
+      await r.read(almacenFuncionesProvider).quitarRechazosDeNegocio(usuario);
+      if (!r.mounted) return;
+    }
     await _poner(
       r,
       state.con(
@@ -550,6 +561,8 @@ class MisNegociosControl extends Notifier<MisNegocios> {
     await _poner(
       r,
       state.con(
+        // Uno recién creado puede ser el último que cabe: lo confirma el próximo `mis_negocios`.
+        puedeOtro: state.fila(n.id) == null ? false : null,
         filas: state.fila(n.id) == null
             ? [...state.filas, n]
             : [for (final v in state.filas) v.id == n.id ? n : v],
@@ -690,6 +703,7 @@ class MisNegociosControl extends Notifier<MisNegocios> {
         ],
         puedeOtro: true,
         borradores: {...state.borradores}..remove(id),
+        borrados: {...state.borrados, id},
       ),
     );
     await r.read(negociosGuardadosProvider).guardarFicha(id, null);

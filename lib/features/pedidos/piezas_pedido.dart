@@ -44,7 +44,8 @@ class Nota extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
-    if (tono case final tono?) return _enCaja(tono, p);
+    final texto = sinPuntoDoble(this.texto);
+    if (tono case final tono?) return _enCaja(tono, texto, p);
     return Semantics(
       liveRegion: error,
       child: Row(
@@ -66,7 +67,7 @@ class Nota extends StatelessWidget {
     );
   }
 
-  Widget _enCaja(TonoNota tono, Paleta p) {
+  Widget _enCaja(TonoNota tono, String texto, Paleta p) {
     final (fondo, frente) = switch (tono) {
       TonoNota.aviso => (p.primarioSuave, p.primarioTexto),
       TonoNota.exito => (p.exitoSuave, p.exito),
