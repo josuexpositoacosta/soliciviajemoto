@@ -10,6 +10,7 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/features/actividades/actividades.dart';
 import 'package:soliciviajemoto/features/actividades/avisos.dart';
 import 'package:soliciviajemoto/features/auxilio/avisos_ayuda.dart';
+import 'package:soliciviajemoto/features/avisos/avisos_firebase.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/pago/espera_sms.dart';
 import 'package:soliciviajemoto/features/pago/pagar_pantalla.dart';
@@ -24,7 +25,9 @@ class SoliciViajeMotoApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Aquí y no en el inicio: tapado por otra pantalla, el inicio pondría en pausa el envío de la posición.
-    ref.listen(compartirPosicionProvider, (_, _) {});
+    ref
+      ..listen(compartirPosicionProvider, (_, _) {})
+      ..listen(avisosFirebaseProvider, (_, _) {});
     // Tocó la notificación de una ayuda. Si ya estaba en esa pantalla, no se abre otra.
     ref.listen(avisosAyudaProvider, (_, _) {
       final router = ref.read(routerProvider);

@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -39,6 +41,28 @@ android {
         sourceSets.getByName("release").manifest.srcFile("src/actualizar/AndroidManifest.xml")
     }
 
+    // Avisos con la app cerrada: los valores de Firebase salen de android/app/google-services.json, que no está en el repositorio. Sin él,
+    // o si no trae esta app, se compila igual y los avisos no arrancan. Con estos nombres los busca la librería al abrir.
+    buildFeatures { resValues = true }
+    file("google-services.json").takeIf { it.exists() }?.let { archivo ->
+        val datos = JsonSlurper().parse(archivo) as Map<*, *>
+        val proyecto = datos["project_info"] as Map<*, *>
+        val app = (datos["client"] as List<*>).map { it as Map<*, *> }.firstOrNull {
+            val info = it["client_info"] as Map<*, *>
+            (info["android_client_info"] as? Map<*, *>)?.get("package_name") == "com.josuexpositoacosta.soliciviajemoto"
+        }
+        if (app == null) {
+            logger.warn("google-services.json no trae com.josuexpositoacosta.soliciviajemoto: esta APK va sin avisos de Firebase")
+        } else {
+            defaultConfig.run {
+                resValue("string", "google_app_id", (app["client_info"] as Map<*, *>)["mobilesdk_app_id"] as String)
+                resValue("string", "google_api_key", ((app["api_key"] as List<*>).first() as Map<*, *>)["current_key"] as String)
+                resValue("string", "gcm_defaultSenderId", proyecto["project_number"] as String)
+                resValue("string", "project_id", proyecto["project_id"] as String)
+            }
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
@@ -60,6 +84,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-location:21.2.0")
     // Para esperar el SMS del pago sin permiso de leer mensajes (EsperaSms.kt).
     implementation("com.google.android.gms:play-services-auth-api-phone:18.3.1")
+    // Avisos con la app cerrada (AvisosFirebase.kt).
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
 }
 
 flutter {

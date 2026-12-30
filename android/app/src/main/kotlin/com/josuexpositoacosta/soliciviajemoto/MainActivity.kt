@@ -45,6 +45,7 @@ class MainActivity : FlutterActivity() {
 
     private fun mirarOrden(orden: Intent) {
         if (orden.action == ServicioTurno.ABRIR_AYUDA) ServicioTurno.tocaronAyuda()
+        CanalAvisos.mirarOrden(orden)
     }
 
     override fun onStart() {
@@ -75,6 +76,7 @@ class MainActivity : FlutterActivity() {
         CanalPago(applicationContext, flutterEngine)
         CanalSms(applicationContext, flutterEngine)
         CanalFoto(applicationContext, flutterEngine)
+        CanalAvisos(applicationContext, flutterEngine)
         // El motor puede vivir más que esta pantalla: lo que sigue va con el contexto de la app.
         val contexto = applicationContext
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "soliciviajemoto/actividades")

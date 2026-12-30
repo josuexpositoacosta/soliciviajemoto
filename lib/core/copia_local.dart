@@ -128,6 +128,9 @@ enum ParteCopia {
 
   /// Las propuestas a medio escribir y las que falta mandar.
   actividadesPropuestas,
+
+  /// El código de este teléfono que ya tiene el servidor para avisar con la app cerrada (`avisosFirebaseProvider`).
+  avisos,
 }
 
 /// Cosas que hay que recordar aunque se cierre la app o se salga de la cuenta.
