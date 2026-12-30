@@ -74,7 +74,7 @@ from (values
   ('public.aceptar_oferta(uuid)', 'No existe esa oferta', 'No existe ese precio'),
   ('public.aceptar_oferta(uuid)', 'Ya aceptaste otra oferta para este viaje', 'Ya aceptaste otro precio para este viaje'),
   ('public.aceptar_oferta(uuid)', 'Esa oferta ya no está disponible: elige otra', 'Ese precio ya no está disponible: elige otro'),
-  ('public.aceptar_oferta(uuid)', 'Tu licencia no está activa: no puedes aceptar ofertas', 'Tu licencia no está activa: no puedes aceptar precios'),
+  ('public.aceptar_oferta(uuid)', 'Tu cuenta está en pausa: no puedes aceptar ofertas', 'Tu cuenta está en pausa: no puedes aceptar precios'),
   ('public.aceptar_oferta(uuid)', 'Ese conductor ya no puede hacer el viaje: elige otra oferta', 'Ese conductor ya no puede hacer el viaje: elige otro precio'),
   ('public.aceptar_oferta(uuid)', 'Ese conductor ya tiene otro viaje a esa hora: elige otra oferta', 'Ese conductor ya tiene otro viaje a esa hora: elige otro precio')
 ) x(f, viejo, nuevo);
