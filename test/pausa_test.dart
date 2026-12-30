@@ -178,4 +178,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(uso.inicios, antes + 1);
   });
+
+  testWidgets('en pausa, el conductor puede borrar su cuenta', (tester) async {
+    movil(tester);
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      perfil: inicio.conductor(),
+      licencia: LicenciaFalsa(pausa('sin_pagar')),
+    );
+    final boton = find.byKey(const Key('borrar-cuenta-pausa'));
+    await tester.ensureVisible(boton);
+    await tester.pumpAndSettle();
+    await tester.tap(boton);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('que-se-borra')), findsOneWidget);
+  });
 }

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
 import 'package:soliciviajemoto/core/ayuda/pasos.dart';
 import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
+import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
@@ -180,6 +182,14 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
               : 'Tus datos y tus conductores guardados siguen ahí.',
           icono: Icons.check_circle,
         ),
+        // Aquí no se llega a Perfil, que es donde está.
+        if (conductor && l?.enPausaPor != null)
+          EnlaceAccion(
+            key: const Key('borrar-cuenta-pausa'),
+            texto: 'Borrar mi cuenta',
+            icono: Icons.delete,
+            alPulsar: () => context.push(Rutas.borrarCuenta).ignore(),
+          ),
       ],
       pie: [
         const BotonActualizar(),
