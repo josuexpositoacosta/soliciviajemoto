@@ -73,7 +73,7 @@ begin
   assert (select array_agg(k order by k) from json_object_keys(uno) k) = array['distancia_m', 'dom', 'ficha', 'hace_min', 'lat', 'lon', 'tipo'], uno::text;
 end $$;
 
--- 3. Los mismos a los que les llega al pedirlo. Cambiar de idea se ve al momento, y el viaje sigue contando a los cinco.
+-- 3. Los mismos a los que les llega al pedirlo. Cambiar de idea se ve al momento, y un viaje cuenta como siempre.
 do $$
 begin
   perform pg_temp.soy('c1');
@@ -85,7 +85,7 @@ begin
   perform pg_temp.soy('c1');
   assert pg_temp.los_llevan() = '{5}', pg_temp.mapa();
   perform pg_temp.soy('c2');
-  assert (select r.conductores_cerca from public.pedir_viaje(gen_random_uuid(), 22.4, -79.95, 'Mapadomilandia') r) = 5, 'un viaje, los cinco';
+  assert (select r.conductores_cerca from public.pedir_viaje(gen_random_uuid(), 22.4, -79.95, 'Mapadomilandia') r) = 3, 'un viaje, los tres a menos de 2 km, lleven o no';
 end $$;
 
 -- 4. Sin nadie, una lista vacía. La de dentro, que dice quién es cada uno, no la llama nadie; sin sesión, ninguna.
