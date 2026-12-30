@@ -142,10 +142,12 @@ void main() {
       movil(tester, alto: 760);
       sinAnimaciones(tester);
       final gps = _bajoTecho();
+      final geo = GeoFalso();
       await arrancar(
         tester,
         AuthFalso(conSesion: AuthFalso.yunior),
         gps: gps,
+        geo: geo,
         escalaTexto: escala,
         // Con su punto ya dicho, como al pedir sin señal.
         memoria: {
@@ -154,16 +156,18 @@ void main() {
         },
       );
       await irAPedir(tester);
+      geo.lugar = const Lugar(
+        ciudad: 'Santa Clara',
+        direccion: 'Calle Maceo 9',
+      );
       await _tocar(tester, _k('buscar-destino'));
-      await tester.enterText(_k('campo-buscar-lugar'), 'maceo');
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.pumpAndSettle();
-      await _tocar(tester, find.text('Calle Maceo'));
+      await _tocar(tester, _k('boton-buscar-mapa'));
+      await _tocar(tester, _k('boton-usar-punto'));
       await _sinSatelites(tester, gps);
 
       final destino = find.descendant(
         of: _k('buscar-destino'),
-        matching: find.textContaining('Calle Maceo'),
+        matching: find.text('Calle Maceo 9'),
       );
       expect(destino, findsOneWidget);
       final abajo = tester.getRect(destino).bottom;
