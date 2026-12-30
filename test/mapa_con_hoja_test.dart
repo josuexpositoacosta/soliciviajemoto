@@ -185,7 +185,7 @@ void main() {
       tester,
     ) async {
       movil(tester, alto: 760);
-      await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
+      await arrancar(tester, sesion(), mapaInicio: null);
       final alturas = [borde(tester)];
       final tamano = tester.getSize(mapa);
       final motor = tester.state(find.byType(MotorFalso));
@@ -213,7 +213,7 @@ void main() {
         'vista', (tester) async {
       final tu = find.descendant(of: mapa, matching: find.text('Tú'));
       final atribucion = find.byType(AtribucionOsm);
-      for (final (letra, x) in [(1.4, 154.0), (1.4, 180.0), (2.0, 180.0)]) {
+      for (final (letra, x) in [(1.0, 154.0), (1.0, 180.0), (1.4, 180.0), (2.0, 180.0)]) {
         movil(tester);
         await arrancar(
           tester,
@@ -222,8 +222,9 @@ void main() {
           escalaTexto: letra,
           memoria: {'inicio_pista_mapa': true},
         );
-        await tocarAsa(tester);
-        expect(estado(tester), 'a media altura');
+        // Con la letra grande no hay altura del medio: recogida ya llega a los lugares.
+        if (letra == 1) await tocarAsa(tester);
+        expect(estado(tester), letra == 1 ? 'a media altura' : 'recogido');
         final antes = tester.getRect(atribucion);
         // El mapa se mueve hasta que el rótulo cae donde va la atribución.
         final falta = Offset(x, antes.center.dy) - tester.getCenter(tu);
@@ -267,10 +268,13 @@ void main() {
       (tester) async {
         movil(tester, alto: 760);
         await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
-        for (var i = 0; i < 2; i++) {
-          enElHueco(tester);
-          await tocarAsa(tester);
-        }
+        enElHueco(tester);
+        await tester.pumpWidget(const SizedBox());
+        await arrancar(tester, sesion(), mapaInicio: null);
+        enElHueco(tester);
+        await tocarAsa(tester);
+        expect(estado(tester), 'a media altura');
+        enElHueco(tester);
       },
     );
 
@@ -326,7 +330,7 @@ void main() {
 
     testWidgets('tocar o mover el mapa recoge la hoja', (tester) async {
       movil(tester, alto: 760);
-      await arrancar(tester, sesion(), mapaInicio: null, escalaTexto: 1.4);
+      await arrancar(tester, sesion(), mapaInicio: null);
       await tocarAsa(tester);
       expect(estado(tester), 'a media altura');
       final arriba = borde(tester);

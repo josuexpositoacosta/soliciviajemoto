@@ -341,13 +341,14 @@ void main() {
           memoria: _enElTelefono(funciones: _todo),
         );
         // Lo que ya tiene entrada en el inicio: la ayuda entre conductores, los negocios en «Más servicios» y, del
-        // cliente, «Pedir domicilio».
+        // cliente, el selector de arriba.
         final nuevos = [
           for (final t in loQueSeVe())
             if (t != null && t.startsWith('Más') && t.endsWith('servicios')) t,
           if (rol == 'cliente') ...[
-            'Pedir domicilio',
-            'Manda o recibe un paquete',
+            'Viaje',
+            'Domicilio',
+            'Negocios',
           ],
         ];
         expect(nuevos, hasLength(rol == 'cliente' ? 3 : 1));

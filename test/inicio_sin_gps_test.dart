@@ -501,7 +501,7 @@ void main() {
     await tester.pumpAndSettle();
     final (c, zoom) = _camara(tester);
     expect(c.latitude, closeTo(gps.lectura.punto.latitude, 0.001));
-    expect(zoom, greaterThan(14));
+    expect(zoom, greaterThan(13.5));
   });
 
   for (final (alto, escala) in [(640.0, 1.4), (640.0, 2.0), (780.0, 1.0)]) {

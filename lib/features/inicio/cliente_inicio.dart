@@ -348,7 +348,7 @@ class _ClienteInicioState extends _Base
             child: MapaConHoja(
               control: _hoja,
               inicial: vista == _Vista.lista
-                  ? AlturaHoja.media
+                  ? _alturaLista
                   : AlturaHoja.recogida,
               altoPin: punto == null ? 0 : PinRecogida.alto,
               // Hasta los lugares, también con la letra al 140 %. Con un aviso sobre el mapa hace falta más sitio arriba.
@@ -609,9 +609,13 @@ class _ClienteInicioState extends _Base
     );
   }
 
-  /// Lo que se puede hacer con el mapa: decir dónde está o, la primera vez, tocarlo.
+  /// Lo que se puede hacer con el mapa: decir dónde está o, la primera vez, tocarlo. Con poco sitio no sale: taparía el
+  /// selector de arriba.
   Widget? _pildora() {
-    if (_vista != _Vista.mapa || _elegido != null || _punto != null) {
+    if (_vista != _Vista.mapa ||
+        _elegido != null ||
+        _punto != null ||
+        _apretado) {
       return null;
     }
     final p = Paleta.de(context);
@@ -672,9 +676,7 @@ class _ClienteInicioState extends _Base
           : sinRed && mios.isNotEmpty
           ? 'Llama a los tuyos'
           : titulo,
-      accion: buscando || sinSitio
-          ? null
-          : _accionCerca(todos, conductores, filtro),
+      accion: buscando || sinSitio ? null : _accionCerca(todos, filtro),
     );
     final resumen = KeyedSubtree(
       key: _claveCerca,
@@ -721,6 +723,12 @@ class _ClienteInicioState extends _Base
                 alPulsar: () => _elegir(c),
               ),
           ]);
+    final boton = Boton(
+      key: const Key('boton-pedir'),
+      texto: letraMuyGrande(context) ? '¿A dónde?' : '¿A dónde vas?',
+      icono: Icons.search,
+      alPulsar: () => buscarYPedir(context, ref, cerca: _yo),
+    );
     final principal = conPedido
         ? [
             Boton(
@@ -734,14 +742,11 @@ class _ClienteInicioState extends _Base
         : sinEnviar != null
         ? [..._sinEnviar(sinEnviar), cabeza]
         : [
+            // Con poco sitio, el botón primero: debajo se saldría de la vista.
+            if (_apretado) boton,
             cabeza,
             if (!sinSitio) ?cuadros,
-            Boton(
-              key: const Key('boton-pedir'),
-              texto: letraMuyGrande(context) ? '¿A dónde?' : '¿A dónde vas?',
-              icono: Icons.search,
-              alPulsar: () => buscarYPedir(context, ref, cerca: _yo),
-            ),
+            if (!_apretado) boton,
             if (sinSitio) resumen,
             Atajos(cerca: _yo),
           ];
@@ -770,11 +775,7 @@ class _ClienteInicioState extends _Base
   );
 
   /// A la derecha de cuántos hay: probar otra vez, mirar más lejos o verlos todos.
-  Widget _accionCerca(
-    List<ConductorCerca> todos,
-    List<ConductorCerca> conductores,
-    FiltroCerca filtro,
-  ) {
+  Widget _accionCerca(List<ConductorCerca> todos, FiltroCerca filtro) {
     final cerca = _cerca;
     if (_fallo != null || cerca == null || cerca.edad(_ahora) > cercaAhora) {
       return EnlaceCorto(
@@ -784,22 +785,27 @@ class _ClienteInicioState extends _Base
         alPulsar: _cargando ? null : _actualizar,
       );
     }
-    if (conductores.isEmpty) {
-      if (filtro.ampliado(todos) case final ampliado?) {
-        return EnlaceCorto(
-          key: const Key('ampliar-filtro'),
-          texto: ampliado.metros == filtro.metros
-              ? 'De todos los tipos'
-              : 'Hasta ${distanciaCorta(ampliado.metros)}',
-          alPulsar: () => _filtrar(ampliado),
-        );
-      }
-    }
+    final ampliar = _ampliar(todos, filtro);
+    if (ampliar != null) return ampliar;
     return EnlaceCorto(
       key: const Key('ver-lista'),
       texto: 'Todos',
       alPulsar: () => _abrirLista(recordar: true),
     );
+  }
+
+  /// Si los filtros no dejan a nadie y hay alguien más allá: abrirlos lo justo.
+  Widget? _ampliar(List<ConductorCerca> todos, FiltroCerca filtro) {
+    final ampliado = filtro.ampliado(todos);
+    return ampliado == null
+        ? null
+        : EnlaceCorto(
+            key: const Key('ampliar-filtro'),
+            texto: ampliado.metros == filtro.metros
+                ? 'De todos los tipos'
+                : 'Hasta ${distanciaCorta(ampliado.metros)}',
+            alPulsar: () => _filtrar(ampliado),
+          );
   }
 
   /// El pedido a medias, y seguir con él o empezar otro.
@@ -1049,6 +1055,7 @@ class _ClienteInicioState extends _Base
         if (_tumbado) ?_pie(conPedido: conPedido),
         if (_gpsFlojo != null || conductores.isEmpty || _errorGps != null)
           _resumen(),
+        ?_ampliar(todos, filtro),
         if (conductores.isNotEmpty) ...[
           FilasDeHoja(
             child: ListaCerca(
@@ -1145,7 +1152,11 @@ class _ClienteInicioState extends _Base
     final abajo = alto / escala < 700;
     return Hoja(
       separacion: Medidas.sm,
-      recogidos: _apretado ? 1 : 2,
+      recogidos: _apretado
+          ? 1
+          : conPedido
+          ? 2
+          : 3,
       children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

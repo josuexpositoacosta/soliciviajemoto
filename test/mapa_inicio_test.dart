@@ -39,8 +39,9 @@ Offset huecoDelMapa(WidgetTester tester) {
 /// Toca el mapa y devuelve qué punto era.
 Future<LatLng> tocarMapa(
   WidgetTester tester, [
-  Offset donde = const Offset(60, 330),
+  Offset? sitio,
 ]) async {
+  final donde = sitio ?? huecoDelMapa(tester);
   final punto = tester
       .widget<FlutterMap>(mapa)
       .mapController!

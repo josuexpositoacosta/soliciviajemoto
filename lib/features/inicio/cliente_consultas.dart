@@ -621,7 +621,8 @@ mixin _Consultas on _Base {
       hoja:
           delante &&
               alto != null &&
-              MediaQuery.sizeOf(context).height - alto > 380
+              MediaQuery.sizeOf(context).height - alto >
+                  (letraMuyGrande(context) ? 540 : 380)
           ? alto
           : null,
     );

@@ -116,7 +116,7 @@ void main() {
       expect(titulo(tester), 'Nadie a menos de 500 m');
       expect(find.textContaining('Hay 2 más lejos'), findsOneWidget);
       expect(clave('cerca-0'), findsNothing);
-      expect(find.text('Ver hasta 1 km'), findsOneWidget);
+      expect(find.text('Hasta 1 km'), findsOneWidget);
       await tocar(tester, 'ampliar-filtro');
       expect(clave('cerca-0'), findsOneWidget);
       expect(clave('ampliar-filtro'), findsNothing);
@@ -374,7 +374,7 @@ void main() {
       final cercania = tres()..sinRed = true;
       await abrir(tester, cercania: cercania, red: red, memoria: memoria);
       expect(titulo(tester), startsWith('Sin conexión desde'));
-      expect(find.text('Yunior Pérez'), findsOneWidget);
+      expect(find.text('Yunior'), findsOneWidget);
       expect(red.escuchando, isTrue);
 
       cercania.sinRed = false;

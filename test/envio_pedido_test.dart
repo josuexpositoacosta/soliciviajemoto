@@ -123,6 +123,14 @@ void main() {
     expect(find.text('Enviando tu pedido…'), findsOneWidget);
     expect(find.byKey(const Key('borrar-borrador')), findsNothing);
 
+    // Por otro sitio: tocando un conductor salen sus destinos.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(FlutterMap),
+        matching: find.byIcon(TipoTransporte.moto.icono),
+      ),
+    );
+    await pasar(tester);
     await tester.ensureVisible(find.byKey(const Key('acceso-Casa')));
     await tester.tap(find.byKey(const Key('acceso-Casa')));
     await pasar(tester);

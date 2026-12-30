@@ -292,6 +292,12 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     ref.read(memoriaInicioProvider).guardarMapaAbierto(abierto: mapa),
   );
 
+  /// Con poco sitio, la lista sube del todo: a media altura solo se verían el título y los filtros.
+  AlturaHoja get _alturaLista =>
+      MediaQuery.sizeOf(context).height < 700 || letraMuyGrande(context)
+      ? AlturaHoja.completa
+      : AlturaHoja.media;
+
   /// La lista en la hoja, con la fila marcada a la vista si la hay.
   Future<void> _abrirLista({bool recordar = false}) async {
     if (recordar) _recordarVista(mapa: false);
@@ -314,7 +320,7 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     _abriendo = false;
     _subida = false;
     if (!lista || _vista != _Vista.lista) return;
-    _hoja.ir(AlturaHoja.media);
+    _hoja.ir(_alturaLista);
     if (_elegido != null) await _hoja.ensenar(_claveFila);
   }
 

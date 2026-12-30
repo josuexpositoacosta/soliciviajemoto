@@ -54,8 +54,8 @@ final _negocios = {
       {
         'id': 'n1',
         'nombre': 'Taller de prueba',
-        'lat': 22.41,
-        'lon': -79.96,
+        'lat': 22.4077,
+        'lon': -79.9637,
         'horario': [
           {
             'dias': [1, 2, 3, 4, 5, 6, 7],
@@ -64,7 +64,7 @@ final _negocios = {
           },
         ],
       },
-      {'id': 'n2', 'nombre': 'Otro cerrado', 'lat': 22.411, 'lon': -79.961},
+      {'id': 'n2', 'nombre': 'Otro cerrado', 'lat': 22.406, 'lon': -79.9655},
     ],
   }),
 };
@@ -150,7 +150,8 @@ void main() {
       for (var i = 0; i < 3; i++) {
         expect(clave('bandeja-$i').hitTestable(), findsOneWidget);
       }
-      expect((cercania.consultas, cercania.fichasPedidas), (1, isEmpty));
+      expect(cercania.consultas, 1);
+      expect(cercania.fichasPedidas, isEmpty);
     });
 
     testWidgets('tocar a uno cambia la hoja a él; la X y «Atrás» vuelven', (
@@ -379,7 +380,9 @@ void main() {
       await _abrir(
         tester,
         escala: escala,
-        memoria: {..._con(), ..._ultimo, ..._negocios},
+        // La primera vez, con el aviso del mapa.
+        memoria: {..._con(), ..._ultimo, ..._negocios}
+          ..remove('inicio_pista_mapa'),
       );
       final barra = tester.getTopLeft(clave('destino-0')).dy;
       // Al 140 % todo está sin mover la hoja; al 200 %, hasta el botón.
@@ -415,6 +418,10 @@ void main() {
       caben(['manda-Comida', if (escala < 2) 'manda-Otro']);
       await tocar(tester, 'servicio-negocios');
       caben([if (escala < 2) 'cerca-n1', 'todos-negocios', 'buscar-negocio']);
+      await tocar(tester, 'servicio-viaje');
+      await tocar(tester, 'ver-lista');
+      caben(['cerrar-lista', 'filtro-todos']);
+      expect(clave('cerca-0').hitTestable(), findsOneWidget);
     });
 
     testWidgets('las pestañas se leen enteras, letra '

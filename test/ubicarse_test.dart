@@ -454,7 +454,7 @@ void main() {
     testWidgets('las distancias dicen desde dónde', (tester) async {
       await cliente(tester, _frio(), memoria: _conPunto());
       await _tocar(tester, 'cerrar-pista');
-      expect(find.textContaining('cerca de tu punto ·'), findsOneWidget);
+      expect(find.textContaining('cerca de ahí'), findsOneWidget);
       await tocarMapa(tester);
       expect(find.textContaining('desde tu punto'), findsOneWidget);
       expect(find.textContaining('de ti'), findsNothing);
@@ -825,7 +825,7 @@ void main() {
         await cliente(tester, _frio(), memoria: _conPunto(), escala: escala);
         movil(tester, alto: alto);
         await tester.pumpAndSettle();
-        await tocarMapa(tester, const Offset(60, 200));
+        await tocarMapa(tester);
         expect(
           tester.getBottomLeft(_k('pin-punto')).dy,
           lessThan(tester.getTopLeft(tarjeta).dy),

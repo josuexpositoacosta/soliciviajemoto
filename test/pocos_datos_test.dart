@@ -233,14 +233,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(cercania.consultas, 2);
 
-      await cambiarInicio(tester, 'Lista');
       await tester.ensureVisible(find.byKey(const Key('boton-actualizar')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('boton-actualizar')));
       await tester.pumpAndSettle();
       expect(cercania.consultas, 3);
       expect(perfil.posiciones, hasLength(1));
-      await cambiarInicio(tester, 'Mapa');
 
       // Con otra pestaña delante no consulta hasta volver al inicio.
       await tester.tap(find.byKey(const Key('destino-2')));

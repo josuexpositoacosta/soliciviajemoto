@@ -30,7 +30,7 @@ const recorridos = <String, Set<String>>{
   // Los números de emergencia: los pone control, muy pocos.
   'lib/features/auxilio/piezas_auxilio.dart': {'ref.watch(listasAuxilioProvider).emergencias'},
   // Filtros fijos.
-  'lib/features/cerca/filtros_cerca.dart': {'FiltroCerca.paradas', 'TipoTransporte.values', 'tipos'},
+  'lib/features/cerca/filtros_cerca.dart': {'FiltroCerca.paradas.reversed', 'TipoTransporte.values', 'tipos'},
   // Botones de una tarjeta.
   'lib/features/conductores/acciones_conductor.dart': {'redondos'},
   // Cruza datos; las filas van por partes.
@@ -39,10 +39,12 @@ const recorridos = <String, Set<String>>{
   'lib/features/funciones/tira_novedades.dart': {'destinos', 'textos'},
   // Los tres niveles.
   'lib/features/niveles/nivel_pantalla.dart': {'var n = 1; n <= 3; n++'},
-  // Casa y Trabajo.
-  'lib/features/inicio/accesos_rapidos.dart': {'[…]'},
-  // Datos para el mapa.
-  'lib/features/inicio/cliente_inicio.dart': {'conductores', 'todos'},
+  // Cuadros de la hoja: tres, o los tipos de domicilio (12 como mucho, lo limita el servidor); y los servicios, tres.
+  'lib/features/inicio/piezas_inicio.dart': {'[…]', 'cuadros.indexed', 'opciones', 'servicios', 'var i = 0; i < 3; i++', 'var i = 0; i < cuadros.length; i += _porFila', 'var j = i; j < i + _porFila; j++'},
+  // Datos para el mapa, los tres primeros y los tipos de domicilio.
+  'lib/features/inicio/cliente_inicio.dart': {'abiertos.take(letraMuyGrande(context) ? 2 : 3)', 'conductores', 'conductores.take(cuantos).indexed', 'listas.tipos', 'mios', 'negocios', 'piezas.indexed', 'todos'},
+  // Los filtros guardados: no son filas.
+  'lib/features/inicio/memoria_inicio.dart': {'filtro.tipos', 'prefs.getStringList(_claveTipos) ?? const <String>[]'},
   // Datos.
   'lib/features/inicio/compartir_posicion.dart': {'ref.read(recogidasProvider)'},
   // Avisos y lo que hay que contestar: muy pocos. Las solicitudes van por partes.
@@ -144,6 +146,10 @@ const enteros = <String, List<int>>{
   'lib/features/conductores/mis_conductores_vista.dart': [0, 1, 1, 0],
   // Una tarjeta sobre el mapa.
   'lib/features/inicio/mapa_cerca.dart': [0, 1, 0, 0],
+  // Los servicios, con la letra muy grande.
+  'lib/features/inicio/piezas_inicio.dart': [0, 1, 0, 0],
+  // Las fichas de los filtros.
+  'lib/features/cerca/filtros_cerca.dart': [0, 1, 0, 0],
   // El menú de un lugar.
   'lib/features/lugares/mis_lugares_pantalla.dart': [0, 1, 0, 0],
   // Una hoja fija.
