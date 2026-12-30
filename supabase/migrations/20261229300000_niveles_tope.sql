@@ -58,18 +58,22 @@ end;
 $$;
 revoke execute on function privado.suma_para_nivel from public, anon, authenticated;
 
--- Los de este mes ya están contados: el tope empieza con ellos. Nadie termina un viaje mientras tanto.
-lock table public.solicitudes in share row exclusive mode;
-insert into privado.niveles_clientes (conductor_id, cliente_id, mes, viajes)
-select s.conductor_id, s.cliente_id, date_trunc('month', now() at time zone 'America/Havana')::date, count(*) from public.solicitudes s
-where s.estado = 'completada' and s.conductor_id is not null
-  and s.cerrada_en >= date_trunc('month', now() at time zone 'America/Havana') at time zone 'America/Havana'
-group by s.conductor_id, s.cliente_id;
-
--- «ultimo_viaje» se pone siempre, sume o no.
-select pg_temp.cambiar('privado.contar_para_nivel()', 'values (new.conductor_id, 1, clock_timestamp())',
-  'values (new.conductor_id, privado.suma_para_nivel(new.conductor_id, new.cliente_id), clock_timestamp())');
-select pg_temp.cambiar('privado.contar_para_nivel()', 'set viajes = n.viajes + 1,', 'set viajes = n.viajes + excluded.viajes,');
+-- Los de este mes ya están contados: el tope empieza con ellos. En un solo bloque, porque «db push» no abre una transacción para todo el
+-- archivo: nadie termina un viaje entre apuntar los de antes y empezar a contar así.
+do $$
+begin
+  set local lock_timeout = '5s';
+  lock table public.solicitudes in share row exclusive mode;
+  insert into privado.niveles_clientes (conductor_id, cliente_id, mes, viajes)
+  select s.conductor_id, s.cliente_id, date_trunc('month', now() at time zone 'America/Havana')::date, count(*) from public.solicitudes s
+  where s.estado = 'completada' and s.conductor_id is not null
+    and s.cerrada_en >= date_trunc('month', now() at time zone 'America/Havana') at time zone 'America/Havana'
+  group by s.conductor_id, s.cliente_id;
+  -- «ultimo_viaje» se pone siempre, sume o no.
+  perform pg_temp.cambiar('privado.contar_para_nivel()', 'values (new.conductor_id, 1, clock_timestamp())',
+    'values (new.conductor_id, privado.suma_para_nivel(new.conductor_id, new.cliente_id), clock_timestamp())');
+  perform pg_temp.cambiar('privado.contar_para_nivel()', 'set viajes = n.viajes + 1,', 'set viajes = n.viajes + excluded.viajes,');
+end $$;
 comment on column privado.niveles.viajes is 'Los que cuentan para subir. Con el mismo cliente, hasta el tope del mes: privado.suma_para_nivel().';
 comment on column privado.niveles.ultimo_viaje is 'El último terminado, sume o no: es lo que evita bajar.';
 
