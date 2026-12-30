@@ -12,6 +12,7 @@ import 'package:soliciviajemoto/core/router/router.dart';
 import 'package:soliciviajemoto/features/auxilio/avisos_ayuda.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
+import 'package:soliciviajemoto/features/inicio/volver_al_inicio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
@@ -52,7 +53,10 @@ final avisosFirebaseProvider = Provider<void>((ref) {
       _ => null,
     };
     final router = ref.read(routerProvider);
-    if (ruta == null) return router.go(Rutas.inicio);
+    if (ruta == null) {
+      ref.read(volverAlInicioProvider.notifier).pestana();
+      return router.go(Rutas.inicio);
+    }
     final delante = router.routerDelegate.currentConfiguration.lastOrNull;
     if (delante?.matchedLocation != ruta) router.push(ruta).ignore();
   }

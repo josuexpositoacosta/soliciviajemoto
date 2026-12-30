@@ -95,7 +95,7 @@ class CanalAvisos(private val contexto: Context, motor: FlutterEngine) {
         /** 7300 a 7302 son del turno y 7401 a 7404, del pago y las actividades. La ayuda sustituye a la que pone Dart, para no salir dos veces. */
         val AVISOS = mapOf(
             "pedido" to Textos(7411, "Te eligió un cliente", "Toca para ver su solicitud."),
-            "viaje" to Textos(7411, "Te eligieron para un viaje", "Un cliente aceptó tu oferta. Toca para verlo."),
+            "viaje" to Textos(7411, "Te eligieron para un viaje", "Un cliente aceptó tu precio. Toca para verlo."),
             "ayuda" to Textos(ServicioTurno.AYUDA, "Alguien pide ayuda cerca", "Toca para ver si puedes ir."),
             "precio" to Textos(7412, "Tienes un precio nuevo", "Toca para verlo."),
             "llego" to Textos(7413, "Tu conductor llegó", "Te espera en el punto de recogida."),

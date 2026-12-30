@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:soliciviajemoto/core/copia_local.dart';
+import 'package:soliciviajemoto/core/ui/barra.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/avisos/avisos_firebase.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
@@ -204,6 +205,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Tocan un aviso con la app viva.
+  Future<void> avisar(WidgetTester tester) async {
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      canalAvisos.name,
+      const StandardMethodCodec().encodeMethodCall(const MethodCall('tocado')),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('al tocar un aviso se abre su pantalla, y no otra encima', (
     tester,
   ) async {
@@ -217,15 +228,20 @@ void main() {
     expect(find.byKey(const Key('viaje-nombre')), findsOneWidget);
 
     tocado = 'llego';
-    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-      canalAvisos.name,
-      const StandardMethodCodec().encodeMethodCall(const MethodCall('tocado')),
-      (_) {},
-    );
-    await tester.pumpAndSettle();
+    await avisar(tester);
     expect(tocado, isNull);
     await tocar(tester, 'boton-volver');
     expect(find.byKey(const Key('viaje-nombre')), findsNothing);
+
+    // Lo del conductor está en la primera pestaña, aunque dejara otra abierta.
+    int pestana() =>
+        tester.widget<BarraInferior>(find.byType(BarraInferior)).elegido;
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    expect(pestana(), 2);
+    tocado = 'pedido';
+    await avisar(tester);
+    expect(pestana(), 0);
   });
 
   testWidgets(

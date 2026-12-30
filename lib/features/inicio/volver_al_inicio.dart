@@ -6,9 +6,11 @@ class VolverAlInicio extends Notifier<int> {
   @override
   int build() => 0;
 
+  void pestana() => state++;
+
   /// Cierra lo que haya encima del inicio y va a su primera pestaña: las solicitudes, para el conductor.
   void ir(BuildContext context) {
-    state++;
+    pestana();
     Navigator.of(context).popUntil((ruta) => ruta.isFirst);
   }
 }
