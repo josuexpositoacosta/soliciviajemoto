@@ -400,6 +400,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 |---|---|---|---|---|---|
 | 8K1 | Base: primer paso del repaso de seguridad de las cuentas, solo apuntar; control lo ve. No cambia nada para nadie. Antes de cobrar | P1 | 🏋️ | 8B16 | 🧪 |
 | 8K2 | Control: ver la foto de un negocio antes de aprobarla y motivo «La foto no es del negocio»; lista de cuentas de la 8K1; «Ver más» en los historiales; y lo que deje la 8H4. **La foto, antes de encender Negocios** | P2 | 🏋️ | 8F5, 8A0c, 8H4, 8K1 | 🧪 |
+| 8K3 | «Borrar mi cuenta» al final de Perfil, para los dos: base (`20261230210000`, **sin aplicar**), pantalla y pruebas ([03](03-datos.md#borrar-la-cuenta)). En el celular: con una cuenta de prueba, borrar, volver a entrar con el mismo Google y que un segundo teléfono salga solo | P1 | 🏋️ | 8K1 | 🧪 |
 
 ### Grupo J · Control fácil de entender y con recorrido
 
