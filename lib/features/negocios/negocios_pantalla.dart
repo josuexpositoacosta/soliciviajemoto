@@ -38,7 +38,10 @@ enum _Vista { lista, mapa }
 
 /// NE1 · Buscar negocios cerca: en lista o en mapa. Lo último buscado se guarda y sin internet se enseña con su hora.
 class NegociosPantalla extends ConsumerStatefulWidget {
-  const new({super.key});
+  const new({super.key, this.categoria});
+
+  /// Se abre buscando solo los de esta clase.
+  final int? categoria;
 
   @override
   ConsumerState<NegociosPantalla> createState() => _NegociosPantallaState();
@@ -119,7 +122,11 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
     final guardada = await ref.read(negociosGuardadosProvider).busqueda();
     if (!mounted) return;
     _guardada = guardada;
-    if (guardada != null) _poner(guardada.busqueda);
+    if (widget.categoria case final categoria?) {
+      _categoria = categoria;
+    } else if (guardada != null) {
+      _poner(guardada.busqueda);
+    }
     await _ubicar();
   }
 
@@ -134,10 +141,9 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
     var punto = ref.read(ultimaLecturaProvider)?.lectura.punto;
     if (punto == null || pedir) {
       try {
-        punto = (await ref
-                .read(busquedaGpsProvider.notifier)
-                .leer(pedir: pedir))
-            .punto;
+        punto =
+            (await ref.read(busquedaGpsProvider.notifier).leer(pedir: pedir))
+                .punto;
       } on GpsNoDisponible catch (e) {
         if (!mounted) return;
         if (pedir) avisarSinGps(context, ref, e);
@@ -328,7 +334,9 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
         if (!mio && (_sinSitio || _fallo != null || filas != null))
           SliverToBoxAdapter(child: _ponerElTuyo(filas)),
       ],
-      pie: escribiendo && (filas?.isNotEmpty ?? false) ? const [] : _pie(listas),
+      pie: escribiendo && (filas?.isNotEmpty ?? false)
+          ? const []
+          : _pie(listas),
     );
   }
 
@@ -625,8 +633,8 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
   /// Los que ya se trajeron: en el mapa no se pide más.
   Widget _enMapa(ListasNegocios listas, List<Negocio> filas) {
     final p = Paleta.de(context);
-    final elegido = filas.where((n) => n.id == _elegido).firstOrNull ??
-        filas.first;
+    final elegido =
+        filas.where((n) => n.id == _elegido).firstOrNull ?? filas.first;
     return Scaffold(
       body: MapaConHoja(
         mapa: MapaCuba(
@@ -684,10 +692,7 @@ class _NegociosPantallaState extends ConsumerState<NegociosPantalla> {
         ),
         abajo: const Padding(
           padding: EdgeInsets.symmetric(horizontal: Medidas.m),
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: AtribucionOsm(),
-          ),
+          child: Align(alignment: Alignment.bottomLeft, child: AtribucionOsm()),
         ),
         hoja: Hoja(
           separacion: Medidas.sm,
@@ -766,8 +771,9 @@ class FilaNegocio extends ConsumerWidget {
         '${a.nombre} ${a.precioDicho(ahora, dias)}${a.de == null ? '' : ' · ${edadDePrecio(a.de!, ahora)}'}',
       final a? => a.nombre,
       null when n.horario.vacio => null,
-      null when viejo || n.horario.abierto(ahora) =>
-        n.horario.resumen(de24: de24),
+      null when viejo || n.horario.abierto(ahora) => n.horario.resumen(
+        de24: de24,
+      ),
       null => n.horario.proximaApertura(ahora, de24: de24),
     };
     return Semantics(

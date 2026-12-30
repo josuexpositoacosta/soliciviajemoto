@@ -249,7 +249,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Rutas.negocios,
-        builder: (context, state) => const NegociosPantalla(),
+        builder: (context, state) => NegociosPantalla(
+          categoria: switch (state.extra) {
+            final int id => id,
+            _ => null,
+          },
+        ),
       ),
       GoRoute(
         path: Rutas.miNegocio,

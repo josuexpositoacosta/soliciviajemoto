@@ -30,7 +30,7 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     if (!mounted) return;
     // Solo sale de ella: la próxima vez la app se abrirá como prefiere.
     if (_vista == _Vista.lista) return _cerrarLista(recordar: false);
-    if (_elegido == null) return;
+    if (_elegido == null && _negocio == null) return;
     _quitarTarjeta();
     _hoja.ir(AlturaHoja.recogida);
   }
@@ -311,6 +311,7 @@ mixin _Acciones on _Base, _Consultas, _Camara {
       _deLista = false;
       _punto = null;
       _lugar = null;
+      _negocio = null;
       // Era el marcado, pero ya no está entre los cercanos.
       if (_elegidoDe(_todos()) == null) _elegido = null;
     });
@@ -362,14 +363,38 @@ mixin _Acciones on _Base, _Consultas, _Camara {
       if (_negocios == null) return await _abrirNegocios();
     }
     unawaited(ref.read(memoriaInicioProvider).guardarServicio(servicio));
-    setState(() => _servicio = servicio);
+    setState(() {
+      _servicio = servicio;
+      _negocio = null;
+    });
     _hoja.ir(AlturaHoja.recogida);
+    if (servicio == Servicio.negocios) unawaited(_encuadrarNegocios());
   }
 
-  /// Al volver, la hoja enseña lo que se buscó.
-  Future<void> _abrirNegocios([String ruta = Rutas.negocios]) async {
-    await context.push(ruta);
-    if (mounted) await _leerNegocios();
+  /// Al volver, la hoja enseña lo que se buscó. [categoria]: se abre con ella puesta.
+  Future<void> _abrirNegocios({
+    String ruta = Rutas.negocios,
+    int? categoria,
+  }) async {
+    final antes = _negocios?.en;
+    await context.push(ruta, extra: categoria);
+    if (!mounted) return;
+    await _leerNegocios();
+    if (mounted && _enNegocios && _negocios?.en != antes) {
+      unawaited(_encuadrarNegocios());
+    }
+  }
+
+  /// La hoja pasa a ser ese negocio, y el mapa lo enseña con «Tú».
+  void _abrirNegocio(Negocio n) {
+    _dejarQuieto();
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    setState(() {
+      _quitar();
+      _negocio = n;
+    });
+    _hoja.ir(AlturaHoja.recogida);
+    unawaited(_verConTu(() => _negocio?.id == n.id ? n.punto : null));
   }
 
   void _mandar(FichaDomicilio tipo) => pedirCon(context, ref, (b) {
@@ -389,6 +414,7 @@ mixin _Acciones on _Base, _Consultas, _Camara {
       _fichaFallo = false;
       _punto = null;
       _lugar = null;
+      _negocio = null;
       _vista = _Vista.mapa;
     });
     _ajustarVivo();
@@ -429,6 +455,7 @@ mixin _Acciones on _Base, _Consultas, _Camara {
           ? null
           : LugarMapa(nombre: sitio.nombre, punto: punto);
       _elegido = null;
+      _negocio = null;
       _deLista = false;
       _vista = _Vista.mapa;
     });
@@ -457,17 +484,22 @@ mixin _Acciones on _Base, _Consultas, _Camara {
   void _cerrarTarjeta() {
     // Vino de la lista: vuelve a ella, donde estaba.
     if (_deLista && _punto == null) return unawaited(_abrirLista());
+    // El que ya no está se quitó de lo guardado al abrirlo.
+    if (_negocio != null) unawaited(_leerNegocios());
     _quitarTarjeta();
     // La tarjeta pudo quedar desplazada: la hoja empieza por arriba, con su botón a la vista.
     _hoja.ir(AlturaHoja.recogida);
   }
 
-  void _quitarTarjeta() => setState(() {
+  void _quitarTarjeta() => setState(_quitar);
+
+  void _quitar() {
     _elegido = null;
     _deLista = false;
     _punto = null;
     _lugar = null;
-  });
+    _negocio = null;
+  }
 
   /// Sube la hoja hasta que se ven enteros los detalles de quién hay cerca.
   Future<void> _verDetalles() async {

@@ -48,7 +48,7 @@ import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
-import 'package:soliciviajemoto/features/negocios/negocio_pantalla.dart';
+import 'package:soliciviajemoto/features/negocios/negocio_hoja.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart'
@@ -183,7 +183,10 @@ class _ClienteInicioState extends _Base
     canPop:
         !_visible ||
         _vista == null ||
-        (_vista == _Vista.mapa && _punto == null && _elegido == null),
+        (_vista == _Vista.mapa &&
+            _punto == null &&
+            _elegido == null &&
+            _negocio == null),
     onPopInvokedWithResult: (salio, _) {
       if (!salio && _visible) _atras();
     },
@@ -309,8 +312,10 @@ class _ClienteInicioState extends _Base
     final negocios = servicio == Servicio.negocios
         ? _negociosCerca()
         : const <Negocio>[];
+    // Con «Negocios» apagado mientras tanto, no cuenta.
+    final negocio = servicio == Servicio.negocios ? _negocio : null;
     if (vista == _Vista.mapa) {
-      _ponerCamino(punto, elegido?.transporte);
+      _ponerCamino(punto ?? negocio?.punto, elegido?.transporte);
     } else {
       _ponerCamino(null, null);
     }
@@ -328,6 +333,18 @@ class _ClienteInicioState extends _Base
         conPedido: conPedido,
       ),
       _Vista.mapa when servicio == Servicio.domicilio => _hojaDomicilio(llevan),
+      _Vista.mapa when negocio != null => Hoja(
+        recogidos: 1,
+        children: [
+          TarjetaNegocio(
+            key: ValueKey('tarjeta-${negocio.id}'),
+            negocio: negocio,
+            desde: _desdeNegocios,
+            puedePedir: !conPedido,
+            alCerrar: _cerrarTarjeta,
+          ),
+        ],
+      ),
       _Vista.mapa when servicio == Servicio.negocios => _hojaNegocios(
         negocios,
         conPedido: conPedido,
@@ -499,6 +516,7 @@ class _ClienteInicioState extends _Base
       _Vista.lista => guiaCerca,
       _ when _punto != null => guiaPunto,
       _ when _elegido != null => guiaConductor,
+      _ when _negocio != null => guiaNegocio,
       _ when ref.read(pedidoEnCursoProvider).value != null =>
         guiaInicioConPedido,
       _ => guiaInicioCliente,
@@ -615,6 +633,7 @@ class _ClienteInicioState extends _Base
     if (_vista != _Vista.mapa ||
         _elegido != null ||
         _punto != null ||
+        _negocio != null ||
         _apretado) {
       return null;
     }
@@ -882,18 +901,11 @@ class _ClienteInicioState extends _Base
     );
   }
 
-  /// Los de la última búsqueda, del más próximo al más lejano.
-  List<Negocio> _negociosCerca() {
-    final guardada = _negocios;
-    if (guardada == null) return const [];
-    final desde = _yo ?? guardada.busqueda.punto;
-    double metros(Negocio n) => const Distance()(desde, n.punto);
-    return Negocio.lista(guardada.filas)
-      ..sort((a, b) => metros(a).compareTo(metros(b)));
-  }
-
-  void _abrirNegocio(Negocio n) =>
-      NegocioPantalla.abrir(context, n, desde: _yo);
+  IconData _iconoDe(Negocio n) =>
+      switch (ref.watch(listasNegociosProvider).categoria(n.categoria)?.icono) {
+        final clave? => iconoDeClave(clave),
+        null => Icons.storefront,
+      };
 
   List<MarcadorMapa> _marcadoresNegocios(List<Negocio> negocios) => [
     for (final n in negocios)
@@ -903,6 +915,7 @@ class _ClienteInicioState extends _Base
         hijo: Semantics(
           container: true,
           button: true,
+          selected: n.id == _negocio?.id,
           label: n.nombre,
           excludeSemantics: true,
           onTap: () => _abrirNegocio(n),
@@ -910,8 +923,11 @@ class _ClienteInicioState extends _Base
             key: Key('marca-${n.id}'),
             behavior: HitTestBehavior.opaque,
             onTap: () => _abrirNegocio(n),
-            child: const Center(
-              child: MarcadorTransporte(icono: Icons.storefront),
+            child: Center(
+              child: MarcadorTransporte(
+                icono: _iconoDe(n),
+                elegido: n.id == _negocio?.id,
+              ),
             ),
           ),
         ),
@@ -924,7 +940,8 @@ class _ClienteInicioState extends _Base
       for (final n in negocios)
         if (n.horario.abierto(_ahora)) n,
     ];
-    final desde = _yo ?? _negocios?.busqueda.punto;
+    final desde = _desdeNegocios;
+    final categorias = ref.watch(listasNegociosProvider).categorias.take(2);
     final en = _negocios?.en;
     final sinEnviar = conPedido ? null : ref.watch(pedidoSinEnviarProvider);
     return Hoja(
@@ -949,7 +966,7 @@ class _ClienteInicioState extends _Base
               for (final n in abiertos.take(letraMuyGrande(context) ? 2 : 3))
                 Cuadro(
                   clave: 'cerca-${n.id}',
-                  icono: Icons.storefront,
+                  icono: _iconoDe(n),
                   tono: Tono.primario,
                   cifra: desde == null
                       ? null
@@ -969,12 +986,22 @@ class _ClienteInicioState extends _Base
             icono: Icons.search,
             alPulsar: _abrirNegocios,
           ),
-          EnlaceAccion(
-            key: const Key('inicio-mi-negocio'),
-            texto: 'Mi negocio',
-            icono: Icons.store,
-            alPulsar: () => _abrirNegocios(Rutas.miNegocio),
-          ),
+          Cuadros([
+            for (final c in categorias)
+              Cuadro(
+                clave: 'categoria-${c.id}',
+                icono: iconoDeClave(c.icono),
+                texto: c.nombre,
+                ayuda: 'Buscar los de cerca',
+                alPulsar: () => _abrirNegocios(categoria: c.id),
+              ),
+            Cuadro(
+              clave: 'inicio-mi-negocio',
+              icono: Icons.store,
+              texto: 'Mi negocio',
+              alPulsar: () => _abrirNegocios(ruta: Rutas.miNegocio),
+            ),
+          ]),
         ], conPedido: conPedido),
         if (en != null)
           Nota(

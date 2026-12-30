@@ -70,6 +70,9 @@ abstract class _Base extends ConsumerState<ClienteInicio> {
   /// La última búsqueda de negocios, del teléfono; null si no hay ninguna.
   BusquedaGuardada? _negocios;
 
+  /// El negocio que tocó en la bandeja o en el mapa. Nunca a la vez que [_elegido] o [_punto].
+  Negocio? _negocio;
+
   bool _visible = true;
 
   /// La primera vez, que el mapa se puede tocar.
@@ -112,11 +115,23 @@ abstract class _Base extends ConsumerState<ClienteInicio> {
 
   /// Sin internet: la copia del teléfono.
   Future<void> _leerNegocios() async {
+    unawaited(ref.read(listasNegociosProvider.notifier).recordar());
     final guardada = await ref.read(negociosGuardadosProvider).busqueda();
     if (!mounted) return;
     setState(
       () => _negocios = guardada?.filas.isEmpty ?? true ? null : guardada,
     );
+  }
+
+  LatLng? get _desdeNegocios => _yo ?? _negocios?.busqueda.punto;
+
+  /// Los de la última búsqueda, del más próximo al más lejano.
+  List<Negocio> _negociosCerca() {
+    final desde = _desdeNegocios;
+    if (desde == null) return const [];
+    double metros(Negocio n) => const Distance()(desde, n.punto);
+    return Negocio.lista(_negocios?.filas ?? const [])
+      ..sort((a, b) => metros(a).compareTo(metros(b)));
   }
 
   /// Lo que puede fallar «Tú», si hay que avisar: la misma regla que al pedir.
@@ -683,7 +698,10 @@ mixin _Consultas on _Base {
     if (punto != antes) {
       setState(() => _yo = punto);
       // Con algo elegido, moverlo lo sacaría de la vista.
-      if (_siguiendo && _punto == null && _elegido == null) {
+      if (_siguiendo &&
+          _punto == null &&
+          _elegido == null &&
+          _negocio == null) {
         // Podía estar viéndose la ciudad, o toda Cuba.
         _mapa.mover(punto, zoom: antes == null ? MapaCuba.zoomInicial : null);
       }

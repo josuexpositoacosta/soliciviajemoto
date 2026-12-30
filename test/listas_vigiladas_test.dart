@@ -71,9 +71,10 @@ const recorridos = <String, Set<String>>{
     'var i = 0; i < cuadros.length; i += _porFila',
     'var j = i; j < i + _porFila; j++',
   },
-  // Datos para el mapa, los tres primeros y los tipos de domicilio.
+  // Datos para el mapa, los tres primeros, los tipos de domicilio y dos categorías de negocio.
   'lib/features/inicio/cliente_inicio.dart': {
     'abiertos.take(letraMuyGrande(context) ? 2 : 3)',
+    'categorias',
     'conductores',
     'conductores.take(cuantos).indexed',
     'listas.tipos',
@@ -210,6 +211,8 @@ const recorridos = <String, Set<String>>{
     'ofertas',
     'widget.motivos',
   },
+  // Dos artículos de un negocio, en la hoja del inicio.
+  'lib/features/negocios/negocio_hoja.dart': {'articulos'},
   'lib/features/negocios/negocios_pantalla.dart': {
     'filas',
     'listas.categorias',
