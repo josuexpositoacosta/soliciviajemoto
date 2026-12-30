@@ -43,9 +43,9 @@ create function pg_temp.ficha(el_nombre text, la_categoria text) returns jsonb l
   select jsonb_build_object('nombre', el_nombre, 'categoria', pg_temp.cat(la_categoria), 'lat', 22.4061234, 'lon', -79.9641234, 'direccion', 'Calle Inventada 320',
     'ciudad', 'Negocilandia', 'telefono', '+53 5000 6001', 'whatsapp', '5000 6001', 'horario', '[{"dias": [1, 2, 3, 4, 5, 6], "de": "08:00", "a": "18:00"}]'::jsonb);
 $$;
--- Un JPEG de mentira de ese tamaño: con el principio de verdad, que es lo que mira la base.
-create function pg_temp.jpg(bytes integer, relleno text default 'a') returns text language sql as $$
-  select translate(encode('\xffd8ff'::bytea || convert_to(repeat(relleno, bytes - 3), 'UTF8'), 'base64'), E'\n', '');
+-- Un JPEG de mentira de ese tamaño: con la cabecera de verdad, que es lo que mira la base. Mide 1024 × 768 si no se dice otra cosa.
+create function pg_temp.jpg(bytes integer, relleno text default 'a', cabecera text default 'ffc000110803000400') returns text language sql as $$
+  select translate(encode(decode('ffd8' || cabecera, 'hex') || convert_to(repeat(relleno, bytes - 2 - length(cabecera) / 2), 'UTF8'), 'base64'), E'\n', '');
 $$;
 create function pg_temp.foto(n integer) returns uuid language sql as $$ select ('00000000-0000-0000-0000-000000602' || lpad(n::text, 3, '0'))::uuid $$;
 -- Las guardadas de un negocio, por su número.
@@ -116,7 +116,15 @@ begin
   perform pg_temp.falla('select pg_temp.sube(1, 1, ''esto no es base64'')', '23514', 'foto');
   perform pg_temp.falla('select pg_temp.sube(1, 1, '''')', '23514', 'foto');
   perform pg_temp.falla('select pg_temp.sube(1, 1, null)', '22023', 'foto');
-  perform pg_temp.falla($q$select pg_temp.sube(1, 1, encode('\xffd8ffe10010457869660000'::bytea || convert_to(repeat('a', 500), 'UTF8'), 'base64'))$q$, '23514', 'foto');
+  -- Con las medidas bien, lo que falla son los datos de dónde se tomó.
+  perform pg_temp.falla($q$select pg_temp.sube(1, 1, pg_temp.jpg(500, 'a', 'ffe100104578696600006161616161616161' || 'ffc000110803000400'))$q$, '23514', 'foto');
+  -- Medidas enormes, cero, sin medidas o una cabecera que se sale. Con otros trozos delante, vale.
+  perform pg_temp.falla($q$select pg_temp.sube(1, 1, pg_temp.jpg(500, 'a', 'ffc0001108ffffffff'))$q$, '23514', 'foto');
+  perform pg_temp.falla($q$select pg_temp.sube(1, 1, pg_temp.jpg(500, 'a', 'ffc200110803000401'))$q$, '23514', 'foto');
+  perform pg_temp.falla($q$select pg_temp.sube(1, 1, pg_temp.jpg(500, 'a', 'ffc000110800000400'))$q$, '23514', 'foto');
+  perform pg_temp.falla($q$select pg_temp.sube(1, 1, pg_temp.jpg(500, 'a', 'ffdb'))$q$, '23514', 'foto');
+  perform pg_temp.falla($q$select pg_temp.sube(1, 1, pg_temp.jpg(500, 'a', 'ffe0ffff'))$q$, '23514', 'foto');
+  assert privado.foto_vale(decode(pg_temp.jpg(500, 'a', 'ffe000046161' || 'ffff' || 'c200110804000001'), 'base64'));
   assert pg_temp.hay(1) = '';
   r := pg_temp.sube(1, 1, pg_temp.jpg(61440));
   assert r ->> 'foto' = pg_temp.foto(1)::text and r ->> 'estado' = 'borrador' and pg_temp.hay(1) = '1', r::text;

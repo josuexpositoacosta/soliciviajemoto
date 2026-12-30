@@ -115,6 +115,34 @@ select pg_temp.cambiar('public.negocio_listas(text)', $v$'dias_precio', $v$, $n$
 -- Subirla y verla
 -- ---------------------------------------------------------------------------------------------
 
+-- Un JPEG de hasta 1024 de lado, como los manda la app. Las medidas se leen de su cabecera: uno de pocos bytes puede decir que mide decenas
+-- de miles, y abrirlo dejaría sin memoria el teléfono de quien lo mira.
+create function privado.foto_vale(p_jpg bytea)
+returns boolean
+language plpgsql
+immutable
+set search_path = ''
+as $$
+declare
+  n integer := octet_length(p_jpg);
+  i integer := 2;
+  marca integer;
+begin
+  if (n between 100 and 61440 and substring(p_jpg from 1 for 2) = '\xffd8') is not true then
+    return false;
+  end if;
+  while i + 9 <= n and get_byte(p_jpg, i) = 255 loop
+    marca := get_byte(p_jpg, i + 1);
+    if marca between 192 and 207 and marca not in (196, 200, 204) then
+      return get_byte(p_jpg, i + 5) * 256 + get_byte(p_jpg, i + 6) between 1 and 1024
+         and get_byte(p_jpg, i + 7) * 256 + get_byte(p_jpg, i + 8) between 1 and 1024;
+    end if;
+    i := i + case when marca = 255 then 1 else 2 + get_byte(p_jpg, i + 2) * 256 + get_byte(p_jpg, i + 3) end;
+  end loop;
+  return false;
+end;
+$$;
+
 -- p_foto lo crea el teléfono: repetir la subida no hace nada. p_jpg, en base64.
 create function public.subir_foto_negocio(p_id uuid, p_foto uuid, p_jpg text)
 returns jsonb
@@ -147,7 +175,7 @@ begin
   exception when invalid_parameter_value then
     foto := null;
   end;
-  if (octet_length(foto) between 100 and 61440 and substring(foto from 1 for 3) = '\xffd8ff') is not true then
+  if not privado.foto_vale(foto) then
     raise exception 'Esa foto no vale' using errcode = 'check_violation', detail = 'foto';
   end if;
   -- La app la manda sin ellos. Si vienen, puede llevar dentro dónde se tomó.
@@ -229,7 +257,7 @@ select pg_temp.cambiar('privado.reglas_limpieza()', $v$(32, 'lim_borradores_dias
 -- Permisos (las que se cambian conservan los suyos)
 -- ---------------------------------------------------------------------------------------------
 
-revoke execute on function privado.soltar_fotos, privado.con_fotos from public, anon, authenticated;
+revoke execute on function privado.soltar_fotos, privado.con_fotos, privado.foto_vale from public, anon, authenticated;
 revoke execute on function public.subir_foto_negocio, public.foto_negocio, public.control_foto_negocio from public, anon;
 grant execute on function public.subir_foto_negocio, public.foto_negocio, public.control_foto_negocio to authenticated;
 
