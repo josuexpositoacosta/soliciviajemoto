@@ -9,14 +9,13 @@
 | `solicitudes` | `id`, `cliente_id`, `origen` (Point), `punto_referencia`, `hora_recogida`, `destino` (Point, opcional), `destino_texto`, `ciudad`, `estado` (abierta · asignada · caducada · cancelada · completada), `oferta_aceptada_id`, `conductor_id`, `creada_en`, `caduca_en` (= creada + 30 min), `archivada_en` |
 | `ofertas` | `id`, `solicitud_id`, `conductor_id`, `precio`, `distancia_m`, `estado` (enviada · aceptada · rechazada · retirada), `creada_en` |
 | `licencias` | `id`, `usuario_id` (**único**), `dispositivo_id` (**único**: una licencia = un teléfono), `tipo` (prueba · suscripción), `estado` (activa · desactivada · caducada), `desde`, `hasta`, `conductor_desde`, `sin_prueba`, `causa`, `motivo_desactivacion`, `notas` |
-| `suscripciones` | `id`, `licencia_id`, `plan`, `precio`, `moneda`, `desde`, `hasta`, `estado`, `referencia_pago` |
-| `dispositivos` | `id`, `usuario_id`, `instalacion_id`, `modelo`, `version_app`, `token_push`, `primer_acceso`, `ultimo_acceso` |
+| `dispositivos` | `id`, `usuario_id`, `instalacion_id`, `modelo`, `version_app`, `token_push` (sin usar: ver [avisos](#avisos-con-la-app-cerrada-71)), `primer_acceso`, `ultimo_acceso` |
 | `ajustes`, `ajustes_cambios` | Una fila con lo que se cambia desde la app de control, y quién y cuándo lo cambió |
 | `telefonos_usados`, `revisiones` | Resumen con clave de los números con los que ya entró un conductor, y lo que hay «Por revisar» |
 | `contactos` | Toques en «Llamar» o «SMS»: `cliente_id`, `conductor_id`, `medio`, `en`, `dia`. Uno por cliente, conductor y día |
 | `eventos_uso` | `id`, `usuario_id`, `dispositivo_id`, `tipo` (inicio · solicitud · oferta · aceptación · llamada…), `ubicacion`, `momento` |
 
-`licencias`, `suscripciones`, `dispositivos` y `eventos_uso` alimentan la APK Admin.
+`licencias`, `dispositivos` y `eventos_uso` alimentan la app de control. Las tablas del pago y de la ola 8 están en `supabase/migrations/`; sus reglas, en [17](17-ola-8.md).
 
 ## Alta (registro completo)
 
@@ -31,11 +30,9 @@
 
 1. Al abrir la app se toma el GPS y se guarda en `perfiles.ubicacion`; con geocodificación inversa se rellena `ciudad`. El usuario puede **confirmar o corregir** la ubicación (diagrama: «Confirmar» / «Modificar ubicación»).
 2. El conductor **disponible** actualiza su posición según [09-ahorro-de-datos.md](09-ahorro-de-datos.md).
-3. Cuando el cliente crea una solicitud, una función del servidor busca conductores:
-   - misma `ciudad`, `disponible = true`, licencia activa;
-   - ordenados por distancia (`ST_Distance`) dentro de un radio (`ST_DWithin`): **empieza en 2 km y se amplía** a 5 y 10 km si no hay suficientes;
-   - primero los vistos hace 12 min o menos, luego hasta 30 min; después no salen.
-4. Solo esos conductores reciben el aviso. En su lista ven las solicitudes **ordenadas por cercanía**.
+3. Al crear el cliente una solicitud, la ven en su lista los conductores **disponibles** de su misma `ciudad` y transporte, con licencia activa y
+   posición de los últimos 30 min, hasta **10 km** (`solicitudes_cercanas()`), ordenada por cercanía.
+4. Con la app cerrada solo se avisa al conductor que el cliente eligió, y solo con los [avisos](#avisos-con-la-app-cerrada-71) encendidos.
 5. El cliente ve las ofertas con el precio **y la distancia** del conductor.
 
 Índices: GiST sobre `perfiles.ubicacion` y `solicitudes.origen`.
@@ -245,6 +242,21 @@ Los plazos los fija [07](07-decisiones.md#tomadas-21-12-2026) y **se cambian des
 **Días por avería:** cada conductor lee al abrir la app «Te dimos 3 días: » y el motivo (`novedades`, tipo `averia`). Si se deshacen antes, no le llega.
 
 **Cobrar al entregar:** `dom_sin_tope`, encendido, no pone máximo; apagado, vale `dom_cobro_max`. Sin tope, a los teléfonos les llega 9.999.999, lo más que se puede escribir.
+
+## Datos personales: denuncias, visitas, actividades, fotos y avisos
+
+Lo de Negocios, Actividades y avisos sale apagado. Los plazos son los de partida y [se cambian desde control](#limpieza-por-plazos-44); salen de
+`supabase/migrations/`. Al borrar un negocio (o su cuenta) se van con él sus denuncias, visitas y fotos.
+
+| Qué | Qué se guarda | Quién lo ve | Cuánto dura |
+|---|---|---|---|
+| Denuncias de negocios (`negocio_denuncias`) | Quién denunció, el negocio o el artículo, el motivo, la nota si la escribe y cuándo; quién la dio por vista | Solo control. Al dueño no se le dice | Ya vistas, 12 meses (`lim_denuncias_meses`); sin mirar, hasta que se miren |
+| Visitas a negocios (`negocio_visitas`) | Por día, cuántas veces se abrió la ficha y cuántas se tocó «Llamar» o «WhatsApp», sin decir quién | El dueño y control ven la suma | 13 meses (`lim_visitas_meses`) |
+| Para no contar dos veces (`privado.negocio_contados`) | Una marca (resumen con clave, sin nombre) por persona, negocio y día | Nadie | Unos 8 días |
+| Actividades y propuestas (`actividades`) | Nombre, sitio con su punto, detalle y horario; quién la propuso, cuándo la mandó y el motivo si no se publicó | Quién la propuso solo lo ve control | Publicadas y sin revisar: 1 día después de acabar (las que se repiten, mientras sigan); quitadas: 1 día (`lim_actividades_dias`). Rechazadas: 30 días (`lim_propuestas_dias`). Al borrar la cuenta, queda sin autor |
+| Fotos de negocios (`privado.negocio_fotos`) | Un JPEG de hasta 60 KB: la que se ve y, como mucho, la que espera revisión | La gente, la publicada; el dueño y control, también la otra | La sustituida o quitada se borra al momento. Con el negocio: a medias o rechazado, 90 días (`lim_borradores_dias`); vencido sin renovar, 12 meses (`lim_vencidos_meses`). Una foto nueva sin mandar, 90 días |
+| Fotos mandadas (`privado.negocio_fotos_dia`) | Cuántas mandó cada persona el último día que mandó, para el tope | Nadie | Hasta borrar la cuenta |
+| Código de avisos de Firebase (`privado.codigos_aviso`) | A qué teléfono mandar los avisos de cada sesión. **Por Google pasa solo el tipo de aviso** | Nadie, ni su dueño ni control | Hasta cerrar la sesión, borrar la cuenta o que Firebase diga que ya no vale ([avisos](#avisos-con-la-app-cerrada-71)) |
 
 ## Abrir la app
 

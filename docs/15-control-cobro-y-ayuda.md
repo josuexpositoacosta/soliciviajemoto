@@ -3,8 +3,13 @@
 Decidido punto por punto con el usuario el 23-12-2026. Tareas y estado: [08](08-tareas.md), olas 4 a 6. Lo que aquí contradiga
 a [05](05-app-admin.md) o [06](06-fases.md), manda este documento.
 
-**27-12-2026:** la ola 8 cambiará la confirmación del pago, lo que dura «en revisión» y quién puede tener tarifa. Está en diseño; lo de aquí es lo que hay hoy. Ver
-[17](17-ola-8.md#contradicciones-con-lo-decidido).
+**30-12-2026:** la ola 8 ya cambió parte de esto: está programada y aplicada en la nube, con sus funciones nuevas apagadas. Donde no coincida,
+manda [17](17-ola-8.md#1--pago-pa1pa7-y-cp1cp5):
+
+- «Ya pagué» entra en una lista de espera del servidor.
+- La app de viajes pide a Android que le enseñe **un solo** SMS, el del pago, cada vez; sin permiso permanente.
+- Hay varias tarjetas y varios contactos de ayuda, no uno de cada.
+- La tarjeta que vio el conductor se guarda en su teléfono unos días, para pagar sin internet.
 
 ## Decisiones
 
@@ -140,7 +145,7 @@ número de transacción, fecha y últimos 4 dígitos de la cuenta. El texto, el 
 | El teléfono es el del conductor, o él dio ese número de transacción | Por revisar |
 
 Si el mensaje no trae teléfono o pagó otra persona, el conductor **pega su propio SMS** y la app saca el número: no se le pide permiso para
-leer mensajes. El número es el mismo en los dos lados (visto en 2 transferencias). Entre un SMS y otro pueden pasar minutos: la app lo dice.
+leer sus mensajes (desde la ola 8, Android puede enseñarle a la app ese único SMS si él lo permite). El número es el mismo en los dos lados (visto en 2 transferencias). Entre un SMS y otro pueden pasar minutos: la app lo dice.
 La app de control lee SMS, así que se instala directamente y no va a Google Play.
 
 ## Contrato con el servidor
@@ -311,11 +316,11 @@ La lista es `control_conductores` con `{"rol": "todos", "uso": "sin7"}` y orden 
  "historial": [{"en": "…", "importe": 500, "moneda": "CUP", "medio": "transferencia", "hasta": "…"}]}
 ```
 
-- `cobro` solo sale si le toca pagar, o con `p_pagar: true`: cuando toca «Pagar» antes de tiempo. No se guarda en el teléfono.
+- `cobro` solo sale si le toca pagar, o con `p_pagar: true`: cuando toca «Pagar» antes de tiempo. Desde la ola 8 se guarda unos días, con la fecha en que se vio.
 - `estado`: `en_revision` (no tiene que pagar otra vez) o `rechazado`, con `motivo`. Si no sale, nada pendiente.
 - `gratis: true`: no hay nada que pagar. `despues`: el texto de su plan siguiente, si lo que debe ahora es de otro. `historial`: 6 pagos.
 
-`avisar_pago(p_numero)`: «Ya pagué», con el número de su SMS o sin él (25 bytes). No activa nada. Devuelve `{"estado": "en_revision"}`,
+`avisar_pago(p_numero)`: «Ya pagué», con el número de su SMS o sin él (25 bytes). No da días de plan (desde la ola 8, entra en la lista de espera). Devuelve `{"estado": "en_revision"}`,
 `{"estado": "confirmado", "hasta": "…"}` o `{"estado": "rechazado", "motivo": "…"}`. `22023`: el número no está completo. `PT409`: más de 5
 números en un día, o aún no hay tarifa. Repetir el mismo no cuenta. Da igual que llegue antes que el SMS de quien cobra o después.
 
