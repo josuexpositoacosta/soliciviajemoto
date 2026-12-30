@@ -162,7 +162,7 @@ class Contacto {
 
 /// El archivo de viajes propios. Todo lanza `PedidoFallido`.
 abstract class ArchivoRepositorio {
-  /// Diez, el último primero. Con [antes] y [antesId], los siguientes; con [desde], solo los archivados después.
+  /// Veinte, el último primero. Con [antes] y [antesId], los siguientes; con [desde], solo los archivados después.
   Future<PaginaViajes> misViajes({
     String? antes,
     String? antesId,

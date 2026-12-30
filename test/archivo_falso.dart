@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 
-/// El archivo en memoria, con las páginas de diez del servidor. [viajes], el último primero.
+/// El archivo en memoria, con las páginas de veinte del servidor. [viajes], el último primero.
 class ArchivoFalso implements ArchivoRepositorio {
   List<ViajePasado> viajes = [];
   final contactos = <String, Contacto>{};
@@ -43,7 +43,7 @@ class ArchivoFalso implements ArchivoRepositorio {
           if (v.archivadoEn.isAfter(marca)) v,
       ];
     }
-    return PaginaViajes(todos.take(10).toList(), mas: todos.length > 10);
+    return PaginaViajes(todos.take(20).toList(), mas: todos.length > 20);
   }
 
   @override

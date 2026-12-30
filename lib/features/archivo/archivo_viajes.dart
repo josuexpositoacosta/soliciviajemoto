@@ -200,7 +200,7 @@ class ArchivoControl extends Notifier<ArchivoEstado> {
     _pidiendo = false;
   }
 
-  /// Los diez anteriores.
+  /// Los veinte anteriores.
   Future<void> verMas() async {
     final r = ref;
     final usuario = r.read(usuarioConPerfilProvider);

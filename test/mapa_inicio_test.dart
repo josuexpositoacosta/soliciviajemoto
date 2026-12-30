@@ -315,6 +315,7 @@ void main() {
         find.descendant(of: clave('cerca-0'), matching: find.text('Moto')),
         findsOneWidget,
       );
+      await traer(tester, 'cerca-1');
       expect(find.text('A unos 300 m · visto hace 20 min'), findsOneWidget);
       expect(clave('fila-marcada'), findsNothing);
 
@@ -357,6 +358,7 @@ void main() {
         (tester) async {
           movil(tester, ancho: ancho, alto: alto);
           await abrir(tester, enMapa: false, escala: escala);
+          await traer(tester, 'cerca-1');
           expect(
             tester.getSize(clave('cerca-1')).height,
             greaterThanOrEqualTo(48),

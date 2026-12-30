@@ -68,7 +68,7 @@ class _BuscarConductorPantallaState
   @override
   void initState() {
     super.initState();
-    unawaited(ref.read(misConductoresProvider.notifier).abrir());
+    unawaited(ref.read(misConductoresProvider.notifier).abrir(todos: true));
     // Los nombres de los cercanos. Los que ya están en el teléfono no se piden.
     unawaited(ref.read(cercaProvider.notifier).pedirFichas());
   }

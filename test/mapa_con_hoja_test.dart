@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
+import 'package:soliciviajemoto/core/ui/lista_por_partes.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
@@ -65,6 +66,62 @@ Future<List<String>> suelta(
   );
   await tester.pumpAndSettle();
   return toques;
+}
+
+/// Una hoja con [filas] de alto distinto, todas de una vez o por partes. Devuelve cuáles se construyeron.
+Future<Set<int>> conFilas(
+  WidgetTester tester,
+  int filas, {
+  required bool porPartes,
+  ControlHoja? control,
+  GlobalKey? marca,
+  int? marcada,
+}) async {
+  final construidas = <int>{};
+  Widget fila(int i) {
+    construidas.add(i);
+    return SizedBox(
+      key: i == marcada ? marca : null,
+      height: 60.0 + i % 3 * 16,
+      child: Text('fila $i'),
+    );
+  }
+
+  await tester.pumpWidget(const SizedBox());
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: Tema.claro,
+      home: Scaffold(
+        body: MapaConHoja(
+          control: control,
+          mapa: const SizedBox.expand(),
+          abajo: const Text('© mapa'),
+          hoja: Hoja(
+            recogidos: 1,
+            children: [
+              const SizedBox(height: 90, child: Text('cabeza')),
+              if (porPartes)
+                FilasDeHoja(
+                  child: ListaPorPartes<int>(
+                    filas: [for (var i = 0; i < filas; i++) i],
+                    clave: (i) => i,
+                    fila: (_, i, _) => fila(i),
+                  ),
+                )
+              else
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [for (var i = 0; i < filas; i++) fila(i)],
+                ),
+              const SizedBox(height: 40, child: Text('pie')),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return construidas;
 }
 
 void main() {
@@ -458,6 +515,84 @@ void main() {
     final elegido = pedidos.pedidos.values.single.destinoPunto!;
     expect(elegido.latitude, closeTo(bajoElPin.latitude, 1e-6));
     expect(elegido.longitude, closeTo(bajoElPin.longitude, 1e-6));
+  });
+
+  group('la hoja con filas por partes', () {
+    for (final filas in [1, 3, 6, 9, 14, 60]) {
+      testWidgets('con $filas se para en las mismas alturas que entera', (
+        tester,
+      ) async {
+        movil(tester);
+        Future<List<(String, double)>> paradas({
+          required bool porPartes,
+        }) async {
+          await conFilas(tester, filas, porPartes: porPartes);
+          final vistas = [(estado(tester), borde(tester))];
+          for (var i = 0; i < 3; i++) {
+            await tocarAsa(tester);
+            vistas.add((estado(tester), borde(tester)));
+          }
+          return vistas;
+        }
+
+        final entera = await paradas(porPartes: false);
+        final porPartes = await paradas(porPartes: true);
+        for (final (i, (estado, borde)) in entera.indexed) {
+          expect(porPartes[i].$1, estado);
+          expect(porPartes[i].$2, closeTo(borde, 1));
+        }
+      });
+    }
+
+    testWidgets('con 1 000 se construyen menos de 40, y se arrastra y se '
+        'recoge igual', (tester) async {
+      movil(tester);
+      final construidas = await conFilas(tester, 1000, porPartes: true);
+      final recogida = borde(tester);
+      expect(construidas, isNotEmpty);
+      expect(construidas.length, lessThan(40));
+      await tester.drag(find.text('cabeza'), const Offset(0, -260));
+      await tester.pumpAndSettle();
+      expect(borde(tester), lessThan(recogida - 100));
+      expect(construidas.length, lessThan(40));
+      if (estado(tester) != 'completo') await tocarAsa(tester);
+      expect(estado(tester), 'completo');
+      final completa = borde(tester);
+      await tester.drag(find.text('fila 5'), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(borde(tester), closeTo(completa, 1));
+      expect(tester.getTopLeft(find.text('fila 5')).dy, lessThan(completa + 300));
+      await tocarAsa(tester);
+      expect(estado(tester), 'recogido');
+      expect(borde(tester), closeTo(recogida, 1));
+      expect(
+        tester.getTopLeft(find.text('cabeza')).dy,
+        greaterThan(borde(tester)),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final tumbado in [false, true]) {
+      testWidgets('lleva hasta una fila que aún no está construida, '
+          '${tumbado ? 'en horizontal' : 'en vertical'}', (tester) async {
+        tumbado ? horizontal(tester, ancho: 780) : movil(tester);
+        final control = ControlHoja();
+        final marca = GlobalKey();
+        await conFilas(
+          tester,
+          60,
+          porPartes: true,
+          control: control,
+          marca: marca,
+          marcada: 45,
+        );
+        expect(marca.currentContext, isNull);
+        control.ensenar(marca).ignore();
+        await tester.pumpAndSettle();
+        expect(find.text('fila 45').hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('la hoja sola', () {

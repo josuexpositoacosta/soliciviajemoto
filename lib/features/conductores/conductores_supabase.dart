@@ -10,12 +10,18 @@ class SupabaseConductores implements ConductoresRepositorio {
   final SupabaseClient _supabase;
 
   @override
-  Future<List<ConductorGuardado>> misConductores() => conFallo(() async {
-    final filas = await _supabase.rpc<List<dynamic>>('mis_conductores');
-    return [
-      for (final f in filas.cast<Map<String, dynamic>>())
-        ConductorGuardado.desde(f),
-    ];
+  Future<PaginaConductores> misConductores({
+    String? antes,
+    String? antesId,
+  }) => conFallo(() async {
+    final r = await _supabase.rpc<Map<String, dynamic>>(
+      'mis_conductores_por_partes',
+      params: {'p_antes': ?antes, 'p_antes_id': ?antesId},
+    );
+    return PaginaConductores([
+      for (final f in r['conductores'] as List)
+        ConductorGuardado.desde(f as Map<String, dynamic>),
+    ], mas: r['mas'] as bool);
   });
 
   @override
