@@ -77,7 +77,7 @@ void main() {
       pedidos: pedidos,
       memoria: {'inicio_pista_mapa': true},
     );
-    await tocar(tester, 'pildora-cerca');
+    await tocar(tester, 'ver-lista');
     expect(find.textContaining('A unos 100 m'), findsOneWidget);
     await irAPedir(tester);
     await escribirDestino(tester, 'Hospital');

@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
-import 'package:soliciviajemoto/core/ui/barra_pasos.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/cerca/cerca.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
-/// Hasta dónde y qué transportes se ven. Filtra lo que ya está en el teléfono: moverlo no gasta datos.
+/// Hasta dónde y qué transportes se ven. Filtra lo que ya está en el teléfono: cambiarlo no gasta datos.
 class FiltrosCerca extends StatelessWidget {
   const new({
     required this.filtro,
@@ -27,26 +26,28 @@ class FiltrosCerca extends StatelessWidget {
         // El puesto sale siempre: si no, no se podría quitar.
         if (hay.contains(t) || filtro.tipos.contains(t)) t,
     ];
-    final paso = FiltroCerca.paradas.indexOf(filtro.metros);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        BarraPasos(
-          key: const Key('barra-distancia'),
-          etiqueta: 'Ver hasta',
-          textos: [for (final m in FiltroCerca.paradas) distanciaCorta(m)],
-          paso: paso < 0 ? FiltroCerca.paradas.length - 1 : paso,
-          menos: 'Más cerca',
-          mas: 'Más lejos',
-          alCambiar: (i) =>
-              alCambiar(filtro.con(metros: FiltroCerca.paradas[i])),
+        _Fila(
+          key: const Key('filtro-distancia'),
+          children: [
+            // De la que más enseña a la que menos: la de siempre se ve sin deslizar.
+            for (final m in FiltroCerca.paradas.reversed)
+              ChipOpcion(
+                key: Key('hasta-$m'),
+                texto: distanciaCorta(m),
+                descripcion: 'Hasta ${distanciaCorta(m)}',
+                icono: filtro.metros == m ? Icons.check : null,
+                seleccionado: filtro.metros == m,
+                alPulsar: () => alCambiar(filtro.con(metros: m)),
+              ),
+          ],
         ),
         if (tipos.length > 1 || filtro.tipos.isNotEmpty) ...[
-          const SizedBox(height: Medidas.s),
-          Wrap(
+          const SizedBox(height: Medidas.xs),
+          _Fila(
             key: const Key('fila-tipos'),
-            spacing: Medidas.s,
-            runSpacing: Medidas.s,
             children: [
               ChipOpcion(
                 key: const Key('filtro-todos'),
@@ -69,6 +70,19 @@ class FiltrosCerca extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Fichas en una línea que se desliza: en varias, la lista quedaría fuera de la vista.
+class _Fila extends StatelessWidget {
+  const new({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(spacing: Medidas.s, children: children),
+  );
 }
 
 /// «500 m», «2 km»: sin decimales, son cifras redondas.

@@ -70,7 +70,7 @@ void main() {
     await abrir(tester);
     recogida(tester, 'al abrir la app');
     for (var vez = 1; vez <= 3; vez++) {
-      await pulsar(tester, clave('pildora-cerca'));
+      await pulsar(tester, clave('ver-lista'));
       expect(clave('cerca-0').hitTestable(), findsOneWidget, reason: '$vez');
       media(tester, 'lista, vez $vez');
       await pulsar(tester, clave('cerrar-lista'));
@@ -101,54 +101,51 @@ void main() {
   testWidgets('los filtros, también', (tester) async {
     await abrir(tester);
     for (var vez = 1; vez <= 3; vez++) {
-      await pulsar(tester, clave('abrir-filtros'));
-      expect(clave('cerrar-filtros').hitTestable(), findsOneWidget);
-      // Con un solo tipo cerca son pocos: se ven enteros.
-      final hoja = tester.widget<Hoja>(find.byType(Hoja));
-      final fin = tester.getRect(find.byWidget(hoja.children.last)).bottom;
-      expect(fin + Medidas.m, closeTo(sitio(tester).bottom, 1), reason: '$vez');
-      expect(estado(tester), 'completo', reason: '$vez');
-      await pulsar(tester, clave('cerrar-filtros'));
+      await pulsar(tester, clave('ver-lista'));
+      await pulsar(tester, clave(vez.isOdd ? 'hasta-5000' : 'hasta-10000'));
+      expect(clave('cerca-0').hitTestable(), findsOneWidget, reason: '$vez');
+      await pulsar(tester, clave('cerrar-lista'));
       recogida(tester, 'mapa, vez $vez');
     }
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('tras cancelar un pedido hecho desde la lista, se abre otra vez', (
-    tester,
-  ) async {
-    final pedidos = PedidosFalso();
-    pedidos.ofertas['p1'] = const [
-      Oferta(
-        id: 'o1',
-        precio: 150,
-        moneda: 'CUP',
-        llegaMin: 3,
-        distancia: 200,
-        nombre: 'Yunior Pérez Muñoz',
-        tipo: TipoTransporte.moto,
-      ),
-    ];
-    await abrir(tester, pedidos: pedidos);
-    await pulsar(tester, clave('pildora-cerca'));
-    await irAPedir(tester);
-    await escribirDestino(tester, 'Hospital');
-    await tocar(tester, 'boton-pedir-ofertas');
-    await tocar(tester, 'mas-opciones');
-    await tocar(tester, 'boton-cancelar-pedido');
-    await pulsar(tester, clave('confirmar-si'));
-    if (clave('boton-al-inicio').evaluate().isNotEmpty) {
-      await pulsar(tester, clave('boton-al-inicio'));
-    }
-    recogida(tester, 'cancelado');
-    for (var vez = 1; vez <= 3; vez++) {
-      await pulsar(tester, clave('pildora-cerca'));
-      expect(clave('cerca-0').hitTestable(), findsOneWidget, reason: '$vez');
-      media(tester, 'lista, vez $vez');
-      await pulsar(tester, clave('cerrar-lista'));
-      recogida(tester, 'mapa, vez $vez');
-    }
-  });
+  testWidgets(
+    'tras cancelar un pedido hecho desde la lista, se abre otra vez',
+    (tester) async {
+      final pedidos = PedidosFalso();
+      pedidos.ofertas['p1'] = const [
+        Oferta(
+          id: 'o1',
+          precio: 150,
+          moneda: 'CUP',
+          llegaMin: 3,
+          distancia: 200,
+          nombre: 'Yunior Pérez Muñoz',
+          tipo: TipoTransporte.moto,
+        ),
+      ];
+      await abrir(tester, pedidos: pedidos);
+      await pulsar(tester, clave('ver-lista'));
+      await irAPedir(tester);
+      await escribirDestino(tester, 'Hospital');
+      await tocar(tester, 'boton-pedir-ofertas');
+      await tocar(tester, 'mas-opciones');
+      await tocar(tester, 'boton-cancelar-pedido');
+      await pulsar(tester, clave('confirmar-si'));
+      if (clave('boton-al-inicio').evaluate().isNotEmpty) {
+        await pulsar(tester, clave('boton-al-inicio'));
+      }
+      recogida(tester, 'cancelado');
+      for (var vez = 1; vez <= 3; vez++) {
+        await pulsar(tester, clave('ver-lista'));
+        expect(clave('cerca-0').hitTestable(), findsOneWidget, reason: '$vez');
+        media(tester, 'lista, vez $vez');
+        await pulsar(tester, clave('cerrar-lista'));
+        recogida(tester, 'mapa, vez $vez');
+      }
+    },
+  );
 
   testWidgets('la hoja sola: si el sitio y el contenido cambian mientras se '
       'mueve, acaba donde se pidió', (tester) async {

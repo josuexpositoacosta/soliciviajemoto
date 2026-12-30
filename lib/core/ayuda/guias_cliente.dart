@@ -10,24 +10,24 @@ const guiaInicioCliente = GuiaAyuda(
   pantalla: 'Inicio del cliente',
   pasos: [
     PasoAyuda(
-      'buscar-inicio',
+      'boton-pedir',
       '¿A dónde vas?',
-      'Toca aquí y di a qué sitio quieres ir.',
+      'Di a qué sitio. Los conductores cercanos te mandan su precio y tú eliges.',
     ),
     PasoAyuda(
-      'boton-pedir',
-      'Pide tu viaje',
-      'Los conductores cercanos te mandan su precio y tú eliges.',
+      'bandeja-0',
+      'Los más cercanos',
+      'Toca a uno para ver quién es y pedirle a él.',
     ),
     PasoAyuda(
       'ver-lista',
-      'Quién hay cerca',
-      'Aquí ves la lista de conductores libres cerca de ti.',
+      'Todos',
+      'La lista entera, por distancia y por transporte.',
     ),
     PasoAyuda(
-      'abrir-filtros',
-      'Filtrar',
-      'Elige el tipo de transporte y hasta qué distancia buscar.',
+      'servicio-domicilio',
+      'Mandar algo',
+      'Cambia aquí a domicilio para mandar un paquete.',
     ),
     PasoAyuda(
       'destino-1',
@@ -104,7 +104,7 @@ const guiaCerca = GuiaAyuda(
     PasoAyuda(
       'filtro-distancia',
       'Filtrar',
-      'Cambia hasta qué distancia mirar y qué transporte.',
+      'Toca hasta qué distancia mirar y qué transporte. Cambia al momento.',
     ),
     PasoAyuda(
       'boton-pedir',
@@ -112,30 +112,6 @@ const guiaCerca = GuiaAyuda(
       'Empieza tu pedido: lo ven todos los de cerca y te mandan precios.',
     ),
     PasoAyuda('cerrar-lista', 'Volver', 'Cierra la lista y deja el mapa.'),
-  ],
-);
-
-const guiaFiltros = GuiaAyuda(
-  id: 'filtros',
-  rol: RolGuia.cliente,
-  orden: 130,
-  pantalla: 'Filtrar conductores',
-  pasos: [
-    PasoAyuda(
-      'barra-distancia',
-      'Distancia',
-      'Mueve la barra, o toca menos y más.',
-    ),
-    PasoAyuda(
-      'fila-tipos',
-      'Transporte',
-      'Toca los que te sirvan. El mapa cambia al momento.',
-    ),
-    PasoAyuda(
-      'ver-filtrados',
-      'Ver el resultado',
-      'Enseña la lista de los que quedan.',
-    ),
   ],
 );
 
@@ -152,8 +128,8 @@ const guiaConductor = GuiaAyuda(
     ),
     PasoAyuda(
       'pedir-a',
-      'Pedirle a él',
-      'Tu pedido le llega primero. 1 minuto después lo ven los demás.',
+      '¿A dónde te lleva?',
+      'Di el sitio. Tu pedido le llega primero. 1 minuto después lo ven los demás.',
     ),
     PasoAyuda(
       'boton-pedir',

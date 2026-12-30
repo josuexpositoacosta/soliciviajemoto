@@ -105,7 +105,7 @@ Future<void> _abrir(
     memoria: memoria ?? _memoria(),
     escalaTexto: escala,
   );
-  await tocar(tester, 'mas-servicios');
+  await tocar(tester, 'servicio-negocios');
 }
 
 void main() {
@@ -216,7 +216,7 @@ void main() {
       negocios: servidor.call,
       memoria: _memoria(negocios: false, domicilio: true),
     );
-    expect(find.byKey(const Key('mas-servicios')), findsNothing);
+    expect(find.byKey(const Key('servicio-negocios')), findsNothing);
     expect(find.textContaining('Negocios'), findsNothing);
     expect(servidor.llamadas, isEmpty);
   });
@@ -296,7 +296,13 @@ void main() {
     Navigator.of(tester.element(find.text('Taller Los Pinos'))).pop();
     await tester.pumpAndSettle();
     servidor.sinRed = true;
-    await tocar(tester, 'mas-servicios');
+    // Con la copia, la hoja del inicio la enseña sin pedir nada; la lista entera está en «Todos».
+    final antes = servidor.llamadas.length;
+    await tocar(tester, 'servicio-negocios');
+    expect(find.byKey(const Key('buscar-negocio')), findsOneWidget);
+    expect(find.byKey(const Key('marca-n1')), findsOneWidget);
+    expect(servidor.llamadas, hasLength(antes));
+    await tocar(tester, 'todos-negocios');
     expect(find.byKey(const Key('negocios-guardados')), findsOneWidget);
     expect(find.textContaining('Sin internet. Esto es de '), findsOneWidget);
     expect(find.text('¿Abierto?'), findsOneWidget);

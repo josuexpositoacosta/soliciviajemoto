@@ -24,7 +24,6 @@ const conAyuda = <String, Map<String, GuiaAyuda>>{
     'guiaInicioConPedido': guiaInicioConPedido,
     'guiaPunto': guiaPunto,
     'guiaCerca': guiaCerca,
-    'guiaFiltros': guiaFiltros,
     'guiaConductor': guiaConductor,
   },
   'PedirPantalla': {'guiaPedido': guiaPedido, 'guiaDomicilio': guiaDomicilio},

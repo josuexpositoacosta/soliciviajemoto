@@ -75,17 +75,19 @@ class BarraInferior extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: Medidas.xs),
-                            Text(
-                              d.texto,
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: Letra.mini,
-                                fontWeight: i == elegido
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: i == elegido ? p.texto : p.tenue,
+                            // Con la letra muy grande se ajusta a su parte: entera, sin «…».
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                d.texto,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: Letra.mini,
+                                  fontWeight: i == elegido
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: i == elegido ? p.texto : p.tenue,
+                                ),
                               ),
                             ),
                           ],

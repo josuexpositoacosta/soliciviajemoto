@@ -142,7 +142,7 @@ void main() {
     expect(find.byType(BuscarConductorPantalla), findsNothing);
     expect(find.byType(InicioPantalla), findsOneWidget);
     expect(find.byKey(const Key('pedir-a')).hitTestable(), findsOneWidget);
-    expect(find.text('Pedir a Rosa'), findsOneWidget);
+    expect(find.text('¿A dónde te lleva?'), findsOneWidget);
   });
 
   testWidgets(

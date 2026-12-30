@@ -99,7 +99,6 @@ void main() {
       final pedidos = PedidosFalso();
       await abrir(tester, pedidos: pedidos);
       expect(clave('cerrar-pista'), findsOneWidget);
-      expect(clave('pildora-cerca'), findsNothing);
       final punto = await tocarMapa(tester);
       expect(clave('cerrar-pista'), findsNothing);
       expect(find.text('Calle Maceo, Centro'), findsOneWidget);
@@ -171,7 +170,7 @@ void main() {
       await tocar(tester, 'cerrar-tarjeta');
       expect(clave('tarjeta-punto'), findsNothing);
       expect(clave('pin-punto'), findsNothing);
-      expect(clave('buscar-inicio'), findsOneWidget);
+      expect(clave('boton-pedir'), findsOneWidget);
 
       await tocarMapa(tester);
       expect(clave('tarjeta-punto'), findsOneWidget);

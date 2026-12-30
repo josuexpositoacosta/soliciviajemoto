@@ -1,10 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
+import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
@@ -49,9 +50,7 @@ final _conUltimo = {
 final _puntoViejo = {
   'copia.punto': _copia({
     'punto': [22.4063, -79.9649],
-    'en': ahoraPrueba
-        .subtract(const Duration(hours: 5))
-        .millisecondsSinceEpoch,
+    'en': ahoraPrueba.subtract(const Duration(hours: 5)).millisecondsSinceEpoch,
     'nombre': 'Parque Vidal',
     'ciudad': 'Santa Clara',
   }),
@@ -85,32 +84,37 @@ Future<void> _escrito(WidgetTester tester, String texto) async {
 void main() {
   setUpAll(letraReal);
 
-  testWidgets('dos toques y el paso 1 sale en Domicilio con el sitio puesto', (
+  testWidgets('dos toques y el paso 1 sale en Domicilio con el tipo puesto', (
     tester,
   ) async {
     movil(tester);
     await _inicio(tester);
-    await tocar(tester, 'pedir-domicilio');
-    expect(find.byType(BuscarLugarPantalla), findsOneWidget);
-    expect(find.text('¿Dónde se entrega?'), findsOneWidget);
-    expect(find.textContaining('Es a donde llega el paquete.'), findsOneWidget);
-    await _escrito(tester, 'Casa de Marta');
-    // Escrito a mano no tiene punto: se señala.
-    await tocar(tester, 'boton-usar-punto');
+    await tocar(tester, 'servicio-domicilio');
+    expect(find.text('¿Qué mandas?'), findsOneWidget);
+    for (final t in ['Comida', 'Medicina', 'Papeles', 'Paquete', 'Otro']) {
+      expect(_k('manda-$t').hitTestable(), findsOneWidget, reason: t);
+    }
+    await tocar(tester, 'que-no-se-lleva');
+    expect(find.text('Animales vivos'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tocar(tester, 'manda-Medicina');
     expect(_k('seguir-domicilio'), findsOneWidget);
-    expect(find.text('Casa de Marta'), findsOneWidget);
-    expect(_k('falta-punto-entrega'), findsNothing);
+    final b = ProviderScope.containerOf(tester.element(_k('seguir-domicilio')))
+        .read(borradorProvider);
+    expect(b.esDomicilio, isTrue);
+    expect((b.domicilio.tipo, b.domicilio.icono), ('Medicina', 'medicina'));
+    expect(b.destino, isEmpty);
   });
 
-  testWidgets('después de un domicilio a medias, «¿A dónde vas?» y «Pedir otro '
-      'viaje» abren un viaje', (tester) async {
+  testWidgets('después de un domicilio a medias, «Pedir otro viaje» '
+      'abre un viaje', (tester) async {
     movil(tester);
     await _inicio(tester);
-    await tocar(tester, 'pedir-domicilio');
-    await _escrito(tester, 'Casa de Marta');
-    await tocar(tester, 'boton-usar-punto');
+    await tocar(tester, 'servicio-domicilio');
+    await tocar(tester, 'manda-Comida');
     await tocar(tester, 'boton-volver');
-    for (final acceso in ['pedir-otro', 'buscar-inicio']) {
+    for (final acceso in ['pedir-otro', 'pedir-otro']) {
       await tocar(tester, acceso);
       expect(find.text('¿A dónde vas?'), findsWidgets);
       expect(find.textContaining('Es a donde llega'), findsNothing);
@@ -121,14 +125,14 @@ void main() {
     }
   });
 
-  testWidgets('con Domicilio apagado no hay fila', (tester) async {
+  testWidgets('con Domicilio apagado no se ofrece', (tester) async {
     movil(tester);
     await _inicio(tester, memoria: _memoria(domicilio: false));
     expect(_k('boton-pedir'), findsOneWidget);
-    expect(_k('pedir-domicilio'), findsNothing);
+    expect(_k('servicio-domicilio'), findsNothing);
   });
 
-  testWidgets('con un pedido abierto no hay fila', (tester) async {
+  testWidgets('con un pedido abierto no se ofrece', (tester) async {
     movil(tester);
     await _inicio(tester);
     await irAPedir(tester);
@@ -137,22 +141,20 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(_k('pedido-en-curso'), findsOneWidget);
-    expect(_k('pedir-domicilio'), findsNothing);
+    expect(_k('servicio-domicilio'), findsNothing);
   });
 
   // «senal»: lo que dice que se está de verdad en ese caso.
   for (final (caso, ultimo, punto, sinRed, aMedias, senal) in [
     ('«Otra vez»', true, false, false, false, _k('pedir-otra-vez')),
     ('«¿Sigues en…?»', false, true, false, false, _k('sigues-aqui')),
-    ('sin internet', false, false, true, false, find.text('Preparar un viaje')),
+    ('sin internet', false, false, true, false, _k('pildora-red')),
     ('un pedido a medias', false, false, false, true, _k('pedido-sin-enviar')),
   ]) {
     for (final alto in [760.0, 640.0]) {
       for (final escala in [1.0, 1.4, 2.0]) {
         testWidgets('con $caso, a 360 × ${alto.round()} y letra al '
-            '${(escala * 100).round()} %, «Pedir viaje» a la vista', (
-          tester,
-        ) async {
+            '${(escala * 100).round()} %, el botón a la vista', (tester) async {
           movil(tester, alto: alto);
           await _inicio(
             tester,
@@ -179,7 +181,7 @@ void main() {
           expect(senal, findsOneWidget);
           expect(_k('boton-pedir').hitTestable(), findsOneWidget);
           expect(
-            find.byKey(const Key('pedir-domicilio'), skipOffstage: false),
+            find.byKey(const Key('servicio-domicilio'), skipOffstage: false),
             findsOneWidget,
           );
           expect(tester.takeException(), isNull);
@@ -242,7 +244,9 @@ void main() {
       }
     });
 
-    testWidgets('solo ayuda encendida: el grupo lleva una fila', (tester) async {
+    testWidgets('solo ayuda encendida: el grupo lleva una fila', (
+      tester,
+    ) async {
       movil(tester);
       await perfil(tester, _memoria(domicilio: false, auxilio: true));
       expect(_k('que-recibes'), findsOneWidget);

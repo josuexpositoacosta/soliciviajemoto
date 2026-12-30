@@ -1,108 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
-import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
-import 'package:soliciviajemoto/features/cerca/cerca.dart';
-import 'package:soliciviajemoto/features/cerca/filtros_cerca.dart';
 import 'package:soliciviajemoto/features/conductores/contactar.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart';
 import 'package:soliciviajemoto/features/inicio/tarjetas_mapa.dart';
-import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
-import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart'
     show primerNombre;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
-
-/// «Otra vez»: repite el último destino, diciendo cuál es. No sale hasta que hay un viaje.
-class OtraVez extends ConsumerWidget {
-  const new({required this.destino, super.key});
-
-  final DestinoViaje destino;
-
-  /// Más lejos que esto, quien lo pidió ya está en otra provincia: con un toque sería un error. Sigue en «Últimos destinos».
-  static const _lejos = 100000.0;
-
-  static bool aMano(DestinoViaje destino, LatLng? yo) {
-    final punto = destino.punto;
-    return punto == null || yo == null || const Distance()(yo, punto) <= _lejos;
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final p = Paleta.de(context);
-    return Semantics(
-      button: true,
-      child: InkWell(
-        key: const Key('pedir-otra-vez'),
-        borderRadius: BorderRadius.circular(Medidas.radioControl),
-        onTap: () => pedirA(context, ref, destino, otraVez: true),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Medidas.altoControl),
-          child: Row(
-            children: [
-              const IconoCirculo(icono: Icons.replay),
-              const SizedBox(width: Medidas.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Otra vez',
-                      style: TextStyle(
-                        fontSize: Letra.cuerpo,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      destino.texto,
-                      // Hay direcciones de tres líneas: el botón tiene que seguir a la vista.
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      semanticsLabel: destino.texto,
-                      style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, color: p.tenue),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// «Pedir domicilio», debajo de «Pedir viaje»: sin esto no se ve que se puede mandar un paquete.
-class PedirDomicilio extends ConsumerWidget {
-  const new({super.key, this.cerca});
-
-  final LatLng? cerca;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => Material(
-    color: Paleta.de(context).superficieAlta,
-    borderRadius: BorderRadius.circular(Medidas.radioControl),
-    clipBehavior: Clip.antiAlias,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Medidas.sm),
-      child: FilaAccion(
-        key: const Key('pedir-domicilio'),
-        icono: Icons.inventory_2,
-        tono: Tono.primario,
-        titulo: 'Pedir domicilio',
-        detalle: 'Manda o recibe un paquete',
-        suelta: true,
-        alPulsar: () => buscarYMandar(context, ref, cerca: cerca),
-      ),
-    ),
-  );
-}
 
 /// «Pedido sin enviar»: a dónde iba y cómo dejarlo. Mientras se envía lo dice, y ya no se puede dejar.
 class TarjetaSinEnviar extends ConsumerWidget {
@@ -223,30 +131,31 @@ class LlamarSinRed extends ConsumerWidget {
   }
 }
 
-/// Lo de arriba de la lista: cuántos hay, actualizar, y qué filtros lleva puestos (tocarlos los abre).
+/// Lo de arriba de «Todos»: cuántos hay, actualizar, buscar uno y las fichas que filtran al tocarlas.
 class CabezaLista extends StatelessWidget {
   const new({
     required this.titulo,
     required this.detalle,
-    required this.filtro,
+    required this.filtros,
     required this.cargando,
     required this.alActualizar,
-    required this.alFiltrar,
+    required this.alBuscar,
     required this.alCerrar,
     super.key,
   });
 
   final String titulo;
   final String detalle;
-  final FiltroCerca filtro;
+  final Widget filtros;
   final bool cargando;
   final VoidCallback alActualizar;
-  final VoidCallback alFiltrar;
+  final VoidCallback alBuscar;
   final VoidCallback alCerrar;
 
   @override
   Widget build(BuildContext context) {
-    final tipos = filtro.tipos;
+    final p = Paleta.de(context);
+    final radio = BorderRadius.circular(Medidas.radioControl);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -272,63 +181,50 @@ class CabezaLista extends StatelessWidget {
         const SizedBox(height: Medidas.xs),
         DetalleCerca(detalle),
         const SizedBox(height: Medidas.s),
-        Wrap(
-          spacing: Medidas.s,
-          runSpacing: Medidas.s,
-          children: [
-            ChipOpcion(
-              key: const Key('filtro-distancia'),
-              texto: 'Hasta ${distanciaCorta(filtro.metros)}',
-              icono: Icons.tune,
-              seleccionado: false,
-              alPulsar: alFiltrar,
-            ),
-            ChipOpcion(
-              key: const Key('filtro-tipos'),
-              texto: switch (tipos.length) {
-                0 => 'Todos',
-                1 => tipos.first.nombre,
-                final n => '$n tipos',
-              },
-              icono: tipos.length == 1 ? tipos.first.icono : Icons.commute,
-              seleccionado: tipos.isNotEmpty,
-              alPulsar: alFiltrar,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// «¿Quién quieres ver?» y los filtros. El mapa los enseña al momento, sin pedir nada.
-class CabezaFiltros extends StatelessWidget {
-  const new({required this.alCerrar, super.key});
-
-  final VoidCallback alCerrar;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: Semantics(
-          header: true,
-          child: Text(
-            '¿Quién quieres ver?',
-            style: Letra.titular(
-              Letra.grande,
-              color: Paleta.de(context).texto,
-              espaciado: 0,
+        MergeSemantics(
+          child: Semantics(
+            button: true,
+            hint: 'Buscar un conductor',
+            child: Material(
+              color: p.superficieAlta,
+              borderRadius: radio,
+              child: InkWell(
+                key: const Key('inicio-buscar-conductor'),
+                borderRadius: radio,
+                onTap: alBuscar,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: Medidas.altoToque,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Medidas.sm,
+                      vertical: Medidas.xs,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.search, color: p.tenue),
+                        const SizedBox(width: Medidas.s),
+                        Expanded(
+                          child: Text(
+                            'Nombre, teléfono o chapa',
+                            style: TextStyle(
+                              fontSize: Letra.cuerpo,
+                              color: p.tenue,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
-      ),
-      BotonRedondo(
-        key: const Key('cerrar-filtros'),
-        icono: Icons.close,
-        descripcion: 'Cerrar',
-        alPulsar: alCerrar,
-      ),
-    ],
-  );
+        const SizedBox(height: Medidas.s),
+        filtros,
+      ],
+    );
+  }
 }

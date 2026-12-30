@@ -95,7 +95,9 @@ void main() {
     await arrancar(tester, _sesion(), gps: gps, escalaTexto: 1.4);
     expect(find.text('Tú'), findsOneWidget);
     gps.fallo = _apagada;
+    await cambiarInicio(tester, 'Lista');
     await _tocar(tester, 'boton-actualizar');
+    await cambiarInicio(tester, 'Mapa');
     expect(find.text('Tú'), findsOneWidget);
     expect(find.text('No sabemos si sigues ahí'), findsOneWidget);
     expect(find.text('No sabemos dónde estás'), findsNothing);
