@@ -138,7 +138,9 @@ class Hoja extends StatelessWidget {
           sliver: SliverMainAxisGroup(
             slivers: [
               for (final trozo in trozos)
-                trozo is FilasDeHoja ? trozo : SliverToBoxAdapter(child: trozo),
+                trozo is FilasDeHoja
+                    ? trozo
+                    : SliverToBoxAdapter(child: trozo),
             ],
           ),
         ),
@@ -419,7 +421,10 @@ class _MapaConHojaState extends State<MapaConHoja>
         clave.currentContext == null &&
         sitio.pixels < sitio.maxScrollExtent) {
       sitio.jumpTo(
-        math.min(sitio.pixels + sitio.viewportDimension, sitio.maxScrollExtent),
+        math.min(
+          sitio.pixels + sitio.viewportDimension,
+          sitio.maxScrollExtent,
+        ),
       );
       await WidgetsBinding.instance.endOfFrame;
     }
@@ -893,7 +898,11 @@ class _Asa extends StatelessWidget {
 
 /// Cuánto hay, en dp, del centro del mapa al borde de abajo de [MapaConHoja.abajo]: lo que va ahí sabe así qué tapa.
 class BajoElCentro extends InheritedWidget {
-  const new({required this.dp, required super.child, super.key});
+  const new({
+    required this.dp,
+    required super.child,
+    super.key,
+  });
 
   final double dp;
 
@@ -957,7 +966,11 @@ class _RenderMedir extends RenderProxyBox {
 
 /// Como [_Medir], para un sliver. Lo que aún no se construye va a ojo, así que por encima de [tope] no se cuenta.
 class _MedirSliver extends SingleChildRenderObjectWidget {
-  const new({required this.alMedir, required this.tope, required super.child});
+  const new({
+    required this.alMedir,
+    required this.tope,
+    required super.child,
+  });
 
   final ValueChanged<double> alMedir;
   final double tope;
