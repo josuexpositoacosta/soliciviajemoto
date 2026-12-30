@@ -122,6 +122,7 @@ const piezas = [
   'lib/features/archivo/lista_viajes.dart',
   'lib/features/archivo/pestana_conductores.dart',
   'lib/features/auxilio/ayuda_en_mapa.dart',
+  'lib/features/auxilio/ayudar_pantalla.dart',
   'lib/features/auxilio/piezas_auxilio.dart',
   'lib/features/cerca/filtros_cerca.dart',
   'lib/features/conductores/acciones_conductor.dart',

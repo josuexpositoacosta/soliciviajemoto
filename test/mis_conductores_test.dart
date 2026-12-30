@@ -180,12 +180,17 @@ void main() {
       telefono: telefono,
     );
     expect(find.text('Yunior Pérez Muñoz'), findsOneWidget);
-    expect(find.textContaining('Moto · Suzuki GN 125 · roja'), findsOneWidget);
-    // Dayana no tiene ficha activa: de ella no se dice nada.
-    expect(find.text('Disponible ahora'), findsOneWidget);
-    expect(find.text('No disponible ahora'), findsNothing);
+    // Dayana no tiene ficha activa: de ella no se dice si está libre.
+    expect(find.text('Libre · moto'), findsOneWidget);
+    expect(find.textContaining('Ocupado'), findsNothing);
     await tocarEn(tester, 'g1', 'boton-llamar');
-    await tocarEn(tester, 'g1', 'boton-sms');
+    // Lo demás, en su ficha.
+    await tocarEn(tester, 'g1', 'menu-conductor');
+    expect(find.textContaining('Moto · Suzuki GN 125 · roja'), findsOneWidget);
+    expect(find.text('Disponible ahora'), findsOneWidget);
+    await tocar(tester, 'menu-sms');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(telefono.llamadas, ['tel +53 5 123 4567', 'sms +53 5 123 4567']);
     expect(en('g2', 'boton-llamar'), findsNothing);
     expect(find.text('Su teléfono ahora no está disponible.'), findsOneWidget);
@@ -210,7 +215,7 @@ void main() {
       find.textContaining('Llamar y SMS funcionan sin internet'),
       findsOneWidget,
     );
-    expect(find.text('Disponible ahora'), findsNothing);
+    expect(find.textContaining('Libre'), findsNothing);
     await tocarEn(tester, 'g1', 'boton-llamar');
     expect(telefono.llamadas, ['tel +53 5 123 4567']);
 
@@ -344,6 +349,15 @@ void main() {
     expect(en('g2', 'pedirle'), findsNothing);
     await tocarEn(tester, 'g1', 'pedirle');
     expect(find.byKey(const Key('lo-ve-primero')), findsOneWidget);
+  });
+
+  testWidgets('los libres van primero', (tester) async {
+    movil(tester);
+    await abrir(tester, ConductoresFalso()..lista = [dayana, yunior]);
+    expect(
+      tester.getTopLeft(find.byKey(const Key('conductor-g1'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const Key('conductor-g2'))).dy),
+    );
   });
 
   testWidgets('el del último viaje se puede guardar más tarde', (tester) async {
@@ -503,7 +517,7 @@ void main() {
         await tester.pump(const Duration(minutes: 2));
         await tocar(tester, 'destino-0');
         await tocar(tester, 'destino-1');
-        for (final c in ['menu-conductor', 'boton-sms', 'boton-llamar']) {
+        for (final c in ['menu-conductor', 'pedirle', 'boton-llamar']) {
           await bajarA(tester, en('g1', c));
           expect(
             tester.getSize(en('g1', c)).height,

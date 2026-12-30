@@ -219,6 +219,7 @@ void main() {
         300,
         scrollable: find.byType(Scrollable).hitTestable().last,
       );
+      expect(find.text('Apuntar precio'), findsOneWidget);
       await tocar(tester, 'viaje-pasado-v1');
       // Con la letra grande queda debajo y aún no está construido.
       await tester.scrollUntilVisible(

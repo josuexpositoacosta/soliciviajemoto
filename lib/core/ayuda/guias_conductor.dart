@@ -176,10 +176,12 @@ const guiaViajeConductor = GuiaAyuda(
       'Abre tu teléfono con su número. Al lado puedes mandar un SMS.',
     ),
     PasoAyuda(
-      'mas-opciones',
-      'Más',
-      'Abrir en tu app de mapas o cancelar el viaje.',
+      'como-llegar',
+      'Cómo llegar',
+      'Abre tu app de mapas. Puede gastar datos.',
     ),
+    PasoAyuda('boton-cancelar-viaje', 'Cancelar', 'Antes te lo preguntamos.'),
+    PasoAyuda('mas-opciones', 'Más', 'A dónde va y su nota.'),
   ],
 );
 
@@ -198,6 +200,11 @@ const guiaDomicilioConductor = GuiaAyuda(
       'no-lo-llevo',
       'No lo llevo',
       'Si no es lo que decía o no puedes. Nos dices por qué.',
+    ),
+    PasoAyuda(
+      'como-llegar',
+      'Cómo llegar',
+      'Abre tu app de mapas. Puede gastar datos.',
     ),
     PasoAyuda(
       'que-cobrar',
@@ -370,9 +377,9 @@ const guiaMiDia = GuiaAyuda(
       'Vuelve a consultar. Hace falta internet.',
     ),
     PasoAyuda(
-      'titulo-viajes-pasados',
-      'Viajes pasados',
-      'Más abajo están tus viajes: toca uno para ver sus datos.',
+      'primer-viaje',
+      'Tus viajes',
+      'Primero los que esperan precio. Toca uno para apuntarlo o ver sus datos.',
     ),
   ],
 );
@@ -384,14 +391,9 @@ const guiaPerfilConductor = GuiaAyuda(
   pantalla: 'Perfil del conductor',
   pasos: [
     PasoAyuda(
-      'interruptor-ficha',
-      'Ficha pública',
-      'Deja que te busquen. Al encenderla, primero ves cómo quedará.',
-    ),
-    PasoAyuda(
-      'poner-tarifa',
-      'Tu tarifa',
-      'Una referencia en tu ficha; no obliga.',
+      'boton-mi-licencia',
+      'Mi plan',
+      'Si es gratis, si toca pagar o si está en pausa.',
     ),
     PasoAyuda(
       'boton-datos-conductor',
@@ -399,14 +401,54 @@ const guiaPerfilConductor = GuiaAyuda(
       'Cambia tus datos y tu teléfono.',
     ),
     PasoAyuda(
-      'boton-mi-licencia',
-      'Mi plan',
-      'Si es gratis o hasta cuándo hay para pagar.',
+      'interruptor-domicilios',
+      'Domicilios',
+      'Encendido, te salen con las solicitudes. Apagado, solo ves viajes.',
+    ),
+    PasoAyuda(
+      'interruptor-ayudar',
+      'Avisos de ayuda',
+      'Te avisamos si un conductor cercano necesita ayuda y estás disponible.',
+    ),
+    PasoAyuda(
+      'interruptor-ficha',
+      'Mi ficha',
+      'Encendida, los clientes te encuentran y ven tu nombre y tu transporte. Al encenderla, primero ves cómo quedará.',
+    ),
+    PasoAyuda(
+      'interruptor-guardarme',
+      'Que me guarden',
+      'Clientes de otros viajes te ven en su lista. Si lo apagas, sales de ella.',
+    ),
+    PasoAyuda(
+      'interruptor-chapa',
+      'Mi chapa',
+      'Encendido, se ve en tu ficha y te buscan por ella.',
+    ),
+    PasoAyuda(
+      'interruptor-telefono',
+      'Mi teléfono',
+      'Encendido, cualquier cliente lo ve en tu ficha y te busca por él. Apagado, solo quien te elige.',
+    ),
+    PasoAyuda(
+      'interruptor-tarifa',
+      'Enseñar tarifa',
+      'Encendido, se ve en tu ficha.',
+    ),
+    PasoAyuda(
+      'poner-tarifa',
+      'Mi tarifa',
+      'Una referencia en tu ficha; no obliga.',
     ),
     PasoAyuda(
       'boton-cambiar-tipo',
-      'Cliente o salir',
-      'Pasas a cliente y dejas de recibir solicitudes. Con «Salir» sales de tu cuenta en este teléfono. Antes te lo preguntamos.',
+      'Volver a cliente',
+      'Dejas de recibir solicitudes. Antes te lo preguntamos.',
+    ),
+    PasoAyuda(
+      'boton-salir',
+      'Salir',
+      'Sales de tu cuenta en este teléfono y dejas de recibir solicitudes. Antes te lo preguntamos.',
     ),
   ],
 );
@@ -665,11 +707,7 @@ const guiaAvisar = GuiaAyuda(
       'Sí, pagué',
       'Nos avisas y buscamos tu pago, aunque todavía no te llegue el SMS.',
     ),
-    PasoAyuda(
-      'no-pague',
-      'No',
-      'Vuelves a los datos para pagar.',
-    ),
+    PasoAyuda('no-pague', 'No', 'Vuelves a los datos para pagar.'),
     PasoAyuda(
       'no-se',
       'No sé',
@@ -1065,10 +1103,6 @@ const guiaPropuesta = GuiaAyuda(
       'Corregirla',
       'Cambias lo que haga falta sin escribirla otra vez.',
     ),
-    PasoAyuda(
-      'dejar-propuesta',
-      'Dejarla',
-      'Se quita y nadie la ve.',
-    ),
+    PasoAyuda('dejar-propuesta', 'Dejarla', 'Se quita y nadie la ve.'),
   ],
 );

@@ -20,8 +20,7 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 
 /// Cómo acabó [v], para la etiqueta.
 (String, IconData, Tono) estadoViaje(ViajePasado v) => switch (v.estado) {
-  EstadoSolicitud.completada
-      when v.domicilio?.entrega == Entrega.porAclarar =>
+  EstadoSolicitud.completada when v.domicilio?.entrega == Entrega.porAclarar =>
     ('Por aclarar', Icons.help, Tono.acento),
   EstadoSolicitud.completada when v.domicilio != null => (
     'Entregado',
@@ -58,7 +57,10 @@ String cuandoViaje(BuildContext context, ViajePasado v, DateTime ahora) =>
 /// Los viajes pasados. Es un sliver: va en un [CustomScrollView]. Solo los pide mientras está a la vista, y los más viejos
 /// al acercarse al final.
 class ListaViajes extends ConsumerStatefulWidget {
-  const new({super.key});
+  const new({super.key, this.porApuntarPrimero = false});
+
+  /// En «Mi día»: delante, los que aún esperan lo que se cobró.
+  final bool porApuntarPrimero;
 
   @override
   ConsumerState<ListaViajes> createState() => _ListaViajesState();
@@ -109,6 +111,13 @@ class _ListaViajesState extends ConsumerState<ListaViajes> {
     final fallo = estado.fallo;
     final hora = estado.hora;
     final sinRed = fallo?.motivo == MotivoFallo.sinRed;
+    // Lo siguiente se pide tras el más viejo, aunque otro quede al final por el orden.
+    final filas = lista != null && widget.porApuntarPrimero
+        ? [
+            ...lista.where((v) => v.sePuedeApuntar(ahora)),
+            ...lista.where((v) => !v.sePuedeApuntar(ahora)),
+          ]
+        : lista;
     return SliverMainAxisGroup(
       key: const Key('lista-viajes'),
       slivers: [
@@ -143,7 +152,7 @@ class _ListaViajesState extends ConsumerState<ListaViajes> {
             ),
           ),
         ListaPorPartes<ViajePasado>(
-          filas: lista,
+          filas: filas,
           clave: (v) => v.id,
           separador: const SizedBox(height: Medidas.sm),
           fila: (context, v, i) => _Fila(
@@ -265,12 +274,13 @@ class _Fila extends StatelessWidget {
                   ),
                   if (viaje.sePuedeApuntar(ahora)) ...[
                     const SizedBox(height: Medidas.s),
-                    Text(
-                      'Toca para apuntar lo que cobraste',
-                      style: TextStyle(
-                        fontSize: Letra.pequeno,
-                        fontWeight: FontWeight.w700,
-                        color: p.primarioTexto,
+                    // Se toca la tarjeta entera, que abre donde se apunta.
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Etiqueta(
+                        texto: 'Apuntar precio',
+                        icono: Icons.edit,
+                        tono: Tono.solido,
                       ),
                     ),
                   ],
@@ -316,7 +326,11 @@ class _FechaPrecio extends StatelessWidget {
         final alLado =
             _ancho(context, fechaLarga, estiloFecha) +
                 Medidas.sm +
-                _ancho(context, '${precioTexto(99999)}\u00A0CUP', estiloPrecio) <=
+                _ancho(
+                  context,
+                  '${precioTexto(99999)}\u00A0CUP',
+                  estiloPrecio,
+                ) <=
             medidas.maxWidth;
         return alLado
             ? Row(

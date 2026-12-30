@@ -14,7 +14,6 @@ import 'package:soliciviajemoto/core/ui/lista_por_partes.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
-import 'package:soliciviajemoto/features/conductores/acciones_conductor.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/contactar.dart';
 import 'package:soliciviajemoto/features/conductores/datos_conductor.dart';
@@ -79,14 +78,6 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
     super.dispose();
   }
 
-  Widget _buscar(String texto, {TipoBoton tipo = TipoBoton.tonal}) => Boton(
-    key: const Key('buscar-conductor'),
-    texto: texto,
-    tipo: tipo,
-    icono: Icons.search,
-    alPulsar: () => context.push(Rutas.buscarConductor).ignore(),
-  );
-
   @override
   Widget build(BuildContext context) {
     final estado = ref.watch(misConductoresProvider);
@@ -100,6 +91,12 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
     // Detrás de lo que mandó el servidor no queda nada del teléfono.
     final alFinal =
         lista != null && !vacia && estado.frescos.contains(lista.last.id);
+    // Los libres, primero; dentro de cada grupo, como llegaron.
+    final reciente = estado.reciente(ahora);
+    bool libre(ConductorGuardado c) => reciente && c.disponible == true;
+    final ordenada = lista == null
+        ? null
+        : [...lista.where(libre), ...lista.where((c) => !libre(c))];
     final sugerido =
         ultimo != null &&
             lista != null &&
@@ -132,14 +129,25 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
                                 child: Semantics(
                                   header: true,
                                   child: Text(
-                                    'Mis conductores',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.headlineSmall,
+                                    'Los tuyos',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineSmall,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: Medidas.s),
+                              if (!vacia) ...[
+                                BotonRedondo(
+                                  key: const Key('buscar-conductor'),
+                                  icono: Icons.search,
+                                  descripcion: 'Buscar conductor',
+                                  alPulsar: () => context
+                                      .push(Rutas.buscarConductor)
+                                      .ignore(),
+                                ),
+                                const SizedBox(width: Medidas.s),
+                              ],
                               const BotonAyuda(
                                 guia: guiaMisConductores,
                                 vidrio: false,
@@ -147,17 +155,6 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
                             ],
                           ),
                           const SizedBox(height: Medidas.sm),
-                          if (sugerido != null) ...[
-                            _Sugerido(
-                              key: ValueKey(sugerido.solicitud),
-                              viaje: sugerido,
-                            ),
-                            const SizedBox(height: Medidas.sm),
-                          ],
-                          if (!vacia) ...[
-                            _buscar('Buscar conductor'),
-                            const SizedBox(height: Medidas.sm),
-                          ],
                           if (fallo != null) ...[
                             Nota(
                               key: const Key('fallo-mis-conductores'),
@@ -190,7 +187,7 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
                       ),
                     ),
                     ListaPorPartes<ConductorGuardado>(
-                      filas: lista,
+                      filas: ordenada,
                       clave: (c) => c.id,
                       separador: const SizedBox(height: Medidas.sm),
                       hayMas: estado.mas && alFinal,
@@ -215,9 +212,7 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
                           null => _Conductor(
                             key: Key('conductor-${c.id}'),
                             conductor: c,
-                            disponible: estado.reciente(ahora)
-                                ? c.disponible
-                                : null,
+                            disponible: reciente ? c.disponible : null,
                             fallo: estado.sinQuitar[c.id],
                             primero: i == 0,
                           ),
@@ -238,9 +233,12 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
                             titulo: 'Aún no tienes ninguno',
                             detalle: 'Al terminar un viaje podrás guardar al conductor. Si enseña su teléfono, le llamas aunque no haya internet.',
                           ),
-                          _buscar(
-                            'Buscar un conductor',
-                            tipo: TipoBoton.primario,
+                          Boton(
+                            key: const Key('buscar-conductor'),
+                            texto: 'Buscar un conductor',
+                            icono: Icons.search,
+                            alPulsar: () =>
+                                context.push(Rutas.buscarConductor).ignore(),
                           ),
                         ],
                       ),
@@ -263,6 +261,16 @@ class _MisConductoresState extends ConsumerState<MisConductores> {
                         ],
                       ),
                     ),
+                    if (sugerido != null)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: Medidas.sm),
+                          child: _Sugerido(
+                            key: ValueKey(sugerido.solicitud),
+                            viaje: sugerido,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -447,33 +455,30 @@ class _SugeridoState extends ConsumerState<_Sugerido> {
     final v = widget.viaje;
     final cuando = pasadoTexto(v.cuando, ref.read(relojProvider)());
     final fallo = _fallo;
+    final p = Paleta.de(context);
     return Tarjeta(
       key: const Key('sugerido'),
+      borde: p.borde,
+      color: p.fondo,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Avatar(iniciales: inicialesDe(v.nombre)),
-              const SizedBox(width: Medidas.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      v.nombre,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    Text(
-                      'Tu último viaje, ${cuando.toLowerCase()}',
-                      style: TextStyle(
-                        fontSize: Letra.pequeno,
-                        color: Paleta.de(context).tenue,
-                      ),
-                    ),
-                  ],
+          _Fila(
+            nombre: v.nombre,
+            detalle: 'Tu último viaje, ${cuando.toLowerCase()}',
+            botones: [
+              // Prefiere que no le guarden, borró su cuenta…: insistir no sirve.
+              if (!(fallo?.cambioDeEstado ?? false))
+                IntrinsicWidth(
+                  child: Boton(
+                    key: const Key('guardar-sugerido'),
+                    texto: fallo == null ? 'Guardar' : 'Reintentar',
+                    tipo: TipoBoton.tonal,
+                    alto: Medidas.altoToque,
+                    cargando: _guardando,
+                    alPulsar: _guardar,
+                  ),
                 ),
-              ),
               BotonRedondo(
                 key: const Key('no-guardar'),
                 icono: Icons.close,
@@ -492,20 +497,89 @@ class _SugeridoState extends ConsumerState<_Sugerido> {
               tono: TonoNota.error,
             ),
           ],
-          // Prefiere que no le guarden, borró su cuenta…: insistir no sirve.
-          if (!(fallo?.cambioDeEstado ?? false)) ...[
-            const SizedBox(height: Medidas.sm),
-            Boton(
-              key: const Key('guardar-sugerido'),
-              texto: fallo == null ? 'Guardar conductor' : 'Reintentar',
-              icono: fallo == null ? Icons.bookmark_add : Icons.refresh,
-              alto: Medidas.altoToque,
-              cargando: _guardando,
-              alPulsar: _guardar,
-            ),
-          ],
         ],
       ),
+    );
+  }
+}
+
+/// Una persona en una línea: quién es, cómo está y lo que se toca. Con la letra grande los botones bajan.
+class _Fila extends StatelessWidget {
+  const new({
+    required this.nombre,
+    required this.botones,
+    super.key,
+    this.detalle,
+    this.libre = false,
+    this.alTocar,
+    this.claveTocar,
+  });
+
+  final String nombre;
+  final String? detalle;
+  final bool libre;
+  final List<Widget> botones;
+
+  /// Abre su ficha.
+  final VoidCallback? alTocar;
+  final Key? claveTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final quien = Row(
+      children: [
+        Avatar(iniciales: inicialesDe(nombre)),
+        const SizedBox(width: Medidas.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(nombre, style: Theme.of(context).textTheme.titleMedium),
+              if (detalle case final detalle?)
+                Text(
+                  detalle,
+                  style: TextStyle(
+                    fontSize: Letra.pequeno,
+                    fontWeight: FontWeight.w600,
+                    color: libre ? p.exito : p.tenue,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final tocable = alTocar == null
+        ? quien
+        : Semantics(
+            button: true,
+            child: MergeSemantics(
+              child: InkWell(
+                key: claveTocar,
+                borderRadius: BorderRadius.circular(Medidas.radioS),
+                onTap: alTocar,
+                child: quien,
+              ),
+            ),
+          );
+    final acciones = Wrap(spacing: Medidas.s, children: botones);
+    if (MediaQuery.textScalerOf(context).scale(10) > 12) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          tocable,
+          const SizedBox(height: Medidas.s),
+          acciones,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: tocable),
+        const SizedBox(width: Medidas.s),
+        acciones,
+      ],
     );
   }
 }
@@ -619,57 +693,93 @@ class _Conductor extends ConsumerWidget {
       );
 
   Future<void> _menu(BuildContext context, WidgetRef ref) async {
-    final quitar = await showModalBottomSheet<bool>(
+    final que = await showModalBottomSheet<_Que>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => SingleChildScrollView(child: _Menu(conductor: conductor)),
+      builder: (_) => SingleChildScrollView(
+        child: _Menu(
+          conductor: conductor,
+          disponible: disponible,
+          sePide: _ficha != null,
+        ),
+      ),
     );
-    if ((quitar ?? false) && context.mounted) _quitar(context, ref);
+    if (!context.mounted) return;
+    if (que == _Que.quitar) _quitar(context, ref);
+    if (que == _Que.pedir) {
+      if (_ficha case final ficha?) pedirAConductor(context, ref, ficha);
+    }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = conductor;
     final ficha = _ficha;
+    final quien = primerNombre(c.nombre);
+    final telefono = c.telefono;
+    final estado = [
+      if (disponible ?? false) 'Libre' else if (disponible != null) 'Ocupado',
+      if (c.tipo case final tipo?) tipo.nombre.toLowerCase(),
+    ].join(' · ');
     return Semantics(
       container: true,
       explicitChildNodes: true,
       child: Tarjeta(
+        relleno: const EdgeInsets.all(Medidas.sm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            DatosConductor(
+            _Fila(
               key: primero ? const Key('primer-guardado') : null,
               nombre: c.nombre,
-              tipo: c.tipo,
-              marca: c.marca,
-              color: c.color,
-              disponible: disponible,
-              alFinal: BotonRedondo(
-                key: const Key('menu-conductor'),
-                icono: Icons.more_vert,
-                descripcion: 'Más opciones de ${primerNombre(c.nombre)}',
-                alPulsar: () => unawaited(_menu(context, ref)),
-              ),
+              detalle: estado.isEmpty ? null : estado,
+              libre: disponible ?? false,
+              claveTocar: const Key('menu-conductor'),
+              alTocar: () => unawaited(_menu(context, ref)),
+              botones: [
+                if (ficha != null)
+                  IntrinsicWidth(
+                    child: Boton(
+                      key: const Key('pedirle'),
+                      texto: 'Pedirle',
+                      tipo: primero ? TipoBoton.primario : TipoBoton.tonal,
+                      alto: Medidas.altoToque,
+                      alPulsar: () => pedirAConductor(context, ref, ficha),
+                    ),
+                  )
+                else if (telefono != null)
+                  BotonRedondo(
+                    key: const Key('boton-sms'),
+                    icono: Icons.sms,
+                    descripcion: 'Enviar SMS a $quien',
+                    alPulsar: () => contactar(
+                      context,
+                      ref,
+                      Medio.sms,
+                      telefono,
+                      origen: Origen.guardado(c.id),
+                    ),
+                  ),
+                if (telefono != null)
+                  BotonRedondo(
+                    key: const Key('boton-llamar'),
+                    icono: Icons.call,
+                    descripcion: 'Llamar a $quien',
+                    tono: TonoRedondo.exito,
+                    alPulsar: () => contactar(
+                      context,
+                      ref,
+                      Medio.llamada,
+                      telefono,
+                      origen: Origen.guardado(c.id),
+                    ),
+                  ),
+              ],
             ),
-            const SizedBox(height: Medidas.sm),
-            if (ficha != null)
-              PedirleYMas(
-                nombre: c.nombre,
-                telefono: c.telefono,
-                origen: Origen.guardado(c.id),
-                alPedir: () => pedirAConductor(context, ref, ficha),
-              )
-            else if (c.telefono case final telefono?)
-              Contacto(
-                telefono: telefono,
-                principal: false,
-                origen: Origen.guardado(c.id),
-              ),
-            if (c.telefono == null) ...[
-              if (ficha != null) const SizedBox(height: Medidas.s),
+            if (telefono == null) ...[
+              const SizedBox(height: Medidas.s),
               const _SinTelefono(),
             ],
             if (fallo case final fallo?) ...[
@@ -688,11 +798,19 @@ class _Conductor extends ConsumerWidget {
   }
 }
 
-/// Lo que se puede hacer con uno. Devuelve true si se toca «Quitar».
+enum _Que { pedir, quitar }
+
+/// Su ficha: todo lo demás que se sabe de él y lo que se puede hacer.
 class _Menu extends ConsumerWidget {
-  const new({required this.conductor});
+  const new({
+    required this.conductor,
+    required this.disponible,
+    required this.sePide,
+  });
 
   final ConductorGuardado conductor;
+  final bool? disponible;
+  final bool sePide;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -705,7 +823,16 @@ class _Menu extends ConsumerWidget {
           tipo: c.tipo,
           marca: c.marca,
           color: c.color,
+          disponible: disponible,
         ),
+        if (sePide)
+          Boton(
+            key: const Key('ficha-pedirle'),
+            texto: 'Pedirle',
+            icono: Icons.hail,
+            alto: Medidas.altoToque,
+            alPulsar: () => Navigator.of(context).pop(_Que.pedir),
+          ),
         if (c.telefono case final telefono?) ...[
           TelefonoEscrito(telefono),
           FilaAccion(
@@ -745,13 +872,13 @@ class _Menu extends ConsumerWidget {
           tipo: TipoBoton.peligro,
           icono: Icons.person_remove,
           alto: Medidas.altoToque,
-          alPulsar: () => Navigator.of(context).pop(true),
+          alPulsar: () => Navigator.of(context).pop(_Que.quitar),
         ),
         Boton(
           texto: 'Cerrar',
           tipo: TipoBoton.tonal,
           alto: Medidas.altoToque,
-          alPulsar: () => Navigator.of(context).pop(false),
+          alPulsar: () => Navigator.of(context).pop(),
         ),
         SizedBox(height: MediaQuery.paddingOf(context).bottom),
       ],

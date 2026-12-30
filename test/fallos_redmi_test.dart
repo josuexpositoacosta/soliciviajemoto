@@ -207,74 +207,77 @@ void main() {
       expect(perfil.posiciones.last, lejos);
     });
 
-    testWidgets('S-F11 · con el GPS impreciso se ve al confirmar, sin esperarlo, '
-        'y es el mismo al pedir y al reabrir', (tester) async {
-      movil(tester);
-      sinAnimaciones(tester);
-      final perfil = PerfilFalso();
-      const flojo = LecturaGps(LatLng(22.4067, -79.9647), 400);
-      final gps = GpsFalso()..lectura = flojo;
-      final cercania = CercaniaFalsa();
-      final pedidos = PedidosFalso();
-      await arrancar(
-        tester,
-        sesion(),
-        perfil: perfil,
-        gps: gps,
-        cercania: cercania,
-      );
-      expect(find.byKey(const Key('pildora-gps')), findsOneWidget);
-      LatLng centro() => tester
-          .widget<FlutterMap>(find.byType(FlutterMap))
-          .mapController!
-          .camera
-          .center;
-      void enElPunto(LatLng punto) {
-        expect(centro().latitude, closeTo(punto.latitude, 1e-6));
-        expect(centro().longitude, closeTo(punto.longitude, 1e-6));
-        expect(find.byKey(const Key('pildora-gps')), findsNothing);
-        expect(find.byKey(const Key('circulo-precision')), findsNothing);
-      }
+    testWidgets(
+      'S-F11 · con el GPS impreciso se ve al confirmar, sin esperarlo, '
+      'y es el mismo al pedir y al reabrir',
+      (tester) async {
+        movil(tester);
+        sinAnimaciones(tester);
+        final perfil = PerfilFalso();
+        const flojo = LecturaGps(LatLng(22.4067, -79.9647), 400);
+        final gps = GpsFalso()..lectura = flojo;
+        final cercania = CercaniaFalsa();
+        final pedidos = PedidosFalso();
+        await arrancar(
+          tester,
+          sesion(),
+          perfil: perfil,
+          gps: gps,
+          cercania: cercania,
+        );
+        expect(find.byKey(const Key('pildora-gps')), findsOneWidget);
+        LatLng centro() => tester
+            .widget<FlutterMap>(find.byType(FlutterMap))
+            .mapController!
+            .camera
+            .center;
+        void enElPunto(LatLng punto) {
+          expect(centro().latitude, closeTo(punto.latitude, 1e-6));
+          expect(centro().longitude, closeTo(punto.longitude, 1e-6));
+          expect(find.byKey(const Key('pildora-gps')), findsNothing);
+          expect(find.byKey(const Key('circulo-precision')), findsNothing);
+        }
 
-      await tocar(tester, 'pildora-gps');
-      await tester.drag(find.byType(FlutterMap), const Offset(80, 60));
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
-      // Bajo techo, la lectura que viene al confirmar no llega.
-      gps.espera = Completer<void>();
-      await tocar(tester, 'boton-confirmar-ubicacion');
-      final punto = perfil.punto!;
-      expect(punto, isNot(flojo.punto));
-      enElPunto(punto);
-      gps.espera!.complete();
-      await tester.pumpAndSettle();
-      gps.espera = null;
-      enElPunto(punto);
-      expect(cercania.ultimoPunto, punto);
+        await tocar(tester, 'pildora-gps');
+        await tester.drag(find.byType(FlutterMap), const Offset(80, 60));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        // Bajo techo, la lectura que viene al confirmar no llega.
+        gps.espera = Completer<void>();
+        await tocar(tester, 'boton-confirmar-ubicacion');
+        final punto = perfil.punto!;
+        expect(punto, isNot(flojo.punto));
+        enElPunto(punto);
+        gps.espera!.complete();
+        await tester.pumpAndSettle();
+        gps.espera = null;
+        enElPunto(punto);
+        expect(cercania.ultimoPunto, punto);
 
-      // Al reabrir, también con una lectura buena.
-      final memoria = await guardado();
-      gps.lectura = LecturaGps(
-        LatLng(punto.latitude + 0.0005, punto.longitude),
-        10,
-      );
-      await tester.pumpWidget(const SizedBox());
-      await arrancar(
-        tester,
-        sesion(),
-        perfil: perfil,
-        gps: gps,
-        cercania: cercania,
-        pedidos: pedidos,
-        memoria: memoria,
-      );
-      enElPunto(punto);
-      expect(cercania.ultimoPunto, punto);
-      await irAPedir(tester);
-      await escribirDestino(tester, 'Hospital');
-      await tocar(tester, 'boton-pedir-ofertas');
-      expect(pedidos.pedidos.values.single.recogida, punto);
-    });
+        // Al reabrir, también con una lectura buena.
+        final memoria = await guardado();
+        gps.lectura = LecturaGps(
+          LatLng(punto.latitude + 0.0005, punto.longitude),
+          10,
+        );
+        await tester.pumpWidget(const SizedBox());
+        await arrancar(
+          tester,
+          sesion(),
+          perfil: perfil,
+          gps: gps,
+          cercania: cercania,
+          pedidos: pedidos,
+          memoria: memoria,
+        );
+        enElPunto(punto);
+        expect(cercania.ultimoPunto, punto);
+        await irAPedir(tester);
+        await escribirDestino(tester, 'Hospital');
+        await tocar(tester, 'boton-pedir-ofertas');
+        expect(pedidos.pedidos.values.single.recogida, punto);
+      },
+    );
 
     testWidgets('S-F11 · corregido con un GPS que fallaba más de 300 m, el '
         'bueno junto al punto no lo olvida; lejos de los dos, sí', (
@@ -352,7 +355,7 @@ void main() {
           find.descendant(
             of: find.descendant(
               of: find.byKey(const Key('boton-cambiar-ubicacion')),
-              matching: find.text('Santiago de Cuba'),
+              matching: find.text('Estoy en Santiago de Cuba'),
             ),
             matching: find.byType(RichText),
           ),
@@ -526,7 +529,7 @@ void main() {
     movil(tester);
     await arrancar(tester, sesion());
     await tocar(tester, 'destino-1');
-    expect(find.text('Mis conductores'), findsOneWidget);
+    expect(find.text('Los tuyos'), findsOneWidget);
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
     expect(find.text('¿A dónde vas?'), findsOneWidget);
@@ -556,7 +559,7 @@ void main() {
       await tocar(tester, 'casilla-telefono');
       await tocar(tester, 'boton-guardar-transporte');
       expect(perfil.rol, Rol.conductor);
-      expect(find.text('Conductor · Santa Clara'), findsOneWidget);
+      expect(find.text('Conductor'), findsOneWidget);
       await tocar(tester, 'destino-0');
       expect(find.text('No disponible'), findsOneWidget);
     });
@@ -573,7 +576,7 @@ void main() {
       await tocar(tester, 'confirmar-si');
       expect(perfil.rol, Rol.cliente);
       expect(perfil.disponible, isFalse);
-      expect(find.text('Cliente · Santa Clara'), findsOneWidget);
+      expect(find.text('Cliente'), findsOneWidget);
 
       // Al volver a conductor, sus datos siguen ahí.
       await tocar(tester, 'boton-cambiar-tipo');

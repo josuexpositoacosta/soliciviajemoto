@@ -161,7 +161,11 @@ class MapaViaje extends StatefulWidget {
     this.buscando,
     this.trazo,
     this.ayuda,
+    this.sobreMapa,
   });
+
+  /// Un botón sobre el mapa, abajo a la izquierda.
+  final Widget? sobreMapa;
 
   /// El «?», arriba a la derecha.
   final Widget? ayuda;
@@ -354,10 +358,17 @@ class _MapaViajeState extends State<MapaViaje> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            const Expanded(
-              child: Align(
-                alignment: Alignment.bottomLeft,
-                child: AtribucionOsm(),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (widget.sobreMapa case final boton?) ...[
+                    boton,
+                    const SizedBox(height: Medidas.s),
+                  ],
+                  const AtribucionOsm(),
+                ],
               ),
             ),
             const SizedBox(width: Medidas.s),
@@ -463,10 +474,14 @@ class PersonaViaje extends StatelessWidget {
     required this.detalle,
     super.key,
     this.recibe,
+    this.conPrecio = true,
   });
 
   final Viaje viaje;
   final String detalle;
+
+  /// false si el precio ya está a la vista en otro sitio.
+  final bool conPrecio;
 
   /// Quien recibe el domicilio, en vez de la otra parte del viaje: sin precio, que no es con él.
   final String? recibe;
@@ -508,11 +523,11 @@ class PersonaViaje extends StatelessWidget {
                 key: const Key('viaje-detalle'),
                 style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
               ),
-              if (debajo && recibe == null) precio,
+              if (debajo && conPrecio && recibe == null) precio,
             ],
           ),
         ),
-        if (!debajo && recibe == null) ...[
+        if (!debajo && conPrecio && recibe == null) ...[
           const SizedBox(width: Medidas.s),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 130),
@@ -728,6 +743,9 @@ Future<Cierre?> masOpciones(
 
   /// Bajo «Terminar viaje»; null si ya es el botón principal.
   String? terminar,
+
+  /// false si «Cancelar» ya está a la vista.
+  bool conCancelar = true,
 }) => showModalBottomSheet<Cierre>(
   context: context,
   isScrollControlled: true,
@@ -755,34 +773,37 @@ Future<Cierre?> masOpciones(
               alPulsar: () => Navigator.of(context).pop(Cierre.terminar),
             ),
           ...mapas,
-          Divider(height: 1, color: p.borde),
-          Semantics(
-            button: true,
-            child: InkWell(
-              key: const Key('boton-cancelar-viaje'),
-              borderRadius: BorderRadius.circular(Medidas.radioS),
-              onTap: () => Navigator.of(context).pop(Cierre.cancelar),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Medidas.altoToque),
-                child: Row(
-                  children: [
-                    Icon(Icons.cancel, size: 22, color: p.peligro),
-                    const SizedBox(width: Medidas.s),
-                    Expanded(
-                      child: Text(
-                        'Cancelar el viaje',
-                        style: TextStyle(
-                          fontSize: Letra.cuerpo,
-                          fontWeight: FontWeight.w700,
-                          color: p.peligro,
+          if (conCancelar) Divider(height: 1, color: p.borde),
+          if (conCancelar)
+            Semantics(
+              button: true,
+              child: InkWell(
+                key: const Key('boton-cancelar-viaje'),
+                borderRadius: BorderRadius.circular(Medidas.radioS),
+                onTap: () => Navigator.of(context).pop(Cierre.cancelar),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: Medidas.altoToque,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.cancel, size: 22, color: p.peligro),
+                      const SizedBox(width: Medidas.s),
+                      Expanded(
+                        child: Text(
+                          'Cancelar el viaje',
+                          style: TextStyle(
+                            fontSize: Letra.cuerpo,
+                            fontWeight: FontWeight.w700,
+                            color: p.peligro,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
           Boton(
             key: const Key('cerrar-mas'),
             texto: 'Cerrar',

@@ -64,7 +64,7 @@ Future<void> enCiudad(WidgetTester tester, String ciudad) async {
   expect(
     find.descendant(
       of: find.byKey(const Key('boton-cambiar-ubicacion')),
-      matching: find.text(ciudad),
+      matching: find.text('Estoy en $ciudad'),
     ),
     findsOneWidget,
   );
@@ -253,48 +253,53 @@ void main() {
       expect(find.text('Conéctate para seguir'), findsOneWidget);
     });
 
-    testWidgets('sin batería pierde la hora y sigue; al volver la red se aclara', (
-      tester,
-    ) async {
-      movil(tester);
-      var contador = (numero: 3, ms: 1000);
-      final licencia = LicenciaFalsa(activa);
-      await arrancar(
-        tester,
-        AuthFalso(conSesion: AuthFalso.yunior),
-        licencia: licencia,
-        arranque: () async => contador,
-      );
-      // Guardado con la hora mal: ahora el teléfono está tres años atrás.
-      final memoria = await guardado();
-      final copia = jsonDecode(memoria['copia.licencia']! as String)
-          as Map<String, dynamic>;
-      final datos = copia['datos'] as Map<String, dynamic>;
-      final adelante = const Duration(days: 1095).inMilliseconds;
-      datos['comprobada'] = (datos['comprobada'] as int) + adelante;
-      datos['vista'] = (datos['vista'] as int) + adelante;
-      memoria['copia.licencia'] = jsonEncode(copia);
-      contador = (numero: 4, ms: 60000);
-      licencia.sinRed = true;
-      await reabrir(
-        tester,
-        memoria: memoria,
-        licencia: licencia,
-        arranque: () async => contador,
-      );
-      expect(inicio, findsOneWidget);
+    testWidgets(
+      'sin batería pierde la hora y sigue; al volver la red se aclara',
+      (tester) async {
+        movil(tester);
+        var contador = (numero: 3, ms: 1000);
+        final licencia = LicenciaFalsa(activa);
+        await arrancar(
+          tester,
+          AuthFalso(conSesion: AuthFalso.yunior),
+          licencia: licencia,
+          arranque: () async => contador,
+        );
+        // Guardado con la hora mal: ahora el teléfono está tres años atrás.
+        final memoria = await guardado();
+        final copia = jsonDecode(
+          memoria['copia.licencia']! as String,
+        ) as Map<String, dynamic>;
+        final datos = copia['datos'] as Map<String, dynamic>;
+        final adelante = const Duration(days: 1095).inMilliseconds;
+        datos['comprobada'] = (datos['comprobada'] as int) + adelante;
+        datos['vista'] = (datos['vista'] as int) + adelante;
+        memoria['copia.licencia'] = jsonEncode(copia);
+        contador = (numero: 4, ms: 60000);
+        licencia.sinRed = true;
+        await reabrir(
+          tester,
+          memoria: memoria,
+          licencia: licencia,
+          arranque: () async => contador,
+        );
+        expect(inicio, findsOneWidget);
 
-      // Se acaban las 72 h contadas: pide conectarse sin acusar.
-      contador = (numero: 4, ms: const Duration(hours: 73).inMilliseconds);
-      await tester.pump(LicenciaControl.cadaCuanto);
-      await tester.pumpAndSettle();
-      expect(find.text('La hora de tu teléfono no está bien'), findsOneWidget);
+        // Se acaban las 72 h contadas: pide conectarse sin acusar.
+        contador = (numero: 4, ms: const Duration(hours: 73).inMilliseconds);
+        await tester.pump(LicenciaControl.cadaCuanto);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('La hora de tu teléfono no está bien'),
+          findsOneWidget,
+        );
 
-      licencia.sinRed = false;
-      await tester.tap(find.byKey(const Key('boton-comprobar-licencia')));
-      await tester.pumpAndSettle();
-      expect(inicio, findsOneWidget);
-    });
+        licencia.sinRed = false;
+        await tester.tap(find.byKey(const Key('boton-comprobar-licencia')));
+        await tester.pumpAndSettle();
+        expect(inicio, findsOneWidget);
+      },
+    );
 
     testWidgets('con la hora parada cuenta el contador del teléfono', (
       tester,
@@ -419,14 +424,9 @@ void main() {
     test('atrasar la hora no alarga el permiso', () {
       for (final c in [null, enc(3, 10)]) {
         final antes = nueva(c).a(alas(71), c == null ? null : enc(3, 81));
-        final atras = guardar(
-          antes.a(alas(1), c == null ? null : enc(3, 81)),
-        );
+        final atras = guardar(antes.a(alas(1), c == null ? null : enc(3, 81)));
         expect(atras.sinComprobar, h(71));
-        expect(
-          atras.a(alas(2), c == null ? null : enc(3, 82)).agotada,
-          isTrue,
-        );
+        expect(atras.a(alas(2), c == null ? null : enc(3, 82)).agotada, isTrue);
       }
       // Agotada, ni la hora ni un reinicio la devuelven: hace falta comprobar.
       final fin = nueva(enc(3, 10)).a(alas(72), enc(3, 82));
@@ -440,10 +440,7 @@ void main() {
       expect(nueva().a(t0.subtract(poco)).sinComprobar, Duration.zero);
       // Aunque al comprobar la hora fuera otra.
       final c = nueva(enc(3, 10)).a(alas(9000), enc(3, 11));
-      expect(
-        c.a(alas(9000).subtract(poco), enc(4, 0)).sinComprobar,
-        h(1),
-      );
+      expect(c.a(alas(9000).subtract(poco), enc(4, 0)).sinComprobar, h(1));
     });
 
     test('la zona horaria no cuenta: es el mismo momento', () {
@@ -539,22 +536,28 @@ void main() {
       });
     });
 
-    test('el mensaje de la hora no acusa, y al cliente no le habla de planes', () {
-      const l = Licencia(
-        estado: EstadoLicencia.sinComprobar,
-        tipo: TipoLicencia.prueba,
-        dias: 0,
-        horaMal: true,
-      );
-      final (titulo, texto) = LicenciaPantalla.textos(l);
-      expect(titulo, 'La hora de tu teléfono no está bien');
-      expect(texto, startsWith('Conéctate un momento para comprobar tu plan.'));
-      expect(texto, contains('sin batería'));
-      expect(
-        LicenciaPantalla.textos(l, conductor: false).$2,
-        isNot(contains('plan')),
-      );
-    });
+    test(
+      'el mensaje de la hora no acusa, y al cliente no le habla de planes',
+      () {
+        const l = Licencia(
+          estado: EstadoLicencia.sinComprobar,
+          tipo: TipoLicencia.prueba,
+          dias: 0,
+          horaMal: true,
+        );
+        final (titulo, texto) = LicenciaPantalla.textos(l);
+        expect(titulo, 'La hora de tu teléfono no está bien');
+        expect(
+          texto,
+          startsWith('Conéctate un momento para comprobar tu plan.'),
+        );
+        expect(texto, contains('sin batería'));
+        expect(
+          LicenciaPantalla.textos(l, conductor: false).$2,
+          isNot(contains('plan')),
+        );
+      },
+    );
 
     for (final (escala, alto) in [(1.4, 640.0), (2.0, 780.0)]) {
       testWidgets('el mensaje cabe con letra al ${(escala * 100).round()} %', (
