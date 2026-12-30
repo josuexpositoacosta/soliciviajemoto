@@ -1078,6 +1078,9 @@ Future<void> arrancar(
   bool? mapaInicio = true,
   double escalaTexto = 1,
 
+  /// Lo que ocupa el teclado, para abrirlo y cerrarlo a mitad de la prueba.
+  ValueListenable<double>? teclado,
+
   /// null: los recorridos de ayuda ya se vieron, para que no salgan solos encima de lo que se prueba.
   MemoriaAyuda? ayuda,
 }) async {
@@ -1152,9 +1155,21 @@ Future<void> arrancar(
         nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),
         memoriaAyudaProvider.overrideWithValue(ayuda ?? const AyudaYaVista()),
       ],
-      child: MediaQuery(
-        data: MediaQueryData.fromView(tester.view)
-            .copyWith(textScaler: TextScaler.linear(escalaTexto)),
+      child: ValueListenableBuilder(
+        valueListenable: teclado ?? const AlwaysStoppedAnimation<double>(0),
+        builder: (_, tapa, app) {
+          final datos = MediaQueryData.fromView(tester.view)
+              .copyWith(textScaler: TextScaler.linear(escalaTexto));
+          return MediaQuery(
+            data: tapa == 0
+                ? datos
+                : datos.copyWith(
+                    padding: datos.padding.copyWith(bottom: 0),
+                    viewInsets: EdgeInsets.only(bottom: tapa),
+                  ),
+            child: app!,
+          );
+        },
         child: const SoliciViajeMotoApp(),
       ),
     ),
