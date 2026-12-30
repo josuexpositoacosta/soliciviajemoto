@@ -33,6 +33,9 @@ class MiNegocio {
   String get nombre => _texto('nombre') ?? 'Mi negocio';
   String? get motivo => _texto('motivo');
 
+  /// El WhatsApp al que preguntar por qué se rechazó. null: no hay, o no está rechazado.
+  String? get ayuda => fase == FaseNegocio.rechazado ? _texto('ayuda') : null;
+
   String? _texto(String clave) => switch (crudo[clave]) {
     final String t when t.isNotEmpty => t,
     _ => null,

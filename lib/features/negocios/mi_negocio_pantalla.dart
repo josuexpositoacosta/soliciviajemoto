@@ -21,13 +21,14 @@ import 'package:soliciviajemoto/features/negocios/oferta_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/poner_negocio_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
 import 'package:soliciviajemoto/features/pago/piezas_pago.dart' show EstadoPago;
+import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart'
     show fechaLargaTexto, inicialesDe;
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart'
     show nuevoIdProvider;
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart'
-    show letraMuyGrande;
+    show abrirFuera, letraMuyGrande;
 
 /// NE4 · Mi negocio: una sola pantalla para todos los estados. Arriba cambia la tarjeta y abajo, lo que toca hacer. Quien
 /// no tiene ninguno pasa directo a ponerlo.
@@ -151,6 +152,17 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
     if (negocio == null) return;
     NegocioPantalla.abrir(context, negocio, mia: true, sinPublicar: !n.aprobado);
   }
+
+  void _preguntar(MiNegocio n, String numero) => abrirFuera(
+    context,
+    ref
+        .read(telefonoPagoProvider)
+        .whatsapp(
+          numero,
+          'Hola. Mi negocio «${n.nombre}» no se publicó y tengo una duda.',
+        ),
+    siNo: 'No se pudo abrir WhatsApp. Escríbenos al +$numero.',
+  ).ignore();
 
   Future<void> _borrar(MiNegocio n, {required bool sinMandar}) async {
     final si = await confirmar(
@@ -324,6 +336,16 @@ class _MiNegocioPantallaState extends ConsumerState<MiNegocioPantalla> {
           texto: texto,
           icono: icono,
           tono: tono,
+        ),
+      ],
+      if (n.ayuda case final numero?) ...[
+        hueco,
+        Boton(
+          key: const Key('ayuda-negocio'),
+          texto: 'Preguntar por WhatsApp',
+          icono: Icons.chat,
+          tipo: TipoBoton.tonal,
+          alPulsar: () => _preguntar(n, numero),
         ),
       ],
       if (_error case final error?) ...[
