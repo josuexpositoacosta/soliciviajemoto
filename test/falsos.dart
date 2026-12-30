@@ -3,6 +3,7 @@ import 'dart:io' show SocketException;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -1104,6 +1105,9 @@ Future<void> arrancar(
   bool? mapaInicio = true,
   double escalaTexto = 1,
 
+  /// Lo que ocupa el teclado, para abrirlo y cerrarlo a mitad de la prueba.
+  ValueListenable<double>? teclado,
+
   /// null: los recorridos de ayuda ya se vieron, para que no salgan solos encima de lo que se prueba.
   MemoriaAyuda? ayuda,
 }) async {
@@ -1180,9 +1184,21 @@ Future<void> arrancar(
         nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),
         memoriaAyudaProvider.overrideWithValue(ayuda ?? const AyudaYaVista()),
       ],
-      child: MediaQuery(
-        data: MediaQueryData.fromView(tester.view)
-            .copyWith(textScaler: TextScaler.linear(escalaTexto)),
+      child: ValueListenableBuilder<double>(
+        valueListenable: teclado ?? const AlwaysStoppedAnimation(0),
+        builder: (_, tapa, app) {
+          final datos = MediaQueryData.fromView(tester.view)
+              .copyWith(textScaler: TextScaler.linear(escalaTexto));
+          return MediaQuery(
+            data: tapa == 0
+                ? datos
+                : datos.copyWith(
+                    padding: datos.padding.copyWith(bottom: 0),
+                    viewInsets: EdgeInsets.only(bottom: tapa),
+                  ),
+            child: app!,
+          );
+        },
         child: const SoliciViajeMotoApp(),
       ),
     ),

@@ -163,7 +163,11 @@ class MapaViaje extends StatefulWidget {
     this.trazo,
     this.ayuda,
     this.sobreMapa,
+    this.arribaALaVista = false,
   });
+
+  /// Como en [MapaConHoja].
+  final bool arribaALaVista;
 
   /// Un botón sobre el mapa, abajo a la izquierda.
   final Widget? sobreMapa;
@@ -324,6 +328,7 @@ class _MapaViajeState extends State<MapaViaje> {
       trazo: widget.trazo,
     );
     return MapaConHoja(
+      arribaALaVista: widget.arribaALaVista,
       control: widget.control,
       mapa: switch (widget.movil) {
         final movil? => ValueListenableBuilder(

@@ -868,7 +868,19 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     final rapidos = !conDestino && paso != _Paso.tipo
         ? _destinosRapidos()
         : null;
-    final pie = _pie(paso, rapidos: grande ? null : rapidos);
+    final debajo =
+        rapidos ??
+        (_aviso() == null && !_esperando && paso == _Paso.listo
+            ? _comoVa()
+            : null);
+    final destino = conDestino ? _destino() : null;
+    // Pegado al botón y no en la hoja, que solo sube hasta media pantalla: con un aviso encima quedaba tapado.
+    final destinoFijo = alLado ? null : destino;
+    final pie = _pie(
+      paso,
+      destino: destinoFijo,
+      debajo: grande ? null : debajo,
+    );
     final contenido = [
       if (_esperando) ..._avisoSinInternet(),
       if (paso == _Paso.tipo)
@@ -896,7 +908,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
                 _b.recogidaEnMapa ||
                 conDestino ||
                 escrito)
-              ..._recogida(destino: conDestino ? _destino() : null),
+              ..._recogida(destino: alLado ? destino : null),
             if (conDestino && domicilio) ..._quienYCobro(),
             if (conDestino || escrito)
               Cuadros(domicilio ? _cuadrosDomicilio(listas) : _cuadros()),
@@ -907,7 +919,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
               AntesDeMandar(entrega: _b.destinoPunto!),
               ?_loQueNo(listas),
             ],
-            if (grande) ?rapidos,
+            if (grande) ?debajo,
           ],
         ),
       ),
@@ -916,6 +928,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     final mapa = MapaViaje(
       puntos: [?_b.recogida, ?_b.destinoPunto],
       encuadre: (_b.recogida, _b.destinoPunto),
+      arribaALaVista: true,
       trazo: _camino.trazo,
       marcadores: [
         if (_b.recogida case final punto?)
@@ -960,8 +973,13 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
             ),
           ),
           if (!alLado && pie != null)
-            ColoredBox(
-              color: p.superficie,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: p.superficie,
+                border: destinoFijo == null
+                    ? null
+                    : Border(top: BorderSide(color: p.borde)),
+              ),
               child: SafeArea(
                 top: false,
                 child: Padding(
@@ -1036,13 +1054,18 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     return _Paso.listo;
   }
 
-  /// Lo que hay que saber y el botón; null si no hay nada que poner.
-  Widget? _pie(_Paso paso, {required Widget? rapidos}) {
+  /// A dónde va, lo que hay que saber y el botón; null si no hay nada que poner.
+  Widget? _pie(
+    _Paso paso, {
+    required Widget? destino,
+    required Widget? debajo,
+  }) {
     final aviso = _esperando ? null : _aviso();
     final boton = _boton(paso);
     final guardados =
         ref.watch(misConductoresProvider.select((e) => e.visibles)) ?? const [];
     final hijos = [
+      if (destino != null) IgnorePointer(ignoring: _enviando, child: destino),
       ?aviso,
       ?boton,
       if (_esperando && !_b.esDomicilio && guardados.isNotEmpty)
@@ -1053,10 +1076,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           tipo: TipoBoton.tonal,
           alPulsar: () => ConductoresSoloVer.abrir(context, guardados),
         ),
-      if (rapidos != null)
-        IgnorePointer(ignoring: _enviando, child: rapidos)
-      else if (aviso == null && !_esperando && paso == _Paso.listo)
-        _comoVa(),
+      if (debajo != null) IgnorePointer(ignoring: _enviando, child: debajo),
     ];
     return hijos.isEmpty
         ? null
@@ -1527,7 +1547,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     );
   }
 
-  /// Dónde se recoge, lo que haya que saber o arreglar y, antes de la ayuda del GPS, [destino].
+  /// Dónde se recoge, lo que haya que saber o arreglar y, en horizontal, [destino] antes de la ayuda del GPS.
   List<Widget> _recogida({Widget? destino}) {
     final p = Paleta.de(context);
     final domicilio = _b.esDomicilio;
@@ -1607,7 +1627,6 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           icono: Icons.my_location,
           alPulsar: () => _localizar(pedir: true),
         ),
-      // La ayuda del GPS, debajo: el viaje se ve entero sin desplazar.
       ?destino,
       if (buscando) ...[
         Nota(
