@@ -87,3 +87,10 @@ Valores propuestos que el admin puede cambiar en la tabla `ajustes` (fase 6) o q
 - **Invitar, siendo cliente:** por ahora no gana nada. Puede pasar la app a otros, pero ninguna pantalla le promete premio.
 - **Hora de Cuba:** la de la app es la buena. Este invierno Cuba no volvió a la hora normal; muchos teléfonos van una hora por detrás.
 - **Avisos con la app cerrada (7.1):** publicada la parte del servidor, apagada, hasta ver que Firebase llega por la red cubana.
+- **A quién le llega un pedido:** decide la distancia, no el nombre de la ciudad. De partida 10 km, y se puede subir desde control.
+- **Borrar la cuenta:** botón al final de Perfil, dos confirmaciones y se borra al momento. Queda el dinero, sin nombre.
+- **Nombres en Perfil del conductor:** «Recibo» pasa a «Qué acepto» y «Ven de mí» a «Mi ficha».
+- **Foto de un negocio quitada desde control:** al dueño se le dice el motivo.
+- **WhatsApp y SMS:** se abren siempre con el mensaje ya escrito, según desde dónde se llega.
+- **Privacidad:** contacto, el WhatsApp de ayuda; edad mínima, 18 años; se promete «No vendemos tus datos» y nada sobre publicidad.
+- **Token corto (O2):** se prueba; si algo falla, se apaga.
