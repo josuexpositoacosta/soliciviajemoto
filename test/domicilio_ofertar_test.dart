@@ -98,6 +98,8 @@ Future<void> bajarHasta(WidgetTester tester, String k) async {
 }
 
 void main() {
+  setUpAll(letraReal);
+
   test('al servidor se le dice tras cuál, y solo si la hay', () async {
     final cuerpos = <Object?>[];
     final supabase = SupabaseClient(
@@ -350,6 +352,8 @@ void main() {
       pedidos.cercanas = [solicitud('v1')];
       await tocar(tester, 'destino-0');
       expect(pedidos.veces('cercanas'), 2);
+      // Miraba el domicilio: lo dice antes de poner otra.
+      await tocar(tester, 'ver-otra');
       expect(clave('ficha-v1'), findsOneWidget);
     });
 

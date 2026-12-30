@@ -111,6 +111,8 @@ Future<void> _refrescar(WidgetTester tester) async {
 void main() {
   late List<int> deLaMaquina;
 
+  setUpAll(letraReal);
+
   setUp(() {
     deLaMaquina = cambiosDeHora;
     cambiosDeHora = const [-300];

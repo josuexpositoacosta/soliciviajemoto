@@ -917,50 +917,64 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       margen: Medidas.sm,
       alPulsar: () => context.push(Rutas.ofertar(s.id)).ignore(),
     );
+    // Con la letra muy grande, a lo ancho: al lado de «1 de 3» ocuparía demasiados renglones.
+    final que = d == null
+        ? LargoViaje(
+            solicitud: s,
+            porCalles: true,
+            // Que es en línea recta lo dice la nota de abajo.
+            como: (largo) =>
+                '${largo.replaceFirst(' en línea recta', '')}'
+                '${s.hora == null ? ' · ahora' : ''}',
+          )
+        : Text(
+            d.resumen,
+            key: const Key('que-se-lleva'),
+            semanticsLabel: 'Domicilio: ${d.resumen}',
+            style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+          );
     final etiquetas = _etiquetas(s);
     final cuentas = d == null ? null : cobroTexto(d);
     final aLaVista = [
       ?etiquetas,
-      Row(
-        key: Key('ficha-${s.id}'),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(
-            d == null ? Icons.hail : iconoDeClave(d.icono),
-            size: 28,
-            color: p.primarioTexto,
-          ),
-          const SizedBox(width: Medidas.s),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  distanciaTexto(s.distancia),
-                  semanticsLabel:
-                      'Recogida ${distanciaTexto(s.distancia)} de ti',
-                  style: Letra.titular(Letra.titulo, color: p.primarioTexto),
+          Row(
+            key: Key('ficha-${s.id}'),
+            children: [
+              Icon(
+                d == null ? Icons.hail : iconoDeClave(d.icono),
+                size: 28,
+                color: p.primarioTexto,
+              ),
+              const SizedBox(width: Medidas.s),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      distanciaTexto(s.distancia),
+                      semanticsLabel:
+                          'Recogida ${distanciaTexto(s.distancia)} de ti',
+                      style: Letra.titular(
+                        Letra.titulo,
+                        color: p.primarioTexto,
+                      ),
+                    ),
+                    if (!muyGrande) que,
+                  ],
                 ),
-                if (d != null)
-                  Text(
-                    'Domicilio · ${d.resumen}',
-                    key: const Key('que-se-lleva'),
-                    style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
-                  )
-                else
-                  LargoViaje(
-                    solicitud: s,
-                    porCalles: true,
-                    como: (largo) => s.hora == null ? '$largo · ahora' : largo,
-                  ),
-              ],
-            ),
+              ),
+              const SizedBox(width: Medidas.s),
+              _CualDeCuantas(
+                cual: mirada.indice + 1,
+                cuantas: '${mirada.lista.length}${estado.hayMas ? '+' : ''}',
+                alPulsar: () => _cambiarVista(enLista: true),
+              ),
+            ],
           ),
-          const SizedBox(width: Medidas.s),
-          _CualDeCuantas(
-            cual: mirada.indice + 1,
-            cuantas: '${mirada.lista.length}${estado.hayMas ? '+' : ''}',
-            alPulsar: () => _cambiarVista(enLista: true),
-          ),
+          if (muyGrande) que,
         ],
       ),
       // Delante de la ruta: con la letra grande no cabe todo, y esto hay que saberlo antes de dar un precio.

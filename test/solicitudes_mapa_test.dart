@@ -234,7 +234,9 @@ void main() {
     expect(clave('ficha-s7'), findsOneWidget);
     await tocar(tester, 'ver-lista');
 
-    final memoria = await guardado();
+    // Como si hubiera cerrado bien: sin la pregunta de por qué se cortó.
+    final memoria = await guardado()
+      ..remove('marca.turnoAbierto');
     await tester.pumpWidget(const SizedBox());
     await conductor(
       tester,
