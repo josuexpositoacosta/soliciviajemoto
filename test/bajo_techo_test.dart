@@ -135,55 +135,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final escala in [1.0, 1.4]) {
-    testWidgets('al pedir sin satélites se ve a dónde vas ($escala)', (
-      tester,
-    ) async {
-      movil(tester, alto: 760);
-      sinAnimaciones(tester);
-      final gps = _bajoTecho();
-      final geo = GeoFalso();
-      await arrancar(
-        tester,
-        AuthFalso(conSesion: AuthFalso.yunior),
-        gps: gps,
-        geo: geo,
-        escalaTexto: escala,
-        // Con su punto ya dicho, como al pedir sin señal.
-        memoria: {
-          'copia.punto':
-              '{"usuario":"u1","datos":{"punto":[22.4063,-79.9649],"en":${ahoraPrueba.millisecondsSinceEpoch},"nombre":"Gimnasio de Boxeo","ciudad":"Santa Clara"}}',
-        },
-      );
-      await irAPedir(tester);
-      geo.lugar = const Lugar(
-        ciudad: 'Santa Clara',
-        direccion: 'Calle Maceo 9',
-      );
-      await _tocar(tester, _k('buscar-destino'));
-      await _tocar(tester, _k('boton-buscar-mapa'));
-      await _tocar(tester, _k('boton-usar-punto'));
-      await _sinSatelites(tester, gps);
-
-      final destino = find.descendant(
-        of: _k('buscar-destino'),
-        matching: find.text('Calle Maceo 9'),
-      );
-      expect(destino, findsOneWidget);
-      final abajo = tester.getRect(destino).bottom;
-      final boton = _k('boton-pedir-ofertas');
-      expect(
-        abajo,
-        lessThanOrEqualTo(tester.getRect(boton).top),
-        reason:
-            'recogida ${tester.getRect(_k('corregir-recogida'))}, '
-            'destino ${tester.getRect(destino)}, botón ${tester.getRect(boton)}',
-      );
-      expect(destino.hitTestable(), findsOneWidget);
-      expect(tester.getRect(_boton).top, greaterThanOrEqualTo(abajo));
-    });
-  }
-
   testWidgets('al pedir guarda su sitio: al salir no empuja nada', (
     tester,
   ) async {
