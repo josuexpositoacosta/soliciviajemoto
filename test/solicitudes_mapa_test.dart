@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:soliciviajemoto/features/pedidos/mirada.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 
-import 'conductor_test.dart' show conductor;
+import 'conductor_test.dart' show conductor, deslizar;
 import 'falsos.dart';
 import 'inicio_test.dart' as inicio;
 import 'pedidos_falso.dart';
@@ -212,25 +211,28 @@ void main() {
     expect(find.text('2 de 2'), findsOneWidget);
   });
 
-  testWidgets('la lista, a un toque: sin mapa, sin consultar, y se recuerda', (
-    tester,
-  ) async {
+  testWidgets('la lista, a un toque: sin mapa y sin consultar; al abrir otra '
+      'vez se sirve una', (tester) async {
     final pedidos = await abrir(tester, [
       for (var i = 0; i < 8; i++) solicitud('s$i', cerca),
     ]);
-    await tocar(tester, 'solicitud-anterior');
+    await deslizar(tester, 200);
     expect(clave('ficha-s7'), findsOneWidget);
     await tocar(tester, 'ver-lista');
     expect(find.byType(FlutterMap), findsNothing);
-    // El título queda por encima de lo que se ve.
-    expect(
-      find.text('8 solicitudes cerca', skipOffstage: false),
-      findsOneWidget,
-    );
+    expect(find.text('8 cerca').hitTestable(), findsOneWidget);
     // Sigue la misma.
-    expect(clave('ofrecer-s7').hitTestable(), findsOneWidget);
-    expect(clave('titulo-disponible').hitTestable(), findsOneWidget);
+    expect(clave('solicitud-s7').hitTestable(), findsOneWidget);
     expect(pedidos.veces('cercanas'), 1);
+    await tocar(tester, 'ver-mapa');
+    expect(find.byType(FlutterMap), findsOneWidget);
+    expect(clave('ficha-s7'), findsOneWidget);
+    // «Atrás» del teléfono, también.
+    await tocar(tester, 'ver-lista');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(clave('ficha-s7'), findsOneWidget);
+    await tocar(tester, 'ver-lista');
 
     final memoria = await guardado();
     await tester.pumpWidget(const SizedBox());
@@ -239,10 +241,7 @@ void main() {
       PedidosFalso()..cercanas = [solicitud('s1', cerca)],
       memoria: memoria,
     );
-    expect(find.byType(FlutterMap), findsNothing);
-    await tocar(tester, 'ver-mapa');
-    expect(find.byType(FlutterMap), findsOneWidget);
-    expect((await guardado())[MemoriaVista.clave], isFalse);
+    expect(clave('ficha-s1'), findsOneWidget);
   });
 
   testWidgets('con otra pantalla encima se suelta el mapa y vuelve donde '
@@ -444,11 +443,12 @@ void main() {
           }
           await tocar(tester, 'ver-lista');
           expect(tester.takeException(), isNull);
-          if (vertical) {
-            expect(clave('interruptor-disponible').hitTestable(), findsOne);
+          for (final k in ['ver-mapa', 'solicitud-s2']) {
+            expect(tester.getSize(clave(k)).height, greaterThanOrEqualTo(48));
           }
+          await tocar(tester, 'ver-mapa');
           await tocar(tester, 'interruptor-disponible');
-          expect(find.text('No disponible'), findsOneWidget);
+          expect(find.text('Ahora no te ven'), findsOneWidget);
           expect(tester.takeException(), isNull);
         },
       );

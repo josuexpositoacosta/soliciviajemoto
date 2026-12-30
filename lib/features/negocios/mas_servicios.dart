@@ -20,7 +20,7 @@ Future<void> abrirServiciosConductor(
   final ruta = negocios && actividades
       ? await abrirHoja<String>(
           context,
-          titulo: 'Más servicios',
+          titulo: 'Servicios',
           cuerpo: (context, _) => const _Cuadros(),
           pie: (context) => [
             Boton(

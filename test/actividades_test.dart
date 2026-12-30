@@ -294,7 +294,12 @@ void main() {
     });
 
     test('si ya no está se quita, pero solo si se sabe', () {
-      expect([for (final x in alDia([b])) x.actividad.id], ['a2']);
+      expect(
+        [
+          for (final x in alDia([b])) x.actividad.id,
+        ],
+        ['a2'],
+      );
       // Quedan páginas: de lo que va detrás no se sabe.
       expect(alDia([a], completa: false), hasLength(2));
       expect(alDia([b], completa: false), hasLength(1));
@@ -304,13 +309,7 @@ void main() {
 
     test('empezada, no queda aviso; lo que lee la persona', () {
       expect(
-        avisosAlDia(
-          [de(a)],
-          [a],
-          a.empieza,
-          completa: true,
-          desde: aqui,
-        ),
+        avisosAlDia([de(a)], [a], a.empieza, completa: true, desde: aqui),
         isEmpty,
       );
       final t = avisoTelefono(de(a), de24: false);
@@ -321,7 +320,10 @@ void main() {
         de24: false,
       );
       expect(dia.texto, 'Empieza mañana a las 10:00 p. m. en Parque Vidal.');
-      expect(AvisoPuesto.leer(jsonDecode(jsonEncode(de(a).json)))!.actividad.clave, a.clave);
+      expect(
+        AvisoPuesto.leer(jsonDecode(jsonEncode(de(a).json)))!.actividad.clave,
+        a.clave,
+      );
     });
   });
 
@@ -331,7 +333,7 @@ void main() {
       final servidor = ServidorFalso();
       await _app(tester, servidor);
       expect(servidor.llamadas, isEmpty);
-      await tocar(tester, 'mas-servicios');
+      await tocar(tester, 'ir-actividades');
       expect(find.text('Noche de música'), findsOneWidget);
       // Ya acabó, y mañana es otro día.
       expect(find.text('La de por la mañana'), findsNothing);
@@ -343,14 +345,13 @@ void main() {
       expect(servidor.llamadas, hasLength(1));
     });
 
-    testWidgets('con las dos se elige; con ninguna no sale', (tester) async {
+    testWidgets('con las dos, cada una a un toque', (tester) async {
       movil(tester);
       final servidor = ServidorFalso();
       await _app(tester, servidor, memoria: _memoria(negocios: true));
-      await tocar(tester, 'mas-servicios');
-      expect(_k('servicio-negocios'), findsOneWidget);
+      expect(_k('ir-negocios'), findsOneWidget);
       expect(servidor.llamadas, isEmpty);
-      await tocar(tester, 'servicio-actividades');
+      await tocar(tester, 'ir-actividades');
       expect(find.text('Noche de música'), findsOneWidget);
     });
 
@@ -387,7 +388,9 @@ void main() {
         },
         avisar: (avisos) async => puestos = avisos,
       );
-      expect(_k('mas-servicios'), findsNothing);
+      for (final k in ['mas-servicios', 'ir-actividades', 'ir-negocios']) {
+        expect(_k(k), findsNothing, reason: k);
+      }
       expect(_k('punto-actividad-${_clave(_hoy())}'), findsNothing);
       expect(servidor.llamadas, isEmpty);
       // Lo que hubiera puesto deja de sonar.
@@ -409,9 +412,9 @@ void main() {
     movil(tester);
     final servidor = ServidorFalso();
     await _app(tester, servidor);
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'ir-actividades');
     await tocar(tester, 'boton-volver');
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'ir-actividades');
     expect(servidor.llamadas, hasLength(1));
 
     // Lo que contesta vacío es que no cambió.
@@ -436,14 +439,14 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await _app(tester, servidor, memoria: memoria);
     final antes = servidor.llamadas.length;
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'ir-actividades');
     expect(servidor.llamadas, hasLength(antes));
     expect(find.text('Noche de música'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
-    final copia =
-        jsonDecode(memoria['copia.actividades']! as String)
-            as Map<String, dynamic>;
+    final copia = jsonDecode(
+      memoria['copia.actividades']! as String,
+    ) as Map<String, dynamic>;
     (copia['datos'] as Map<String, dynamic>)['visto'] =
         '2014-12-31T17:59:00.000Z';
     await _app(
@@ -451,7 +454,7 @@ void main() {
       servidor,
       memoria: {...memoria, 'copia.actividades': jsonEncode(copia)},
     );
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'ir-actividades');
     expect(servidor.llamadas, hasLength(antes + 1));
   });
 
@@ -468,7 +471,7 @@ void main() {
         ),
       ];
     await _app(tester, servidor);
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'ir-actividades');
     // Las de hoy están todas: no se pide más.
     expect(servidor.llamadas, hasLength(1));
     await tester.tap(find.text('Esta semana'));
@@ -489,7 +492,7 @@ void main() {
         details: 'sitio',
       );
     await _app(tester, servidor);
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'ir-actividades');
     expect(find.text('¿Cerca de dónde busco?'), findsOneWidget);
     servidor
       ..rechaza = null
@@ -504,57 +507,58 @@ void main() {
     expect(find.text('Esta semana no hay nada apuntado'), findsOneWidget);
   });
 
-  testWidgets('avisarme antes: se explica el permiso una vez y lleva a los ajustes', (
-    tester,
-  ) async {
-    movil(tester);
-    final servidor = ServidorFalso();
-    final servicio = ServicioTurnoFalso()..conNotificaciones = false;
-    final gps = GpsFalso();
-    List<AvisoTelefono>? puestos;
-    await _app(
-      tester,
-      servidor,
-      servicio: servicio,
-      gps: gps,
-      avisar: (avisos) async => puestos = avisos,
-    );
-    await tocar(tester, 'mas-servicios');
-    await tester.tap(find.text('Noche de música'));
-    await tester.pumpAndSettle();
-    expect(find.text('1 hora antes de que empiece'), findsOneWidget);
-    await tocar(tester, 'avisarme-antes');
-    expect(find.text('Para avisarte hace falta un permiso'), findsOneWidget);
-    await tocar(tester, 'confirmar-si');
-    expect(servicio.permisosPedidos, 1);
-    expect(puestos!.single.cuando, DateTime.utc(2015, 1, 1, 2));
-    await tocar(tester, 'ajustes-notificaciones');
-    expect(gps.ajustesAbiertos, [AjustesGps.app]);
+  testWidgets(
+    'avisarme antes: se explica el permiso una vez y lleva a los ajustes',
+    (tester) async {
+      movil(tester);
+      final servidor = ServidorFalso();
+      final servicio = ServicioTurnoFalso()..conNotificaciones = false;
+      final gps = GpsFalso();
+      List<AvisoTelefono>? puestos;
+      await _app(
+        tester,
+        servidor,
+        servicio: servicio,
+        gps: gps,
+        avisar: (avisos) async => puestos = avisos,
+      );
+      await tocar(tester, 'ir-actividades');
+      await tester.tap(find.text('Noche de música'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 hora antes de que empiece'), findsOneWidget);
+      await tocar(tester, 'avisarme-antes');
+      expect(find.text('Para avisarte hace falta un permiso'), findsOneWidget);
+      await tocar(tester, 'confirmar-si');
+      expect(servicio.permisosPedidos, 1);
+      expect(puestos!.single.cuando, DateTime.utc(2015, 1, 1, 2));
+      await tocar(tester, 'ajustes-notificaciones');
+      expect(gps.ajustesAbiertos, [AjustesGps.app]);
 
-    // Quitarlo y volver a ponerlo: ni se repite la explicación ni se duplica.
-    await tocar(tester, 'avisarme-antes');
-    expect(puestos, isEmpty);
-    await tocar(tester, 'avisarme-antes');
-    expect(find.text('Para avisarte hace falta un permiso'), findsNothing);
-    expect(puestos, hasLength(1));
+      // Quitarlo y volver a ponerlo: ni se repite la explicación ni se duplica.
+      await tocar(tester, 'avisarme-antes');
+      expect(puestos, isEmpty);
+      await tocar(tester, 'avisarme-antes');
+      expect(find.text('Para avisarte hace falta un permiso'), findsNothing);
+      expect(puestos, hasLength(1));
 
-    // Le cambian la hora: el aviso se mueve al actualizar la lista.
-    servidor.filas = [
-      {..._hoy(), 'empieza': '2015-01-01T04:00:00+00:00'},
-    ];
-    await tocar(tester, 'boton-volver');
-    await tocar(tester, 'refrescar-actividades');
-    expect(puestos!.single.cuando, DateTime.utc(2015, 1, 1, 3));
-    servidor.filas = [];
-    await tocar(tester, 'refrescar-actividades');
-    expect(puestos, isEmpty);
-  });
+      // Le cambian la hora: el aviso se mueve al actualizar la lista.
+      servidor.filas = [
+        {..._hoy(), 'empieza': '2015-01-01T04:00:00+00:00'},
+      ];
+      await tocar(tester, 'boton-volver');
+      await tocar(tester, 'refrescar-actividades');
+      expect(puestos!.single.cuando, DateTime.utc(2015, 1, 1, 3));
+      servidor.filas = [];
+      await tocar(tester, 'refrescar-actividades');
+      expect(puestos, isEmpty);
+    },
+  );
 
   testWidgets('cómo llegar sale sin internet', (tester) async {
     movil(tester);
     final servidor = ServidorFalso();
     await _app(tester, servidor);
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'ir-actividades');
     await tester.tap(find.text('Noche de música'));
     await tester.pumpAndSettle();
     final antes = servidor.llamadas.length;
@@ -572,10 +576,10 @@ void main() {
     final servidor = ServidorFalso();
     await _app(tester, servidor);
     final punto = _k('punto-actividad-${_clave(_hoy())}');
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'ir-actividades');
     await tocar(tester, 'boton-volver');
     expect(punto, findsNothing);
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'ir-actividades');
     await tocar(tester, 'actividades-en-mapa');
     await tocar(tester, 'boton-volver');
     expect(punto, findsOneWidget);
@@ -591,7 +595,7 @@ void main() {
     final servidor = ServidorFalso();
     final red = AvisoRedFalso();
     await _app(tester, servidor, red: red);
-    await tocar(tester, 'mas-servicios');
+    await tocar(tester, 'ir-actividades');
     await tocar(tester, 'proponer-actividad');
     await tocar(tester, 'mandar-propuesta');
     expect(find.text('Escribe qué es.'), findsOneWidget);
@@ -623,55 +627,56 @@ void main() {
     expect(servidor.de('proponer_actividad'), hasLength(2));
   });
 
-  testWidgets('la que no se publicó: el motivo, corregirla con su id y dejarla', (
-    tester,
-  ) async {
-    movil(tester, alto: 1400);
-    final servidor = ServidorFalso()
-      ..mias = [
-        {
-          'id': 'm1',
-          'estado': 'rechazada',
-          'motivo': 'El sitio no es ese.',
-          'nombre': 'Fiesta de la cuadra',
-          'tipo': 'Fiesta',
-          'icono': 'fiesta',
-          'sitio': 'Reparto Escambray',
-          'lat': 22.4,
-          'lon': -79.9,
-          'dia': '2015-01-02',
-          'de': '20:00',
-          'a': '00:00',
-        },
-      ];
-    await _app(tester, servidor);
-    await tocar(tester, 'mas-servicios');
-    await tocar(tester, 'propuesta-m1');
-    expect(find.text('El sitio no es ese.'), findsOneWidget);
-    await tocar(tester, 'corregir-propuesta');
-    await tocar(tester, 'mandar-propuesta');
-    expect(find.textContaining('Cambia algo'), findsOneWidget);
-    expect(servidor.de('proponer_actividad'), isEmpty);
+  testWidgets(
+    'la que no se publicó: el motivo, corregirla con su id y dejarla',
+    (tester) async {
+      movil(tester, alto: 1400);
+      final servidor = ServidorFalso()
+        ..mias = [
+          {
+            'id': 'm1',
+            'estado': 'rechazada',
+            'motivo': 'El sitio no es ese.',
+            'nombre': 'Fiesta de la cuadra',
+            'tipo': 'Fiesta',
+            'icono': 'fiesta',
+            'sitio': 'Reparto Escambray',
+            'lat': 22.4,
+            'lon': -79.9,
+            'dia': '2015-01-02',
+            'de': '20:00',
+            'a': '00:00',
+          },
+        ];
+      await _app(tester, servidor);
+      await tocar(tester, 'ir-actividades');
+      await tocar(tester, 'propuesta-m1');
+      expect(find.text('El sitio no es ese.'), findsOneWidget);
+      await tocar(tester, 'corregir-propuesta');
+      await tocar(tester, 'mandar-propuesta');
+      expect(find.textContaining('Cambia algo'), findsOneWidget);
+      expect(servidor.de('proponer_actividad'), isEmpty);
 
-    // El servidor dice que no: se queda escrito y lo dice.
-    await escribir(tester, 'campo-sitio', 'Calle Maceo');
-    servidor.rechaza = const PostgrestException(
-      message: 'Ya propusiste 3 actividades hoy',
-      code: 'PT409',
-      details: 'al_dia',
-    );
-    await tocar(tester, 'mandar-propuesta');
-    expect(find.text('Ya propusiste 3 actividades hoy'), findsOneWidget);
-    servidor.rechaza = null;
-    await tocar(tester, 'mandar-propuesta');
-    expect(find.text('La estamos revisando'), findsOneWidget);
-    expect(servidor.de('proponer_actividad').last['p_id'], 'm1');
+      // El servidor dice que no: se queda escrito y lo dice.
+      await escribir(tester, 'campo-sitio', 'Calle Maceo');
+      servidor.rechaza = const PostgrestException(
+        message: 'Ya propusiste 3 actividades hoy',
+        code: 'PT409',
+        details: 'al_dia',
+      );
+      await tocar(tester, 'mandar-propuesta');
+      expect(find.text('Ya propusiste 3 actividades hoy'), findsOneWidget);
+      servidor.rechaza = null;
+      await tocar(tester, 'mandar-propuesta');
+      expect(find.text('La estamos revisando'), findsOneWidget);
+      expect(servidor.de('proponer_actividad').last['p_id'], 'm1');
 
-    await tocar(tester, 'dejar-propuesta');
-    await tocar(tester, 'confirmar-si');
-    expect(servidor.de('dejar_propuesta').single, {'p_id': 'm1'});
-    expect(_k('propuesta-m1'), findsNothing);
-  });
+      await tocar(tester, 'dejar-propuesta');
+      await tocar(tester, 'confirmar-si');
+      expect(servidor.de('dejar_propuesta').single, {'p_id': 'm1'});
+      expect(_k('propuesta-m1'), findsNothing);
+    },
+  );
 
   for (final escala in [1.4, 2.0]) {
     testWidgets('a 360 dp con la letra al $escala no se desborda', (
@@ -694,9 +699,8 @@ void main() {
         memoria: _memoria(negocios: true),
         escala: escala,
       );
-      await tocar(tester, 'mas-servicios');
+      await tocar(tester, 'ir-actividades');
       expect(tester.takeException(), isNull);
-      await tocar(tester, 'servicio-actividades');
       await tester.tap(find.text('Esta semana'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -706,10 +710,7 @@ void main() {
       expect(tester.takeException(), isNull);
       await tocar(tester, 'boton-volver');
       // La lista sigue donde se dejó, al final.
-      await tester.drag(
-        find.byType(CustomScrollView),
-        const Offset(0, 5000),
-      );
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 5000));
       await tester.pumpAndSettle();
       await tocar(tester, 'actividad-${_clave(_hoy())}');
       expect(_k('como-llegar'), findsOneWidget);

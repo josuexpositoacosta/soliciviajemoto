@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:soliciviajemoto/features/pedidos/mirada.dart';
 import 'package:soliciviajemoto/features/pedidos/ofertar_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
@@ -44,7 +43,7 @@ Future<PerfilFalso> conductor(
   ArchivoFalso? archivo,
   bool disponible = true,
 
-  /// Con la lista como última vista elegida; si no, el mapa.
+  /// Abre la lista, si hay solicitudes; si no, se queda en la que se sirve.
   bool lista = false,
   Map<String, Object> memoria = const {},
   double escala = 1,
@@ -62,10 +61,35 @@ Future<PerfilFalso> conductor(
     rutas: rutas,
     archivo: archivo,
     red: red,
-    memoria: {if (lista) MemoriaVista.clave: true, ...memoria},
+    memoria: memoria,
     escalaTexto: escala,
   );
+  if (lista) await tocar(tester, 'ver-lista');
   return perfil;
+}
+
+/// Desde la lista o desde la que se sirve, hasta la pantalla del precio.
+Future<void> darPrecio(WidgetTester tester, String id) async {
+  if (find.byKey(const Key('lista-solicitudes')).evaluate().isNotEmpty) {
+    await tocar(tester, 'solicitud-$id');
+  }
+  expect(find.byKey(Key('ficha-$id')), findsOneWidget);
+  await tocar(tester, 'ofrecer-en-mapa');
+}
+
+/// Desliza la que mira: hacia la izquierda, la siguiente; hacia la derecha, la de antes.
+Future<void> deslizar(WidgetTester tester, double cuanto) async {
+  await tester.fling(
+    find.byWidgetPredicate(
+      (w) => switch (w.key) {
+        ValueKey<String>(:final value) => value.startsWith('ficha-'),
+        _ => false,
+      },
+    ),
+    Offset(cuanto, 0),
+    900,
+  );
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -83,29 +107,36 @@ void main() {
       await conductor(tester, pedidos, lista: true);
       expect(find.text('a 400 m'), findsNWidgets(3));
       expect(find.text('Frente a la farmacia'), findsNWidgets(3));
-      expect(find.text('Hospital Arnaldo Milián'), findsNWidgets(3));
-      expect(find.text('Ahora'), findsNWidgets(3));
-      expect(find.text('Llevo una maleta'), findsOneWidget);
-      expect(find.text('3 solicitudes cerca'), findsOneWidget);
+      expect(find.text('Llevar a: Hospital Arnaldo Milián'), findsNWidgets(3));
+      expect(find.text('3 cerca'), findsOneWidget);
       expect(find.text('150 CUP · esperando respuesta'), findsOneWidget);
       expect(find.text('150 CUP · rechazada'), findsOneWidget);
-      expect(find.text('Ofrecer otro precio'), findsOneWidget);
+      await tocar(tester, 'solicitud-s3');
+      expect(find.text('Dar otro precio'), findsOneWidget);
+      expect(find.text('3 de 3'), findsOneWidget);
+      await tocar(tester, 'solicitud-siguiente');
+      expect(find.text('Dar precio'), findsOneWidget);
+      expect(find.textContaining('· ahora'), findsOneWidget);
+      expect(
+        find.text('Llevo una maleta', skipOffstage: false),
+        findsOneWidget,
+      );
     });
 
     testWidgets('sin disponible no consulta; al activarlo, sí', (tester) async {
       movil(tester);
       final pedidos = PedidosFalso()..cercanas = [cercana('s1')];
-      await conductor(tester, pedidos, lista: true, disponible: false);
+      await conductor(tester, pedidos, disponible: false);
       await tester.pump(const Duration(minutes: 5));
       expect(pedidos.veces('cercanas'), 0);
-      expect(find.textContaining('Ponte disponible para'), findsOneWidget);
+      expect(find.text('Ahora no te ven'), findsOneWidget);
 
       await tocar(tester, 'interruptor-disponible');
       expect(pedidos.veces('cercanas'), 1);
-      expect(find.byKey(const Key('solicitud-s1')), findsOneWidget);
+      expect(find.byKey(const Key('ficha-s1')), findsOneWidget);
 
       await tocar(tester, 'interruptor-disponible');
-      expect(find.byKey(const Key('solicitud-s1')), findsNothing);
+      expect(find.byKey(const Key('ficha-s1')), findsNothing);
       await tester.pump(const Duration(minutes: 5));
       expect(pedidos.veces('cercanas'), 1);
     });
@@ -131,7 +162,7 @@ void main() {
       expect(pedidos.veces('cercanas'), 3);
 
       // Con otra pantalla encima, tampoco.
-      await tocar(tester, 'ofrecer-s1');
+      await darPrecio(tester, 's1');
       await tester.pump(const Duration(minutes: 5));
       expect(pedidos.veces('cercanas'), 3);
       await tocar(tester, 'boton-volver');
@@ -173,9 +204,9 @@ void main() {
         lista: true,
         memoria: {'oferta_moneda': 'USD', 'oferta_precio': 20.0},
       );
-      await tocar(tester, 'ofrecer-s1');
+      await darPrecio(tester, 's1');
       // Recuerda la moneda y el último precio; 400 m son unos 3 min.
-      expect(find.text('Enviar oferta · 20 USD'), findsOneWidget);
+      expect(find.text('Enviar 20 USD'), findsOneWidget);
       await tocar(tester, 'precio-mas');
       await tocar(tester, 'precio-mas');
       await tocar(tester, 'precio-menos');
@@ -197,7 +228,7 @@ void main() {
       movil(tester);
       final pedidos = PedidosFalso()..cercanas = [cercana('s1')];
       await conductor(tester, pedidos, lista: true);
-      await tocar(tester, 'ofrecer-s1');
+      await darPrecio(tester, 's1');
       expect(find.text('Escribe tu precio'), findsOneWidget);
       await tocar(tester, 'boton-enviar-oferta');
       expect(pedidos.veces('enviarOferta'), 0);
@@ -219,14 +250,14 @@ void main() {
         lista: true,
         memoria: {'oferta_precio': 100.0},
       );
-      await tocar(tester, 'ofrecer-s1');
+      await darPrecio(tester, 's1');
       await tocar(tester, 'boton-enviar-oferta');
       expect(find.byKey(const Key('error-ofertar')), findsOneWidget);
       expect(find.textContaining('no manda dos ofertas'), findsOneWidget);
       expect(find.text('Reintentar · 100 CUP'), findsOneWidget);
       // Salir y volver conserva la oferta pendiente.
       await tocar(tester, 'boton-volver');
-      await tocar(tester, 'ofrecer-s1');
+      await darPrecio(tester, 's1');
       await tocar(tester, 'boton-enviar-oferta');
       await tocar(tester, 'boton-enviar-oferta');
       expect(pedidos.llamadas.where((l) => l.startsWith('enviarOferta')), [
@@ -247,7 +278,7 @@ void main() {
         ..cercanas = [cercana('s1', oferta: mia())]
         ..fallos['enviarOferta'] = [sinRed];
       await conductor(tester, pedidos, lista: true);
-      await tocar(tester, 'ofrecer-s1');
+      await darPrecio(tester, 's1');
       expect(find.text('Oferta enviada'), findsOneWidget);
       expect(find.byKey(const Key('campo-precio')), findsNothing);
       await tocar(tester, 'boton-cambiar-oferta');
@@ -278,7 +309,7 @@ void main() {
         lista: true,
         memoria: {'oferta_precio': 100.0},
       );
-      await tocar(tester, 'ofrecer-s1');
+      await darPrecio(tester, 's1');
       final freno = pedidos.freno = Completer<void>();
       final boton = find.byKey(const Key('boton-enviar-oferta'));
       await tester.tap(boton);
@@ -298,12 +329,12 @@ void main() {
       movil(tester);
       final pedidos = PedidosFalso()..cercanas = [cercana('s1', oferta: mia())];
       await conductor(tester, pedidos, lista: true);
-      await tocar(tester, 'ofrecer-s1');
+      await darPrecio(tester, 's1');
       await tocar(tester, 'boton-retirar');
       await tocar(tester, 'confirmar-si');
       expect(pedidos.ofertasRetiradas, ['o0']);
       expect(find.byKey(const Key('mi-oferta-s1')), findsNothing);
-      expect(find.text('Ofrecer precio'), findsOneWidget);
+      expect(find.text('Dar precio'), findsOneWidget);
     });
 
     testWidgets('la solicitud ya no está (PT404): lo dice y refresca', (
@@ -324,14 +355,15 @@ void main() {
         lista: true,
         memoria: {'oferta_precio': 100.0},
       );
-      await tocar(tester, 'ofrecer-s1');
+      await darPrecio(tester, 's1');
       pedidos.cercanas = const [];
       await tocar(tester, 'boton-enviar-oferta');
       expect(find.text('Ya no está disponible'), findsOneWidget);
       expect(find.text('Esa solicitud ya no está disponible'), findsOneWidget);
       expect(find.byKey(const Key('boton-enviar-oferta')), findsNothing);
       await tocar(tester, 'boton-volver');
-      expect(find.byKey(const Key('solicitud-s1')), findsNothing);
+      expect(find.byKey(const Key('ficha-s1')), findsNothing);
+      expect(find.byKey(const Key('sin-solicitudes')), findsOneWidget);
     });
 
     testWidgets('dejar de cambiarla vuelve a la enviada, como estaba', (
@@ -340,14 +372,14 @@ void main() {
       movil(tester);
       final pedidos = PedidosFalso()..cercanas = [cercana('s1', oferta: mia())];
       await conductor(tester, pedidos, lista: true);
-      await tocar(tester, 'ofrecer-s1');
+      await darPrecio(tester, 's1');
       await tocar(tester, 'boton-cambiar-oferta');
       await tocar(tester, 'precio-mas');
       await tocar(tester, 'boton-volver');
       expect(find.text('Oferta enviada'), findsOneWidget);
       expect(find.text('150 CUP'), findsOneWidget);
       await tocar(tester, 'boton-volver');
-      expect(find.byKey(const Key('lista-solicitudes')), findsOneWidget);
+      expect(find.byKey(const Key('ficha-s1')), findsOneWidget);
       expect(pedidos.veces('enviarOferta'), 0);
     });
 
@@ -362,12 +394,12 @@ void main() {
         lista: true,
         memoria: {'oferta_precio': 250.0},
       );
-      await tocar(tester, 'ofrecer-s1');
+      await darPrecio(tester, 's1');
       for (final t in ['200', '300']) {
         expect(find.text(t), findsOneWidget, reason: t);
       }
-      await tocar(tester, 'precio-rapido-2');
-      expect(find.text('Enviar oferta · 300 CUP'), findsOneWidget);
+      await tocar(tester, 'precio-rapido-1');
+      expect(find.text('Enviar 300 CUP'), findsOneWidget);
 
       await tocar(tester, 'moneda');
       await tocar(tester, 'moneda-otra');
@@ -379,21 +411,22 @@ void main() {
       await tester.enterText(find.byKey(const Key('campo-moneda')), 'cad');
       await tester.pumpAndSettle();
       await tocar(tester, 'moneda-lista');
-      expect(find.text('Enviar oferta · 300 CAD'), findsOneWidget);
+      expect(find.text('Enviar 300 CAD'), findsOneWidget);
 
       await tocar(tester, 'moneda');
       await tocar(tester, 'moneda-USD');
       await tester.tapAt(const Offset(180, 20));
       await tester.pumpAndSettle();
-      expect(find.text('Enviar oferta · 300 CAD'), findsOneWidget);
+      expect(find.text('Enviar 300 CAD'), findsOneWidget);
     });
 
     test('los precios rápidos dan un salto redondo', () {
-      expect(preciosRapidos(250), [200, 250, 300]);
-      expect(preciosRapidos(20), [15, 20, 25]);
-      expect(preciosRapidos(1500), [1300, 1500, 1700]);
+      expect(preciosRapidos(250), [200, 300]);
+      expect(preciosRapidos(20), [15, 25]);
+      expect(preciosRapidos(1500), [1300, 1700]);
       expect(preciosRapidos(2), isEmpty);
-      expect(preciosRapidos(precioMaximo).last, precioMaximo);
+      // Por encima del máximo no se ofrece.
+      expect(preciosRapidos(precioMaximo), hasLength(1));
       for (final p in [3.0, 7.5, 99.0, 12345.0]) {
         expect(preciosRapidos(p).first, greaterThan(0));
       }
@@ -584,7 +617,7 @@ void main() {
             lista: true,
           );
           expect(tester.takeException(), isNull);
-          await tocar(tester, 'ofrecer-s1');
+          await darPrecio(tester, 's1');
           expect(find.text('Oferta enviada'), findsOneWidget);
           for (final clave in ['boton-cambiar-oferta', 'boton-retirar']) {
             expect(

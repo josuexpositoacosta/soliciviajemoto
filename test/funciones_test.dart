@@ -123,24 +123,27 @@ void main() {
   group('lo guardado', () {
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    test('lo que llega sustituye entero; si no llega, vale lo que hay', () async {
-      final almacen = AlmacenFunciones();
-      expect(await almacen.parametros('u1'), {
-        'p_funciones': '0',
-        'p_novedad': 0,
-      });
-      await almacen.recibir('u1', funciones: _todo);
-      await almacen.recibir('u1');
-      expect(await almacen.funciones('u1'), _todo);
-      expect((await almacen.parametros('u1'))['p_funciones'], '3f9a1c20');
+    test(
+      'lo que llega sustituye entero; si no llega, vale lo que hay',
+      () async {
+        final almacen = AlmacenFunciones();
+        expect(await almacen.parametros('u1'), {
+          'p_funciones': '0',
+          'p_novedad': 0,
+        });
+        await almacen.recibir('u1', funciones: _todo);
+        await almacen.recibir('u1');
+        expect(await almacen.funciones('u1'), _todo);
+        expect((await almacen.parametros('u1'))['p_funciones'], '3f9a1c20');
 
-      await almacen.recibir('u1', funciones: <String, dynamic>{'v': '0'});
-      expect(await almacen.funciones('u1'), {'v': '0'});
-      // Es de su cuenta, y se borra al salir.
-      expect(await almacen.funciones('u2'), isNull);
-      await const CopiaLocal().borrar();
-      expect(await almacen.funciones('u1'), isNull);
-    });
+        await almacen.recibir('u1', funciones: <String, dynamic>{'v': '0'});
+        expect(await almacen.funciones('u1'), {'v': '0'});
+        // Es de su cuenta, y se borra al salir.
+        expect(await almacen.funciones('u2'), isNull);
+        await const CopiaLocal().borrar();
+        expect(await almacen.funciones('u1'), isNull);
+      },
+    );
 
     test('el id se confirma con los textos ya guardados', () async {
       final almacen = AlmacenFunciones();
@@ -151,10 +154,10 @@ void main() {
       // Otra instancia: lo que quedó en el teléfono.
       final otra = AlmacenFunciones();
       expect((await otra.parametros('u1'))['p_novedad'], 5);
-      expect([for (final n in await otra.novedades('u1')) n.texto], [
-        'uno',
-        'dos',
-      ]);
+      expect(
+        [for (final n in await otra.novedades('u1')) n.texto],
+        ['uno', 'dos'],
+      );
 
       // Repetida y una más vieja que tardó en guardarse: ni se duplica ni se pierde.
       await almacen.recibir(
@@ -175,13 +178,16 @@ void main() {
     late SupabaseClient supabase;
     late AlmacenFunciones almacen;
 
-    http.Response respuesta(http.Request r, Object cuerpo, [int estado = 200]) =>
-        http.Response(
-          jsonEncode(cuerpo),
-          estado,
-          request: r,
-          headers: {'content-type': 'application/json'},
-        );
+    http.Response respuesta(
+      http.Request r,
+      Object cuerpo, [
+      int estado = 200,
+    ]) => http.Response(
+      jsonEncode(cuerpo),
+      estado,
+      request: r,
+      headers: {'content-type': 'application/json'},
+    );
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
@@ -222,10 +228,10 @@ void main() {
       });
       final deLaMaquina = cambiosDeHora;
       addTearDown(() => cambiosDeHora = deLaMaquina);
-      await aperturaSupabase(supabase, almacen).tomar(
-        ParteApertura.perfil,
-        'u1',
-      );
+      await aperturaSupabase(
+        supabase,
+        almacen,
+      ).tomar(ParteApertura.perfil, 'u1');
       expect(enviado.single['p_funciones'], '0');
       expect(enviado.single['p_novedad'], 0);
       expect(cambiosDeHora, [-300, 1772946000, -240]);
@@ -235,10 +241,10 @@ void main() {
       contesta = (r) async => respuesta(r, {
         'perfil': {'id': 'u1'},
       });
-      await aperturaSupabase(supabase, almacen).tomar(
-        ParteApertura.perfil,
-        'u1',
-      );
+      await aperturaSupabase(
+        supabase,
+        almacen,
+      ).tomar(ParteApertura.perfil, 'u1');
       expect(enviado.last['p_funciones'], '3f9a1c20');
       expect(enviado.last['p_novedad'], 412);
       expect(await almacen.funciones('u1'), _todo);
@@ -327,7 +333,9 @@ void main() {
       ('cliente', PerfilFalso.new),
       ('conductor', _conductor),
     ]) {
-      testWidgets('$rol: con todo encendido no cambia lo demás', (tester) async {
+      testWidgets('$rol: con todo encendido no cambia lo demás', (
+        tester,
+      ) async {
         movil(tester);
         List<String?> loQueSeVe() => [
           for (final t in tester.widgetList<Text>(find.byType(Text))) t.data,
@@ -340,25 +348,25 @@ void main() {
           perfil: perfil(),
           memoria: _enElTelefono(funciones: _todo),
         );
-        // Lo que ya tiene entrada en el inicio: la ayuda entre conductores, los negocios en «Más servicios» y, del
-        // cliente, «Pedir domicilio».
+        // Lo que ya tiene entrada en el inicio: la ayuda entre conductores, los negocios («Más servicios» o, del
+        // conductor, su botón) y, del cliente, «Pedir domicilio».
         final nuevos = [
           for (final t in loQueSeVe())
             if (t != null && t.startsWith('Más') && t.endsWith('servicios')) t,
           if (rol == 'cliente') ...[
             'Pedir domicilio',
             'Manda o recibe un paquete',
+          ] else ...[
+            'Actividades',
+            'Negocios',
           ],
         ];
-        expect(nuevos, hasLength(rol == 'cliente' ? 3 : 1));
+        expect(nuevos, hasLength(rol == 'cliente' ? 3 : 2));
         final ahora = loQueSeVe();
         for (final nuevo in nuevos) {
           expect(ahora.remove(nuevo), isTrue, reason: nuevo);
         }
-        expect(ahora, [
-          if (rol == 'conductor') 'Necesito ayuda',
-          ...antes,
-        ]);
+        expect(ahora, [if (rol == 'conductor') 'Necesito ayuda', ...antes]);
         expect(find.byKey(const Key('novedades')), findsNothing);
       });
     }

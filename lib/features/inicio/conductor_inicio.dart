@@ -16,9 +16,13 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/estado_viaje.dart';
+import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/lista_por_partes.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/actividades/actividad.dart';
+import 'package:soliciviajemoto/features/actividades/actividad_pantalla.dart';
+import 'package:soliciviajemoto/features/actividades/actividades.dart';
 import 'package:soliciviajemoto/features/auxilio/auxilio_control.dart';
 import 'package:soliciviajemoto/features/auxilio/avisos_ayuda.dart';
 import 'package:soliciviajemoto/features/auxilio/ayudar_pantalla.dart';
@@ -44,7 +48,9 @@ import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
-    show EnlaceAccion, Nota, TonoNota;
+    show EtiquetaGrupo, Nota, TonoNota;
+import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart'
+    show letraMuyGrande;
 import 'package:soliciviajemoto/features/pedidos/solicitudes_conductor.dart';
 import 'package:soliciviajemoto/features/pedidos/solicitudes_mapa.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -64,6 +70,9 @@ class ConductorInicio extends ConsumerStatefulWidget {
   @override
   ConsumerState<ConductorInicio> createState() => _ConductorInicioState();
 }
+
+/// Lo que enseña la lista.
+enum _Ver { todas, viajes, domicilios }
 
 /// Lo que va en la hoja del mapa, o en la lista: qué pasa y, en [pie], qué se puede hacer.
 class _Panel {
@@ -95,8 +104,11 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   /// Si fue por el GPS.
   GpsNoDisponible? _errorGps;
 
-  /// La vista que eligió la última vez; null = aún se está leyendo.
-  bool? _enLista;
+  /// Está viendo todas. Es una visita: el inicio siempre sirve una.
+  bool _enLista = false;
+
+  /// En la lista: solo viajes o solo domicilios. Al salir de ella se quita: ninguna solicitud queda escondida.
+  _Ver _ver = _Ver.todas;
 
   /// Le acaban de elegir para este viaje y aún no lo ha abierto.
   String? _elegido;
@@ -112,7 +124,6 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   void initState() {
     super.initState();
     _ciclo = AppLifecycleListener(onResume: () => unawaited(_alVolver()));
-    unawaited(_recordarVista());
   }
 
   /// Al volver de los ajustes el aviso del GPS ya no vale. Si quería ponerse disponible y dio el permiso, se sigue solo.
@@ -125,11 +136,6 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       if (!disponible) return await _cambiar(disponible: true);
     }
     _avisar(null);
-  }
-
-  Future<void> _recordarVista() async {
-    final enLista = await ref.read(memoriaVistaProvider).enLista();
-    if (mounted && _enLista == null) setState(() => _enLista = enLista);
   }
 
   @override
@@ -181,6 +187,8 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     setState(() {
       _cambiando = true;
       _esperaGps = false;
+      _enLista = false;
+      _ver = _Ver.todas;
     });
     _avisar(null);
     final compartir = ref.read(compartirPosicionProvider.notifier);
@@ -244,9 +252,13 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
 
   void _cambiarVista({required bool enLista}) {
     // La lista enseña la misma que se miraba en el mapa.
-    if (enLista) unawaited(_irATarjeta());
-    setState(() => _enLista = enLista);
-    unawaited(ref.read(memoriaVistaProvider).guardar(enLista: enLista));
+    if (enLista && ref.read(miradaProvider).actual != null) {
+      unawaited(_irATarjeta());
+    }
+    setState(() {
+      _enLista = enLista;
+      _ver = _Ver.todas;
+    });
   }
 
   /// Solo existen las tarjetas que se ven: si aún no está, se baja desde arriba pantalla a pantalla hasta dar con ella.
@@ -260,9 +272,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       final p = _desplaza.position;
       if (bajar && p.pixels >= p.maxScrollExtent) return;
       _desplaza.jumpTo(
-        bajar
-            ? math.min(p.pixels + p.viewportDimension, p.maxScrollExtent)
-            : 0,
+        bajar ? math.min(p.pixels + p.viewportDimension, p.maxScrollExtent) : 0,
       );
       await WidgetsBinding.instance.endOfFrame;
     }
@@ -270,7 +280,9 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
 
   void _verNuevas() {
     ref.read(miradaProvider.notifier).verNuevas();
-    if (_enLista ?? false) unawaited(_irATarjeta());
+    if (!_enLista) return;
+    setState(() => _ver = _Ver.todas);
+    unawaited(_irATarjeta());
   }
 
   void _alElegido(String id) {
@@ -311,12 +323,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     // Solo lo que se enseña: con cada lectura del GPS cambia lo demás.
     final turno = ref.watch(
       compartirPosicionProvider.select(
-        (e) => (
-          aviso: e.aviso,
-          cortado: e.cortado,
-          precision: e.lectura?.precision.round(),
-          sinGps: e.sinGps,
-        ),
+        (e) => (aviso: e.aviso, cortado: e.cortado, sinGps: e.sinGps),
       ),
     );
     // Después de mirar el turno, que no se puede soltar: su posición se sigue mandando.
@@ -352,7 +359,11 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       ),
     );
     final ayudaAbierta = ref.watch(auxilioProvider.select((e) => e.hay));
-    final enLista = _enLista ?? false;
+    final enLista = _enLista && disponible;
+    final aAyudar = switch (ref.watch(ayudaCercaProvider)) {
+      final cerca? => FilaAyudar(cerca),
+      null => null,
+    };
     final avisos = <Widget>[
       // Con el viaje delante no se habla de pagos.
       if (enMarcha == null)
@@ -368,7 +379,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         if (e.porHacer) FilaEntrega(e),
       if (estado.falloViajes && estado.viajes == null) const SinSaberViajes(),
       // La última: si no cabe todo, las solicitudes van antes.
-      if (ref.watch(ayudaCercaProvider) case final cerca?) FilaAyudar(cerca),
+      ?aAyudar,
     ];
 
     // Lo que hay que contestar ocupa el sitio de la solicitud; al contestar, vuelve la que había.
@@ -382,18 +393,19 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     final suyo = enMarcha == null
         ? null
         : _viaje(enMarcha, mirada, disponible: disponible, enLista: enLista);
+    final esperando = disponible && mirada.lista.isEmpty;
+    final accesos = servicios
+        ? _Accesos(negocios: negocios, actividades: actividades)
+        : null;
     final sinLista = !disponible
-        ? (_esperaGps ? _buscando() : _noDisponible())
-        : mirada.actual == null
+        ? (_esperaGps ? _buscando() : _noDisponible(accesos))
+        : esperando
         ? _sinSolicitudes(estado)
         : null;
 
     final interruptor = _Disponible(
-      disponible: disponible,
       cambiando: _cambiando,
       aviso: turno.aviso,
-      precision: turno.precision,
-      sobreMapa: !enLista,
       alApagar: () => _cambiar(disponible: false),
     );
     // La lista es el mismo inicio: se explica lo suyo y se recuerda como una.
@@ -401,6 +413,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     final ayuda = BotonAyuda(
       key: ValueKey(guia.id),
       guia: guia,
+      vidrio: !enLista,
       // Ni a medio ponerse disponible (se piden permisos) ni sin saber aún si tiene un viaje.
       puedeSola: () =>
           !_ocupado &&
@@ -417,47 +430,66 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       conNuevas: enLista || (suyo == null && pregunta == null),
       sinGps: turno.sinGps,
     );
-    if (_enLista == null) {
-      return ColoredBox(color: Paleta.de(context).manzana);
-    }
     if (enLista) {
-      // Sin mapa no hay botones abajo: el «?» va junto al interruptor.
-      return _lista(
-        Row(
-          children: [
-            Expanded(child: interruptor),
-            const SizedBox(width: Medidas.s),
-            ayuda,
+      final alFrente = Visibility.of(context);
+      return PopScope(
+        canPop: !alFrente,
+        onPopInvokedWithResult: (salio, _) {
+          if (!salio && alFrente) _cambiarVista(enLista: false);
+        },
+        child: _lista(
+          ayuda,
+          [
+            if (conAyuda) const AccesoAyuda(),
+            ?aviso,
+            for (final panel in [?pregunta, ?suyo, ?sinLista])
+              Tarjeta(child: _enColumna(panel)),
+            ?aAyudar,
           ],
+          mirada,
+          estado,
+          // Con el viaje delante el mapa es suyo: va derecho a dar el precio.
+          alAbrir: (id) {
+            ref.read(miradaProvider.notifier).ver(id);
+            if (suyo == null) return _cambiarVista(enLista: false);
+            context.push(Rutas.ofertar(id)).ignore();
+          },
         ),
-        aviso,
-        [
-          if (conAyuda) const AccesoAyuda(),
-          ...avisos,
-          if (servicios)
-            FilaAbrir(
-              key: const Key('mas-servicios'),
-              icono: Icons.apps,
-              titulo: 'Más servicios',
-              detalle: [
-                if (negocios) 'Negocios cerca',
-                if (actividades) 'Dónde hay gente hoy',
-              ].join(' · '),
-              alPulsar: abrirServicios,
-            ),
-        ],
-        [?pregunta, ?suyo],
-        sinLista,
-        mirada,
-        estado,
       );
     }
+    // Lo de al lado, solo mientras no hay nada que contestar.
+    final sirve = esperando && pregunta == null && suyo == null;
+    final gente = sirve ? _genteHoy(ahora) : null;
     final panel = pregunta != null && suyo != null
         ? _Panel(
             [...pregunta.contenido, ...suyo.contenido],
             [...pregunta.pie, ...suyo.pie],
           )
-        : pregunta ?? suyo ?? sinLista ?? _solicitud(mirada, estado);
+        : pregunta ??
+              suyo ??
+              (sirve
+                  ? _Panel([
+                      ...avisos,
+                      ...sinLista!.contenido,
+                      if (gente case (final a, final metros))
+                        _DondeHayGente(
+                          a,
+                          metros: metros,
+                          empezo: !a.empieza.isAfter(ahora),
+                        ),
+                      ?accesos,
+                    ], sinLista.pie)
+                  : sinLista) ??
+              (mirada.perdida
+                  ? _yaNoEsta(mirada, estado)
+                  : _solicitud(mirada, estado));
+    final arriba = Row(
+      children: [
+        Expanded(child: disponible ? interruptor : const SizedBox.shrink()),
+        const SizedBox(width: Medidas.s),
+        ayuda,
+      ],
+    );
     return SolicitudesMapa(
       // La ayuda abierta va antes que nada, también antes que las solicitudes.
       fijo: ayudaAbierta
@@ -466,17 +498,17 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
               children: [
                 const FranjaAyuda(),
                 const SizedBox(height: Medidas.s),
-                interruptor,
+                arriba,
               ],
             )
-          : interruptor,
-      ayuda: ayuda,
+          : arriba,
       auxilio: conAyuda && !ayudaAbierta ? const PildoraAyuda() : null,
-      // Con un viaje delante el mapa es suyo.
-      servicios: servicios && enMarcha == null
+      // Con un viaje delante el mapa es suyo; sin solicitudes, van en la hoja.
+      servicios:
+          servicios && enMarcha == null && !sirve && (disponible || _esperaGps)
           ? PildoraMapa(
               key: const Key('mas-servicios'),
-              texto: 'Más servicios',
+              texto: 'Servicios',
               icono: Icons.apps,
               color: Paleta.de(context).primarioTexto,
               ayuda: !actividades
@@ -489,7 +521,8 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
           : null,
       aviso: aviso,
       viaje: enMarcha,
-      antes: avisos,
+      gente: gente?.$1,
+      antes: sirve ? const [] : avisos,
       contenido: panel.contenido,
       recogidos: panel.recogidos,
       minimo: panel.minimo,
@@ -497,6 +530,31 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
       alActualizar: panel.recogidos == null
           ? null
           : ref.read(miradaProvider.notifier).actualizar,
+      alPasar: panel.recogidos == null || mirada.lista.length < 2
+          ? null
+          : ref.read(miradaProvider.notifier).pasar,
+    );
+  }
+
+  /// La actividad de hoy más cercana que no ha acabado, de lo que ya hay en el teléfono: no pide nada.
+  (Actividad, int?)? _genteHoy(DateTime ahora) {
+    final filas = ref.watch(
+      actividadesProvider.select((a) => a.encendida ? a.lista?.filas : null),
+    );
+    if (filas == null) return null;
+    return ref.watch(
+      aquiProvider.select((aqui) {
+        (Actividad, int?)? mejor;
+        for (final a in filas) {
+          if (!a.esDeHoy(ahora) || a.pasada(ahora)) continue;
+          final metros = aqui == null ? null : a.metrosDesde(aqui);
+          // Sin saber dónde está, la primera que empieza: ya vienen así.
+          if (mejor == null || metros != null && metros < mejor.$2!) {
+            mejor = (a, metros);
+          }
+        }
+        return mejor;
+      }),
     );
   }
 
@@ -589,26 +647,49 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     );
   }
 
-  _Panel _noDisponible() => _Panel(
-    const [
-      _Texto(
-        titulo: 'Ponte disponible para recibir solicitudes',
-        texto: 'Los clientes cercanos te verán en el mapa, con tu posición aproximada.',
-      ),
-    ],
-    [
-      if (_error != null) _notaError(),
-      Boton(
-        // La misma que el interruptor: es el mismo control, y nunca están los dos.
-        key: const Key('interruptor-disponible'),
-        texto: 'Ponerme disponible',
-        icono: Icons.check,
-        alto: _altoPrincipal,
-        cargando: _cambiando,
-        alPulsar: () => _cambiar(disponible: true),
-      ),
-    ],
-  );
+  _Panel _noDisponible(Widget? accesos) {
+    // Con la letra muy grande, los accesos van en la hoja: abajo taparían el mapa.
+    final enHoja = letraMuyGrande(context);
+    return _Panel(
+      [
+        Row(
+          children: [
+            Icon(
+              Icons.visibility_off,
+              size: 28,
+              color: Paleta.de(context).primarioTexto,
+            ),
+            const SizedBox(width: Medidas.s),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  'Ahora no te ven',
+                  key: const Key('titulo-disponible'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (enHoja) ?accesos,
+      ],
+      [
+        if (_error != null) _notaError(),
+        Boton(
+          // La misma que el interruptor: es el mismo control, y nunca están los dos.
+          key: const Key('interruptor-disponible'),
+          texto: 'Ponerme disponible',
+          icono: Icons.check,
+          alto: _altoPrincipal,
+          cargando: _cambiando,
+          alPulsar: () => _cambiar(disponible: true),
+        ),
+        if (!enHoja) ?accesos,
+      ],
+      minimo: 1,
+    );
+  }
 
   _Panel _sigues(String pregunta) => _Panel(
     [
@@ -735,16 +816,8 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   static String _cuantasCerca(int n, {required bool hayMas}) =>
       n == 1 ? '1 solicitud cerca' : '$n${hayMas ? '+' : ''} solicitudes cerca';
 
-  Widget _actualizar(ConductorEstado estado, String texto) => Boton(
-    key: const Key('boton-actualizar-solicitudes'),
-    texto: texto,
-    tipo: TipoBoton.tonal,
-    icono: Icons.refresh,
-    cargando: estado.consultando,
-    alPulsar: ref.read(miradaProvider.notifier).actualizar,
-  );
-
   _Panel _sinSolicitudes(ConductorEstado estado) {
+    final actualizar = ref.read(miradaProvider.notifier).actualizar;
     if (estado.fallo case final fallo?) {
       return _Panel(
         [
@@ -756,7 +829,16 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
                 : fallo.mensaje,
           ),
         ],
-        [_actualizar(estado, 'Reintentar')],
+        [
+          Boton(
+            key: const Key('boton-actualizar-solicitudes'),
+            texto: 'Reintentar',
+            tipo: TipoBoton.tonal,
+            icono: Icons.refresh,
+            cargando: estado.consultando,
+            alPulsar: actualizar,
+          ),
+        ],
       );
     }
     final (titulo, texto) = estado.sinPosicion
@@ -766,49 +848,173 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
           )
         : estado.solicitudes == null
         ? ('Buscando solicitudes…', 'Las que haya cerca salen aquí.')
-        : (
-            'Aún no hay solicitudes cerca',
-            'Se mira cada minuto con la app abierta. Con la pantalla apagada, te siguen viendo.',
-          );
-    return _Panel(
-      [_Texto(key: const Key('sin-solicitudes'), titulo: titulo, texto: texto)],
-      [_actualizar(estado, 'Actualizar')],
+        : ('Esperando viajes', 'Miramos cada minuto');
+    final que = _Texto(
+      key: const Key('sin-solicitudes'),
+      titulo: titulo,
+      texto: texto,
     );
+    final mirar = ChipOpcion(
+      key: const Key('boton-actualizar-solicitudes'),
+      texto: 'Mirar',
+      icono: Icons.refresh,
+      seleccionado: false,
+      alPulsar: estado.consultando ? null : actualizar,
+    );
+    return _Panel([
+      if (letraMuyGrande(context)) ...[
+        que,
+        Align(alignment: Alignment.centerLeft, child: mirar),
+      ] else
+        Row(
+          children: [
+            Expanded(child: que),
+            const SizedBox(width: Medidas.s),
+            mirar,
+          ],
+        ),
+    ], const []);
   }
+
+  /// La que miraba se cerró. No se pone otra en su sitio: la pide él.
+  _Panel _yaNoEsta(Mirada mirada, ConductorEstado estado) => _Panel(
+    [
+      _Texto(
+        key: const Key('ya-no-esta'),
+        titulo: 'Esa ya no está',
+        texto:
+            'Se cerró mientras la mirabas. ${mirada.lista.length == 1 ? 'Queda' : 'Quedan'} '
+            '${_cuantasCerca(mirada.lista.length, hayMas: estado.hayMas)}.',
+      ),
+    ],
+    [
+      Boton(
+        key: const Key('ver-otra'),
+        texto: 'Ver la siguiente',
+        icono: Icons.arrow_forward,
+        alto: _altoPrincipal,
+        alPulsar: () => ref.read(miradaProvider.notifier).pasar(1),
+      ),
+    ],
+    minimo: 1,
+  );
 
   _Panel _solicitud(Mirada mirada, ConductorEstado estado) {
     final s = mirada.actual!;
-    // Sin otra a la que pasar no haría nada.
-    final noMeInteresa = s.domicilio == null || mirada.lista.length < 2
-        ? null
-        : EnlaceAccion(
-            key: const Key('no-me-interesa'),
-            texto: 'No me interesa',
-            icono: Icons.arrow_forward,
-            alPulsar: () => ref.read(miradaProvider.notifier).pasar(1),
-          );
-    // En un teléfono bajo o con la letra grande taparía qué es: va al subir la hoja, y la flecha hace lo mismo.
-    final cabe =
-        MediaQuery.sizeOf(context).height /
-            MediaQuery.textScalerOf(context).scale(1) >=
-        520;
-    final ficha = [
-      ..._ficha(s, mirada, hayMas: estado.hayMas),
-      if (!cabe) ?noMeInteresa,
-    ];
-    final previos = [
-      if (mirada.perdida)
-        const Nota(
-          key: Key('ya-no-esta'),
-          texto: 'La que mirabas ya no está. Esta es otra.',
-          icono: Icons.info,
+    final p = Paleta.de(context);
+    final d = s.domicilio;
+    final muyGrande = letraMuyGrande(context);
+    // «Paso» y «Siguiente» hacen lo mismo: enseñar otra. Ninguna se descarta: al dar la vuelta, sale otra vez.
+    void pasar() => ref.read(miradaProvider.notifier).pasar(1);
+    const clavePasar = Key('solicitud-siguiente');
+    final dar = Boton(
+      key: const Key('ofrecer-en-mapa'),
+      texto: textoOfrecer(s),
+      icono: s.oferta == null && !muyGrande ? Icons.sell : null,
+      // El amarillo, para lo nuevo mientras lo haya.
+      tipo: mirada.nuevas.isEmpty ? TipoBoton.primario : TipoBoton.tonal,
+      alto: _altoPrincipal,
+      margen: Medidas.sm,
+      alPulsar: () => context.push(Rutas.ofertar(s.id)).ignore(),
+    );
+    final etiquetas = _etiquetas(s);
+    final cuentas = d == null ? null : cobroTexto(d);
+    final aLaVista = [
+      ?etiquetas,
+      Row(
+        key: Key('ficha-${s.id}'),
+        children: [
+          Icon(
+            d == null ? Icons.hail : iconoDeClave(d.icono),
+            size: 28,
+            color: p.primarioTexto,
+          ),
+          const SizedBox(width: Medidas.s),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  distanciaTexto(s.distancia),
+                  semanticsLabel:
+                      'Recogida ${distanciaTexto(s.distancia)} de ti',
+                  style: Letra.titular(Letra.titulo, color: p.primarioTexto),
+                ),
+                if (d != null)
+                  Text(
+                    'Domicilio · ${d.resumen}',
+                    key: const Key('que-se-lleva'),
+                    style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
+                  )
+                else
+                  LargoViaje(
+                    solicitud: s,
+                    porCalles: true,
+                    como: (largo) => s.hora == null ? '$largo · ahora' : largo,
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: Medidas.s),
+          _CualDeCuantas(
+            cual: mirada.indice + 1,
+            cuantas: '${mirada.lista.length}${estado.hayMas ? '+' : ''}',
+            alPulsar: () => _cambiarVista(enLista: true),
+          ),
+        ],
+      ),
+      // Delante de la ruta: con la letra grande no cabe todo, y esto hay que saberlo antes de dar un precio.
+      if (cuentas != null)
+        Tarjeta(
+          key: const Key('cobro-domicilio'),
+          color: p.superficieAlta,
+          relleno: const EdgeInsets.all(Medidas.sm),
+          child: Row(
+            children: [
+              Icon(Icons.payments, size: 22, color: p.primarioTexto),
+              const SizedBox(width: Medidas.sm),
+              Expanded(
+                child: Text(
+                  cuentas,
+                  style: const TextStyle(
+                    fontSize: Letra.cuerpo,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-      if (_etiquetas(s) case final etiquetas?) etiquetas,
+      Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // La raya que une las dos paradas.
+          if (s.aDonde != null)
+            Positioned(
+              left: 9,
+              top: 22,
+              bottom: -Medidas.s,
+              width: 2,
+              child: ColoredBox(color: p.borde),
+            ),
+          Ruta(
+            recogidaEtiqueta: 'Recoger en',
+            recogida: s.referencia ?? 'El cliente no dio referencia',
+          ),
+        ],
+      ),
+      if (s.aDonde case final destino?)
+        _Destino(destino, etiqueta: d == null ? 'Llevar a' : 'Entregar en'),
+      if (s.nota case final nota?)
+        Nota(texto: nota, icono: Icons.sticky_note_2),
     ];
     return _Panel(
       [
-        ...previos,
-        ...ficha,
+        ...aLaVista,
+        if (d != null) ...[
+          CuentasDomicilio(d),
+          LargoViaje(solicitud: s, porCalles: true),
+        ],
         if (estado.fallo case final fallo?) FalloSolicitudes(fallo),
         const Nota(
           texto: 'Las distancias son en línea recta. El punto exacto lo verás si te eligen.',
@@ -816,35 +1022,38 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         ),
       ],
       [
-        Row(
-          children: [
-            Expanded(
-              child: Boton(
-                key: const Key('ofrecer-en-mapa'),
-                texto: textoOfrecer(s),
-                // El amarillo, para lo nuevo mientras lo haya.
-                tipo: mirada.nuevas.isEmpty
-                    ? TipoBoton.primario
-                    : TipoBoton.tonal,
-                alto: _altoPrincipal,
-                alPulsar: () => context.push(Rutas.ofertar(s.id)).ignore(),
-              ),
-            ),
-            const SizedBox(width: Medidas.sm),
-            BotonRedondo(
-              key: const Key('ver-lista'),
-              icono: Icons.list,
-              descripcion: 'Ver la lista',
-              grande: true,
-              alPulsar: () => _cambiarVista(enLista: true),
-            ),
-          ],
-        ),
-        if (cabe) ?noMeInteresa,
+        // Sin otra a la que pasar no haría nada.
+        if (mirada.lista.length < 2)
+          dar
+        else
+          Row(
+            children: [
+              // «Siguiente» no cabe al lado con la letra muy grande; «Paso», sí.
+              if (d == null && muyGrande)
+                BotonRedondo(
+                  key: clavePasar,
+                  icono: Icons.arrow_forward,
+                  descripcion: 'Siguiente',
+                  grande: true,
+                  alPulsar: pasar,
+                )
+              else
+                Boton(
+                  key: clavePasar,
+                  texto: d == null ? 'Siguiente' : 'Paso',
+                  tipo: TipoBoton.tonal,
+                  alto: _altoPrincipal,
+                  margen: Medidas.sm,
+                  alPulsar: pasar,
+                ),
+              const SizedBox(width: Medidas.sm),
+              Expanded(child: dar),
+            ],
+          ),
       ],
-      recogidos: previos.length + ficha.length,
-      // La distancia, con las flechas, y que es un domicilio.
-      minimo: previos.length + (s.domicilio == null ? 1 : 2),
+      recogidos: aLaVista.length,
+      // La distancia y, de un domicilio, qué es y cuánto cobra.
+      minimo: [?etiquetas, s, ?cuentas].length,
     );
   }
 
@@ -868,102 +1077,27 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
           ],
         );
 
-  /// La solicitud que mira, a trozos: con poco sitio se ven los primeros y los demás, al subir la hoja.
-  List<Widget> _ficha(
-    SolicitudCercana s,
-    Mirada mirada, {
-    required bool hayMas,
-  }) {
-    final p = Paleta.de(context);
-    final cuantas = mirada.lista.length;
-    return [
-      Wrap(
-        key: Key('ficha-${s.id}'),
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: Medidas.s,
-        children: [
-          Text(
-            distanciaTexto(s.distancia),
-            semanticsLabel: 'Recogida ${distanciaTexto(s.distancia)} de ti',
-            style: Letra.titular(Letra.titulo, color: p.primarioTexto),
-          ),
-          // Pasar de una a otra sin acertar en el mapa: también con lector de pantalla.
-          if (cuantas > 1)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                BotonRedondo(
-                  key: const Key('solicitud-anterior'),
-                  icono: Icons.chevron_left,
-                  descripcion: 'Solicitud anterior',
-                  alPulsar: () => ref.read(miradaProvider.notifier).pasar(-1),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Medidas.s),
-                  child: Text(
-                    '${mirada.indice + 1} de $cuantas${hayMas ? '+' : ''}',
-                    style: const TextStyle(
-                      fontSize: Letra.pequeno,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                BotonRedondo(
-                  key: const Key('solicitud-siguiente'),
-                  icono: Icons.chevron_right,
-                  descripcion: 'Solicitud siguiente',
-                  alPulsar: () => ref.read(miradaProvider.notifier).pasar(1),
-                ),
-              ],
-            ),
-        ],
-      ),
-      if (s.domicilio case final d?) EtiquetasDomicilio(d),
-      Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // La raya que une las dos paradas.
-          if (s.aDonde != null)
-            Positioned(
-              left: 9,
-              top: 22,
-              bottom: -Medidas.s,
-              width: 2,
-              child: ColoredBox(color: p.borde),
-            ),
-          Ruta(
-            recogidaEtiqueta: s.domicilio == null ? 'Recogida' : 'Recoger',
-            recogida: s.referencia ?? 'El cliente no dio referencia',
-          ),
-        ],
-      ),
-      if (s.aDonde case final destino?)
-        _Destino(
-          destino,
-          etiqueta: s.domicilio == null ? 'Destino' : 'Entregar',
-        ),
-      if (s.domicilio case final d?) CuentasDomicilio(d),
-      if (s.recogida != null) LargoViaje(solicitud: s, porCalles: true),
-      if (s.nota case final nota?)
-        Nota(texto: nota, icono: Icons.sticky_note_2),
-    ];
-  }
-
-  /// La otra vista: todas a la vez, para comparar. El mapa no se monta.
+  /// Todas a la vez, para comparar. El mapa no se monta.
   Widget _lista(
-    Widget interruptor,
-    Widget? aviso,
+    Widget ayuda,
     List<Widget> avisos,
-    List<_Panel> primero,
-    _Panel? sinLista,
     Mirada mirada,
-    ConductorEstado estado,
-  ) {
-    final lista = sinLista == null ? mirada.lista : const <SolicitudCercana>[];
-    final primera = primero.isEmpty && mirada.nuevas.isEmpty
-        ? lista.where((s) => s.oferta == null).firstOrNull
-        : null;
+    ConductorEstado estado, {
+    required ValueChanged<String> alAbrir,
+  }) {
+    final lista = mirada.lista;
+    bool sale(SolicitudCercana s) => switch (_ver) {
+      _Ver.todas => true,
+      _Ver.viajes => s.domicilio == null,
+      _Ver.domicilios => s.domicilio != null,
+    };
+    final cuantas = lista.where(sale).length;
+    final conDomicilios =
+        lista.any((s) => s.domicilio != null) ||
+        ref.watch(funcionesProvider.select((f) => f.domicilio != null)) &&
+            ref.watch(
+              perfilProvider.select((p) => p.value?.aceptaDomicilios ?? true),
+            );
     const hueco = SizedBox(height: Medidas.sm);
     final arriba = Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -972,11 +1106,37 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         Medidas.m,
         Medidas.s,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
         children: [
-          interruptor,
-          if (aviso != null) ...[const SizedBox(height: Medidas.s), aviso],
+          BotonRedondo(
+            key: const Key('ver-mapa'),
+            icono: Icons.arrow_back,
+            descripcion: 'Volver al mapa',
+            alPulsar: () => _cambiarVista(enLista: false),
+          ),
+          const SizedBox(width: Medidas.sm),
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                lista.isEmpty
+                    ? 'Solicitudes'
+                    : '$cuantas${estado.hayMas ? '+' : ''} cerca',
+                key: const Key('titulo-lista'),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+          ),
+          if (lista.isNotEmpty) ...[
+            BotonRedondo(
+              key: const Key('boton-actualizar-solicitudes'),
+              icono: Icons.refresh,
+              descripcion: 'Actualizar las solicitudes',
+              alPulsar: ref.read(miradaProvider.notifier).actualizar,
+            ),
+            const SizedBox(width: Medidas.s),
+          ],
+          ayuda,
         ],
       ),
     );
@@ -1009,52 +1169,33 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             for (final a in avisos) ...[a, hueco],
-                            for (final panel in primero) ...[
-                              Tarjeta(child: _enColumna(panel)),
+                            if (conDomicilios && lista.isNotEmpty) ...[
+                              Segmentado<_Ver>(
+                                key: const Key('filtro-solicitudes'),
+                                opciones: const [
+                                  (
+                                    valor: _Ver.todas,
+                                    texto: 'Todas',
+                                    icono: null,
+                                  ),
+                                  (
+                                    valor: _Ver.viajes,
+                                    texto: 'Viajes',
+                                    icono: null,
+                                  ),
+                                  (
+                                    valor: _Ver.domicilios,
+                                    texto: 'Domicilios',
+                                    icono: null,
+                                  ),
+                                ],
+                                valor: _ver,
+                                alCambiar: (v) => setState(() => _ver = v),
+                              ),
                               hueco,
                             ],
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Semantics(
-                                    header: true,
-                                    child: Text(
-                                      lista.isEmpty
-                                          ? 'Solicitudes'
-                                          : _cuantasCerca(
-                                              lista.length,
-                                              hayMas: estado.hayMas,
-                                            ),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleLarge,
-                                    ),
-                                  ),
-                                ),
-                                if (lista.isNotEmpty)
-                                  BotonRedondo(
-                                    key: const Key(
-                                      'boton-actualizar-solicitudes',
-                                    ),
-                                    icono: Icons.refresh,
-                                    descripcion: 'Actualizar las solicitudes',
-                                    alPulsar: ref
-                                        .read(miradaProvider.notifier)
-                                        .actualizar,
-                                  ),
-                                const SizedBox(width: Medidas.s),
-                                BotonRedondo(
-                                  key: const Key('ver-mapa'),
-                                  icono: Icons.map,
-                                  descripcion: 'Ver el mapa',
-                                  alPulsar: () => _cambiarVista(enLista: false),
-                                ),
-                              ],
-                            ),
-                            hueco,
-                            if (sinLista != null)
-                              Tarjeta(child: _enColumna(sinLista))
-                            else if (estado.fallo case final fallo?) ...[
+                            if (estado.fallo case final fallo?
+                                when lista.isNotEmpty) ...[
                               FalloSolicitudes(fallo),
                               hueco,
                             ],
@@ -1067,12 +1208,12 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
                         Medidas.m,
                         0,
                         Medidas.m,
-                        Medidas.m + Medidas.sm,
+                        Medidas.m,
                       ),
                       sliver: ListaPorPartes<SolicitudCercana>(
+                        // Todas, también las que el filtro esconde: así al acabarse las que se ven se piden las siguientes.
                         filas: lista,
                         clave: (s) => s.id,
-                        separador: hueco,
                         hayMas: estado.hayMas,
                         pedirMas: (_) => unawaited(
                           ref.read(miradaProvider.notifier).pedirMas(),
@@ -1080,19 +1221,31 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
                         pidiendoMas: estado.pidiendoMas,
                         refrescando: estado.consultando,
                         fallo: estado.falloMas?.mensaje,
-                        fila: (context, s, i) => KeyedSubtree(
-                          key: s.id == mirada.elegida ? _tarjetaElegida : null,
-                          child: TarjetaSolicitud(
-                            key: Key('solicitud-${s.id}'),
-                            solicitud: s,
-                            principal: identical(s, primera),
-                            primera: i == 0,
-                            alOfrecer: () {
-                              ref.read(miradaProvider.notifier).ver(s.id);
-                              context.push(Rutas.ofertar(s.id)).ignore();
-                            },
-                          ),
-                        ),
+                        fin: cuantas > 0
+                            ? null
+                            : Nota(
+                                key: const Key('filtro-vacio'),
+                                texto: _ver == _Ver.viajes
+                                    ? 'Ahora no hay viajes cerca.'
+                                    : 'Ahora no hay domicilios cerca.',
+                                icono: Icons.info,
+                              ),
+                        fila: (context, s, i) => !sale(s)
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                key: s.id == mirada.elegida
+                                    ? _tarjetaElegida
+                                    : null,
+                                padding: const EdgeInsets.only(
+                                  bottom: Medidas.sm,
+                                ),
+                                child: FilaSolicitud(
+                                  key: Key('solicitud-${s.id}'),
+                                  solicitud: s,
+                                  primera: i == 0,
+                                  alPulsar: () => alAbrir(s.id),
+                                ),
+                              ),
                       ),
                     ),
                   ],
@@ -1258,79 +1411,61 @@ class _SinConexion extends StatelessWidget {
   }
 }
 
-/// «Disponible», siempre arriba. Apagado solo informa: se enciende con el botón grande de abajo.
+/// «Disponible», siempre arriba mientras lo está. Apagado no sale: lo dice la hoja, con su botón.
 class _Disponible extends StatelessWidget {
   const new({
-    required this.disponible,
     required this.cambiando,
     required this.aviso,
-    required this.precision,
-    required this.sobreMapa,
     required this.alApagar,
   });
 
-  final bool disponible;
   final bool cambiando;
   final AvisoTurno aviso;
-  final int? precision;
-  final bool sobreMapa;
   final VoidCallback alApagar;
 
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
     final radio = BorderRadius.circular(Medidas.radioTarjeta);
-    final detalle = !disponible
-        ? 'Los clientes no te ven'
-        : aviso == AvisoTurno.sinConexion
-        ? 'Sin conexión: pueden dejar de verte'
-        : aviso == AvisoTurno.preguntando
-        ? 'Llevas 12 horas'
-        : precision == null
-        ? 'Te ven en el mapa'
-        : 'Te ven en el mapa · ±$precision m';
-    final apagable = disponible && !cambiando;
+    final detalle = switch (aviso) {
+      AvisoTurno.sinConexion => 'Sin conexión: pueden dejar de verte',
+      AvisoTurno.preguntando => 'Llevas 12 horas',
+      _ => null,
+    };
     return DecoratedBox(
       decoration: BoxDecoration(
         color: p.superficie,
         borderRadius: radio,
-        boxShadow: sobreMapa ? p.sombraElevada : null,
+        border: Border.all(color: p.exito, width: 2),
+        boxShadow: p.sombraElevada,
       ),
-      child: AnimatedContainer(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 200),
-        decoration: BoxDecoration(
-          color: disponible && !sobreMapa ? p.exitoSuave : null,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
           borderRadius: radio,
-          border: Border.all(color: disponible ? p.exito : p.borde),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: radio,
-            // El lector ya tiene el interruptor.
-            excludeFromSemantics: true,
-            onTap: apagable ? alApagar : null,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Medidas.m,
-                Medidas.s,
-                Medidas.sm,
-                Medidas.s,
-              ),
-              child: MergeSemantics(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            disponible ? 'Estás disponible' : 'No disponible',
-                            key: const Key('titulo-disponible'),
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
+          // El lector ya tiene el interruptor.
+          excludeFromSemantics: true,
+          onTap: cambiando ? null : alApagar,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Medidas.m,
+              Medidas.xs,
+              Medidas.sm,
+              Medidas.xs,
+            ),
+            child: MergeSemantics(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Disponible',
+                          key: const Key('titulo-disponible'),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        if (detalle != null) ...[
                           const SizedBox(height: Medidas.xxs),
                           Text(
                             detalle,
@@ -1340,36 +1475,255 @@ class _Disponible extends StatelessWidget {
                             ),
                           ),
                         ],
-                      ),
+                      ],
                     ),
-                    const SizedBox(width: Medidas.sm),
-                    if (!disponible)
-                      SizedBox.square(
-                        dimension: Medidas.altoToque,
-                        child: Icon(Icons.visibility_off, color: p.tenue),
-                      )
-                    else if (cambiando)
-                      const SizedBox.square(
-                        dimension: Medidas.altoToque,
-                        child: Padding(
-                          padding: EdgeInsets.all(Medidas.sm),
-                          child: CircularProgressIndicator(strokeWidth: 3),
-                        ),
-                      )
-                    else
-                      Switch(
-                        key: const Key('interruptor-disponible'),
-                        value: true,
-                        onChanged: (_) => alApagar(),
-                        activeThumbColor: Colores.blanco,
-                        activeTrackColor: p.exito,
+                  ),
+                  const SizedBox(width: Medidas.sm),
+                  if (cambiando)
+                    const SizedBox.square(
+                      dimension: Medidas.altoToque,
+                      child: Padding(
+                        padding: EdgeInsets.all(Medidas.sm),
+                        child: CircularProgressIndicator(strokeWidth: 3),
                       ),
-                  ],
-                ),
+                    )
+                  else
+                    Switch(
+                      key: const Key('interruptor-disponible'),
+                      value: true,
+                      onChanged: (_) => alApagar(),
+                      activeThumbColor: Colores.blanco,
+                      activeTrackColor: p.exito,
+                    ),
+                ],
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// «1 de 3»: cuál mira y, al tocarlo, todas.
+class _CualDeCuantas extends StatelessWidget {
+  const new({
+    required this.cual,
+    required this.cuantas,
+    required this.alPulsar,
+  });
+
+  final int cual;
+  final String cuantas;
+  final VoidCallback alPulsar;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Paleta.de(context).primarioTexto;
+    return Semantics(
+      button: true,
+      hint: 'Ver la lista',
+      child: InkWell(
+        key: const Key('ver-lista'),
+        borderRadius: BorderRadius.circular(Medidas.radioS),
+        onTap: alPulsar,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: Medidas.altoToque,
+            minWidth: Medidas.altoToque,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '$cual de $cuantas',
+                style: TextStyle(
+                  fontSize: Letra.cuerpo,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+              ),
+              const SizedBox(width: Medidas.xs),
+              Icon(Icons.list, size: 22, color: color),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// «Actividades» y «Negocios», a un toque mientras no hay solicitudes. Solo los encendidos.
+class _Accesos extends StatelessWidget {
+  const new({required this.negocios, required this.actividades});
+
+  final bool negocios;
+  final bool actividades;
+
+  @override
+  Widget build(BuildContext context) {
+    const hueco = SizedBox(width: Medidas.sm, height: Medidas.sm);
+    const actividad = _Acceso(
+      key: Key('ir-actividades'),
+      texto: 'Actividades',
+      icono: Icons.celebration,
+      ruta: Rutas.actividades,
+    );
+    const negocio = _Acceso(
+      key: Key('ir-negocios'),
+      texto: 'Negocios',
+      icono: Icons.storefront,
+      ruta: Rutas.negocios,
+    );
+    if (letraMuyGrande(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (actividades) actividad,
+          if (actividades && negocios) hueco,
+          if (negocios) negocio,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        if (actividades) const Expanded(child: actividad),
+        if (actividades && negocios) hueco,
+        if (negocios) const Expanded(child: negocio),
+      ],
+    );
+  }
+}
+
+class _Acceso extends StatelessWidget {
+  const new({
+    required this.texto,
+    required this.icono,
+    required this.ruta,
+    super.key,
+  });
+
+  final String texto;
+  final IconData icono;
+  final String ruta;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final radio = BorderRadius.circular(Medidas.radioControl);
+    return Semantics(
+      button: true,
+      child: Material(
+        color: p.superficieAlta,
+        borderRadius: radio,
+        child: InkWell(
+          borderRadius: radio,
+          onTap: () => context.push(ruta).ignore(),
+          child: Padding(
+            padding: const EdgeInsets.all(Medidas.s),
+            child: Column(
+              children: [
+                Icon(icono, size: 24, color: p.primarioTexto),
+                const SizedBox(height: Medidas.xs),
+                Text(
+                  texto,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: Letra.cuerpo,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Un sitio con gente hoy, para acercarse mientras espera. Dice lo que hay, no que vaya a salir un viaje.
+class _DondeHayGente extends StatelessWidget {
+  const new(this.actividad, {required this.metros, required this.empezo});
+
+  final Actividad actividad;
+  final bool empezo;
+
+  /// null: no se sabe dónde está él.
+  final int? metros;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Paleta.de(context);
+    final a = actividad;
+    final radio = BorderRadius.circular(Medidas.radioControl);
+    final de24 = MediaQuery.alwaysUse24HourFormatOf(context);
+    return Material(
+      color: p.superficieAlta,
+      borderRadius: radio,
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              button: true,
+              child: InkWell(
+                key: const Key('gente-hoy'),
+                borderRadius: radio,
+                onTap: () => ActividadPantalla.abrir(context, a),
+                child: Padding(
+                  padding: const EdgeInsets.all(Medidas.sm),
+                  child: Row(
+                    children: [
+                      Icon(
+                        iconoDeClave(a.icono),
+                        size: 28,
+                        color: p.primarioTexto,
+                      ),
+                      const SizedBox(width: Medidas.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const EtiquetaGrupo('Hoy, dónde hay gente'),
+                            Text(
+                              a.nombre,
+                              style: const TextStyle(
+                                fontSize: Letra.cuerpo,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              [
+                                horaEntera(
+                                  empezo
+                                      ? 'Termina ${horaTexto(a.acaba, de24: de24)}'
+                                      : 'Empieza ${horaTexto(a.empieza, de24: de24)}',
+                                ),
+                                if (metros case final m?) distanciaTexto(m),
+                              ].join(' · '),
+                              style: TextStyle(
+                                fontSize: Letra.pequeno,
+                                color: p.tenue,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          BotonRedondo(
+            key: const Key('como-llegar-gente'),
+            icono: Icons.directions,
+            descripcion: 'Cómo llegar',
+            tono: TonoRedondo.primario,
+            alPulsar: () => ActividadPantalla.abrir(context, a, yendo: true),
+          ),
+          const SizedBox(width: Medidas.sm),
+        ],
       ),
     );
   }

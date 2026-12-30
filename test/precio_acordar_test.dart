@@ -7,7 +7,7 @@ import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 
 import 'archivo_falso.dart';
-import 'conductor_test.dart' show cercana, conductor;
+import 'conductor_test.dart' show cercana, conductor, darPrecio;
 import 'conductores_falso.dart';
 import 'falsos.dart';
 import 'inicio_test.dart' as inicio;
@@ -123,9 +123,9 @@ void main() {
         escala: escala,
         memoria: {'oferta_moneda': 'USD', 'oferta_precio': 20.0},
       );
-      await tocar(tester, 'ofrecer-s1');
+      await darPrecio(tester, 's1');
       await tocar(tester, 'a-acordar');
-      expect(find.text('Enviar oferta · a acordar'), findsOneWidget);
+      expect(find.text('Enviar «A acordar»'), findsOneWidget);
       await tocar(tester, 'boton-enviar-oferta');
       final o = pedidos.ofertasEnviadas.values.single;
       expect((o.precio, o.moneda), (null, null));
@@ -143,14 +143,14 @@ void main() {
       ..cercanas = [cercana('s1')]
       ..fallos['enviarOferta'] = [faltaPrecio];
     await conductor(tester, pedidos, lista: true);
-    await tocar(tester, 'ofrecer-s1');
+    await darPrecio(tester, 's1');
     await tester.enterText(find.byKey(const Key('campo-precio')), '175');
     await tester.pumpAndSettle();
     await tocar(tester, 'a-acordar');
     await tocar(tester, 'boton-enviar-oferta');
     expect(find.textContaining('necesita que le pongas'), findsOneWidget);
     expect(find.byKey(const Key('a-acordar')), findsNothing);
-    expect(find.text('Enviar oferta · 175 CUP'), findsOneWidget);
+    expect(find.text('Enviar 175 CUP'), findsOneWidget);
   });
 
   testWidgets('sin permiso no se ofrece «a acordar»', (tester) async {
@@ -159,7 +159,7 @@ void main() {
       ..cercanas = [cercana('s1')]
       ..opciones = const OpcionesConductor(aAcordar: false);
     await conductor(tester, pedidos, lista: true);
-    await tocar(tester, 'ofrecer-s1');
+    await darPrecio(tester, 's1');
     expect(find.byKey(const Key('campo-precio')), findsOneWidget);
     expect(find.byKey(const Key('a-acordar')), findsNothing);
   });

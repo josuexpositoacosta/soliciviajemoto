@@ -28,6 +28,7 @@ class Boton extends StatelessWidget {
     this.inicio,
     this.cargando = false,
     this.alto = Medidas.altoControl,
+    this.margen = Medidas.l,
   });
 
   final String texto;
@@ -39,6 +40,9 @@ class Boton extends StatelessWidget {
   final Widget? inicio;
   final bool cargando;
   final double alto;
+
+  /// Hueco a cada lado del texto.
+  final double margen;
 
   @override
   Widget build(BuildContext context) {
@@ -85,8 +89,8 @@ class Boton extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: alto),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Medidas.l,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: margen,
                     vertical: Medidas.s,
                   ),
                   child: IconTheme(

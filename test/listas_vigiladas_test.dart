@@ -22,19 +22,41 @@ const recorridos = <String, Set<String>>{
   // Los trozos fijos de una hoja: lo que puede crecer va en «FilasDeHoja».
   'lib/core/ui/mapa_con_hoja.dart': {'hijos.indexed', 'trozos'},
   // Opciones y pasos.
-  'lib/core/ui/piezas.dart': {'chips.indexed', 'opciones', 'var i = 1; i <= total; i++'},
+  'lib/core/ui/piezas.dart': {
+    'chips.indexed',
+    'opciones',
+    'var i = 1; i <= total; i++',
+  },
   // Archivos y parches: no son filas.
   'lib/features/actualizar/actualizar_control.dart': {'[…]', 'i.parches'},
   // Lo que se guarda y los textos fijos: no son filas.
-  'lib/features/auxilio/ayuda_pantalla.dart': {'_frases', 'var i = 0; i < tipos.length; i += columnas', 'var j = i; j < i + columnas; j++'},
+  'lib/features/auxilio/ayuda_pantalla.dart': {
+    '_frases',
+    'var i = 0; i < tipos.length; i += columnas',
+    'var j = i; j < i + columnas; j++',
+  },
   // Los números de emergencia: los pone control, muy pocos.
-  'lib/features/auxilio/piezas_auxilio.dart': {'ref.watch(listasAuxilioProvider).emergencias'},
+  'lib/features/auxilio/piezas_auxilio.dart': {
+    'ref.watch(listasAuxilioProvider).emergencias',
+  },
   // Filtros fijos.
-  'lib/features/cerca/filtros_cerca.dart': {'FiltroCerca.paradas', 'TipoTransporte.values', 'tipos'},
+  'lib/features/cerca/filtros_cerca.dart': {
+    'FiltroCerca.paradas',
+    'TipoTransporte.values',
+    'tipos',
+  },
   // Botones de una tarjeta.
   'lib/features/conductores/acciones_conductor.dart': {'redondos'},
   // Cruza datos; las filas van por partes.
-  'lib/features/conductores/buscar_conductor_pantalla.dart': {'[…]', '_delServidor ?? const <Ficha>[]', 'buscarPorNombre(_texto, lista, (g) => g.nombre)', 'cerca?.buscar(_texto, ahora: ahora) ?? const <ConductorCerca>[]', 'cerca?.vistos( ahora: ahora, filtro: const FiltroCerca(metros: FiltroCerca.sinTope), ) ?? const <ConductorCerca>[]', 'lista', 'servidor.values'},
+  'lib/features/conductores/buscar_conductor_pantalla.dart': {
+    '[…]',
+    '_delServidor ?? const <Ficha>[]',
+    'buscarPorNombre(_texto, lista, (g) => g.nombre)',
+    'cerca?.buscar(_texto, ahora: ahora) ?? const <ConductorCerca>[]',
+    'cerca?.vistos( ahora: ahora, filtro: const FiltroCerca(metros: FiltroCerca.sinTope), ) ?? const <ConductorCerca>[]',
+    'lista',
+    'servidor.values',
+  },
   // Las novedades: tres como mucho, en una hoja corta.
   'lib/features/funciones/tira_novedades.dart': {'destinos', 'textos'},
   // Los tres niveles.
@@ -44,21 +66,53 @@ const recorridos = <String, Set<String>>{
   // Datos para el mapa.
   'lib/features/inicio/cliente_inicio.dart': {'conductores', 'todos'},
   // Datos.
-  'lib/features/inicio/compartir_posicion.dart': {'ref.read(recogidasProvider)'},
+  'lib/features/inicio/compartir_posicion.dart': {
+    'ref.read(recogidasProvider)',
+  },
   // Avisos y lo que hay que contestar: muy pocos. Las solicitudes van por partes.
-  'lib/features/inicio/conductor_inicio.dart': {'[…]', 'avisos', 'primero', 'ref.watch(entregasProvider).values', 'viajes'},
+  'lib/features/inicio/conductor_inicio.dart': {
+    '[…]',
+    'avisos',
+    'ref.watch(entregasProvider).values',
+    'viajes',
+  },
   // Llamar sin red: los que quepan según «maximo».
   'lib/features/inicio/hojas_inicio.dart': {'guardados'},
   // Puntos del mapa.
-  'lib/features/inicio/mapa_cerca.dart': {'anterior.conductores', 'widget.conductores', 'widget.conductores.indexed.toList().reversed'},
+  'lib/features/inicio/mapa_cerca.dart': {
+    'anterior.conductores',
+    'widget.conductores',
+    'widget.conductores.indexed.toList().reversed',
+  },
   // Datos, accesos fijos y los títulos de grupo; las filas van por partes.
-  'lib/features/lugares/buscar_lugar_pantalla.dart': {'[…]', '_encontrados', '_primeroLosMios( guardados.where((l) => !fijos.contains(l.nombre)).take(3), )', '_sugeridos', '_tipos', 'grupos.indexed', 'guardados', 'lugares', 'mios', 'var n = sitio.length; n > 0; n--'},
+  'lib/features/lugares/buscar_lugar_pantalla.dart': {
+    '[…]',
+    '_encontrados',
+    '_primeroLosMios( guardados.where((l) => !fijos.contains(l.nombre)).take(3), )',
+    '_sugeridos',
+    '_tipos',
+    'grupos.indexed',
+    'guardados',
+    'lugares',
+    'mios',
+    'var n = sitio.length; n > 0; n--',
+  },
   // Clases de lugar.
   'lib/features/lugares/guardar_lugar_pantalla.dart': {'ClaseLugar.values'},
   // Datos.
-  'lib/features/lugares/mis_lugares.dart': {r"f['guardados'] as List", r"f['recientes'] as List", 'guardados', 'm.guardados', 'm.recientes', 'recientes'},
+  'lib/features/lugares/mis_lugares.dart': {
+    r"f['guardados'] as List",
+    r"f['recientes'] as List",
+    'guardados',
+    'm.guardados',
+    'm.recientes',
+    'recientes',
+  },
   // Los últimos destinos son 5 como mucho.
-  'lib/features/lugares/mis_lugares_pantalla.dart': {'filas.indexed', 'mios.recientes'},
+  'lib/features/lugares/mis_lugares_pantalla.dart': {
+    'filas.indexed',
+    'mios.recientes',
+  },
   // Los premios ganados: los 20 últimos como mucho, lo limita el servidor; casi siempre uno.
   'lib/features/invitar/invitar_pantalla.dart': {'premios'},
   // Los contactos de ayuda: diez como mucho, lo limita el servidor.
@@ -70,59 +124,149 @@ const recorridos = <String, Set<String>>{
   // Datos del diario; no son filas.
   'lib/features/pago/pago_guardado.dart': {'state.fichas'},
   // Las 4 casillas y las 11 teclas del código.
-  'lib/features/pedidos/entregar_pantalla.dart': {"const ['123', '456', '789', ' 0<']", "fila.split('')", 'var i = 0; i < _EntregarPantallaState._cifras; i++'},
+  'lib/features/pedidos/entregar_pantalla.dart': {
+    "const ['123', '456', '789', ' 0<']",
+    "fila.split('')",
+    'var i = 0; i < _EntregarPantallaState._cifras; i++',
+  },
   // Monedas fijas.
   'lib/features/pedidos/hoja_moneda.dart': {'_monedas'},
   // Sumas: una por moneda.
-  'lib/features/pedidos/mi_dia.dart': {r"copia['ganado'] as List", 'filas', 'ganado', 'ganado!'},
+  'lib/features/pedidos/mi_dia.dart': {
+    r"copia['ganado'] as List",
+    'filas',
+    'ganado',
+    'ganado!',
+  },
   // Cinco líneas de cuentas, como mucho.
   'lib/features/pedidos/piezas_domicilio.dart': {'cuentas.indexed'},
   // Precios y minutos rápidos.
-  'lib/features/pedidos/ofertar_pantalla.dart': {'({ ..._minutos, ?_llega, }.toList()..sort()).indexed', '_rapidos.indexed', 'const [1, 2, 5, 10]'},
+  'lib/features/pedidos/ofertar_pantalla.dart': {
+    '_rapidos.indexed',
+    'const [1, 2, 5, 10]',
+    'minutos',
+    '{..._minutos, ?_llega}.toList()..sort()',
+  },
   // Datos y las líneas de estado; las ofertas van por partes.
-  'lib/features/pedidos/ofertas_pantalla.dart': {'estado.vistas', 'lineas.indexed'},
+  'lib/features/pedidos/ofertas_pantalla.dart': {
+    'estado.vistas',
+    'lineas.indexed',
+  },
   // Tipos (12 como mucho) y tamaños (5), lo limita el servidor.
-  'lib/features/pedidos/pedir_domicilio.dart': {'listas.tamanos', 'listas.tipos', 'widget.fichas.indexed'},
+  'lib/features/pedidos/pedir_domicilio.dart': {
+    'listas.tamanos',
+    'listas.tipos',
+    'widget.fichas.indexed',
+  },
   // Siete días y los transportes.
-  'lib/features/pedidos/pedir_pantalla.dart': {'TipoTransporte.values', 'dias.indexed', 'var i = 0; i < 7; i++'},
+  'lib/features/pedidos/pedir_pantalla.dart': {
+    'TipoTransporte.values',
+    'dias.indexed',
+    'var i = 0; i < 7; i++',
+  },
   // Botones.
   'lib/features/pedidos/piezas_viaje.dart': {'redondos'},
   // Los viajes en curso y los domicilios sin cerrar cuentas, muy pocos.
-  'lib/features/pedidos/solicitudes_conductor.dart': {'estado.viajes ?? const <Viaje>[]', 'ref.watch(entregasProvider).values'},
+  'lib/features/pedidos/solicitudes_conductor.dart': {
+    'estado.viajes ?? const <Viaje>[]',
+    'ref.watch(entregasProvider).values',
+  },
   // Cuatro motivos y las categorías (30 como mucho) en sus fichas; los primeros artículos de una ficha; los tres huecos
   // de «Buscando». Las filas de la búsqueda van por partes.
-  'lib/features/negocios/negocio_pantalla.dart': {'[…]', 'articulos', 'ofertas', 'widget.motivos'},
-  'lib/features/negocios/negocios_pantalla.dart': {'filas', 'listas.categorias', 'var i = 0; i < 3; i++'},
+  'lib/features/negocios/negocio_pantalla.dart': {
+    '[…]',
+    'articulos',
+    'ofertas',
+    'widget.motivos',
+  },
+  'lib/features/negocios/negocios_pantalla.dart': {
+    'filas',
+    'listas.categorias',
+    'var i = 0; i < 3; i++',
+  },
   // Los negocios de uno y sus ofertas: los que admite el servidor, uno o dos.
-  'lib/features/negocios/mi_negocio_pantalla.dart': {'[…]', 'n.ofertas', 'todos'},
+  'lib/features/negocios/mi_negocio_pantalla.dart': {
+    '[…]',
+    'n.ofertas',
+    'todos',
+  },
   // «Lo que vendo»: las filas van por partes; lo demás son datos y las secciones (12 como mucho).
-  'lib/features/negocios/mis_articulos_pantalla.dart': {'_filas!', '_lista()', '_pendientes.entries', '_secciones', 'cargadas', 'filas', 'mandados'},
+  'lib/features/negocios/mis_articulos_pantalla.dart': {
+    '_filas!',
+    '_lista()',
+    '_pendientes.entries',
+    '_secciones',
+    'cargadas',
+    'filas',
+    'mandados',
+  },
   // Las unidades y las secciones, muy pocas; y los datos del cambio.
-  'lib/features/negocios/articulo_pantalla.dart': {'_secciones', 'puesto.entries', 'unidades'},
+  'lib/features/negocios/articulo_pantalla.dart': {
+    '_secciones',
+    'puesto.entries',
+    'unidades',
+  },
   // Los días de la semana y los tramos del horario, 14 como mucho.
-  'lib/features/negocios/negocio_hojas.dart': {'_dias.indexed', '_tramos.indexed', 'var d = 1; d <= 7; d++'},
+  'lib/features/negocios/negocio_hojas.dart': {
+    '_dias.indexed',
+    '_tramos.indexed',
+    'var d = 1; d <= 7; d++',
+  },
   // Las categorías (30 como mucho) en cuadros y fichas, los artículos del alta (12) y lo que falta por dato.
-  'lib/features/negocios/poner_negocio_pantalla.dart': {'[…]', '_articulos', 'todas', 'todos.entries', 'var i = 0; i < visibles.length; i += columnas', 'var j = i; j < i + columnas; j++'},
+  'lib/features/negocios/poner_negocio_pantalla.dart': {
+    '[…]',
+    '_articulos',
+    'todas',
+    'todos.entries',
+    'var i = 0; i < visibles.length; i += columnas',
+    'var j = i; j < i + columnas; j++',
+  },
   // Las secciones (12 como mucho) en sus fichas; lo demás son datos, y los artículos van por partes.
-  'lib/features/negocios/catalogo_pantalla.dart': {'_secciones', 'crudas', 'filas'},
+  'lib/features/negocios/catalogo_pantalla.dart': {
+    '_secciones',
+    'crudas',
+    'filas',
+  },
   // Las propias sin publicar (20 como mucho, lo limita el servidor); lo demás son datos, y las filas van por partes.
-  'lib/features/actividades/actividades_pantalla.dart': {'lista?.filas ?? const <Actividad>[]', 'propuestas'},
+  'lib/features/actividades/actividades_pantalla.dart': {
+    'lista?.filas ?? const <Actividad>[]',
+    'propuestas',
+  },
   // Los tipos: 12 como mucho.
-  'lib/features/actividades/proponer_pantalla.dart': {'e.lista?.tipos ?? const <TipoActividad>[]'},
+  'lib/features/actividades/proponer_pantalla.dart': {
+    'e.lista?.tipos ?? const <TipoActividad>[]',
+  },
   // Marcas y pie del mapa: no son filas, y el mapa solo dibuja las que caen dentro. Las actividades, 30 como mucho.
-  'lib/features/pedidos/solicitudes_mapa.dart': {'actividades .where((a) => a.esDeHoy(hora) && !a.pasada(hora)) .take(_maxActividades)', 'hijos.indexed', 'mirada.nuevas', 'sitios.entries', 'widget.pie.indexed'},
+  'lib/features/pedidos/solicitudes_mapa.dart': {
+    'actividades .where((a) => a.esDeHoy(hora) && !a.pasada(hora)) .take(_maxActividades)',
+    'hijos.indexed',
+    'mirada.nuevas',
+    'sitios.entries',
+    'widget.contenido',
+    'widget.pie.indexed',
+  },
   // Nombres de los lugares, para una frase.
   'lib/features/perfil/perfil_pantalla.dart': {'mios.guardados'},
   // Transportes y colores: valores fijos.
-  'lib/features/registro/transporte_pantalla.dart': {'_colores', 'malos', 'todos ? TipoTransporte.values : _comunes'},
+  'lib/features/registro/transporte_pantalla.dart': {
+    '_colores',
+    'malos',
+    'todos ? TipoTransporte.values : _comunes',
+  },
   // Dos acciones.
   'lib/features/ubicacion/boton_ubicarse.dart': {'[…]'},
   // Unas pocas calles parecidas.
-  'lib/features/ubicacion/escribir_calle_pantalla.dart': {'_encontrados', 'todos'},
+  'lib/features/ubicacion/escribir_calle_pantalla.dart': {
+    '_encontrados',
+    'todos',
+  },
   // Tres frases.
   'lib/features/ubicacion/ubicacion_pantalla.dart': {'[…]'},
   // PENDIENTE: los días con uso, 30 como mucho.
-  'lib/features/uso/mi_uso.dart': {r"(f['dias'] as List?) ?? const []", 'uso.dias'},
+  'lib/features/uso/mi_uso.dart': {
+    r"(f['dias'] as List?) ?? const []",
+    'uso.dias',
+  },
 };
 
 /// Contenedores que construyen todo lo que llevan: cuántos «ListView(», «SingleChildScrollView(», «shrinkWrap: true» y

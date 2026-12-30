@@ -231,7 +231,7 @@ void main() {
       gps.flujo!.add(gps.lectura);
       await tester.pumpAndSettle();
       expect(pedidos.veces('cercanas'), 2);
-      expect(find.textContaining('Aún no hay solicitudes'), findsOneWidget);
+      expect(find.text('Esperando viajes'), findsOneWidget);
     });
   });
 }
