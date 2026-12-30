@@ -135,6 +135,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final escala in [1.0, 1.4]) {
+    testWidgets('al pedir sin satélites se ve a dónde vas ($escala)', (
+      tester,
+    ) async {
+      movil(tester, alto: 760);
+      sinAnimaciones(tester);
+      final gps = _bajoTecho();
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        gps: gps,
+        escalaTexto: escala,
+      );
+      await irAPedir(tester);
+      await _tocar(tester, _k('buscar-destino'));
+      await tester.enterText(_k('campo-buscar-lugar'), 'maceo');
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
+      await _tocar(tester, find.text('Calle Maceo'));
+      await _sinSatelites(tester, gps);
+
+      final destino = find.descendant(
+        of: _k('buscar-destino'),
+        matching: find.text('Calle Maceo'),
+      );
+      expect(destino.hitTestable(), findsOneWidget);
+      final abajo = tester.getRect(destino).bottom;
+      expect(
+        abajo,
+        lessThanOrEqualTo(tester.getRect(_k('boton-pedir-ofertas')).top),
+      );
+      expect(tester.getRect(_boton).top, greaterThanOrEqualTo(abajo));
+    });
+  }
+
   testWidgets('al pedir guarda su sitio: al salir no empuja nada', (
     tester,
   ) async {

@@ -896,8 +896,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
                 _b.recogidaEnMapa ||
                 conDestino ||
                 escrito)
-              ..._recogida(),
-            if (conDestino) _destino(),
+              ..._recogida(destino: conDestino ? _destino() : null),
             if (conDestino && domicilio) ..._quienYCobro(),
             if (conDestino || escrito)
               Cuadros(domicilio ? _cuadrosDomicilio(listas) : _cuadros()),
@@ -1528,8 +1527,8 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     );
   }
 
-  /// Dónde se recoge, y debajo lo que haya que saber o arreglar.
-  List<Widget> _recogida() {
+  /// Dónde se recoge, lo que haya que saber o arreglar y, antes de la ayuda del GPS, [destino].
+  List<Widget> _recogida({Widget? destino}) {
     final p = Paleta.de(context);
     final domicilio = _b.esDomicilio;
     final busqueda = ref.watch(busquedaGpsProvider);
@@ -1564,49 +1563,6 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
         debajo: LineaSitio(_localizando ? null : punto, ya: recogida),
         alPulsar: _corregirRecogida,
       ),
-      if (buscando) ...[
-        Nota(
-          key: const Key('buscando-satelites'),
-          texto: busqueda.apagada
-              ? '${busqueda.titulo}. ${busqueda.consejo}'
-              : _enSuPunto
-              ? 'Seguimos buscándote: si estás en otro sitio, cambiamos la recogida y te avisamos.'
-              : '${busqueda.titulo} ${busqueda.consejo}',
-          icono: Icons.satellite_alt,
-        ),
-        const BotonBajoTecho(guardarSitio: true),
-      ] else if (error != null) ...[
-        Nota(texto: error.mensaje, icono: Icons.gps_off, error: true),
-        Wrap(
-          spacing: Medidas.s,
-          runSpacing: Medidas.s,
-          children: [
-            if (error.ajustes != AjustesGps.ninguno)
-              ChipOpcion(
-                texto: error.ajustes == AjustesGps.ubicacion
-                    ? 'Activar ubicación'
-                    : 'Abrir ajustes',
-                icono: Icons.settings,
-                seleccionado: false,
-                alPulsar: () =>
-                    ref.read(gpsProvider).abrirAjustes(error.ajustes),
-              ),
-            ChipOpcion(
-              key: const Key('reintentar-gps'),
-              texto: error.ajustes == AjustesGps.ninguno
-                  ? error.textoArreglo
-                  : 'Reintentar',
-              icono: Icons.refresh,
-              seleccionado: false,
-              alPulsar: () => _localizar(pedir: true),
-            ),
-          ],
-        ),
-      ] else if (punto != null &&
-          !_b.recogidaEnMapa &&
-          precision != null &&
-          gpsFlojo(precision))
-        Nota(texto: avisoGpsFlojo(precision), icono: Icons.gps_not_fixed),
       if (_b.recogidaPorConfirmar && !_localizando) ...[
         Nota(
           key: const Key('recogida-vieja'),
@@ -1651,6 +1607,51 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           icono: Icons.my_location,
           alPulsar: () => _localizar(pedir: true),
         ),
+      // La ayuda del GPS, debajo: el viaje se ve entero sin desplazar.
+      ?destino,
+      if (buscando) ...[
+        Nota(
+          key: const Key('buscando-satelites'),
+          texto: busqueda.apagada
+              ? '${busqueda.titulo}. ${busqueda.consejo}'
+              : _enSuPunto
+              ? 'Seguimos buscándote: si estás en otro sitio, cambiamos la recogida y te avisamos.'
+              : '${busqueda.titulo} ${busqueda.consejo}',
+          icono: Icons.satellite_alt,
+        ),
+        const BotonBajoTecho(guardarSitio: true),
+      ] else if (error != null) ...[
+        Nota(texto: error.mensaje, icono: Icons.gps_off, error: true),
+        Wrap(
+          spacing: Medidas.s,
+          runSpacing: Medidas.s,
+          children: [
+            if (error.ajustes != AjustesGps.ninguno)
+              ChipOpcion(
+                texto: error.ajustes == AjustesGps.ubicacion
+                    ? 'Activar ubicación'
+                    : 'Abrir ajustes',
+                icono: Icons.settings,
+                seleccionado: false,
+                alPulsar: () =>
+                    ref.read(gpsProvider).abrirAjustes(error.ajustes),
+              ),
+            ChipOpcion(
+              key: const Key('reintentar-gps'),
+              texto: error.ajustes == AjustesGps.ninguno
+                  ? error.textoArreglo
+                  : 'Reintentar',
+              icono: Icons.refresh,
+              seleccionado: false,
+              alPulsar: () => _localizar(pedir: true),
+            ),
+          ],
+        ),
+      ] else if (punto != null &&
+          !_b.recogidaEnMapa &&
+          precision != null &&
+          gpsFlojo(precision))
+        Nota(texto: avisoGpsFlojo(precision), icono: Icons.gps_not_fixed),
     ];
   }
 
