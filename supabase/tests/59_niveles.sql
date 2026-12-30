@@ -47,8 +47,9 @@ update public.ajustes set cobro_desde = now() - interval '60 days', minimo_nuevo
 update public.funciones set encendida = false, valores = '{}', desde_version = '0.4.0' where clave = 'referidos';
 delete from public.funciones_cambios where funcion = 'niveles';
 
+-- Sin tope por cliente: aquí los viajes son casi todos con c1. El tope, en 62_niveles_tope.sql.
 create function pg_temp.ajusta(cambios jsonb, si boolean default true) returns void language sql as $$
-  update public.funciones set encendida = si, valores = cambios, desde_version = '0.5.0' where clave = 'niveles';
+  update public.funciones set encendida = si, valores = '{"niv_tope_cliente": false}' || cambios, desde_version = '0.5.0' where clave = 'niveles';
 $$;
 create function pg_temp.n(quien text) returns privado.niveles language sql as $$ select n from privado.niveles n where n.usuario_id = pg_temp.id(quien) $$;
 -- Con esos viajes y ese nivel desde hace unos días, sin avisos.
