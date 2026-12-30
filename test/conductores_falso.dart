@@ -83,7 +83,7 @@ class ConductoresFalso implements ConductoresRepositorio {
       // Como el servidor: vale aunque a ese ya lo hayan quitado.
       final siguen = antes != null
           ? lista.where((c) => c.guardadoEn!.compareTo(antes) < 0)
-          : lista;
+          : lista.skip(lista.indexWhere((c) => c.id == antesId) + 1);
       return PaginaConductores(
         siguen.take(20).toList(),
         mas: siguen.length > 20,

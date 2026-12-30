@@ -31,6 +31,7 @@ void main() {
       await tester.runAsync(letraReal);
       movil(tester, alto: 640);
       await abrir(tester, enMapa: false, cercania: _muchos(60), escala: escala);
+      await traer(tester, 'cerca-0');
       expect(clave('cerca-0').hitTestable(), findsOneWidget);
       final desplaza = find
           .ancestor(
@@ -39,8 +40,6 @@ void main() {
           )
           .first;
       final posicion = tester.state<ScrollableState>(desplaza).position;
-      await tester.tap(clave('asa-hoja'));
-      await tester.pumpAndSettle();
       for (var quedan = 50; quedan > 0; quedan -= 10) {
         await tester.scrollUntilVisible(
           find.text('Ver $quedan más'),

@@ -141,7 +141,7 @@ end $$;
 -- Lo que se oculta también se oculta aquí.
 reset role;
 update public.perfiles set telefono_visible = false where id = pg_temp.id(5);
-update public.licencias set hasta = now() - interval '1 day' where usuario_id = pg_temp.id(6);
+update public.licencias set desde = now() - interval '60 days', hasta = now() - interval '1 day' where usuario_id = pg_temp.id(6);
 set local role authenticated;
 do $$
 begin
