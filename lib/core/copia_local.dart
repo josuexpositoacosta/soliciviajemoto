@@ -254,7 +254,7 @@ class CopiaLocal {
     }
   }
 
-  /// Hay entregas que el servidor aún no sabe.
+  /// Hay toques que el servidor aún no sabe: entregas, o el cierre de una ayuda.
   static bool _conToques(SharedPreferences prefs, ParteCopia parte) {
     try {
       final copia =
@@ -266,7 +266,8 @@ class CopiaLocal {
     }
   }
 
-  /// Al salir de la cuenta. El diario del pago y las entregas sin mandar se quedan, a nombre de su cuenta.
+  /// Al salir de la cuenta. El diario del pago, las entregas y el cierre de una ayuda sin mandar se quedan, a nombre
+  /// de su cuenta.
   Future<void> borrar() async {
     await borrarViejas();
     try {
@@ -277,7 +278,10 @@ class CopiaLocal {
           continue;
         }
         // shortcut: una copia por teléfono; si dos conductores lo comparten y los dos dejan toques sin mandar, una clave por cuenta.
-        if (parte == ParteCopia.entregas && _conToques(prefs, parte)) continue;
+        if ((parte == ParteCopia.entregas || parte == ParteCopia.auxilio) &&
+            _conToques(prefs, parte)) {
+          continue;
+        }
         await prefs.remove(_clave(parte));
       }
       await prefs.remove(claveCorreccion);

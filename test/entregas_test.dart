@@ -273,6 +273,28 @@ void main() {
     expect(await guardado(), isEmpty);
   });
 
+  test('salir de la cuenta guarda el cierre de una ayuda sin mandar', () async {
+    SharedPreferences.setMockInitialValues({});
+    const copia = CopiaLocal();
+    const cierre = {
+      'cierre': <String, dynamic>{'id': 'a1'},
+    };
+    await copia.guardar('u1', ParteCopia.auxilio, {
+      'pendiente': true,
+      ...cierre,
+    });
+    await copia.borrar();
+    expect(
+      await copia.leer('u1', ParteCopia.auxilio),
+      containsPair('pendiente', true),
+    );
+    expect(await copia.leer('u2', ParteCopia.auxilio), isNull);
+    // Sin nada por mandar, se va.
+    await copia.guardar('u1', ParteCopia.auxilio, {'visto': 'ya'});
+    await copia.borrar();
+    expect(await copia.leer('u1', ParteCopia.auxilio), isNull);
+  });
+
   test('lo mandado se olvida a los siete días; lo que falta, no', () async {
     var c = await abrir();
     await control(c).entregar(viaje, codigo: '4827');
