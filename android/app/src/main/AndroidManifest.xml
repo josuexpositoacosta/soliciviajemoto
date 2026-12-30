@@ -71,6 +71,13 @@
                 <action android:name="com.google.android.gms.auth.api.phone.SMS_RETRIEVED" />
             </intent-filter>
         </receiver>
+        <!-- Avisos con la app cerrada (AvisosFirebase.kt). Sin pedir el código del teléfono hasta que la función esté encendida. -->
+        <service android:name=".AvisosFirebase" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <!-- La APK nueva para el instalador y la app para pasarla a otro teléfono. Solo lee quien recibe el permiso del momento. -->
         <provider
             android:name=".ArchivosActualizar"

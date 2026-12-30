@@ -36,6 +36,7 @@ create schema extensions; create schema auth; create schema cron; create schema 
 grant usage on schema extensions, auth, realtime to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb, raw_app_meta_data jsonb);
+create table auth.sessions (id uuid primary key, user_id uuid not null references auth.users on delete cascade);
 create function auth.jwt() returns jsonb language sql stable as
   $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
 create function auth.uid() returns uuid language sql stable as $$ select (auth.jwt() ->> 'sub')::uuid $$;
@@ -718,7 +719,7 @@ sql -c "update ajustes set comprobar_numero_sms = false, cobro_desde = null; del
   delete from privado.esperas_pago; delete from pagos_esperados; delete from pagos; update perfiles set telefono = '+53 5 800 000' || right(id::text, 1) where id::text like '%8a_'"
 
 # 11g. Las funciones de control (8A1). Recién aplicadas las migraciones, todas apagadas; aquí se pasa también su prueba SQL, que no usa distancias.
-igual "las funciones nacen apagadas" "6 0" "$(sql -c "select count(*) || ' ' || count(*) filter (where encendida) from funciones where con_interruptor")"
+igual "las funciones nacen apagadas" "7 0" "$(sql -c "select count(*) || ' ' || count(*) filter (where encendida) from funciones where con_interruptor")"
 if sql -f 35_funciones.sql >"$DIR/35" 2>&1; then echo "✔ 35_funciones.sql"; else
   echo "✘ 35_funciones.sql"; cat "$DIR/35"; fallos=$((fallos + 1)); fi
 # Y lo que de ellas viaja al abrir la app (8A2), con lo que pesa.

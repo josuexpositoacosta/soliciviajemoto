@@ -18,6 +18,7 @@ import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auxilio/auxilio.dart';
 import 'package:soliciviajemoto/features/auxilio/auxilio_listas.dart';
 import 'package:soliciviajemoto/features/auxilio/auxilio_supabase.dart';
+import 'package:soliciviajemoto/features/avisos/avisos_firebase.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_supabase.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
@@ -120,6 +121,11 @@ Future<void> main() async {
               .timeout(SupabaseUso.espera),
         ),
         servidorActividadesProvider.overrideWithValue(
+          (funcion, datos) => supabase
+              .rpc<dynamic>(funcion, params: datos)
+              .timeout(SupabaseUso.espera),
+        ),
+        servidorAvisosProvider.overrideWithValue(
           (funcion, datos) => supabase
               .rpc<dynamic>(funcion, params: datos)
               .timeout(SupabaseUso.espera),

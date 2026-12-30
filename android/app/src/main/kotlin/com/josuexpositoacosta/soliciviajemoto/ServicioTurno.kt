@@ -254,7 +254,7 @@ class ServicioTurno : Service() {
         const val ABRIR_AYUDA = "$PAQUETE.ABRIR_AYUDA"
         private const val FIJA = 7300
         private const val PREGUNTA = 7301
-        private const val AYUDA = 7302
+        const val AYUDA = 7302
 
         /** Un poco más que el plazo de un envío (30 s) para dar tiempo también a la lectura del GPS. */
         private const val SOSTENER_MS = 60_000L

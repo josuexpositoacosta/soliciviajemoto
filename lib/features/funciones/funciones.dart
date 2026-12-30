@@ -47,6 +47,7 @@ class Funciones {
     this.negocios = false,
     this.actividades = false,
     this.niveles = false,
+    this.avisos = false,
   });
 
   /// El `funciones` de `abrir_app`, tal como llegó.
@@ -79,6 +80,7 @@ class Funciones {
       negocios: dato['negocios'] is Map,
       actividades: dato['actividades'] is Map,
       niveles: dato['niveles'] is Map,
+      avisos: dato['avisos'] is Map,
     );
   }
 
@@ -95,6 +97,9 @@ class Funciones {
   final bool actividades;
   final bool niveles;
 
+  /// Avisos con la app cerrada, por Firebase.
+  final bool avisos;
+
   @override
   bool operator ==(Object other) =>
       other is Funciones &&
@@ -103,7 +108,8 @@ class Funciones {
       other.auxilio == auxilio &&
       other.negocios == negocios &&
       other.actividades == actividades &&
-      other.niveles == niveles;
+      other.niveles == niveles &&
+      other.avisos == avisos;
 
   @override
   int get hashCode => Object.hash(
@@ -113,6 +119,7 @@ class Funciones {
     negocios,
     actividades,
     niveles,
+    avisos,
   );
 }
 

@@ -23,6 +23,7 @@ La contraseña de la base y la clave `service_role` **nunca** van al repositorio
 |---|---|
 | `migrations/` | Cambios de la base de datos en orden (tablas, PostGIS, RLS, funciones). Una migración subida **no se edita**: un cambio nuevo es una migración nueva. |
 | `tests/` | Pruebas SQL (`ejecutar.sh`). Cada archivo va en una transacción que se deshace: no deja datos. Se pueden lanzar a la vez: cada uno pide su turno (`_turno.sql`). `simultaneas.sh` prueba dos conexiones a la vez, y lo que tarda la app de control con muchos datos, en un PostgreSQL temporal; pasa también `35_funciones.sql`, que no usa distancias, y así corre en Actions. |
+| `functions/` | Edge Functions. `enviar-aviso` pasa a Firebase los avisos con la app cerrada; solo la llama la base ([docs/03](../docs/03-datos.md#avisos-con-la-app-cerrada-71)). |
 | `config.toml` | Configuración de la CLI (y de un Supabase local, si algún día se usa). |
 
 ## Puesta en marcha (una vez por PC)

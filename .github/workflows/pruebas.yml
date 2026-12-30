@@ -1,4 +1,5 @@
 # Todas las pruebas y la APK en cada subida. El repositorio es público: aquí no entra ningún secreto y lo que sale se ve.
+# GOOGLE_SERVICES_JSON no abre nada (sus valores viajan dentro de cualquier APK); va como secreto para que no salga en el registro.
 # La APK sale sin el mapa de Cuba y con una firma cualquiera; el mapa y la firma se ponen en el PC.
 name: Pruebas
 
@@ -91,6 +92,11 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
+      # Los avisos con la app cerrada. Sin el secreto (o en una copia de otro) se compila igual, sin ellos.
+      - name: Valores de Firebase, si los hay
+        env:
+          VALORES: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: if [ -n "$VALORES" ]; then printf %s "$VALORES" > android/app/google-services.json; fi
       # Primero la de Google Play, para que la que se guarda al final sea la normal.
       - name: La de Google Play no lleva el permiso de instalar
         run: |
