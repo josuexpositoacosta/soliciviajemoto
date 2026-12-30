@@ -1,0 +1,10 @@
+# Registro de lo generado en esta carpeta (skill registro-generado). Una entrada por archivo o subcarpeta.
+# Lo mantiene `agentes-registro nuevo`; se puede editar a mano. Estados: guardar | en_uso | decision | unido |
+# borrable | preguntar. `agentes-registro limpiar` solo borra lo `borrable`.
+entradas:
+- ruta: pantallas-claras.lienzo.json
+  que: Lienzo de las pantallas principales más claras, con la decisión A/B/C del inicio
+  para_que: Fuente del diseño para programarlo
+  tipo: documento
+  estado: en_uso
+  creado: 30-12-2026 · Claude
