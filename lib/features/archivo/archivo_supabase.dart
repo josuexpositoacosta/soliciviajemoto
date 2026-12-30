@@ -27,16 +27,20 @@ class SupabaseArchivo implements ArchivoRepositorio {
 
   @override
   Future<PaginaViajes> misViajes({
-    String? antes,
-    String? antesId,
+    ViajePasado? tras,
     String? desde,
+    bool conductor = false,
   }) async {
-    final r = await _rpc<Map<String, dynamic>>('mis_viajes', {
-      'p_antes': ?antes,
-      'p_antes_id': ?antesId,
-      'p_desde': ?desde,
-      'p_cuantos': 20,
-    });
+    final r = await _rpc<Map<String, dynamic>>(
+      conductor ? 'mis_viajes_conductor' : 'mis_viajes',
+      {
+        'p_antes': ?tras?.archivado,
+        'p_antes_id': ?tras?.id,
+        if (conductor && tras != null) 'p_antes_falta': tras.falta,
+        'p_desde': ?desde,
+        'p_cuantos': 20,
+      },
+    );
     return PaginaViajes([
       for (final f in r['viajes'] as List)
         ViajePasado.deFila(f as Map<String, dynamic>),

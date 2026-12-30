@@ -24,6 +24,7 @@ class ViajePasado {
     this.aAcordar = false,
     this.canceladaPor,
     this.domicilio,
+    this.falta = false,
   });
 
   factory deFila(Map<String, dynamic> f) => ViajePasado(
@@ -47,6 +48,7 @@ class ViajePasado {
     aAcordar: f['a_acordar'] == true || f['moneda'] == 'A ACORDAR',
     canceladaPor: ParteViaje.values.asNameMap()[f['cancelada_por']],
     domicilio: Domicilio.leer(f['domicilio']),
+    falta: f['falta'] == true,
   );
 
   final String id;
@@ -76,6 +78,18 @@ class ViajePasado {
 
   /// Si no fue un viaje. Sin los datos de quien recibió.
   final Domicilio? domicilio;
+
+  /// En «Mi día», si le faltaba apuntarlo cuando lo mandó el servidor. Va en la marca para pedir más; si aún falta lo dice
+  /// [sePuedeApuntar].
+  final bool falta;
+
+  /// El orden de «Mi día»: los que cumplen [primero], y en cada parte el último primero.
+  static Comparator<ViajePasado> orden(bool Function(ViajePasado) primero) =>
+      (a, b) {
+        if (primero(a) != primero(b)) return primero(a) ? -1 : 1;
+        final fecha = b.archivadoEn.compareTo(a.archivadoEn);
+        return fecha != 0 ? fecha : b.id.compareTo(a.id);
+      };
 
   /// Plazo para apuntar lo cobrado, desde que se cerró.
   static const plazoApuntar = Duration(days: 7);
@@ -115,6 +129,7 @@ class ViajePasado {
     if (aAcordar) 'a_acordar': true,
     'cancelada_por': ?canceladaPor?.name,
     'domicilio': ?domicilio?.aMapa(),
+    if (falta) 'falta': true,
   };
 }
 
@@ -162,11 +177,12 @@ class Contacto {
 
 /// El archivo de viajes propios. Todo lanza `PedidoFallido`.
 abstract class ArchivoRepositorio {
-  /// Veinte, el último primero. Con [antes] y [antesId], los siguientes; con [desde], solo los archivados después.
+  /// Veinte, el último primero. Detrás de [tras], los siguientes; con [desde], solo los archivados después. Con [conductor],
+  /// solo los que hizo como conductor, y delante los que le falta apuntar.
   Future<PaginaViajes> misViajes({
-    String? antes,
-    String? antesId,
+    ViajePasado? tras,
     String? desde,
+    bool conductor = false,
   });
 
   /// null si ese viaje no da contacto.

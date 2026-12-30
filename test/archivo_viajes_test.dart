@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/archivo/archivo_repositorio.dart';
+import 'package:soliciviajemoto/features/archivo/archivo_viajes.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
+import 'package:soliciviajemoto/features/pedidos/mi_dia.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
@@ -20,6 +23,7 @@ ViajePasado pasado(
   String? nombre = 'Yunior Pérez',
   DateTime? cuando,
   ParteViaje? canceladaPor,
+  bool aAcordar = false,
 }) {
   final fecha = cuando ?? DateTime.now().subtract(Duration(days: n));
   return ViajePasado(
@@ -33,8 +37,9 @@ ViajePasado pasado(
     destino: 'Destino $n',
     destinoPunto: soyConductor ? null : const LatLng(22.43, -79.96),
     tipo: soyConductor ? null : TipoTransporte.moto,
-    precio: 100.0 + n,
-    moneda: 'CUP',
+    precio: aAcordar ? null : 100.0 + n,
+    moneda: aAcordar ? null : 'CUP',
+    aAcordar: aAcordar,
     canceladaPor: canceladaPor,
   );
 }
@@ -226,21 +231,94 @@ void main() {
     expect(find.byKey(const Key('viaje-pedir-otra-vez')), findsNothing);
   });
 
-  testWidgets('«Mi día» no lista lo que pidió como cliente, ni al final de una '
-      'página', (tester) async {
-    // La primera página entera es de cliente: hay que seguir pidiendo hasta lo suyo.
-    final archivo = ArchivoFalso()
-      ..viajes = [
-        for (var n = 1; n <= 25; n++) pasado(n),
-        pasado(26, soyConductor: true, nombre: 'Clara'),
+  testWidgets(
+    '«Mi día» no lista lo que pidió como cliente, y lo suyo llega a la '
+    'primera',
+    (tester) async {
+      final archivo = ArchivoFalso()
+        ..viajes = [
+          for (var n = 1; n <= 25; n++) pasado(n),
+          pasado(26, soyConductor: true, nombre: 'Clara'),
+        ];
+      movil(tester);
+      await conductor(tester, PedidosFalso(), archivo: archivo);
+      await tocar(tester, 'destino-1');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('viaje-pasado-v26')), findsOneWidget);
+      expect(find.byKey(const Key('viaje-pasado-v1')), findsNothing);
+      expect(archivo.llamadas, ['viajes']);
+    },
+  );
+
+  testWidgets(
+    '«Mi día»: lo que falta por apuntar, primero, y apuntar entre dos '
+    'páginas ni repite ni salta',
+    (tester) async {
+      final ahora = DateTime.now();
+      ViajePasado hecho(int n, {bool aAcordar = false}) => pasado(
+        n,
+        soyConductor: true,
+        cuando: ahora.subtract(Duration(hours: n)),
+        aAcordar: aAcordar,
+      );
+      final archivo = ArchivoFalso()
+        ..viajes = [
+          for (var n = 1; n <= 45; n++) hecho(n, aAcordar: n >= 30 && n < 33),
+        ];
+      movil(tester);
+      await conductor(tester, PedidosFalso(), archivo: archivo);
+      await tocar(tester, 'destino-1');
+      expect(
+        tester.getTopLeft(find.byKey(const Key('viaje-pasado-v30'))).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const Key('viaje-pasado-v31'))).dy,
+        ),
+      );
+      expect(find.byKey(const Key('viaje-pasado-v45')), findsNothing);
+
+      final caja = ProviderScope.containerOf(
+        tester.element(find.byType(MiDiaPantalla)),
+      );
+      final control = caja.read(archivoProvider.notifier);
+      List<String> ids() => [
+        for (final v in caja.read(archivoProvider).lista!) v.id,
       ];
-    movil(tester);
-    await conductor(tester, PedidosFalso(), archivo: archivo);
-    await tocar(tester, 'destino-1');
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('viaje-pasado-v26')), findsOneWidget);
-    expect(find.byKey(const Key('viaje-pasado-v1')), findsNothing);
-  });
+      expect(ids(), [
+        for (final n in [30, 31, 32]) 'v$n',
+        for (var n = 1; n <= 17; n++) 'v$n',
+      ]);
+      await control.apuntarCobrado('v30', 250, 'CUP');
+      archivo.viajes = [
+        for (final v in archivo.viajes)
+          v.id == 'v30' ? v.cobrado(250, 'CUP') : v,
+      ];
+      await tester.pumpAndSettle();
+      // Ya no es el primero.
+      expect(
+        tester.getTopLeft(find.byKey(const Key('viaje-pasado-v31'))).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const Key('viaje-pasado-v32'))).dy,
+        ),
+      );
+      expect(find.byKey(const Key('viaje-pasado-v30')), findsNothing);
+      await control.verMas();
+      await control.verMas();
+      await tester.pumpAndSettle();
+      expect(caja.read(archivoProvider).mas, isFalse);
+      expect(ids(), [
+        for (final n in [31, 32]) 'v$n',
+        for (var n = 1; n <= 45; n++)
+          if (n != 31 && n != 32) 'v$n',
+      ]);
+
+      // Termina otro: entra delante de los que ya tienen precio.
+      archivo.viajes = [hecho(0), ...archivo.viajes];
+      await control.actualizar();
+      expect(archivo.llamadas.last, startsWith('viajes desde'));
+      expect(ids().take(4), ['v31', 'v32', 'v0', 'v1']);
+      await tester.pumpAndSettle();
+    },
+  );
 
   for (final escala in [1.4, 2.0]) {
     testWidgets('cabe a 360 × 640 con la letra al $escala', (tester) async {

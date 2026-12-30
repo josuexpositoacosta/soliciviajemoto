@@ -55,7 +55,8 @@ class ArchivoEstado {
   );
 }
 
-/// Los viajes pasados. Se consulta al verlos, nunca en bucle; con copia en el teléfono solo se baja lo nuevo.
+/// Los viajes pasados; siendo conductor, solo los que hizo, para «Mi día». Se consulta al verlos, nunca en bucle; con
+/// copia en el teléfono solo se baja lo nuevo.
 class ArchivoControl extends Notifier<ArchivoEstado> {
   /// Ir y venir entre pestañas no vuelve a preguntar.
   static const _recien = Duration(minutes: 1);
@@ -67,6 +68,7 @@ class ArchivoControl extends Notifier<ArchivoEstado> {
   static const _plazo = Duration(days: 366);
 
   bool _pidiendo = false;
+  bool _conductor = false;
   DateTime? _consultado;
 
   /// Lo apuntado en esta sesión: una consulta que salió antes no puede borrarlo.
@@ -79,6 +81,9 @@ class ArchivoControl extends Notifier<ArchivoEstado> {
     _consultado = null;
     _apuntados.clear();
     final id = ref.watch(usuarioConPerfilProvider);
+    _conductor = ref.watch(
+      perfilProvider.select((p) => p.value?.rol == Rol.conductor),
+    );
     _copiaLeida = id == null ? Future.value() : _leerCopia(ref, id);
     return const ArchivoEstado();
   }
@@ -96,6 +101,8 @@ class ArchivoControl extends Notifier<ArchivoEstado> {
         .read(copiaLocalProvider)
         .leer(usuario, ParteCopia.archivo);
     if (datos == null || !r.mounted) return;
+    // La de cliente no sirve de conductor, ni al revés.
+    if ((datos['conductor'] ?? false) != _conductor) return;
     try {
       state = state.con(
         lista: _vigentes([
@@ -142,6 +149,7 @@ class ArchivoControl extends Notifier<ArchivoEstado> {
       ref.read(copiaLocalProvider).guardar(usuario, ParteCopia.archivo, {
         'hora': state.hora!.millisecondsSinceEpoch,
         'mas': state.mas || lista.length > enCopia,
+        'conductor': _conductor,
         'lista': [for (final v in lista.take(enCopia)) v.aMapa()],
       }),
     );
@@ -168,24 +176,33 @@ class ArchivoControl extends Notifier<ArchivoEstado> {
     state = state.con(cargando: true, fallo: () => null);
     try {
       final antes = state.lista ?? const <ViajePasado>[];
+      // Con lo que falta por apuntar a medio bajar, lo nuevo iría detrás de lo que no se ha visto: se empieza de cero.
+      final desde = antes.isEmpty || (state.mas && antes.last.falta)
+          ? null
+          : antes
+                .reduce((a, b) => b.archivadoEn.isAfter(a.archivadoEn) ? b : a)
+                .archivado;
       final nueva = await r
           .read(archivoRepositorioProvider)
-          .misViajes(desde: antes.firstOrNull?.archivado);
+          .misViajes(desde: desde, conductor: _conductor);
       if (!r.mounted) return;
       final ahora = r.read(relojProvider)();
       _consultado = ahora;
       // Si lo nuevo no cupo, lo de antes dejaría un hueco en medio: se vuelve a pedir bajando.
-      final solo = antes.isEmpty || nueva.mas;
+      final solo = desde == null || nueva.mas;
       final ids = {for (final v in nueva.viajes) v.id};
       state = state.con(
         lista: _conApuntados(
           solo
               ? nueva.viajes
-              : _vigentes([
-                  ...nueva.viajes,
-                  for (final v in antes)
-                    if (!ids.contains(v.id)) v,
-                ]),
+              : _vigentes(
+                  [
+                    ...nueva.viajes,
+                    for (final v in antes)
+                      if (!ids.contains(v.id)) v,
+                    // Como los da el servidor: la última es la marca para pedir más.
+                  ]..sort(ViajePasado.orden((v) => v.falta)),
+                ),
         ),
         mas: solo ? nueva.mas : state.mas,
         hora: ahora,
@@ -211,15 +228,16 @@ class ArchivoControl extends Notifier<ArchivoEstado> {
     try {
       final pagina = await r
           .read(archivoRepositorioProvider)
-          .misViajes(antes: ultimo.archivado, antesId: ultimo.id);
+          .misViajes(tras: ultimo, conductor: _conductor);
       if (!r.mounted) return;
-      final ids = {for (final v in state.lista!) v.id};
+      final ids = {for (final v in pagina.viajes) v.id};
       state = state.con(
-        lista: [
-          ...state.lista!,
-          for (final v in pagina.viajes)
+        // Uno apuntado entre medias vuelve a llegar, ya en su fecha: vale el de ahora.
+        lista: _conApuntados([
+          for (final v in state.lista!)
             if (!ids.contains(v.id)) v,
-        ],
+          ...pagina.viajes,
+        ]),
         mas: pagina.mas,
         cargandoMas: false,
       );
