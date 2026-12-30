@@ -3,6 +3,7 @@ import 'dart:io' show SocketException;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -1155,8 +1156,8 @@ Future<void> arrancar(
         nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),
         memoriaAyudaProvider.overrideWithValue(ayuda ?? const AyudaYaVista()),
       ],
-      child: ValueListenableBuilder(
-        valueListenable: teclado ?? const AlwaysStoppedAnimation<double>(0),
+      child: ValueListenableBuilder<double>(
+        valueListenable: teclado ?? const AlwaysStoppedAnimation(0),
         builder: (_, tapa, app) {
           final datos = MediaQueryData.fromView(tester.view)
               .copyWith(textScaler: TextScaler.linear(escalaTexto));

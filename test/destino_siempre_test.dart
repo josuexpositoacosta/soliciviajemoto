@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
-import 'package:soliciviajemoto/features/lugares/tipo_lugar.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
