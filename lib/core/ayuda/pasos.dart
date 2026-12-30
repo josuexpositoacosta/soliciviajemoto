@@ -30,6 +30,7 @@ const guiasAyuda = [
   guiaFiltros,
   guiaConductor,
   guiaBuscarLugar,
+  guiaBuscarYPedir,
   guiaElegirPunto,
   guiaPedido,
   guiaDomicilio,

@@ -122,7 +122,7 @@ void main() {
     movil(tester);
     await pedirAYunior(tester, PedidosFalso());
     await opcion(tester, 'tipo', 'tipo-bicitaxi');
-    expect(find.text('Pedir ofertas'), findsOneWidget);
+    expect(find.text('Pedir precios'), findsOneWidget);
     expect(clave('otro-transporte'), findsOneWidget);
     expect(clave('lo-ve-primero'), findsNothing);
   });

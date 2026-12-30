@@ -76,13 +76,10 @@ class CuentasDomicilio extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Cuenta(
-            switch (domicilio.paga) {
-              PagaEnvio.manda => 'Ganas por llevarlo. Lo paga quien manda',
-              PagaEnvio.recibe => 'Ganas por llevarlo. Lo paga quien recibe',
-            },
-            'tu precio',
-          ),
+          Cuenta(switch (domicilio.paga) {
+            PagaEnvio.manda => 'Ganas por llevarlo. Lo paga quien manda',
+            PagaEnvio.recibe => 'Ganas por llevarlo. Lo paga quien recibe',
+          }, 'tu precio'),
           raya,
           Cuenta('Le cobras a quien recibe', cuanto),
           if (cobro != null) ...[
@@ -97,12 +94,9 @@ class CuentasDomicilio extends StatelessWidget {
 
 /// Lo mismo para quien lo manda: cuánto se le cobra a quien recibe y quién paga el envío.
 class CuentasDeQuienManda extends StatelessWidget {
-  const new(this.domicilio, {super.key, this.precio});
+  const new(this.domicilio, {super.key});
 
   final Domicilio domicilio;
-
-  /// Lo que se dice del precio del envío, si aún no hay ofertas.
-  final String? precio;
 
   @override
   Widget build(BuildContext context) {
@@ -130,10 +124,6 @@ class CuentasDeQuienManda extends StatelessWidget {
             PagaEnvio.manda => const Cuenta('El envío lo pagas', 'tú'),
             PagaEnvio.recibe => Cuenta('El envío lo paga', nombre),
           },
-          if (precio case final precio?) ...[
-            raya,
-            Cuenta('Precio del envío', precio),
-          ],
         ],
       ),
     );
@@ -212,8 +202,7 @@ class TablaCuentas extends StatelessWidget {
 }
 
 /// Lo que el conductor le pide a quien recibe: el cobro y, si lo paga él, el envío. null: nada.
-String? queCobrar(Viaje v) =>
-    queCobrarDe(v.domicilio!, v.precio, v.moneda);
+String? queCobrar(Viaje v) => queCobrarDe(v.domicilio!, v.precio, v.moneda);
 
 String? queCobrarDe(Domicilio d, double? precio, String? moneda) {
   final cobro = d.cobro?.toDouble();

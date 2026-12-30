@@ -49,9 +49,7 @@ final _conUltimo = {
 final _puntoViejo = {
   'copia.punto': _copia({
     'punto': [22.4063, -79.9649],
-    'en': ahoraPrueba
-        .subtract(const Duration(hours: 5))
-        .millisecondsSinceEpoch,
+    'en': ahoraPrueba.subtract(const Duration(hours: 5)).millisecondsSinceEpoch,
     'nombre': 'Parque Vidal',
     'ciudad': 'Santa Clara',
   }),
@@ -85,22 +83,27 @@ Future<void> _escrito(WidgetTester tester, String texto) async {
 void main() {
   setUpAll(letraReal);
 
-  testWidgets('dos toques y el paso 1 sale en Domicilio con el sitio puesto', (
-    tester,
-  ) async {
-    movil(tester);
-    await _inicio(tester);
-    await tocar(tester, 'pedir-domicilio');
-    expect(find.byType(BuscarLugarPantalla), findsOneWidget);
-    expect(find.text('¿Dónde se entrega?'), findsOneWidget);
-    expect(find.textContaining('Es a donde llega el paquete.'), findsOneWidget);
-    await _escrito(tester, 'Casa de Marta');
-    // Escrito a mano no tiene punto: se señala.
-    await tocar(tester, 'boton-usar-punto');
-    expect(_k('seguir-domicilio'), findsOneWidget);
-    expect(find.text('Casa de Marta'), findsOneWidget);
-    expect(_k('falta-punto-entrega'), findsNothing);
-  });
+  testWidgets(
+    'dos toques y sale Domicilio con el sitio puesto: falta decir qué',
+    (tester) async {
+      movil(tester);
+      await _inicio(tester);
+      await tocar(tester, 'pedir-domicilio');
+      expect(find.byType(BuscarLugarPantalla), findsOneWidget);
+      expect(find.text('¿Dónde se entrega?'), findsOneWidget);
+      expect(
+        find.textContaining('Es a donde llega el paquete.'),
+        findsOneWidget,
+      );
+      await _escrito(tester, 'Casa de Marta');
+      // Escrito a mano no tiene punto: se señala.
+      await tocar(tester, 'boton-usar-punto');
+      await tocar(tester, 'que-Comida');
+      expect(find.text('Mandas comida'), findsOneWidget);
+      expect(find.text('Casa de Marta'), findsOneWidget);
+      expect(find.text('¿Quién recibe?'), findsOneWidget);
+    },
+  );
 
   testWidgets('después de un domicilio a medias, «¿A dónde vas?» y «Pedir otro '
       'viaje» abren un viaje', (tester) async {
@@ -242,7 +245,9 @@ void main() {
       }
     });
 
-    testWidgets('solo ayuda encendida: el grupo lleva una fila', (tester) async {
+    testWidgets('solo ayuda encendida: el grupo lleva una fila', (
+      tester,
+    ) async {
       movil(tester);
       await perfil(tester, _memoria(domicilio: false, auxilio: true));
       expect(_k('que-recibes'), findsOneWidget);

@@ -207,8 +207,8 @@ void main() {
     await escribir(tester, 'campo-buscar-lugar', 'Maceo');
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Calle Maceo').first);
-    await tester.pumpAndSettle();
+    // Ya es el marcado.
+    await tocar(tester, 'mas-del-pedido');
     await recogerEnMapa(tester);
     await tocar(tester, 'boton-pedir-ofertas');
     final antes = pedidos.pedidos['p1']!;
