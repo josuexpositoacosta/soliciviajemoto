@@ -200,7 +200,7 @@ void main() {
         final consultas = pedidos.llamadas.length;
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
-        expect(principal(tester), 'Ver las $n ofertas');
+        expect(principal(tester), 'Ver los $n precios');
         aLaVista(tester, clave('pedido-en-curso'));
         aLaVista(tester, clave('boton-pedir'));
         expect(pedidos.llamadas.length, consultas, reason: 'nada nuevo');

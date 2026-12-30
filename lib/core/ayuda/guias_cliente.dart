@@ -46,7 +46,7 @@ const guiaInicioConPedido = GuiaAyuda(
     PasoAyuda(
       'boton-pedir',
       'Tu pedido',
-      'Toca aquí para volver a él y ver sus ofertas o tu viaje.',
+      'Toca aquí para volver a él y ver los precios o tu viaje.',
     ),
     PasoAyuda(
       'ver-lista',

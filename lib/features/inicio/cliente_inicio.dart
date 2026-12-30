@@ -275,8 +275,8 @@ class _ClienteInicioState extends _Base
     _verPedido = ofertas == 0 || caduca == null || !caduca.isAfter(_ahora)
         ? 'Ir a tu pedido'
         : ofertas == 1
-        ? 'Ver la oferta'
-        : 'Ver las $ofertas ofertas';
+        ? 'Ver el precio'
+        : 'Ver los $ofertas precios';
     final vista = _vista;
     // Un instante, al abrir la app.
     if (vista == null) return const SizedBox.shrink();
