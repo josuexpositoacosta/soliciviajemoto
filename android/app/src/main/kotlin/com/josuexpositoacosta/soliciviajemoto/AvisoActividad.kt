@@ -91,7 +91,7 @@ class AvisoActividad : BroadcastReceiver() {
             escribir.apply()
             val orden = Alarmas.orden(contexto, 0, Intent(contexto, AvisoActividad::class.java))
             val primera = avisos.minOfOrNull { it.getLong("ms") }
-            if (primera == null) Alarmas.quitar(contexto, orden) else Alarmas.poner(contexto, primera, orden)
+            if (primera == null) Alarmas.quitar(contexto, orden) else Alarmas.poner(contexto, primera, orden, exacta = true)
         }
 
         private fun leer(contexto: Context): List<JSONObject> = try {

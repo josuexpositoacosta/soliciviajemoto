@@ -81,6 +81,9 @@ class _ProponerPantallaState extends ConsumerState<ProponerPantalla> {
     super.dispose();
   }
 
+  /// Del campo y no de la pantalla: si no, al volver del mapa o del calendario el teclado sale otra vez.
+  void _soltarTeclado() => FocusManager.instance.primaryFocus?.unfocus();
+
   void _poner(Propuesta p) {
     setState(() {
       _p = p.con(fallo: () => null);
@@ -90,7 +93,7 @@ class _ProponerPantallaState extends ConsumerState<ProponerPantalla> {
   }
 
   Future<void> _elegirPunto() async {
-    FocusScope.of(context).unfocus();
+    _soltarTeclado();
     final elegido = await ElegirPuntoPantalla.abrir(
       context,
       titulo: '¿Dónde es?',
@@ -105,7 +108,7 @@ class _ProponerPantallaState extends ConsumerState<ProponerPantalla> {
   }
 
   Future<void> _elegirDia() async {
-    FocusScope.of(context).unfocus();
+    _soltarTeclado();
     final hoy = ref.read(relojProvider)();
     final puesto = _p.dia == null ? hoy : diaDeCuba(_p.dia!);
     final dia = await elegirDia(
@@ -123,7 +126,7 @@ class _ProponerPantallaState extends ConsumerState<ProponerPantalla> {
   }
 
   Future<void> _elegirHora({required bool empieza}) async {
-    FocusScope.of(context).unfocus();
+    _soltarTeclado();
     final [h, m] = ((empieza ? _p.de : _p.a) ?? _p.de ?? '20:00').split(':');
     final elegida = await showTimePicker(
       context: context,
@@ -160,7 +163,7 @@ class _ProponerPantallaState extends ConsumerState<ProponerPantalla> {
   }
 
   Future<void> _mandar() async {
-    FocusScope.of(context).unfocus();
+    _soltarTeclado();
     if (_falta case final falta?) return setState(() => _error = falta);
     setState(() {
       _mandando = true;

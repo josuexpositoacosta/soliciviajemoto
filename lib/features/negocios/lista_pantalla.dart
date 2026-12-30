@@ -58,6 +58,15 @@ class CuantosVan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clave = claveArticulo(articulo);
+    final puesto = cantidad > 0;
+    // Con cero solo se ve el «+», en el mismo sitio y con el mismo alto.
+    Widget siPuesto(Widget hijo) => Visibility(
+      visible: puesto,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      child: hijo,
+    );
     return Padding(
       padding: const EdgeInsets.only(top: Medidas.xs),
       child: Wrap(
@@ -65,36 +74,44 @@ class CuantosVan extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: Medidas.s,
         children: [
-          Text(
-            etiqueta,
-            style: const TextStyle(
-              fontSize: Letra.pequeno,
-              fontWeight: FontWeight.w600,
+          siPuesto(
+            Text(
+              etiqueta,
+              style: const TextStyle(
+                fontSize: Letra.pequeno,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              BotonRedondo(
-                key: Key('menos-$clave'),
-                icono: Icons.remove,
-                descripcion: 'Uno menos de ${articulo.nombre}',
-                alPulsar: () => alCantidad(cantidad - 1),
+              siPuesto(
+                BotonRedondo(
+                  key: Key('menos-$clave'),
+                  icono: Icons.remove,
+                  descripcion: 'Uno menos de ${articulo.nombre}',
+                  alPulsar: () => alCantidad(cantidad - 1),
+                ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Medidas.sm),
-                child: Text(
-                  '$cantidad',
-                  style: const TextStyle(
-                    fontSize: Letra.cuerpo,
-                    fontWeight: FontWeight.w700,
+              siPuesto(
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Medidas.sm),
+                  child: Text(
+                    '$cantidad',
+                    style: const TextStyle(
+                      fontSize: Letra.cuerpo,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
               BotonRedondo(
-                key: Key('mas-$clave'),
+                key: Key(puesto ? 'mas-$clave' : 'poner-$clave'),
                 icono: Icons.add,
-                descripcion: 'Uno más de ${articulo.nombre}',
+                descripcion: puesto
+                    ? 'Uno más de ${articulo.nombre}'
+                    : 'Poner ${articulo.nombre} en mi lista',
                 alPulsar: () => alCantidad(cantidad + 1),
               ),
             ],

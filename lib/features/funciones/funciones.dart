@@ -170,10 +170,23 @@ class AlmacenFunciones {
       if (ids.isNotEmpty) {
         final llegadas = _textos({'textos': novedades});
         final nuevos = {for (final n in llegadas) n.id};
-        final todas = [
+        final juntas = [
           for (final n in antes)
             if (!nuevos.contains(n.id)) n,
           ...llegadas,
+        ];
+        // «Todavía no se publica» sobra si detrás viene que ese mismo ya salió.
+        final todas = [
+          for (final (i, n) in juntas.indexed)
+            if (!(_esRechazoDeNegocio(n) &&
+                juntas
+                    .skip(i + 1)
+                    .any(
+                      (p) =>
+                          p.tipo == 'negocios' &&
+                          p.texto == '${n.texto.split('» ').first}» ya está publicado.',
+                    )))
+              n,
         ];
         // El id va junto con los textos, en la misma escritura: no se confirma lo que no quedó guardado.
         await _guardarNovedades(
@@ -198,6 +211,19 @@ class AlmacenFunciones {
     ]);
     _cambios.add(null);
   });
+
+  /// El texto lo escribe `control_negocio_decidir`.
+  static bool _esRechazoDeNegocio(Novedad n) =>
+      n.tipo == 'negocios' && n.texto.contains('» todavía no se publica');
+
+  /// Cuando ya no hay ninguno sin publicar: ese aviso quedó viejo.
+  Future<void> quitarRechazosDeNegocio(String usuario) async {
+    final viejas = {
+      for (final n in await novedades(usuario))
+        if (_esRechazoDeNegocio(n)) n.id,
+    };
+    if (viejas.isNotEmpty) await vistas(usuario, viejas);
+  }
 
   Future<void> _enCola(Future<void> Function() hacer) =>
       _cola = _cola.then((_) => hacer()).catchError((Object e) {

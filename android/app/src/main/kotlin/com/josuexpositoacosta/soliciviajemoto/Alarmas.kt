@@ -50,10 +50,15 @@ object Alarmas {
         )
     }
 
-    /** Sin permiso de alarmas exactas: puede llegar un rato tarde. */
-    fun poner(contexto: Context, hora: Long, orden: PendingIntent) =
-        contexto.getSystemService(AlarmManager::class.java)
-            .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, hora, orden)
+    /** Inexacta puede llegar un rato tarde. [exacta] es para lo que alguien pidió a una hora; sin permiso, como inexacta. */
+    fun poner(contexto: Context, hora: Long, orden: PendingIntent, exacta: Boolean = false) {
+        val alarmas = contexto.getSystemService(AlarmManager::class.java)
+        if (exacta && (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmas.canScheduleExactAlarms())) {
+            alarmas.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, hora, orden)
+        } else {
+            alarmas.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, hora, orden)
+        }
+    }
 
     fun quitar(contexto: Context, orden: PendingIntent) =
         contexto.getSystemService(AlarmManager::class.java).cancel(orden)

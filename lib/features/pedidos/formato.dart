@@ -163,6 +163,12 @@ String inicialesDe(String nombre) {
   return letras.isEmpty ? '?' : letras.join().toUpperCase();
 }
 
+/// Una frase que acaba en «a. m.» o «p. m.» ya tiene su punto.
+String sinPuntoDoble(String texto) => texto.replaceAllMapped(
+  RegExp(r'([ap]\.[ \u00A0]m\.)\.(?!\.)'),
+  (m) => m[1]!,
+);
+
 /// «a las 15:04», «a la 1:05».
 String aLasTexto(DateTime hora, {required bool de24}) {
   final h = enCuba(hora).hora;

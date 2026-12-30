@@ -251,6 +251,19 @@ class NegociosGuardados {
     final claves = todas.keys.toList();
     claves.take(max(0, claves.length - fichas)).forEach(todas.remove);
     await _copia.guardar(usuario, parte, todas);
+    // Tampoco sale en lo último buscado.
+    if (ficha == null && parte == ParteCopia.negociosFichas) {
+      final d = await _copia.leer(usuario, ParteCopia.negocios);
+      if (d?['filas'] case final List<dynamic> filas) {
+        await _copia.guardar(usuario, ParteCopia.negocios, {
+          ...?d,
+          'filas': [
+            for (final f in filas)
+              if (f is! Map || f['id'] != id) f,
+          ],
+        });
+      }
+    }
   }
 }
 

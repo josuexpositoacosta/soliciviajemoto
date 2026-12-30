@@ -625,18 +625,10 @@ class FilaArticulo extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (cantidad == 0 && a.hay) ...[
-                  const SizedBox(width: Medidas.s),
-                  BotonRedondo(
-                    key: Key('poner-${claveArticulo(a)}'),
-                    icono: Icons.add,
-                    descripcion: 'Poner ${a.nombre} en mi lista',
-                    alPulsar: () => alCantidad(1),
-                  ),
-                ],
               ],
             ),
-            if (cantidad > 0)
+            // Sin marcar ya ocupa lo mismo: la fila no crece bajo el dedo.
+            if (cantidad > 0 || a.hay)
               CuantosVan(
                 articulo: a,
                 cantidad: cantidad,

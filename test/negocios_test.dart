@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
+import 'package:soliciviajemoto/features/negocios/negocios_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
@@ -97,6 +101,7 @@ Future<void> _abrir(
   TelefonoFalso? telefono,
   Map<String, Object>? memoria,
   double escala = 1,
+  AvisoRedFalso? red,
 }) async {
   await arrancar(
     tester,
@@ -105,6 +110,7 @@ Future<void> _abrir(
     telefono: telefono,
     memoria: memoria ?? _memoria(),
     escalaTexto: escala,
+    red: red,
   );
   await tocar(tester, 'mas-servicios');
 }
@@ -309,6 +315,76 @@ void main() {
     expect(find.textContaining('Sin internet. Esto es de '), findsOneWidget);
     expect(find.text('¿Abierto?'), findsOneWidget);
     expect(find.byKey(const Key('buscar-otra-vez')), findsOneWidget);
+  });
+
+  testWidgets('al volver la red se busca sola y se quita «Sin internet»', (
+    tester,
+  ) async {
+    movil(tester);
+    final servidor = ServidorFalso();
+    final red = AvisoRedFalso();
+    await _abrir(tester, servidor, red: red);
+    Navigator.of(tester.element(find.text('Taller Los Pinos'))).pop();
+    await tester.pumpAndSettle();
+    servidor.sinRed = true;
+    await tocar(tester, 'mas-servicios');
+    expect(find.byKey(const Key('negocios-guardados')), findsOneWidget);
+    servidor.sinRed = false;
+    red.avisar();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('negocios-guardados')), findsNothing);
+    expect(find.text('Taller Los Pinos'), findsOneWidget);
+  });
+
+  testWidgets('el borrado sale de lo ya buscado y de lo guardado', (
+    tester,
+  ) async {
+    movil(tester);
+    await _abrir(tester, ServidorFalso());
+    final app = ProviderScope.containerOf(
+      tester.element(find.byType(NegociosPantalla)),
+    );
+    unawaited(app.read(misNegociosProvider.notifier).borrar('n1'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('negocio-n1')), findsNothing);
+    expect((await guardado())['copia.negocios'], isNot(contains('Los Pinos')));
+  });
+
+  testWidgets('con el teclado abierto, lo encontrado se ve', (tester) async {
+    movil(tester);
+    // Antes de arrancar: `arrancar` toma las medidas una vez. Sin texto escrito no cambia nada.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+    await _abrir(tester, ServidorFalso());
+    await tester.enterText(
+      find.byKey(const Key('campo-buscar-negocio')),
+      'ponche',
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('categorias-negocio')), findsNothing);
+    expect(find.byKey(const Key('buscar-mas-lejos')), findsNothing);
+    expect(
+      tester.getBottomLeft(find.byKey(const Key('negocio-n1'))).dy,
+      lessThanOrEqualTo(780 - 320),
+    );
+  });
+
+  testWidgets('en el mapa, el no elegido lleva aro', (tester) async {
+    movil(tester);
+    final servidor = ServidorFalso();
+    servidor.filas = [
+      ...servidor.filas,
+      {...servidor.filas.single, 'id': 'n2', 'lat': 22.41},
+    ];
+    await _abrir(tester, servidor);
+    await tester.tap(find.text('Mapa'));
+    await tester.pumpAndSettle();
+    BoxBorder? aro(String id) =>
+        (tester.widget<DecoratedBox>(find.byKey(Key('aro-$id'))).decoration
+                as BoxDecoration)
+            .border;
+    expect(aro('n1'), isNull);
+    expect(aro('n2'), isNotNull);
   });
 
   testWidgets('vacío y sin internet sin nada guardado', (tester) async {
