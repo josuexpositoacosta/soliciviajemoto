@@ -150,11 +150,54 @@ cumplir (licencia, disponible) · `42501` falta entrar. El mensaje se puede ense
   que los necesita delante.
 - Si un aviso falla, la operación queda guardada igual.
 
+**Con la app cerrada (7.1), apagado hasta probarlo en Cuba:** ver [abajo](#avisos-con-la-app-cerrada-71).
+
 **Ver venir al conductor (D9):** `solicitudes?select=…,conductor_en` → `{lat, lon, hace_s}` (segundos, no la hora: el reloj del teléfono
 puede ir mal) o vacío. Solo para el cliente de ese viaje, asignado, sin «Ya llegué», desde 45 min antes de la recogida hasta 12 h
 después; nunca una posición de hace más de 30 min. Los 45 min son los de `Cadencia.margenRecogida`: antes, el conductor está con
 otros clientes y no viene hacia este. `realtime.messages` guarda los avisos unos días: se borra el anterior de cada cliente, así que no
 queda el recorrido.
+
+## Avisos con la app cerrada (7.1)
+
+Por Firebase, con la función `avisos` de control, **apagada de fábrica**. Falta saber si llegan por la red de ETECSA: si no, se quita.
+
+`public.avisar()` → `privado.avisar_telefono()` → `pg_net` (después de confirmar; no hace esperar) → función `enviar-aviso` → Firebase → teléfono.
+Si algo de eso falla, el pedido y el aviso en vivo siguen igual.
+
+| Tipo | A quién | Cuándo | Ajuste | Al tocarlo |
+|---|---|---|---|---|
+| `pedido` | Conductor | Un cliente le eligió | `avi_elegido` | Inicio |
+| `viaje` | Conductor | Aceptan su oferta | `avi_elegido` | Inicio, con su viaje |
+| `ayuda` | Conductor | Alguien pide ayuda cerca (los mismos 20 del aviso en vivo) | `avi_ayuda` | La ayuda |
+| `precio` | Cliente | Oferta nueva, no al retirarla | `avi_precio` | Las ofertas |
+| `llego` | Cliente | «Ya llegué» | `avi_llego` | Su viaje |
+
+- `avi_minutos` (30): lo que espera un aviso a que vuelva internet. Del mismo tipo llega solo el último.
+- **Por Google pasa solo el tipo.** El texto lo pone la app, sin nombres, teléfonos ni sitios. Con la app delante no sale.
+- `privado.codigos_aviso`: uno por sesión, que es una cuenta en un teléfono. No lo lee nadie. Se escribe con `apuntar_codigo_aviso(p_codigo)` y se quita
+  con `quitar_codigo_aviso()`; se va solo al cerrar la sesión, al borrar la cuenta y cuando Firebase dice que ya no vale (`olvidar_codigos_aviso`, solo
+  para la función). Si ese teléfono entra con otra cuenta, pasa a la nueva.
+- La app pide el código solo con la función encendida y las notificaciones permitidas, y lo manda una vez: si no cambia, no gasta datos. Al cliente se le
+  pide el permiso al tener un pedido abierto.
+
+**Ponerlo en marcha** (nada de esto va en el repositorio):
+
+| Qué | Dónde |
+|---|---|
+| `google-services.json` con `com.josuexpositoacosta.soliciviajemoto` | En Actions, el secreto `GOOGLE_SERVICES_JSON` con el archivo entero; en la PC, `android/app/google-services.json`. Sin él se compila igual, sin avisos |
+| `FIREBASE_CUENTA_SERVICIO`: el JSON de una cuenta de servicio que pueda enviar mensajes | Secretos de las Edge Functions |
+| `AVISOS_CLAVE`: una clave larga al azar | Secretos de las Edge Functions, y la misma en Vault como `avisos_clave` |
+| La dirección de la función, `https://<ref>.supabase.co/functions/v1/enviar-aviso` | Vault, como `avisos_url` |
+
+Prueba de la función, antes de desplegarla: `deno test --no-lock --allow-env supabase/functions/enviar-aviso`.
+
+**Quitarlo:** apagar la función basta para que nadie reciba nada. Para borrarlo del todo:
+
+1. App: `lib/features/avisos/`, `AvisosFirebase.kt` y su prueba, y lo que los nombra en `app.dart`, `main.dart`, `funciones.dart`, `copia_local.dart`,
+   `MainActivity.kt`, `AndroidManifest.xml`, `build.gradle.kts` y `pruebas.yml`.
+2. Servidor: una migración que quite la línea de `avisar()`, las cuatro funciones, la tabla `privado.codigos_aviso` y la función `avisos` con sus ajustes;
+   `supabase/functions/enviar-aviso` y su apartado de `config.toml`; y los secretos.
 
 ## Archivo de viajes (4.3)
 
