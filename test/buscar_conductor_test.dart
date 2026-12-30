@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:soliciviajemoto/features/conductores/buscar_conductor_pantalla.d
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
 import 'package:soliciviajemoto/features/inicio/cercania.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
+import 'package:soliciviajemoto/features/niveles/insignia.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
@@ -63,6 +65,7 @@ Future<ConductoresFalso> abrir(
   WidgetTester tester, {
   TelefonoFalso? telefono,
   double escala = 1,
+  Map<String, Object> memoria = const {},
 }) async {
   final conductores = ConductoresFalso()..lista = [yunior, dayana];
   await arrancar(
@@ -72,6 +75,7 @@ Future<ConductoresFalso> abrir(
     conductores: conductores,
     telefono: telefono,
     escalaTexto: escala,
+    memoria: memoria,
   );
   await tocar(tester, 'destino-1');
   // Con el teléfono tumbado y la letra muy grande, el botón queda bajo el título y el «?»: hay que bajar.
@@ -209,6 +213,41 @@ void main() {
       expect(conductores.veces('buscar'), 2);
     },
   );
+
+  for (final escala in [1.4, 2.0]) {
+    testWidgets('sale el nivel del que lo enseña, con letra al ${(escala * 100).round()} %', (
+      tester,
+    ) async {
+      movil(tester);
+      final conductores =
+          await abrir(
+              tester,
+              escala: escala,
+              memoria: {
+                'copia.funciones': jsonEncode({
+                  'usuario': 'u1',
+                  'datos': {'v': 'a', 'niveles': <String, dynamic>{}},
+                }),
+              },
+            )
+            ..encontrados = [
+              Ficha.desde({
+                'id': 'f-lejana',
+                'nombre': 'Yunieski Mora',
+                'tipo': 'moto',
+                'nivel': 'Plata',
+              }),
+              rosa,
+            ];
+      await escribir(tester, 'yunieski');
+      await tocar(tester, 'boton-buscar');
+      expect(conductores.veces('buscar'), 1);
+      await traer(tester, 'hallado-f-lejana');
+      expect(find.byType(InsigniaNivel), findsOneWidget);
+      expect(find.text('Plata'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('los números, de uno en uno y al tocar; no se guardan', (
     tester,

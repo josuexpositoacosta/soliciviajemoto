@@ -35,6 +35,7 @@ class MiNivel {
     required this.ensena,
     this.aviso,
     this.vuelve,
+    this.topeCliente,
   });
 
   /// null si no se entiende.
@@ -69,6 +70,10 @@ class MiNivel {
         descuento: [for (final x in descuento) n(x)],
         ensena: f['ensena'] != false,
         vuelve: vuelve is int && vuelve > nivel && vuelve <= 3 ? vuelve : null,
+        topeCliente: switch (f['tope_cliente']) {
+          final int tope when tope > 0 => tope,
+          _ => null,
+        },
         aviso: switch (f['aviso']) {
           {
             'dias': final int dias,
@@ -100,6 +105,9 @@ class MiNivel {
 
   /// El nivel que recupera con un viaje.
   final int? vuelve;
+
+  /// Cuántos viajes al mes suman con el mismo cliente. null: todos.
+  final int? topeCliente;
 
   String get nombre => nombres[nivel - 1];
 }
