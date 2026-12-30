@@ -109,6 +109,9 @@ enum ParteCopia {
   misNegocios,
   negociosBorradores,
 
+  /// La foto de cada uno, sin subir (`ColaFotos`).
+  negociosFotos,
+
   /// Lo visto de los catálogos, y «Mi lista» de un negocio.
   negociosCatalogo,
   negociosLista,

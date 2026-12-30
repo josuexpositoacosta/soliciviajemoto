@@ -111,6 +111,7 @@ const conAyuda = <String, Map<String, GuiaAyuda>>{
 /// moneda, «Más», compartir) tampoco: cada opción ya dice lo que hace.
 const sinAyuda = <String, String>{
   'InicioPantalla': 'Solo la barra de abajo; cada pestaña tiene la suya.',
+  'FotoPantalla': 'Solo la foto de un negocio, para verla en grande.',
   'PantallaConPie': 'No es una pantalla: es el armazón de varias.',
 };
 

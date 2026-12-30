@@ -15,6 +15,7 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
 import 'package:soliciviajemoto/features/negocios/catalogo_pantalla.dart';
+import 'package:soliciviajemoto/features/negocios/foto_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_pantalla.dart';
@@ -255,6 +256,19 @@ class _NegocioPantallaState extends ConsumerState<NegocioPantalla> {
                 siNo: 'No hay ninguna app de mapas.',
               ).ignore(),
             ),
+            // Se baja solo si la pide: gasta datos.
+            if (ficha?.foto case final foto?)
+              _Accion(
+                key: const Key('ver-foto-negocio'),
+                icono: Icons.image,
+                texto: 'Ver foto',
+                alPulsar: () => FotoPantalla.abrir(
+                  context,
+                  nombre: n.nombre,
+                  negocio: n.id,
+                  foto: foto,
+                ),
+              ),
           ],
         ),
         if (_cargando) ...[
