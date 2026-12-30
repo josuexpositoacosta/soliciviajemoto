@@ -10,23 +10,21 @@ Estado: ⬜ pendiente · 🔄 en curso · 🧪 hecha, falta probar en el teléfo
 
 ## Esperan a Josué (29-12-2026)
 
-1. **Conectar el Samsung a la Wi-Fi, desbloquearlo** y ponerlo a cargar (el 29-12 por la tarde ya no estaba en la red): pasada de las dos apps nuevas (arreglos de hoy, «Pedir domicilio», Perfil, hora de Cuba, Negocios).
+1. **Desbloquear el Samsung** (30-12: conectado y cargando): pasada de las dos apps nuevas (arreglos de hoy, «Pedir domicilio», Perfil, hora de Cuba, Negocios).
 2. **«Prueba 2» de Firebase:** Wi-Fi del Samsung apagado, donde haya internet por datos; Claude la envía desde la consola (7.1).
 3. **Tarifa del cobro:** la pone Josué en control, Ajustes → Cobro. Sin ella no se cobra.
 4. **Clave de firma (G8):** cuando se cree, Josué sube la copia cifrada a su Drive.
 5. **Dos teléfonos a la vez:** falta el Xiaomi encendido.
 6. **Plazos de Versiones en control:** si guardó alguno desde noviembre, mirar que la fecha sea la que quería (el fallo de la hora la adelantaba un día; ya corregido).
 7. **Ayuda «?» del inicio:** «Pedir domicilio» no sale en ella porque ya tiene los 5 pasos que caben. ¿Quitar «Tus conductores» para ponerlo?
-8. **Horario y «Hago domicilios» de un negocio:** hoy cambian al momento, como el teléfono y la descripción. ¿Se quedan así o los revisa control?
-9. **Negocio rechazado:** qué contacto se le da al dueño para preguntar. Hoy solo puede corregir y volver a mandar.
-10. **Cuenta abierta en otro teléfono:** además del pago, ahí siguen los viajes ya acordados y el botón de ayuda. ¿Se dejan? (Recomendado: sí.)
-11. **Repaso de seguridad de las cuentas antes de cobrar:** está en el informe privado; pide un sí para empezar.
-12. **Actividades que se repiten:** cambiar la hora la cambia en todas las semanas. ¿Vale así?
-13. **Propuesta de actividad que nadie revisó a tiempo:** sale «pasada», sin aviso. ¿Basta?
-14. **Niveles, viajes con el mismo cliente:** ¿cuántos cuentan? (Recomendado: un tope, configurable en control. Hace falta antes de encender Niveles.)
-15. **Niveles, volver a subir:** a quien bajó por no trabajar le basta un viaje para recuperar su nivel. ¿Vale?
-16. **Niveles, al apagarlos:** se pierde el descuento de nivel en los cobros siguientes; lo que ya se debe no cambia. ¿Vale?
-17. **Actividades en control:** permiso para subir la rama `feat/actividades-control` al repositorio privado. El arreglo está hecho, sin comprobar.
+
+**Decidido por Josué el 30-12-2026:**
+
+- Niveles: con el mismo cliente cuentan 3 viajes al mes; el tope se enciende, se apaga y se cambia en control (8H4). Un viaje basta para recuperar el nivel. Al apagar Niveles se acaba su descuento en los cobros siguientes; lo ya debido no cambia.
+- Negocios: el horario y «Hago domicilios» cambian al momento. Al rechazado se le da el WhatsApp de ayuda; si está vacío, no sale (8F13).
+- Cuenta abierta en otro teléfono: siguen los viajes acordados y la ayuda.
+- Actividades: cambiar la hora de una que se repite la cambia en todas las semanas. La propuesta que nadie revisó sale «pasada», sin aviso.
+- Repaso de seguridad: sí, por pasos; primero solo se apunta (8K1). Bloquear necesita otro sí.
 
 ## Fase 0 · Cimientos ✅ (cerrada el 21-12-2026, probada en el teléfono)
 
@@ -372,6 +370,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8F10 | App: NE5, el producto en la fila de NE1, «Ver todo» en NE2, y marcar uno o varios artículos para preguntar o pedir a domicilio, sin cobro. **Hecha y unida (29-12-2026).** En el celular: el mensaje entero con 20 artículos, volver de WhatsApp y pedir a domicilio con la lista | P3 | 🏋️ | 8F3, 8F9, 8A0a | 🧪 |
 | 8F11 | App: NE6, añadir y cambiar artículos, «Hay» de un toque y cambios guardados sin red. **Hecha y unida (29-12-2026).** En el celular: sin datos, tocar «No hay», cambiar un precio, cerrar, abrir y volver a poner datos; «Deshacer»; más de 30 artículos | P3 | 🏋️ | 8F4, 8F9, 8A0a | 🧪 |
 | 8F12 | Control: ver el catálogo en CN2 y ocultar un artículo con su motivo. **Hecha y unida (29-12-2026).** En el celular: ocultar, deshacer, quitar una oferta y llegar desde una denuncia | P3 | 🪶 | 8F6, 8F9, 8A0b | 🧪 |
+| 8F13 | App: botón al WhatsApp de ayuda en un negocio rechazado | P3 | 🪶 | 8F4 | ⬜ |
 | V8F | Comprobación: alta, rechazo, publicación, precio viejo, vencimiento, categoría nueva sin cambiar la app, negocio con 300 artículos, agotar uno sin red, mandar una lista de varios y bytes por página. 8F7 y 8F8 no la frenan: se comprueban aparte | P3 | 🏋️ | 8F1–8F6, 8F9–8F12 | ⬜ |
 
 ### Grupo G · Actividades
@@ -380,7 +379,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 |---|---|---|---|---|---|
 | 8G1 | Base: actividades, repetición semanal, propuestas y limpieza | P3 | 🪶 | 8A2 | 🧪 |
 | 8G2 | App: AC1, AC2, proponer, capa del mapa y «Avisarme antes». **Hecha y unida (29-12-2026).** En el celular: que el aviso salga una sola vez y a su hora con la app cerrada, tras reiniciar y tras cambiar la hora; que el del pago siga igual; proponer sin datos; y el mapa fluido con la capa | P3 | 🏋️ | 8G1, 8A3 | 🧪 |
-| 8G3 | Control: CA1. Hecha; falta comprobar el último arreglo de una prueba (pregunta 17) | P3 | 🏋️ | 8G1, 8A4 | 🔄 |
+| 8G3 | Control: CA1. Hecha | P3 | 🏋️ | 8G1, 8A4 | 🔄 |
 | V8G | Comprobación: aviso sin red y con la app cerrada, repetir, borrar sola, y mapa sin gasto con la capa apagada | P3 | 🏋️ | 8G1–8G3 | ⬜ |
 
 ### Grupo H · Niveles
@@ -390,8 +389,14 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8H1 | Base: contador de viajes propio, subir, bajar avisando, km de más, descuento e insignia. **Hecha y aplicada (29-12-2026)**, apagada | P3 | 🪶 | 8D2, 8C2 | 🧪 |
 | 8H2 | App: NI1, aviso de subida e insignia en la ficha y la oferta. **Hecha y unida (29-12-2026).** En el celular: las tres columnas con letra grande y que la insignia no empuje el precio | P3 | 🏋️ | 8H1, 8A3 | 🧪 |
 | 8H3 | Control: nivel y su porqué en la ficha del conductor, y filtro. **Hecha y unida (29-12-2026).** En el celular: la ficha, el filtro y cambiar los tres nombres | P3 | 🏋️ | 8H1, 8A4 | 🧪 |
-| 8H4 | Base y pantallas: tope de viajes que cuentan con el mismo cliente (pregunta 14), de dónde sale el descuento en la ficha de control, contar aparte los descuentos por nivel y por invitar en la vista previa de una tarifa, y el nivel al buscar un conductor. **Antes de encender Niveles** | P3 | 🏋️ | 8H1–8H3 | ⬜ |
+| 8H4 | Base y pantallas: tope de viajes que cuentan con el mismo cliente (3 al mes; se enciende, se apaga y se cambia en control), de dónde sale el descuento en la ficha de control, contar aparte los descuentos por nivel y por invitar en la vista previa de una tarifa, y el nivel al buscar un conductor. **Antes de encender Niveles** | P3 | 🏋️ | 8H1–8H3 | 🔄 |
 | V8H | Comprobación: subir por viajes y por referidos, bajar, cambiar metas y que al nuevo no se le quite nada | P3 | 🏋️ | 8H1–8H3 | ⬜ |
+
+### Grupo K · Cuentas
+
+| # | Tarea | Prioridad | Peso | Depende de | Estado |
+|---|---|---|---|---|---|
+| 8K1 | Base: primer paso del repaso de seguridad de las cuentas, solo apuntar; control lo ve. No cambia nada para nadie. Antes de cobrar | P1 | 🏋️ | 8B16 | 🔄 |
 
 ### Grupo J · Control fácil de entender y con recorrido
 
