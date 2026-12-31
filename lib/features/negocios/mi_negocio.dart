@@ -417,7 +417,7 @@ class MisNegocios {
     this.borrados = const {},
   });
 
-  /// Los borrados desde que se abrió la app: lo ya buscado no los enseña.
+  /// Los que se sabe que ya no están desde que se abrió la app (borrados aquí, o al abrirlos): lo ya buscado no los enseña.
   final Set<String> borrados;
 
   final List<MiNegocio> filas;
@@ -534,6 +534,14 @@ class MisNegociosControl extends Notifier<MisNegocios> {
         },
       ),
     );
+  }
+
+  /// Al abrir su ficha, el servidor dijo que ya no está: sale de la lista sin buscar otra vez.
+  // shortcut: si vuelve a publicarse no se ve hasta reabrir la app; vaciarlo al buscar si llega a molestar.
+  Future<void> yaNoEsta(String id) async {
+    final r = ref;
+    await _lectura;
+    if (r.mounted) state = state.con(borrados: {...state.borrados, id});
   }
 
   /// Guarda lo escrito en el teléfono. Si no cambia nada, lo olvida.

@@ -6,6 +6,7 @@ import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/lugares/pedir_a.dart';
+import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocio.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
 import 'package:soliciviajemoto/features/negocios/por_mandar.dart';
@@ -63,6 +64,7 @@ mixin FichaDeNegocio<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           cargando = false;
           borrado = true;
         });
+        unawaited(ref.read(misNegociosProvider.notifier).yaNoEsta(id));
         return guardados.guardarFicha(id, null);
       }
       final g = sinRedPara(e) ? await guardados.ficha(id) : null;
