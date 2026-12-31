@@ -476,7 +476,25 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
         slivers: _texto.isEmpty ? _alAbrir(context) : _resultados(context),
       ),
     );
-    final pie = widget.pedir == null || _texto.isEmpty ? null : _pie(context);
+    final conPie = widget.pedir != null && _texto.isNotEmpty;
+    // Poco alto para la letra que hay: la recogida se acorta y, con el teclado, pasa al final de la lista; así el destino,
+    // el botón y algún resultado caben a la vez.
+    final medios = MediaQuery.of(context);
+    final apretado =
+        !baja &&
+        medios.size.height -
+                medios.viewInsets.bottom -
+                medios.padding.vertical <
+            medios.textScaler.scale(10) * 40;
+    final recogidaEnLista = conPie && apretado && medios.viewInsets.bottom > 0;
+    final pie = conPie
+        ? _pie(
+            context,
+            recogida: recogidaEnLista
+                ? null
+                : _filaRecogida(context, lineas: apretado ? 1 : null),
+          )
+        : null;
     Widget lista(List<Widget> slivers) => CustomScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: slivers,
@@ -496,6 +514,15 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
                       SliverToBoxAdapter(child: campo),
                     ],
                     cuerpo,
+                    if (recogidaEnLista)
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Medidas.m,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: _filaRecogida(context),
+                        ),
+                      ),
                     if (baja && pie != null) SliverToBoxAdapter(child: pie),
                   ]),
                 ),
@@ -508,13 +535,32 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
     );
   }
 
-  /// Dónde te recogen y «Pedir precios», que manda [_marcado]: el que se ve.
-  Widget _pie(BuildContext context) {
+  Widget _filaRecogida(BuildContext context, {int? lineas}) {
+    final recogida = _recogida;
+    return FilaPuesta(
+      key: const Key('recogida-al-buscar'),
+      icono: Icons.my_location,
+      color: Paleta.de(context).acento,
+      etiqueta: 'Te recogen en',
+      valor: _mirandoRecogida
+          ? 'Buscando tu posición…'
+          : recogida == null
+          ? 'Elegir en el mapa'
+          : recogida.direccion ??
+                (recogida.enMapa
+                    ? 'Punto elegido en el mapa'
+                    : 'Tu ubicación actual'),
+      lineas: lineas,
+      alPulsar: _cambiarRecogida,
+    );
+  }
+
+  /// Dónde te recogen, a dónde vas y «Pedir precios», que manda [_marcado]: el que se ve.
+  Widget _pie(BuildContext context, {Widget? recogida}) {
     final pedir = widget.pedir!;
     final p = Paleta.de(context);
     final marcado = _marcado;
-    final recogida = _recogida;
-    final sigue = pedir.seguir || recogida == null;
+    final sigue = pedir.seguir || _recogida == null;
     final teclado = MediaQuery.viewInsetsOf(context).bottom > 0;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -532,22 +578,22 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            FilaPuesta(
-              key: const Key('recogida-al-buscar'),
-              icono: Icons.my_location,
-              color: p.acento,
-              etiqueta: 'Te recogen en',
-              valor: _mirandoRecogida
-                  ? 'Buscando tu posición…'
-                  : recogida == null
-                  ? 'Elegir en el mapa'
-                  : recogida.direccion ??
-                        (recogida.enMapa
-                            ? 'Punto elegido en el mapa'
-                            : 'Tu ubicación actual'),
-              alPulsar: _cambiarRecogida,
-            ),
-            const SizedBox(height: Medidas.s),
+            if (recogida != null) ...[
+              recogida,
+              const SizedBox(height: Medidas.s),
+            ],
+            // La fila marcada puede haber quedado fuera de la vista: aquí se lee siempre.
+            if (marcado != null) ...[
+              FilaPuesta(
+                key: const Key('destino-al-buscar'),
+                icono: Icons.location_on,
+                etiqueta: 'Vas a',
+                valor: marcado.nombre,
+                lineas: 2,
+                alPulsar: null,
+              ),
+              const SizedBox(height: Medidas.xs),
+            ],
             // Con otra marca es otro botón: un toque empezado con la de antes no vale.
             KeyedSubtree(
               key: ValueKey(marcado),
