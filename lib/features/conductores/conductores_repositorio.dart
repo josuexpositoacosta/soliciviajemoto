@@ -18,6 +18,7 @@ class ConductorGuardado {
     this.ficha,
     this.disponible,
     this.guardadoEn,
+    this.nivel,
   });
 
   factory desde(Map<String, dynamic> f) => ConductorGuardado(
@@ -30,6 +31,7 @@ class ConductorGuardado {
     ficha: f['ficha'] as String?,
     disponible: f['disponible'] as bool?,
     guardadoEn: f['guardado_en'] as String?,
+    nivel: f['nivel'] as String?,
   );
 
   /// El de lo guardado, no el de la cuenta: sirve para quitarlo.
@@ -51,6 +53,9 @@ class ConductorGuardado {
   /// Cuándo se guardó, tal como lo dice el servidor: es el orden. null si aún no lo ha dicho.
   final String? guardadoEn;
 
+  /// El nombre de su nivel, si lo enseña y no es el primero.
+  final String? nivel;
+
   /// Lo que se sabe sin preguntar otra vez: si está disponible, no.
   ConductorGuardado get sinPreguntar => ConductorGuardado.desde(aMapa());
 
@@ -64,6 +69,7 @@ class ConductorGuardado {
     'telefono': ?telefono,
     'ficha': ?ficha,
     'guardado_en': ?guardadoEn,
+    'nivel': ?nivel,
   };
 }
 

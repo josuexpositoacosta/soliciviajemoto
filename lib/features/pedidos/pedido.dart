@@ -141,26 +141,36 @@ class Preferente {
 
 /// Una posición y cuánto hacía de ella al preguntar. No es una hora: el reloj del teléfono puede ir mal.
 class PosicionLeida {
-  const new(this.punto, this.hace);
+  const new(this.punto, this.hace, {this.aMano = false});
 
   factory desde(Map<String, dynamic> f) => PosicionLeida(
     _punto(f['lat'], f['lon'])!,
     Duration(seconds: _entero(f['hace_s']) ?? 0),
+    aMano: f['mano'] == true,
   );
 
   final LatLng punto;
   final Duration hace;
+
+  /// La puso él en el mapa y el GPS aún no la confirma.
+  final bool aMano;
 }
 
 /// La última vez que se supo dónde estaba el conductor, con la hora de este teléfono.
 class ConductorVisto {
-  const new(this.punto, this.hora);
+  const new(this.punto, this.hora, {this.aMano = false});
 
-  factory desde(Map<String, dynamic> f) =>
-      ConductorVisto(_punto(f['lat'], f['lon'])!, _horaFija(f['hora']));
+  factory desde(Map<String, dynamic> f) => ConductorVisto(
+    _punto(f['lat'], f['lon'])!,
+    _horaFija(f['hora']),
+    aMano: f['mano'] == true,
+  );
 
   final LatLng punto;
   final DateTime hora;
+
+  /// Como en [PosicionLeida].
+  final bool aMano;
 
   /// Un reloj atrasado después no da edades negativas.
   Duration edad(DateTime ahora) {
@@ -172,6 +182,7 @@ class ConductorVisto {
     'lat': punto.latitude,
     'lon': punto.longitude,
     'hora': hora.toUtc().toIso8601String(),
+    if (aMano) 'mano': true,
   };
 }
 

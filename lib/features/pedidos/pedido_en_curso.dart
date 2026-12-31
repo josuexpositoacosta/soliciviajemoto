@@ -423,19 +423,23 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     nuevo = nuevo?.con(
       conductor: leida == null || !identical(ultima, actual.conductor)
           ? ultima
-          : ConductorVisto(leida.punto, pedida.subtract(leida.hace)),
+          : ConductorVisto(
+              leida.punto,
+              pedida.subtract(leida.hace),
+              aMano: leida.aMano,
+            ),
     );
     poner(nuevo);
     return nuevo;
   }
 
-  /// Aviso en vivo: el conductor de [solicitudId] acaba de decir que está en [punto].
-  void moverConductor(String solicitudId, LatLng punto) {
+  /// Aviso en vivo: el conductor de [solicitudId] acaba de decir que está en [punto], y si lo puso él en el mapa.
+  void moverConductor(String solicitudId, LatLng punto, {bool aMano = false}) {
     final e = state.value;
     if (e == null || !e.asignada || e.solicitud.id != solicitudId) return;
     if (e.llegadaEn != null) return;
     final nuevo = e.conConductor(
-      ConductorVisto(punto, ref.read(relojProvider)()),
+      ConductorVisto(punto, ref.read(relojProvider)(), aMano: aMano),
     );
     state = AsyncData(nuevo);
     _guardarCopia(nuevo);

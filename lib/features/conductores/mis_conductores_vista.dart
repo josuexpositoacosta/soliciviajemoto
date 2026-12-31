@@ -832,6 +832,7 @@ class _Menu extends ConsumerWidget {
           marca: c.marca,
           color: c.color,
           disponible: disponible,
+          nivel: c.nivel,
         ),
         if (sePide)
           Boton(

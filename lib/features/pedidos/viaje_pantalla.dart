@@ -98,7 +98,9 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
         if (!_sinDatos) setState(() => _sinDatos = true);
       case TipoAviso.posicion:
         if ((a.solicitudId, a.punto) case (final id?, final punto?)) {
-          ref.read(pedidoEnCursoProvider.notifier).moverConductor(id, punto);
+          ref
+              .read(pedidoEnCursoProvider.notifier)
+              .moverConductor(id, punto, aMano: a.aMano);
         }
       case TipoAviso.ofertas ||
           TipoAviso.pedido ||
@@ -357,6 +359,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
         ?_loQueDijo(enCurso, viaje),
       ] else if (hora != null)
         '${d == null ? 'Te' : 'Lo'} recoge $nombre',
+      if (viene?.aMano ?? false) textoAMano,
     ];
     String titulo(ResumenCamino? r) => lleva
         ? '$nombre lleva tu paquete'

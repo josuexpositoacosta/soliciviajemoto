@@ -184,7 +184,7 @@ enum TipoAviso {
 }
 
 class Aviso {
-  const new(this.tipo, [this.solicitudId, this.punto]);
+  const new(this.tipo, [this.solicitudId, this.punto, this.aMano = false]);
 
   final TipoAviso tipo;
 
@@ -193,6 +193,9 @@ class Aviso {
 
   /// Solo en [TipoAviso.posicion] y [TipoAviso.auxilioPosicion].
   final LatLng? punto;
+
+  /// Solo en [TipoAviso.posicion]: [punto] lo puso él en el mapa y el GPS aún no lo confirma.
+  final bool aMano;
 }
 
 /// Avisos en vivo (Realtime). El canal se abre al escuchar el stream y se cierra al cancelar la suscripción: hay que

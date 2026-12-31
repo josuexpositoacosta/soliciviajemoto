@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dart';
@@ -200,6 +202,36 @@ void main() {
     expect(en('g2', 'boton-llamar'), findsNothing);
     expect(find.text('Su teléfono ahora no está disponible.'), findsOneWidget);
   });
+
+  for (final encendida in [true, false]) {
+    testWidgets(
+      'en su ficha ${encendida ? 'sale' : 'no sale'} su nivel con la función ${encendida ? 'encendida' : 'apagada'}',
+      (tester) async {
+        movil(tester);
+        final guardado = ConductorGuardado.desde({
+          ...yunior.aMapa(),
+          'nivel': 'Plata',
+        });
+        // La copia del teléfono también lo recuerda.
+        expect(guardado.sinPreguntar.nivel, 'Plata');
+        await abrir(
+          tester,
+          ConductoresFalso()..lista = [guardado],
+          memoria: {
+            'copia.funciones': jsonEncode({
+              'usuario': 'u1',
+              'datos': {
+                'v': 'a',
+                if (encendida) 'niveles': <String, dynamic>{},
+              },
+            }),
+          },
+        );
+        await tocarEn(tester, 'g1', 'menu-conductor');
+        expect(find.text('Plata'), encendida ? findsOneWidget : findsNothing);
+      },
+    );
+  }
 
   testWidgets('sin red llama igual; al conectar se borra lo que ya no está', (
     tester,
