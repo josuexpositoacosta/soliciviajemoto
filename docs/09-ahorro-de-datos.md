@@ -273,6 +273,7 @@ Documentación oficial, consultada el 22-12-2026:
 - «Mis conductores» se consulta al abrir la pestaña «Conductores» (como mucho una vez por minuto) y al volver la red
   si falló por eso, nunca en bucle. Lo que el
   servidor ya no devuelve se borra del teléfono, con su número. Sin red no se dice si están disponibles.
+- «Mi nivel» se consulta al abrir su pantalla y, al entrar en Perfil, solo si lo guardado tiene más de 6 h.
 - La ficha pública del conductor se consulta al abrir su perfil. Apagarla vale al momento y sin red: queda apuntado en el teléfono y se
   manda solo, aunque se cierre la app. Si se pierde la respuesta al encenderla, también se manda apagar.
 - Si se cancela o se descarta un pedido y no llega la respuesta, al volver la red se mira una vez qué hay abierto.

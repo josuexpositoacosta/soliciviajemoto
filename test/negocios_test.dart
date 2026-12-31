@@ -359,6 +359,19 @@ void main() {
     expect(find.text('Taller Los Pinos'), findsOneWidget);
   });
 
+  testWidgets('al abrir uno que ya no está, sale de la lista', (tester) async {
+    movil(tester);
+    final servidor = ServidorFalso();
+    await _abrir(tester, servidor);
+    servidor.rechaza = const PostgrestException(message: 'no', code: 'PT404');
+    await tocar(tester, 'negocio-n1');
+    expect(find.byKey(const Key('negocio-no-esta')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('negocio-n1')), findsNothing);
+    expect((await guardado())['copia.negocios'], isNot(contains('Los Pinos')));
+  });
+
   testWidgets('el borrado sale de lo ya buscado y de lo guardado', (
     tester,
   ) async {
