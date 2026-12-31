@@ -405,6 +405,12 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     setState(() => _elegido = id);
   }
 
+  /// La del aviso que tocó. Con un viaje delante el mapa es suyo: se ve en la lista.
+  void _verTocada(String id) {
+    ref.read(miradaProvider.notifier).ver(id);
+    _cambiarVista(enLista: _hayViaje(ref.read(conductorProvider)));
+  }
+
   void _abrirViaje(String id) {
     if (_elegido != null) setState(() => _elegido = null);
     context.push(Rutas.viajeConductor(id)).ignore();
@@ -416,6 +422,9 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     // Solo si la pantalla está delante: es cuando se consulta.
     ref.listen(miradaProvider.select((m) => m.nuevas.length), (antes, ahora) {
       if (ahora > (antes ?? 0)) HapticFeedback.lightImpact().ignore();
+    });
+    ref.listen(solicitudTocadaProvider, (_, tocada) {
+      if (tocada.id case final id?) _verTocada(id);
     });
     ref.listen(busquedaGpsProvider, (_, b) {
       if (b.encontrada case final l?) {
@@ -985,7 +994,10 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
 
   _Panel _sinSolicitudes(ConductorEstado estado) {
     final actualizar = ref.read(miradaProvider.notifier).actualizar;
-    if (estado.fallo case final fallo?) {
+    final buscaLaSuya = ref.watch(
+      solicitudTocadaProvider.select((t) => t.buscando),
+    );
+    if (estado.fallo case final fallo? when !buscaLaSuya) {
       return _Panel(
         [
           _Texto(
@@ -1008,7 +1020,9 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         ],
       );
     }
-    final (titulo, texto) = estado.sinPosicion
+    final (titulo, texto) = buscaLaSuya
+        ? ('Buscando tu solicitud…', 'Un cliente te eligió.')
+        : estado.sinPosicion
         ? (
             'Buscando tu ubicación…',
             'Sin ella no hay solicitudes. Si el GPS no llega, di dónde estás.',
