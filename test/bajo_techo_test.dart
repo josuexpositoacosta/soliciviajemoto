@@ -28,6 +28,11 @@ Future<void> _abrir(
     gps: gps,
     lugares: LugaresSantaClara(),
     escalaTexto: escala,
+    // La tira del inicio, que hace lo mismo, ya la cerró.
+    memoria: {
+      'copia.avisoUbicacion':
+          '{"usuario":"u1","datos":{"en":${ahoraPrueba.millisecondsSinceEpoch}}}',
+    },
   );
 }
 

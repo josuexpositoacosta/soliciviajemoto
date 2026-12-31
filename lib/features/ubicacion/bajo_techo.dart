@@ -6,6 +6,7 @@ import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/features/ubicacion/busqueda_gps.dart';
+import 'package:soliciviajemoto/features/ubicacion/tira_ubicacion.dart';
 import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 /// Si se ofrece «Ubicarme bajo techo»: mientras se busca sin satélites y `Gps.puedeAfinar`. Si dice que no, no se ofrece más
@@ -84,7 +85,8 @@ final bajoTechoProvider = NotifierProvider<BajoTecho, bool?>(BajoTecho.new);
 const textoBajoTecho =
     'Usa internet: Google recibe las redes cercanas. Puede que aquí no alcance.';
 
-/// El botón y lo que cuesta. Sin ofrecerse no ocupa nada, salvo con [guardarSitio].
+/// El botón y lo que cuesta. Sin ofrecerse no ocupa nada, salvo con [guardarSitio]. En el inicio, solo si no está la tira, que
+/// hace lo mismo.
 class BotonBajoTecho extends ConsumerWidget {
   const new({
     super.key,
@@ -94,13 +96,16 @@ class BotonBajoTecho extends ConsumerWidget {
 
   final double alto;
 
-  /// Con cosas que tocar debajo: su hueco está desde el principio y al salir no las empuja.
+  /// Fuera del inicio, con cosas que tocar debajo: su hueco está desde el principio y al salir no las empuja.
   final bool guardarSitio;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ofrece = ref.watch(bajoTechoProvider);
-    if (ofrece == null || !ofrece && !guardarSitio) {
+    if (ofrece == null ||
+        !guardarSitio &&
+            (!ofrece ||
+                ref.watch(tiraUbicacionProvider) == MejoraUbicacion.afinar)) {
       return const SizedBox.shrink();
     }
     final boton = Padding(

@@ -113,6 +113,45 @@ void main() {
     expect(_tira, findsNothing);
   });
 
+  for (final (quien, escala) in [('cliente', 1.0), ('conductor', 2.0)]) {
+    testWidgets('$quien bajo techo: sale a los 8 s de buscar y se queda, y no '
+        'hay otro botón para lo mismo', (tester) async {
+      final gps = GpsFalso(fallo: sinPosicion)..precisionApagada = true;
+      await abrir(
+        tester,
+        gps,
+        perfil: quien == 'conductor' ? inicio.conductor() : null,
+        escala: escala,
+      );
+      if (quien == 'conductor') {
+        // Sin buscar aún, ya está; y al buscar no se quita.
+        expect(_tira, findsOneWidget);
+        await tester.tap(find.byKey(const Key('interruptor-disponible')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('buscando-satelites')), findsOneWidget);
+      } else {
+        expect(_tira, findsNothing);
+        await tester.pump(const Duration(seconds: 9));
+        await tester.pumpAndSettle();
+      }
+      expect(_tira, findsOneWidget);
+      gps.senales.add(SenalGps.sinSatelites);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 61));
+      await tester.pumpAndSettle();
+      expect(_tira.hitTestable(), findsOneWidget);
+      expect(find.byKey(const Key('bajo-techo')), findsNothing);
+      expect(tester.takeException(), isNull);
+      expect(gps.cuadros, 0, reason: 'nunca se abre solo');
+
+      // Cerrada, queda el botón de siempre.
+      await tester.tap(find.byKey(const Key('cerrar-mejorar-ubicacion')));
+      await tester.pumpAndSettle();
+      expect(_tira, findsNothing);
+      expect(find.byKey(const Key('bajo-techo')), findsOneWidget);
+    });
+  }
+
   testWidgets('la ubicación apagada, solo al conductor', (tester) async {
     await abrir(
       tester,

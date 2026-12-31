@@ -96,22 +96,52 @@ class AvisoUbicacion extends Notifier<MejoraUbicacion?> {
 final avisoUbicacionProvider =
     NotifierProvider<AvisoUbicacion, MejoraUbicacion?>(AvisoUbicacion.new);
 
-/// En el mismo sitio que las novedades, y solo si no hay ninguna: nunca dos tiras a la vez. Ni en un viaje ni mientras se busca
-/// la posición, que ya dice lo suyo.
+/// Si la tira ya puede salir: enseguida o, con una búsqueda en marcha, cuando lleva un rato sin dar con él, como bajo techo. Una
+/// vez fuera, otra búsqueda no la quita: parpadearía.
+class EsperaTira extends Notifier<bool> {
+  static const cuanto = Duration(seconds: 8);
+
+  @override
+  bool build() {
+    if (ref.read(busquedaGpsProvider).fase == FaseBusqueda.parada) return true;
+    final reloj = Timer(cuanto, () => state = true);
+    ref
+      ..onDispose(reloj.cancel)
+      ..listen(busquedaGpsProvider.select((b) => b.fase), (_, fase) {
+        if (fase != FaseBusqueda.parada) return;
+        reloj.cancel();
+        state = true;
+      });
+    return false;
+  }
+}
+
+final esperaTiraProvider = NotifierProvider<EsperaTira, bool>(EsperaTira.new);
+
+/// Lo que dice la tira del inicio ahora mismo; null si no sale. Solo sin novedades, que van en el mismo sitio: nunca dos tiras a
+/// la vez. Ni en un viaje, ni para decir que está apagada mientras se busca, que ya se dice.
+final tiraUbicacionProvider = Provider.autoDispose<MejoraUbicacion?>((ref) {
+  final que = ref.watch(avisoUbicacionProvider);
+  if (que == null ||
+      ref.watch(novedadesProvider).isNotEmpty ||
+      (ref.watch(enViajeProvider) ?? true)) {
+    return null;
+  }
+  final fase = ref.watch(busquedaGpsProvider.select((b) => b.fase));
+  if (fase == FaseBusqueda.apagada ||
+      fase != FaseBusqueda.parada && que == MejoraUbicacion.encender) {
+    return null;
+  }
+  return ref.watch(esperaTiraProvider) ? que : null;
+});
+
 class TiraUbicacion extends ConsumerWidget {
   const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final que = ref.watch(avisoUbicacionProvider);
-    if (que == null ||
-        ref.watch(novedadesProvider).isNotEmpty ||
-        (ref.watch(enViajeProvider) ?? true) ||
-        ref.watch(
-          busquedaGpsProvider.select((b) => b.fase != FaseBusqueda.parada),
-        )) {
-      return const SizedBox.shrink();
-    }
+    final que = ref.watch(tiraUbicacionProvider);
+    if (que == null) return const SizedBox.shrink();
     final p = Paleta.de(context);
     final control = ref.read(avisoUbicacionProvider.notifier);
     return Material(
