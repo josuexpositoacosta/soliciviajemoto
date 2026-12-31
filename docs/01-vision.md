@@ -3,7 +3,7 @@
 ## Qué es
 
 Un servicio de transporte por encargo tipo «el cliente propone el viaje y los conductores ofertan precio».
-Cliente y conductor están en **la misma ciudad**; la app usa el **GPS del teléfono** para
+Cliente y conductor están **cerca** (hasta 10 km al empezar; se cambia en control), aunque sean de ciudades distintas; la app usa el **GPS del teléfono** para
 enseñar y avisar solo a los que están **más cerca**.
 
 No está pensado para un país concreto: la ciudad se detecta por la ubicación.

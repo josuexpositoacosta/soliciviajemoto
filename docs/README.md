@@ -26,7 +26,7 @@ Todo lo que hay que saber del proyecto. Antes de tocar código, leer esto.
 ## Resumen en 5 líneas
 
 1. **Dos APK responsivas, en dos repositorios**, que comparten un mismo backend (Supabase).
-2. **SoliciViajeMoto (Flutter):** el cliente pide un transporte; los conductores **más cercanos de su misma ciudad** (por GPS) le ofrecen precio y él elige. Los viajes quedan **archivados** para volver a llamar a ese conductor otro día.
+2. **SoliciViajeMoto (Flutter):** el cliente pide un transporte; los conductores **más cercanos** (por GPS, hasta 10 km; se cambia en control) le ofrecen precio y él elige. Los viajes quedan **archivados** para volver a llamar a ese conductor otro día.
 3. **App de control (Flutter, antes Admin en Angular):** gestiona **licencias** (todos los usuarios, **una por teléfono**) y **supervisa quién usa** SoliciViajeMoto.
 4. **Modelo de negocio:** se entrega gratis, se mira quién la usa, se desactiva a quien no la usa y a quien la usa se le ofrece **suscripción de pago**.
 5. **Registro con la cuenta de Google** del teléfono. GitHub: cuenta **josuexpositoacosta**, repositorios **públicos** por ahora.

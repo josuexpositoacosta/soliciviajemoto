@@ -316,7 +316,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 | 8B15 | App: **diario del pago**: escribir y comprobar cada paso antes de darlo; no se pierde al salir, con la memoria llena ni al actualizar. Va antes que 8B3. **Hecha y en verde (28-12-2026).** `pagoGuardadoProvider`; falta mandar el id cuando esté 8B2. En el celular, con una cuenta a la que le toque pagar: forzar el cierre a mitad, salir y entrar, avisar sin red y actualizar con un pago a medias | P2 | 🏋️ | 8.0 | 🧪 |
 | 8B16 | App y base: «Mi pago» también en «Tu cuenta está en otro teléfono». **Hecha, unida y aplicada (29-12-2026).** Falta verla con dos teléfonos | P2 | 🏋️ | 8B2, 8B4 | 🧪 |
 | 8B17 | Base: cruce del SMS de quien cobra con el número del conductor, y ajuste `pago_a_mano`. Además, `mi_pago` manda `tarjeta_gracia_dias`: hoy la app usa 7 días fijos. **Hecha y aplicada en la nube (29-12-2026), 43 de 43 pruebas.** En el celular: «Tu pago» con internet y sin él, y el texto de `pago_a_mano` en control. Control ya pinta «Puede ser de…» (con 8J8) **Samsung, 29/30-12-2026:** la parte de control, bien; falta «Tu pago» con internet y sin él | P2 | 🪶 | 8B2 | 🧪 |
-| 8B18 | Control: leer y enviar con la app cerrada | P3 | 🏋️ | 8B11 | ⬜ |
+| 8B18 | Control: leer y enviar con la app cerrada. Hecho en `f24fd76`; falta verlo en el celular con un SMS real de Transfermóvil | P3 | 🏋️ | 8B11 | 🧪 |
 | V8B | Comprobación con una transferencia real: permitir, negar, tarde, sin datos y viaje en marcha al cumplirse las horas. Además: teléfono de cobro apagado más horas que el tope, pago cortado a mitad, dos pagos, tarjeta cambiada, control reinstalado y app vieja. Se hace junto a V6 | P2 | 🏋️ | 8B1–8B13 | ⬜ |
 
 ### Grupo C · Domicilio
@@ -400,7 +400,7 @@ Cada función sale apagada y se enciende desde control. Cada tarea de app lleva 
 |---|---|---|---|---|---|
 | 8K1 | Base: primer paso del repaso de seguridad de las cuentas, solo apuntar; control lo ve. No cambia nada para nadie. Antes de cobrar | P1 | 🏋️ | 8B16 | 🧪 |
 | 8K2 | Control: ver la foto de un negocio antes de aprobarla y motivo «La foto no es del negocio»; lista de cuentas de la 8K1; «Ver más» en los historiales; y lo que deje la 8H4. **La foto, antes de encender Negocios** | P2 | 🏋️ | 8F5, 8A0c, 8H4, 8K1 | 🧪 |
-| 8K3 | «Borrar mi cuenta» al final de Perfil, para los dos: base (`20261230210000`, **sin aplicar**), pantalla y pruebas ([03](03-datos.md#borrar-la-cuenta)). En el celular: con una cuenta de prueba, borrar, volver a entrar con el mismo Google y que un segundo teléfono salga solo | P1 | 🏋️ | 8K1 | 🧪 |
+| 8K3 | «Borrar mi cuenta» al final de Perfil, para los dos: base (`20261230210000`, aplicada), pantalla y pruebas ([03](03-datos.md#borrar-la-cuenta)). En el celular: con una cuenta de prueba, borrar, volver a entrar con el mismo Google y que un segundo teléfono salga solo | P1 | 🏋️ | 8K1 | 🧪 |
 
 ### Grupo J · Control fácil de entender y con recorrido
 
@@ -434,7 +434,7 @@ Lo que se ve hoy: al abrir como cliente, la hoja enseña «Pedir viaje» y una p
 |---|---|---|---|---|---|
 | 8L0 | Láminas: tres opciones del inicio del cliente, y «hoy → ahora» de las demás pantallas principales de cliente y conductor, con una tabla que diga dónde queda cada función. **Lo aprueba Josué antes de programar** | P1 | 🪶 | — | ✅ |
 | 8L1 | App: lo aprobado, por piezas: a) inicio del cliente y conductor tocado; b) pedir, buscar destino y domicilio; c) esperar, elegir y viaje; d) inicio del conductor y dar precio; e) viaje del conductor, Mi día, Conductores y perfiles; f) base: quién lleva domicilios; g) negocios en la hoja, tras a) | P1 | 🏋️ | 8L0 | 🧪 |
-| V8L | Comprobación en un celular con alguien que no conozca la app: pedir un conductor sin ayuda, contando toques **30-12-2026, Samsung:** el cliente entero, bien: pedir a uno, 3 toques más escribir el destino; a todos con destino repetido, 2. Falta el conductor, domicilio, negocios y letra grande | P1 | 🏋️ | 8L1 | 🔄 |
+| V8L | Comprobación en un celular con alguien que no conozca la app: pedir un conductor sin ayuda, contando toques **30-12-2026, Samsung:** el cliente entero, bien: pedir a uno, 3 toques más escribir el destino; a todos con destino repetido, 2. Conductor, domicilio, negocios y letra al 200 %, vistos en el Samsung el mismo día. Falta la persona que no conozca la app | P1 | 🏋️ | 8L1 | 🔄 |
 
 ### Grupo I · Cierre
 

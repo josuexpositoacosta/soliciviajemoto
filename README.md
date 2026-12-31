@@ -1,7 +1,7 @@
 # SoliciViajeMoto
 
-App de transporte por encargo: el cliente pide un viaje y los conductores **más cercanos de su misma ciudad**
-(por GPS) le ofrecen precio; el cliente elige. Los viajes quedan archivados para volver a
+App de transporte por encargo: el cliente pide un viaje y los conductores **más cercanos** (por GPS), aunque sean
+de otra ciudad, le ofrecen precio; el cliente elige. Los viajes quedan archivados para volver a
 llamar a ese conductor otro día.
 
 - **App:** Flutter (Android) — modos Cliente y Conductor.
