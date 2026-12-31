@@ -15,9 +15,9 @@ insert into public.perfiles (id, nombre, rol, ciudad, telefono, telefono_visible
   (pg_temp.id('a1'), 'Ana', 'conductor', 'Mar', '+53 5 970 0001', true), (pg_temp.id('a2'), 'Abel', 'conductor', 'Mar', '+53 5 970 0002', true);
 insert into public.vehiculos (conductor_id, tipo, marca, chapa, color)
 select pg_temp.id(s), 'moto', 'Suzuki', 'P97000' || right(s, 1), 'Roja' from unnest(array['a1', 'a2']) s;
-insert into public.licencias (usuario_id, desde, conductor_desde, hasta)
-select pg_temp.id(s), now() - interval '90 days', now() - interval '90 days', now() + interval '30 days' from unnest(array['a1', 'a2']) s
-on conflict (usuario_id) do update set desde = excluded.desde, conductor_desde = excluded.conductor_desde, hasta = excluded.hasta;
+insert into public.licencias (usuario_id, conductor_desde, hasta)
+select pg_temp.id(s), now() - interval '90 days', now() + interval '30 days' from unnest(array['a1', 'a2']) s
+on conflict (usuario_id) do update set conductor_desde = excluded.conductor_desde, hasta = excluded.hasta;
 insert into public.fichas_publicas (id, conductor_id) values ('nivelpunto70', pg_temp.id('a1'));
 insert into public.conductores_guardados (id, cliente_id, conductor_id) values
   (pg_temp.id('b1'), pg_temp.id('c1'), pg_temp.id('a1')), (pg_temp.id('b2'), pg_temp.id('c1'), pg_temp.id('a2'));
@@ -54,9 +54,9 @@ begin
   update privado.niveles set nivel = 1 where usuario_id = pg_temp.id('a1');
   assert pg_temp.guardado('b1') = sin, 'el primero no lleva';
   update privado.niveles set nivel = 3 where usuario_id = pg_temp.id('a1');
-  update public.licencias set hasta = now() - interval '60 days' where usuario_id = pg_temp.id('a1');
+  update public.licencias set estado = 'desactivada' where usuario_id = pg_temp.id('a1');
   assert not public.licencia_activa(pg_temp.id('a1')) and not pg_temp.guardado('b1') ? 'nivel', 'en pausa';
-  update public.licencias set hasta = now() + interval '30 days' where usuario_id = pg_temp.id('a1');
+  update public.licencias set estado = 'activa' where usuario_id = pg_temp.id('a1');
   assert pg_temp.guardado('b1') = con;
 end $$;
 
