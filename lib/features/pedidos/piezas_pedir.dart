@@ -11,27 +11,35 @@ class FilaPuesta extends StatelessWidget {
     super.key,
     this.color,
     this.debajo,
+    this.lineas,
   });
 
   final IconData icono;
   final String etiqueta;
   final String valor;
-  final VoidCallback alPulsar;
+
+  /// null: solo se lee; sin flecha ni alto de botón.
+  final VoidCallback? alPulsar;
 
   /// El del icono; si no, el amarillo.
   final Color? color;
   final Widget? debajo;
 
+  /// Tope de líneas de [valor]; sin él, las que ocupe.
+  final int? lineas;
+
   @override
   Widget build(BuildContext context) {
     final p = Paleta.de(context);
     return Semantics(
-      button: true,
+      button: alPulsar != null,
       child: InkWell(
         borderRadius: BorderRadius.circular(Medidas.radioS),
         onTap: alPulsar,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Medidas.altoToque),
+          constraints: BoxConstraints(
+            minHeight: alPulsar == null ? 0 : Medidas.altoToque,
+          ),
           child: Row(
             children: [
               Icon(icono, size: 24, color: color ?? p.primarioTexto),
@@ -51,6 +59,8 @@ class FilaPuesta extends StatelessWidget {
                     ),
                     Text(
                       valor,
+                      maxLines: lineas,
+                      overflow: lineas == null ? null : TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: Letra.cuerpo,
                         fontWeight: FontWeight.w700,
@@ -61,8 +71,10 @@ class FilaPuesta extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: Medidas.s),
-              Icon(Icons.chevron_right, color: p.tenue),
+              if (alPulsar != null) ...[
+                const SizedBox(width: Medidas.s),
+                Icon(Icons.chevron_right, color: p.tenue),
+              ],
             ],
           ),
         ),
