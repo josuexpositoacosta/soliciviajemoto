@@ -104,6 +104,46 @@ void main() {
     expect(pedidos.llamadas.length, antes);
   });
 
+  testWidgets('si puso su punto a mano se dice, hasta que llegue uno del GPS', (
+    tester,
+  ) async {
+    movil(tester);
+    final (pedidos, avisos) = await viniendo(tester);
+    expect(find.text(textoAMano), findsNothing);
+    // Por la consulta.
+    pedidos.posiciones['s1'] = const PosicionLeida(
+      lejos,
+      Duration(seconds: 90),
+      aMano: true,
+    );
+    avisos.emitir(const Aviso(TipoAviso.conectado));
+    await tester.pumpAndSettle();
+    expect(find.text(textoAMano), findsOneWidget);
+    expect(detalle(tester), 'Visto hace 1 min');
+    expect(tester.takeException(), isNull);
+    // En vivo, lo dice cada aviso.
+    Future<void> avisa(Map<String, dynamic> datos) async {
+      avisos.emitir(
+        avisoDe(TipoAviso.posicion, {
+          'payload': {
+            'solicitud': 's1',
+            'lat': 22.41,
+            'lon': -79.9647,
+            ...datos,
+          },
+        }),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await avisa({});
+    expect(find.text(textoAMano), findsNothing);
+    await avisa({'mano': true});
+    expect(find.text(textoAMano), findsOneWidget);
+    await avisa({});
+    expect(find.text(textoAMano), findsNothing);
+  });
+
   testWidgets('el aviso de otro viaje no lo mueve', (tester) async {
     movil(tester);
     final (_, avisos) = await viniendo(tester);
@@ -299,6 +339,10 @@ void main() {
 
     final visto = ConductorVisto(cerca, DateTime.utc(2026, 12, 22, 15));
     expect(ConductorVisto.desde(visto.aMapa()).aMapa(), visto.aMapa());
+    // Un servidor o una copia de antes no dicen si lo puso a mano.
+    expect((s.conductor!.aMano, visto.aMano), (false, false));
+    final puesto = ConductorVisto(cerca, visto.hora, aMano: true);
+    expect(ConductorVisto.desde(puesto.aMapa()).aMano, isTrue);
     // Con el reloj atrasado después, no sale «hace -5 min».
     expect(visto.edad(DateTime.utc(2026, 12, 22, 14, 55)), Duration.zero);
   });

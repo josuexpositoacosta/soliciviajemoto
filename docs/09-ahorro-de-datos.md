@@ -163,7 +163,7 @@ Requisito del usuario (23-12-2026): el GPS debe funcionar «sin datos ni wifi, n
 - **«Decir dónde estoy», del conductor** (30-12-2026): desde el primer segundo de búsqueda, sin esperar los 20 s. El GPS sigue encendido y corrige
   el punto con la primera lectura buena, o con una mala que diga seguro que está lejos (la regla de `CorreccionUbicacion`).
   - Un corte de red no lo borra (una lectura del GPS sí caduca), y queda en el teléfono para cuando se reabra la app.
-  - Se repite cada 10 min como cualquier posición: no gasta más. Al cliente le cuesta unos 12 bytes en cada mapa u oferta de quien lo puso y, en los demás,
+  - Se repite cada 10 min como cualquier posición: no gasta más. Al cliente le cuesta unos 12 bytes en cada mapa, oferta o posición en vivo de quien lo puso y, en los demás,
     solo el nombre de una columna vacía en las ofertas.
   - A las 3 h se le pregunta «¿Sigues aquí?», y también con 20 min con red y sin posición. Sin respuesta en 10 min deja de estar disponible. Con la app
     escondida sale en la notificación, con «Sigo aquí». En un viaje no se pregunta.

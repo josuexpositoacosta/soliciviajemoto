@@ -147,6 +147,7 @@ class PedidosFalso implements PedidosRepositorio {
         'lat': p.punto.latitude,
         'lon': p.punto.longitude,
         'hace_s': p.hace.inSeconds,
+        if (p.aMano) 'mano': true,
       },
     });
   });

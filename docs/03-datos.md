@@ -81,8 +81,9 @@ Contrato que siguen las dos apps:
 
 ### El punto puesto a mano
 
-- Solo un conductor con sesión. Queda marcado en `perfiles.ubicacion_a_mano` y el cliente lo ve en la ficha (`mano`) y en su precio (`a_mano`), que
-  solo viajan cuando es que sí. `enviar_posicion` no cambia para las apps instaladas: con un punto distinto quita la marca.
+- Solo un conductor con sesión. Queda marcado en `perfiles.ubicacion_a_mano` y el cliente lo ve en la ficha (`mano`), en su precio (`a_mano`) y
+  mientras viene a recogerle (`mano`, en `conductor_en` y en el aviso `posicion`), que solo viajan cuando es que sí.
+  `enviar_posicion` no cambia para las apps instaladas: con un punto distinto quita la marca.
 - **No puede estar muy lejos** de su última posición: 3 km y uno más por cada minuto que haya pasado. Si no, `23514` con `detail` `lejos`.
   Sin última posición se acepta.
 - Los ajustes son la función sin interruptor `ubicacion`: `ubi_km`, `ubi_km_min`, `ubi_horas`, `ubi_sin_gps`, `ubi_espera` y `ubi_aviso`. Los
@@ -146,7 +147,7 @@ Columnas que devuelven:
 Códigos de error: `PT404` no existe o no es tuyo · `PT409` el estado ya no lo permite · `23514` dato no válido o regla sin
 cumplir (licencia, disponible) · `42501` falta entrar. El mensaje se puede enseñar tal cual.
 
-**Avisos en vivo:** canales privados; cada uno solo escucha los suyos. Todos llevan `{"solicitud": "<id>"}`; `posicion` lleva además `lat` y `lon`.
+**Avisos en vivo:** canales privados; cada uno solo escucha los suyos. Todos llevan `{"solicitud": "<id>"}`; `posicion` lleva además `lat`, `lon` y, si la puso a mano, `mano`.
 
 | Canal | Evento | Cuándo | La app pide |
 |---|---|---|---|
@@ -164,7 +165,7 @@ cumplir (licencia, disponible) · `42501` falta entrar. El mensaje se puede ense
 **Con la app cerrada (7.1), apagado hasta probarlo en Cuba:** ver [abajo](#avisos-con-la-app-cerrada-71).
 
 **Ver venir al conductor (D9):** `solicitudes?select=…,conductor_en` → `{lat, lon, hace_s}` (segundos, no la hora: el reloj del teléfono
-puede ir mal) o vacío. Solo para el cliente de ese viaje, asignado, sin «Ya llegué», desde 45 min antes de la recogida hasta 12 h
+puede ir mal), con `mano` si la puso a mano, o vacío. Solo para el cliente de ese viaje, asignado, sin «Ya llegué», desde 45 min antes de la recogida hasta 12 h
 después; nunca una posición de hace más de 30 min. Los 45 min son los de `Cadencia.margenRecogida`: antes, el conductor está con
 otros clientes y no viene hacia este. `realtime.messages` guarda los avisos unos días: se borra el anterior de cada cliente, así que no
 queda el recorrido.
@@ -338,7 +339,7 @@ solo `numeros_de_ficha` (y el teléfono, `mis_conductores`).
 | `guardar_conductor(p_solicitud)` | Cliente | Guarda en «Mis conductores» al del viaje **terminado** y devuelve el `id` de lo guardado. Máximo 100 |
 | `quitar_conductor(p_id)` | Cliente | Lo quita |
 | `mis_conductores()` | Cliente | `id`, `nombre`, `telefono`, `tipo`, `marca`, `color`, `ficha`, `disponible`. El último guardado, primero |
-| `mis_conductores_por_partes(p_antes, p_antes_id, p_cuantos)` | Cliente | Lo mismo, de 20 en 20 (50 como mucho). `p_antes*`: `guardado_en` e `id` del último recibido |
+| `mis_conductores_por_partes(p_antes, p_antes_id, p_cuantos)` | Cliente | Lo mismo y `nivel` (como en `fichas`, solo si lo hay), de 20 en 20 (50 como mucho). `p_antes*`: `guardado_en` e `id` del último recibido |
 | `control_cambios(p_que, p_persona, p_antes)` | Control | Quién cambió qué, de 20 en 20 y lo último primero: `ajustes`, `funciones` o la `licencia` de una persona |
 | `permitir_guardarme(p_permitir)` | Conductor | Con `false` sale de todas las listas y nadie puede volver a guardarlo. Se lee en `perfiles.guardable` |
 

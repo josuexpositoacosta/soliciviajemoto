@@ -443,8 +443,7 @@ class SupabaseAvisosPedidos implements AvisosPedidos {
       for (final evento in eventos) {
         canal.onBroadcast(
           event: evento.evento,
-          callback: (mensaje) =>
-              emitir(Aviso(evento, solicitudDe(mensaje), puntoDe(mensaje))),
+          callback: (mensaje) => emitir(avisoDe(evento, mensaje)),
         );
       }
       canal.subscribe(alCambiar);
@@ -481,6 +480,13 @@ class _CanalSupabase implements CanalAbierto {
   @override
   Future<void> cortarConexion() => _realtime.disconnect();
 }
+
+Aviso avisoDe(TipoAviso tipo, Map<String, dynamic> mensaje) => Aviso(
+  tipo,
+  solicitudDe(mensaje),
+  puntoDe(mensaje),
+  _datosDe(mensaje)['mano'] == true,
+);
 
 /// El id de la solicitud en un mensaje de Realtime: `{event, type, payload: {solicitud}}`. La posición de quien va a ayudar
 /// lo trae en `auxilio`.
