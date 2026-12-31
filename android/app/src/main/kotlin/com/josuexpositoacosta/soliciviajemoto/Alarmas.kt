@@ -52,8 +52,6 @@ object Alarmas {
                 .setStyle(Notification.BigTextStyle().bigText(texto))
                 .setContentIntent(abrir)
                 .setAutoCancel(true)
-                // Con grupo propio, Android no lo junta con «Estás disponible»: el primer toque solo lo desplegaría.
-                .apply { if (urgente) setGroup("aviso-$numero") }
                 .build(),
         )
     }
