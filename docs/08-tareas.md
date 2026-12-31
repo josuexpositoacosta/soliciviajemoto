@@ -185,7 +185,7 @@ servidor, lo que se pinta en el mapa y el cálculo, **sin quitar funciones ya de
 | R4 | Conductor: camino hasta el cliente y después hasta el destino | P1 | 🏋️ | R3, U2 | 🧪 |
 | R5 | Cliente: camino hasta un lugar o un conductor, y el de quien viene a recogerle **Unida** (`feat/r5-inicio` y `feat/u2-viaje`): camino por calles en el inicio y en «Tu pedido». Falta verlo en el celular | P1 | 🏋️ | R3, D9, U2 | 🧪 |
 | O1 | Medir y aligerar lo que baja, lo que se pinta y lo que se calcula, sin quitar funciones. Primera ronda en [14](14-rutas-y-optimizacion.md#primera-ronda-o1-22-12-2026); falta medir en el Redmi | P1 | 🏋️ | D1–D13 | 🧪 |
-| O2 | Token de sesión más corto (gancho de Supabase Auth): unos 800 bytes menos por petición, calculado. **Activado el 30-12-2026**; las dos apps renovaron su sesión en el Samsung. Falta una entrada nueva con Google. Ver [09](09-ahorro-de-datos.md#token-más-corto-o2-activo) | P1 | 🪶 | O1 | 🧪 |
+| O2 | Token de sesión más corto (gancho de Supabase Auth): unos 800 bytes menos por petición, calculado. **Activado el 30-12-2026**; las dos apps renovaron su sesión en el Samsung y una entrada nueva con Google fue bien (31-12). Ver [09](09-ahorro-de-datos.md#token-más-corto-o2-activo) | P1 | 🪶 | O1 | ✅ |
 | U1 | Experiencia de usuario en todas las pantallas, tarea por tarea, en el lienzo. El mapa actual se queda como base; lengüetas solo donde ayuden. Pedido el 22-12-2026: tomar como referencia cómo se organiza y se usa Google Maps (no su marca) y que cada pantalla lleve todo lo de hoy y lo decidido en el plan. Lo aprueba el usuario antes de construir | P1 | 🏋️ | D1–D12 | ✅ Aprobado el 23-12-2026: inicio A (buscador arriba), elegir oferta A (de un toque), conductor B (el mapa primero) |
 | U2 | Construir el rediseño aprobado. Las cinco partes, construidas y unidas; falta comprobarlas (V2d) | P1 | 🏋️ | U1 | 🧪 |
 | U2a | Pedir, esperar y ofertas (`feat/u2-pedir`) | — | — | — | 🧪 |
@@ -264,7 +264,7 @@ Repositorio privado `soliciviajemoto-supervision`, en Flutter. Va **a la vez** q
 | # | Tarea | Prioridad | Peso | Depende de | Estado |
 |---|---|---|---|---|---|
 | H3 | Ayuda «?» en la app de control | P2 | 🏋️ | H1, S6, P4 | 🧪 |
-| H4 | Tres guías en PDF (cliente, conductor y control), por un subagente, con capturas reales y datos inventados. **27-12-2026:** esperan a los grupos de la ola 8 que vayan en la primera entrega, para no repetir capturas; cada grupo posterior añade su capítulo | P2 | 🏋️ | H2, H3, V6, V8B, V8C, V8D, V8J | ⬜ |
+| H4 | Dos guías en PDF para personas no técnicas (viajes, con cliente y conductor, y control; pedido de Josué, 31-12-2026), por un subagente, con lo que hay que tocar marcado en cada foto, con capturas reales y datos inventados. **27-12-2026:** esperan a los grupos de la ola 8 que vayan en la primera entrega, para no repetir capturas; cada grupo posterior añade su capítulo | P2 | 🏋️ | H2, H3, V6, V8B, V8C, V8D, V8J | 🔄 |
 | Z2 | **Recordar al usuario** ver lo de Firebase y los avisos (7.1, ola 3) cuando todo lo demás esté terminado. Lo pidió el 23-12-2026. **27-12-2026:** se adelanta a antes del grupo E (ola 8): con la app cerrada, el auxilio depende de estos avisos | P2 | 🪶 | V8D | ⬜ |
 | Z1 | Publicar en Apklis Antes: `USE_EXACT_ALARM` (actividades, «Avisarme antes») está restringido en Google Play; no afecta a GitHub ni a Apklis | P3 | 🪶 | G8, registro del usuario | ⏸️ |
 
