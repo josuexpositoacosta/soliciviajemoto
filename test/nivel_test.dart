@@ -207,6 +207,35 @@ void main() {
     expect(find.text('Ves solicitudes 2 km más lejos'), findsOneWidget);
   });
 
+  testWidgets('el cuadro del perfil se refresca al entrar solo si es viejo', (
+    tester,
+  ) async {
+    movil(tester, alto: 1600);
+    final servidor = ServidorFalso()..nivel = 3;
+    Map<String, Object> visto(Duration hace) => {
+      ..._memoria(),
+      'copia.nivel': jsonEncode({
+        'usuario': 'u1',
+        'datos': {
+          'visto': tester.binding.clock.now().subtract(hace).toIso8601String(),
+          'datos': respuesta(),
+        },
+      }),
+    };
+    await _arrancar(tester, servidor, memoria: visto(const Duration(hours: 1)));
+    await _perfil(tester);
+    expect(find.textContaining('Plata · '), findsOneWidget);
+    expect(servidor.llamadas, isEmpty);
+
+    await tester.tap(find.text('Solicitudes'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(hours: 6));
+    expect(servidor.llamadas, isEmpty);
+    await _perfil(tester);
+    expect(servidor.llamadas, ['mi_nivel']);
+    expect(find.textContaining('Oro · '), findsOneWidget);
+  });
+
   testWidgets('la insignia se oculta sin red y se manda al volver', (
     tester,
   ) async {

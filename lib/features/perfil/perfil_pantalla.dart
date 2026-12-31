@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -336,7 +338,7 @@ class _Plan extends ConsumerWidget {
   }
 }
 
-/// Mi nivel, mi transporte e invitar. Lo que dicen sale de lo guardado: abrir el perfil no pide nada.
+/// Mi nivel, mi transporte e invitar. Lo que dicen sale de lo guardado; solo el nivel, si es viejo, se vuelve a pedir.
 class _Cuadros extends ConsumerWidget {
   const new({required this.niveles, required this.referidos});
 
@@ -487,12 +489,34 @@ class _Quien extends StatelessWidget {
   }
 }
 
-/// Lo que dice sale de lo guardado.
-class _CuadroNivel extends ConsumerWidget {
+/// Lo que dice sale de lo guardado; al verse el perfil se pone al día si es viejo.
+class _CuadroNivel extends ConsumerStatefulWidget {
   const new();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_CuadroNivel> createState() => _CuadroNivelState();
+}
+
+class _CuadroNivelState extends ConsumerState<_CuadroNivel> {
+  bool _visible = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Tapada por otra pestaña (IndexedStack) o por otra pantalla encima.
+    final visible =
+        Visibility.of(context) && TickerMode.valuesOf(context).enabled;
+    if (visible && !_visible) {
+      // Fuera de la construcción: cambia el estado.
+      unawaited(Future(() async {
+        if (mounted) await ref.read(nivelProvider.notifier).alEntrar();
+      }));
+    }
+    _visible = visible;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final d = ref.watch(nivelProvider.select((n) => n.datos));
     return _Cuadro(
       key: const Key('boton-mi-nivel'),

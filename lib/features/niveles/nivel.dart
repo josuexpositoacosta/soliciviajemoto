@@ -1,4 +1,4 @@
-/// «Mi nivel» del conductor. Solo se consulta al entrar (o si nunca se vio); sin red vale lo guardado. Las cuentas, los km
+/// «Mi nivel» del conductor. Se consulta al entrar en ella (o si nunca se vio) y en Perfil si lo guardado es viejo; sin red vale lo guardado. Las cuentas, los km
 /// y los nombres los manda el servidor.
 library;
 
@@ -236,6 +236,20 @@ class NivelControl extends Notifier<Nivel> {
   Future<void> alVer() async {
     await _leido;
     if (ref.mounted && state.datos == null) await abrir();
+  }
+
+  /// Lo que vale lo guardado para el cuadro del perfil.
+  static const _vale = Duration(hours: 6);
+
+  /// Al entrar en Perfil: solo pregunta si lo guardado tiene ya [_vale].
+  Future<void> alEntrar() async {
+    await _leido;
+    if (!ref.mounted) return;
+    final visto = state.visto;
+    // En valor absoluto: un reloj atrasado no lo deja viejo para siempre.
+    if (visto == null || ref.read(relojProvider)().difference(visto).abs() > _vale) {
+      await abrir();
+    }
   }
 
   /// Al entrar en «Mi nivel».
