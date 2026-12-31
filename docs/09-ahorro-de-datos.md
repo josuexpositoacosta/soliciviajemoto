@@ -232,7 +232,9 @@ Como **conductor disponible** se midieron 31,4–35,7 KB, con cinco peticiones: 
 `enviar_posicion` va aparte porque espera al GPS y no debe retrasar la apertura. No hay más peticiones repetidas: el canal en vivo
 se abre una vez y la licencia y el perfil ya salían de `abrir_app`.
 
-### Token más corto (O2, preparado y sin activar)
+### Token más corto (O2, activo)
+
+Activado el 30-12-2026 a las 20:13 en el panel, con permiso de Josué.
 
 El token de sesión es la mayor parte de cada petición, y casi la mitad son datos de Google repetidos (nombre, foto y correo) que nadie
 lee de ahí. Calculado con un token inventado de la misma forma, para un nombre y un correo corrientes:

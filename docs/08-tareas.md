@@ -78,7 +78,7 @@ Todo va en la primera entrega. Este es el orden; el detalle de cada tarea está 
 - **Lo que más frena:** la 8.0, la prueba del SMS (si falla, cambian PA3 y PA4) y que solo una tarea cambia la base a la vez.
 - **Cobrar a los negocios (8F7 y 8F8)** no frena la entrega: empiezan gratis. Se hace cuando se vaya a cobrar, salvo que el usuario lo quiera antes.
 - **G8 va antes de repartir y de encender los referidos;** cambiar la clave después obliga a desinstalar.
-- **Pendientes de siempre que no frenan:** C9, C10, G10 y O2.
+- **Pendientes de siempre que no frenan:** C9, C10 y G10.
 
 ## Ola 0 · Cerrar lo ya hecho
 
@@ -185,7 +185,7 @@ servidor, lo que se pinta en el mapa y el cálculo, **sin quitar funciones ya de
 | R4 | Conductor: camino hasta el cliente y después hasta el destino | P1 | 🏋️ | R3, U2 | 🧪 |
 | R5 | Cliente: camino hasta un lugar o un conductor, y el de quien viene a recogerle **Unida** (`feat/r5-inicio` y `feat/u2-viaje`): camino por calles en el inicio y en «Tu pedido». Falta verlo en el celular | P1 | 🏋️ | R3, D9, U2 | 🧪 |
 | O1 | Medir y aligerar lo que baja, lo que se pinta y lo que se calcula, sin quitar funciones. Primera ronda en [14](14-rutas-y-optimizacion.md#primera-ronda-o1-22-12-2026); falta medir en el Redmi | P1 | 🏋️ | D1–D13 | 🧪 |
-| O2 | Token de sesión más corto (gancho de Supabase Auth): unos 800 bytes menos por petición. Función y prueba SQL preparadas; **falta que el usuario decida activarlo**. Ver [09](09-ahorro-de-datos.md#token-más-corto-o2-preparado-y-sin-activar) | P1 | 🪶 | O1 | ⬜ |
+| O2 | Token de sesión más corto (gancho de Supabase Auth): unos 800 bytes menos por petición, calculado. **Activado el 30-12-2026**; las dos apps renovaron su sesión en el Samsung. Falta una entrada nueva con Google. Ver [09](09-ahorro-de-datos.md#token-más-corto-o2-activo) | P1 | 🪶 | O1 | 🧪 |
 | U1 | Experiencia de usuario en todas las pantallas, tarea por tarea, en el lienzo. El mapa actual se queda como base; lengüetas solo donde ayuden. Pedido el 22-12-2026: tomar como referencia cómo se organiza y se usa Google Maps (no su marca) y que cada pantalla lleve todo lo de hoy y lo decidido en el plan. Lo aprueba el usuario antes de construir | P1 | 🏋️ | D1–D12 | ✅ Aprobado el 23-12-2026: inicio A (buscador arriba), elegir oferta A (de un toque), conductor B (el mapa primero) |
 | U2 | Construir el rediseño aprobado. Las cinco partes, construidas y unidas; falta comprobarlas (V2d) | P1 | 🏋️ | U1 | 🧪 |
 | U2a | Pedir, esperar y ofertas (`feat/u2-pedir`) | — | — | — | 🧪 |
