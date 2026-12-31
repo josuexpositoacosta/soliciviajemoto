@@ -110,6 +110,10 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   /// El mapa de «Decir dónde estoy», mientras está abierto.
   Future<PuntoElegido?>? _mapa;
 
+  /// La misma regla que el servidor.
+  static const _sinTelefono =
+      'Para estar disponible, tus clientes tienen que poder ver tu teléfono.';
+
   /// Por qué no se pudo cambiar.
   String? _error;
 
@@ -186,6 +190,8 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
 
   Future<void> _cambiar({required bool disponible}) async {
     if (_ocupado) return;
+    // Antes de pedirle permisos o que diga dónde está.
+    if (disponible && !_conTelefono) return _avisar(_sinTelefono);
     _ocupado = true;
     try {
       if (disponible) await _pedirNotificaciones();
@@ -193,6 +199,17 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     } finally {
       _ocupado = false;
     }
+  }
+
+  bool get _conTelefono {
+    final perfil = ref.read(perfilProvider).value;
+    return perfil?.telefono != null && perfil!.telefonoVisible;
+  }
+
+  /// Donde se marca que lo vean y, al guardarlo, se sigue con lo que quería.
+  Future<void> _ensenarTelefono() async {
+    await context.push(Rutas.conductor);
+    if (mounted && _conTelefono) await _cambiar(disponible: true);
   }
 
   Future<void> _aplicar({
@@ -388,6 +405,12 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     setState(() => _elegido = id);
   }
 
+  /// La del aviso que tocó. Con un viaje delante el mapa es suyo: se ve en la lista.
+  void _verTocada(String id) {
+    ref.read(miradaProvider.notifier).ver(id);
+    _cambiarVista(enLista: _hayViaje(ref.read(conductorProvider)));
+  }
+
   void _abrirViaje(String id) {
     if (_elegido != null) setState(() => _elegido = null);
     context.push(Rutas.viajeConductor(id)).ignore();
@@ -399,6 +422,9 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     // Solo si la pantalla está delante: es cuando se consulta.
     ref.listen(miradaProvider.select((m) => m.nuevas.length), (antes, ahora) {
       if (ahora > (antes ?? 0)) HapticFeedback.lightImpact().ignore();
+    });
+    ref.listen(solicitudTocadaProvider, (_, tocada) {
+      if (tocada.id case final id?) _verTocada(id);
     });
     ref.listen(busquedaGpsProvider, (_, b) {
       if (b.encontrada case final l?) {
@@ -707,6 +733,15 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
   }
 
   Widget _notaError() {
+    if (_error == _sinTelefono) {
+      return _nota(
+        const Key('error-disponible'),
+        _sinTelefono,
+        'Mostrar mi teléfono',
+        () => unawaited(_ensenarTelefono()),
+        icono: Icons.call,
+      );
+    }
     final ajustes = _errorGps?.ajustes ?? AjustesGps.ninguno;
     return _nota(
       const Key('error-disponible'),
@@ -720,8 +755,9 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
     Key clave,
     String texto,
     String? arreglo,
-    VoidCallback alArreglar,
-  ) => Column(
+    VoidCallback alArreglar, {
+    IconData icono = Icons.settings,
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Nota(key: clave, texto: texto, icono: Icons.error, tono: TonoNota.error),
@@ -729,7 +765,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         const SizedBox(height: Medidas.s),
         ChipOpcion(
           texto: arreglo,
-          icono: Icons.settings,
+          icono: icono,
           seleccionado: false,
           alPulsar: alArreglar,
         ),
@@ -958,7 +994,10 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
 
   _Panel _sinSolicitudes(ConductorEstado estado) {
     final actualizar = ref.read(miradaProvider.notifier).actualizar;
-    if (estado.fallo case final fallo?) {
+    final buscaLaSuya = ref.watch(
+      solicitudTocadaProvider.select((t) => t.buscando),
+    );
+    if (estado.fallo case final fallo? when !buscaLaSuya) {
       return _Panel(
         [
           _Texto(
@@ -981,7 +1020,9 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         ],
       );
     }
-    final (titulo, texto) = estado.sinPosicion
+    final (titulo, texto) = buscaLaSuya
+        ? ('Buscando tu solicitud…', 'Un cliente te eligió.')
+        : estado.sinPosicion
         ? (
             'Buscando tu ubicación…',
             'Sin ella no hay solicitudes. Si el GPS no llega, di dónde estás.',

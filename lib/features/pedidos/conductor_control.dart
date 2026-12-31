@@ -15,6 +15,24 @@ import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
+/// Tocó «Te eligió un cliente»: se busca su solicitud hasta dar con ella (`id`) o hasta que se deja de insistir.
+class SolicitudTocada extends Notifier<({bool buscando, String? id})> {
+  @override
+  ({bool buscando, String? id}) build() {
+    ref.watch(usuarioConPerfilProvider);
+    return (buscando: false, id: null);
+  }
+
+  void buscar() => state = (buscando: true, id: null);
+
+  void acabar([String? id]) => state = (buscando: false, id: id);
+}
+
+final solicitudTocadaProvider =
+    NotifierProvider<SolicitudTocada, ({bool buscando, String? id})>(
+      SolicitudTocada.new,
+    );
+
 @immutable
 class ConductorEstado {
   const new({
@@ -76,11 +94,16 @@ class ConductorControl extends Notifier<ConductorEstado> {
   /// Con la lista delante ya se trabaja con ese margen: la posición se manda cada 300 m y la lista cada 60 s, que en moto
   /// son otros 700 m. Menos no la haría más exacta de lo normal, y sobre los 10 km que se buscan cambia poco.
   static const lejos = 1000.0;
+
+  /// Si la consulta tras tocar el aviso falla o no trae la suya, cuándo se repite. Después, al ritmo de siempre.
+  static const _repetirTocada = [Duration(seconds: 3), Duration(seconds: 8)];
   static const _distancia = Distance(calculator: Haversine());
 
   StreamSubscription<Aviso>? _canal;
   Timer? _espera;
   Timer? _ritmo;
+  Timer? _repetir;
+  int _repetidas = 0;
   bool _delante = false;
   bool _lista = false;
   bool _enVivo = false;
@@ -132,7 +155,13 @@ class ConductorControl extends Notifier<ConductorEstado> {
         _alAbrir = false;
         _otraVez();
       })
-      ..listen(entregasProvider, _alTocarEntrega);
+      ..listen(entregasProvider, _alTocarEntrega)
+      ..listen(solicitudTocadaProvider.select((t) => t.buscando), (_, busca) {
+        _repetir?.cancel();
+        _repetidas = 0;
+        // La que ya está en marcha vale: si no la trae, se repite.
+        if (busca && !_pidiendoSolicitudes) _otraVez();
+      });
     if (id != null) unawaited(_abrirCopia(ref, id));
     return const ConductorEstado();
   }
@@ -148,8 +177,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
       // Ya no se guarda: una consulta que salió antes no puede devolverlo.
       if (nueva == null && vieja.cerrado) _cerrados.add(id);
       if (nueva != null &&
-          (nueva.rechazo != vieja.rechazo ||
-              vieja.cerrado && !nueva.cerrado)) {
+          (nueva.rechazo != vieja.rechazo || vieja.cerrado && !nueva.cerrado)) {
         unawaited(consultarViajes());
       }
       if (nueva != null && nueva.domicilio.entrega != vieja.domicilio.entrega) {
@@ -235,9 +263,8 @@ class ConductorControl extends Notifier<ConductorEstado> {
       ref
           .read(clienteABordoProvider.notifier)
           .poner(
-            [
-              for (final v in viajes) ?v.llegadaEn ?? v.domicilio?.recogidoEn,
-            ].lastOrNull,
+            [for (final v in viajes) ?v.llegadaEn ?? v.domicilio?.recogidoEn]
+                .lastOrNull,
           );
     }
     state = ConductorEstado(
@@ -260,6 +287,8 @@ class ConductorControl extends Notifier<ConductorEstado> {
     if (!delante) return _parar();
     _delante = true;
     _enVivo = false;
+    // Escondida no se entera de nada ni corre el reloj del minuto: lo que hay ya no vale, tampoco en otra pestaña.
+    _reciente = false;
     // Lo que tocó sin internet: quizá ya lo hay.
     unawaited(ref.read(entregasProvider.notifier).mandar());
     _espera = Timer(_esperaCanal, consultarViajes);
@@ -274,6 +303,9 @@ class ConductorControl extends Notifier<ConductorEstado> {
 
   /// Las solicitudes, en el mapa o en la lista, están a la vista y el conductor disponible.
   void lista({required bool activa, required bool disponible}) {
+    if (!disponible && ref.read(solicitudTocadaProvider).buscando) {
+      ref.read(solicitudTocadaProvider.notifier).acabar();
+    }
     if (!disponible && (state.solicitudes != null || state.fallo != null)) {
       _poner(sinSolicitudes: true, fallo: () => null);
       _reciente = false;
@@ -296,6 +328,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
     _canal = null;
     _espera?.cancel();
     _ritmo?.cancel();
+    _repetir?.cancel();
   }
 
   void _marcarRitmo() {
@@ -443,7 +476,22 @@ class ConductorControl extends Notifier<ConductorEstado> {
     if (_otraVezSolicitudes && ref.mounted) {
       _reciente = false;
       if (_lista) await consultarSolicitudes();
+    } else {
+      _mirarTocada();
     }
+  }
+
+  /// Tras cada consulta, si entró por el aviso de que le eligieron.
+  void _mirarTocada() {
+    if (!ref.mounted || !ref.read(solicitudTocadaProvider).buscando) return;
+    final suya = state.solicitudes
+        ?.where((s) => s.paraTi && s.oferta == null)
+        .firstOrNull;
+    if (suya != null || _repetidas == _repetirTocada.length) {
+      return ref.read(solicitudTocadaProvider.notifier).acabar(suya?.id);
+    }
+    _repetir?.cancel();
+    _repetir = Timer(_repetirTocada[_repetidas++], _otraVez);
   }
 
   /// Añade a [lista] las que siguen a la última, sin repetidas. Devuelve si puede haber más.

@@ -99,6 +99,42 @@ void main() {
     );
   });
 
+  testWidgets('con el teléfono oculto: lo dice antes de buscarle y, al '
+      'mostrarlo, sigue solo', (tester) async {
+    movil(tester);
+    final perfil = conductor()..telefonoVisible = false;
+    final gps = GpsFalso();
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      perfil: perfil,
+      gps: gps,
+    );
+    final lecturas = gps.lecturas;
+    await tester.tap(find.byKey(const Key('interruptor-disponible')));
+    await tester.pumpAndSettle();
+    expect(gps.lecturas, lecturas);
+    expect(perfil.posiciones, isEmpty);
+    expect(find.byKey(const Key('error-disponible')), findsOneWidget);
+    // Si se vuelve sin marcarlo, no pasa nada.
+    await tester.tap(find.text('Mostrar mi teléfono'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('boton-volver')));
+    await tester.pumpAndSettle();
+    expect(perfil.disponible, isFalse);
+    expect(gps.lecturas, lecturas);
+
+    await tester.tap(find.text('Mostrar mi teléfono'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('casilla-telefono')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('boton-guardar-transporte')));
+    await tester.pumpAndSettle();
+    expect(perfil.telefonoVisible, isTrue);
+    expect(perfil.disponible, isTrue);
+    expect(find.text('Disponible'), findsOneWidget);
+  });
+
   testWidgets('al salir, el conductor deja de estar disponible', (
     tester,
   ) async {

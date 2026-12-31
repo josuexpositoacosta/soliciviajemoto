@@ -12,9 +12,12 @@ import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
+import 'conductor_test.dart' show cercana, conductor;
 import 'falsos.dart';
+import 'pedidos_falso.dart';
 import 'pedido_sin_red_test.dart' show conAbierta;
 import 'pedir_test.dart' show tocar;
+import 'te_eligio_test.dart' show paraMi;
 import 'viaje_test.dart' show enViaje;
 
 /// Riverpod avisa del cambio con un reloj de cero segundos: sin que pase algo de tiempo no salta.
@@ -242,6 +245,88 @@ void main() {
     tocado = 'pedido';
     await avisar(tester);
     expect(pestana(), 0);
+  });
+
+  final titulo = find.descendant(
+    of: find.byKey(const Key('sin-solicitudes')),
+    matching: find.text('Buscando tu solicitud…'),
+  );
+
+  /// Disponible y con otra pestaña y una pantalla encima, esconde la app; le eligen y toca el aviso.
+  Future<void> tocarPedido(WidgetTester tester) async {
+    await tocar(tester, 'destino-2');
+    Navigator.of(tester.element(find.byType(BarraInferior)))
+        .push(MaterialPageRoute<void>(builder: (_) => const SizedBox()))
+        .ignore();
+    await tester.pumpAndSettle();
+    esconder(tester);
+    await tester.pump(const Duration(minutes: 5));
+    tocado = 'pedido';
+    volver(tester);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('«Te eligió un cliente»: consulta ya y enseña la suya, aunque '
+      'mirase otra', (tester) async {
+    movil(tester);
+    final pedidos = PedidosFalso()..cercanas = [cercana('s1')];
+    await conductor(tester, pedidos);
+    await encender(tester);
+    expect(find.byKey(const Key('ficha-s1')), findsOneWidget);
+    pedidos.cercanas = [paraMi(), cercana('s1')];
+    final antes = pedidos.veces('cercanas');
+    await tocarPedido(tester);
+    expect(pedidos.veces('cercanas'), antes + 1);
+    expect(find.byKey(const Key('ficha-mia')), findsOneWidget);
+    // Ya está: no se insiste.
+    await tester.pump(const Duration(seconds: 30));
+    expect(pedidos.veces('cercanas'), antes + 1);
+  });
+
+  testWidgets('«Te eligió un cliente»: si falla la red o viene vacía, dice que '
+      'la busca y repite dos veces, no más', (tester) async {
+    movil(tester);
+    final pedidos = PedidosFalso();
+    await conductor(tester, pedidos);
+    await encender(tester);
+    pedidos.fallos['cercanas'] = [sinRed];
+    final antes = pedidos.veces('cercanas');
+    await tocarPedido(tester);
+    expect(pedidos.veces('cercanas'), antes + 1);
+    expect(titulo, findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(pedidos.veces('cercanas'), antes + 2);
+    expect(titulo, findsOneWidget);
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+    expect(pedidos.veces('cercanas'), antes + 3);
+    expect(find.text('Esperando viajes'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 30));
+    expect(pedidos.veces('cercanas'), antes + 3);
+
+    // Otra vez, y ahora llega a la segunda.
+    await tocarPedido(tester);
+    expect(titulo, findsOneWidget);
+    pedidos.cercanas = [paraMi()];
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ficha-mia')), findsOneWidget);
+  });
+
+  testWidgets('al volver sin tocar el aviso, las solicitudes se piden al '
+      'abrir su pestaña', (tester) async {
+    movil(tester);
+    final pedidos = PedidosFalso();
+    await conductor(tester, pedidos);
+    await tocar(tester, 'destino-2');
+    esconder(tester);
+    await tester.pump(const Duration(minutes: 5));
+    pedidos.cercanas = [paraMi()];
+    volver(tester);
+    await tester.pumpAndSettle();
+    await tocar(tester, 'destino-0');
+    expect(find.byKey(const Key('ficha-mia')), findsOneWidget);
   });
 
   testWidgets(

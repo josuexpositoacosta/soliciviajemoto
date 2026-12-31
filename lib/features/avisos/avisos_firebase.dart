@@ -13,6 +13,7 @@ import 'package:soliciviajemoto/features/auxilio/avisos_ayuda.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/volver_al_inicio.dart';
+import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
@@ -54,6 +55,13 @@ final avisosFirebaseProvider = Provider<void>((ref) {
     };
     final router = ref.read(routerProvider);
     if (ruta == null) {
+      if (tipo == 'pedido') {
+        ref.read(solicitudTocadaProvider.notifier).buscar();
+      }
+      // Lo que se abrió encima sin ruta propia (el mapa, su ficha) lo dejaría tapado.
+      router.routerDelegate.navigatorKey.currentState?.popUntil(
+        (r) => r.settings is Page,
+      );
       ref.read(volverAlInicioProvider.notifier).pestana();
       return router.go(Rutas.inicio);
     }
