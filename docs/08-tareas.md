@@ -607,6 +607,24 @@ Mirar `ubicacion_en` del conductor en Supabase, sin anotar coordenadas. El servi
 | 12 | «¿Sigues trabajando?»: con una compilación de prueba que baje `Turno.largo` a 2 min | Suena, «Sigo trabajando» la quita; sin respuesta en 15 min se desactiva |
 | 13 | Batería y datos en 1 h con red y 1 h sin ella | Anotar las cifras en 09 |
 
+## Que nada falle (1-1-2027)
+
+Pedido de Josué: buscar todo lo que pueda salir mal en la app, por raro que sea. Lo del pago está en [18](18-pago-directo.md).
+
+**Decidido por Josué (1-1-2027):**
+
+- **Borrar la cuenta:** quién llevó a quién se guarda oculto 90 días (configurable), solo por si pasa algo serio. Hay que decirlo en la privacidad.
+- **Teléfono del cliente:** se pide en su primer pedido, sin obligar. Solo lo ve el conductor que elija.
+- **Viajes acordados a la vez:** hasta 3 por cliente (configurable), todos a la vista.
+- **Denunciar o bloquear a una persona:** por ahora no.
+
+| N.º | Tarea | Prioridad | Depende de | Toca | Estado |
+|---|---|---|---|---|---|
+| N1 | Base, el viaje: avisar si cancelan con la app cerrada, varios viajes a la vista y con tope, no perder un viaje al cambiar de cuenta, guardar los datos con que se acordó, rastro de 90 días, dirección exacta solo para el elegido y saber si el conductor sigue ahí | P0 | — | migraciones, función de avisos | 🔄 |
+| N2 | Base, límites: tamaños y topes por cuenta, revisar el contacto de un negocio que cambia, no esconder lo que está en marcha y que una fila rara no pare una tarea de todos | P1 | N1 | migraciones | ⬜ |
+| N3 | Viajes: las pantallas de N1, recordar el viaje programado, pedir el teléfono, mensaje claro si la fecha del teléfono está mal, edad y privacidad al entrar | P0 | N1, L12 de 18 | viajes | ⬜ |
+| N4 | Hacer la clave de firma definitiva (G8) **antes** de dar la app a la primera persona: después, cambiarla obliga a soltar cada teléfono | P0 | — | firma | ⬜ |
+
 ## Hace falta del usuario
 
 | Qué | Para |
