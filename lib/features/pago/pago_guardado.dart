@@ -280,7 +280,7 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     if (c == null) return false;
     final antes = state.enCurso;
     final f = antes == null || antes.recibida ? _nueva(c) : antes;
-    var nueva = f.conPaso(paso, vistos);
+    var nueva = f.conPaso(paso, vistos, cuando: c.r.read(relojProvider)());
     if (paso == PasoPago.abrir || paso == PasoPago.codigoTransferir) {
       nueva = _recordando(c, nueva, esperaSinVolver);
     }

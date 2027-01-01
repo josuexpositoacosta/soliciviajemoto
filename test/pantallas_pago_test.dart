@@ -225,16 +225,64 @@ void main() {
     expect(clave('sigues-trabajando'), findsNothing);
   });
 
-  testWidgets('«No»: se cierra y vuelve a los datos, con lo copiado marcado', (
+  testWidgets('«Todavía no»: no cierra nada, y sigue lo copiado y la espera', (
+    tester,
+  ) async {
+    portapapeles(tester);
+    final pago = Pago();
+    final lector = LectorSmsFalso();
+    await abrir(tester, pago, lector: lector);
+    await hastaLaPregunta(tester);
+    expect(find.text('Todavía no'), findsOneWidget);
+    expect(clave('pegar-sms'), findsOneWidget);
+    await pulsar(tester, 'no-pague');
+    expect(pago.conIds, isEmpty);
+    expect(lector.viva, isTrue);
+    expect(lector.pedido, isNot(contains('dejar')));
+    expect(find.text('Ya copiado: 0000 1111 2222 3333'), findsOneWidget);
+    expect(find.textContaining('Esperando tu SMS'), findsOneWidget);
+    expect(clave('pegar-sms'), findsOneWidget);
+    // Sale otra vez, y ahora sí.
+    await pulsar(tester, 'abrir-transfermovil');
+    await irYVolver(tester);
+    await pulsar(tester, 'si-pague');
+    expect(pago.conIds.single['p_id'], 'p1');
+  });
+
+  testWidgets('«Todavía no» sin internet ni tarjeta: sale de la pregunta', (
+    tester,
+  ) async {
+    portapapeles(tester);
+    final pago = Pago();
+    await abrir(tester, pago);
+    await hastaLaPregunta(tester);
+    final memoria = await apagar(tester);
+    memoria.removeWhere((k, _) => k.contains('tarjeta'));
+    pago.sinRed = true;
+    await abrir(tester, pago, memoria: memoria);
+    await pulsar(tester, 'no-pague');
+    expect(clave('reintentar-pago'), findsOneWidget);
+    expect(pago.conIds, isEmpty);
+    pago.sinRed = false;
+    await pulsar(tester, 'reintentar-pago');
+    expect(find.text('Ya copiado: 0000 1111 2222 3333'), findsOneWidget);
+  });
+
+  testWidgets('de otro día, «No» lo cierra y vuelve a los datos, con lo copiado marcado', (
     tester,
   ) async {
     portapapeles(tester);
     final pago = Pago()..respuesta = {'estado': 'cerrado'};
     await abrir(tester, pago);
     await hastaLaPregunta(tester);
+    await tester.pump(const Duration(hours: 13));
+    await tester.pumpAndSettle();
+    await irYVolver(tester);
+    expect(find.text('No'), findsOneWidget);
+    pago.pedidos.clear();
     await pulsar(tester, 'no-pague');
     expect(pago.conIds.single['p_respuesta'], 'no');
-    expect(pago.pedidos, hasLength(2));
+    expect(pago.pedidos, hasLength(1));
     expect(clave('seguimos'), findsOneWidget);
     expect(find.text('Ya copiado: 0000 1111 2222 3333'), findsOneWidget);
     expect(clave('abrir-transfermovil'), findsOneWidget);

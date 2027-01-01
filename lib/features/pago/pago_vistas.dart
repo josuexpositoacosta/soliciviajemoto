@@ -109,7 +109,8 @@ mixin _Vistas on _Acciones {
   ];
 
   /// Lo que se dice de la espera, sin tiempos ni errores: esperar es cosa del teléfono.
-  List<Widget> _notaEspera() {
+  /// [conPegar] false: la vista ya tiene su «Pegar mi SMS».
+  List<Widget> _notaEspera({bool conPegar = true}) {
     final (texto, icono) = switch (ref.read(esperaSmsProvider)) {
       EsperaSms(nota: NotaSms.noPuede) => (
         'Este teléfono no puede leer el SMS solo. Cuando te llegue, cópialo y pégalo aquí.',
@@ -140,9 +141,20 @@ mixin _Vistas on _Acciones {
           tono: TonoNota.aviso,
         ),
       ),
+      if (conPegar) _enlacePegar(),
       huecoPago,
     ];
   }
+
+  Widget _enlacePegar() => EnlaceAccion(
+    key: const Key('pegar-sms'),
+    texto: 'Pegar mi SMS',
+    icono: Icons.content_paste,
+    alPulsar: () => _ir(VistaPago.numero),
+  );
+
+  bool get _esperandoSms =>
+      ref.read(esperaSmsProvider).fase == FaseSms.esperando;
 
   List<Widget> _historial() {
     // En un teléfono que no es el de la cuenta, solo el pago de ahora.
@@ -749,6 +761,7 @@ mixin _Vistas on _Acciones {
             texto: 'Si no te deja entrar, espera y marca otra vez. Eso no es haber pagado.',
             icono: Icons.info,
           ),
+          if (_esperandoSms) _enlacePegar(),
           ..._ayuda(),
         ],
         [
@@ -826,10 +839,10 @@ mixin _Vistas on _Acciones {
         const SizedBox(height: Medidas.s),
         Boton(
           key: const Key('no-pague'),
-          texto: 'No',
+          texto: _deAntes ? 'No' : 'Todavía no',
           icono: Icons.close,
           tipo: TipoBoton.tonal,
-          alPulsar: _noPague,
+          alPulsar: _deAntes ? _noPague : _todaviaNo,
         ),
         const SizedBox(height: Medidas.s),
         Boton(
@@ -839,6 +852,7 @@ mixin _Vistas on _Acciones {
           tipo: TipoBoton.tonal,
           alPulsar: _noSe,
         ),
+        if (_esperandoSms) _enlacePegar(),
         huecoPago,
         const Nota(
           texto: '¿Se cortó, se apagó o dio error? Toca «No sé» y lo buscamos.',
@@ -923,7 +937,7 @@ mixin _Vistas on _Acciones {
         ),
         huecoPago,
       ],
-      ..._notaEspera(),
+      ..._notaEspera(conPegar: false),
       EnlaceAccion(
         key: const Key('pegar-sms'),
         texto: 'Me llegó un SMS: pegarlo',
@@ -1521,7 +1535,7 @@ mixin _Vistas on _Acciones {
             ),
             huecoPago,
           ],
-          if (!deOtro) ..._notaEspera(),
+          if (!deOtro) ..._notaEspera(conPegar: false),
           if (ref.read(esperaSmsProvider).fase != FaseSms.esperando)
             const Nota(
               texto: 'El SMS puede tardar más de 30 minutos. No pagues otra vez.',

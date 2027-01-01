@@ -30,6 +30,7 @@ class ConfirmaSms extends ConsumerWidget {
     required this.alVolverAPagar,
     required this.alBuscar,
     required this.alElegir,
+    required this.alSeguirEsperando,
     required this.alSeguir,
     super.key,
     this.leido,
@@ -55,6 +56,9 @@ class ConfirmaSms extends ConsumerWidget {
   /// Cuál es la suya entre varias; null, ninguna.
   final void Function(SmsPago? cual) alElegir;
   final VoidCallback alSeguir;
+
+  /// No permitió leer uno que no era el de su pago.
+  final VoidCallback alSeguirEsperando;
 
   /// Los dos caminos de siempre. Sin [pegar], solo buscar.
   Widget _vias({String? pegar, String buscar = 'Pides un SMS con las 10 últimas'}) =>
@@ -306,6 +310,18 @@ class ConfirmaSms extends ConsumerWidget {
               'No leímos el mensaje. Puedes darnos tu pago tú mismo.',
               Tono.exito,
             ),
+            ListaFilas(
+              filas: [
+                FilaAccion(
+                  key: const Key('sms-seguir-esperando'),
+                  icono: Icons.hourglass_top,
+                  tono: Tono.primario,
+                  titulo: 'No era el de mi pago: seguir esperando',
+                  alPulsar: alSeguirEsperando,
+                ),
+              ],
+            ),
+            huecoPago,
             _vias(pegar: 'Eliges tú qué mensaje'),
             huecoPago,
             const Nota(

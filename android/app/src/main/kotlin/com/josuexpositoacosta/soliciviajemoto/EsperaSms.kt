@@ -36,10 +36,16 @@ object EsperaSms {
     /** Cuánto se renueva sola desde la última vez que la persona estuvo en la app. */
     private const val TOPE_MS = 60 * 60_000L
 
+    /** shortcut: dos avisos tan seguidos son el mismo SMS por los dos receptores; si Google diera un id, compararlo. */
+    private const val MISMO_MS = 5_000L
+
     private const val AVISO = 7402
     private const val CLAVE = "clave"
     private const val DESDE = "desde"
     private const val INICIO = "inicio"
+
+    /** Cuándo empezó la más vieja de las que se renovaron antes de acabar. */
+    private const val ANTERIOR = "anterior"
     private const val LLEGO = "llego"
 
     private const val PERMISOS = Intent.FLAG_GRANT_READ_URI_PERMISSION or
@@ -52,8 +58,9 @@ object EsperaSms {
     /** Avisa a Dart de que hay un SMS por preguntar. */
     var alLlegar: (() -> Unit)? = null
 
-    /** La pregunta de Android. Solo en memoria: no se puede guardar. */
-    private var pregunta: Intent? = null
+    /** Las preguntas de Android por hacer y cuándo llegó cada una. Solo en memoria: no se pueden guardar. */
+    private val preguntas = mutableListOf<Pair<Intent, Long>>()
+    private var ultimo: Long? = null
 
     /** Este proceso ya le pidió a Google la espera que está guardada. */
     private var pedida = false
@@ -64,14 +71,21 @@ object EsperaSms {
 
     private fun ahora() = SystemClock.elapsedRealtime()
 
-    /** Empieza a esperar para [clave] o alarga la que hay. Contesta `esperando`, `llego` o `no_puede`. */
-    fun esperar(contexto: Context, clave: String, alContestar: (String) -> Unit) {
+    /** La persona sigue esperando: [preguntar] la para hasta que se vuelva a llamar a [esperar]. */
+    private fun viva(m: SharedPreferences) =
+        m.contains(CLAVE) && m.contains(DESDE) && ahora() - m.getLong(DESDE, 0) in 0 until TOPE_MS
+
+    /**
+     * Empieza a esperar para [clave] o alarga la que hay. Con [deNuevo], los 5 minutos de Google empiezan otra vez aunque
+     * quede tiempo. Contesta `esperando`, `llego` o `no_puede`.
+     */
+    fun esperar(contexto: Context, clave: String, deNuevo: Boolean, alContestar: (String) -> Unit) {
         if (!hayGoogle(contexto)) return alContestar("no_puede")
         val m = memoria(contexto)
         if (m.getString(CLAVE, null) == clave) {
-            if (m.contains(LLEGO)) return alContestar("llego")
             m.edit().putLong(DESDE, ahora()).commit()
-            if (pedida && ahora() - m.getLong(INICIO, 0) in 0 until ESPERA_MS) return alContestar("esperando")
+            if (m.contains(LLEGO)) return alContestar("llego")
+            if (!deNuevo && pedida && ahora() - m.getLong(INICIO, 0) in 0 until ESPERA_MS) return alContestar("esperando")
         } else {
             olvidar(contexto)
             m.edit().putString(CLAVE, clave).putLong(DESDE, ahora()).commit()
@@ -82,35 +96,45 @@ object EsperaSms {
 
     fun estado(contexto: Context): Map<String, Any?> {
         val m = memoria(contexto)
-        val clave = m.getString(CLAVE, null)
         return mapOf(
-            "clave" to clave,
+            "clave" to m.getString(CLAVE, null),
             "llego" to m.contains(LLEGO),
-            "viva" to (clave != null && ahora() - m.getLong(DESDE, 0) in 0 until TOPE_MS),
+            "viva" to viva(m),
         )
     }
 
     /** Ya no se espera nada: lo que llegue después no se usa. */
     fun olvidar(contexto: Context) {
-        pregunta = null
+        preguntas.clear()
         pedida = false
         memoria(contexto).edit().clear().commit()
         contexto.getSystemService(NotificationManager::class.java).cancel(AVISO)
     }
 
-    /** Abre la pregunta de Android. Contesta `permitido` con el texto, `no`, o `tarde` si ya no se puede. */
+    /**
+     * Abre la pregunta de Android. Contesta `permitido` con el texto, `no`, o `tarde` si ya no se puede.
+     *
+     * Con la respuesta no se avisa ni se renueva más hasta [esperar], pero lo que llegue entre medias se guarda.
+     */
     fun preguntar(contexto: Context, alContestar: (Map<String, Any?>) -> Unit) {
-        val consentimiento = pregunta
+        val m = memoria(contexto)
+        val clave = m.getString(CLAVE, null)
         val pantalla = CanalTurno.pantalla
-        val pasado = ahora() - memoria(contexto).getLong(LLEGO, 0)
-        if (consentimiento == null || pantalla == null || pasado !in 0 until ESPERA_MS) {
-            olvidar(contexto)
+        preguntas.removeAll { ahora() - it.second !in 0 until ESPERA_MS }
+        contexto.getSystemService(NotificationManager::class.java).cancel(AVISO)
+        if (preguntas.isEmpty() || pantalla == null) {
+            preguntas.clear()
+            m.edit().remove(LLEGO).commit()
             return alContestar(mapOf("como" to "tarde"))
         }
-        pregunta = null
-        contexto.getSystemService(NotificationManager::class.java).cancel(AVISO)
-        pantalla.preguntarSms(consentimiento) { permitio, texto ->
-            olvidar(contexto)
+        pantalla.preguntarSms(preguntas.removeAt(0).first) { permitio, texto ->
+            // Con la pregunta delante pudo entrar otra cuenta: su espera no se toca.
+            if (m.getString(CLAVE, null) == clave) {
+                m.edit().apply {
+                    if (permitio != null) remove(DESDE)
+                    if (preguntas.isEmpty()) remove(LLEGO)
+                }.commit()
+            }
             alContestar(
                 when (permitio) {
                     true -> mapOf("como" to "permitido", "texto" to SALDO.replace(texto.orEmpty(), ""))
@@ -126,14 +150,29 @@ object EsperaSms {
         GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(contexto, GOOGLE_MINIMO) ==
             ConnectionResult.SUCCESS
 
+    /** Si hay una viva, no se da por cambiada hasta que Google acepta la nueva: si falla, la vieja sigue contando. */
     private fun pedir(contexto: Context, alContestar: (Boolean) -> Unit = {}) {
-        memoria(contexto).edit().putLong(INICIO, ahora()).commit()
-        pedida = true
+        val m = memoria(contexto)
+        val clave = m.getString(CLAVE, null)
+        val cuando = ahora()
+        val vieja = m.getLong(INICIO, 0)
+        val hayVieja = pedida && cuando - vieja in 0 until ESPERA_MS
+        if (!hayVieja) {
+            m.edit().putLong(INICIO, cuando).commit()
+            pedida = true
+        }
         SmsRetriever.getClient(contexto).startSmsUserConsent(REMITENTE)
-            .addOnSuccessListener { alContestar(true) }
+            .addOnSuccessListener {
+                if (hayVieja && m.getString(CLAVE, null) == clave) {
+                    val anterior = m.getLong(ANTERIOR, vieja).takeIf { cuando - it in 0 until ESPERA_MS }
+                    m.edit().putLong(ANTERIOR, anterior ?: vieja).putLong(INICIO, cuando).commit()
+                    pedida = true
+                }
+                alContestar(true)
+            }
             .addOnFailureListener {
-                pedida = false
-                alContestar(false)
+                if (!hayVieja) pedida = false
+                alContestar(hayVieja)
             }
     }
 
@@ -160,25 +199,36 @@ object EsperaSms {
     fun recibir(contexto: Context, aviso: Intent) {
         if (aviso.action != SmsRetriever.SMS_RETRIEVED_ACTION) return
         val m = memoria(contexto)
-        // Nadie espera, o es el mismo aviso por el otro receptor.
-        if (!m.contains(CLAVE) || m.contains(LLEGO)) return
+        if (!m.contains(CLAVE)) return
         val estado = aviso.extras?.get(SmsRetriever.EXTRA_STATUS) as? Status ?: return
         when (estado.statusCode) {
             CommonStatusCodes.SUCCESS -> {
+                if (ultimo?.let { ahora() - it in 0 until MISMO_MS } == true) return
                 val consentimiento = aviso.getParcelableExtra<Intent>(SmsRetriever.EXTRA_CONSENT_INTENT)
-                pregunta = consentimiento?.takeIf { esDeGoogle(contexto, it) } ?: return
-                m.edit().putLong(LLEGO, ahora()).commit()
+                    ?.takeIf { esDeGoogle(contexto, it) } ?: return
+                ultimo = ahora()
+                preguntas += consentimiento to ahora()
+                m.edit().putLong(LLEGO, ahora()).remove(ANTERIOR).commit()
+                // Google da un solo SMS por espera. Este puede ser el de autenticarse: el del pago llega con la app detrás.
+                pedida = false
+                if (viva(m)) pedir(contexto)
                 // Desde detrás Android no deja abrir la pregunta.
-                if (CanalTurno.pantalla?.aLaVista != true) {
+                if (viva(m) && CanalTurno.pantalla?.aLaVista != true) {
                     RecordatorioPago.mostrar(contexto, AVISO, "Llegó el SMS de tu pago", "Toca para confirmarlo.")
                 }
                 alLlegar?.invoke()
             }
             CommonStatusCodes.TIMEOUT -> {
-                // El de una espera anterior no cuenta.
-                if (ahora() - m.getLong(INICIO, 0) in 0 until ESPERA_MS - MARGEN_MS) return
+                val fin = ESPERA_MS - MARGEN_MS
+                // El de una espera anterior no cuenta, salvo que acabe a su hora: quizá Google se quedó con ella y no con la nueva.
+                if (ahora() - m.getLong(INICIO, 0) in 0 until fin &&
+                    (!m.contains(ANTERIOR) || ahora() - m.getLong(ANTERIOR, 0) in 0 until fin)
+                ) {
+                    return
+                }
+                m.edit().remove(ANTERIOR).commit()
                 pedida = false
-                if (ahora() - m.getLong(DESDE, 0) in 0 until TOPE_MS) pedir(contexto)
+                if (viva(m)) pedir(contexto)
             }
             // La espera acabó sin SMS: empieza otra al volver a la app.
             else -> pedida = false

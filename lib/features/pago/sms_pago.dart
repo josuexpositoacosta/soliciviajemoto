@@ -100,6 +100,7 @@ SmsPago leerSms(String texto) {
 
 final _cantidadMoneda = RegExp(r'([0-9](?:[0-9.,]*[0-9])?)\s*[;,|]?\s*(cup|cuc|usd|mlc)\b');
 final _palabra = RegExp('[a-z0-9]+');
+final _referencia = RegExp(r'\bref\s*:\s*([a-z0-9]+)');
 
 /// Lo que salió de su cuenta (`DB`) en el SMS de sus últimas operaciones; null si [texto] no es esa lista. Lo que entró y lo
 /// que no se entiende se salta. De la lista no se guarda nada: se elige la línea que cuadra y el resto se olvida.
@@ -107,20 +108,24 @@ List<SmsPago>? leerLista(String texto) {
   final llano = _llano(texto);
   if (_fallo.hasMatch(llano) || _transferida.hasMatch(llano)) return null;
   final sinSaldo = llano.replaceAll(_saldo, ' ');
-  final marcas = _movimiento.allMatches(sinSaldo).toList();
-  if (marcas.isEmpty) return null;
+  // Cada operación va de su fecha a la siguiente: BANDEC pone el número antes de «Db» y el Metropolitano, después del
+  // importe. Sin fecha, o con varios Db o Cr, no es una operación: así el saldo de varias cuentas no pasa por lista.
+  final fechas = _fecha.allMatches(sinSaldo).toList();
   var entendidas = 0;
   final salidas = <SmsPago>[];
-  for (final (i, m) in marcas.indexed) {
-    // La fecha va delante de «DB» y lo demás, detrás, hasta la operación siguiente.
-    final antes = sinSaldo.substring(i == 0 ? 0 : marcas[i - 1].end, m.start);
-    final despues = sinSaldo.substring(
-      m.end,
-      i + 1 < marcas.length ? marcas[i + 1].start : sinSaldo.length,
+  for (final (i, f) in fechas.indexed) {
+    final trozo = sinSaldo.substring(
+      f.start,
+      i + 1 < fechas.length ? fechas[i + 1].start : sinSaldo.length,
     );
+    final marcas = _movimiento.allMatches(trozo).toList();
+    if (marcas.length != 1) continue;
+    final m = marcas.single;
+    final despues = trozo.substring(m.end);
     final monto = _cantidadMoneda.firstMatch(despues);
     if (monto == null) continue;
     final numero = [
+      for (final p in _referencia.allMatches(trozo)) ?numeroValido(p[1]!),
       for (final p in _palabra.allMatches(despues, monto.end))
         ?numeroValido(p[0]!),
     ].firstOrNull;
@@ -133,7 +138,7 @@ List<SmsPago>? leerLista(String texto) {
         numero: numero,
         importe: _cantidad(monto[1]!),
         moneda: monto[2]!.toUpperCase(),
-        fecha: _dia(_fecha.allMatches(antes).lastOrNull),
+        fecha: _dia(f),
       ),
     );
   }

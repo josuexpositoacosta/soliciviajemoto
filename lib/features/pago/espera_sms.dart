@@ -126,13 +126,13 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
   String _clave(FichaPago f) => '$_usuario/${f.id}';
 
   /// Antes de abrir Transfermóvil o el marcador, y hay que esperarla: el SMS que llegue antes de empezar no se puede pedir.
-  /// Nunca impide pagar.
-  Future<void> empezar(DatosVistos vistos) async {
+  /// Nunca impide pagar. [alSalir]: se va a pagar ya, y la espera empieza de nuevo para que no caduque allí.
+  Future<void> empezar(DatosVistos vistos, {bool alSalir = false}) async {
     final r = ref;
     await r
         .read(pagoGuardadoProvider.notifier)
         .paso(PasoPago.esperarSms, vistos);
-    if (r.mounted && !_ocupado) await _esperar(r);
+    if (r.mounted && !_ocupado) await _esperar(r, deNuevo: alSalir);
   }
 
   /// Va a pedir sus últimas operaciones: su SMS se espera igual que el del pago, también si el servidor ya tiene el aviso.
@@ -141,7 +141,7 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
     await r
         .read(pagoGuardadoProvider.notifier)
         .pasoDeEste(PasoPago.esperarSms);
-    if (r.mounted && !_ocupado) await _esperar(r);
+    if (r.mounted && !_ocupado) await _esperar(r, deNuevo: true);
   }
 
   /// Al abrir la pantalla del pago se vuelve a esperar aunque hiciera mucho.
@@ -149,6 +149,8 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
 
   Future<void> _mirar({bool renovar = false}) async {
     final r = ref;
+    // Tocó «No permitir»: hasta que él lo diga no se le pregunta por otro.
+    if (state.fase == FaseSms.noPermitio && !renovar) return;
     await r.read(pagoGuardadoProvider.notifier).listo;
     if (!r.mounted || _usuario == null || _sinHueco) return;
     final lector = r.read(lectorSmsProvider);
@@ -170,10 +172,12 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
       state.fase == FaseSms.revisar ||
       state.fase == FaseSms.elegir;
 
-  Future<void> _esperar(Ref r, {NotaSms? nota}) async {
+  Future<void> _esperar(Ref r, {NotaSms? nota, bool deNuevo = false}) async {
     final f = _ficha;
     if (f == null) return;
-    final inicio = await r.read(lectorSmsProvider).esperar(_clave(f));
+    final inicio = await r
+        .read(lectorSmsProvider)
+        .esperar(_clave(f), deNuevo: deNuevo);
     if (!r.mounted) return;
     switch (inicio) {
       case InicioEspera.llego:
@@ -342,11 +346,20 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
     if (r.mounted) await _esperar(r);
   }
 
-  /// Vuelve a los datos del pago. Si queda algo que esperar, se sigue esperando.
+  /// «No era el de mi pago: seguir esperando», tras «No permitir».
+  Future<void> seguirEsperando() async {
+    final r = ref;
+    if (state.fase != FaseSms.noPermitio) return;
+    state = const EsperaSms();
+    await _esperar(r, deNuevo: true);
+  }
+
+  /// Vuelve a los datos del pago. Si queda algo que esperar, se sigue esperando, salvo que no lo permitiera.
   void cerrar() {
+    final noPermitio = state.fase == FaseSms.noPermitio;
     _antes = null;
     state = const EsperaSms();
-    if (_ficha == null) {
+    if (_ficha == null || noPermitio) {
       unawaited(ref.read(lectorSmsProvider).dejar());
     } else {
       unawaited(_mirar());

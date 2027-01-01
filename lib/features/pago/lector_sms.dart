@@ -28,12 +28,14 @@ abstract class LectorSms {
   // ignore: avoid_setters_without_getters
   set alLlegar(VoidCallback? avisar);
 
-  /// Empieza a esperar o alarga la que hay. Se renueva sola.
-  Future<InicioEspera> esperar(String clave);
+  /// Empieza a esperar o alarga la que hay. Se renueva sola. [deNuevo]: los 5 minutos de Google empiezan otra vez aunque quede
+  /// tiempo; si no se puede, sigue la que había.
+  Future<InicioEspera> esperar(String clave, {bool deNuevo = false});
 
   Future<EstadoEspera> estado();
 
-  /// Android enseña el mensaje y la persona decide. Solo con la app delante.
+  /// Android enseña el mensaje y la persona decide. Solo con la app delante. Lo que llegue entre la respuesta y el siguiente
+  /// [esperar] se guarda sin avisar.
   Future<PreguntaSms> preguntar();
 
   Future<void> dejar();
@@ -68,9 +70,9 @@ class LectorSmsAndroid implements LectorSms {
   );
 
   @override
-  Future<InicioEspera> esperar(String clave) => _pedir(
+  Future<InicioEspera> esperar(String clave, {bool deNuevo = false}) => _pedir(
     () => _canal
-        .invokeMethod<String>('esperar', clave)
+        .invokeMethod<String>(deNuevo ? 'renovar' : 'esperar', clave)
         .then(
           (r) => switch (r) {
             'esperando' => InicioEspera.esperando,

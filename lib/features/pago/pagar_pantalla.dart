@@ -148,6 +148,7 @@ class _PagarPantallaState extends _Acciones with _Vistas {
     alBuscar: () => _trasElSms(VistaPago.buscar),
     alElegir: (cual) => _elegir(suyo, cual),
     alVolverAPagar: _sms.cerrar,
+    alSeguirEsperando: _sms.seguirEsperando,
     alSeguir: _seguir,
   );
 

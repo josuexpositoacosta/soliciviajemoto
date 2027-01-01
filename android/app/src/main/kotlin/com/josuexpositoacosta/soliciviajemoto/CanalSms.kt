@@ -21,7 +21,11 @@ class CanalSms(contexto: Context, motor: FlutterEngine) {
         )
         canal.setMethodCallHandler { llamada, respuesta ->
             when (llamada.method) {
-                "esperar" -> EsperaSms.esperar(contexto, llamada.arguments as String) { respuesta.success(it) }
+                "esperar", "renovar" -> EsperaSms.esperar(
+                    contexto,
+                    llamada.arguments as String,
+                    deNuevo = llamada.method == "renovar",
+                ) { respuesta.success(it) }
                 "estado" -> respuesta.success(EsperaSms.estado(contexto))
                 "preguntar" -> EsperaSms.preguntar(contexto) { respuesta.success(it) }
                 "dejar" -> {
