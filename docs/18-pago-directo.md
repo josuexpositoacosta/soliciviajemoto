@@ -35,7 +35,8 @@ lo sabe por el SMS de quien paga, que trae el importe y el final de la tarjeta.
   retirada hace 7 días o menos no es «otra tarjeta». Si la app no está segura de que fue a otra, no es motivo de pausa.
 - **Pagó en dos partes:** los días se dan de una vez, al completarse el importe. Mientras tanto se le dice cuánto falta.
 - **Pagó de más:** control propone los días que corresponden a lo que sobra y el administrador confirma o lo cambia.
-- **«Ya pagué» sin haber pagado:** tras dos avisos rechazados, el siguiente espera en pausa hasta que aparezca el dinero o el administrador diga que siga.
+- **Ya tuvo dos avisos «Ya pagué» rechazados cuyo dinero no llegó:** en el siguiente espera en pausa hasta que llegue el dinero o el administrador diga que siga. Quien aún tiene
+  días los conserva. Cuántos, se cambia desde control; con 0 no se aplica. Cuentan los de 12 meses.
 - **Bloqueo en control:** pide la huella, el PIN o el patrón del teléfono solo al cambiar la tarjeta, el teléfono o el nombre de quien cobra.
 
 «¿Es este tu pago?» no sale si el importe y la tarjeta cuadran; si algo no cuadra, sale siempre (decidido por Josué, 31-12-2026).

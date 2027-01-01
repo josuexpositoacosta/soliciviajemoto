@@ -357,7 +357,7 @@ con `control_cambiar_funcion('pago', …)`, con la validación y el historial de
 | `dos_partes` | `al_completar` · `decide_admin` | Un pago que no llega se cuenta como parte, sin días; los da todos el que completa el importe. Con `decide_admin`, hay que decir los días |
 | `lo_que_sobra` | `proponer` · `nada` | A control le sale cuántos días corresponden a lo que pagó, enteros y a favor del conductor: 600 de 500 por 30 días, 36. Se dan solo si los manda en `p_dias` |
 
-**A otra tarjeta.** Es la única excepción a «Ya pagué» sigue trabajando. Se calcula cada vez con las tarjetas de ahora; si no está claro, no para. Se levanta al confirmarse un pago,
+**A otra tarjeta.** Con la de los [avisos rechazados](#casos-raros-del-pago-l24), la excepción a «Ya pagué» sigue trabajando. Se calcula cada vez con las tarjetas de ahora; si no está claro, no para. Se levanta al confirmarse un pago,
 al llegar el pago bueno, si la tarjeta pasa a ser nuestra, o con `control_decidir_aviso(p_id, p_cambiada_en, 'seguir')` (también al reabrir un aviso rechazado). **Corregir el número
 no la levanta:** control ve el nuevo en `numero` y `otra_tarjeta` sigue. Tampoco otro aviso suyo, que no trae `pausa`: si está parado lo dice `verificar_licencia`. Lo que ya está en
 marcha, viaje, domicilio o ayuda, se termina.
@@ -393,6 +393,41 @@ Claves nuevas para **control**:
 
 Errores nuevos, `PT409`: `cuota_completa`, al deshacer una parte antes que el pago que dio los días; `cuota_siguiente`, al deshacer ese pago si la cuota siguiente ya tiene una
 parte; `estado`, al mandar `seguir` a quien no está parado por esto.
+
+### Casos raros del pago (L24)
+
+`20270101120000_huecos_del_pago.sql`. Lo que no se puede saber solo queda `por_revisar` y lo decide una persona.
+
+**Avisos rechazados.** Decidido por Josué el 1-1-2027. Quien ya tuvo varios avisos «Ya pagué» rechazados por una persona, y cuyo dinero no llegó, en el siguiente espera en pausa hasta que
+llega lo que debe o se manda `control_decidir_aviso(…, 'seguir')`. Cuentan los de los 12 meses antes del aviso, y los de una misma deuda, una vez. No cuenta si el dinero apareció, si se reabrió
+o si al rechazarlo esa deuda ya estaba pagada, también en efectivo.
+Si le quedan días, los conserva; quien ya esperaba al llegar la regla sigue trabajando.
+
+| Ajuste de `pago` | Inicial | Límites |
+|---|---|---|
+| `avisos_falsos` | 2 | 0–10; con 0, nunca |
+| `peticiones_minuto` | 120 | 30–1000, por persona |
+
+Para **viajes**:
+
+| Dónde | Clave | Qué es |
+|---|---|---|
+| Donde sale `pausa` (`mi_pago`, `mis_avisos_pago`, `avisar_pago` con id, `espera` de `verificar_licencia`) | `pausa_por` | `tarjeta` o `avisos`. Con `avisos` no hay tarjeta que enseñar: decir que lo estamos buscando y que al llegar vuelve a trabajar |
+| `verificar_licencia` | `motivo` | El texto ya escrito, también con `avisos` |
+| `avisar_pago`, `mi_pago` con id, `borrar_mi_cuenta` | error `PT429`, `muchas_peticiones` | Demasiadas veces en un minuto: no se pierde nada, se repite más tarde |
+
+Para **control**:
+
+| Dónde | Clave | Qué es |
+|---|---|---|
+| `control_lista_espera` | `pausa` sin `otra_tarjeta` | Es por los avisos rechazados. También `urgente`, la primera, y vale `seguir` aunque ya haya llegado una parte (`pago`) |
+| | `conductor.avisos_falsos` | Cuántos lleva en 12 meses, sin contar este |
+| `resumen_pagos` | `espera_avisos_falsos` | Cuántos. También cuentan en `espera_vencida` |
+| Cada pago | `razones` | Nuevas: `reclamado` y `numero_repetido`. No se van hasta confirmarlo, unirlo o rechazarlo |
+| | `numero` | Con `numero_repetido`, el de su mensaje: puede salir en dos pagos |
+| | `puede_ser` | También con `varios_conductores`, si otro espera ese importe sin dar número y el dueño del teléfono ni avisó ni abrió el pago en los 7 días antes de pagar |
+
+Un pago rechazado sin dueño vuelve a `por_revisar` cuando alguien da su número, con esa persona propuesta y un aviso a los administradores. Si se rechaza otra vez, queda así.
 
 ### Tarifas y pagos, solo `admin`
 
@@ -441,7 +476,7 @@ Cada pago ocupa unos 550 bytes. `tambien`: otros que dicen que ese número es su
   "tambien": [{"id": "…", "nombre": "Abel"}], "cambios": [{"en": "…", "por": "admin@…", "hecho": "unido", "detalle": "Ana"}]}]}
 ```
 
-`hecho`: `unido`, `confirmado`, `rechazado`, `deshecho`, `aceptado` o `juntado`; `por: "servidor"` si fue el modo automático. Confirmado lleva `dias` y `hasta`; a mano,
+`hecho`: `unido`, `confirmado`, `rechazado`, `deshecho`, `aceptado`, `juntado` o `reclamado` (dio su número alguien después de rechazarlo sin dueño); `por: "servidor"` si fue el modo automático. Confirmado lleva `dias` y `hasta`; a mano,
 `nota`. `avisado` trae `avisado_en`, `conductor`, lo que debe y los `numeros` que ha dicho. Al encender el modo automático, lo que ya
 estaba `por_confirmar` se confirma en unos 10 minutos.
 
@@ -456,6 +491,8 @@ estaba `por_confirmar` se confirma en unos 10 minutos.
 | `bloqueado`, `gratis`, `sin_tarifa` | Está bloqueado, aún no se cobra o no hay tarifa |
 | `deshecho` | Se confirmó y se deshizo: no se decide solo hasta que se una a mano. Con `varios_conductores`, otro dice que es suyo |
 | `telefono_nuevo` | Solo se le reconoce por el teléfono, y lo lleva puesto menos de 30 días. Sigue `por_confirmar`, pero no se confirma solo |
+| `reclamado` | Se rechazó sin saber de quién era y después alguien dio su número |
+| `numero_repetido` | Su número ya lo llevaba otro pago, con otro importe o fecha |
 | `fallo` | No se pudo comparar: míralo a mano |
 
 #### Cambios tras la revisión

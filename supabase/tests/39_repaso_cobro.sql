@@ -480,7 +480,7 @@ begin
   -- El aviso de otro no le vale.
   perform pg_temp.limpio();
   perform pg_temp.avisa('a1', 24 * 15);
-  assert pg_temp.llega('7', '59390002', jsonb_build_object('fecha', hoy - 15)) = 'por_revisar fecha', pg_temp.pago('7');
+  assert pg_temp.llega('7', '59390002', jsonb_build_object('fecha', hoy - 15)) = 'por_revisar varios_conductores+fecha', pg_temp.pago('7');
 end $$;
 
 -- 9. Nada de esto toca licencias ni enciende el cobro.
