@@ -20,6 +20,7 @@ Todo lo que hay que saber del proyecto. Antes de tocar código, leer esto.
 | [15-control-cobro-y-ayuda.md](15-control-cobro-y-ayuda.md) | App de control en Flutter, cobro por transferencia, versión mínima y ayuda «?» |
 | [16-actualizar.md](16-actualizar.md) | Actualizar la app bajando solo lo que cambió, pasarla a otro teléfono y publicar una versión |
 | [17-ola-8.md](17-ola-8.md) | Ola 8 (diseño): pago con un solo SMS, domicilio, referidos, auxilio, negocios, actividades, niveles y sus ajustes |
+| [18-pago-directo.md](18-pago-directo.md) | Pago más directo: qué cambia, cola liviana y cola pesada, pruebas y lo comprobado con el pago real |
 | [diseno/](diseno/README.md) | Diseño de las 12 pantallas (`app.lienzo.json`) y sus reglas |
 | [diagrama-casos-de-uso.png](diagrama-casos-de-uso.png) | Diagrama UML original (de `APK Moto-Taxi.pdf`) |
 

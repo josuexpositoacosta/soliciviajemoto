@@ -1,7 +1,7 @@
-# Pago más directo: plan para aprobar (31-12-2026)
+# 18 · Pago más directo (plan aprobado por Josué, 31-12-2026)
 
 Sale de un pago real de 5 CUP, de Metropolitano a BANDEC, y de cinco investigaciones. Desarrolla las filas 8K4 a 8K9 de
-[08](08-tareas.md). **No se programa hasta que Josué lo apruebe**, y las pantallas se le enseñan antes de hacerlas.
+[08](08-tareas.md). **Aprobado el 31-12-2026.** Las pantallas nuevas se le enseñan a Josué antes de programarlas.
 
 ## Qué va a notar el conductor
 
@@ -32,39 +32,51 @@ lo sabe por el SMS de quien paga, que trae el importe y el final de la tarjeta.
 «¿Es este tu pago?» no sale si el importe y la tarjeta cuadran; si algo no cuadra, sale siempre (decidido por Josué, 31-12-2026).
 Antes de abrir Transfermóvil, la app recuerda comprobar el final de la tarjeta y el importe antes de tocar «Aceptar».
 
-## 1. Ensayos antes de programar
+## 1. Orden de trabajo: dos colas a la vez
 
-| # | Qué se comprueba | Gasta | Necesita a Josué |
-|---|---|---|---|
-| E1 (con permiso de Josué) | Por qué Android no enseñó el SMS: tres SMS inventados del Redmi al Samsung | 3 o 4 SMS dobles | No, ya lo dio |
-| E2 | Copiar monto y móvil desde una notificación, y que Transfermóvil no borre lo escrito | Nada | No |
-| E3 | La casilla «El destinatario recibe mi número» en BPA y BANDEC | Nada | No |
-| E4 | Qué pregunta `*444*45#` en cada banco, cancelando antes de confirmar | Nada | Autenticarse |
-| E5 | Cuánto dura la sesión del banco | Nada | Autenticarse una vez |
-| E6 | Marcar con un toque con dos SIM, y si Play Protect avisa por el permiso de llamar | Nada | No |
+- **Liviana (L):** investigar, diseñar y escribir código, cada fila en su rama y con su subagente. Van juntas las que no se esperan ni tocan lo mismo.
+- **Pesada (P):** compilar, pruebas enteras y teléfonos. Por `turno-pesado`. Solo una usa cada teléfono y solo una cambia la base.
+- Lo que necesita la misma compilación o la misma instalación se junta y se pasa **una vez**.
+- Con datos móviles todo va en la PC y sin descargar; con internet normal, lo pesado vuelve a GitHub.
+- Lo revisa un subagente distinto del que lo hizo. Nada pasa de 🧪 hasta verlo en un teléfono.
 
-## 2. Tareas
+Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora. Estados: ⬜ sin empezar · 🔄 en marcha · 🧪 falta verlo en un teléfono · ⏸️ espera a Josué · ✅ hecho.
 
-Livianas (🪶) y pesadas (🏋️). Dentro de cada ola van **en paralelo**, cada una en su rama y con un subagente distinto para revisarla.
+### Cola liviana
 
-| Ola | Tarea | Qué | Peso | Espera a |
-|---|---|---|---|---|
-| 1 | P1 | Lista de BANDEC: cada operación con **su** número, y el saldo de varias cuentas no es una lista | 🪶 | — |
-| 1 | P2 | Espera del SMS: renovarla al salir a pagar y no perderla al tocar «No permitir» en otro mensaje | 🪶 | E1 |
-| 1 | P3 | Control: los formularios salen solos de «Sin conexión», sin perder lo escrito | 🪶 | — |
-| 1 | P4 | Batería e «Inicio automático» con un botón, en las dos apps: Xiaomi y Samsung; las demás, a los ajustes de la app | 🏋️ | — |
-| 1 | P5 | Pantallas nuevas del pago en el lienzo, para que Josué las apruebe | 🪶 | E2, E3 |
-| 2 | P6 | Base y control: pasos por banco, editables | 🏋️ | P5 |
-| 2 | P7 | Viajes: una sola pantalla de pago, «Todavía no» que no cierra nada y mensajes únicos | 🏋️ | P5, P1, P2 |
-| 2 | P8 | Viajes: notificación con los datos para copiar | 🏋️ | E2, P5 |
-| 2 | P9 | Base y control: sugerir de quién es un pago aunque el número no coincida, y juntar el apuntado a mano con su SMS | 🏋️ | — |
-| 2 | P10 | Avisar al conductor cuando su pago se confirma; hoy lo supo al tocar «Mirar cómo va». Primero, mirar por qué no llegó | 🪶 | — |
-| 2 | P14 | Pagos mal rellenados: revisar cada caso de la tabla de arriba en viajes, control y base, y cubrir el que falte | 🏋️ | P1 |
-| 3 | P11 | «Buscar mi pago» por código: entrar antes en el banco y marcar con un toque, solo para consultar y apagado al principio | 🏋️ | E4, E6 |
-| 3 | P12 | Pagar por código con un toque, opcional; el PIN va en la ventana de la operadora | 🏋️ | P11 y pago real 2 |
-| 3 | P13 | Guías de las dos apps con los pasos nuevos y sus fotos | 🪶 | P6, P7 |
+| # | Tarea | Prioridad | Depende de | Toca | Estado |
+|---|---|---|---|---|---|
+| L1 | Lista de BANDEC: cada operación con **su** número; el saldo de varias cuentas no es una lista; el número de «Ref» no estorba cuando no coincide | P0 | — | viajes: lectura del SMS | 🔄 |
+| L2 | Espera del SMS: renovarla al salir a pagar y no perderla al tocar «No permitir» en otro mensaje | P0 | P1, L1 | viajes: espera del SMS | ⬜ |
+| L3 | Control: los formularios salen solos de «Sin conexión» sin perder lo escrito. «Apuntar» no copia un número que vino de la lista | P1 | — | control: red y formularios | 🔄 |
+| L4 | Base: sugerir de quién es un pago aunque el número no coincida, y juntar el apuntado a mano con su SMS | P0 | — | migraciones y sus pruebas | 🔄 |
+| L5 | Por qué no le llegó al conductor el aviso de «Pago confirmado», y arreglarlo | P1 | — | base y avisos (solo leer hasta que acabe L4) | 🔄 |
+| L6 | Batería e «Inicio automático» con un botón: Xiaomi y Samsung; las demás marcas, a los ajustes de la app. Viajes | P1 | — | viajes: inicio del conductor y un canal de Android | 🔄 |
+| L7 | Lo mismo en control | P1 | L3, L6 | control: leer pagos | ⬜ |
+| L8 | Pantallas nuevas del pago en el lienzo | P1 | — | lienzo | 🔄 |
+| L9 | Pagos mal rellenados: revisar cada caso de la tabla de arriba y cubrir el que falte | P1 | L1, L4 | viajes, control y base | ⬜ |
+| L10 | Base: pasos por banco, editables | P1 | L4, **visto bueno de L8** | migraciones | ⬜ |
+| L11 | Control: formulario de los pasos por banco | P1 | L3, L10 | control: ajustes | ⬜ |
+| L12 | Viajes: una sola pantalla de pago, «Todavía no» que no cierra nada y mensajes únicos | P0 | L1, L2, L10, **visto bueno de L8** | viajes: pantallas del pago | ⬜ |
+| L13 | Viajes: notificación con los datos para copiar | P2 | P2, L12 | viajes: un canal de Android | ⬜ |
+| L14 | «Buscar mi pago» por código: entrar antes en el banco y marcar con un toque, solo consultar y apagado al principio | P2 | P3, L12 | viajes y ajustes | ⬜ |
+| L15 | Pagar por código con un toque, opcional; el PIN va en la ventana de la operadora | P2 | L14, P7 | viajes y ajustes | ⬜ |
+| L16 | Guías de las dos apps con los pasos nuevos | P1 | P6 | guías | ⬜ |
 
-## 3. Pruebas en los teléfonos
+### Cola pesada
+
+| # | Tarea | Prioridad | Depende de | Toca | Estado |
+|---|---|---|---|---|---|
+| P1 | Ensayo: tres SMS inventados para saber por qué Android no enseñó el del pago (con permiso de Josué) | P0 | — | los dos teléfonos | 🔄 |
+| P2 | Ensayo: copiar desde una notificación sin que Transfermóvil borre lo escrito | P2 | P1 | Samsung y una app de prueba | ⬜ |
+| P3 | Ensayo: qué pregunta `*444*45#` en cada banco (cancelando), marcar con un toque con dos SIM y cuánto dura la sesión | P2 | P1, **Josué se autentica** | los dos teléfonos | ⏸️ |
+| P4 | Pruebas enteras de L1, L3, L4, L5 y L6 juntas, y aplicar las migraciones | P0 | L1, L3, L4, L5, L6 | PC y nube | ⬜ |
+| P5 | Compilar e instalar las dos apps con los arreglos, y probarlas tocando | P0 | P4, L2, L7 | PC y los dos teléfonos | ⬜ |
+| P6 | Compilar, instalar y probar las pantallas nuevas | P0 | L9, L11, L12 | PC y los dos teléfonos | ⬜ |
+| P7 | Pagos reales (sección siguiente) | P0 | P6, **Josué paga** | los dos teléfonos | ⏸️ |
+| P8 | Quitar los datos de prueba de la nube, **antes del 3-1-2027** | P0 | P7 o la fecha | nube | ⬜ |
+
+## 2. Pruebas en los teléfonos
 
 Las hace un subagente distinto del que programó. Sin dinero: todo lo que se pueda. Con dinero, siempre la transferencia la hace Josué:
 
@@ -74,14 +86,15 @@ Las hace un subagente distinto del que programó. Sin dinero: todo lo que se pue
 
 Al terminar se quitan los datos de prueba de la nube. Si no da tiempo antes del 3 de enero, se quita antes la fecha de inicio del cobro.
 
-## 4. Comprobado
+## 3. Comprobado
 
 - Los 5 CUP llegaron, control cerrada leyó el SMS y el pago sumó 30 días.
 - Pagando desde BANDEC, el SMS y la lista dan el mismo número. Cobrando desde otro banco, no: ahí se compara importe y fecha.
 - La fecha de la lista puede ser la del día siguiente.
 - La sesión pasó de 53 minutos en Metropolitano: la app no dirá un plazo hasta medirlo.
+- En BPA y BANDEC, «El destinatario recibe mi número de móvil» también sale al escribir el móvil, y sale sin marcar.
 - No se puede abrir la transferencia ya rellena, ni con el texto del QR. No hay fuente que diga que el código admita tarjeta e importe.
 
-## 5. Sin demostrar
+## 4. Sin demostrar
 
-Que el saldo sea la causa de que no saliera «Permitir» (E1), copiar desde la notificación (E2), las pantallas de otras marcas y los pasos en BPA.
+Que el saldo sea la causa de que no saliera «Permitir» (P1), copiar desde la notificación (P2), las pantallas de otras marcas y qué dice BPA al aceptar.
