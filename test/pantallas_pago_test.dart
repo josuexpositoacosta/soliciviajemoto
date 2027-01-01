@@ -380,6 +380,7 @@ void main() {
   testWidgets('por código: banco, entrar, transferir y la misma pregunta', (
     tester,
   ) async {
+    portapapeles(tester);
     final telefono = TelefonoPagoFalso();
     final lector = LectorSmsFalso();
     final pago = Pago();

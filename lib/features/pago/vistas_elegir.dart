@@ -82,6 +82,7 @@ mixin _VistasElegir on _Guiado, _Vistas {
         tono: TonoNota.exito,
       ),
       _enlaceOtras(),
+      ..._ayuda(),
     ],
     const [],
   );
@@ -113,6 +114,7 @@ mixin _VistasElegir on _Guiado, _Vistas {
         ],
       ),
       _enlaceOtras(),
+      ..._ayuda(),
     ],
     const [],
   );
@@ -153,6 +155,7 @@ mixin _VistasElegir on _Guiado, _Vistas {
         ..._formulario(pasos),
         ..._sinTransfermovil(),
         _enlaceOtras(),
+        ..._ayuda(),
       ],
       [
         if (_hayTransfermovil)
@@ -267,6 +270,7 @@ mixin _VistasElegir on _Guiado, _Vistas {
           icono: Icons.lock,
         ),
         _enlaceOtras(),
+        ..._ayuda(),
       ],
       [
         Boton(

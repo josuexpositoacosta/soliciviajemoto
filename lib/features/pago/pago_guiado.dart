@@ -249,7 +249,11 @@ mixin _Guiado on _Acciones {
 
   /// Lo que toca en el aviso, con Transfermóvil delante.
   void _alTocarAviso(String toque) {
-    if (!mounted || _enviando || _datosPaso == null) return;
+    final dijo = ref.read(pagoGuardadoProvider).enCurso?.respuesta != null;
+    // Uno que llegue tarde no manda otro aviso.
+    if (!mounted || _enviando || _confirmado || dijo || _datosPaso == null) {
+      return;
+    }
     final i = _pasoActual;
     switch (toque) {
       case 'siguiente' || 'copiar':

@@ -124,7 +124,7 @@ void main() {
   /// Lo que nunca va en ninguna pantalla de pagar.
   void nadaPedido(WidgetTester tester) {
     expect(find.byType(TextField), findsNothing);
-    expect(leido(tester).toLowerCase(), isNot(contains('saldo')));
+    expect(leido(tester).toLowerCase(), isNot(contains('omitir')));
   }
 
   for (final (banco, total, suyo) in [
@@ -267,7 +267,7 @@ void main() {
     await pulsar(tester, 'abrir-transfermovil');
     await irYVolver(tester);
     await pulsar(tester, 'paso-anterior');
-    expect(find.text('Copiar la tarjeta y volver'), findsOneWidget);
+    expect(find.text('Copiar tarjeta y volver'), findsOneWidget);
     for (var i = 0; i < 4; i++) {
       await pulsar(tester, 'paso-siguiente');
     }

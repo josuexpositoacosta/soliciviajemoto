@@ -335,8 +335,10 @@ void main() {
     PagoFalso? pago,
     TelefonoPagoFalso? telefono,
     double escala = 1,
+    String? copiado,
   }) async {
     movil(tester);
+    portapapeles(tester, hay: copiado);
     await arrancarPago(
       tester,
       lector,
@@ -463,9 +465,8 @@ void main() {
   });
 
   testWidgets('dice que no: no se insiste y queda pegarlo', (tester) async {
-    portapapeles(tester, hay: sms());
     final lector = LectorSmsFalso();
-    await pagando(tester, lector);
+    await pagando(tester, lector, copiado: sms());
     await llega(tester, () => lector.llega(noPermite));
     expect(find.textContaining('Está bien'), findsOneWidget);
     expect(clave('sms-seguir'), findsOneWidget);
@@ -657,11 +658,15 @@ void main() {
   });
 
   testWidgets('el de un pago ya mandado no se usa', (tester) async {
-    portapapeles(tester, hay: 'FALSO00000001');
     final lector = LectorSmsFalso();
     final pago = PagoFalso()
       ..respuesta = {'estado': 'rechazado', 'motivo': 'Motivo inventado'};
-    await pagando(tester, lector, pago: pago);
+    await pagando(
+      tester,
+      lector,
+      pago: pago,
+      copiado: 'FALSO00000001',
+    );
     await pulsar(tester, 'boton-volver');
     await pegarYMandar(tester);
     // Vuelve a pagar: es otra ficha.
@@ -767,9 +772,10 @@ void main() {
   ) async {
     final lector = LectorSmsFalso();
     await pagando(tester, lector);
-    // Primero al paso de antes, y después fuera.
-    await pulsar(tester, 'boton-volver');
-    await pulsar(tester, 'boton-volver');
+    // Primero por donde vino (su paso, lo que va a hacer y su banco), y después fuera.
+    for (var i = 0; i < 3; i++) {
+      await pulsar(tester, 'boton-volver');
+    }
     expect(clave('pagar-mi-plan'), findsOneWidget);
     await llega(tester, () => lector.llegaTexto(sms()));
     expect(find.text('¿Es este tu pago?'), findsOneWidget);

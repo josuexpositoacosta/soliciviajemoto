@@ -616,6 +616,13 @@ mixin _Vistas on _Guiado {
           huecoPago,
         ],
         ..._notaMarcador(),
+        if (_entroABuscar && entrar != null)
+          EnlaceAccion(
+            key: const Key('no-entro'),
+            texto: 'No entré: marcar otra vez',
+            icono: Icons.replay,
+            alPulsar: () => _entrarABuscar(entrar),
+          ),
         const Nota(
           texto: 'Solo consulta: no mueve dinero.',
           icono: Icons.visibility,
@@ -672,16 +679,6 @@ mixin _Vistas on _Guiado {
             icono: Icons.open_in_new,
             alPulsar: _listaEnTransfermovil,
           ),
-        if (porCodigo && _entroABuscar) ...[
-          const SizedBox(height: Medidas.s),
-          Boton(
-            key: const Key('no-entro'),
-            texto: 'No entré: marcar otra vez',
-            icono: Icons.replay,
-            tipo: TipoBoton.tonal,
-            alPulsar: () => _entrarABuscar(entrar!),
-          ),
-        ],
       ],
     );
   }
