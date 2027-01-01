@@ -77,7 +77,7 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | P5 | Compilar e instalar las dos apps con los arreglos, y probarlas tocando | P0 | P4, L2, L7, L17, L18 | PC y los dos teléfonos | ⬜ |
 | P6 | Compilar, instalar y probar las pantallas nuevas | P0 | L9, L11, L12 | PC y los dos teléfonos | ⬜ |
 | P7 | Pagos reales (sección siguiente) | P0 | P6, **Josué paga** | los dos teléfonos | ⏸️ |
-| P8 | Quitar los datos de prueba de la nube, **antes del 3-1-2027** | P0 | P7 o la fecha | nube | ⬜ |
+| P8 | Quitar los datos de prueba de la nube, **antes del 3-1-2027**, y pasar las 71 pruebas de la base: con los datos puestos fallan 05, 18, 19, 23 y 29 | P0 | P7 o la fecha | nube | ⬜ |
 
 ## 2. Pruebas en los teléfonos
 
