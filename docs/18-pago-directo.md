@@ -95,7 +95,7 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L21 | Pagó y el teléfono se apagó o se reinició antes de confirmar (Josué, 1-1-2027): al encender se recupera el recordatorio y se vuelve a esperar el SMS, sin tener que abrir la app | P0 | L12 | viajes: Android | 🧪 unida |
 | L22 | Buscar qué más puede fallar en el pago, paso a paso y contra el código, no contra el plan (Josué, 1-1-2027). Lo encontrado entra aquí como filas nuevas | P0 | — | solo leer | ✅ |
 | L23 | Lo mismo con el resto de la app: entrar, mapa, pedir, ofrecer, viaje, domicilio, ayuda, negocios, avisos y control | P1 | L22 | solo leer | ✅ sus arreglos, en [08](08-tareas.md) |
-| L24 | Arreglar en la base lo encontrado en L22 | P0 | L22 | migraciones | 🔄 pasa todo, en revisión |
+| L24 | Arreglar en la base lo encontrado en L22 | P0 | L22 | migraciones | 🧪 unida |
 | L25 | Arreglar en control lo encontrado en L22 | P0 | L20, L22 | control: pagos y lectura | 🧪 unida |
 | L26 | Arreglar en viajes lo encontrado en L22 | P0 | L12, L21, L22 | viajes: pago y sesión | 🧪 unida |
 | L27 | Lo visto al tocar la app en el Samsung (1-1-2027): que dos toques seguidos no salten un paso, que nada avise de un pago sin preguntar, poder decir «No pagué» enseguida y que el aviso empiece de cero con cada pago | P0 | L26 | viajes: pago y aviso | 🧪 unida |
