@@ -51,4 +51,15 @@ class PasosDeAvisoTest {
             assertFalse(mal, SalidaBanco.salio(mal))
         }
     }
+
+    @Test
+    fun conDosLineasContestanLasDosYUnaSalio() {
+        assertTrue(SalidaBanco.salio(listOf("Sesión cerrada")))
+        assertTrue(SalidaBanco.salio(listOf("Debe autenticarse", "Sesión cerrada")))
+        assertTrue(SalidaBanco.salio(listOf("Sesión cerrada", "Debe autenticarse")))
+        assertFalse(SalidaBanco.salio(listOf("Debe autenticarse", "Operación recibida")))
+        assertFalse(SalidaBanco.salio(listOf("Sesión cerrada", null)))
+        assertFalse(SalidaBanco.salio(listOf(null, "Sesión cerrada")))
+        assertFalse(SalidaBanco.salio(emptyList()))
+    }
 }

@@ -11,6 +11,12 @@ object SalidaBanco {
     private val MAL = Regex("\\b(no|debe|error|fall\\w*|intent\\w*|incorrect\\w*|invalid\\w*)\\b")
     private val BIEN = Regex("\\b(desconect\\w*|desautentic\\w*|cerrad[ao]|cerro|salio|salido|finalizad[ao])\\b")
 
+    /**
+     * Las de todas las líneas, una por cada una; null si no contestó. Todas contestan y alguna dice que salió: si falta una, podría ser
+     * la que entró.
+     */
+    fun salio(respuestas: List<String?>) = respuestas.all { it != null } && respuestas.any { it != null && salio(it) }
+
     fun salio(respuesta: String): Boolean {
         val texto = Normalizer.normalize(respuesta.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}"), "")
         return !MAL.containsMatchIn(texto) && BIEN.containsMatchIn(texto)

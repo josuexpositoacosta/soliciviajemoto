@@ -2,11 +2,13 @@ package com.josuexpositoacosta.soliciviajemoto
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.annotation.TargetApi
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -42,7 +44,7 @@ class CanalSalir(private val contexto: Context, motor: FlutterEngine) {
 
     /** Lo que impide salir se mira antes de pedir nada. */
     private fun estado(): String = when {
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !unaLinea() -> NO_SE_PUDO
+        lineas().isEmpty() -> NO_SE_PUDO
         permitido() -> "listo"
         datos.getBoolean(PREGUNTADO, false) -> SIN_PERMISO
         // Solo se puede preguntar con la app delante; otra vez será.
@@ -53,52 +55,86 @@ class CanalSalir(private val contexto: Context, motor: FlutterEngine) {
     private fun permitido() =
         contexto.checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
 
-    /** Con dos no se sabe por cuál entró (la eligió en el marcador), y no se adivina. Mirarlo no pide permiso. */
-    private fun unaLinea(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || telefono == null) return false
+    /**
+     * Las líneas por las que salir; vacío, a mano. Con dos no se sabe por cuál entró, y se sale por las dos: en la otra no cambia nada.
+     * Primero la de las llamadas. Mirarlas no pide permiso; antes de Android 10 sí lo pediría, y con dos se queda a mano.
+     */
+    private fun lineas(): List<TelephonyManager> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || telefono == null) return emptyList()
         val huecos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             telefono.activeModemCount
         } else {
             @Suppress("DEPRECATION")
             telefono.phoneCount
         }
-        val puestas = (0 until huecos).map { telefono.getSimState(it) }
-            .filter { it != TelephonyManager.SIM_STATE_ABSENT }
-        return puestas == listOf(TelephonyManager.SIM_STATE_READY)
+        val puestas = (0 until huecos).filter { telefono.getSimState(it) == TelephonyManager.SIM_STATE_READY }
+        if (puestas.size == 1) return listOf(telefono)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return emptyList()
+        val numeros = try {
+            puestas.map(::numeroDeLinea)
+        } catch (_: RuntimeException) {
+            // Algún fabricante podría pedir permiso.
+            return emptyList()
+        }
+        // Saliendo solo por una no se sabría si era la buena.
+        if (numeros.any { it == null }) return emptyList()
+        val deLlamadas = SubscriptionManager.getDefaultVoiceSubscriptionId()
+        return numeros.filterNotNull().sortedByDescending { it == deLlamadas }.map(telefono::createForSubscriptionId)
     }
 
+    @TargetApi(Build.VERSION_CODES.Q)
+    private fun numeroDeLinea(ranura: Int): Int? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        SubscriptionManager.getSubscriptionId(ranura)
+    } else {
+        @Suppress("DEPRECATION")
+        contexto.getSystemService(SubscriptionManager::class.java).getSubscriptionIds(ranura)?.firstOrNull()
+    }?.takeIf(SubscriptionManager::isValidSubscriptionId)
+
+    /** Una línea detrás de otra: la siguiente, solo cuando contestó la anterior. Si una no contesta a tiempo, ahí acaba. */
     @SuppressLint("MissingPermission")
     private fun salir(contestar: (String) -> Unit) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !unaLinea()) return contestar(NO_SE_PUDO)
+        val lineas = lineas()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || lineas.isEmpty()) return contestar(NO_SE_PUDO)
         if (!permitido()) return contestar(SIN_PERMISO)
         val principal = Handler(Looper.getMainLooper())
-        var contestado = false
-        fun acabar(salio: Boolean) {
-            if (contestado) return
-            contestado = true
+        // Una por línea; null si falló.
+        val respuestas = mutableListOf<String?>()
+        var acabado = false
+        fun acabar() {
+            acabado = true
             principal.removeCallbacksAndMessages(null)
+            val salio = respuestas.size == lineas.size && SalidaBanco.salio(respuestas)
             if (salio) {
                 Alarmas.mostrar(contexto, RecordatorioPago.CANAL, AVISO, "Saliste de tu banco", "No tienes que hacer nada más.")
             }
             contestar(if (salio) HECHO else NO_SE_PUDO)
         }
-        principal.postDelayed({ acabar(false) }, ESPERA_MS)
-        try {
-            telefono.sendUssdRequest(
-                SALIR,
-                object : TelephonyManager.UssdResponseCallback() {
-                    override fun onReceiveUssdResponse(t: TelephonyManager, codigo: String, respuesta: CharSequence) =
-                        acabar(SalidaBanco.salio(respuesta.toString()))
+        fun marcar() {
+            val linea = respuestas.size
+            fun recibir(respuesta: String?) {
+                if (acabado || respuestas.size != linea) return
+                respuestas += respuesta
+                if (respuestas.size == lineas.size) acabar() else marcar()
+            }
+            try {
+                lineas[linea].sendUssdRequest(
+                    SALIR,
+                    object : TelephonyManager.UssdResponseCallback() {
+                        override fun onReceiveUssdResponse(t: TelephonyManager, codigo: String, respuesta: CharSequence) =
+                            recibir(respuesta.toString())
 
-                    override fun onReceiveUssdResponseFailed(t: TelephonyManager, codigo: String, fallo: Int) =
-                        acabar(false)
-                },
-                principal,
-            )
-        } catch (_: RuntimeException) {
-            // Quitaron el permiso entre medias, o este teléfono no lo admite.
-            acabar(false)
+                        override fun onReceiveUssdResponseFailed(t: TelephonyManager, codigo: String, fallo: Int) =
+                            recibir(null)
+                    },
+                    principal,
+                )
+            } catch (_: RuntimeException) {
+                // Quitaron el permiso entre medias, o este teléfono no lo admite.
+                recibir(null)
+            }
         }
+        principal.postDelayed(::acabar, ESPERA_MS)
+        marcar()
     }
 
     private companion object {
@@ -110,6 +146,8 @@ class CanalSalir(private val contexto: Context, motor: FlutterEngine) {
 
         /** 7415 es de [AvisoPasos]. */
         const val AVISO = 7416
-        const val ESPERA_MS = 30_000L
+
+        /** Para todas las líneas juntas. */
+        const val ESPERA_MS = 45_000L
     }
 }
