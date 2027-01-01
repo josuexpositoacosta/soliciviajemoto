@@ -611,6 +611,12 @@ junta="control \"select public.control_juntar_pago($(pago 1), $(marca 1), $(pago
 a_la_vez "control \"select public.control_rechazar_pago($(pago 1), $(marca 1), 'Repetido')\" 1" "$junta"
 igual "rechazar y, a la vez, juntar" "bien error PT409 1 · 1 rechazado a1, confirmado a1 · a1=30 a2=-10" "$r1 $r2 $codigo$esperando · $(pagos) · $(dias)"
 
+# Lo mismo si se apuntó con otro número: dos administradores a la vez, y queda el del SMS.
+sin_pagos false; control "select public.control_registrar_pago($(pago 9), $a1, 'manual', 500, 'Captura', null, 'FALSO00000009')" >/dev/null; llega "$(sms 1 58000001)" >/dev/null
+junta="control \"select public.control_juntar_pago($(pago 1), $(marca 1), $(pago 9), $(marca 9))\""
+a_la_vez "$junta 1" "$junta"
+igual "juntar dos veces a la vez, apuntado con número" "bien error PT409 1 · 1 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $codigo$esperando · $(pagos) · $(dias)"
+
 # El tope de números no se pasa avisando a la vez.
 sin_pagos false
 : >"$DIR/avisos"

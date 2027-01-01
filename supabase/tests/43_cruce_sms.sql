@@ -249,5 +249,69 @@ begin
     and c ->> 'que_cambia' !~ 'Todavía no', c::text;
 end $$;
 
+-- 9. Un número de la lista que no está entre los pagos es como no darlo: se propone a todos los que puedan ser, una vez a cada uno, y no lo
+-- confirma nadie más que una persona. Dos con el mismo importe, y números que no existen.
+do $$
+declare f jsonb; antes timestamptz; hubo text;
+begin
+  perform pg_temp.limpio('solo');
+  perform pg_temp.dice('a1', '7', 'lista');
+  perform pg_temp.dice('a2', '8', 'lista');
+  perform pg_temp.dice('a3', '9');
+  perform pg_temp.dice('a1', '6', 'lista');
+  assert pg_temp.llega('1') = 'por_revisar sin_conductor', pg_temp.como('1', 'a1');
+  f := pg_temp.fila('1');
+  assert jsonb_path_query_array(f, '$.puede_ser.filas[*].nombre') = '["Cruce a1", "Cruce a2"]' and f #> '{puede_ser,mas}' = 'false' and not f ? 'conductor', f::text;
+  perform pg_temp.pon('select public.confirmar_pendientes()');
+  assert pg_temp.como('1', 'a1') = 'por_revisar sin_conductor · esperando,esperando · -10', pg_temp.como('1', 'a1');
+  -- Lo elige una persona: se cierra un aviso suyo, y el del otro sigue esperando.
+  perform pg_temp.soy('ad');
+  assert public.control_unir_pago(pg_temp.p('1'), pg_temp.marca('1'), pg_temp.id('a1')) ->> 'estado' = 'por_confirmar';
+  assert pg_temp.como('1', 'a1') = 'por_confirmar a1 · encontrado,esperando · -10' and pg_temp.como('1', 'a2') = 'por_confirmar a1 · esperando · -10',
+    pg_temp.como('1', 'a1') || pg_temp.como('1', 'a2');
+  antes := pg_temp.marca('1');
+  perform public.control_confirmar_pago(pg_temp.p('1'), pg_temp.id('a1'), antes);
+  begin
+    perform public.control_confirmar_pago(pg_temp.p('1'), pg_temp.id('a1'), antes);
+  exception when others then
+    hubo := sqlstate;
+  end;
+  assert hubo = 'PT409' and pg_temp.como('1', 'a1') = 'confirmado a1 · confirmado,esperando · 30', pg_temp.como('1', 'a1');
+  -- El que ya pagó no se vuelve a proponer, aunque le quede otro aviso.
+  assert pg_temp.llega('2') = 'por_revisar sin_conductor';
+  assert jsonb_path_query_array(pg_temp.fila('2'), '$.puede_ser.filas[*].nombre') = '["Cruce a2"]', pg_temp.fila('2')::text;
+  -- Si su número sí está entre los pagos, es de ese y no de otro.
+  perform pg_temp.limpio('no');
+  perform pg_temp.dice('a1', '5', 'lista');
+  assert pg_temp.llega('5') = 'por_revisar sin_conductor' and pg_temp.llega('4') = 'por_revisar sin_conductor' and not pg_temp.fila('4') ? 'puede_ser', pg_temp.fila('4')::text;
+end $$;
+
+-- 10. Lo mismo cuando se sabe de quién es por su teléfono: el aviso se cierra con ese pago, en cualquier orden. Con un número escrito, como siempre.
+do $$
+begin
+  perform pg_temp.limpio();
+  perform pg_temp.dice('a1', '7', 'lista');
+  perform pg_temp.dice('a2', '8');
+  assert pg_temp.llega('1', '59431001') = 'confirmado' and pg_temp.llega('2', '59431002') = 'confirmado';
+  assert pg_temp.como('1', 'a1') = 'confirmado a1 · confirmado · 30' and pg_temp.como('2', 'a2') = 'confirmado a2 · esperando · 30',
+    pg_temp.como('1', 'a1') || pg_temp.como('2', 'a2');
+  -- Repetir el aviso no abre otro ni da más días.
+  assert pg_temp.dice('a1', '7', 'lista') ->> 'estado' = 'confirmado' and pg_temp.como('1', 'a1') = 'confirmado a1 · confirmado · 30', pg_temp.como('1', 'a1');
+  -- Primero el pago. Avisar no lo confirma.
+  perform pg_temp.limpio(null, false);
+  assert pg_temp.llega('1', '59431001') = 'por_confirmar' and pg_temp.llega('2', '59431002') = 'por_confirmar';
+  assert pg_temp.dice('a1', '7', 'lista') ->> 'espera' = 'encontrado' and pg_temp.dice('a2', '8') ->> 'espera' = 'esperando';
+  assert pg_temp.como('1', 'a1') = 'por_confirmar a1 · encontrado · -10', pg_temp.como('1', 'a1');
+  -- El rechazo de un pago de antes no se le pasa al aviso del que aún se busca.
+  perform pg_temp.limpio();
+  perform pg_temp.llega('1', '59431001');
+  perform pg_temp.soy('ad');
+  perform public.control_deshacer_pago(pg_temp.p('1'), pg_temp.marca('1'), 'No era');
+  perform pg_temp.dice('a1', '7', 'lista');
+  perform pg_temp.soy('ad');
+  perform public.control_rechazar_pago(pg_temp.p('1'), pg_temp.marca('1'), 'No era');
+  assert pg_temp.como('1', 'a1') like 'rechazado a1%· esperando · -10', pg_temp.como('1', 'a1');
+end $$;
+
 rollback;
 \echo '✔ 43_cruce_sms'

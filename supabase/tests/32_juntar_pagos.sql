@@ -217,5 +217,46 @@ begin
   assert not (public.control_pagos('rechazado', 0, pg_temp.id('a1')) #> '{filas,0}') ? 'primero';
 end $$;
 
+-- 6. Apuntado con el número que dijo el conductor, y su SMS trae otro: también se juntan. Queda el del SMS, un pago, un aviso y los mismos días.
+do $$
+declare r jsonb; antes timestamptz; antes_con timestamptz;
+begin
+  perform pg_temp.limpio();
+  perform pg_temp.soy('a1');
+  perform public.avisar_pago(pg_temp.num('69'), md5('0320a1')::uuid, 'si', 'lista');
+  perform pg_temp.soy('ad');
+  perform pg_temp.a_mano('60', 'a1', pg_temp.num('69'));
+  assert pg_temp.llega(pg_temp.sms('61', '59320001')) = 'por_revisar a1 doble' and pg_temp.queda('a1') = '30 days';
+  r := public.control_pagos('por_revisar', 0, pg_temp.id('a1')) #> '{filas,0,juntar_con}';
+  assert jsonb_array_length(r) = 1 and r #>> '{0,id}' = pg_temp.pago('60')::text and r #>> '{0,numero}' = pg_temp.num('69'), r::text;
+  antes := pg_temp.marca(pg_temp.pago('61'));
+  antes_con := pg_temp.marca(pg_temp.pago('60'));
+  r := pg_temp.junta('61', '60');
+  assert r ->> 'id' = pg_temp.pago('60')::text and r ->> 'estado' = 'confirmado' and r ->> 'numero' = pg_temp.num('61') and not r ? 'discrepancia'
+    and r #>> '{cambios,1,detalle}' = pg_temp.num('61') || ' (antes, ' || pg_temp.num('69') || ')', r::text;
+  assert pg_temp.queda('a1') = '30 days' and (select count(*) from public.pagos where usuario_id = pg_temp.id('a1')) = 1;
+  assert (select string_agg(x.estado || ' ' || (x.pago_id = pg_temp.pago('60')), ',') from privado.esperas_pago x where x.usuario_id = pg_temp.id('a1')) = 'confirmado true';
+  -- La misma orden otra vez, el mismo SMS otra vez, y apuntarlo de nuevo con el número de antes: nada cuenta dos veces.
+  perform pg_temp.falla(format('select public.control_juntar_pago(%L, %L, %L, %L)', pg_temp.pago('61'), antes, pg_temp.pago('60'), antes_con), 'PT409', 'cambio');
+  assert pg_temp.llega(pg_temp.sms('61', '59320001')) = 'confirmado a1';
+  perform pg_temp.falla($q$select pg_temp.a_mano('62', 'a1', pg_temp.num('69'))$q$, 'PT409', 'doble');
+  -- Ya tiene su SMS: otro no se junta con él.
+  perform pg_temp.llega(pg_temp.sms('63', '59320001'));
+  perform pg_temp.falla($q$select pg_temp.junta('63', '60')$q$, 'PT409');
+  perform pg_temp.rechaza('63');
+  assert pg_temp.queda('a1') = '30 days';
+  r := pg_temp.deshace('60');
+  assert r ->> 'medio' = 'transferencia' and r ->> 'numero' = pg_temp.num('61') and pg_temp.queda('a1') = '-10 days', r::text;
+  -- El de otra persona, no. Y uno con número de hace días no se propone: es otro pago.
+  perform pg_temp.limpio();
+  perform pg_temp.a_mano('64', 'a2', pg_temp.num('68'));
+  perform pg_temp.llega(pg_temp.sms('65', '59320001'));
+  perform pg_temp.falla($q$select pg_temp.junta('65', '64')$q$, 'PT409', 'otra_persona');
+  perform pg_temp.llega(pg_temp.sms('66', '59320002'));
+  assert public.control_pagos('por_revisar', 0, pg_temp.id('a2')) #> '{filas,0}' ? 'juntar_con';
+  update public.pagos set fecha = fecha - 11 where id = pg_temp.pago('64');
+  assert not public.control_pagos('por_revisar', 0, pg_temp.id('a2')) #> '{filas,0}' ? 'juntar_con';
+end $$;
+
 rollback;
 \echo '✔ 32_juntar_pagos'
