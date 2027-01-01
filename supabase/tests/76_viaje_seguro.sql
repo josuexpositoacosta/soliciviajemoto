@@ -179,6 +179,20 @@ select pg_temp.caso('11, el tope', $$
   perform pg_temp.soy('c1');
   assert (select x.estado from public.aceptar_oferta(pg_temp.cosa('precio p4a2')) x) = 'asignada';
 $$);
+select pg_temp.caso('11, lo que no puede terminar ni cancelar no cuenta', $$
+  perform pg_temp.acordar('p', 'c1', 'a1'), pg_temp.base();
+  update public.funciones set valores = '{"acu_maximo": 1}' where clave = 'acuerdos';
+  update public.funciones set desde_version = '0.3.0' where clave = 'domicilio';
+  update public.solicitudes set es_domicilio = true where id = pg_temp.cosa('p');
+  insert into public.domicilios (solicitud_id, tipo, icono, tamano, paga) values (pg_temp.cosa('p'), 'Paquete', 'paquete', 'Una caja', 'manda');
+  perform pg_temp.falla($q$select pg_temp.pedir('q', 'c1')$q$, 'PT409', 'tope_acordados');
+  perform pg_temp.base();
+  update public.domicilios set recogido_en = now() where solicitud_id = pg_temp.cosa('p');
+  perform privado.exigir_sitio(pg_temp.id('c1'));
+  update public.domicilios set recogido_en = null where solicitud_id = pg_temp.cosa('p');
+  update public.dispositivos set version_app = '0.1.0' where usuario_id = pg_temp.id('c1');
+  perform pg_temp.pedir('q', 'c1');
+$$);
 
 -- ---------------------------------------------------------------------------------------------
 -- 3. Pasar a cliente con algo en marcha
@@ -236,18 +250,21 @@ select pg_temp.caso('4, borra el cliente y después el conductor', $$
   assert (v.solicitud_id, v.conductor_nombre, v.cliente_nombre, v.estado::text) = (pg_temp.cosa('p'), 'Seguro a1', 'Seguro c1', 'cancelada'), v::text;
 $$);
 select pg_temp.caso('4, se borra solo y nadie lo lee', $$
+  declare tarea text := (select j.command from cron.job j where j.jobname = 'olvidar-rastro' and j.active); begin
+  assert (select pg_get_functiondef('privado.olvidar_lo_demas(integer)'::regprocedure)) !~ 'lim_rastro', 'en su propia tarea: no depende de las demás';
   insert into privado.rastro_viajes (solicitud_id, estado, fecha, borrada_en) values
     (pg_temp.cosa('pasado'), 'completada', now(), now() - interval '91 days'), (pg_temp.cosa('dentro'), 'completada', now(), now() - interval '89 days');
-  perform privado.olvidar_lo_demas();
+  execute tarea;
   assert (select array_agg(t.solicitud_id) from privado.rastro_viajes t) = array[pg_temp.cosa('dentro')], 'a los 90 días';
   update public.funciones set valores = '{"lim_rastro_dias": 30}' where clave = 'limpieza';
-  perform privado.olvidar_lo_demas();
+  execute tarea;
   assert not exists (select 1 from privado.rastro_viajes), 'el plazo se cambia desde control';
   assert not has_table_privilege('anon', 'privado.rastro_viajes', 'select') and not has_table_privilege('authenticated', 'privado.rastro_viajes', 'select')
     and (select c.relrowsecurity from pg_class c where c.oid = 'privado.rastro_viajes'::regclass);
   r := (select jsonb_agg(p.oid::regprocedure::text order by p.proname) from pg_proc p where p.prosrc ~ 'rastro_viajes');
   assert r = '["privado.dejar_rastro(uuid)", "privado.reglas_limpieza()"]', 'nadie más la nombra: ' || r;
   assert not has_function_privilege('authenticated', 'privado.dejar_rastro(uuid)', 'execute');
+  end;
 $$);
 
 -- ---------------------------------------------------------------------------------------------
@@ -260,10 +277,18 @@ select pg_temp.caso('5, cambia sus datos a mitad', $$
   update public.perfiles set nombre = 'Otro nombre' where id = pg_temp.id('a1');
   perform pg_temp.soy('c1');
   select * into strict v from public.viaje_actual();
-  assert (v.nombre, v.telefono, v.tipo::text, v.marca, v.chapa, v.color) = ('Seguro a1', '+53 5 976 0003', 'moto', 'Suzuki', 'P976001', 'Roja'), v::text;
+  assert (v.nombre, v.tipo::text, v.marca, v.chapa, v.color) = ('Seguro a1', 'moto', 'Suzuki', 'P976001', 'Roja'), v::text;
+  assert v.telefono = '+53 5 976 0099', 'el teléfono, el de ahora: ' || v::text;
+  perform pg_temp.base();
+  update public.perfiles set telefono_visible = false where id = pg_temp.id('a1');
+  perform pg_temp.soy('c1');
+  assert (select x.telefono from public.viaje_actual() x) = '+53 5 976 0003', 'si no enseña ninguno, el del acuerdo';
+  perform pg_temp.base();
+  update public.perfiles set telefono_visible = true where id = pg_temp.id('a1');
+  perform pg_temp.soy('c1');
   perform public.terminar_viaje(pg_temp.cosa('p'));
   select * into strict v from public.viaje_contacto(pg_temp.cosa('p'));
-  assert (v.telefono, v.tipo::text, v.marca, v.chapa, v.color) = ('+53 5 976 0003', 'moto', 'Suzuki', 'P976001', 'Roja'), v::text;
+  assert (v.telefono, v.tipo::text, v.marca, v.chapa, v.color) = ('+53 5 976 0099', 'moto', 'Suzuki', 'P976001', 'Roja'), v::text;
   assert public.mis_viajes() #>> '{viajes,0,nombre}' = 'Seguro a1', public.mis_viajes()::text;
   -- El conductor sigue viendo a su cliente.
   perform pg_temp.soy('a1');

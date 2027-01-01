@@ -236,8 +236,8 @@ Migración `20270101130000_viaje_seguro.sql`. Las apps instaladas llaman igual y
   Si la app lee la tabla en vez de `abrir_app()`, el orden lo pone ella.
 - **Un destino solo escrito** no le dice al conductor a dónde va, y no puede calcular: la pantalla de pedir tiene que conseguir un punto, aunque sea el del pueblo.
 - **Los datos del conductor** se copian al aceptarle en `privado.viajes_acordados` (nombre, teléfono, transporte, marca, chapa y color). Son los que ve el cliente en `viaje_actual`,
-  `viaje_contacto` y `mis_viajes`, aunque el conductor los cambie. Lo que hoy oculta en los viajes ya hechos sigue sin salir. Los hechos antes de esto no tienen copia y enseñan los de hoy.
-- **Ajustes**, función `acuerdos`, sin interruptor: `acu_maximo` (3; de 1 a 10), viajes y domicilios juntos, sin contar los olvidados de hace más de 12 h, y `acu_sin_senal_min` (20; de 12 a 120).
+  `viaje_contacto` y `mis_viajes`, aunque el conductor los cambie; menos el teléfono, que es el de ahora (si cambió de número, el cliente tiene que poder llamarle) y solo si ya no enseña ninguno, el del acuerdo. Lo que hoy oculta en los viajes ya hechos sigue sin salir. Los hechos antes de esto no tienen copia y enseñan los de hoy.
+- **Ajustes**, función `acuerdos`, sin interruptor: `acu_maximo` (3; de 1 a 10), viajes y domicilios juntos, sin contar los olvidados de hace más de 12 h ni los domicilios que el cliente ya no puede cancelar (recogidos) o que su app no le enseña, y `acu_sin_senal_min` (20; de 12 a 120).
 
 ## Límites (N2)
 
@@ -342,7 +342,7 @@ Los plazos los fija [07](07-decisiones.md#tomadas-21-12-2026) y **se cambian des
 | `lim_notas_meses` | 12 meses | 3–60 | La nota de `revisiones`; la decisión se queda | `olvidar-contactos` |
 | `lim_novedades_dias` | 30 días | 7–90 | `privado.novedades` que nadie abrió | `olvidar-contactos` |
 | `lim_codigos_dias` | 30 días | 8–90 | `privado.codigos_numero` | `revisar-numeros` |
-| `lim_rastro_dias` | 90 días | 30–365 | `privado.rastro_viajes`: [quién llevó a quién](#borrar-la-cuenta), de cuentas borradas | `olvidar-contactos` |
+| `lim_rastro_dias` | 90 días | 30–365 | `privado.rastro_viajes`: [quién llevó a quién](#borrar-la-cuenta), de cuentas borradas | `olvidar-rastro`, aparte: no depende de las demás |
 | `lim_ayuda_dias` | 90 días | 7–365 | `privado.contactos_ayuda` apagados | `olvidar-pagos` |
 
 - **Lo de quien debe, espera respuesta de un pago o tiene algo por revisar no se borra** (`privado.con_algo_abierto()`), salvo su última posición, ni una solicitud `abierta`, un viaje en curso
