@@ -750,13 +750,12 @@ class _ClienteInicioState extends _Base
       icono: Icons.search,
       alPulsar: () => buscarYPedir(context, ref, cerca: _yo),
     );
-    final botonPrimero =
-        _apretado ||
-        ref.watch(
-          todoEnCursoProvider.select(
-            (todo) => todo.where((e) => e.asignada).length > 1,
-          ),
-        );
+    final acordados = ref.watch(
+      todoEnCursoProvider.select(
+        (todo) => todo.where((e) => e.asignada).length,
+      ),
+    );
+    final botonPrimero = _apretado || acordados > 1;
     final principal = conPedido
         ? [
             Boton(
@@ -782,7 +781,10 @@ class _ClienteInicioState extends _Base
       separacion: Medidas.s,
       recogidos: 1,
       children: [
-        _juntos(principal, conPedido: conPedido),
+        _juntos(
+          principal,
+          separado: conPedido || botonPrimero && acordados > 0,
+        ),
         if (!sinSitio || conPedido || sinEnviar != null) resumen,
         if (sinRed) const LlamarSinRed(maximo: 2),
         _buscarConductor(),
@@ -791,12 +793,12 @@ class _ClienteInicioState extends _Base
   }
 
   /// Lo de la hoja recogida, con el pedido abierto encima. Siempre puesto: es quien vuelve a las ofertas al abrir la app.
-  Widget _juntos(List<Widget> piezas, {bool conPedido = false}) => Column(
+  Widget _juntos(List<Widget> piezas, {bool separado = false}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const AvisoPedidoEnCurso(),
       for (final (i, pieza) in piezas.indexed) ...[
-        if (i > 0 || conPedido) const SizedBox(height: Medidas.s),
+        if (i > 0 || separado) const SizedBox(height: Medidas.s),
         pieza,
       ],
     ],
@@ -1011,7 +1013,7 @@ class _ClienteInicioState extends _Base
               alPulsar: () => _abrirNegocios(ruta: Rutas.miNegocio),
             ),
           ]),
-        ], conPedido: conPedido),
+        ], separado: conPedido),
         if (en != null)
           Nota(
             texto:
