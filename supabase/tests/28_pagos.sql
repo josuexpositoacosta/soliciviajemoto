@@ -151,12 +151,15 @@ do $$
 declare v text;
 begin
   perform pg_temp.soy('a1');
+  -- a3 también espera 500: el pago es de a1 porque lo tiene abierto.
+  perform public.mi_pago(false, gen_random_uuid());
   assert pg_temp.llega(pg_temp.sms('1', '5359280001')) = 'por_confirmar Pago a1', pg_temp.estado('1');
   assert pg_temp.llega(pg_temp.sms('1', '5359280001')) = 'por_confirmar Pago a1', 'el mismo mensaje otra vez';
-  assert pg_temp.llega(pg_temp.sms('1', '59280002', '{"id": "28000000-0000-0000-0000-0000000000ff", "importe": 9}')) = 'por_confirmar Pago a1', 'el número manda';
+  assert pg_temp.llega(pg_temp.sms('1', '59280002', '{"id": "28000000-0000-0000-0000-0000000000ff"}')) = 'por_confirmar Pago a1', 'el número manda';
   assert pg_temp.queda('a1') = '3 days', pg_temp.queda('a1')::text;
   v := pg_temp.llega(jsonb_build_array(pg_temp.sms('2', '59280001'), pg_temp.sms('3', '59280002', '{"importe": 499.99}'), pg_temp.sms('4', '59280003', '{"cuenta": "9999"}'),
     pg_temp.sms('5', '59280004', '{"fecha": "2020-01-01"}'), pg_temp.sms('6', '50009999'), pg_temp.sms('7', '59280005'), pg_temp.sms('8', '59280004', '{"moneda": "USD"}')));
+  -- El segundo de a1 no puede ser de a3: el suyo llega en el mismo lote.
   assert v = 'por_revisar Pago a1 doble, por_revisar Pago a2 importe, por_revisar Pago a3 cuenta, por_revisar Pago a4 fecha, por_revisar sin_conductor, '
     || 'por_revisar varios_conductores, por_revisar Pago a4 importe+doble', v;
   -- Lo que no se entiende no para a los demás; un dato de más, sí.
