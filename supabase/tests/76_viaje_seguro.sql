@@ -56,7 +56,7 @@ begin
     execute format('do $hacer$ declare r jsonb; v record; begin %s raise exception using errcode = ''OK000''; end $hacer$', cuerpo);
   exception when sqlstate 'OK000' then
     return;
-  when others then
+  when others or assert_failure then
     dijo := sqlerrm;
   end;
   raise warning '✘ caso %: %', nombre, dijo;
