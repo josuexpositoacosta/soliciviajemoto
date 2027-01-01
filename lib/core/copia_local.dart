@@ -176,6 +176,13 @@ enum Marca {
 
   /// Ya se le explicó para qué hace falta el permiso de notificaciones en «Avisarme antes».
   avisarAntesExplicado,
+
+  /// Dijo «Ya lo activé» con la batería y con el inicio automático (o lo suyo de la marca): el teléfono no deja saberlo.
+  bateriaActivada,
+  inicioActivado,
+
+  /// «Ahora no» en la tarjeta de seguir con la app cerrada.
+  fondoAhoraNo,
 }
 
 /// Copia en el teléfono de los datos del usuario con sesión. Nunca guarda tokens ni contraseñas.

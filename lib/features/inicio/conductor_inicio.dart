@@ -30,6 +30,7 @@ import 'package:soliciviajemoto/features/auxilio/piezas_auxilio.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
 import 'package:soliciviajemoto/features/inicio/mapa_cerca.dart';
+import 'package:soliciviajemoto/features/inicio/segundo_plano.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
@@ -144,6 +145,8 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
 
   /// Al volver de los ajustes el aviso del GPS ya no vale. Si quería ponerse disponible y dio el permiso, se sigue solo.
   Future<void> _alVolver() async {
+    // Pudo cambiar la batería en los ajustes.
+    ref.invalidate(fondoProvider);
     final error = _errorGps;
     if (error == null || error.ajustes == AjustesGps.ninguno) return;
     if (error.ajustes == AjustesGps.app) {
@@ -511,6 +514,10 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
           const AvisoLicencia(),
       // Después del de pago, y tampoco con el viaje delante.
       if (porNumero && enMarcha == null) const AvisoNumero(),
+      // Con el aviso de que cerró la app ya salen sus botones.
+      if (disponible && enMarcha == null && !turno.cortado)
+        if (ref.watch(fondoProvider).value case final f? when f.avisar)
+          TarjetaFondo(f),
       for (final v in viajes)
         if (v != enMarcha) FilaViaje(viaje: v),
       for (final e in ref.watch(entregasProvider).values)
@@ -887,23 +894,43 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
 
   _Panel _cortado() {
     final compartir = ref.read(compartirPosicionProvider.notifier);
+    final fondo = ref.watch(fondoProvider).value;
+    final abribles = fondo?.abribles ?? const <AjusteFondo>[];
     return _Panel(
-      const [
+      [
         _Texto(
-          key: Key('aviso-cortado'),
+          key: const Key('aviso-cortado'),
           titulo: 'El teléfono cerró la app',
-          texto: 'Los clientes dejaron de verte un rato. Para evitarlo, pon la batería «Sin restricciones» en los ajustes de la app.',
+          texto: [
+            'Los clientes dejaron de verte un rato.',
+            if (abribles.isEmpty)
+              'Para evitarlo, pon la batería «Sin restricciones» en los ajustes de la app.'
+            else
+              for (final a in abribles) fondo!.frase(a),
+          ].join(' '),
         ),
       ],
       [
-        Boton(
-          texto: 'Abrir ajustes',
-          icono: Icons.settings,
-          alPulsar: () {
-            compartir.olvidarCorte();
-            ref.read(gpsProvider).abrirAjustes(AjustesGps.app).ignore();
-          },
-        ),
+        for (final a in abribles)
+          Boton(
+            key: Key('corte-${a.name}'),
+            texto: fondo!.boton(a),
+            icono: Icons.settings,
+            alPulsar: () {
+              // Con dos, el aviso se queda para poder tocar el otro.
+              if (abribles.length == 1) compartir.olvidarCorte();
+              abrirAjusteFondo(a).ignore();
+            },
+          ),
+        if (abribles.isEmpty)
+          Boton(
+            texto: 'Abrir ajustes',
+            icono: Icons.settings,
+            alPulsar: () {
+              compartir.olvidarCorte();
+              ref.read(gpsProvider).abrirAjustes(AjustesGps.app).ignore();
+            },
+          ),
         Boton(
           key: const Key('corte-ahora-no'),
           texto: 'Ahora no',
