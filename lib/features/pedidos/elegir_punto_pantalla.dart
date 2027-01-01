@@ -32,6 +32,7 @@ class ElegirPuntoPantalla extends ConsumerStatefulWidget {
     required this.boton,
     super.key,
     this.inicial,
+    this.recogida,
   });
 
   final String titulo;
@@ -40,16 +41,24 @@ class ElegirPuntoPantalla extends ConsumerStatefulWidget {
   /// Dónde empieza el mapa; sin él, en su punto confirmado o en su ciudad.
   final LatLng? inicial;
 
+  /// Si se elige a dónde va: no vale el mismo sitio del que sale.
+  final LatLng? recogida;
+
   /// Abre el mapa y devuelve el punto, o null si se vuelve atrás.
   static Future<PuntoElegido?> abrir(
     BuildContext context, {
     required String titulo,
     required String boton,
     LatLng? inicial,
+    LatLng? recogida,
   }) => Navigator.of(context).push<PuntoElegido>(
     MaterialPageRoute(
-      builder: (_) =>
-          ElegirPuntoPantalla(titulo: titulo, boton: boton, inicial: inicial),
+      builder: (_) => ElegirPuntoPantalla(
+        titulo: titulo,
+        boton: boton,
+        inicial: inicial,
+        recogida: recogida,
+      ),
     ),
   );
 
@@ -87,6 +96,15 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
   Timer? _espera;
 
   bool get _cerca => _zoom >= _zoomMinimo;
+
+  /// Por qué no vale el punto que marca el pin; null si vale.
+  String? get _noVale => !_cerca
+      ? 'Acerca el mapa hasta ver las calles.'
+      : !MapaCuba.enCuba(_centro)
+      ? 'Ese punto está fuera de Cuba.'
+      : mismoSitio(widget.recogida, _centro)
+      ? 'Ahora marca la recogida. Mueve el mapa hasta el destino.'
+      : null;
 
   @override
   void initState() {
@@ -200,6 +218,7 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
     final p = Paleta.de(context);
     final cerca = _cerca;
     final aqui = _aqui;
+    final noVale = _noVale;
     return Scaffold(
       body: MapaConHoja(
         altoPin: PinRecogida.alto,
@@ -275,11 +294,10 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
               style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
             ),
             Text(
-              !cerca
-                  ? 'Acerca el mapa hasta ver las calles.'
-                  : aqui == null
-                  ? 'Mueve el mapa hasta que el pin quede en el sitio.'
-                  : 'Cerca de ${aqui.completo}',
+              noVale ??
+                  (aqui == null
+                      ? 'Mueve el mapa hasta que el pin quede en el sitio.'
+                      : 'Cerca de ${aqui.completo}'),
               key: const Key('sitio-punto'),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -290,7 +308,7 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
               texto: widget.boton,
               icono: Icons.check,
               cargando: _confirmando,
-              alPulsar: cerca ? _confirmar : null,
+              alPulsar: noVale == null ? _confirmar : null,
             ),
           ],
         ),

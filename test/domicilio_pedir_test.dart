@@ -23,7 +23,8 @@ import 'borrador_test.dart' show reabrir, sinEnviar;
 import 'falsos.dart';
 import 'ofertas_test.dart' show conPedido, oferta;
 import 'pedidos_falso.dart';
-import 'pedir_test.dart' show escribir, escribirDestino, escribirNota, tocar;
+import 'pedir_test.dart'
+    show escribir, escribirDestino, escribirNota, senalarEnMapa, tocar;
 
 /// Los domicilios encendidos, como los guarda la app para la cuenta «u1».
 Map<String, Object> encendida({int cobroMax = 5000}) => {
@@ -218,7 +219,7 @@ void main() {
     expect(find.text('Terminal'), findsOneWidget);
     expect(find.text('Señalar dónde se entrega'), findsOneWidget);
     await tocar(tester, 'seguir-domicilio');
-    await tocar(tester, 'boton-usar-punto');
+    await senalarEnMapa(tester);
     expect(find.text('Terminal'), findsOneWidget);
     // Lo más pequeño, si no dice otra cosa.
     expect(find.text('Cabe en mochila'), findsOneWidget);
@@ -429,6 +430,75 @@ void main() {
     await reabrir(tester, pedidos);
     await irAPedir(tester);
     expect(find.text('¿Qué mandas?'), findsOneWidget);
+  });
+
+  group('de tipo «Otro»', () {
+    Future<Object?> conQue(String? tiene) async => {
+      'v': 'nueva',
+      'que': true,
+      'tipos': [
+        {'nombre': 'Comida', 'icono': 'comida'},
+        {'nombre': 'Otro', 'icono': 'otros'},
+      ],
+      'tamanos': ['Una caja'],
+      'no_se_lleva': <dynamic>[],
+    };
+
+    testWidgets('pide qué es, aparte de la nota, y lo ven los conductores', (
+      tester,
+    ) async {
+      movil(tester);
+      final pedidos = PedidosFalso();
+      await abrir(tester, pedidos, listas: conQue);
+      await elegirDomicilio(tester);
+      await tocar(tester, 'que-Otro');
+      await escribirDestino(tester, 'Casa de Marta, número 118');
+      expect(find.text('¿Qué es?'), findsOneWidget);
+      await tocar(tester, 'seguir-domicilio');
+      expect(
+        find.text('Lo ven todos los conductores. Sin nombres ni teléfonos.'),
+        findsOneWidget,
+      );
+      await tocar(tester, 'listo');
+      expect(find.textContaining('Di qué es'), findsOneWidget);
+      await escribir(tester, 'campo-que', 'Llama al 5 000 0000');
+      await tocar(tester, 'listo');
+      expect(find.textContaining('Sin teléfonos'), findsOneWidget);
+      await escribir(tester, 'campo-que', 'Un ventilador');
+      await tocar(tester, 'listo');
+      expect(find.text('Un ventilador'), findsOneWidget);
+      await escribirNota(tester, 'Pregunta por Ana');
+      await decirQuien(tester);
+      await tocar(tester, 'seguir-domicilio');
+      await tocar(tester, 'listo');
+      await tocar(tester, 'boton-pedir-ofertas');
+      final p = pedidos.pedidos.values.single;
+      expect(p.domicilio!.aMapa()['que'], 'Un ventilador');
+      expect(p.domicilio!.resumen, 'Un ventilador · una caja');
+      expect(p.nota, 'Pregunta por Ana');
+    });
+
+    testWidgets('en los demás tipos no se pregunta', (tester) async {
+      movil(tester);
+      await abrir(tester, PedidosFalso(), listas: conQue);
+      await elegirDomicilio(tester);
+      await tocar(tester, 'que-Comida');
+      await escribirDestino(tester, 'Casa de Marta');
+      expect(find.text('¿Qué es?'), findsNothing);
+      expect(find.text('¿Quién recibe?'), findsOneWidget);
+    });
+
+    testWidgets('con un servidor que no lo guarda, como siempre', (
+      tester,
+    ) async {
+      movil(tester);
+      await abrir(tester, PedidosFalso());
+      await elegirDomicilio(tester);
+      await tocar(tester, 'que-Otro');
+      await escribirDestino(tester, 'Casa de Marta');
+      expect(find.text('¿Qué es?'), findsNothing);
+      expect(find.text('¿Quién recibe?'), findsOneWidget);
+    });
   });
 
   testWidgets('las listas de control sustituyen a las de fábrica', (

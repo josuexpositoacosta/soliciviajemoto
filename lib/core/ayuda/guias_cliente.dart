@@ -232,7 +232,7 @@ const guiaElegirPunto = GuiaAyuda(
     PasoAyuda(
       'boton-usar-punto',
       'Confirmar',
-      'Se queda con el punto que marca el pin.',
+      'Se queda con el punto que marca el pin. Si no deja, arriba dice por qué.',
     ),
   ],
 );
@@ -276,7 +276,7 @@ const guiaDomicilio = GuiaAyuda(
     PasoAyuda(
       'fichas-tipo',
       'Di qué y a dónde',
-      'Los conductores lo ven y te ponen precio.',
+      'Los conductores lo ven y te ponen precio. Si es «Otro», te pregunta qué es.',
     ),
     PasoAyuda(
       'seguir-domicilio',

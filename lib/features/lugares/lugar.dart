@@ -106,3 +106,7 @@ class SinLugares implements BuscadorLugares {
 final buscadorLugaresProvider = Provider<BuscadorLugares>(
   (ref) => ref.watch(buscadorIndiceProvider),
 );
+
+/// Tan juntos que no hay viaje entre ellos.
+bool mismoSitio(LatLng? a, LatLng? b) =>
+    a != null && b != null && const Distance()(a, b) < 30;

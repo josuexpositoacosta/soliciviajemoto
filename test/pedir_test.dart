@@ -62,7 +62,19 @@ Future<void> escribirDestino(
   await tester.pumpAndSettle();
   await tocar(tester, 'boton-usar-escrito');
   // Escrito no tiene punto: se señala en el mapa, que se abre solo.
-  if (senalar) await tocar(tester, 'boton-usar-punto');
+  if (senalar) await senalarEnMapa(tester);
+}
+
+/// Mueve el mapa, que se abre en la recogida, y usa ese punto.
+Future<void> senalarEnMapa(WidgetTester tester) async {
+  await moverMapa(tester);
+  await tocar(tester, 'boton-usar-punto');
+}
+
+Future<void> moverMapa(WidgetTester tester) async {
+  await tester.drag(find.byType(FlutterMap), const Offset(80, 60));
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pumpAndSettle();
 }
 
 /// Abre una opción de «Tu pedido», toca [clave] y cierra con el botón de la hoja.
@@ -256,7 +268,7 @@ void main() {
     await tocar(tester, 'buscar-destino');
     await tocar(tester, 'boton-buscar-mapa');
     expect(find.byType(FlutterMap), findsOneWidget);
-    await tocar(tester, 'boton-usar-punto');
+    await senalarEnMapa(tester);
     expect(find.text('Calle Maceo 9'), findsOneWidget);
     // Con los dos puntos se sabe cuánto hay.
     expect(find.byKey(const Key('largo-viaje')), findsOneWidget);

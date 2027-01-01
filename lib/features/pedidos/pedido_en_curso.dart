@@ -274,21 +274,24 @@ final enCursoDeProvider = Provider.family<EnCurso?, String?>(
       .firstOrNull,
 );
 
-/// El pedido abierto delante (hay que elegir), los acordados por lo cerca que está su hora y lo ya cerrado al final.
+/// El pedido abierto delante (hay que elegir), el conductor que ya espera, los acordados por lo cerca que está su hora y lo ya
+/// cerrado al final. Con la misma hora, siempre en el mismo orden: no cambian de sitio bajo el dedo.
 List<EnCurso> porUrgencia(Iterable<EnCurso> todos, DateTime ahora) {
   int clase(EnCurso e) => e.abierta
       ? 0
-      : e.asignada || e.porVer
+      : e.asignada && e.llegadaEn != null
       ? 1
-      : 2;
+      : e.asignada || e.porVer
+      ? 2
+      : 3;
   return [...todos]..sort((a, b) {
     final c = clase(a).compareTo(clase(b));
-    return c != 0
-        ? c
-        : a.cuando
-              .difference(ahora)
-              .abs()
-              .compareTo(b.cuando.difference(ahora).abs());
+    if (c != 0) return c;
+    final falta = a.cuando
+        .difference(ahora)
+        .abs()
+        .compareTo(b.cuando.difference(ahora).abs());
+    return falta != 0 ? falta : a.solicitud.id.compareTo(b.solicitud.id);
   });
 }
 
@@ -521,8 +524,13 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     _espera.falto();
   }
 
+  /// Algo cambió con la app escondida: se mira al volver, no ahora.
+  void comprobarAlVolver() => _porComprobar = true;
+
   /// Vuelve a la app.
   void alVolver() {
+    // Pudo cambiar el día, o cuál toca antes.
+    if (_todos.length > 1) _publicar(_todos);
     final antes = _preguntado;
     final viejo =
         antes != null &&
@@ -731,6 +739,8 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
         } else {
           ref.read(pedidoEnCursoProvider.notifier).alVolver();
         }
+        // «Mañana» pudo pasar a ser «Hoy».
+        setState(() {});
       },
     );
     WidgetsBinding.instance.addPostFrameCallback((_) => _volver());

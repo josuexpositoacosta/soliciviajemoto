@@ -8,6 +8,7 @@ class DomicilioEscrito {
   /// Otro igual que [d]. Sin [cerca]: se mira otra vez.
   factory de(Domicilio d) => DomicilioEscrito()
     ..tipo = d.tipo
+    ..que = d.que ?? ''
     ..icono = d.icono
     ..tamano = d.tamano
     ..recibe = d.recibe ?? ''
@@ -27,6 +28,7 @@ class DomicilioEscrito {
     };
     return d
       ..tipo = texto('tipo')
+      ..que = texto('que')
       ..icono = texto('icono')
       ..tamano = texto('tamano')
       ..recibe = texto('recibe')
@@ -40,7 +42,13 @@ class DomicilioEscrito {
 
   static const maxNombre = 60;
 
+  /// Lo que admite el servidor.
+  static const maxQue = 40;
+
   String tipo = '';
+
+  /// Qué es, si [tipo] no lo dice. Se conserva al cambiar de tipo, por si vuelve.
+  String que = '';
   String icono = '';
   String tamano = '';
   String recibe = '';
@@ -70,6 +78,25 @@ class DomicilioEscrito {
 
   /// Más de lo que se deja cobrar. [max] null: no se sabe, y lo dirá el servidor.
   bool pasa(int? max) => max != null && (importe ?? 0) > max;
+
+  /// El nombre se pone en control: «Otro», «Otros», «Otra cosa».
+  bool get _otro => RegExp(r'^otr[oa]', caseSensitive: false).hasMatch(tipo);
+
+  bool pideQue(ListasDomicilio listas) => listas.conQue && _otro;
+
+  /// Las mismas reglas que el servidor.
+  String? errorQue(ListasDomicilio listas) {
+    final t = que.trim();
+    return !pideQue(listas)
+        ? null
+        : t.isEmpty
+        ? 'Di qué es: sin eso no te pueden decir un precio.'
+        : t.runes.length > maxQue
+        ? 'Como mucho $maxQue letras.'
+        : t.replaceAll(RegExp('[^0-9]'), '').length >= 6
+        ? 'Sin teléfonos: lo ven todos los conductores.'
+        : null;
+  }
 
   String? get errorRecibe => recibe.trim().isEmpty
       ? 'Falta el nombre de quien recibe.'
@@ -105,13 +132,14 @@ class DomicilioEscrito {
       ? 'Elige qué se lleva.'
       : tamano.isNotEmpty && !listas.tamanos.contains(tamano)
       ? 'Elige cuánto ocupa.'
-      : null;
+      : errorQue(listas);
 
   String? faltaQuien(int? max) =>
       errorRecibe ?? errorTelefono ?? errorCobro(max);
 
   Domicilio get listo => Domicilio(
     tipo: tipo,
+    que: _otro && que.trim().isNotEmpty ? que.trim() : null,
     icono: icono,
     tamano: tamano,
     cobro: importe,
@@ -123,6 +151,7 @@ class DomicilioEscrito {
 
   Map<String, dynamic> aCopia() => {
     'tipo': tipo,
+    'que': que,
     'icono': icono,
     'tamano': tamano,
     'recibe': recibe,

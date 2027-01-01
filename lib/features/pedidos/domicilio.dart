@@ -36,12 +36,14 @@ enum MotivoNoLlevar {
   final String clave;
 }
 
-/// Lo que un domicilio tiene de más que un viaje (`domicilio` en las respuestas del servidor). Qué es va en la nota.
+/// Lo que un domicilio tiene de más que un viaje (`domicilio` en las respuestas del servidor). Lo demás que quiera decir va en la
+/// nota, que solo ve el elegido.
 ///
 /// Se lee con tolerancia: lo que falte, o venga de otro modo, no impide enseñar lo demás.
 class Domicilio {
   const new({
     required this.tipo,
+    this.que,
     this.icono = '',
     this.tamano = '',
     this.cobro,
@@ -67,6 +69,7 @@ class Domicilio {
       ? null
       : Domicilio(
           tipo: _texto(dato['tipo']) ?? 'Domicilio',
+          que: _texto(dato['que']),
           icono: _texto(dato['icono']) ?? '',
           tamano: _texto(dato['tamano']) ?? '',
           cobro: switch (dato['cobro']) {
@@ -100,6 +103,9 @@ class Domicilio {
 
   /// El nombre que tenía al pedirlo: «Paquete».
   final String tipo;
+
+  /// Qué es, si el tipo no lo dice: «Un ventilador». Lo ven todos los conductores antes de poner precio.
+  final String? que;
 
   /// La clave del icono, como la manda el servidor.
   final String icono;
@@ -149,10 +155,11 @@ class Domicilio {
     _ => null,
   };
 
-  /// «Paquete · una caja».
-  String get resumen => tamano.isEmpty
-      ? tipo
-      : '$tipo · ${tamano[0].toLowerCase()}${tamano.substring(1)}';
+  /// «Paquete · una caja», «Un ventilador · una caja».
+  String get resumen => [
+    que ?? tipo,
+    if (tamano.isNotEmpty) '${tamano[0].toLowerCase()}${tamano.substring(1)}',
+  ].join(' · ');
 
   /// «Marta»; los datos de quien recibe se borran a los pocos días.
   String get aQuien => recibe == null ? 'quien recibe' : primerNombre(recibe!);
@@ -160,6 +167,7 @@ class Domicilio {
   /// Con los nombres de la base: sirve para [leer] y para `pedir_domicilio`.
   Map<String, dynamic> aMapa() => {
     'tipo': tipo,
+    'que': ?que,
     'icono': icono,
     'tamano': tamano,
     'cobro': ?cobro,

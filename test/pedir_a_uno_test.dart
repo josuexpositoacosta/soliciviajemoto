@@ -5,7 +5,7 @@ import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'conductores_mapa_test.dart' show abrir, clave, tres;
 import 'falsos.dart';
 import 'pedidos_falso.dart';
-import 'pedir_test.dart' show escribir, opcion, tocar;
+import 'pedir_test.dart' show escribir, opcion, senalarEnMapa, tocar;
 
 Future<void> pedirAYunior(
   WidgetTester tester,
@@ -31,7 +31,7 @@ Future<void> pedirAYunior(
   await tester.pumpAndSettle();
   await tocar(tester, 'boton-usar-escrito');
   await tocar(tester, 'senalar-destino');
-  await tocar(tester, 'boton-usar-punto');
+  await senalarEnMapa(tester);
 }
 
 void main() {

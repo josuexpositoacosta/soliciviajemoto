@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/router.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/features/actividades/actividades.dart';
@@ -68,7 +69,15 @@ class SoliciViajeMotoApp extends ConsumerWidget {
 
   Future<void> _pedirAvisos(WidgetRef ref) async {
     final telefono = ref.read(servicioTurnoProvider);
-    if (!await telefono.notificaciones()) await telefono.pedirNotificaciones();
+    if (await telefono.notificaciones()) return;
+    // Pudo cancelarse, o saberse que control no quiere avisar, mientras se miraba.
+    final ahora = ref.read(relojProvider)();
+    if (ref
+            .read(recordatoriosViajeProvider)
+            ?.any((a) => a.cuando.isAfter(ahora)) ??
+        false) {
+      await telefono.pedirNotificaciones();
+    }
   }
 
   @override
@@ -92,9 +101,7 @@ class SoliciViajeMotoApp extends ConsumerWidget {
     });
     ref.listen(recordatorioPagoProvider, (antes, aviso) {
       if (aviso == null || listEquals(antes, aviso)) return;
-      unawaited(
-        ref.read(telefonoPagoProvider).recordarPago(aviso.firstOrNull),
-      );
+      unawaited(ref.read(telefonoPagoProvider).recordarPago(aviso.firstOrNull));
     });
     ref.listen(avisosActividadesProvider, (antes, avisos) {
       if (avisos == null || listEquals(antes, avisos)) return;
@@ -103,7 +110,7 @@ class SoliciViajeMotoApp extends ConsumerWidget {
     ref.listen(recordatoriosViajeProvider, (antes, avisos) {
       if (avisos == null || listEquals(antes, avisos)) return;
       unawaited(ref.read(avisarViajesProvider)(avisos));
-      // Sin el permiso no saldría. Lo pregunta Android, y no más de dos veces.
+      // Sin el permiso no saldría. Lo pregunta Android, y no más de dos veces. Si ninguno va a salir ya, no se pide.
       if (avisos.isNotEmpty) unawaited(_pedirAvisos(ref));
     });
     // El SMS del pago puede llegar con otra pantalla abierta.

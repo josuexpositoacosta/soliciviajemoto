@@ -7,6 +7,7 @@ import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/cerca/ficha.dart';
+import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio_escrito.dart';
@@ -498,6 +499,9 @@ class Borrador extends ChangeNotifier {
         : null;
   }
 
+  /// El destino es el mismo punto donde se recoge.
+  bool get sinTrayecto => mismoSitio(recogida, destinoPunto);
+
   /// Lo primero que falta, o null si se puede enviar.
   String? get falta => recogida == null
       ? 'Falta el punto de recogida.'
@@ -507,6 +511,8 @@ class Borrador extends ChangeNotifier {
             // Lo enviado sin punto por una versión anterior se repite tal cual.
             (destinoPunto == null && !porRepetir
                 ? 'Señala en el mapa a dónde vas.'
+                : sinTrayecto && !porRepetir
+                ? 'El destino es el mismo punto donde te recogen. Cambia uno.'
                 : null) ??
             errorReferencia ??
             errorHora ??
@@ -521,6 +527,8 @@ class Borrador extends ChangeNotifier {
       ? 'Falta dónde se entrega.'
       : destinoPunto == null
       ? 'Señala en el mapa dónde se entrega.'
+      : sinTrayecto
+      ? 'Se entrega en el mismo punto donde se recoge. Cambia uno.'
       : errorDestino ??
             domicilio.faltaQue(listas) ??
             errorNota ??

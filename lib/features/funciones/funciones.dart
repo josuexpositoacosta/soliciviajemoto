@@ -59,6 +59,7 @@ class Funciones {
     this.avisos = false,
     this.cercaKm = 10,
     this.ubicacion = ubicacionInicial,
+    this.recordarViajeMin = 30,
   });
 
   /// El `funciones` de `abrir_app`, tal como llegó.
@@ -108,6 +109,10 @@ class Funciones {
         ),
         _ => ubicacionInicial,
       },
+      recordarViajeMin: switch (dato['acuerdos']) {
+        final Map<String, dynamic> a => _numero(a, 'acu_recordar_min', 30),
+        _ => 30,
+      },
     );
   }
 
@@ -132,6 +137,9 @@ class Funciones {
 
   final AjustesUbicacion ubicacion;
 
+  /// Cuántos minutos antes de la hora se recuerda un viaje acordado; 0, no se recuerda.
+  final int recordarViajeMin;
+
   static const AjustesUbicacion ubicacionInicial = (
     horas: 3,
     sinGpsMin: 20,
@@ -150,7 +158,8 @@ class Funciones {
       other.niveles == niveles &&
       other.avisos == avisos &&
       other.cercaKm == cercaKm &&
-      other.ubicacion == ubicacion;
+      other.ubicacion == ubicacion &&
+      other.recordarViajeMin == recordarViajeMin;
 
   @override
   int get hashCode => Object.hash(
@@ -163,6 +172,7 @@ class Funciones {
     avisos,
     cercaKm,
     ubicacion,
+    recordarViajeMin,
   );
 }
 

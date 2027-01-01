@@ -58,7 +58,7 @@ import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 import 'package:soliciviajemoto/features/ubicacion/vigia_ubicacion.dart';
 
 /// Lo que pide el botón amarillo de P06.
-enum _Paso { tipo, destino, punto, tamano, quien, cobro, listo }
+enum _Paso { tipo, destino, punto, que, tamano, quien, cobro, listo }
 
 /// P06 · «Tu pedido»: el camino en el mapa y, en la hoja, de dónde a dónde y lo demás con su valor a la vista.
 ///
@@ -74,6 +74,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   late final Borrador _b = ref.read(borradorProvider)..empezar();
   late final _referencia = TextEditingController(text: _b.referencia);
   late final _nota = TextEditingController(text: _b.nota);
+  late final _que = TextEditingController(text: _b.domicilio.que);
   late final _recibe = TextEditingController(text: _b.domicilio.recibe);
   late final _telefono = TextEditingController(text: _b.domicilio.telefono);
   late final _cobro = TextEditingController(text: _b.domicilio.cobro);
@@ -173,6 +174,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     }
     _referencia.dispose();
     _nota.dispose();
+    _que.dispose();
     _recibe.dispose();
     _telefono.dispose();
     _cobro.dispose();
@@ -494,7 +496,8 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       context,
       titulo: _b.esDomicilio ? '¿Dónde se entrega?' : '¿A dónde vas?',
       boton: 'Usar este punto',
-      inicial: _b.recogida,
+      inicial: _b.destinoPunto ?? _b.recogida,
+      recogida: _b.recogida,
     );
     if (marcado == null || !mounted) return;
     _anotar(() => _b.irA(_b.destino, punto: marcado.punto));
@@ -615,7 +618,11 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   );
 
   Future<void> _cambiarNota() => _hoja(
-    titulo: _b.esDomicilio ? 'Di qué es' : 'Nota para el conductor',
+    titulo:
+        _b.esDomicilio &&
+            !_b.domicilio.pideQue(ref.read(listasDomicilioProvider))
+        ? 'Di qué es'
+        : 'Nota para el conductor',
     alListo: () => _b.errorNota == null,
     cuerpo: (context, poner) => _paraEscribir(
       Campo(
@@ -657,6 +664,44 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           Navigator.of(context).pop();
         }),
   );
+
+  /// Solo si el tipo no lo dice: el conductor tiene que saberlo para poner su precio.
+  Future<void> _cambiarQueEs() {
+    final d = _b.domicilio;
+    final listas = ref.read(listasDomicilioProvider);
+    var conErrores = false;
+    return _hoja(
+      titulo: '¿Qué es?',
+      alListo: () {
+        conErrores = true;
+        return d.errorQue(listas) == null;
+      },
+      cuerpo: (context, poner) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Medidas.sm,
+        children: [
+          Campo(
+            claveCampo: const Key('campo-que'),
+            etiqueta: 'En pocas palabras',
+            controlador: _que,
+            icono: Icons.inventory_2,
+            pista: 'Un ventilador',
+            mayusculas: TextCapitalization.sentences,
+            conFoco: true,
+            error: conErrores ? d.errorQue(listas) : null,
+            alCambiar: (t) => poner(() {
+              d.que = t;
+              _b.anotar();
+            }),
+          ),
+          const Nota(
+            texto: 'Lo ven todos los conductores. Sin nombres ni teléfonos.',
+            icono: Icons.visibility,
+          ),
+        ],
+      ),
+    );
+  }
 
   Future<void> _cambiarTamano() => _hoja(
     titulo: '¿Cuánto ocupa?',
@@ -1045,8 +1090,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       return _Paso.tipo;
     }
     if (_b.destino.trim().isEmpty) return _Paso.destino;
-    if (_b.destinoPunto == null) return _Paso.punto;
+    if (_b.destinoPunto == null || _b.sinTrayecto) return _Paso.punto;
     if (!domicilio) return _Paso.listo;
+    if (d.errorQue(listas) != null) return _Paso.que;
     if (d.faltaQue(listas) != null) return _Paso.tamano;
     if ((d.errorRecibe ?? d.errorTelefono) != null) return _Paso.quien;
     if (cobroMax != 0 && (!d.cobroDicho || d.errorCobro(cobroMax) != null)) {
@@ -1119,6 +1165,8 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           clave: domicilio ? 'seguir-domicilio' : 'senalar-destino',
           icono: Icons.map,
         );
+      case _Paso.que:
+        return pregunta('¿Qué es?', _cambiarQueEs, icono: Icons.inventory_2);
       case _Paso.tamano:
         return pregunta('¿Cuánto ocupa?', _cambiarTamano);
       case _Paso.quien:
@@ -1721,6 +1769,15 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     final ocupa = d.ocupa(listas);
     final paga = d.paga == PagaEnvio.manda ? 'Pago yo' : 'Paga quien recibe';
     return [
+      if (d.pideQue(listas) && d.que.trim().isNotEmpty)
+        (
+          clave: 'opcion-que',
+          icono: Icons.inventory_2,
+          texto: d.que.trim(),
+          descripcion: 'Qué es: ${d.que.trim()}. Cambiar',
+          suyo: true,
+          alPulsar: _cambiarQueEs,
+        ),
       (
         clave: 'opcion-tamano',
         icono: Icons.backpack,

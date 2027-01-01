@@ -14,14 +14,17 @@ mixin _Acciones on _Base, _Consultas, _Camara {
   @override
   void initState() {
     super.initState();
-    // Al acabar el viaje o cancelar el pedido no queda abierta la lista ni la ficha desde la que se pidió.
+    // Al acabar lo último que tenía no queda abierta la lista ni la ficha desde la que se pidió. Si aún le queda un viaje, no se le
+    // quita lo que esté mirando: pudo acabar otro.
     ref.listenManual(
       todoEnCursoProvider.select(
         (todo) => todo.where((e) => e.abierta || e.asignada).length,
       ),
       (antes, ahora) {
         // Después: puede avisar mientras se construye algo.
-        if (ahora < (antes ?? 0)) scheduleMicrotask(_alCerrarPedido);
+        if (ahora == 0 && (antes ?? 0) > 0) {
+          scheduleMicrotask(_alCerrarPedido);
+        }
       },
     );
   }

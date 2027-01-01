@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -247,6 +249,44 @@ void main() {
       expect(puestos.last.map((a) => a.clave), ['viejo']);
     },
   );
+
+  for (final (minutos, acuerdos) in [
+    (45, {'acu_recordar_min': 45}),
+    (0, {'acu_recordar_min': 0}),
+    // Encendida sin decir cuánto, o un servidor que aún no lo sabe.
+    (30, <String, dynamic>{}),
+  ]) {
+    testWidgets('desde control se recuerda $minutos min antes ($acuerdos)', (
+      tester,
+    ) async {
+      movil(tester);
+      final puestos = <List<AvisoTelefono>>[];
+      final servicio = ServicioTurnoFalso()..conNotificaciones = false;
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        pedidos: conDos(tester),
+        servicio: servicio,
+        avisarViajes: (a) async => puestos.add(a),
+        memoria: {
+          'copia.funciones': jsonEncode({
+            'usuario': 'u1',
+            'datos': {'v': '1', 'acuerdos': acuerdos},
+          }),
+        },
+      );
+      if (minutos == 0) {
+        expect(puestos.last, isEmpty);
+        expect(servicio.permisosPedidos, 0);
+        return;
+      }
+      for (final a in puestos.last) {
+        expect(a.hasta.difference(a.cuando), Duration(minutes: minutos));
+      }
+      expect(puestos.last, hasLength(2));
+      expect(servicio.permisosPedidos, 1);
+    });
+  }
 
   testWidgets('sin saber aún sus viajes no toca los recordatorios puestos', (
     tester,

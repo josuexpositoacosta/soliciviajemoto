@@ -2,11 +2,14 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/features/lugares/donde.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
+import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
+import 'package:soliciviajemoto/features/ubicacion/ubicacion.dart';
 
 import 'falsos.dart';
 import 'inicio_test.dart' as inicio;
@@ -108,13 +111,66 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('boton-pedir-ofertas')), findsNothing);
       await tocar(tester, 'senalar-destino');
+      // Se abre en la recogida: ahí no vale.
       await tocar(tester, 'boton-usar-punto');
+      expect(find.textContaining('Ahora marca la recogida'), findsOneWidget);
+      await senalarEnMapa(tester);
       await escribirReferencia(tester, 'Portal azul');
       await tocar(tester, 'boton-pedir-ofertas');
       expect(pedidos.pedidos.values.single.destino, 'Casa de mi hermana');
       expect(pedidos.pedidos.values.single.destinoPunto, isNotNull);
     },
   );
+
+  testWidgets('sin internet y sin mapa, el destino se señala igual', (
+    tester,
+  ) async {
+    movil(tester);
+    final pedidos = PedidosFalso();
+    await abrirPedir(
+      tester,
+      pedidos: pedidos,
+      geo: GeoFalso()..sinRed = true,
+      mapa: ArchivoMapaFalso(url: null),
+    );
+    await escribirDestino(tester, 'Hospital');
+    expect(tester.takeException(), isNull);
+    await tocar(tester, 'boton-pedir-ofertas');
+    expect(pedidos.pedidos.values.single.destinoPunto, isNotNull);
+  });
+
+  testWidgets('un punto fuera de Cuba no se puede usar', (tester) async {
+    movil(tester);
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      gps: GpsFalso()..lectura = const LecturaGps(LatLng(23.39, -81.5), 12),
+    );
+    await irAPedir(tester);
+    await escribirDestino(tester, 'Hospital', senalar: false);
+    for (var i = 0; i < 6; i++) {
+      await tester.drag(find.byType(FlutterMap), const Offset(0, 300));
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Ese punto está fuera de Cuba.'), findsOneWidget);
+    await tocar(tester, 'boton-usar-punto');
+    expect(find.byKey(const Key('boton-usar-punto')), findsOneWidget);
+  });
+
+  test('el destino no puede ser el mismo punto que la recogida', () {
+    final b =
+        Borrador(
+            repositorio: PedidosFalso(),
+            nuevoId: () => 'n1',
+            ahora: DateTime.now,
+          )
+          ..recogida = _sale
+          ..irA('Casa', punto: _sale);
+    expect(b.falta, contains('mismo punto'));
+    b.irA('Casa', punto: _va);
+    expect(b.falta, isNull);
+  });
 
   testWidgets('junto a la referencia se dice quién la ve', (tester) async {
     movil(tester);

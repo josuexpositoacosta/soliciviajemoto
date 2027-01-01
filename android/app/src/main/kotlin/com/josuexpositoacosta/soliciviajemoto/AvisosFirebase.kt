@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
@@ -39,10 +40,11 @@ class AvisosFirebase : FirebaseMessagingService() {
         // Ese pago ya llegó: no le queda nada a medias.
         if (tipo == "pago" || tipo == "pago_parte") RecordatorioPago.programarPago(this, null)
         // Con la app delante ya lo cuenta la pantalla.
-        if (CanalTurno.pantalla?.aLaVista == true) {
-            if (tipo == "cancelado") Handler(Looper.getMainLooper()).post(CanalAvisos::llegado)
-            return
-        }
+        // Con ella escondida también se le dice a Dart: si vuelve por su cuenta, lo mira entonces.
+        if (tipo == "cancelado" || tipo == "llego") Handler(Looper.getMainLooper()).post(CanalAvisos::llegado)
+        if (CanalTurno.pantalla?.aLaVista == true) return
+        // Ya sonó al mandar la posición.
+        if (tipo == "cancelado" && !CanalAvisos.porFirebase.toca(SystemClock.elapsedRealtime())) return
         Alarmas.mostrar(
             this,
             if (aviso.delPlan) RecordatorioPago.CANAL else CanalAvisos.CANAL,
@@ -62,6 +64,30 @@ class AvisosFirebase : FirebaseMessagingService() {
             ?.let { "Tu plan llega hasta el ${SimpleDateFormat("d 'de' MMMM", Locale("es")).format(it)}." }
     } catch (_: ParseException) {
         null
+    }
+}
+
+/**
+ * Dos caminos cuentan lo mismo sin decir de qué viaje. Lo que ya sonó por [otro] hace poco no suena otra vez; dos seguidos por
+ * el mismo camino son dos viajes, y suenan los dos.
+ */
+class UnaVez(private var otro: UnaVez? = null) {
+    private var ultimo: Long? = null
+
+    init {
+        otro?.otro = this
+    }
+
+    fun toca(ahora: Long): Boolean {
+        // shortcut: si en ese rato se cancelan dos y de uno solo avisa el otro camino, no suena; haría falta el id en el aviso.
+        if (otro?.ultimo?.let { ahora - it < RATO } == true) return false
+        ultimo = ahora
+        return true
+    }
+
+    private companion object {
+        /** Parado, la posición sale cada 10 minutos. */
+        const val RATO = 15 * 60_000L
     }
 }
 
@@ -133,17 +159,19 @@ class CanalAvisos(private val contexto: Context, motor: FlutterEngine) {
         private var alTocar: (() -> Unit)? = null
         private var alLlegar: (() -> Unit)? = null
 
-        /** Con la app delante no se enseña: la pantalla mira qué cambió. */
+        /** Cambió algo de un viaje: la pantalla mira qué. */
         fun llegado() {
             alLlegar?.invoke()
         }
 
-        /** El mismo aviso sin Firebase, al mandar la posición. Si ya salió uno, no suena otra vez. */
+        /** Lo que cancelan se sabe por Firebase y al mandar la posición: suena con lo que llegue antes. */
+        val porFirebase = UnaVez()
+        private val porPosicion = UnaVez(porFirebase)
+
+        /** El mismo aviso sin Firebase, al mandar la posición. */
         fun viajeCerrado(contexto: Context, aviso: Aviso) {
-            val numero = AVISOS.getValue("cancelado").numero
-            val barra = contexto.getSystemService(NotificationManager::class.java)
-            if (barra.activeNotifications.any { it.id == numero }) return
-            Alarmas.mostrar(contexto, CANAL, numero, aviso.titulo, aviso.texto, urgente = true)
+            if (!porPosicion.toca(SystemClock.elapsedRealtime())) return
+            Alarmas.mostrar(contexto, CANAL, AVISOS.getValue("cancelado").numero, aviso.titulo, aviso.texto, urgente = true)
         }
 
         fun mirarOrden(orden: Intent) {

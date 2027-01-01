@@ -201,10 +201,14 @@ class SupabasePedidos implements PedidosRepositorio {
     final junta = await _apertura?.tomar(ParteApertura.solicitud, _yo);
     if (junta != null) {
       final otras = await _apertura?.tomar(ParteApertura.acordados, _yo);
-      return [
+      final todas = [
         for (final f in [?junta.datos, ..._lista(otras?.datos ?? const [])])
           Solicitud.desde(f as Map<String, dynamic>),
       ];
+      // Solo el pedido abierto: o no hay acordados, o es un servidor que no los cuenta. Se pregunta.
+      if (todas.length != 1 || todas.single.estado != EstadoSolicitud.abierta) {
+        return todas;
+      }
     }
     // Un viaje asignado hace más de 12 h quedó olvidado: ya no se enseña.
     final hace12h = ahoraDeVerdad()

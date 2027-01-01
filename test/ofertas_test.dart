@@ -15,7 +15,7 @@ import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'conductores_falso.dart';
 import 'falsos.dart';
 import 'pedidos_falso.dart';
-import 'pedir_test.dart' show opcion, tocar;
+import 'pedir_test.dart' show opcion, senalarEnMapa, tocar;
 
 Oferta oferta(
   String id,
@@ -507,7 +507,7 @@ void main() {
     expect(pedidos.solicitudes['s1']!.estado, EstadoSolicitud.abierta);
     // Lo pidió en otro teléfono: este no sabe el punto.
     await tocar(tester, 'senalar-destino');
-    await tocar(tester, 'boton-usar-punto');
+    await senalarEnMapa(tester);
     await opcion(tester, 'tipo', 'tipo-auto');
     await tocar(tester, 'boton-pedir-ofertas');
     expect(pedidos.solicitudes['s1']!.estado, EstadoSolicitud.cancelada);
@@ -671,7 +671,7 @@ void main() {
     expect(find.text('Hospital Arnaldo Milián'), findsOneWidget);
     expect(find.text('Portal verde'), findsOneWidget);
     await tocar(tester, 'senalar-destino');
-    await tocar(tester, 'boton-usar-punto');
+    await senalarEnMapa(tester);
     await tocar(tester, 'boton-pedir-ofertas');
     expect(pedidos.solicitudes['s1']!.estado, EstadoSolicitud.cancelada);
     final nueva = pedidos.solicitudes.values.last;

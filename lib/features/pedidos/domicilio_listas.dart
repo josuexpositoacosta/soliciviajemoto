@@ -34,6 +34,7 @@ class ListasDomicilio {
     required this.tipos,
     required this.tamanos,
     required this.noSeLleva,
+    this.conQue = false,
     this.version,
   });
 
@@ -49,6 +50,7 @@ class ListasDomicilio {
       tipos: tipos,
       tamanos: tamanos,
       noSeLleva: leerFichas(f['no_se_lleva']),
+      conQue: f['que'] == true,
       version: switch (f['v']) {
         final String v => v,
         _ => null,
@@ -93,6 +95,9 @@ class ListasDomicilio {
   final List<FichaDomicilio> tipos;
   final List<String> tamanos;
   final List<FichaDomicilio> noSeLleva;
+
+  /// El servidor guarda qué es lo de tipo «Otro» y se lo enseña a los conductores. Uno que no, lo perdería: no se pregunta.
+  final bool conQue;
   final String? version;
 }
 

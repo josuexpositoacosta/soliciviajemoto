@@ -11,6 +11,8 @@ import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/router/router.dart';
 import 'package:soliciviajemoto/features/auxilio/avisos_ayuda.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
+import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart'
+    show appALaVista;
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/volver_al_inicio.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
@@ -68,7 +70,19 @@ final avisosFirebaseProvider = Provider<void>((ref) {
   /// Cambió algo de un viaje. El conductor ya lo sabe por su canal; el cliente en el inicio no tiene ninguno abierto.
   void mirarViajes() {
     if (ref.read(perfilProvider).value?.rol != Rol.cliente) return;
-    ref.read(pedidoEnCursoProvider.notifier).comprobarAhora();
+    final control = ref.read(pedidoEnCursoProvider.notifier);
+    appALaVista ? control.comprobarAhora() : control.comprobarAlVolver();
+  }
+
+  /// El aviso no dice cuál: con varios acordados se ven en el inicio, el del que llegó delante.
+  Future<bool> hayVariosViajes() async {
+    try {
+      await ref.read(pedidoEnCursoProvider.future);
+    } on Exception {
+      // Sin red y sin copia: la pantalla del viaje lo dirá.
+    }
+    return ref.mounted &&
+        ref.read(todoEnCursoProvider).where((e) => e.asignada).length > 1;
   }
 
   Future<void> abrir() async {
@@ -78,15 +92,17 @@ final avisosFirebaseProvider = Provider<void>((ref) {
     if (const {'pago', 'pago_parte', 'pago_mal'}.contains(tipo)) {
       return await abrirPago(tipo);
     }
+    final varios = tipo == 'llego' && await hayVariosViajes();
+    if (!ref.mounted) return;
     final ruta = switch (tipo) {
       'precio' => Rutas.ofertas,
-      'llego' => Rutas.viaje,
+      'llego' when !varios => Rutas.viaje,
       // Si aún no se sabe de ella, el inicio la enseña en cuanto llegue.
       'ayuda' => ref.read(avisosAyudaProvider.notifier).destino,
       // Quien lo eligió y su viaje están en el inicio del conductor; los del cliente, en el suyo.
       _ => null,
     };
-    if (tipo == 'cancelado') mirarViajes();
+    if (tipo == 'cancelado' || varios) mirarViajes();
     final router = ref.read(routerProvider);
     if (ruta == null) {
       if (tipo == 'pedido') {
@@ -165,7 +181,7 @@ final avisosFirebaseProvider = Provider<void>((ref) {
         return;
       }
       canalAvisos.setMethodCallHandler(
-        // Llegó con la app delante: no hay notificación.
+        // Cancelaron o llegó, con la app abierta o escondida.
         (l) async => l.method == 'llegado' ? mirarViajes() : await abrir(),
       );
       unawaited(alDia());

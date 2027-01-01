@@ -369,6 +369,7 @@ class _BuscarLugarPantallaState extends ConsumerState<BuscarLugarPantalla> {
       titulo: widget.titulo,
       boton: 'Usar este punto',
       inicial: centro ?? widget.cerca,
+      recogida: widget.paraViaje ? _recogida?.punto ?? widget.cerca : null,
     );
     if (elegido == null || !mounted) return;
     final escrito = centro == null ? _texto : '';

@@ -79,6 +79,14 @@ class MapaCuba extends ConsumerStatefulWidget {
   static const LatLng cuba = LatLng(21.7, -79.5);
   static const zoomCuba = 5.5;
 
+  /// El rectángulo que encierra a Cuba y sus cayos.
+  // shortcut: entra también mar y un cayo de Bahamas, afinarlo si alguien señala allí de verdad.
+  static bool enCuba(LatLng p) =>
+      p.latitude > 19.7 &&
+      p.latitude < 23.4 &&
+      p.longitude > -85.1 &&
+      p.longitude < -74;
+
   final LatLng centro;
   final double zoom;
   final ControlMapa? control;

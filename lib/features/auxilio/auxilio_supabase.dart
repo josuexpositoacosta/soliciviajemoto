@@ -22,17 +22,15 @@ class SupabaseAuxilio implements AuxilioRepositorio {
       conFallo(() => _supabase.rpc<void>(funcion, params: datos));
 
   @override
-  Future<Auxilio> pedir(PedidoAuxilio p) async => (await _ficha(
-    'pedir_auxilio',
-    {
-      'p_id': p.id,
-      'p_tipo': p.tipo,
-      'p_nota': p.nota,
-      'p_pago': p.pago,
-      'p_lat': p.punto.latitude,
-      'p_lon': p.punto.longitude,
-    },
-  ))!;
+  Future<Auxilio> pedir(PedidoAuxilio p) async =>
+      (await _ficha('pedir_auxilio', {
+        'p_id': p.id,
+        'p_tipo': p.tipo,
+        'p_nota': p.nota,
+        'p_pago': p.pago,
+        'p_lat': p.punto.latitude,
+        'p_lon': p.punto.longitude,
+      }))!;
 
   @override
   Future<Auxilio?> actual([String? id]) =>
@@ -43,8 +41,7 @@ class SupabaseAuxilio implements AuxilioRepositorio {
       (await _ficha('voy', {'p_id': id, if (llegue) 'p_llegue': true}))!;
 
   @override
-  Future<void> dejar(String id) =>
-      _sinRespuesta('dejar_auxilio', {'p_id': id});
+  Future<void> dejar(String id) => _sinRespuesta('dejar_auxilio', {'p_id': id});
 
   @override
   Future<void> cerrar(String id, {String? gracias, bool cancelar = false}) =>
@@ -78,7 +75,8 @@ class SupabaseAuxilio implements AuxilioRepositorio {
           params: {
             'p_lat': punto.latitude,
             'p_lon': punto.longitude,
-            if (ayuda) 'p_auxilio': true,
+            // La que mira los viajes pide las dos cosas.
+            if (ayuda || conViajes) 'p_auxilio': ayuda,
             if (conViajes) 'p_viajes': viajes,
           },
         ),
