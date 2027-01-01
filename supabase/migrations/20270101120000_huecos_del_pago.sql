@@ -71,7 +71,7 @@ set search_path = ''
 as $$
   select not exists (select 1 from public.avisos_pago v where v.usuario_id = p_quien and v.numero = g.numero)
     and not exists (select 1 from privado.esperas_pago x where x.usuario_id = p_quien and (x.pago_id = g.id or x.pago_id is null
-      and (x.estado in ('esperando', 'a_mano') or x.estado = 'empezado' and x.visto_en > now() - interval '7 days')))
+      and (x.estado in ('esperando', 'a_mano') or x.estado = 'empezado' and x.visto_en >= (g.fecha - 7)::timestamp at time zone 'America/Havana')))
     and exists (select 1 from jsonb_array_elements(privado.puede_ser_de(g) -> 'filas') f where f ->> 'id' <> p_quien::text);
 $$;
 revoke execute on function privado.espera_otro(public.pagos, uuid) from public, anon, authenticated;
@@ -80,6 +80,12 @@ select pg_temp.cambiar('public.contrastar_pago(uuid)', E'      quien := del_tele
       if privado.espera_otro(g, quien) then
         r := r || 'varios_conductores'::text;
       end if;
+$n$);
+-- En el mismo lote pudo venir, detrás, lo que pagó el otro: entonces ya no hay duda.
+select pg_temp.cambiar('public.control_recibir_sms(jsonb)', E'    perform public.contrastar_sin_parar(nuevo);\n  end loop;\n',
+  E'    perform public.contrastar_sin_parar(nuevo);\n  end loop;\n'
+  || $n$  perform public.contrastar_sin_parar(y.id) from public.pagos y
+  where y.id = any (nuevos) and y.estado = 'por_revisar' and 'varios_conductores' = any (y.razones);
 $n$);
 -- También si avisa después. Lo que espera el visto bueno vuelve a compararse.
 select pg_temp.cambiar('public.avisar_pago(text, uuid, text, text, uuid, numeric, uuid, integer, text, text)',
@@ -192,7 +198,9 @@ set search_path = ''
 as $$
   select count(distinct coalesce(y.deuda, y.id))::integer from privado.esperas_pago y
   where y.usuario_id = p_usuario and y.estado = 'rechazado' and y.pago_id is null and y.deuda is distinct from p_deuda
-    and exists (select 1 from privado.esperas_cambios c where c.espera = y.n and c.hecho = 'rechazado' and c.en <= p_desde and c.en > p_desde - interval '12 months')
+    and exists (select 1 from privado.esperas_cambios c where c.espera = y.n and c.hecho = 'rechazado' and c.en <= p_desde and c.en > p_desde - interval '12 months'
+      -- Si ya la había pagado, también en efectivo, rechazar el aviso que sobraba no dice que mintiera.
+      and not exists (select 1 from public.pagos g where g.esperado_id = y.deuda and g.estado = 'confirmado' and not g.parte and g.resuelto_en < c.en))
     -- Lo que llegó de ese pago, aunque nadie lo uniera al aviso. Lo que pagó después de avisar es otro dinero.
     and not exists (select 1 from public.pagos g where g.usuario_id = p_usuario and g.esperado_id = y.deuda and g.estado <> 'rechazado'
       and g.medio <> 'efectivo' and g.fecha <= (y.avisado_en at time zone 'America/Havana')::date + 1);
@@ -296,7 +304,36 @@ select pg_temp.cambiar('public.avisar_pago(text, uuid, text, text, uuid, numeric
   if g.id is not null then
     perform public.contrastar_sin_parar(g.id);$n$);
 
--- Las tareas programadas: si con uno no se puede, queda en el registro y se sigue con los demás.
+-- Las tareas programadas: si con uno no se puede, se apunta, lo ven los administradores y se sigue con los demás.
+create table privado.fallos_tareas (
+  tarea text not null,
+  de    uuid references public.perfiles (id) on delete cascade,
+  error text not null,
+  en    timestamptz not null default now(),
+  unique nulls not distinct (tarea, de)
+);
+comment on table privado.fallos_tareas is 'Lo que una tarea del cobro no pudo hacer, y con quién. Mientras siga igual se avisa una vez al día.';
+alter table privado.fallos_tareas enable row level security;
+revoke all on privado.fallos_tareas from public, anon, authenticated;
+create function privado.apuntar_fallo(p_tarea text, p_de uuid, p_error text)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  raise warning 'No se pudo % (%): %', p_tarea, p_de, p_error;
+  insert into privado.fallos_tareas as f (tarea, de, error) values (p_tarea, p_de, p_error)
+  on conflict (tarea, de) do update set error = excluded.error, en = now() where f.en < now() - interval '1 day';
+  if found then
+    insert into privado.novedades (usuario_id, app, tipo, de, texto)
+    select u.id, 'control', 'tarea_cobro', p_de, format('No se pudo %s%s. Con lo demás siguió bien, y se vuelve a intentar solo. Si mañana sale otra vez, hay que mirarlo.',
+      p_tarea, (select ' de ' || left(p.nombre, 35) from public.perfiles p where p.id = p_de))
+    from auth.users u where u.raw_app_meta_data ->> 'rol' = 'admin';
+  end if;
+end;
+$$;
+revoke execute on function privado.apuntar_fallo(text, uuid, text) from public, anon, authenticated;
+
 create or replace function public.preparar_pagos()
 returns void
 language plpgsql
@@ -319,7 +356,7 @@ begin
           select 1 from public.licencias l cross join public.ajustes a cross join lateral public.plazo_licencia(l, a) z
           where l.usuario_id = e.usuario_id and z.vence - make_interval(days => (select max(x) from unnest(a.dias_aviso) x)) <= now()));
     exception when others then
-      raise warning 'No se pudo repasar lo que debe %: %', f.usuario_id, sqlerrm;
+      perform privado.apuntar_fallo('repasar la deuda', f.usuario_id, sqlerrm);
     end;
   end loop;
   for f in
@@ -336,7 +373,7 @@ begin
         perform public.esperar_pago(f.usuario_id);
       end if;
     exception when others then
-      raise warning 'No se pudo preparar el pago de %: %', f.usuario_id, sqlerrm;
+      perform privado.apuntar_fallo('preparar el pago', f.usuario_id, sqlerrm);
     end;
   end loop;
 end;
@@ -344,17 +381,17 @@ $$;
 
 select pg_temp.cambiar('public.prorrogar_sin_minimo()', E'  loop\n    fin := r.vence;', E'  loop\n    begin\n    fin := r.vence;',
   E'      where l.id = r.id;\n    end if;\n',
-  E'      where l.id = r.id;\n    end if;\n    exception when others then\n      raise warning ''No se pudo prorrogar a %: %'', r.usuario_id, sqlerrm;\n    end;\n');
+  E'      where l.id = r.id;\n    end if;\n    exception when others then\n      perform privado.apuntar_fallo(''alargar el plazo'', r.usuario_id, sqlerrm);\n    end;\n');
 
 select pg_temp.cambiar('privado.repartir_premios(integer)', E'    gana := privado.ganar_premio(quien);', E'    begin\n    gana := privado.ganar_premio(quien);',
   E'privado.dias_ganados(gana));\n    end if;\n',
-  E'privado.dias_ganados(gana));\n    end if;\n    exception when others then\n      raise warning ''No se pudo apuntar el premio de %: %'', quien, sqlerrm;\n    end;\n',
+  E'privado.dias_ganados(gana));\n    end if;\n    exception when others then\n      perform privado.apuntar_fallo(''apuntar el premio'', quien, sqlerrm);\n    end;\n',
   E'    insert into privado.plazos (', E'    begin\n    insert into privado.plazos (',
   E'    hechos := hechos + 1;\n',
-  E'    hechos := hechos + 1;\n    exception when others then\n      raise warning ''No se pudo sumar el premio de %: %'', f.usuario_id, sqlerrm;\n    end;\n');
+  E'    hechos := hechos + 1;\n    exception when others then\n      perform privado.apuntar_fallo(''sumar el premio'', f.usuario_id, sqlerrm);\n    end;\n');
 
 select pg_temp.cambiar('public.olvidar_pagos()', E'    perform privado.olvidar_lo_viejo(k, 2000);\n',
-  E'    begin\n      perform privado.olvidar_lo_viejo(k, 2000);\n    exception when others then\n      raise warning ''No se pudo limpiar %: %'', k, sqlerrm;\n    end;\n');
+  E'    begin\n      perform privado.olvidar_lo_viejo(k, 2000);\n    exception when others then\n      perform privado.apuntar_fallo(''limpiar lo viejo: '' || k, null, sqlerrm);\n    end;\n');
 
 select pg_temp.cambiar('privado.avisar_esperas()', E'  s record;\n', E'  s record;\n  cumplidas bigint[] := ''{}'';\n',
   $v$    ),
@@ -370,7 +407,7 @@ select pg_temp.cambiar('privado.avisar_esperas()', E'  s record;\n', E'  s recor
       update privado.esperas_pago y set estado = 'a_mano', vencida_en = now(), sin_leer = not s.leido where y.n = s.n;
       cumplidas := cumplidas || s.n;
     exception when others then
-      raise warning 'No se pudo cumplir el aviso %: %', s.n, sqlerrm;
+      perform privado.apuntar_fallo('revisar el aviso de pago', (select y.usuario_id from privado.esperas_pago y where y.n = s.n), sqlerrm);
     end;
   end loop;
   for s in

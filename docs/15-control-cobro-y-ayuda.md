@@ -399,7 +399,8 @@ parte; `estado`, al mandar `seguir` a quien no está parado por esto.
 `20270101120000_huecos_del_pago.sql`. Lo que no se puede saber solo queda `por_revisar` y lo decide una persona.
 
 **Avisos rechazados.** Decidido por Josué el 1-1-2027. Quien ya tuvo varios avisos «Ya pagué» rechazados por una persona, y cuyo dinero no llegó, en el siguiente espera en pausa hasta que
-llega lo que debe o se manda `control_decidir_aviso(…, 'seguir')`. Cuentan los de los 12 meses antes del aviso, y los de una misma deuda, una vez. No cuenta si el dinero apareció o si se reabrió.
+llega lo que debe o se manda `control_decidir_aviso(…, 'seguir')`. Cuentan los de los 12 meses antes del aviso, y los de una misma deuda, una vez. No cuenta si el dinero apareció, si se reabrió
+o si al rechazarlo esa deuda ya estaba pagada, también en efectivo.
 Si le quedan días, los conserva; quien ya esperaba al llegar la regla sigue trabajando.
 
 | Ajuste de `pago` | Inicial | Límites |
@@ -424,7 +425,7 @@ Para **control**:
 | `resumen_pagos` | `espera_avisos_falsos` | Cuántos. También cuentan en `espera_vencida` |
 | Cada pago | `razones` | Nuevas: `reclamado` y `numero_repetido`. No se van hasta confirmarlo, unirlo o rechazarlo |
 | | `numero` | Con `numero_repetido`, el de su mensaje: puede salir en dos pagos |
-| | `puede_ser` | También con `varios_conductores`, si otro espera ese importe y el dueño del teléfono no avisó |
+| | `puede_ser` | También con `varios_conductores`, si otro espera ese importe sin dar número y el dueño del teléfono ni avisó ni abrió el pago en los 7 días antes de pagar |
 
 Un pago rechazado sin dueño vuelve a `por_revisar` cuando alguien da su número, con esa persona propuesta y un aviso a los administradores. Si se rechaza otra vez, queda así.
 

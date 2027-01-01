@@ -265,7 +265,8 @@ Migración `20270101120000_huecos_del_pago.sql`. Lo que reciben las apps: [15](1
 | `privado.avisos_falsos(…)` | Cuántos pagos distintos dijo haber hecho en los 12 meses antes de este aviso, se los rechazó una persona y no llegaron. Se calcula cada vez |
 
 - `privado.parado(x)`: ese aviso no le deja trabajar, por la tarjeta (`parado_por_tarjeta`) o por los anteriores (`parado_por_avisos`).
-- Las tareas programadas del cobro van persona a persona: si con una no se puede, queda un aviso en el registro de la base y siguen con las demás.
+- Las tareas programadas del cobro van persona a persona: si con una no se puede, queda en `privado.fallos_tareas`, siguen con las demás y
+  los administradores lo ven en control una vez al día mientras siga igual (`tarea_cobro`).
 
 ## Archivo de viajes (4.3)
 

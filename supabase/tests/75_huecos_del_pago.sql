@@ -40,6 +40,7 @@ begin
   delete from privado.plazos where usuario_id = any (todos);
   delete from privado.premios where usuario_id = any (todos);
   delete from privado.novedades where usuario_id = pg_temp.id('ad');
+  delete from privado.fallos_tareas;
   update public.funciones set valores = '{"pago_a_mano": "solo"}' || reglas where clave = 'pago';
   update public.ajustes set cobro_desde = now() - interval '60 days', minimo_nuevo = 0, minimo_mes = 0, dias_margen = 5, dias_prueba = 30,
     dias_aviso_previo = 15, dias_aviso = '{7,3,1}', pago_automatico = solo, pago_automatico_max = null, version_minima = null, comprobar_numero_sms = false;
