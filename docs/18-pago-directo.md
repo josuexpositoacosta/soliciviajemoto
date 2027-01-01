@@ -39,6 +39,7 @@ Antes de abrir Transfermóvil, la app recuerda comprobar el final de la tarjeta 
 - Lo que necesita la misma compilación o la misma instalación se junta y se pasa **una vez**.
 - Con datos móviles todo va en la PC y sin descargar; con internet normal, lo pesado vuelve a GitHub.
 - Lo revisa un subagente distinto del que lo hizo. Nada pasa de 🧪 hasta verlo en un teléfono.
+- **Cada cambio corrige también el PDF de su guía** (Josué, 31-12-2026). Una tarea no se cierra con la guía diciendo lo de antes.
 
 Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora. Estados: ⬜ sin empezar · 🔄 en marcha · 🧪 falta verlo en un teléfono · ⏸️ espera a Josué · ✅ hecho.
 
@@ -61,7 +62,7 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L13 | Viajes: notificación con los datos para copiar | P2 | P2, L12 | viajes: un canal de Android | ⬜ |
 | L14 | «Buscar mi pago» por código: entrar antes en el banco y marcar con un toque, solo consultar y apagado al principio | P2 | P3, L12 | viajes y ajustes | ⬜ |
 | L15 | Pagar por código con un toque, opcional; el PIN va en la ventana de la operadora | P2 | L14, P7 | viajes y ajustes | ⬜ |
-| L16 | Guías de las dos apps con los pasos nuevos | P1 | P6 | guías | ⬜ |
+| L16 | Guías PDF de las dos apps al día. Primero los textos de lo ya hecho (batería, espera del SMS, juntar pagos) y la lista de páginas y fotos que cambian; al final, el pago nuevo con sus fotos | P1 | textos: — · fotos: P5 y P6 | guías | 🔄 |
 | L17 | Avisar en el teléfono del conductor de «Pago confirmado» (y si algo no cuadra): base, función de servidor y texto en Android. Publicar la función de servidor lo aprueba Josué | P1 | L4 | base, función de servidor y avisos de viajes | 🔄 |
 | L18 | Control: al juntar un pago apuntado con su SMS, enseñar los dos números, importes y fechas para no juntar dos pagos distintos | P1 | L3, L4 | control: pagos | 🔄 en revisión |
 
