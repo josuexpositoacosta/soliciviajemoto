@@ -42,6 +42,7 @@ import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/negocios/negocios_repositorio.dart';
 import 'package:soliciviajemoto/features/niveles/nivel.dart';
 import 'package:soliciviajemoto/features/numero/numero.dart';
+import 'package:soliciviajemoto/features/pago/aviso_pasos.dart';
 import 'package:soliciviajemoto/features/pago/lector_sms.dart';
 import 'package:soliciviajemoto/features/pago/pago_repositorio.dart';
 import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
@@ -469,6 +470,7 @@ class PagoFalso implements PagoRepositorio {
 
   /// Con qué se pidió cada vez.
   final pedidos = <bool>[];
+  final versiones = <String?>[];
   final avisados = <String?>[];
 
   /// El servidor de 8B2, que entiende el id de cada pago. Por defecto, el de hoy.
@@ -485,6 +487,7 @@ class PagoFalso implements PagoRepositorio {
   }) async {
     if (id != null && !conId && !sinRed) throw noConoceElId;
     pedidos.add(adelantado);
+    versiones.add(pasos);
     if (sinRed) throw const SocketException('sin red');
     return datos;
   }
@@ -1077,6 +1080,10 @@ Future<void> arrancar(
   RutasFalsas? rutas,
   PagoFalso? pago,
   TelefonoPagoFalso? telefonoPago,
+
+  /// Lo que acompaña fuera de la app. Sin ellos, como en un teléfono que no puede.
+  AvisoDePasos? avisoPasos,
+  SalirDelBanco? salirBanco,
   LectorSmsFalso? lectorSms,
   NumeroFalso? numero,
 
@@ -1158,6 +1165,12 @@ Future<void> arrancar(
         pagoRepositorioProvider.overrideWithValue(pago ?? PagoFalso()),
         telefonoPagoProvider.overrideWithValue(
           telefonoPago ?? TelefonoPagoFalso(),
+        ),
+        avisoDePasosProvider.overrideWithValue(
+          avisoPasos ?? const SinAvisoDePasos(),
+        ),
+        salirDelBancoProvider.overrideWithValue(
+          salirBanco ?? const SinSalirDelBanco(),
         ),
         lectorSmsProvider.overrideWithValue(lectorSms ?? LectorSmsFalso()),
         numeroRepositorioProvider.overrideWithValue(numero ?? NumeroFalso()),

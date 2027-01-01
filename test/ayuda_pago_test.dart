@@ -19,7 +19,8 @@ import 'falsos.dart' hide guardado;
 import 'falsos.dart' as falsos show guardado;
 import 'inicio_test.dart' as inicio;
 import 'pago_servidor_test.dart' show buscando, porPagar;
-import 'pago_test.dart' show clave, guardado, portapapeles, pulsar;
+import 'pago_test.dart'
+    show clave, elegirPago, guardado, portapapeles, pulsar, yaEstaPagado;
 import 'pantallas_pago_test.dart' show Pago, numero;
 import 'pausa_test.dart' show pausa;
 import 'pedidos_falso.dart';
@@ -183,20 +184,21 @@ void main() {
       final telefono = TelefonoPagoFalso();
       await abrir(tester, pago, memoria: memoria, telefonoPago: telefono);
       expect(find.textContaining('vista hace 2 días'), findsOneWidget);
-      expect(find.text('termina en 3333'), findsOneWidget);
-      await pulsar(tester, 'pagar-por-codigo');
-      await pulsar(tester, 'banco-01');
-      await pulsar(tester, 'marcar');
+      await elegirPago(tester, porCodigo: true);
       expect(find.textContaining('vista hace 2 días'), findsOneWidget);
-      await pulsar(tester, 'copiar-tarjeta');
-      expect(copiado, ['0000111122223333']);
+      await pulsar(tester, 'empezar-a-pagar');
       await pulsar(tester, 'marcar');
+      await pulsar(tester, 'si-entro');
+      expect(find.textContaining('vista hace 2 días'), findsOneWidget);
+      await pulsar(tester, 'marcar');
+      // La tarjeta va copiada al marcar.
+      expect(copiado, ['0000111122223333']);
       expect(telefono.marcados, ['*444*40*01#', '*444*45#']);
       // Avisa sin internet: queda guardado con la tarjeta que se le enseñó.
       salirYVolver(tester);
       await tester.pumpAndSettle();
       await pulsar(tester, 'si-pague');
-      expect(find.text('Guardado en tu teléfono'), findsOneWidget);
+      expect(clave('se-manda-solo'), findsOneWidget);
       pago
         ..sinRed = false
         ..datos = buscando([
@@ -215,7 +217,7 @@ void main() {
       pago.sinRed = true;
       await abrir(tester, pago, memoria: memoria);
       expect(find.text('Conéctate una vez'), findsOneWidget);
-      expect(clave('tarjeta-guardada'), findsNothing);
+      expect(clave('tarjeta-vista'), findsNothing);
       expect(await guardado(), isNot(contains('0000111122223333')));
     });
 
@@ -228,7 +230,7 @@ void main() {
       pago.sinRed = true;
       await abrir(tester, pago, memoria: memoria);
       await pulsar(tester, 'ver-tarjeta-hoy');
-      expect(clave('tarjeta-guardada'), findsOneWidget);
+      expect(clave('tarjeta-vista'), findsOneWidget);
       pago
         ..sinRed = false
         ..datos = {
@@ -238,7 +240,7 @@ void main() {
         };
       await pulsar(tester, 'ver-tarjeta-hoy');
       expect(clave('tarjeta-vista'), findsNothing);
-      await pulsar(tester, 'empezar-a-pagar');
+      await elegirPago(tester);
       expect(find.text('0000 1111 2222 5555'), findsOneWidget);
       expect(await guardado(), isNot(contains('0000111122223333')));
     });
@@ -246,6 +248,7 @@ void main() {
     testWidgets('con el servidor de antes no se guarda', (tester) async {
       final pago = PagoFalso();
       await abrir(tester, pago);
+      await pulsar(tester, 'otras-formas');
       expect(clave('pagar-desde-otro'), findsNothing);
       expect(await guardado(), isNot(contains('0000111122223333')));
       final memoria = await apagar(tester);
@@ -326,7 +329,7 @@ void main() {
     });
 
     Future<void> hastaAyuda(WidgetTester tester) async {
-      await pulsar(tester, 'ya-esta-pagado');
+      await yaEstaPagado(tester);
       await pulsar(tester, 'pedir-ayuda');
     }
 
@@ -408,7 +411,7 @@ void main() {
 
     testWidgets('sin contactos ni WhatsApp no se ofrece', (tester) async {
       await abrir(tester, Pago({...porPagar}));
-      await pulsar(tester, 'ya-esta-pagado');
+      await yaEstaPagado(tester);
       expect(clave('pedir-ayuda'), findsNothing);
     });
 
@@ -507,15 +510,16 @@ void main() {
         'el SMS de quien pagó', (tester) async {
       final pago = Pago();
       await abrir(tester, pago);
+      await pulsar(tester, 'otras-formas');
       await pulsar(tester, 'pagar-desde-otro');
       expect(clave('qr-pago'), findsOneWidget);
-      expect(find.text('Escribe el monto: 500 CUP'), findsOneWidget);
+      expect(find.text('500 CUP'), findsOneWidget);
       expect(find.text('0000 1111 2222 3333'), findsOneWidget);
       final memoria = await apagar(tester);
       await abrir(tester, pago, memoria: memoria);
       expect(clave('qr-pago'), findsOneWidget);
       await pulsar(tester, 'ya-esta-pagado');
-      expect(find.text('Pega el SMS de quien pagó'), findsOneWidget);
+      expect(find.text('¿Tienes el SMS de quien pagó?'), findsOneWidget);
       pago.datos = buscando([
         {'id': 'p1', 'estado': 'esperando'},
       ]);

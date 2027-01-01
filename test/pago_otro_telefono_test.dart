@@ -12,7 +12,8 @@ import 'package:soliciviajemoto/features/pago/en_espera.dart';
 import 'falsos.dart' hide guardado;
 import 'inicio_test.dart' as inicio;
 import 'pago_servidor_test.dart' show buscando, porPagar;
-import 'pago_test.dart' show clave, portapapeles, pulsar;
+import 'pago_test.dart'
+    show clave, elegirPago, hastaLaPregunta, portapapeles, pulsar;
 import 'pantallas_pago_test.dart' show Pago;
 
 Licencia enOtro({
@@ -107,18 +108,11 @@ void main() {
     await entrar(tester, enOtro(debe: true), pago);
     expect(clave('pago-desde-aqui'), findsOneWidget);
     await pulsar(tester, 'pagar-mi-plan');
-    await pulsar(tester, 'empezar-a-pagar');
-    for (final dato in ['tarjeta', 'importe', 'telefono']) {
-      await pulsar(tester, 'copiar-$dato');
-    }
-    await pulsar(tester, 'abrir-transfermovil');
-    salirYVolver(tester);
-    await tester.pumpAndSettle();
-    expect(find.text('¿Llegaste a pagar?'), findsOneWidget);
+    await hastaLaPregunta(tester);
     expect(clave('sigues-trabajando'), findsNothing);
     await pulsar(tester, 'si-pague');
     expect(pago.conIds.single['p_respuesta'], 'si');
-    expect(find.text('Ya tenemos tu aviso'), findsOneWidget);
+    expect(find.text('Tu pago quedó registrado'), findsOneWidget);
     // Ni lo de otros meses ni nada con que trabajar.
     expect(find.textContaining('321 CUP'), findsNothing);
     expect(clave('ver-mis-pagos'), findsNothing);
@@ -139,9 +133,9 @@ void main() {
     );
     expect(find.text('Seguir pagando'), findsOneWidget);
     await pulsar(tester, 'pagar-mi-plan');
-    expect(find.text('¿Llegaste a pagar?'), findsOneWidget);
+    expect(find.text('¿Ya pagaste?'), findsOneWidget);
     expect(find.textContaining('ya estaba empezado'), findsOneWidget);
-    expect(clave('empezar-a-pagar'), findsNothing);
+    expect(clave('elegir-banco'), findsNothing);
     await pulsar(tester, 'si-pague');
     expect(pago.conIds.single['p_id'], 'uno');
   });
@@ -166,7 +160,7 @@ void main() {
     await entrar(tester, enOtro(espera: PasoEspera.empezado), pago);
     await pulsar(tester, 'pagar-mi-plan');
     expect(pago.pedidos, [false, true]);
-    expect(find.text('¿Llegaste a pagar?'), findsOneWidget);
+    expect(find.text('¿Ya pagaste?'), findsOneWidget);
   });
 
   testWidgets('los dos a la vez: avisó en el otro y aquí ya no se le deja pagar', (
@@ -175,13 +169,13 @@ void main() {
     final pago = Pago();
     await entrar(tester, enOtro(debe: true), pago);
     await pulsar(tester, 'pagar-mi-plan');
-    await pulsar(tester, 'empezar-a-pagar');
+    await elegirPago(tester);
     pago.datos = buscando([
       {'id': 'uno', 'estado': 'esperando'},
     ]);
     salirYVolver(tester);
     await tester.pumpAndSettle();
-    expect(find.text('Ya tenemos tu aviso'), findsOneWidget);
+    expect(find.text('Tu pago quedó registrado'), findsOneWidget);
     expect(clave('abrir-transfermovil'), findsNothing);
     expect(pago.conIds, isEmpty);
   });
@@ -194,11 +188,11 @@ void main() {
     await pulsar(tester, 'pagar-mi-plan');
     pago.sinRed = true;
     await pulsar(tester, 'si-pague');
-    expect(find.text('Guardado en tu teléfono'), findsOneWidget);
+    expect(clave('se-manda-solo'), findsOneWidget);
     // Volver sin red no lo da por no pagado.
     salirYVolver(tester);
     await tester.pumpAndSettle();
-    expect(find.text('Guardado en tu teléfono'), findsOneWidget);
+    expect(clave('se-manda-solo'), findsOneWidget);
     pago
       ..sinRed = false
       ..datos = buscando([
@@ -208,7 +202,7 @@ void main() {
     expect(pago.conIds.map((d) => (d['p_id'], d['p_respuesta'])), [
       ('uno', 'si'),
     ]);
-    expect(find.text('Ya tenemos tu aviso'), findsOneWidget);
+    expect(find.text('Tu pago quedó registrado'), findsOneWidget);
   });
 
   testWidgets('confirmado: se dice y se vuelve, sin entrar en la cuenta', (

@@ -150,10 +150,17 @@ const recorridos = <String, Set<String>>{
   'lib/features/pago/ayuda_pago_pantalla.dart': {'contactos'},
   // Las que cuadran con su pago, de diez como mucho.
   'lib/features/pago/confirma_sms.dart': {'espera.opciones'},
+  // Trazos de un dibujo.
+  'lib/features/pago/dibujos_paso.dart': {'const [20.0, 32.0, 44.0, 56.0]'},
   // Números para comparar.
   'lib/features/pago/espera_sms.dart': {'r.read(pagoGuardadoProvider).fichas'},
   // Datos del diario; no son filas.
   'lib/features/pago/pago_guardado.dart': {'state.fichas'},
+  // Los tres tramos de pagar por código.
+  'lib/features/pago/piezas_guia.dart': {
+    'tramos',
+    'var i = 0; i < _nombres.length; i++',
+  },
   // Las 4 casillas y las 11 teclas del código.
   'lib/features/pedidos/entregar_pantalla.dart': {
     "const ['123', '456', '789', ' 0<']",
