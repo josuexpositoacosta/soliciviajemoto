@@ -116,7 +116,7 @@ RegistroFallido registroFallido(Exception e) {
         );
       case 'P0002':
         return RegistroFallido(e.message);
-      case '42501' || 'PGRST301' || 'PGRST302' || 'PGRST303' || '401':
+      case '42501' || 'PGRST301' || 'PGRST302' || '401':
         return const RegistroFallido(
           'Tu sesión terminó. Sal y vuelve a entrar.',
         );

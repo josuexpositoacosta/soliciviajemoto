@@ -598,7 +598,8 @@ class FichaPago {
     final ultimo = DatosVistos.ultimoPagoDe(p);
     final pagada =
         (antes != null && ultimo.isNotEmpty && ultimo != antes) ||
-        (datos.debia && !p.debe && !p.gratis);
+        // Si salió a pagar y no dijo nada, pudo dejar de deber por otra cosa: se le sigue preguntando.
+        (datos.debia && !p.debe && !p.gratis && (recibida || !salioAPagar));
     if (pagada && !sinVer && !(numeroSinMandar && !recibida)) return null;
     if (servidor != ServidorPago.loTiene || p.enRevision) return yo;
     return yo._con(

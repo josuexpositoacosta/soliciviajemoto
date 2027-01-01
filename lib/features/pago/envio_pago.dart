@@ -184,6 +184,14 @@ final servidorAvisosProvider = Provider<ServidorAvisos>(
   ),
 );
 
+/// Por ahora no, pero el mismo aviso valdrá dentro de un rato: no es un rechazo.
+bool esPasajero(PostgrestException e) => e.code == 'PT429' || _sinTarifa(e);
+
+/// El servidor no le pone `detail`: solo se distingue por lo que dice.
+bool _sinTarifa(PostgrestException e) =>
+    e.code == 'PT409' &&
+    e.message.startsWith('Todavía no hay una tarifa puesta');
+
 /// Por qué el servidor no aceptó un aviso: su `detail` si esta versión lo conoce y, si no, el código.
 String motivoNegado(PostgrestException e) {
   final detalle = e.details;
@@ -203,9 +211,12 @@ const _negados = {
 };
 
 /// Lo que se enseña cuando el servidor no acepta un aviso.
-String textoRechazo(PostgrestException e) =>
-    textoNegado(motivoNegado(e)) ??
-    // Los demás rechazos del servidor ya vienen escritos para la persona.
-    (const {'22023', 'PT409', 'PT412'}.contains(e.code)
-        ? e.message
-        : Fallo.servidor.mensaje);
+String textoRechazo(PostgrestException e) => _sinTarifa(e)
+    ? 'Falta poner el precio. Es cosa nuestra, no tuya.'
+    : e.code == 'PT429'
+    ? 'Fueron muchos intentos seguidos.'
+    : textoNegado(motivoNegado(e)) ??
+          // Los demás rechazos del servidor ya vienen escritos para la persona.
+          (const {'22023', 'PT409', 'PT412'}.contains(e.code)
+              ? e.message
+              : Fallo.servidor.mensaje);

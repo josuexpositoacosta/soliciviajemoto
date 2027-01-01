@@ -3,7 +3,6 @@ library;
 
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
@@ -122,7 +121,7 @@ void main() {
         '$porque(../../flutter/inventado.cc:393))',
       );
       test(porque, () {
-        for (final e in [
+        for (final e in <Exception>[
           error,
           AuthRetryableFetchException(message: '$error'),
         ]) {
@@ -162,9 +161,8 @@ void main() {
       expect(find.textContaining('Mira la fecha y la hora'), findsOneWidget);
       expect(find.textContaining('internet'), findsNothing);
       pago.no = null;
-      tester.binding
-        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
-        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      esconder(tester);
+      volver(tester);
       await tester.pumpAndSettle();
       expect(pago.conIds.single['p_respuesta'], 'si');
     });
@@ -240,33 +238,37 @@ void main() {
     expect(find.textContaining('Activa los datos'), findsOneWidget);
   });
 
-  testWidgets('en pausa al acabarse los días, por avisos: se dice antes', (
-    tester,
-  ) async {
-    await abrir(
-      tester,
-      Pago(
-        buscando([
-          {
-            'id': 'x1',
-            'estado': 'esperando',
-            'numero': numero,
-            'pausa': 'al_vencer',
-            'pausa_por': 'avisos',
-          },
-        ]),
-      ),
-      boton: 'aviso-pagar',
-      licencia: const Licencia(
-        estado: EstadoLicencia.activa,
-        tipo: TipoLicencia.suscripcion,
-        dias: 3,
-        espera: EnEspera(PasoEspera.esperando, pausa: 'al_vencer'),
-      ),
+  // Un servidor de antes no dice por qué, y uno de después puede decir otra cosa.
+  for (final por in [null, 'avisos', 'inventado']) {
+    testWidgets(
+      'en pausa al acabarse los días, por ${por ?? 'no se sabe'}: se dice antes',
+      (tester) async {
+        await abrir(
+          tester,
+          Pago(
+            buscando([
+              {
+                'id': 'x1',
+                'estado': 'esperando',
+                'numero': numero,
+                'pausa': 'al_vencer',
+                'pausa_por': ?por,
+              },
+            ]),
+          ),
+          boton: 'aviso-pagar',
+          licencia: const Licencia(
+            estado: EstadoLicencia.activa,
+            tipo: TipoLicencia.suscripcion,
+            dias: 3,
+            espera: EnEspera(PasoEspera.esperando, pausa: 'al_vencer'),
+          ),
+        );
+        expect(clave('pausa-al-vencer'), findsOneWidget);
+        expect(find.textContaining('otra tarjeta'), findsNothing);
+      },
     );
-    expect(clave('pausa-al-vencer'), findsOneWidget);
-    expect(find.textContaining('otra tarjeta'), findsNothing);
-  });
+  }
 
   testWidgets('una parte avisada: espera, y al contarse dice cuánto mandar', (
     tester,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -27,6 +28,11 @@ class ClientePocosDatos extends http.BaseClient {
   /// El servidor acaba de contestar y no queda nada en vuelo: la conexión está abierta, y lo que no corre prisa puede ir
   /// por ella sin abrir otra.
   void Function()? alQuedarLibre;
+
+  /// El servidor acaba de decir la hora: la del teléfono ya se sabe si va bien.
+  void Function()? alMirarHora;
+
+  /// El servidor dice que esa sesión caducó. Devuelve la nueva, o null si no hay otra. Lo que lance es el fallo.
   Future<String?> Function(String usado)? renovarSesion;
   Timer? _libre;
 
@@ -44,11 +50,12 @@ class ClientePocosDatos extends http.BaseClient {
   }
 
   /// Toda respuesta trae la hora del servidor.
-  static void _mirarHora(http.StreamedResponse r, Uri url) {
+  void _mirarHora(http.StreamedResponse r, Uri url) {
     final fecha = r.headers['date'];
     if (fecha == null || !url.path.contains('/rest/v1/')) return;
     try {
       ponerEnHora(HttpDate.parse(fecha));
+      alMirarHora?.call();
     } on HttpException {
       // Sin entenderla, vale la que había.
     }
@@ -126,9 +133,51 @@ class ClientePocosDatos extends http.BaseClient {
   /// cada petición.
   static const _deMas = 'X-Client-Info';
 
+  static const _bearer = 'Bearer ';
+
+  /// [peticion] otra vez, con la sesión renovada, si es que había caducado. El servidor no llegó a hacerla.
+  Future<http.StreamedResponse> _repetir(
+    http.Request peticion,
+    http.StreamedResponse r,
+  ) async {
+    final cuerpo = await r.stream.toBytes();
+    final usado = peticion.headers['Authorization'];
+    final nueva =
+        usado != null &&
+            usado.startsWith(_bearer) &&
+            utf8.decode(cuerpo, allowMalformed: true).contains('PGRST303')
+        ? await renovarSesion?.call(usado.substring(_bearer.length))
+        : null;
+    if (nueva != null) {
+      return await _mandar(
+        http.Request(peticion.method, peticion.url)
+          ..headers.addAll(peticion.headers)
+          ..headers['Authorization'] = '$_bearer$nueva'
+          ..bodyBytes = peticion.bodyBytes,
+      );
+    }
+    return http.StreamedResponse(
+      Stream.value(cuerpo),
+      r.statusCode,
+      contentLength: cuerpo.length,
+      request: r.request,
+      headers: r.headers,
+      reasonPhrase: r.reasonPhrase,
+    );
+  }
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     request.headers.remove(_deMas);
+    final r = await _mandar(request);
+    return r.statusCode == 401 &&
+            request is http.Request &&
+            request.url.path.contains('/rest/v1/')
+        ? await _repetir(request, r)
+        : r;
+  }
+
+  Future<http.StreamedResponse> _mandar(http.BaseRequest request) async {
     final soltar = await _turno();
     final usado = _actual;
     try {
