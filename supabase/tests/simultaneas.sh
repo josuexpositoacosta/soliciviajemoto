@@ -291,6 +291,22 @@ igual "cancelan los dos, primero el conductor" "bien bien 1 cancelada conductor 
 igual "aviso de viaje pequeño" '{"solicitud": "'"$(id c1)"'"}' \
   "$(sql -c "select distinct payload from realtime.messages where event = 'viaje'")"
 
+# 10a. Varios viajes acordados (N1). acordados N: N de c1, cada uno a una hora y sin nadie que los lleve.
+acordados() {
+  sql -c "delete from solicitudes; delete from realtime.messages" -c "insert into solicitudes (id, cliente_id, origen, ciudad, estado, recogida_en)
+    select gen_random_uuid(), '00000000-0000-0000-0000-0000000008c1', '-79.96 22.4', 'Pedilandia', 'asignada', now() + make_interval(hours => 2 * n) from generate_series(1, $1) n"
+}
+cuantos() { sql -c "select string_agg(estado || '=' || n, ' ' order by estado) from (select estado, count(*) n from solicitudes group by 1) x"; }
+acordados 2; pedir c1 c1 >/dev/null; ofertar a1 f1 c1 >/dev/null; ofertar a2 f2 c1 >/dev/null
+a_la_vez "aceptar c1 f1 3" "aceptar c1 f2"
+igual "el tercero, aceptado dos veces a la vez" "bien error PT409 1 asignada=3" "$r1 $r2 $codigo$esperando $(cuantos)"
+# Pide otro mientras acepta el tercero: entra, pero ya no se puede aceptar.
+acordados 2; pedir c1 c1 >/dev/null; ofertar a1 f1 c1 >/dev/null
+a_la_vez "aceptar c1 f1 3" "pedir c1 d1"
+igual "pedir otro mientras acepta el tercero" "bien bien 1 abierta=1 asignada=3" "$r1 $r2 $esperando $(cuantos)"
+ofertar a2 f3 d1 >/dev/null
+igual "y el cuarto no se acepta" "PT409 abierta=1 asignada=3" "$(aceptar c1 f3 | grep -oE 'PT409' | sed -n 1p) $(cuantos)"
+
 # 10b. Rechazar solo las vistas mientras llega otra oferta: la nueva se queda.
 sql -c "delete from solicitudes; delete from realtime.messages"
 pedir c1 c1 >/dev/null; ofertar a1 f1 c1 >/dev/null
@@ -1743,6 +1759,16 @@ igual "acepta y a la vez el conductor borra: hay viaje y no se borra" "bien erro
 de_borrar
 a_la_vez "borrar e2 3" "aceptar e1 e2"
 igual "borra y a la vez le aceptan: no hay viaje" "bien error PT409 abierta 0 completada true" "$r1 $r2 $codigo$(queda)"
+
+# 21. Pasa a cliente mientras le aceptan: gane quien gane, nadie se queda con un viaje que no ve (N1).
+a_cliente() { como "$1" "select (public.completar_registro('cliente')).rol" "${2:-0}"; }
+rol_y_viaje() { sql -c "select rol || ' ' || (select estado from solicitudes where id = '$(id e1)') from perfiles where id::text like '%-0000000008e2'"; }
+de_borrar
+a_la_vez "aceptar e1 e2 3" "a_cliente e2"
+igual "le aceptan y, a la vez, pasa a cliente" "bien error 23514 1 conductor asignada" "$r1 $r2 $codigo$esperando $(rol_y_viaje)"
+de_borrar
+a_la_vez "a_cliente e2 3" "aceptar e1 e2"
+igual "pasa a cliente y, a la vez, le aceptan" "bien error PT409 1 cliente abierta" "$r1 $r2 $codigo$esperando $(rol_y_viaje)"
 
 # Lo que pide del pago y borrar la cuenta se esperan en el mismo orden: nunca hay bloqueo mutuo.
 pide="como e2 \"select public.mi_pago(false, '80000000-0000-0000-0000-0000000000f8')\""

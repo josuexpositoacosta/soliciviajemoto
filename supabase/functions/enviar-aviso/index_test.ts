@@ -64,5 +64,7 @@ Deno.test("solo contesta a la base, manda solo el tipo y olvida los códigos cad
   igual(await mandado({ tipo: "pago", hasta: "2027-02-04" }), [{ tipo: "pago", hasta: "2027-02-04" }, "pago"]);
   igual(await mandado({ tipo: "pago_mal" }), [{ tipo: "pago_mal" }, "pago"]);
   igual(await mandado({ tipo: "pago_parte" }), [{ tipo: "pago_parte" }, "pago"]);
+  // No sustituye al de otro viaje que acaban de acordar.
+  igual(await mandado({ tipo: "cancelado" }), [{ tipo: "cancelado" }, "cancelado"]);
   igual(salieron.filter((s) => s.url.includes("oauth2")).length, 1);
 });

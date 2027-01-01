@@ -105,7 +105,8 @@ final inicioRegistradoProvider = FutureProvider<void>((ref) async {
     await ref.read(usoProvider).registrarInicio();
   } on Exception catch (e) {
     debugPrint('No se pudo registrar el inicio: $e');
-    if (!ref.mounted) return;
+    // Demasiados teléfonos hoy: insistir no lo cambia. Se vuelve a probar al abrir la app.
+    if (!ref.mounted || e is PostgrestException && e.code == 'PT429') return;
     final repetir = Timer(esperaReintentoInicio, ref.invalidateSelf);
     ref.onDispose(repetir.cancel);
   }

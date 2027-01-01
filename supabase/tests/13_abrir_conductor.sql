@@ -108,7 +108,7 @@ declare r jsonb := public.abrir_app('trece-telefono-1');
 begin
   assert jsonb_array_length(r #> '{solicitudes,filas}') = 1, r::text;
   assert r #> '{solicitudes,filas}' = pg_temp.cerca(), r::text;
-  assert r #>> '{solicitudes,filas,0,destino}' = 'Hospital', r::text;
+  assert r #>> '{solicitudes,filas,0,destino}' = 'Lo sabrás si te elige', r::text;
   assert (r #>> '{dia,0,ganado_hoy}')::numeric = 250, r::text;
   assert r -> 'dia' = pg_temp.dia(), r::text;
   assert r -> 'viajes' = '[]', 'el terminado no cuenta: ' || r;

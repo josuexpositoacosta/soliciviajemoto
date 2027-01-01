@@ -103,7 +103,7 @@ Contrato que siguen la base y la app. Todo se escribe con funciones; las tablas 
 | Función | Quién | Qué hace |
 |---|---|---|
 | `pedir_viaje(p_id, p_lat, p_lon, p_ciudad, p_referencia, p_destino, p_destino_lat, p_destino_lon, p_hora, p_tipo, p_nota, p_ficha)` | Cliente | Crea la solicitud. Devuelve `id`, `caduca_en`, `conductores_cerca`, `preferente_hasta` ([ola 2c](#conductores-cerca-ola-2c)) |
-| `solicitudes_cercanas()` | Conductor | Abiertas para su transporte, cerca de su última posición: referencia, destino, hora, nota, distancia, `caduca_en`, su oferta si la hizo, y la recogida y el destino **redondeados a ~150 m** |
+| `solicitudes_cercanas()` | Conductor | Abiertas para su transporte, cerca de su última posición: la ciudad (en `referencia`), hora, distancia, `caduca_en`, su oferta si la hizo, y la recogida y el destino **redondeados a ~150 m** |
 | `enviar_oferta(p_id, p_solicitud, p_precio, p_moneda, p_llega_min)` | Conductor | Envía su oferta o, con un `id` nuevo, cambia la que tenía (la vieja queda retirada). Devuelve `id`, `estado` |
 | `retirar_oferta(p_id)` | Conductor | La retira si no está aceptada |
 | `ofertas_recibidas(p_solicitud)` | Cliente | Precio, moneda, `llega_min`, distancia, nombre, tipo, marca y color. Sin teléfono ni chapa |
@@ -119,7 +119,7 @@ Contrato que siguen la base y la app. Todo se escribe con funciones; las tablas 
 Reglas:
 - **Reintentar no duplica:** repetir `pedir_viaje`, `enviar_oferta` o `aceptar_oferta` con el mismo `id` devuelve lo mismo.
   Un `id` de otra persona se rechaza sin decir de quién es.
-- Antes de aceptar, distancias redondeadas a 100 m y ni teléfono, ni chapa, ni punto exacto.
+- Antes de aceptar, distancias redondeadas a 100 m y ni teléfono, ni chapa, ni punto exacto, ni nada de lo que escribió el cliente ([viaje seguro](#viaje-seguro-n1)).
 - **Recogida aproximada:** el servidor la pone en una cuadrícula fija de 0,0015° (~150 m). El mismo sitio da siempre el mismo
   punto, y la distancia, el límite y la de la oferta se miden hasta ese punto: repetir la consulta o moverse no deja
   afinar el exacto. El destino va igual, porque puede ser la casa del cliente.
@@ -181,6 +181,7 @@ Si algo de eso falla, el pedido y el aviso en vivo siguen igual.
 |---|---|---|---|---|
 | `pedido` | Conductor | Un cliente le eligió | `avi_elegido` | Inicio |
 | `viaje` | Conductor | Aceptan su oferta | `avi_elegido` | Inicio, con su viaje |
+| `cancelado` | Los dos | El otro canceló un viaje acordado | `avi_cancelado` | Inicio |
 | `ayuda` | Conductor | Alguien pide ayuda cerca (los mismos 20 del aviso en vivo) | `avi_ayuda` | La ayuda |
 | `pago` | Conductor | Se confirma su pago, por un administrador o solo | `avi_pago` | «Mis pagos» |
 | `pago_parte` | Conductor | Su pago se cuenta como una parte: falta dinero y aún no hay días | `avi_pago` | «Mis pagos» |
@@ -216,6 +217,47 @@ Prueba de la función, antes de desplegarla: `deno test --no-lock --allow-env su
    `MainActivity.kt`, `AndroidManifest.xml`, `build.gradle.kts` y `pruebas.yml`.
 2. Servidor: una migración que quite la línea de `avisar()`, las cinco funciones, los dos triggers del pago, la tabla `privado.codigos_aviso` y la función `avisos` con sus ajustes;
    `supabase/functions/enviar-aviso` y su apartado de `config.toml`; y los secretos.
+
+## Viaje seguro (N1)
+
+Migración `20270101130000_viaje_seguro.sql`. Las apps instaladas llaman igual y reciben lo mismo, salvo lo que se dice en «Antes de elegirle». Contrato para las pantallas (N3):
+
+| Qué | Llamada | Qué devuelve | Qué hace la app |
+|---|---|---|---|
+| Canceló el otro | Firebase, tipo `cancelado`; en vivo, `viaje`, como siempre | Solo el tipo | Al tocarlo, el inicio. Una app que no conoce el tipo no enseña nada |
+| ¿Siguen sus viajes? | `enviar_posicion(p_lat, p_lon, p_auxilio, p_viajes)`, con los ids que el teléfono cree llevar (10 como mucho) | `null` si siguen; si no, `{"cerrados": ["<id>"]}`. Con `auxilio`, si lo hay | Tratar cada id como un aviso `viaje`. Llamarla solo con un viaje en marcha: sin él, la de dos datos, que no gasta en respuesta |
+| Todos los acordados del cliente | `abrir_app()` | `solicitud`, como siempre, y `acordados`: los demás, con las mismas claves, primero el de la hora más cercana. No sale si no hay más. Cada aviso `viaje` y `posicion` lleva el id del suyo | Una tarjeta por cada uno. Después de abrir, `viaje_actual()` los da todos |
+| Tope de acordados | `pedir_viaje`, `pedir_domicilio` y `aceptar_oferta` | `PT409`, `detail` `tope_acordados` | El mensaje vale tal cual |
+| Pasar a cliente | `completar_registro('cliente')` | `23514`, `detail` `viaje`, `domicilio` o `ayuda`, si tiene algo en marcha | El mensaje vale tal cual |
+| ¿Sigue ahí el elegido? | `aceptar_oferta(p_id, p_sin_senal)`, primero con `false` | El viaje o, sin aceptar nada, `PT409` con `detail` `sin_senal` o `no_disponible` y en `hint` los minutos sin señal (vacío si no se sabe) | Decirlo y preguntar. Si quiere, otra vez con `true` |
+| Antes de elegirle | `solicitudes_cercanas()` y las `solicitudes` de `abrir_app()` | `referencia` es la ciudad, `nota` va vacía y `destino` también. Con un destino solo escrito, sin punto, `destino` dice «Lo sabrás si te elige» | El barrio o el sitio conocido los saca el teléfono de los puntos redondeados con su mapa (`cercaDe`), sin gastar datos |
+
+- **`solicitud`** es la que enseñan las apps instaladas: la que espera precios (caduca en 30 min) y, si no hay, la acordada para la hora más cercana a la de ahora, no la última que se pidió.
+  Si la app lee la tabla en vez de `abrir_app()`, el orden lo pone ella.
+- **Un destino solo escrito** no le dice al conductor a dónde va, y no puede calcular: la pantalla de pedir tiene que conseguir un punto, aunque sea el del pueblo.
+- **Los datos del conductor** se copian al aceptarle en `privado.viajes_acordados` (nombre, teléfono, transporte, marca, chapa y color). Son los que ve el cliente en `viaje_actual`,
+  `viaje_contacto` y `mis_viajes`, aunque el conductor los cambie; menos el teléfono, que es el de ahora (si cambió de número, el cliente tiene que poder llamarle) y solo si ya no enseña ninguno, el del acuerdo. Lo que hoy oculta en los viajes ya hechos sigue sin salir. Los hechos antes de esto no tienen copia y enseñan los de hoy.
+- **Ajustes**, función `acuerdos`, sin interruptor: `acu_maximo` (3; de 1 a 10), viajes y domicilios juntos, sin contar los olvidados de hace más de 12 h ni los domicilios que el cliente ya no puede cancelar (recogidos) o que su app no le enseña, y `acu_sin_senal_min` (20; de 12 a 120).
+
+## Límites (N2)
+
+Migración `20270101140000_limites.sql`; necesita antes la de L24, que trae `privado.apuntar_fallo`. Las apps instaladas llaman igual y reciben lo mismo.
+
+| Qué | Dónde se nota | Qué pasa |
+|---|---|---|
+| Letras del perfil y del transporte | Guardar `nombre` (80), `ciudad` (80), `email` (320), `foto_url` (2048), `marca` (40), `chapa` (15) o `color` (20), espacios incluidos | `23514` si se pasa. Van fijas en la tabla |
+| Teléfonos nuevos en 24 h por cuenta | `abrir_app()` y `registrar_inicio()` con un `p_instalacion_id` nuevo | `PT429`, `detail` `tope_telefonos`. Con los que ya usó entra siempre, también al reinstalar. La app entra igual, sin registrar ese teléfono, y no insiste hasta que se abra otra vez |
+| Consultas del mapa por cuenta y hora | `transportes_en_mapa()` | `PT429`, `detail` `muchas_consultas`, hasta la hora siguiente. Con el mapa delante la app pregunta 60 veces por hora |
+| El nombre | `perfiles.nombre` | Se pone al crear el perfil y ya no se cambia desde una app (`42501`) |
+| Un domicilio acordado | `abrir_app`, `viaje_actual`, `mis_viajes`, `viaje_contacto`, la tabla y los avisos | Sale con cualquier versión de la app, hasta que se cierra. Pedir, ofertar y ser elegido siguen pidiendo una que los entienda. Con una que no, `terminar_viaje` (`PT409`) y `cancelar_viaje` (`23514`) le dicen al conductor que actualice |
+
+- **El contacto de un negocio publicado** se ve al momento y cada administrador recibe una novedad de tipo `negocios` en control, una por negocio mientras no la lea.
+  Llega por `mis_novedades(p_vista)` con una clave más, `negocio` (el id, para `control_negocio()`): `{id, tipo, texto, negocio}`. Las demás novedades no la llevan.
+  Con `neg_contacto_revision` encendido, `telefono` y `whatsapp` siguen el camino del nombre: `guardar_negocio()` los deja en `cambios`, `enviar_negocio()` los manda y
+  `control_negocio()` los trae en `antes`. Quitar el WhatsApp no espera. **Control:** en «Lo que cambia» tienen que salir también esas dos claves.
+- **Ajustes.** Función `topes`, sin interruptor: `top_telefonos_dia` (10; de 3 a 100) y `top_mapa_hora` (300; de 120 a 5000). En `negocios`: `neg_contacto_revision` (apagado).
+- **Las tareas** `repasar-niveles` y `repasar-negocios`: lo que falle con una persona se deshace solo para ella, se apunta en `privado.fallos_tareas` y sale en control
+  como los del cobro (novedad `tarea_cobro`, una vez al día); las demás siguen.
 
 ## Los pasos para pagar en cada banco (L10)
 
@@ -301,6 +343,7 @@ Los plazos los fija [07](07-decisiones.md#tomadas-21-12-2026) y **se cambian des
 | `lim_notas_meses` | 12 meses | 3–60 | La nota de `revisiones`; la decisión se queda | `olvidar-contactos` |
 | `lim_novedades_dias` | 30 días | 7–90 | `privado.novedades` que nadie abrió | `olvidar-contactos` |
 | `lim_codigos_dias` | 30 días | 8–90 | `privado.codigos_numero` | `revisar-numeros` |
+| `lim_rastro_dias` | 90 días | 30–365 | `privado.rastro_viajes`: [quién llevó a quién](#borrar-la-cuenta), de cuentas borradas | `olvidar-rastro`, aparte: no depende de las demás |
 | `lim_ayuda_dias` | 90 días | 7–365 | `privado.contactos_ayuda` apagados | `olvidar-pagos` |
 
 - **Lo de quien debe, espera respuesta de un pago o tiene algo por revisar no se borra** (`privado.con_algo_abierto()`), salvo su última posición, ni una solicitud `abierta`, un viaje en curso
@@ -346,6 +389,7 @@ borrado.
 | `solicitudes` que pidió, con sus ofertas y su domicilio | Se borran: también salen del archivo de quien le llevó |
 | `ofertas` que hizo | Se borran |
 | Viajes que llevó a otros, y ayudas a las que fue | Quedan a quien los pidió, sin conductor |
+| Quién llevó a quién (`privado.rastro_viajes`): nombre y teléfono de los dos, chapa, fecha y cómo acabó, de los viajes que siguen en su archivo | Se guarda oculto 90 días (`lim_rastro_dias`) y se borra solo |
 | `licencias` y sus cambios, `dispositivos`, uso, plazos, niveles, premios, revisiones, códigos y avisos por leer | Se borra |
 | `negocios` con lo que venden, su foto, visitas y denuncias; las denuncias que hizo | Se borra |
 | `pagos` y `pagos_cambios` | Quedan importe, fecha y número de la transferencia, sin persona, teléfono, notas ni motivo |
@@ -356,13 +400,21 @@ borrado.
 | Avisos por leer de otros que le nombran | «Tu invitado», o se quitan |
 | Teléfono | Todo lo suyo, también el diario del pago. En otro teléfono con la sesión abierta, al abrir la app |
 
+**El rastro de 90 días** es para responder si pasó algo serio en un viaje. Ninguna app lo enseña ni hay función que lo devuelva: solo se mira a mano, en la base.
+Para la política de privacidad, tal cual:
+
+> Al borrar tu cuenta se borran tus datos al momento. Solo guardamos durante 90 días, por seguridad, quién llevó a quién en tus viajes: nombre, teléfono, chapa, fecha y si el viaje se hizo
+> o se canceló. Nadie lo ve en la app, solo lo consultamos si pasa algo serio, y después se borra solo.
+
+Si cambia el plazo en control, cambia esa frase.
+
 `supabase/tests/68_borrar_cuenta.sql` siembra una cuenta con una fila en cada tabla que apunta a ella y mira que no quede nada. **Una tabla nueva que
 apunte a una cuenta hace fallar esa prueba** hasta que se siembre allí y se decida qué pasa con ella.
 
 ## Abrir la app
 
 `abrir_app(p_instalacion_id, p_modelo, p_version_app)`, para los dos: registra el arranque (`registrar_inicio`) y devuelve un objeto con
-`perfil`, `licencia` (como `verificar_licencia`) y, si es cliente, `solicitud` (su pedido en curso). Lo vacío no sale. Si hay
+`perfil`, `licencia` (como `verificar_licencia`) y, si es cliente, `solicitud` (su pedido en curso más urgente) y `acordados` ([los demás](#viaje-seguro-n1)). Lo vacío no sale. Si hay
 algo que decir añade `version` y, en `licencia`, la causa de la pausa y los avisos de pago ([15](15-control-cobro-y-ayuda.md)). Al conductor le
 añade en `perfil` `guardable` y `fichas_publicas.id`. Sin perfil todavía devuelve `{"perfil": null}` y no registra nada. Lee con las
 políticas del usuario: no da acceso a nada que no tuviera. **Si se añade una columna al perfil o a la solicitud en la app, va también aquí.**

@@ -6,6 +6,7 @@ import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/uso/mi_uso.dart';
 import 'package:soliciviajemoto/features/uso/uso.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import 'falsos.dart';
 import 'inicio_test.dart' as inicio;
@@ -183,6 +184,23 @@ void main() {
     await tester.pump(esperaReintentoInicio * 3);
     await tester.pumpAndSettle();
     expect(uso.inicios, 2);
+  });
+
+  testWidgets('con demasiados teléfonos hoy, entra igual y no insiste', (
+    tester,
+  ) async {
+    movil(tester);
+    final uso = UsoFalso()
+      ..negado = const PostgrestException(
+        message: 'Hoy entraste desde muchos teléfonos.',
+        code: 'PT429',
+        details: 'tope_telefonos',
+      );
+    await arrancar(tester, AuthFalso(conSesion: AuthFalso.yunior), uso: uso);
+    expect(find.text('¿A dónde vas?'), findsOneWidget);
+    await tester.pump(esperaReintentoInicio * 3);
+    await tester.pumpAndSettle();
+    expect(uso.inicios, 1);
   });
 
   testWidgets('licencia soltada por el admin: volver a comprobar la ata aquí', (

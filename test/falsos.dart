@@ -393,6 +393,9 @@ class UsoFalso implements Uso {
   int inicios = 0;
   bool sinRed = false;
 
+  /// El servidor no lo quiso.
+  PostgrestException? negado;
+
   /// Lo que hace el servidor al registrar (p. ej. dar la prueba o atar la licencia).
   void Function()? alRegistrar;
 
@@ -400,6 +403,7 @@ class UsoFalso implements Uso {
   Future<void> registrarInicio() async {
     inicios++;
     if (sinRed) throw Exception('sin red');
+    if (negado case final e?) throw e;
     alRegistrar?.call();
   }
 }
