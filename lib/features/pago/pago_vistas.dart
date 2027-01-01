@@ -99,7 +99,11 @@ mixin _Vistas on _Guiado {
       Nota(
         key: const Key('tarjeta-vista'),
         texto:
-            '${_fallo == Fallo.servidor ? 'No pudimos comprobar la tarjeta.' : 'Sin internet.'} '
+            '${switch (_fallo) {
+              Fallo.red || null => 'Sin internet.',
+              Fallo.fecha => 'Mira la fecha y la hora de tu teléfono.',
+              Fallo.espera || Fallo.servidor => 'No pudimos comprobar la tarjeta.',
+            }} '
             'Tarjeta vista ${haceTexto(hace)}: puede haber cambiado. Si puedes, conéctate antes de pagar.',
         icono: Icons.cloud_off,
         tono: TonoNota.aviso,
@@ -723,6 +727,9 @@ mixin _Vistas on _Guiado {
   _Partes _pendiente(FichaPago f) {
     final trabaja = _trabaja;
     final importe = _suImporte;
+    // No es por internet: qué pasa. Lo de la fecha solo lo arregla él.
+    final error =
+        _errorEnvio ?? (_fallo == Fallo.fecha ? Fallo.fecha.mensaje : null);
     return (
       [
         ..._tramosAlFinal(),
@@ -753,7 +760,7 @@ mixin _Vistas on _Guiado {
             ),
         ]),
         huecoPago,
-        if (_errorEnvio case final error?) ...[
+        if (error != null) ...[
           Nota(
             key: const Key('error-envio'),
             texto: error,
@@ -764,10 +771,13 @@ mixin _Vistas on _Guiado {
         ],
         Nota(
           key: const Key('se-manda-solo'),
-          texto: !trabaja && _trabajaria
+          texto: error != null
+              ? 'Se manda solo más tarde.'
+                    '${!trabaja && _trabajaria ? ' Al mandarse te decimos si ya puedes trabajar.' : ''}'
+              : !trabaja && _trabajaria
               ? 'Conéctate un momento: al mandarse te decimos si ya puedes trabajar.'
               : 'Se manda solo cuando vuelva internet. Puedes apagarlo.',
-          icono: Icons.cloud_off,
+          icono: error == null ? Icons.cloud_off : Icons.schedule,
           tono: TonoNota.aviso,
         ),
         if (trabaja)
@@ -791,8 +801,8 @@ mixin _Vistas on _Guiado {
             ? _verSolicitudes(tipo)
             : Boton(
                 key: const Key('mandar-ahora'),
-                texto: 'Ya me conecté',
-                icono: Icons.wifi,
+                texto: error == null ? 'Ya me conecté' : 'Mandar otra vez',
+                icono: error == null ? Icons.wifi : Icons.send,
                 tipo: tipo,
                 alPulsar: _mandarAhora,
               ),
@@ -1114,6 +1124,15 @@ mixin _Vistas on _Guiado {
           tono: noSabe || parado ? TonoNota.aviso : TonoNota.exito,
         ),
         huecoPago,
+        if (_suPausa == 'al_vencer' && !encontrado) ...[
+          const Nota(
+            key: Key('pausa-al-vencer'),
+            texto: 'Tienes los días que te quedan. Si se acaban antes de que llegue tu pago, quedas en pausa hasta que llegue.',
+            icono: Icons.event,
+            tono: TonoNota.aviso,
+          ),
+          huecoPago,
+        ],
         if (falta) ...[
           TituloPago(
             deOtro
@@ -1449,14 +1468,29 @@ mixin _Vistas on _Guiado {
     final vence = ref.read(licenciaProvider).value?.pagarAntes ?? _visto?.para;
     return (
       [
-        const EstadoPago(
-          icono: Icons.cloud_off,
-          titulo: 'Conéctate una vez',
-          texto: 'Hace falta internet para ver a qué tarjeta se paga. Después podrás pagar sin internet.',
-          tono: TonoNota.aviso,
-        ),
+        switch (_fallo) {
+          Fallo.fecha => const EstadoPago(
+            icono: Icons.schedule,
+            titulo: 'Mira la fecha y la hora',
+            texto: 'Las de tu teléfono están mal. Ponlas en automático en sus ajustes y vuelve aquí.',
+            tono: TonoNota.aviso,
+          ),
+          Fallo.espera => const EstadoPago(
+            icono: Icons.schedule,
+            titulo: 'Espera un minuto',
+            texto: 'Fueron muchos intentos seguidos. Después podrás ver a qué tarjeta se paga.',
+            tono: TonoNota.aviso,
+          ),
+          _ => const EstadoPago(
+            icono: Icons.cloud_off,
+            titulo: 'Conéctate una vez',
+            texto: 'Hace falta internet para ver a qué tarjeta se paga. Después podrás pagar sin internet.',
+            tono: TonoNota.aviso,
+          ),
+        },
         huecoPago,
-        if (_fallo case final fallo?)
+        if (_fallo case final fallo?
+            when fallo == Fallo.red || fallo == Fallo.servidor)
           Nota(
             key: const Key('pago-sin-cargar'),
             texto: '$fallo',

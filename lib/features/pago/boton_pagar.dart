@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pago/en_espera.dart';
@@ -38,7 +39,15 @@ class BotonPagar extends ConsumerWidget {
           : PagarPantalla.titulo,
       icono: Icons.payments,
       tipo: tipo,
-      alPulsar: () => PagarPantalla.abrir(context),
+      alPulsar: () => PagarPantalla.abrir(
+        context,
+        adelantado:
+            ref
+                .read(licenciaProvider)
+                .value
+                ?.antesDelCobro(ref.read(relojProvider)()) ??
+            false,
+      ),
     );
   }
 }

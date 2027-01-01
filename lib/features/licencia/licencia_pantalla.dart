@@ -325,29 +325,34 @@ class AvisoLicencia extends ConsumerWidget {
     final guardado = ref.watch(pagoGuardadoProvider);
     final revisando =
         l.esperando || l.pagarAntes != null && guardado.enRevision;
-    final sePaga = l.esperando || l.sePaga(ahora);
+    void abrir() =>
+        PagarPantalla.abrir(context, adelantado: l.antesDelCobro(ahora));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Nota(
-          key: const Key('aviso-licencia'),
-          texto: revisando && !l.esperando
-              ? 'Estamos revisando tu pago. Puede tardar unos minutos: no pagues otra vez.'
-              : aviso,
-          icono: revisando ? Icons.hourglass_top : Icons.schedule,
-          tono: TonoNota.aviso,
-        ),
-        if (sePaga)
-          EnlaceAccion(
-            key: const Key('aviso-pagar'),
-            texto: revisando
-                ? 'Ver mi pago'
-                : guardado.aMedias
-                ? 'Seguir pagando donde lo dejaste'
-                : 'Pagar mi plan',
-            icono: Icons.payments,
-            alPulsar: () => PagarPantalla.abrir(context),
+        // Mucha gente toca el recuadro. TalkBack tiene el enlace de debajo, que hace lo mismo.
+        GestureDetector(
+          excludeFromSemantics: true,
+          onTap: abrir,
+          child: Nota(
+            key: const Key('aviso-licencia'),
+            texto: revisando && !l.esperando
+                ? 'Estamos revisando tu pago. Puede tardar unos minutos: no pagues otra vez.'
+                : aviso,
+            icono: revisando ? Icons.hourglass_top : Icons.schedule,
+            tono: TonoNota.aviso,
           ),
+        ),
+        EnlaceAccion(
+          key: const Key('aviso-pagar'),
+          texto: revisando
+              ? 'Ver mi pago'
+              : guardado.aMedias
+              ? 'Seguir pagando donde lo dejaste'
+              : 'Pagar mi plan',
+          icono: Icons.payments,
+          alPulsar: abrir,
+        ),
       ],
     );
   }

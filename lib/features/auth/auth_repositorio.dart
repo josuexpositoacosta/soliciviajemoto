@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Usuario con sesión iniciada (datos que da Google a través de Supabase Auth).
@@ -73,6 +74,9 @@ abstract class AuthRepositorio {
 const _sinRed =
     'Sin conexión con el servidor. Activa los datos o el Wi-Fi e inténtalo de nuevo.';
 
+String _deRed(Exception e) =>
+    Fallo.de(e) == Fallo.fecha ? Fallo.fecha.mensaje : _sinRed;
+
 /// Qué contar de un fallo de Google. Sin internet, Android también lo da como «cancelado», pero con un código entre
 /// corchetes («[16] Account reauth failed.»); si de verdad lo cerró el usuario, el texto lo dice («…cancelled by the
 /// user»).
@@ -135,12 +139,12 @@ class SupabaseAuthRepositorio implements AuthRepositorio {
       usuario =
           respuesta.user ??
           (throw const EntradaFallida('El servidor no devolvió el usuario.'));
-    } on AuthRetryableFetchException {
-      throw const EntradaFallida(_sinRed);
+    } on AuthRetryableFetchException catch (e) {
+      throw EntradaFallida(_deRed(e));
     } on AuthException catch (e) {
       throw EntradaFallida('El servidor rechazó la entrada: ${e.message}');
-    } on Exception {
-      throw const EntradaFallida(_sinRed);
+    } on Exception catch (e) {
+      throw EntradaFallida(_deRed(e));
     }
 
     final resultado = _usuarioDe(usuario)!;

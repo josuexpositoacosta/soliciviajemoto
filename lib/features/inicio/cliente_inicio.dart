@@ -584,6 +584,8 @@ class _ClienteInicioState extends _Base
     key: const Key('pildora-red'),
     texto: _fallo == Fallo.red
         ? _sinConexion().replaceFirst('Sin conexión', 'Sin red')
+        : _fallo == Fallo.fecha
+        ? 'Mira la fecha y la hora'
         : 'El servidor no responde',
     icono: Icons.cloud_off,
     color: Paleta.de(context).peligro,

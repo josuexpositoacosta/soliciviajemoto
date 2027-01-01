@@ -9,6 +9,7 @@ import 'package:soliciviajemoto/core/config/supabase_config.dart';
 import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/red/cliente_http.dart';
+import 'package:soliciviajemoto/core/red/sesion_al_dia.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/actividades/actividades.dart';
 import 'package:soliciviajemoto/features/actualizar/version_app.dart';
@@ -56,6 +57,7 @@ Future<void> main() async {
   );
 
   final supabase = Supabase.instance.client;
+  if (red != null) mantenerSesionAlDia(red, supabase.auth);
   final funciones = AlmacenFunciones();
   final apertura = aperturaSupabase(supabase, funciones);
   final contactos = Contactos(

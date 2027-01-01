@@ -122,6 +122,10 @@ class Licencia {
     return pagarAntes != null && (cobro == null || !ahora.isBefore(cobro));
   }
 
+  /// Se sabe desde cuándo se cobra y aún no ha llegado el día: quien toca «Pagar mi plan» paga por adelantado.
+  bool antesDelCobro(DateTime ahora) =>
+      cobroDesde != null && ahora.isBefore(cobroDesde!);
+
   /// Hay algo de pago que avisar. Lo decide el servidor: mientras no manda fechas ni busca un pago, no se dice nada.
   bool get porAvisar =>
       valida && (pagarAntes != null || cobroDesde != null || esperando);
