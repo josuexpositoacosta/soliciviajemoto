@@ -47,7 +47,7 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | # | Tarea | Prioridad | Depende de | Toca | Estado |
 |---|---|---|---|---|---|
 | L1 | Lista de BANDEC: cada operación con **su** número; el saldo de varias cuentas no es una lista; el número de «Ref» no estorba cuando no coincide | P0 | — | viajes: lectura del SMS | 🧪 |
-| L2 | Espera del SMS: renovarla al salir a pagar y no perderla al tocar «No permitir» en otro mensaje | P0 | L1 | viajes: espera del SMS | 🔄 |
+| L2 | Espera del SMS: renovarla al salir a pagar y no perderla al tocar «No permitir» en otro mensaje | P0 | L1 | viajes: espera del SMS | 🧪 |
 | L3 | Control: los formularios salen solos de «Sin conexión» sin perder lo escrito. «Apuntar» no copia un número que vino de la lista | P1 | — | control: red y formularios | 🧪 |
 | L4 | Base: sugerir de quién es un pago aunque el número no coincida, y juntar el apuntado a mano con su SMS | P0 | — | migraciones y sus pruebas | 🔄 en revisión |
 | L5 | Por qué no le llegó al conductor el aviso de «Pago confirmado». **Ese aviso no existe:** confirmar no manda nada y los avisos de Firebase siguen apagados en la nube | P1 | — | base y avisos (solo leer) | ✅ |
