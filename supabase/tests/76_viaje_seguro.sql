@@ -245,8 +245,8 @@ select pg_temp.caso('4, se borra solo y nadie lo lee', $$
   assert not exists (select 1 from privado.rastro_viajes), 'el plazo se cambia desde control';
   assert not has_table_privilege('anon', 'privado.rastro_viajes', 'select') and not has_table_privilege('authenticated', 'privado.rastro_viajes', 'select')
     and (select c.relrowsecurity from pg_class c where c.oid = 'privado.rastro_viajes'::regclass);
-  assert (select array_agg(p.oid::regprocedure::text) from pg_proc p where p.prosrc ~ 'rastro_viajes')
-    = array['privado.dejar_rastro(uuid)', 'privado.reglas_limpieza()'], 'nadie más la nombra';
+  r := (select jsonb_agg(p.oid::regprocedure::text order by p.proname) from pg_proc p where p.prosrc ~ 'rastro_viajes');
+  assert r = '["privado.dejar_rastro(uuid)", "privado.reglas_limpieza()"]', 'nadie más la nombra: ' || r;
   assert not has_function_privilege('authenticated', 'privado.dejar_rastro(uuid)', 'execute');
 $$);
 
