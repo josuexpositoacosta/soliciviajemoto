@@ -15,14 +15,16 @@ begin
 end;
 $$;
 
-insert into privado.campos_funcion (funcion, orden, clave, tipo, inicial, opciones, titulo, que_cambia) values
-  ('pago', 15, 'otra_tarjeta', 'elegir', '"pausa"',
+update public.funciones f set grupos = array['Cuando alguien dice que pagó', 'Si el pago no cuadra'] || array_remove(f.grupos, 'Cuando alguien dice que pagó')
+where f.clave = 'pago';
+insert into privado.campos_funcion (funcion, orden, clave, tipo, inicial, grupo, opciones, titulo, que_cambia) values
+  ('pago', 15, 'otra_tarjeta', 'elegir', '"pausa"', 'Si el pago no cuadra',
    '[{"valor": "pausa", "nombre": "En pausa hasta que lo mires"}, {"valor": "sigue", "nombre": "Sigue trabajando"}]',
    'Si pagó a una tarjeta que no es nuestra', 'Desde ese momento, también a los que esperan. A quien le quedan días no se le quitan.'),
-  ('pago', 16, 'dos_partes', 'elegir', '"al_completar"',
+  ('pago', 16, 'dos_partes', 'elegir', '"al_completar"', 'Si el pago no cuadra',
    '[{"valor": "al_completar", "nombre": "Los días, al completar el importe"}, {"valor": "decide_admin", "nombre": "Dices tú cuántos días"}]',
    'Si paga en dos partes', 'A los pagos que se confirmen desde ese momento. Lo que ya se le contó como parte sigue contando.'),
-  ('pago', 17, 'lo_que_sobra', 'elegir', '"proponer"',
+  ('pago', 17, 'lo_que_sobra', 'elegir', '"proponer"', 'Si el pago no cuadra',
    '[{"valor": "proponer", "nombre": "Proponerte días de más"}, {"valor": "nada", "nombre": "No proponer nada"}]',
    'Si paga de más', 'Desde ese momento. Los días los confirmas tú siempre.');
 

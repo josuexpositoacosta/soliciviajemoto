@@ -185,7 +185,7 @@ begin
   perform pg_temp.limpio();
   perform pg_temp.avisa('a1', '22', '9999');
   assert pg_temp.llega('23', 'a1') = 'confirmado' and pg_temp.causa('a1') = 'trabaja' and pg_temp.queda('a1') = '30 days';
-  assert not pg_temp.lista('a1') ? 'pausa' and not public.resumen_pagos() ? 'espera_otra_tarjeta';
+  assert not pg_temp.lista('a1') ? 'pausa' and not coalesce(public.resumen_pagos() ? 'espera_otra_tarjeta', false);
 
   perform pg_temp.limpio();
   perform pg_temp.avisa('a1', '24', '9999');
