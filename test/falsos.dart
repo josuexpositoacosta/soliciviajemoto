@@ -100,6 +100,15 @@ class AuthFalso implements AuthRepositorio {
     Usuario(id: yunior.id, nombre: yunior.nombre, email: yunior.email),
   );
 
+  int cerradosOtros = 0;
+  Exception? falloCerrarOtros;
+
+  @override
+  Future<void> cerrarEnOtros() async {
+    if (falloCerrarOtros case final fallo?) throw fallo;
+    cerradosOtros++;
+  }
+
   @override
   Future<void> salir() async {
     _actual = null;
@@ -164,6 +173,13 @@ class PerfilFalso implements PerfilRepositorio {
     aceptaDomicilios: aceptaDomicilios,
     quiereAyudar: quiereAyudar,
   );
+
+  @override
+  Future<Perfil> guardarTelefono(String? telefono) async {
+    if (falloGuardar != null) throw falloGuardar!;
+    this.telefono = telefono;
+    return _perfil(AuthFalso.yunior.id, AuthFalso.yunior.nombre);
+  }
 
   @override
   Future<void> aceptarDomicilios({required bool acepta}) async {
@@ -1129,6 +1145,8 @@ Future<void> arrancar(
 }) async {
   SharedPreferences.setMockInitialValues({
     'inicio_mapa_abierto': ?mapaInicio,
+    // Como si ya se le hubiera pedido el teléfono en un pedido anterior.
+    'marca.telefonoPreguntado': AuthFalso.yunior.id,
     ...memoria,
   });
   // Flutter guarda los estilos leídos atados al reloj falso de la prueba que los pidió: en la siguiente, que ya tiene

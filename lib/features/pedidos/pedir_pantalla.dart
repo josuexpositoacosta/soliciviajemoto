@@ -46,6 +46,7 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedir.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart'
     show MapaViaje, marcadorDestino, marcadorRecogida;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/perfil/telefono_cliente.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
 import 'package:soliciviajemoto/features/rutas/rutas.dart'
     show MarchaDeTransporte, rutasProvider;
@@ -108,6 +109,10 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   );
   bool _intentado = false;
   bool _enviando = false;
+
+  /// Ya se mandó y delante está la hoja del teléfono: nada se queda girando detrás.
+  bool _preguntando = false;
+  bool get _mandando => _enviando && !_preguntando;
   PedidoFallido? _fallo;
 
   /// Lo último que supo la app es que no hay internet. No se comprueba: lo dicen la consulta del inicio y Android.
@@ -817,6 +822,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           ),
         );
       }
+      setState(() => _preguntando = true);
+      await pedirTelefonoUnaVez(context, ref);
+      if (!mounted) return;
       context.pushReplacement(Rutas.ofertas);
     } on PedidoFallido catch (e) {
       if (!mounted) return;
@@ -1133,7 +1141,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     final para = _paraEl;
     return Boton(
       key: const Key('boton-pedir-ofertas'),
-      texto: _enviando
+      texto: _mandando
           ? 'Enviando…'
           : _esperando
           ? 'Esperando internet…'
@@ -1149,7 +1157,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
           : para != null
           ? Icons.hail
           : Icons.sell,
-      cargando: _enviando,
+      cargando: _mandando,
       alPulsar: _esperando ? null : _enviar,
     );
   }
@@ -1431,7 +1439,7 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
 
   /// Cómo va el envío o qué falta; null si no hay nada que decir.
   Widget? _aviso() {
-    if (_enviando) {
+    if (_mandando) {
       return const Nota(
         texto: 'No cierres la app: tarda unos segundos.',
         icono: Icons.sync,

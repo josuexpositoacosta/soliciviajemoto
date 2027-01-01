@@ -228,6 +228,30 @@ void main() {
       await porMandar.enviar();
       expect(servidor.funciones, ['denunciar_negocio', 'denunciar_negocio']);
     });
+
+    // De sesión o pasajero: se queda. Lo que el servidor no quiere: se tira.
+    for (final (codigo, veces) in [
+      ('PGRST303', 2),
+      ('401', 2),
+      ('42501', 2),
+      ('503', 2),
+      ('57014', 2),
+      ('PT404', 1),
+      ('PT409', 1),
+      ('23514', 1),
+      ('PT410', 1),
+    ]) {
+      test('la denuncia que falla con $codigo', () async {
+        await porMandar.apuntarDenuncia({'p_id': 'd1', 'p_negocio': 'n1'});
+        servidor.rechaza = PostgrestException(message: '', code: codigo);
+        await porMandar.enviar();
+        servidor.rechaza = null;
+        ahora = ahora.add(const Duration(minutes: 11));
+        await porMandar.enviar();
+        await porMandar.enviar();
+        expect(servidor.llamadas, hasLength(veces));
+      });
+    }
   });
 
   testWidgets('apagados no se ve nada', (tester) async {

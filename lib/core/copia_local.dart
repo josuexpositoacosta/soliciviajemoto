@@ -168,6 +168,9 @@ enum Marca {
   /// Y con enseñar su tarifa.
   tarifaPorOcultar,
 
+  /// Cliente: ya se le pidió el teléfono en un pedido; no se le insiste.
+  telefonoPreguntado,
+
   /// Lo último que eligió al pedir fue «Domicilio» y no «Viaje».
   pideDomicilio,
 

@@ -41,6 +41,8 @@ void main() {
     expect(find.text('Cliente'), findsOneWidget);
     expect(find.text('Estoy en Santa Clara'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('boton-salir')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('boton-salir')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirmar-si')));

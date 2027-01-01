@@ -20,6 +20,11 @@ const guiaEntrada = GuiaAyuda(
       'Sin contraseñas',
       'No tienes que inventar ni recordar ninguna.',
     ),
+    PasoAyuda(
+      'ver-privacidad',
+      'Privacidad',
+      'Qué guardamos y quién lo ve. La app es para mayores de 18 años.',
+    ),
   ],
 );
 

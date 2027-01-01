@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
 import 'package:soliciviajemoto/core/ayuda/pasos.dart';
+import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -15,6 +16,7 @@ import 'package:soliciviajemoto/features/actualizar/pasar_app.dart';
 import 'package:soliciviajemoto/features/actualizar/version_app.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
 import 'package:soliciviajemoto/features/auth/confirmar_salir.dart';
+import 'package:soliciviajemoto/features/auth/privacidad_pantalla.dart';
 import 'package:soliciviajemoto/features/auxilio/ayudar_pantalla.dart';
 import 'package:soliciviajemoto/features/conductores/visibilidad_vista.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
@@ -33,6 +35,7 @@ import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
+import 'package:soliciviajemoto/features/perfil/telefono_cliente.dart';
 
 /// Pestaña «Perfil»: el conductor ve primero su plan, sus cuadros, qué recibe y qué ven de él; después, para los dos,
 /// sus datos, cambiar de tipo, salir y borrar la cuenta.
@@ -79,6 +82,27 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
     } finally {
       if (mounted) setState(() => _cambiando = false);
     }
+  }
+
+  Future<void> _cerrarEnOtros() async {
+    final auth = ref.read(authRepositorioProvider);
+    final si = await confirmar(
+      context,
+      titulo: '¿Cerrar en los demás teléfonos?',
+      detalle: 'En este sigues dentro. Si te robaron el otro, cambia también la contraseña de tu Google: con ella se puede volver a entrar.',
+      si: 'Cerrar en los demás',
+      no: 'Dejarlo',
+    );
+    if (!si || !mounted) return;
+    final avisos = ScaffoldMessenger.of(context);
+    var texto =
+        'Hecho. En los otros teléfonos se cierra en un rato: puede tardar hasta una hora.';
+    try {
+      await auth.cerrarEnOtros();
+    } on Object catch (e) {
+      texto = 'No se pudo cerrar. ${Fallo.de(e).mensaje}';
+    }
+    avisos.showSnackBar(SnackBar(content: Text(texto)));
   }
 
   Future<void> _salir() async {
@@ -194,6 +218,14 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                         ref.watch(numeroProvider).value != null &&
                         ref.watch(enViajeProvider) != true)
                       const FilaNumero(),
+                    if (!conductor)
+                      FilaAccion(
+                        key: const Key('boton-telefono'),
+                        icono: Icons.call,
+                        titulo: 'Mi teléfono',
+                        detalle: perfil?.telefono ?? 'Sin poner',
+                        alPulsar: () => abrirHojaTelefono(context).ignore(),
+                      ),
                     const FilaPasarApp(),
                     if (conductor) cambiarTipo,
                     if (conductor) salir,
@@ -216,6 +248,23 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
                   const SizedBox(height: Medidas.sm),
                   ListaFilas(filas: [salir]),
                 ],
+                const SizedBox(height: Medidas.sm),
+                ListaFilas(
+                  filas: [
+                    FilaAccion(
+                      key: const Key('boton-privacidad'),
+                      icono: Icons.privacy_tip,
+                      titulo: 'Privacidad',
+                      alPulsar: () => PrivacidadPantalla.abrir(context),
+                    ),
+                    FilaAccion(
+                      key: const Key('boton-cerrar-otros'),
+                      icono: Icons.phonelink_erase,
+                      titulo: 'Cerrar en los demás teléfonos',
+                      alPulsar: _cerrarEnOtros,
+                    ),
+                  ],
+                ),
                 // Aparte y lo último: que no se toque queriendo salir.
                 const SizedBox(height: Medidas.l),
                 ListaFilas(
@@ -508,9 +557,11 @@ class _CuadroNivelState extends ConsumerState<_CuadroNivel> {
         Visibility.of(context) && TickerMode.valuesOf(context).enabled;
     if (visible && !_visible) {
       // Fuera de la construcción: cambia el estado.
-      unawaited(Future(() async {
-        if (mounted) await ref.read(nivelProvider.notifier).alEntrar();
-      }));
+      unawaited(
+        Future(() async {
+          if (mounted) await ref.read(nivelProvider.notifier).alEntrar();
+        }),
+      );
     }
     _visible = visible;
   }

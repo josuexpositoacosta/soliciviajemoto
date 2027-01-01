@@ -599,9 +599,9 @@ const guiaPerfilCliente = GuiaAyuda(
       'Tu casa, tu trabajo y otros, para pedir más rápido.',
     ),
     PasoAyuda(
-      'boton-cambiar-ubicacion',
-      'Mi ubicación',
-      'Cambia tu punto y tu ciudad.',
+      'boton-telefono',
+      'Mi teléfono',
+      'Solo lo ve el conductor que elijas, para llamarte.',
     ),
     PasoAyuda(
       'boton-cambiar-tipo',

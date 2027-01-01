@@ -142,6 +142,9 @@ abstract class PerfilRepositorio {
     Vehiculo? vehiculo,
   });
 
+  /// Cliente: guarda o quita (null) su teléfono. Lanza [RegistroFallido].
+  Future<Perfil> guardarTelefono(String? telefono);
+
   /// Guarda dónde está el usuario y su ciudad (P04). Lanza [RegistroFallido].
   Future<Perfil> guardarUbicacion(LatLng punto, String ciudad);
 
@@ -253,6 +256,25 @@ class SupabasePerfilRepositorio implements PerfilRepositorio {
       );
       final fila = r is List ? r.first : r;
       return Perfil.desde(Map<String, dynamic>.from(fila as Map));
+    } on Exception catch (e) {
+      throw registroFallido(e);
+    }
+  }
+
+  @override
+  Future<Perfil> guardarTelefono(String? telefono) async {
+    _apertura?.olvidar(ParteApertura.perfil);
+    final id = _supabase.auth.currentUser?.id;
+    if (id == null) throw const RegistroFallido('Vuelve a entrar.');
+    try {
+      return Perfil.desde(
+        await _supabase
+            .from('perfiles')
+            .update({'telefono': telefono})
+            .eq('id', id)
+            .select(_columnas)
+            .single(),
+      );
     } on Exception catch (e) {
       throw registroFallido(e);
     }
@@ -538,6 +560,14 @@ class PerfilControl extends AsyncNotifier<Perfil?> {
     if (!ref.mounted) return;
     _poner(perfil);
     if (vehiculo != null) _guardarVehiculo(perfil.id, vehiculo);
+  }
+
+  /// Cliente: su teléfono; lanza [RegistroFallido].
+  Future<void> guardarTelefono(String? telefono) async {
+    final perfil = await ref
+        .read(perfilRepositorioProvider)
+        .guardarTelefono(telefono);
+    if (ref.mounted) _poner(perfil);
   }
 
   /// Conductor: aparecer o no; lanza [RegistroFallido].
