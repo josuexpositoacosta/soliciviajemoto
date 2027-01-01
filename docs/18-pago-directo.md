@@ -67,8 +67,8 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L9 | Pagos mal rellenados: revisar cada caso de la tabla de arriba y cubrir el que falte | P1 | L1, L4 | viajes, control y base | 🧪 aplicada |
 | L10 | Base: pasos por banco, editables | P1 | L4, **visto bueno de L8** | migraciones | 🧪 aplicada |
 | L11 | Control: formulario de los pasos por banco | P1 | L3, L10 | control: ajustes | 🧪 |
-| L12 | Viajes: una sola pantalla de pago, «Todavía no» que no cierra nada y mensajes únicos | P0 | L1, L2, L10, **visto bueno de L8** | viajes: pantallas del pago | 🔄 pasa todo, en revisión; enseña las reglas de L19 |
-| L13 | Viajes: aviso que guía paso a paso dentro de Transfermóvil (con plan B si no deja copiar), y **salir del banco solo** al quedar registrado un pago por código, con un aviso al terminar (Josué, 31-12-2026) | P1 | P2 para copiar; P3 para salir solo | viajes: canales de Android | 🔄 pasa todo, uniéndose a L12 |
+| L12 | Viajes: una sola pantalla de pago, «Todavía no» que no cierra nada y mensajes únicos | P0 | L1, L2, L10, **visto bueno de L8** | viajes: pantallas del pago | 🧪 unida |
+| L13 | Viajes: aviso que guía paso a paso dentro de Transfermóvil (con plan B si no deja copiar), y **salir del banco solo** al quedar registrado un pago por código, con un aviso al terminar (Josué, 31-12-2026) | P1 | P2 para copiar; P3 para salir solo | viajes: canales de Android | 🧪 unida |
 | L14 | «Buscar mi pago» por código: entrar antes en el banco y marcar con un toque, solo consultar y apagado al principio | P2 | P3, L12 | viajes y ajustes | ⬜ |
 | L15 | Pagar por código con un toque, opcional; el PIN va en la ventana de la operadora | P2 | L14, P7 | viajes y ajustes | ⬜ |
 | L16 | Guías PDF de las dos apps al día. Primero los textos de lo ya hecho (batería, espera del SMS, juntar pagos) y la lista de páginas y fotos que cambian; al final, el pago nuevo con sus fotos | P1 | textos: — · fotos: P5 y P6 | guías | 🔄 |
@@ -76,12 +76,12 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L18 | Control: al juntar un pago apuntado con su SMS, enseñar los dos números, importes y fechas para no juntar dos pagos distintos | P1 | L3, L4 | control: pagos | 🧪 |
 | L19 | Las tres reglas de arriba: pausa si fue a otra tarjeta, días al completar las dos partes y días propuestos por lo que sobra. Base y ajustes. Contrato en [15](15-control-cobro-y-ayuda.md#las-reglas-del-pago-l19) | P1 | L9, L10 | migraciones | 🧪 aplicada |
 | L20 | Control: enseñar la moneda y la tarjeta a la que dice que pagó, lo que pagó de verdad y los días propuestos; cambiar las tres reglas | P1 | L11, L19 | control: pagos y ajustes | 🧪 unida |
-| L21 | Pagó y el teléfono se apagó o se reinició antes de confirmar (Josué, 1-1-2027): al encender se recupera el recordatorio y se vuelve a esperar el SMS, sin tener que abrir la app | P0 | L12 | viajes: Android | 🔄 hecha, por revisar y unir |
+| L21 | Pagó y el teléfono se apagó o se reinició antes de confirmar (Josué, 1-1-2027): al encender se recupera el recordatorio y se vuelve a esperar el SMS, sin tener que abrir la app | P0 | L12 | viajes: Android | 🧪 unida |
 | L22 | Buscar qué más puede fallar en el pago, paso a paso y contra el código, no contra el plan (Josué, 1-1-2027). Lo encontrado entra aquí como filas nuevas | P0 | — | solo leer | ✅ |
 | L23 | Lo mismo con el resto de la app: entrar, mapa, pedir, ofrecer, viaje, domicilio, ayuda, negocios, avisos y control | P1 | L22 | solo leer | ✅ sus arreglos, en [08](08-tareas.md) |
 | L24 | Arreglar en la base lo encontrado en L22 | P0 | L22 | migraciones | 🔄 |
 | L25 | Arreglar en control lo encontrado en L22 | P0 | L20, L22 | control: pagos y lectura | 🔄 |
-| L26 | Arreglar en viajes lo encontrado en L22 | P0 | L12, L21, L22 | viajes: pago y sesión | ⬜ |
+| L26 | Arreglar en viajes lo encontrado en L22 | P0 | L12, L21, L22 | viajes: pago y sesión | 🔄 |
 
 ### Cola pesada
 
