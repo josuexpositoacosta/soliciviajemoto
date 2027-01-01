@@ -422,7 +422,7 @@ Para **control**:
 |---|---|---|
 | `control_lista_espera` | `pausa` sin `otra_tarjeta` | Es por los avisos rechazados. También `urgente`, la primera, y vale `seguir` aunque ya haya llegado una parte (`pago`) |
 | | `conductor.avisos_falsos` | Cuántos lleva en 12 meses, sin contar este |
-| `resumen_pagos` | `espera_avisos_falsos` | Cuántos. También cuentan en `espera_vencida` |
+| `resumen_pagos` | `espera_avisos_falsos` | Cuántos, sin los que ya van en `espera_otra_tarjeta`. También cuentan en `espera_vencida` |
 | Cada pago | `razones` | Nuevas: `reclamado` y `numero_repetido`. No se van hasta confirmarlo, unirlo o rechazarlo |
 | | `numero` | Con `numero_repetido`, el de su mensaje: puede salir en dos pagos |
 | | `puede_ser` | También con `varios_conductores`, si otro espera ese importe sin dar número y el dueño del teléfono ni avisó ni abrió el pago en los 7 días antes de pagar. Se aclara solo si el dueño avisa después o si llega el pago del otro |

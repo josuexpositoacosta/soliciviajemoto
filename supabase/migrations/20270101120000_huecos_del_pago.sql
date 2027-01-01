@@ -284,7 +284,7 @@ select pg_temp.cambiar('public.resumen_pagos()', 'or privado.parado_por_tarjeta(
     from privado.esperas_pago x', 'or z.parado or z.por_avisos as vencida, z.parado, z.por_avisos
     from privado.esperas_pago x cross join lateral (select privado.parado_por_tarjeta(x) as parado, privado.parado_por_avisos(x) as por_avisos offset 0) z',
   $v$          'espera_sin_leer',$v$,
-  $n$          'espera_avisos_falsos', nullif(count(*) filter (where e.por_avisos), 0),
+  $n$          'espera_avisos_falsos', nullif(count(*) filter (where e.por_avisos and not e.parado), 0),
           'espera_sin_leer',$n$);
 
 -- «Seguir» vale también para estos, y aunque haya llegado una parte.
