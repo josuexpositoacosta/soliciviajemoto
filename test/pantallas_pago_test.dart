@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pago/ayuda_pago_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/eleccion_pago.dart';
 import 'package:soliciviajemoto/features/pago/en_espera.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
@@ -651,6 +652,29 @@ void main() {
       expect(clave('empezar-a-pagar'), findsNothing);
     });
   }
+
+  testWidgets('fue a otra tarjeta: lo primero es pedir ayuda', (tester) async {
+    await abrir(
+      tester,
+      Pago({
+        ...buscando([
+          {
+            'id': 'x1',
+            'estado': 'a_mano',
+            'numero': numero,
+            'no_cuadra': {'tarjeta': '9999'},
+          },
+        ]),
+        'contactos': [
+          {'canal': 'sms', 'dato': '5350000009'},
+        ],
+      }),
+    );
+    expect(find.text('No nos llegó a nosotros.'), findsOneWidget);
+    expect(find.text('termina en 9999'), findsOneWidget);
+    await pulsar(tester, 'pedir-ayuda');
+    expect(find.byType(AyudaPagoPantalla), findsOneWidget);
+  });
 
   testWidgets('mientras es gratis no hay nada que pagar', (tester) async {
     await abrir(tester, Pago({'gratis': true}));

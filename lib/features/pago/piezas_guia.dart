@@ -349,12 +349,19 @@ class CampoGuia extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [nombre, dato],
                               )
-                            : Row(
-                                children: [
-                                  Expanded(child: nombre),
-                                  const SizedBox(width: Medidas.s),
-                                  dato,
-                                ],
+                            : LayoutBuilder(
+                                builder: (_, sitio) => Row(
+                                  children: [
+                                    Expanded(child: nombre),
+                                    const SizedBox(width: Medidas.s),
+                                    ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxWidth: sitio.maxWidth * 0.7,
+                                      ),
+                                      child: dato,
+                                    ),
+                                  ],
+                                ),
                               ),
                       ),
                       if (copiar != null) ...[

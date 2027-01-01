@@ -910,7 +910,8 @@ mixin _Vistas on _Guiado {
       (final num a, final num b) => importe(((a - b).abs() * 100).round() / 100),
       _ => '',
     };
-    final ayuda = _hablar();
+    // Ahí lo que toca es hablar con alguien.
+    final aPedirla = otraTarjeta && (_loUltimo?.contactos.isNotEmpty ?? false);
     final (icono, titulo, dato, nota) = switch (n.que) {
       Desajuste.otraTarjeta => (
         Icons.credit_card,
@@ -979,7 +980,7 @@ mixin _Vistas on _Guiado {
             icono: Icons.edit,
             alPulsar: () => _ir(VistaPago.numero),
           ),
-        ..._notaMarcador(),
+        if (aPedirla) ..._cerrarSesion() else ..._notaMarcador(),
         ..._notaFallo(),
         if (_trabaja)
           EnlaceAccion(
@@ -988,10 +989,21 @@ mixin _Vistas on _Guiado {
             icono: Icons.refresh,
             alPulsar: _cargando ? null : _cargar,
           ),
-        ...ayuda,
+        if (!aPedirla) ..._hablar(),
         ..._historial(),
       ],
-      _pieRegistrado(_seguirOMirar),
+      aPedirla
+          ? [
+              Boton(
+                key: const Key('pedir-ayuda'),
+                texto: 'Pedir ayuda',
+                icono: Icons.support_agent,
+                alPulsar: () => AyudaPagoPantalla.abrir(context),
+              ),
+              const SizedBox(height: Medidas.s),
+              _seguirOMirar(TipoBoton.tonal),
+            ]
+          : _pieRegistrado(_seguirOMirar),
     );
   }
 

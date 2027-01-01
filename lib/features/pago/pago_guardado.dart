@@ -157,6 +157,9 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
   /// La pantalla de pago mira ella la licencia al cerrarse: hacerlo antes la cerraría.
   bool pantallaAbierta = false;
 
+  /// Se va a abrir en cuanto haya dónde.
+  bool abriendoPantalla = false;
+
   /// Termina cuando ya se leyó lo guardado.
   Future<void> get listo => _carga;
 

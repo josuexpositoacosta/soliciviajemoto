@@ -12,6 +12,7 @@ import 'package:soliciviajemoto/features/actividades/avisos.dart';
 import 'package:soliciviajemoto/features/auxilio/avisos_ayuda.dart';
 import 'package:soliciviajemoto/features/avisos/avisos_firebase.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
+import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pago/aviso_pasos.dart';
 import 'package:soliciviajemoto/features/pago/espera_sms.dart';
 import 'package:soliciviajemoto/features/pago/pagar_pantalla.dart';
@@ -22,6 +23,36 @@ import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
 /// Raíz de la app: tema (oscuro o claro según el teléfono) y navegación.
 class SoliciViajeMotoApp extends ConsumerWidget {
   const new({super.key});
+
+  /// Su pago, encima de donde esté. Con la app recién abierta espera a la licencia y a la pantalla que toque: al cambiar la de
+  /// abajo se iría con ella.
+  static Future<void> _abrirPago(
+    BuildContext context,
+    WidgetRef ref, {
+    bool yaPago = false,
+  }) async {
+    final guardado = ref.read(pagoGuardadoProvider.notifier);
+    if (guardado.abriendoPantalla) return;
+    guardado.abriendoPantalla = true;
+    try {
+      await ref.read(licenciaProvider.future);
+    } on Object {
+      // Sin saberla se abre igual.
+    }
+    // El router cambia de página en el fotograma siguiente.
+    await WidgetsBinding.instance.endOfFrame;
+    await WidgetsBinding.instance.endOfFrame;
+    guardado.abriendoPantalla = false;
+    if (!context.mounted || guardado.pantallaAbierta) return;
+    final contexto = ref
+        .read(routerProvider)
+        .routerDelegate
+        .navigatorKey
+        .currentContext;
+    if (contexto != null && contexto.mounted) {
+      PagarPantalla.abrir(contexto, yaPago: yaPago);
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -54,28 +85,10 @@ class SoliciViajeMotoApp extends ConsumerWidget {
     });
     // El SMS del pago puede llegar con otra pantalla abierta.
     ref.listen(esperaSmsProvider.select((e) => e.fase), (_, fase) {
-      if (!fase.abre ||
-          ref.read(pagoGuardadoProvider.notifier).pantallaAbierta) {
-        return;
-      }
-      final contexto = ref
-          .read(routerProvider)
-          .routerDelegate
-          .navigatorKey
-          .currentContext;
-      if (contexto != null) PagarPantalla.abrir(contexto);
+      if (fase.abre) unawaited(_abrirPago(context, ref));
     });
     ref.listen(yaPagueEnElAvisoProvider, (_, veces) {
-      if (veces == 0 ||
-          ref.read(pagoGuardadoProvider.notifier).pantallaAbierta) {
-        return;
-      }
-      final contexto = ref
-          .read(routerProvider)
-          .routerDelegate
-          .navigatorKey
-          .currentContext;
-      if (contexto != null) PagarPantalla.abrir(contexto, yaPago: true);
+      if (veces > 0) unawaited(_abrirPago(context, ref, yaPago: true));
     });
     return MaterialApp.router(
       title: 'SoliciViajeMoto',
