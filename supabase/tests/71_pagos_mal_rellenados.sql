@@ -27,7 +27,8 @@ insert into public.licencias (usuario_id, desde, hasta) select pg_temp.id(s), no
 update public.tarifas set general = false where general;
 insert into public.tarifas (id, nombre, importe, cada_dias, general) values ('71000000-0000-0000-0000-000000000001', 'Normal', 500, 30, true);
 \ir _tarjeta.sql
-update public.funciones set valores = '{"pago_a_mano": "solo"}' where clave = 'pago';
+-- Con los días en dos partes dichos por el administrador. Los que se dan al completar: 74_reglas_del_pago.sql.
+update public.funciones set valores = '{"pago_a_mano": "solo", "dos_partes": "decide_admin"}' where clave = 'pago';
 
 -- Todo lo que se confirma solo está encendido: si algo no cuadra, ni así.
 create function pg_temp.limpio() returns void language plpgsql as $$

@@ -617,6 +617,15 @@ junta="control \"select public.control_juntar_pago($(pago 1), $(marca 1), $(pago
 a_la_vez "$junta 1" "$junta"
 igual "juntar dos veces a la vez, apuntado con número" "bien error PT409 1 · 1 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $codigo$esperando · $(pagos) · $(dias)"
 
+# En dos partes, 300 y 200, y dos administradores a la vez: una cuenta como parte, el otro ve que cambió, y al confirmarla da los días una sola vez.
+parte() { sms "$1" 58000001 | sed "s/500,/$2,/"; }
+sin_pagos false; llega "$(parte 1 300)" >/dev/null; llega "$(parte 2 200)" >/dev/null
+a_la_vez "control \"select public.control_confirmar_pago($(pago 1), $a1, $(marca 1))\" 1" "control \"select public.control_confirmar_pago($(pago 2), $a1, $(marca 2))\""
+igual "las dos partes a la vez" "bien error PT409 1 · 1 confirmado a1, 2 por_revisar a1 · a1=-10 a2=-10" "$r1 $r2 $codigo$esperando · $(pagos) · $(dias)"
+confirma="control \"select public.control_confirmar_pago($(pago 2), $a1, $(marca 2))\""
+a_la_vez "$confirma 1" "$confirma"
+igual "completar dos veces a la vez" "bien error PT409 1 · a1=30 a2=-10" "$r1 $r2 $codigo$esperando · $(dias)"
+
 # El tope de números no se pasa avisando a la vez.
 sin_pagos false
 : >"$DIR/avisos"

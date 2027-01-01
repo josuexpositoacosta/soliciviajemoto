@@ -234,6 +234,20 @@ los suyos. El formato de cada paso está en [18](18-pago-directo.md#formato-de-l
   el banco no existe y `42501` si no es administrador.
 - El historial va en `ajustes_cambios` (`pasos_bpa`, `pasos_bandec`, `pasos_metropolitano`, `pasos_otro`), en palabras y solo con los pasos que cambian.
 
+## Las reglas del pago (L19)
+
+Migración `20270101100000_reglas_del_pago.sql`. Qué decide cada una y qué reciben las apps: [15](15-control-cobro-y-ayuda.md#las-reglas-del-pago-l19).
+
+| Columna | Qué es |
+|---|---|
+| `pagos.parte` | Confirmado, pero no completa lo que debía: cuenta para esa cuota (`esperado_id`) y no da días. Para saber si una deuda está pagada, no vale |
+| `privado.esperas_pago.deja_seguir` | Pagó a otra tarjeta y un administrador dijo que siga. Otro número de pago la borra |
+| `privado.esperas_cambios.hecho` | Ahora también `sigue` |
+
+- Si está parado se calcula cada vez (`privado.parado_por_tarjeta`) y no se guarda. Cuánto falta, también: es lo que debe menos la suma de sus partes (`privado.por_pagar`).
+- Una cuota abierta con partes no se borra ni cambia de precio. Si se deshace el pago que dio los días y ya debe la siguiente, las partes pasan a esa, con el precio que tenían.
+- Deshacer una parte con la que se completó la cuota da `PT409` (`cuota_completa`): antes se deshace el que dio los días.
+
 ## Archivo de viajes (4.3)
 
 | Función | Quién | Devuelve |
