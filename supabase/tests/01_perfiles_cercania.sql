@@ -105,7 +105,7 @@ end $$;
 do $$
 declare n integer;
 begin
-  update public.perfiles set nombre = 'pirata' where id = '00000000-0000-0000-0000-00000000a001';
+  update public.perfiles set ciudad = 'pirata' where id = '00000000-0000-0000-0000-00000000a001';
   get diagnostics n = row_count;
   assert n = 0, 'RLS: el cliente no debería poder editar a otro usuario';
 end $$;

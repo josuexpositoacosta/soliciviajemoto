@@ -256,6 +256,7 @@ $$);
 select pg_temp.caso('5, cambia sus datos a mitad', $$
   perform pg_temp.acordar('p', 'c1', 'a1'), pg_temp.soy('a1');
   perform public.completar_registro('conductor', '+53 5 976 0099', true, 'Jawa', 'P976099', 'Azul', 'auto', 1);
+  perform pg_temp.base();
   update public.perfiles set nombre = 'Otro nombre' where id = pg_temp.id('a1');
   perform pg_temp.soy('c1');
   select * into strict v from public.viaje_actual();
