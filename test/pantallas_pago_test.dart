@@ -206,16 +206,25 @@ void main() {
     });
 
     test('por código, en qué tramo está', () {
-      TramoCodigo tramo(Set<String> hechos, {bool hayEntrar = true}) =>
-          tramoCodigo(hechos, hayEntrar: hayEntrar);
+      TramoCodigo tramo(
+        Set<String> hechos, {
+        bool hayEntrar = true,
+        bool dentro = false,
+      }) => tramoCodigo(hechos, hayEntrar: hayEntrar, dentro: dentro);
       expect(tramo({}), TramoCodigo.entrar);
       expect(tramo({}, hayEntrar: false), TramoCodigo.transferir);
       expect(tramo({PasoPago.codigoEntrar}), TramoCodigo.entraste);
       expect(
-        tramo({PasoPago.codigoEntrar, PasoPago.codigoDentro}),
+        tramo({PasoPago.codigoDentro}, dentro: true),
         TramoCodigo.transferir,
       );
-      expect(tramo({PasoPago.codigoTransferir}), TramoCodigo.transferir);
+      // Entró, pero no acaba de decirlo: el banco lo saca solo.
+      expect(tramo({PasoPago.codigoDentro}), TramoCodigo.entraste);
+      expect(tramo({PasoPago.codigoTransferir}), TramoCodigo.entraste);
+      expect(
+        tramo({PasoPago.codigoTransferir}, hayEntrar: false),
+        TramoCodigo.transferir,
+      );
     });
 
     test('con un pago en el servidor nunca se vuelve a pagar', () {
@@ -297,7 +306,7 @@ void main() {
     await hastaLaPregunta(tester);
     expect(find.textContaining('Todavía no'), findsOneWidget);
     expect(clave('pegar-sms'), findsOneWidget);
-    await pulsar(tester, 'no-pague');
+    await pulsar(tester, 'todavia-no');
     expect(pago.conIds, isEmpty);
     expect(lector.viva, isTrue);
     expect(lector.pedido, isNot(contains('dejar')));
@@ -324,7 +333,7 @@ void main() {
     memoria.removeWhere((k, _) => k.contains('tarjeta'));
     pago.sinRed = true;
     await abrir(tester, pago, memoria: memoria);
-    await pulsar(tester, 'no-pague');
+    await pulsar(tester, 'todavia-no');
     expect(clave('reintentar-pago'), findsOneWidget);
     expect(pago.conIds, isEmpty);
     pago.sinRed = false;
@@ -332,7 +341,7 @@ void main() {
     expect(clave('asi-se-rellena'), findsOneWidget);
   });
 
-  testWidgets('de otro día, «No» lo cierra y vuelve a los datos, con lo copiado marcado', (
+  testWidgets('de otro día, «No pagué» lo cierra y no le enseña dónde pagar', (
     tester,
   ) async {
     portapapeles(tester);
@@ -342,13 +351,12 @@ void main() {
     await tester.pump(const Duration(hours: 13));
     await tester.pumpAndSettle();
     await irYVolver(tester);
-    expect(find.text('No, no pagué'), findsOneWidget);
-    pago.pedidos.clear();
     await pulsar(tester, 'no-pague');
+    await pulsar(tester, 'confirmar-si');
     expect(pago.conIds.single['p_respuesta'], 'no');
-    expect(pago.pedidos, hasLength(1));
-    expect(clave('asi-se-rellena'), findsOneWidget);
-    expect(clave('abrir-transfermovil'), findsOneWidget);
+    expect(find.text('Pago cerrado'), findsOneWidget);
+    expect(clave('asi-se-rellena'), findsNothing);
+    expect(clave('abrir-transfermovil'), findsNothing);
   });
 
   testWidgets('«No sé»: el servidor lo busca y nadie le dice que pague', (
@@ -948,6 +956,19 @@ void main() {
       await pulsar(t, 'pagar-desde-otro');
       await pulsar(t, 'ya-esta-pagado');
       await pulsar(t, 'no-lo-tengo');
+      await pulsar(t, 'si-pague');
+    },
+    'pago cerrado': (t, p) async {
+      await hastaLaPregunta(t);
+      await pulsar(t, 'no-pague');
+      await pulsar(t, 'confirmar-si');
+      expect(find.text('Pago cerrado'), findsOneWidget);
+    },
+    '¿sigues dentro?': (t, p) async {
+      await dentroDelBanco(t);
+      await pulsar(t, 'boton-volver');
+      await pulsar(t, 'empezar-a-pagar');
+      expect(find.text('¿Sigues dentro de tu banco?'), findsOneWidget);
     },
   };
   for (final MapEntry(key: nombre, value: ir) in sitios.entries) {

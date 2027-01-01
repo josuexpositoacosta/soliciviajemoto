@@ -15,6 +15,7 @@ import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/core/ui/toque_seguido.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/volver_al_inicio.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
@@ -145,6 +146,7 @@ class _PagarPantallaState extends _Acciones
         VistaPago.esperando => _esperando(guardado),
         VistaPago.rechazado => _rechazado(p!),
         VistaPago.confirmado => _confirmadoYa(),
+        VistaPago.cerrado => _pagoCerrado(),
       };
 
   GuiaAyuda _guia(VistaPago vista) => switch (vista) {
@@ -315,7 +317,16 @@ class _PagarPantallaState extends _Acciones
       onPopInvokedWithResult: (salio, _) {
         if (!salio) atras?.call();
       },
-      child: pantalla,
+      child: SinToqueSeguido(
+        momento: (
+          vista,
+          vista == VistaPago.codigo ? _tramo : null,
+          espera.fase.tapa ? espera.fase : null,
+          _leido?.fase,
+          _salidas,
+        ),
+        child: pantalla,
+      ),
     );
   }
 }

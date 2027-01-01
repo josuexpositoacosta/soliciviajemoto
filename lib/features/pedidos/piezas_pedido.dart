@@ -3,6 +3,7 @@ import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/cabecera.dart';
+import 'package:soliciviajemoto/core/ui/toque_seguido.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 
@@ -244,41 +245,43 @@ Future<bool> confirmar(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (context) => SingleChildScrollView(
-      child: Hoja(
-        children: [
-          Text(titulo, style: Theme.of(context).textTheme.titleLarge),
-          Text(
-            detalle,
-            style: TextStyle(
-              fontSize: Letra.cuerpo,
-              color: Paleta.de(context).tenue,
+    builder: (context) => SinToqueSeguido(
+      child: SingleChildScrollView(
+        child: Hoja(
+          children: [
+            Text(titulo, style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              detalle,
+              style: TextStyle(
+                fontSize: Letra.cuerpo,
+                color: Paleta.de(context).tenue,
+              ),
             ),
-          ),
-          if (!noPrimero)
+            if (!noPrimero)
+              Boton(
+                key: const Key('confirmar-si'),
+                texto: si,
+                icono: icono,
+                tipo: peligro ? TipoBoton.peligro : TipoBoton.primario,
+                alPulsar: () => Navigator.of(context).pop(true),
+              ),
             Boton(
-              key: const Key('confirmar-si'),
-              texto: si,
-              icono: icono,
-              tipo: peligro ? TipoBoton.peligro : TipoBoton.primario,
-              alPulsar: () => Navigator.of(context).pop(true),
+              key: const Key('confirmar-no'),
+              texto: no,
+              tipo: noPrimero ? TipoBoton.primario : TipoBoton.tonal,
+              alPulsar: () => Navigator.of(context).pop(false),
             ),
-          Boton(
-            key: const Key('confirmar-no'),
-            texto: no,
-            tipo: noPrimero ? TipoBoton.primario : TipoBoton.tonal,
-            alPulsar: () => Navigator.of(context).pop(false),
-          ),
-          if (noPrimero)
-            Boton(
-              key: const Key('confirmar-si'),
-              texto: si,
-              icono: icono,
-              tipo: peligro ? TipoBoton.peligro : TipoBoton.primario,
-              alPulsar: () => Navigator.of(context).pop(true),
-            ),
-          SizedBox(height: MediaQuery.paddingOf(context).bottom),
-        ],
+            if (noPrimero)
+              Boton(
+                key: const Key('confirmar-si'),
+                texto: si,
+                icono: icono,
+                tipo: peligro ? TipoBoton.peligro : TipoBoton.primario,
+                alPulsar: () => Navigator.of(context).pop(true),
+              ),
+            SizedBox(height: MediaQuery.paddingOf(context).bottom),
+          ],
+        ),
       ),
     ),
   );

@@ -20,7 +20,6 @@ mixin _Guiado on _Acciones {
   @override
   void dispose() {
     unawaited(_toques?.cancel());
-    _quitarAviso();
     super.dispose();
   }
 
@@ -108,17 +107,19 @@ mixin _Guiado on _Acciones {
   void _elegirBanco(PasosBanco banco) {
     final otro = banco.banco != _suBanco?.banco;
     _guardarEleccion(_eleccion.conBanco(banco.banco));
-    if (otro) _quitarAviso();
-    _eligiendo = true;
-    // Estaba dentro de otro banco: hay que entrar en este.
-    if (otro && _hechos.contains(PasoPago.codigoEntrar)) {
+    if (otro) {
+      _quitarAviso();
+      // Estaba dentro de otro banco: hay que entrar en este.
       _tramoElegido = TramoCodigo.entrar;
+      _entroEn = null;
     }
+    _eligiendo = true;
     _ir(_hayCodigoEn(banco) ? VistaPago.forma : VistaPago.resumen);
   }
 
   void _elegirForma(FormaPago forma) {
     _guardarEleccion(_eleccion.conForma(forma));
+    if (forma == FormaPago.codigo) _quitarAviso();
     _eligiendo = true;
     _ir(VistaPago.resumen);
   }
@@ -149,7 +150,13 @@ mixin _Guiado on _Acciones {
         conMovil: _datosPaso?.movil != null,
       );
 
-  String? get _idFicha => ref.read(pagoGuardadoProvider).enCurso?.id;
+  /// El del pago que está haciendo. El ya contestado no cuenta: lo siguiente es otro pago.
+  String? get _idFicha {
+    final f = ref.read(pagoGuardadoProvider).enCurso;
+    return f == null || f.recibida || f.respuesta == RespuestaPago.no
+        ? null
+        : f.id;
+  }
 
   /// Por cuál va, desde 0. Si control quitó pasos mientras pagaba, el último.
   int get _pasoActual => _eleccion.ficha == _idFicha
@@ -162,6 +169,26 @@ mixin _Guiado on _Acciones {
   void _ponerPaso(int i) => _guardarEleccion(
     _eleccion.enPaso(max(i, 0), _idFicha),
   );
+
+  /// Con las flechas. El aviso de la barra, si está, va con él.
+  Future<void> _irAPaso(int i) async {
+    _ponerPaso(i);
+    final datos = _datosPaso;
+    if (datos == null || await _aviso.pasoActual() == null || !mounted) return;
+    await _mostrarAviso(i, pasosDelAviso(_pasos, datos));
+  }
+
+  Future<bool> _mostrarAviso(int i, List<PasoDelAviso> avisos) {
+    final ultimo = i == avisos.length - 1;
+    return _aviso.mostrar(
+      paso: i + 1,
+      total: avisos.length,
+      titulo: avisos[i].titulo,
+      detalle: avisos[i].detalle,
+      copiar: ultimo ? null : avisos[i + 1].copiar,
+      ultimo: ultimo,
+    );
+  }
 
   static String _pasoDe(CampoPago campo) => switch (campo) {
     CampoPago.tarjeta => PasoPago.tarjeta,
@@ -209,7 +236,10 @@ mixin _Guiado on _Acciones {
     await _pedirAvisos();
     final datos = _datosPaso;
     if (!mounted || datos == null) return;
-    setState(() => _elegida = VistaPago.paso);
+    setState(() {
+      _elegida = VistaPago.paso;
+      _salidas++;
+    });
     final pasos = _pasos;
     final i = _pasoActual;
     final avisos = pasosDelAviso(pasos, datos);
@@ -223,19 +253,12 @@ mixin _Guiado on _Acciones {
     }
     // Con la primera copia, el pago ya tiene su ficha.
     _ponerPaso(i);
-    final ultimo = i == pasos.length - 1;
-    final avisa = await _aviso.mostrar(
-      paso: i + 1,
-      total: pasos.length,
-      titulo: avisos[i].titulo,
-      detalle: avisos[i].detalle,
-      copiar: ultimo ? null : avisos[i + 1].copiar,
-      ultimo: ultimo,
-    );
+    final avisa = await _mostrarAviso(i, avisos);
     if (!mounted) return _quitarAviso();
     final abrio = await ref.read(telefonoPagoProvider).abrirTransfermovil();
     if (!abrio || !avisa) _quitarAviso();
     if (!mounted) return;
+    _avisoPuesto = abrio && avisa;
     setState(() {
       _hayTransfermovil = abrio;
       _salio = abrio;
@@ -244,17 +267,25 @@ mixin _Guiado on _Acciones {
   }
 
   @override
-  void _quitarAviso() => unawaited(_aviso.quitar());
+  void _quitarAviso() {
+    _avisoPuesto = false;
+    unawaited(_aviso.quitar());
+  }
 
-  /// Por dónde va en el aviso, que se mueve también con la app cerrada.
+  /// Por dónde va en el aviso, que se mueve también con la app cerrada. El de otro pago, ya cerrado, se quita.
   @override
   Future<void> _seguirAlAviso() async {
     final usuario = ref.read(usuarioConPerfilProvider);
     final paso = await _aviso.pasoActual();
-    if (paso != null &&
-        mounted &&
-        usuario == ref.read(usuarioConPerfilProvider)) {
+    if (!mounted || usuario != ref.read(usuarioConPerfilProvider)) return;
+    if (paso == null) {
+      _avisoPuesto = false;
+    } else if (ref.read(pagoGuardadoProvider).aMedias &&
+        _eleccion.ficha == _idFicha) {
+      _avisoPuesto = true;
       _ponerPaso(paso - 1);
+    } else {
+      _quitarAviso();
     }
   }
 
@@ -262,13 +293,13 @@ mixin _Guiado on _Acciones {
   void _alTocarAviso(String toque) =>
       unawaited(toque == 'ya_pague' ? _yaPagoEnElAviso() : _seguirAlAviso());
 
-  /// «Ya pagué» en el aviso, quizá con la app recién abierta. Uno que llegue tarde no manda otro aviso.
+  /// «Ya pagué» en el aviso, quizá con la app recién abierta: se le pregunta, que pudo tocarlo sin querer.
   @override
   Future<void> _yaPagoEnElAviso() async {
     await _guardado.listo;
     final f = ref.read(pagoGuardadoProvider).enCurso;
     if (!mounted || _enviando || f == null) return;
-    if (f.aMedias && f.porPreguntar && f.salioAPagar) await _enviar(null);
+    if (f.aMedias && f.porPreguntar && f.salioAPagar) _preguntar();
   }
 
   @override
@@ -283,14 +314,31 @@ mixin _Guiado on _Acciones {
 
   TramoCodigo get _tramo =>
       _tramoElegido ??
-      tramoCodigo(_hechos, hayEntrar: _codigos?.entrar != null);
+      tramoCodigo(
+        _hechos,
+        hayEntrar: _codigos?.entrar != null,
+        dentro: _dentroAhora,
+      );
+
+  /// Dijo hace poco que entró.
+  bool get _dentroAhora =>
+      _entroEn != null &&
+      _ahora.difference(_entroEn!).abs() < _Acciones._dentroDura;
 
   void _marcarOtraVez() => setState(() => _tramoElegido = TramoCodigo.entrar);
+
+  /// «Empezar». Aunque antes dijera que entró, se le pregunta. Si cambió de banco, entra en el nuevo.
+  void _empezarPorCodigo() {
+    if (_tramoElegido != TramoCodigo.entrar) _tramoElegido = null;
+    _entroEn = null;
+    _ir(VistaPago.codigo);
+  }
 
   Future<void> _yaEntro() async {
     setState(() {
       _elegida = VistaPago.codigo;
-      _tramoElegido = TramoCodigo.transferir;
+      _tramoElegido = null;
+      _entroEn = _ahora;
     });
     await _guardado.paso(PasoPago.codigoDentro, _vistos);
   }
@@ -311,6 +359,7 @@ mixin _Guiado on _Acciones {
   @override
   Future<void> _apuntarSalida() async {
     _sigueDentro = false;
+    _entroEn = null;
     if (_dentroEnSuPago) await _guardado.pasoDeEste(PasoPago.codigoSalir);
   }
 

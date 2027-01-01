@@ -15,6 +15,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
+import android.os.SystemClock
+import android.view.View
+import android.widget.RemoteViews
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -76,14 +79,18 @@ class AvisoPasos : BroadcastReceiver() {
                 contexto,
                 "$paso de $total · ${llamada.argument<String>("titulo")}",
                 llamada.argument<String>("detalle"),
-                listOfNotNull(
-                    if (paso > 1) BotonDeAviso("Atrás", "atras", null) else null,
-                    when {
-                        llamada.argument<Boolean>("ultimo")!! -> BotonDeAviso("Ya pagué", "ya_pague", null)
-                        copiar != null -> BotonDeAviso("Copiar $copiar", "copiar", null)
-                        else -> BotonDeAviso("Siguiente", "siguiente", null)
-                    },
-                ),
+                if (llamada.argument<Boolean>("ultimo")!!) {
+                    listOf(BotonDeAviso("Ya pagué", "ya_pague", null), BotonDeAviso("Atrás", "atras", null))
+                } else {
+                    listOfNotNull(
+                        if (paso > 1) BotonDeAviso("Atrás", "atras", null) else null,
+                        if (copiar != null) {
+                            BotonDeAviso("Copiar $copiar", "copiar", null)
+                        } else {
+                            BotonDeAviso("Siguiente", "siguiente", null)
+                        },
+                    )
+                },
             )
         }
 
@@ -105,12 +112,18 @@ class AvisoPasos : BroadcastReceiver() {
             return copio
         }
 
-        /** Un botón que lleva a otro paso. El de una pantalla ya pasada no hace nada: dos toques seguidos no saltan uno. */
+        /** El último cambio de paso, en el contador del teléfono. Si Android cierra la app entre medias, ya no eran seguidos. */
+        private var movido = 0L
+
+        /** Un botón que lleva a otro paso. Dos toques seguidos no saltan uno, tampoco si el segundo cae ya en el botón nuevo. */
         fun mover(contexto: Context, orden: Intent) {
             val toque = orden.action?.removePrefix(TOQUE) ?: return
             val destino = orden.getIntExtra(DESTINO, 0)
             val antes = leer(contexto) ?: return quitar(contexto)
             if (destino !in 1..antes.pasos.size || destino == antes.paso) return
+            val ahora = SystemClock.elapsedRealtime()
+            if (PasosDeAviso.seguido(movido, ahora)) return
+            movido = ahora
             val valor = antes.pasos[destino - 1].valor
             val copiado = when {
                 valor == null || !antes.faltaCopiar(destino) -> antes.copiado
@@ -126,10 +139,8 @@ class AvisoPasos : BroadcastReceiver() {
         fun mirarOrden(contexto: Context, orden: Intent) {
             val accion = orden.action ?: return
             if (!accion.startsWith(TOQUE) || orden.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-            val toque = accion.removePrefix(TOQUE)
-            // Los pasos se quedan hasta que Dart los quite: puede contestar «Todavía no».
-            if (toque == "ya_pague") barra(contexto).cancel(AVISO)
-            CanalPasos.abrieron(toque)
+            // El aviso se queda hasta que Dart lo quite: puede contestar «Todavía no» y volver a Transfermóvil.
+            CanalPasos.abrieron(accion.removePrefix(TOQUE))
         }
 
         private fun alPortapapeles(contexto: Context, valor: String): Boolean = try {
@@ -144,13 +155,14 @@ class AvisoPasos : BroadcastReceiver() {
         }
 
         private fun pintar(contexto: Context, p: PasosDeAviso) =
-            pintar(contexto, p.titulo, p.detalle, p.botones, p::faltaCopiar)
+            pintar(contexto, p.titulo, p.detalle, p.botones, p.aLaVista, p::faltaCopiar)
 
         private fun pintar(
             contexto: Context,
             titulo: String,
             detalle: String?,
             botones: List<BotonDeAviso>,
+            aLaVista: BotonDeAviso? = null,
             faltaCopiar: (Int) -> Boolean = { false },
         ): Boolean {
             val barra = barra(contexto)
@@ -171,10 +183,31 @@ class AvisoPasos : BroadcastReceiver() {
                 Notification.Builder(contexto).setPriority(Notification.PRIORITY_HIGH)
             }
             if (!barra.areNotificationsEnabled()) return false
+            fun alTocar(b: BotonDeAviso) = orden(contexto, b, b.destino != null && faltaCopiar(b.destino))
             for (b in botones) {
-                val copia = b.destino != null && faltaCopiar(b.destino)
                 @Suppress("DEPRECATION")
-                aviso.addAction(Notification.Action.Builder(0, b.texto, orden(contexto, b, copia)).build())
+                aviso.addAction(Notification.Action.Builder(0, b.texto, alTocar(b)).build())
+            }
+            // Android no enseña los botones sin desplegar el aviso. Desde Android 12 le pone él su marco y su icono a esta vista;
+            // en los de antes, se dice cómo verlos.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                aviso.setCustomContentView(
+                    RemoteViews(contexto.packageName, R.layout.aviso_plegado).apply {
+                        setTextViewText(R.id.aviso_titulo, titulo)
+                        setTextViewText(R.id.aviso_detalle, detalle)
+                        // Con la letra grande solo cabe una línea; lo demás, al desplegarlo.
+                        val cabe = contexto.resources.configuration.fontScale <= 1.3f
+                        setViewVisibility(R.id.aviso_detalle, if (cabe && detalle != null) View.VISIBLE else View.GONE)
+                        if (aLaVista == null) {
+                            setViewVisibility(R.id.aviso_boton, View.GONE)
+                        } else {
+                            setContentDescription(R.id.aviso_boton, aLaVista.texto)
+                            setOnClickPendingIntent(R.id.aviso_boton, alTocar(aLaVista))
+                        }
+                    },
+                )
+            } else {
+                aviso.setSubText("Desliza hacia abajo para ver los botones")
             }
             val app = contexto.packageManager.getLaunchIntentForPackage(contexto.packageName)
             barra.notify(

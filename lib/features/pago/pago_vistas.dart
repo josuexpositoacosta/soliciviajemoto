@@ -287,14 +287,18 @@ mixin _Vistas on _Guiado {
         ],
         huecoPago,
         EnlaceAccion(
-          key: const Key('no-pague'),
-          texto: _deAntes
-              ? 'No, no pagué'
-              : porCodigo
+          key: const Key('todavia-no'),
+          texto: porCodigo
               ? 'Todavía no: volver al paso 2'
               : 'Todavía no: volver a mi paso',
           icono: Icons.arrow_back,
-          alPulsar: _deAntes ? _noPague : _todaviaNo,
+          alPulsar: _todaviaNo,
+        ),
+        EnlaceAccion(
+          key: const Key('no-pague'),
+          texto: 'No pagué: cerrar este pago',
+          icono: Icons.close,
+          alPulsar: _noPague,
         ),
         if (_esperandoSms) _enlacePegar(),
       ],
@@ -316,6 +320,20 @@ mixin _Vistas on _Guiado {
       ],
     );
   }
+
+  _Partes _pagoCerrado() => (
+    [
+      const EstadoPago(
+        icono: Icons.check_circle,
+        titulo: 'Pago cerrado',
+        texto: 'No te lo recordamos más. Cuando quieras pagar, entra otra vez.',
+        centrado: true,
+      ),
+      ..._notaMarcador(),
+      ..._ayuda(),
+    ],
+    _pieRegistrado(_verSolicitudes),
+  );
 
   /// Lo que quedó sin salir, dentro de otra vista: qué pasa y cómo mandarlo ya.
   List<Widget> _todaviaNoSalio(FichaPago f) => [
@@ -541,7 +559,7 @@ mixin _Vistas on _Guiado {
             key: const Key('no-lo-tengo'),
             texto: 'No lo tengo: avisar que ya está pagado',
             icono: Icons.check,
-            alPulsar: () => _enviar(null),
+            alPulsar: _preguntar,
           ),
         ..._ayuda(),
       ],
@@ -584,13 +602,7 @@ mixin _Vistas on _Guiado {
     final entrar = porCodigo
         ? _codigos?.entrarCon(_paraEntrar(banco))
         : null;
-    final dado = f?.pasos ?? const <String>{};
-    // Si aún no ha salido de su banco, ya está dentro.
-    final dentro =
-        entrar == null ||
-        _entroABuscar ||
-        dado.contains(PasoPago.codigoDentro) &&
-            !dado.contains(PasoPago.codigoSalir);
+    final dentro = entrar == null || _entroABuscar || _dentroAhora;
     final leeSms = ref.read(esperaSmsProvider).nota != NotaSms.noPuede;
     final pasos = [
       if (!porCodigo) ...[

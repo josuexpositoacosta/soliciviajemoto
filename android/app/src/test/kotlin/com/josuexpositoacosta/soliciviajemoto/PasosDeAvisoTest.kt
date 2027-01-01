@@ -24,7 +24,7 @@ class PasosDeAvisoTest {
         assertEquals(listOf("Ir a los datos>datos>3", "Copiar tarjeta>copiar>3"), botones(2, 0))
         assertEquals(listOf("Atrás>atras>2", "Copiar monto>copiar>4"), botones(3, 3))
         assertEquals(listOf("Atrás>atras>3", "Siguiente>siguiente>5"), botones(4, 4))
-        assertEquals(listOf("Atrás>atras>4", "Ya pagué>ya_pague>null"), botones(5, 4))
+        assertEquals(listOf("Ya pagué>ya_pague>null", "Atrás>atras>4"), botones(5, 4))
     }
 
     @Test
@@ -39,7 +39,28 @@ class PasosDeAvisoTest {
     fun sinDatosTambienGuia() {
         val dos = pasos.take(2)
         assertEquals(listOf("siguiente"), PasosDeAviso(dos, 1, 0).botones.map { it.toque })
-        assertEquals(listOf("atras", "ya_pague"), PasosDeAviso(dos, 2, 0).botones.map { it.toque })
+        assertEquals(listOf("ya_pague", "atras"), PasosDeAviso(dos, 2, 0).botones.map { it.toque })
+    }
+
+    @Test
+    fun yaPagueNuncaSaleDondeEstabaElQueSigue() {
+        for (paso in 1 until pasos.size) {
+            val p = PasosDeAviso(pasos, paso, paso)
+            assertEquals(p.botones.last().texto, p.aLaVista?.texto)
+            assertTrue("$paso", p.botones.none { it.toque == "ya_pague" })
+        }
+        val ultimo = PasosDeAviso(pasos, pasos.size, 0)
+        assertEquals("ya_pague", ultimo.botones.first().toque)
+        assertEquals(null, ultimo.aLaVista)
+    }
+
+    @Test
+    fun dosToquesSeguidosSonUno() {
+        assertTrue(PasosDeAviso.seguido(5_000, 5_200))
+        assertFalse(PasosDeAviso.seguido(5_000, 5_700))
+        assertFalse(PasosDeAviso.seguido(0, 200))
+        // Se reinició entre medias.
+        assertFalse(PasosDeAviso.seguido(5_000, 300))
     }
 
     @Test

@@ -161,7 +161,11 @@ mixin _VistasElegir on _Guiado, _Vistas {
             key: const Key('abrir-transfermovil'),
             texto: 'Abrir Transfermóvil',
             icono: Icons.open_in_new,
-            alPulsar: _abrirTransfermovil,
+            alPulsar: () {
+              // Ya los hizo todos: es empezar otra vez.
+              if (_enElUltimo) _ponerPaso(0);
+              unawaited(_abrirTransfermovil());
+            },
           )
         else
           Boton(
@@ -280,7 +284,7 @@ mixin _VistasElegir on _Guiado, _Vistas {
           key: const Key('empezar-a-pagar'),
           texto: 'Empezar',
           icono: Icons.arrow_forward,
-          alPulsar: () => _ir(VistaPago.codigo),
+          alPulsar: _empezarPorCodigo,
         ),
       ],
     );

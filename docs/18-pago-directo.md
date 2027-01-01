@@ -41,6 +41,21 @@ lo sabe por el SMS de quien paga, que trae el importe y el final de la tarjeta.
 «¿Es este tu pago?» no sale si el importe y la tarjeta cuadran; si algo no cuadra, sale siempre (decidido por Josué, 31-12-2026).
 Antes de abrir Transfermóvil, la app recuerda comprobar el final de la tarjeta y el importe antes de tocar «Aceptar».
 
+## Sin tropiezos (L27, 1-1-2027)
+
+- **Dos toques seguidos son uno.** Cada vez que cambia lo que hay en «Tu pago», los toques no cuentan durante 0,6 segundos (`SinToqueSeguido`).
+  Lo mismo en las hojas de confirmar y en los botones del aviso. Las flechas de los pasos no esperan.
+- **Nada avisa de un pago sin preguntar.** «Ya pagué», en la app y en el aviso, lleva a «¿Ya pagaste?». En el aviso sale a la izquierda, no donde
+  estaba «Siguiente». Solo el SMS que cuadra se manda solo.
+- **«Ya entré» no se da por hecho.** Vale 5 minutos y solo con la pantalla abierta. Después, o al tocar «Empezar», se le pregunta
+  «¿Sigues dentro de tu banco?».
+- **«No pagué» sale siempre** junto a «Todavía no». Pide confirmar, cierra el pago, quita su recordatorio y no le enseña otra vez dónde pagar. Si
+  mientras llega su SMS, manda el SMS.
+- **Cada pago empieza en el paso 1.** El paso y el aviso son de un pago: los de otro ya contestado o cerrado no cuentan.
+- **El aviso sigue** mientras el pago siga a medias, aunque abra nuestra app, hasta 2 horas sin tocarlo. Se quita al avisar, al cerrar, al cambiar de banco, de
+  forma o de tarjeta. Desde Android 12 se ve sin desplegar una flecha
+  que lleva al paso que sigue y copia su dato; en los de antes, el aviso dice cómo ver los botones.
+
 ## 1. Orden de trabajo: dos colas a la vez
 
 - **Liviana (L):** investigar, diseñar y escribir código, cada fila en su rama y con su subagente. Van juntas las que no se esperan ni tocan lo mismo.
@@ -82,7 +97,7 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L24 | Arreglar en la base lo encontrado en L22 | P0 | L22 | migraciones | 🔄 pasa todo, en revisión |
 | L25 | Arreglar en control lo encontrado en L22 | P0 | L20, L22 | control: pagos y lectura | 🧪 unida |
 | L26 | Arreglar en viajes lo encontrado en L22 | P0 | L12, L21, L22 | viajes: pago y sesión | 🧪 unida |
-| L27 | Lo visto al tocar la app en el Samsung (1-1-2027): que dos toques seguidos no salten un paso, que nada avise de un pago sin preguntar, poder decir «No pagué» enseguida y que el aviso empiece de cero con cada pago | P0 | L26 | viajes: pago y aviso | 🔄 |
+| L27 | Lo visto al tocar la app en el Samsung (1-1-2027): que dos toques seguidos no salten un paso, que nada avise de un pago sin preguntar, poder decir «No pagué» enseguida y que el aviso empiece de cero con cada pago | P0 | L26 | viajes: pago y aviso | 🧪 |
 
 ### Cola pesada
 

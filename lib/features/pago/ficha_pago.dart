@@ -460,11 +460,11 @@ class FichaPago {
     resto: resto,
   );
 
-  /// Va a dar [paso] con [vistos] delante. Quien había dicho «No» vuelve a empezar.
+  /// Va a dar [paso] con [vistos] delante. Quien había dicho «No» empieza de cero.
   FichaPago conPaso(String paso, DatosVistos vistos, {DateTime? cuando}) => _con(
     pasoEn: cuando,
     datos: _juntar(vistos, datos),
-    pasos: {...pasos, paso},
+    pasos: {if (respuesta != RespuestaPago.no) ...pasos, paso},
     respuesta: respuesta == RespuestaPago.no ? () => null : null,
     // Un «No» sin mandar ya no vale.
     porMandar: porMandar && respuesta != RespuestaPago.no,

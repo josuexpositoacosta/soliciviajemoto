@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Una flecha en su círculo, dentro de los 48 dp que se tocan. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FFF5B700"
+        android:pathData="M24,6a18,18 0 1,0 0,36a18,18 0 1,0 0,-36z" />
+    <path
+        android:fillColor="#FF16181C"
+        android:pathData="M24,16l-1.41,1.41L28.17,23H16v2h12.17l-5.58,5.59L24,32l8,-8z" />
+</vector>
