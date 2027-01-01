@@ -112,7 +112,9 @@ class _TarjetaAcordadoState extends ConsumerState<TarjetaAcordado> {
             ? (
                 Icons.cancel,
                 '$quien canceló el viaje',
-                cuando == null ? 'Pedir otra vez' : 'Era $cuando',
+                cuando == null
+                    ? 'Pedir otra vez'
+                    : 'Era ${cuando.toLowerCase()}',
               )
             : (Icons.cancel, '$quien no puede llevarlo', 'Ver por qué'),
       _ when d != null => (

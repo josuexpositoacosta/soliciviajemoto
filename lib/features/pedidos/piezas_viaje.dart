@@ -839,7 +839,7 @@ Future<bool> confirmarCierre(
       context,
       titulo: 'Este viaje aún no empieza',
       detalle:
-          'Es ${diaTexto(recogida, ahora).toLowerCase()} $hora. Si ya no va a hacerse, cancélalo.',
+          '${diaTexto(recogida, ahora)} $hora\nSi ya no va a hacerse, cancélalo.',
       si: 'Ya lo hicimos',
       no: 'Volver',
       noPrimero: true,
