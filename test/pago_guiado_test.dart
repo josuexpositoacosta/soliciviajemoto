@@ -12,7 +12,7 @@ import 'package:soliciviajemoto/features/pago/pasos_banco.dart';
 import 'falsos.dart' hide guardado;
 import 'falsos.dart' as falsos show guardado;
 import 'inicio_test.dart' as inicio;
-import 'pago_servidor_test.dart' show porPagar;
+import 'pago_servidor_test.dart' show buscando, porPagar;
 import 'pago_test.dart'
     show clave, elegirPago, irYVolver, portapapeles, pulsar, seVe;
 import 'pantallas_pago_test.dart' show Pago;
@@ -103,6 +103,17 @@ class AvisoFalso extends SinAvisoDePasos {
     quitados++;
     pasos = null;
     seVe = false;
+  }
+}
+
+/// En cuanto se le avisa, deja de decir que se debe.
+class PagoAlDia extends Pago {
+  @override
+  Future<Map<String, dynamic>> avisarConId(Map<String, dynamic> d) {
+    datos = buscando([
+      {'id': d['p_id'], 'estado': 'esperando'},
+    ]);
+    return super.avisarConId(d);
   }
 }
 
@@ -436,7 +447,7 @@ void main() {
         'vez', (tester) async {
       portapapeles(tester);
       final aviso = AvisoFalso();
-      final pago = Pago();
+      final pago = PagoAlDia();
       await abrir(tester, pago, aviso: aviso);
       await elegirPago(tester);
       await pulsar(tester, 'abrir-transfermovil');
@@ -451,6 +462,9 @@ void main() {
         avisoPasos: aviso,
         memoria: memoria,
       );
+      // Se abre un fotograma después de la pantalla de abajo.
+      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text('Tu pago quedó registrado'), findsOneWidget);
       expect(pago.conIds.single['p_respuesta'], 'si');
     });
