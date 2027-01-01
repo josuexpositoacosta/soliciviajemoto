@@ -56,10 +56,10 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L7 | Lo mismo en control | P1 | L3, L6 | control: leer pagos | 🧪 |
 | L8 | Pantallas nuevas del pago en el lienzo | P1 | — | lienzo | ✅ versión 3, aprobada por Josué |
 | L9 | Pagos mal rellenados: revisar cada caso de la tabla de arriba y cubrir el que falte | P1 | L1, L4 | viajes, control y base | 🔄 |
-| L10 | Base: pasos por banco, editables | P1 | L4, **visto bueno de L8** | migraciones | 🔄 |
-| L11 | Control: formulario de los pasos por banco | P1 | L3, L10 | control: ajustes | ⬜ |
-| L12 | Viajes: una sola pantalla de pago, «Todavía no» que no cierra nada y mensajes únicos | P0 | L1, L2, L10, **visto bueno de L8** | viajes: pantallas del pago | 🔄 |
-| L13 | Viajes: aviso que guía paso a paso dentro de Transfermóvil (con plan B si no deja copiar), y **salir del banco solo** al quedar registrado un pago por código, con un aviso al terminar (Josué, 31-12-2026) | P1 | P2 para copiar; P3 para salir solo | viajes: canales de Android | 🔄 |
+| L10 | Base: pasos por banco, editables | P1 | L4, **visto bueno de L8** | migraciones | 🔄 pasa todo, por aplicar |
+| L11 | Control: formulario de los pasos por banco | P1 | L3, L10 | control: ajustes | 🔄 en revisión |
+| L12 | Viajes: una sola pantalla de pago, «Todavía no» que no cierra nada y mensajes únicos | P0 | L1, L2, L10, **visto bueno de L8** | viajes: pantallas del pago | 🔄 pasa todo, en revisión |
+| L13 | Viajes: aviso que guía paso a paso dentro de Transfermóvil (con plan B si no deja copiar), y **salir del banco solo** al quedar registrado un pago por código, con un aviso al terminar (Josué, 31-12-2026) | P1 | P2 para copiar; P3 para salir solo | viajes: canales de Android | 🔄 pasa todo, uniéndose a L12 |
 | L14 | «Buscar mi pago» por código: entrar antes en el banco y marcar con un toque, solo consultar y apagado al principio | P2 | P3, L12 | viajes y ajustes | ⬜ |
 | L15 | Pagar por código con un toque, opcional; el PIN va en la ventana de la operadora | P2 | L14, P7 | viajes y ajustes | ⬜ |
 | L16 | Guías PDF de las dos apps al día. Primero los textos de lo ya hecho (batería, espera del SMS, juntar pagos) y la lista de páginas y fotos que cambian; al final, el pago nuevo con sus fotos | P1 | textos: — · fotos: P5 y P6 | guías | 🔄 |
