@@ -358,10 +358,10 @@ Los `p_id` nuevos los crea la app y se repiten en cada reintento: la misma orden
 | `control_confirmar_pago(p_id, p_usuario, p_cambiada_en, p_dias)` | `p_usuario`: el conductor que se ve en pantalla; si ya es otro, `PT409`. `p_dias`, obligatorio si no pagó justo lo que debía |
 | `control_rechazar_pago(p_id, p_cambiada_en, p_motivo)` | De 3 a 200 letras, que el conductor ve |
 | `control_unir_pago(p_id, p_cambiada_en, p_usuario)` | Dice de quién es, también en uno rechazado. Falta confirmarlo, aunque esté el modo automático |
-| `control_registrar_pago(p_id, p_usuario, p_medio, p_importe, p_nota, p_dias, p_numero, p_otro_mas)` | `efectivo` o `manual`, ya confirmado. `p_numero`, si la captura lo trae: su SMS no contará otra vez |
+| `control_registrar_pago(p_id, p_usuario, p_medio, p_importe, p_nota, p_dias, p_numero, p_otro_mas)` | `efectivo` o `manual`, ya confirmado. `p_numero`, si la captura lo trae: su SMS no contará otra vez. Uno ya usado no vale, tampoco el que tenía un pago antes de juntarse |
 | `control_deshacer_pago(p_id, p_cambiada_en, p_motivo)` | Quita los días que dio. La transferencia vuelve a `por_revisar`; lo apuntado a mano queda rechazado, salvo que su SMS haya llegado |
 | `control_aceptar_pago(p_id, p_cambiada_en)` | Una `discrepancia` que está bien: deja de salir |
-| `control_juntar_pago(p_id, p_cambiada_en, p_con, p_con_cambiada_en)` | La transferencia `p_id`, sin confirmar, es el pago `p_con` que ya se apuntó a mano sin número. Queda uno y no da más días |
+| `control_juntar_pago(p_id, p_cambiada_en, p_con, p_con_cambiada_en)` | La transferencia `p_id`, sin confirmar, es el pago `p_con` que ya se apuntó a mano, con número o sin él, y aún sin su mensaje. Queda uno, con el número de la transferencia, y no da más días |
 
 Vista previa: `desde` y `hasta` son el primer y el último día en que alguien la pagará por primera vez. `mensaje` es lo que verán en su
 pantalla de pago:
@@ -440,7 +440,8 @@ Todo es nuevo: lo que ya había no cambia de nombre ni de sitio. En cada pago de
 
 - `primero: true`: es el primer pago confirmado de esa persona, o lo sería al confirmarlo. Si no sale, ya tenía otro, no se sabe de quién es o está
   rechazado.
-- `juntar_con`, en una transferencia sin confirmar: hasta 3 pagos de esa persona apuntados a mano y sin número. Puede ser uno de ellos.
+- `juntar_con`, en una transferencia sin confirmar: hasta 3 pagos de esa persona apuntados a mano y sin su mensaje. Puede ser uno de ellos. Con `numero`
+  si se apuntó con uno; esos, solo si son de los mismos 10 días.
 
 ```json
 {"id": "a…", "estado": "por_revisar", "razones": ["doble"], "cambiada_en": "2027-07-21T10:00:00.123456+00:00", "medio": "transferencia", "numero": "FALSO00000003",
