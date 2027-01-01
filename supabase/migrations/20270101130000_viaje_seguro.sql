@@ -1,7 +1,6 @@
 -- Que ningún viaje acordado se pierda y que quede claro con quién se acordó (docs/08-tareas.md, N1). Lo decidió Josué el 1-1-2027.
 --
 -- Las apps instaladas llaman igual: lo nuevo son claves de más y dos funciones con un dato más, que solo llama quien las conoce. Contrato: docs/03-datos.md, «Viaje seguro».
-begin;
 set local lock_timeout = '5s';
 
 create or replace function pg_temp.cambiar(f regprocedure, viejo text, nuevo text) returns void language plpgsql as $$
@@ -97,7 +96,8 @@ select pg_temp.cambiar('public.abrir_app(text, text, text, text, bigint)', $v$'s
 comment on function public.abrir_app is
   'Al abrir la app: registra el arranque y devuelve perfil, licencia, si hay versión nueva y, si es cliente, su pedido en curso más urgente («solicitud») y los demás acordados («acordados»); si es conductor, su día, que no lleva viajes y las solicitudes cerca. Con p_funciones (la «v» que tiene, o 0), las funciones si cambiaron; con p_novedad (el último id que recibió, o 0), hasta 3 novedades. Lo vacío no sale.';
 
--- Los de hace más de 12 h quedaron olvidados, como en el resto de la app.
+-- Los de hace más de 12 h quedaron olvidados, como en el resto de la app. Tampoco cuenta lo que no puede terminar ni cancelar: el domicilio que ya
+-- recogieron y el que su app no le enseña.
 create function privado.exigir_sitio(p_cliente uuid)
 returns void
 language plpgsql
@@ -108,7 +108,9 @@ declare
   tope integer := (privado.valores_funcion('acuerdos') ->> 'acu_maximo')::integer;
 begin
   if (select count(*) from public.solicitudes s
-      where s.cliente_id = p_cliente and s.estado = 'asignada' and s.recogida_en > now() - interval '12 hours') >= tope then
+      where s.cliente_id = p_cliente and s.estado = 'asignada' and s.recogida_en > now() - interval '12 hours'
+        and (not s.es_domicilio or privado.entiende_funcion(p_cliente, 'domicilio')
+          and not exists (select 1 from public.domicilios d where d.solicitud_id = s.id and d.recogido_en is not null))) >= tope then
     raise exception 'Ya tienes % sin terminar: termina o cancela uno antes', case when tope = 1 then 'un viaje acordado' else tope || ' viajes acordados' end
       using errcode = 'PT409', detail = 'tope_acordados';
   end if;
@@ -165,7 +167,7 @@ create table privado.viajes_acordados (
   color        text
 );
 comment on table privado.viajes_acordados is
-  'Los datos del conductor al aceptarle, que son los que enseña el viaje aunque después los cambie. Se va con el viaje o con la cuenta del conductor.';
+  'Los datos del conductor al aceptarle, que son los que enseña el viaje aunque después los cambie; el teléfono, solo si ya no enseña ninguno. Se va con el viaje o con la cuenta del conductor.';
 create index viajes_acordados_conductor on privado.viajes_acordados (conductor_id);
 alter table privado.viajes_acordados enable row level security;
 revoke all on privado.viajes_acordados from public, anon, authenticated;
@@ -192,15 +194,15 @@ select pg_temp.cambiar('public.datos_de_viaje(uuid, uuid)', 'left join public.ve
   $n$left join public.vehiculos v on v.conductor_id = s.conductor_id and s.cliente_id = p_usuario
   left join privado.viajes_acordados ac on ac.solicitud_id = s.id and s.cliente_id = p_usuario$n$);
 select pg_temp.cambiar('public.datos_de_viaje(uuid, uuid)', 's.conductor_id = p_usuario, otro.nombre,', 's.conductor_id = p_usuario, coalesce(ac.nombre, otro.nombre),');
+-- El teléfono, el de ahora: si de verdad cambió de número, al de antes no le encontraría nadie.
 select pg_temp.cambiar('public.datos_de_viaje(uuid, uuid)', 'case when s.cliente_id = otro.id or otro.telefono_visible then otro.telefono end,',
-  'coalesce(ac.telefono, case when s.cliente_id = otro.id or otro.telefono_visible then otro.telefono end),');
+  'coalesce(case when s.cliente_id = otro.id or otro.telefono_visible then otro.telefono end, ac.telefono),');
 select pg_temp.cambiar('public.datos_de_viaje(uuid, uuid)', 'v.tipo, v.marca, v.color, v.chapa,',
   'coalesce(ac.tipo, v.tipo), coalesce(ac.marca, v.marca), coalesce(ac.color, v.color), case when ac.solicitud_id is null then v.chapa else ac.chapa end,');
 
 select pg_temp.cambiar('public.viaje_contacto(uuid)', 'left join public.vehiculos v on v.conductor_id = s.conductor_id and s.cliente_id = yo.id',
   $n$left join public.vehiculos v on v.conductor_id = s.conductor_id and s.cliente_id = yo.id
   left join privado.viajes_acordados ac on ac.solicitud_id = s.id and s.cliente_id = yo.id$n$);
-select pg_temp.cambiar('public.viaje_contacto(uuid)', 'd.devuelto_en is null)) then otro.telefono end', 'd.devuelto_en is null)) then coalesce(ac.telefono, otro.telefono) end');
 select pg_temp.cambiar('public.viaje_contacto(uuid)', 'v.tipo, v.marca, v.color,', 'coalesce(ac.tipo, v.tipo), coalesce(ac.marca, v.marca), coalesce(ac.color, v.color),');
 select pg_temp.cambiar('public.viaje_contacto(uuid)', 'case when otro.ficha_chapa then v.chapa end',
   'case when otro.ficha_chapa then case when ac.solicitud_id is null then v.chapa else ac.chapa end end');
@@ -253,7 +255,8 @@ select pg_temp.cambiar('public.borrar_mi_cuenta()', '  update public.solicitudes
 select pg_temp.cambiar('privado.reglas_limpieza()', $v$(32, 'lim_borradores_dias', true,$v$,
   $n$(43, 'lim_rastro_dias', true, 'privado.rastro_viajes', 'delete from privado.rastro_viajes x', 'x.borrada_en < $1'),
     (32, 'lim_borradores_dias', true,$n$);
-select pg_temp.cambiar('privado.olvidar_lo_demas(integer)', $v$'lim_novedades_dias', $v$, $n$'lim_novedades_dias', 'lim_rastro_dias', $n$);
+-- Con su propia tarea: si otra limpieza falla, esta se hace igual.
+select cron.schedule('olvidar-rastro', '26,56 7 * * *', $$select privado.olvidar_lo_viejo('lim_rastro_dias', 5000)$$);
 
 -- ---------------------------------------------------------------------------------------------
 -- 7. Lo escrito a mano, solo al elegido
@@ -308,4 +311,3 @@ revoke execute on function public.aceptar_oferta(uuid, boolean) from public, ano
 grant execute on function public.aceptar_oferta(uuid, boolean) to authenticated;
 
 drop function pg_temp.cambiar(regprocedure, text, text);
-commit;
