@@ -1,7 +1,6 @@
 -- Topes por cuenta, lo acordado a la vista con cualquier versión y repasos que no se paran por una fila (docs/08-tareas.md, N2).
 --
 -- Las apps instaladas llaman igual y reciben lo mismo. Contrato: docs/03-datos.md, «Límites».
-begin;
 set local lock_timeout = '5s';
 
 -- Lo de antes y lo de ahora, de dos en dos, de una vez: a medias puede no ser código válido.
@@ -173,4 +172,3 @@ $n$,
 $n$);
 
 drop function pg_temp.cambiar(regprocedure, text[]);
-commit;
