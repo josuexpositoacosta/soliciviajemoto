@@ -178,10 +178,10 @@ begin
   perform pg_temp.soy('a1');
   f := pg_temp.lista() -> 0;
   assert f -> 'domicilio' = '{"tipo": "Paquete", "icono": "paquete", "tamano": "Una caja", "cobro": 1500, "paga": "manda", "cerca": "Calle Colón"}', f::text;
-  assert f ->> 'nota' = 'Dos pares de zapatos' and f ->> 'referencia' = 'Frente al parque' and f -> 'destino' = 'null', f::text;
+  assert f -> 'nota' = 'null' and f ->> 'referencia' = 'Domilandia' and f -> 'destino' = 'null', f::text;
   assert (f -> 'destino_lat', f -> 'destino_lon') = (select to_jsonb(round(extensions.st_y(g)::numeric, 4)), to_jsonb(round(extensions.st_x(g)::numeric, 4))
     from (select extensions.st_snaptogrid(extensions.st_setsrid(extensions.st_makepoint(-79.96123, 22.41234), 4326), 0.0015) as g) x), f::text;
-  assert f::text !~ 'Marta|000 4500|Colón 118', f::text;
+  assert f::text !~ 'Marta|000 4500|Colón 118|zapatos|Frente', f::text;
   assert pg_temp.abre('a1', '0.3.0') #> '{solicitudes,filas,0,domicilio}' = f -> 'domicilio', 'y al abrir';
   perform pg_temp.soy('a4');
   assert pg_temp.lista()::text = '[]';
@@ -195,10 +195,11 @@ begin
   perform public.pedir_viaje(pg_temp.ped('03'), 22.4, -79.95, 'Domilandia', 'La esquina', 'Hospital', 22.41, -79.96, null, 'moto', 'Con maleta');
   perform pg_temp.soy('a3');
   f := pg_temp.lista();
-  assert jsonb_array_length(f) = 1 and f #>> '{0,destino}' = 'Hospital' and f #> '{0,domicilio}' = 'null', f::text;
+  assert jsonb_array_length(f) = 1 and f #> '{0,destino}' = 'null' and f #> '{0,domicilio}' = 'null', f::text;
   if to_regprocedure('public.solicitudes_cercanas_de_antes()') is not null then
     execute 'select json_agg(s)::text from public.solicitudes_cercanas_de_antes() s where s.id = $1' into antes using pg_temp.ped('03');
-    assert antes <> '' and replace(pg_temp.lista()::text, ',"domicilio":null', '') = antes, 'antes: ' || antes;
+    -- Las mismas claves y lo mismo dentro, menos lo que escribió el cliente (76_viaje_seguro.sql).
+    assert antes <> '' and (f -> 0) - array['domicilio', 'referencia', 'destino', 'nota'] = (antes::jsonb -> 0) - array['referencia', 'destino', 'nota'], 'antes: ' || antes;
   end if;
   select octet_length(row_to_json(s)::text) into un_viaje from public.solicitudes_cercanas() s;
   perform pg_temp.soy('a1');

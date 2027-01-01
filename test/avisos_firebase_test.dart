@@ -258,6 +258,12 @@ void main() {
     tocado = 'pedido';
     await avisar(tester);
     expect(pestana(), 0);
+
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    tocado = 'cancelado';
+    await avisar(tester);
+    expect(pestana(), 0);
   });
 
   /// Con «Mis pagos» vacío: aquí solo importa que se abra.

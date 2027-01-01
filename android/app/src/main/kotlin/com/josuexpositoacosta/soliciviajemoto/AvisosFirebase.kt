@@ -117,6 +117,8 @@ class CanalAvisos(private val contexto: Context, motor: FlutterEngine) {
             "ayuda" to Textos(ServicioTurno.AYUDA, "Alguien pide ayuda cerca", "Toca para ver si puedes ir."),
             "precio" to Textos(7412, "Tienes un precio nuevo", "Toca para verlo."),
             "llego" to Textos(7413, "Tu conductor llegó", "Te espera en el punto de recogida."),
+            // Le llega a los dos, y al tocarlo se abre su inicio.
+            "cancelado" to Textos(7415, "Cancelaron tu viaje", "Ya no hace falta que vayas ni que esperes. Toca para verlo."),
             // El mismo número: lo último que se decidió sustituye a lo de antes.
             "pago" to Textos(7414, "Pago confirmado", "Tu plan está al día. Toca para verlo.", delPlan = true),
             "pago_parte" to Textos(7414, "Recibimos una parte de tu pago", "Toca para ver cuánto falta.", delPlan = true),

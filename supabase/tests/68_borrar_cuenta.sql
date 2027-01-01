@@ -103,6 +103,7 @@ begin
     (pg_temp.cosa('o2'), pg_temp.cosa('de c'), x, 250, 'CUP', 100, 'enviada'),
     (pg_temp.cosa('o3'), pg_temp.cosa('abierto'), d, 200, 'CUP', 100, 'enviada');
   update public.solicitudes set oferta_aceptada_id = pg_temp.cosa('o1') where id = pg_temp.cosa('llevado');
+  insert into privado.viajes_acordados (solicitud_id, conductor_id, nombre) values (pg_temp.cosa('llevado'), x, 'Zoraida Quintanilla');
   insert into public.pedidos_preferidos (solicitud_id, conductor_id, hasta) values (pg_temp.cosa('de c'), x, now());
   insert into public.contactos (id, cliente_id, conductor_id, medio, en, dia) values
     (gen_random_uuid(), x, d, 'llamada', now(), current_date), (gen_random_uuid(), c, x, 'sms', now(), current_date);
@@ -260,11 +261,11 @@ select public.borrar_mi_cuenta() \g /dev/null
 reset role;
 set constraints all immediate;
 
--- 5. Genérica: no queda nada suyo en ninguna tabla, ni en las de entrar.
+-- 5. Genérica: no queda nada suyo en ninguna tabla, ni en las de entrar. Solo quién llevó a quién, 90 días y a la vista de nadie (76_viaje_seguro.sql).
 do $$
 declare a record; hay boolean;
 begin
-  assert pg_temp.donde_sale() = '{}', 'queda algo suyo en: ' || array_to_string(pg_temp.donde_sale(), ', ');
+  assert pg_temp.donde_sale() = '{privado.rastro_viajes}' and (select count(*) from privado.rastro_viajes) = 3, 'queda algo suyo en: ' || array_to_string(pg_temp.donde_sale(), ', ');
   for a in select * from pg_temp.apuntan loop
     execute format('select exists (select 1 from %s x where x.%I = %L)', a.tabla, a.columna, pg_temp.id('fa')) into hay;
     assert not hay, format('queda en %s.%s', a.tabla, a.columna);

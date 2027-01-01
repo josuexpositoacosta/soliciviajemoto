@@ -93,8 +93,8 @@ declare r record;
 begin
   perform pg_temp.soy('a1');
   select * into strict r from public.solicitudes_cercanas();
-  assert r.id = '70000000-0000-0000-0000-0000000000c1' and r.referencia = 'Frente al parque' and r.destino = 'Hospital'
-    and r.nota = 'Llevo una maleta' and r.oferta_id is null, format('fila inesperada: %s', r);
+  assert r.id = '70000000-0000-0000-0000-0000000000c1' and r.referencia = 'Pedilandia' and r.destino is null
+    and r.nota is null and r.destino_lat is not null and r.oferta_id is null, format('fila inesperada: %s', r);
   assert r.distancia_m = 1100, format('distancia aproximada: %s', r.distancia_m);
   perform pg_temp.soy('a3');
   assert (select count(*) from public.solicitudes_cercanas()) = 0, 'otro transporte no debería verla';

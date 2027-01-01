@@ -72,6 +72,9 @@ con_uno=$(manda ', "p_auxilio": true'); echo "  preguntando, con uno cerca: $con
 [[ $ninguno == "200 "*" 4" ]] || { echo "✘ sin auxilios tenía que venir «null»"; exit 1; }
 [[ $instalada == "204 "*" 0" && $(manda) == "$instalada" ]] || { echo "✘ la app instalada tiene que recibir lo mismo de siempre, haya o no auxilios"; exit 1; }
 echo "✔ la app instalada, 204 y sin cuerpo"
+sql -c "delete from public.auxilios where conductor_id = '$otro'"
+cerrado=$(manda ", \"p_auxilio\": false, \"p_viajes\": [\"$yo\"]"); echo "  con un viaje que ya no lleva: $cerrado"; cat /tmp/posicion; echo
+grep -q '{"cerrados": \["'"$yo"'"\]}' /tmp/posicion || { echo "✘ tenía que decir que ya no lo lleva"; exit 1; }
 
 # mapa FUNCIÓN ARCHIVO: código, bytes del cuerpo y bytes comprimido.
 mapa() {
