@@ -159,7 +159,8 @@ begin
   assert pg_temp.queda('a1') = '3 days', pg_temp.queda('a1')::text;
   v := pg_temp.llega(jsonb_build_array(pg_temp.sms('2', '59280001'), pg_temp.sms('3', '59280002', '{"importe": 499.99}'), pg_temp.sms('4', '59280003', '{"cuenta": "9999"}'),
     pg_temp.sms('5', '59280004', '{"fecha": "2020-01-01"}'), pg_temp.sms('6', '50009999'), pg_temp.sms('7', '59280005'), pg_temp.sms('8', '59280004', '{"moneda": "USD"}')));
-  assert v = 'por_revisar Pago a1 varios_conductores+doble, por_revisar Pago a2 importe, por_revisar Pago a3 cuenta, por_revisar Pago a4 fecha, por_revisar sin_conductor, '
+  -- El segundo de a1 no puede ser de a3: el suyo llega en el mismo lote.
+  assert v = 'por_revisar Pago a1 doble, por_revisar Pago a2 importe, por_revisar Pago a3 cuenta, por_revisar Pago a4 fecha, por_revisar sin_conductor, '
     || 'por_revisar varios_conductores, por_revisar Pago a4 importe+doble', v;
   -- Lo que no se entiende no para a los demás; un dato de más, sí.
   assert pg_temp.llega(pg_temp.sms('9', null, '{"numero": "corto"}') || '{}') = 'no_vale';

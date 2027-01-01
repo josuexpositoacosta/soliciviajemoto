@@ -41,6 +41,7 @@ begin
   delete from privado.premios where usuario_id = any (todos);
   delete from privado.novedades where usuario_id = pg_temp.id('ad');
   delete from privado.fallos_tareas;
+  delete from privado.peticiones_cobro where usuario_id = any (todos);
   update public.funciones set valores = '{"pago_a_mano": "solo"}' || reglas where clave = 'pago';
   update public.ajustes set cobro_desde = now() - interval '60 days', minimo_nuevo = 0, minimo_mes = 0, dias_margen = 5, dias_prueba = 30,
     dias_aviso_previo = 15, dias_aviso = '{7,3,1}', pago_automatico = solo, pago_automatico_max = null, version_minima = null, comprobar_numero_sms = false;
@@ -123,12 +124,15 @@ create function pg_temp.como(n text) returns text language sql as $$
 create function pg_temp.ayer() returns date language sql as $$ select (now() at time zone 'America/Havana')::date - 1 $$;
 create function pg_temp.efectivo(n text, quien text, medio text default 'efectivo') returns jsonb language sql as $$
   select public.control_registrar_pago(pg_temp.pago(n), pg_temp.id(quien), medio, 500, 'En mano', p_otro_mas => true) $$;
--- Un aviso que se rechaza; después paga en mano, y se le acaba otra vez.
+-- Un aviso que se rechaza; días después hace la transferencia, y se le acaba otra vez.
 create function pg_temp.falso(quien text, n text) returns void language plpgsql as $$
 begin
   perform pg_temp.dice(quien, n);
   perform pg_temp.decide(quien, 'rechazar', 'No llegó');
-  perform pg_temp.efectivo('e' || n, quien);
+  update privado.esperas_pago set avisado_en = now() - interval '4 days' where id = pg_temp.pago(quien || falso.n);
+  if pg_temp.llega('9' || n, quien) <> 'confirmado' then
+    perform pg_temp.confirma('9' || n, quien);
+  end if;
   perform pg_temp.plazo(quien, '-10 days');
 end $$;
 
@@ -224,6 +228,13 @@ begin
   perform public.control_recibir_sms(jsonb_agg(jsonb_build_object('id', pg_temp.pago('47' || q), 'numero', pg_temp.num(q), 'importe', 500, 'fecha', hoy,
     'cuenta', '3333', 'telefono', '597' || q) order by q)) from unnest(array['50001', '59999']) q;
   assert pg_temp.como('4750001') = 'por_revisar a1 varios_conductores', pg_temp.como('4750001');
+  -- Lo que pagó el otro llega después: ya no hay duda.
+  assert pg_temp.llega('49', 'a2') = 'confirmado' and pg_temp.como('4750001') = 'confirmado a1', pg_temp.como('4750001');
+  -- O su dueño dice después que pagó.
+  perform pg_temp.limpio();
+  perform pg_temp.dice('a2', '39');
+  assert pg_temp.llega('39', 'a1') = 'por_revisar varios_conductores';
+  assert pg_temp.dice('a1', '39') ->> 'estado' = 'confirmado' and pg_temp.como('39') = 'confirmado a1', pg_temp.como('39');
   -- Abrió el pago, pagó y quien cobra lo lee 8 días después.
   perform pg_temp.limpio();
   perform pg_temp.dice('a2', '48');
@@ -242,8 +253,8 @@ begin
   perform pg_temp.limpio();
   perform pg_temp.falso('a1', '70');
   assert not pg_temp.dice('a1', '71') ? 'pausa' and pg_temp.causa('a1') = 'trabaja', 'uno no basta';
-  perform pg_temp.decide('a1', 'rechazar', 'No llegó');
-  perform pg_temp.efectivo('e71', 'a1');
+  delete from privado.esperas_pago where id = pg_temp.pago('a171');
+  perform pg_temp.falso('a1', '71');
   -- Con días, los conserva.
   perform pg_temp.plazo('a1', '2 days');
   r := pg_temp.dice('a1', '72');
@@ -320,6 +331,14 @@ begin
   perform pg_temp.decide('a1', 'rechazar', 'Ya pagó en mano');
   perform pg_temp.plazo('a1', '-10 days');
   assert not pg_temp.dice('a1', '58') ? 'pausa' and pg_temp.causa('a1') = 'trabaja';
+  -- … si lo dio en mano y se apuntó después de rechazarlo…
+  perform pg_temp.limpio();
+  perform pg_temp.falso('a1', '57');
+  perform pg_temp.dice('a1', '56');
+  perform pg_temp.decide('a1', 'rechazar', 'No llegó');
+  perform pg_temp.efectivo('e56', 'a1');
+  perform pg_temp.plazo('a1', '-10 days');
+  assert not pg_temp.dice('a1', '55') ? 'pausa' and pg_temp.causa('a1') = 'trabaja';
   -- … o si se reabrió.
   perform pg_temp.limpio();
   perform pg_temp.falso('a1', '66');
@@ -387,24 +406,15 @@ end $$;
 
 -- 12. Un tope de peticiones por persona y minuto, muy por encima de quien reintenta. Cada uno tiene el suyo.
 do $$
-declare hubo text;
 begin
   perform pg_temp.limpio();
   perform pg_temp.soy('a1');
-  for i in 1..60 loop perform public.mi_pago(false, pg_temp.pago('a1120')); end loop;
-  begin
-    for i in 1..400 loop perform public.mi_pago(false, pg_temp.pago('a1120')); end loop;
-  exception when others then
-    hubo := sqlstate;
-  end;
-  assert hubo = 'PT429', 'mi_pago: ' || coalesce(hubo, 'sin tope');
-  hubo := null;
-  begin
-    for i in 1..400 loop perform public.avisar_pago(p_id => pg_temp.pago('a1120'), p_respuesta => 'si'); end loop;
-  exception when others then
-    hubo := sqlstate;
-  end;
-  assert hubo = 'PT429', 'avisar_pago: ' || coalesce(hubo, 'sin tope');
+  perform public.mi_pago(false, pg_temp.pago('a1120'));
+  update privado.peticiones_cobro set minuto = date_trunc('minute', clock_timestamp()), cuantas = 118 where usuario_id = pg_temp.id('a1');
+  perform public.mi_pago(false, pg_temp.pago('a1120'));
+  perform public.avisar_pago(p_id => pg_temp.pago('a1120'), p_respuesta => 'si');
+  perform pg_temp.falla($q$select public.mi_pago(false, pg_temp.pago('a1120'))$q$, 'PT429', 'muchas_peticiones');
+  perform pg_temp.falla($q$select public.avisar_pago(p_id => pg_temp.pago('a1120'), p_respuesta => 'si')$q$, 'PT429', 'muchas_peticiones');
   perform pg_temp.dice('a2', '120');
   update privado.peticiones_cobro set cuantas = 1000 where usuario_id = pg_temp.id('a1');
   update privado.peticiones_cobro set minuto = minuto - interval '1 minute' where usuario_id = pg_temp.id('a1');

@@ -81,13 +81,22 @@ select pg_temp.cambiar('public.contrastar_pago(uuid)', E'      quien := del_tele
         r := r || 'varios_conductores'::text;
       end if;
 $n$);
--- En el mismo lote pudo venir, detrás, lo que pagó el otro: entonces ya no hay duda.
+-- Al llegar lo que pagó el otro, ya no hay duda.
 select pg_temp.cambiar('public.control_recibir_sms(jsonb)', E'    perform public.contrastar_sin_parar(nuevo);\n  end loop;\n',
   E'    perform public.contrastar_sin_parar(nuevo);\n  end loop;\n'
   || $n$  perform public.contrastar_sin_parar(y.id) from public.pagos y
-  where y.id = any (nuevos) and y.estado = 'por_revisar' and 'varios_conductores' = any (y.razones);
+  where y.estado = 'por_revisar' and not y.a_mano and 'varios_conductores' = any (y.razones)
+    and exists (select 1 from public.pagos z where z.id = any (nuevos) and z.importe = y.importe and z.moneda = y.moneda);
 $n$);
--- También si avisa después. Lo que espera el visto bueno vuelve a compararse.
+-- Y si su dueño avisa después, también se aclara.
+select pg_temp.cambiar('public.avisar_pago(text, uuid, text, text, uuid, numeric, uuid, integer, text, text)', E'    perform privado.casar_espera(g);\n  end if;\n  select * into x',
+  $n$    perform privado.casar_espera(g);
+    if g.estado = 'por_revisar' and not g.a_mano and 'varios_conductores' = any (g.razones) then
+      perform public.contrastar_sin_parar(g.id);
+    end if;
+  end if;
+  select * into x$n$);
+-- Si es el otro quien avisa después, lo mismo que si hubiera avisado antes. Lo que espera el visto bueno vuelve a compararse.
 select pg_temp.cambiar('public.avisar_pago(text, uuid, text, text, uuid, numeric, uuid, integer, text, text)',
   E'  select * into x from privado.esperas_pago y where y.n = x.n;\n  return privado.respuesta_aviso(x, p_id);\nend;',
   $n$  select * into x from privado.esperas_pago y where y.n = x.n;
@@ -201,9 +210,10 @@ as $$
     and exists (select 1 from privado.esperas_cambios c where c.espera = y.n and c.hecho = 'rechazado' and c.en <= p_desde and c.en > p_desde - interval '12 months'
       -- Si ya la había pagado, también en efectivo, rechazar el aviso que sobraba no dice que mintiera.
       and not exists (select 1 from public.pagos g where g.esperado_id = y.deuda and g.estado = 'confirmado' and not g.parte and g.resuelto_en < c.en))
-    -- Lo que llegó de ese pago, aunque nadie lo uniera al aviso. Lo que pagó después de avisar es otro dinero.
+    -- Lo que llegó de ese pago, aunque nadie lo uniera al aviso. La transferencia que hizo después de avisar es otro dinero. De lo apuntado
+    -- a mano no se sabe cuándo lo dio: ante la duda, no cuenta contra él.
     and not exists (select 1 from public.pagos g where g.usuario_id = p_usuario and g.esperado_id = y.deuda and g.estado <> 'rechazado'
-      and g.medio <> 'efectivo' and g.fecha <= (y.avisado_en at time zone 'America/Havana')::date + 1);
+      and (g.medio <> 'transferencia' or g.fecha <= (y.avisado_en at time zone 'America/Havana')::date + 1));
 $$;
 revoke execute on function privado.avisos_falsos(uuid, uuid, timestamptz) from public, anon, authenticated;
 
