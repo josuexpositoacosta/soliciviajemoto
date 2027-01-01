@@ -76,7 +76,7 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L18 | Control: al juntar un pago apuntado con su SMS, enseñar los dos números, importes y fechas para no juntar dos pagos distintos | P1 | L3, L4 | control: pagos | 🧪 |
 | L19 | Las tres reglas de arriba: pausa si fue a otra tarjeta, días al completar las dos partes y días propuestos por lo que sobra. Base y ajustes. Contrato en [15](15-control-cobro-y-ayuda.md#las-reglas-del-pago-l19) | P1 | L9, L10 | migraciones | 🧪 aplicada |
 | L20 | Control: enseñar la moneda y la tarjeta a la que dice que pagó, lo que pagó de verdad y los días propuestos; cambiar las tres reglas | P1 | L11, L19 | control: pagos y ajustes | 🔄 pasa todo, en revisión |
-| L21 | Pagó y el teléfono se apagó o se reinició antes de confirmar (Josué, 1-1-2027): al encender se recupera el recordatorio y se vuelve a esperar el SMS, sin tener que abrir la app | P0 | L12 | viajes: Android | 🔄 |
+| L21 | Pagó y el teléfono se apagó o se reinició antes de confirmar (Josué, 1-1-2027): al encender se recupera el recordatorio y se vuelve a esperar el SMS, sin tener que abrir la app | P0 | L12 | viajes: Android | 🔄 hecha, por revisar y unir |
 | L22 | Buscar qué más puede fallar en el pago, paso a paso y contra el código, no contra el plan (Josué, 1-1-2027). Lo encontrado entra aquí como filas nuevas | P0 | — | solo leer | ✅ |
 | L23 | Lo mismo con el resto de la app: entrar, mapa, pedir, ofrecer, viaje, domicilio, ayuda, negocios, avisos y control | P1 | L22 | solo leer | 🔄 |
 | L24 | Arreglar en la base lo encontrado en L22 | P0 | L22 | migraciones | 🔄 |
