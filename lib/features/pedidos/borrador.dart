@@ -133,6 +133,9 @@ class Borrador extends ChangeNotifier {
   String destino = '';
   LatLng? destinoPunto;
 
+  /// Este teléfono no tiene mapa donde señalar el destino: un viaje se pide solo con lo escrito, como hacían las apps de antes.
+  bool sinMapa = false;
+
   /// null = ahora.
   DateTime? hora;
 
@@ -509,7 +512,7 @@ class Borrador extends ChangeNotifier {
       ? 'Confirma dónde te recogen.'
       : errorDestino ??
             // Lo enviado sin punto por una versión anterior se repite tal cual.
-            (destinoPunto == null && !porRepetir
+            (destinoPunto == null && !porRepetir && !sinMapa
                 ? 'Señala en el mapa a dónde vas.'
                 : sinTrayecto && !porRepetir
                 ? 'El destino es el mismo punto donde te recogen. Cambia uno.'

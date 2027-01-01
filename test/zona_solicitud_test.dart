@@ -122,22 +122,32 @@ void main() {
     },
   );
 
-  testWidgets('sin internet y sin mapa, el destino se señala igual', (
-    tester,
-  ) async {
+  testWidgets('sin internet, el destino se señala igual', (tester) async {
     movil(tester);
     final pedidos = PedidosFalso();
-    await abrirPedir(
-      tester,
-      pedidos: pedidos,
-      geo: GeoFalso()..sinRed = true,
-      mapa: ArchivoMapaFalso(url: null),
-    );
+    await abrirPedir(tester, pedidos: pedidos, geo: GeoFalso()..sinRed = true);
     await escribirDestino(tester, 'Hospital');
-    expect(tester.takeException(), isNull);
     await tocar(tester, 'boton-pedir-ofertas');
     expect(pedidos.pedidos.values.single.destinoPunto, isNotNull);
   });
+
+  testWidgets(
+    'sin mapa en el teléfono se pide con lo escrito, y nunca con la recogida por destino',
+    (tester) async {
+      movil(tester);
+      final pedidos = PedidosFalso();
+      await abrirPedir(
+        tester,
+        pedidos: pedidos,
+        mapa: ArchivoMapaFalso(url: null),
+      );
+      await escribirDestino(tester, 'Hospital', senalar: false);
+      await tocar(tester, 'boton-pedir-ofertas');
+      final p = pedidos.pedidos.values.single;
+      expect(p.destino, 'Hospital');
+      expect(p.destinoPunto, isNull);
+    },
+  );
 
   testWidgets('un punto fuera de Cuba no se puede usar', (tester) async {
     movil(tester);

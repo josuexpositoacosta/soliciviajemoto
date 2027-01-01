@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
 import 'package:soliciviajemoto/core/ayuda/pasos.dart';
+import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
 import 'package:soliciviajemoto/core/mapa/mapa_cuba.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
@@ -97,10 +98,15 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
 
   bool get _cerca => _zoom >= _zoomMinimo;
 
+  /// Hay que elegir a dónde va y no hay mapa que mover: el pin no saldría de la recogida.
+  bool _sinMapa = false;
+
   /// Por qué no vale el punto que marca el pin; null si vale.
-  String? get _noVale => !_cerca
+  String? get _noVale => _sinMapa
+      ? 'Este teléfono no tiene el mapa. Vuelve y elige un sitio de la lista.'
+      : !_cerca
       ? 'Acerca el mapa hasta ver las calles.'
-      : !MapaCuba.enCuba(_centro)
+      : !MapaCuba.cubre(_centro)
       ? 'Ese punto está fuera de Cuba.'
       : mismoSitio(widget.recogida, _centro)
       ? 'Ahora marca la recogida. Mueve el mapa hasta el destino.'
@@ -111,6 +117,12 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
     super.initState();
     quitarAvisoAnterior(context);
     unawaited(widget.inicial == null ? _empezar() : _mirarAqui());
+    if (widget.recogida != null) unawaited(_mirarMapa());
+  }
+
+  Future<void> _mirarMapa() async {
+    final hay = await ref.read(archivoMapaProvider).buscar() != null;
+    if (mounted && !hay) setState(() => _sinMapa = true);
   }
 
   Future<void> _empezar() async {

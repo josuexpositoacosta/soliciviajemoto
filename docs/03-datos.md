@@ -238,8 +238,8 @@ Migración `20270101130000_viaje_seguro.sql`. Las apps instaladas llaman igual y
 - **Los datos del conductor** se copian al aceptarle en `privado.viajes_acordados` (nombre, teléfono, transporte, marca, chapa y color). Son los que ve el cliente en `viaje_actual`,
   `viaje_contacto` y `mis_viajes`, aunque el conductor los cambie; menos el teléfono, que es el de ahora (si cambió de número, el cliente tiene que poder llamarle) y solo si ya no enseña ninguno, el del acuerdo. Lo que hoy oculta en los viajes ya hechos sigue sin salir. Los hechos antes de esto no tienen copia y enseñan los de hoy.
 - **Ajustes**, función `acuerdos`, sin interruptor: `acu_maximo` (3; de 1 a 10), viajes y domicilios juntos, sin contar los olvidados de hace más de 12 h ni los domicilios que el cliente ya no puede cancelar (recogidos) o que su app no le enseña, y `acu_sin_senal_min` (20; de 12 a 120).
-  `acu_recordar_min` (30; de 5 a 720, o 0 para no avisar), de `20270101151000_recordatorio_viaje.sql`, viaja a los teléfonos en `funciones.acuerdos`: cuánto antes de la hora recuerdan el viaje, sin internet, al cliente y al conductor. Si no llega, 30.
-- **Qué es lo de tipo «Otro»** (`20270101152000_que_se_lleva.sql`): `pedir_domicilio` admite `que` en `p_domicilio` (40 letras, sin teléfonos; `23514`, `detail` `que`) y sale en `domicilio` para todos, también antes de elegir.
+  `acu_recordar_min` (30; de 5 a 720, o 0 para no avisar), de `20270101160000_recordatorio_viaje.sql`, viaja a los teléfonos en `funciones.acuerdos`: cuánto antes de la hora recuerdan el viaje, sin internet, al cliente y al conductor. Si no llega, 30.
+- **Qué es lo de tipo «Otro»** (`20270101161000_que_se_lleva.sql`): `pedir_domicilio` admite `que` en `p_domicilio` (40 letras, sin teléfonos; `23514`, `detail` `que`) y sale en `domicilio` para todos, también antes de elegir.
   La nota y quien recibe siguen siendo solo para el elegido. Se borra con ellos. `domicilio_listas()` trae `"que": true`: sin eso la app no lo pregunta.
 
 ## Límites (N2)

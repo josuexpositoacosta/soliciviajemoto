@@ -11,6 +11,7 @@ import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/red/aviso_red.dart';
 import 'package:soliciviajemoto/core/hora_cuba.dart';
+import 'package:soliciviajemoto/core/mapa/archivo_mapa.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -492,6 +493,12 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
 
   /// Escrito a mano no tiene punto: sin él, el conductor no sabría por dónde cae al poner su precio.
   Future<void> _senalarDestino() async {
+    if (!_b.esDomicilio &&
+        await ref.read(archivoMapaProvider).buscar() == null) {
+      if (mounted) _anotar(() => _b.sinMapa = true);
+      return;
+    }
+    if (!mounted) return;
     final marcado = await ElegirPuntoPantalla.abrir(
       context,
       titulo: _b.esDomicilio ? '¿Dónde se entrega?' : '¿A dónde vas?',
@@ -1090,7 +1097,10 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
       return _Paso.tipo;
     }
     if (_b.destino.trim().isEmpty) return _Paso.destino;
-    if (_b.destinoPunto == null || _b.sinTrayecto) return _Paso.punto;
+    if (_b.destinoPunto == null && (domicilio || !_b.sinMapa) ||
+        _b.sinTrayecto) {
+      return _Paso.punto;
+    }
     if (!domicilio) return _Paso.listo;
     if (d.errorQue(listas) != null) return _Paso.que;
     if (d.faltaQue(listas) != null) return _Paso.tamano;
