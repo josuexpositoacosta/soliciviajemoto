@@ -239,6 +239,25 @@ Migración `20270101130000_viaje_seguro.sql`. Las apps instaladas llaman igual y
   `viaje_contacto` y `mis_viajes`, aunque el conductor los cambie. Lo que hoy oculta en los viajes ya hechos sigue sin salir. Los hechos antes de esto no tienen copia y enseñan los de hoy.
 - **Ajustes**, función `acuerdos`, sin interruptor: `acu_maximo` (3; de 1 a 10), viajes y domicilios juntos, sin contar los olvidados de hace más de 12 h, y `acu_sin_senal_min` (20; de 12 a 120).
 
+## Límites (N2)
+
+Migración `20270101140000_limites.sql`; necesita antes la de L24, que trae `privado.apuntar_fallo`. Las apps instaladas llaman igual y reciben lo mismo.
+
+| Qué | Dónde se nota | Qué pasa |
+|---|---|---|
+| Letras del perfil | Guardar `ciudad` (80), `email` (320) o `foto_url` (2048) | `23514` si se pasa. Van fijas en la tabla, como las del nombre |
+| Teléfonos nuevos en 24 h por cuenta | `abrir_app()` y `registrar_inicio()` con un `p_instalacion_id` nuevo | `PT429`, `detail` `tope_telefonos`. Con los que ya usó entra siempre. El mensaje vale tal cual |
+| Consultas del mapa por cuenta y hora | `transportes_en_mapa()` | `PT429`, `detail` `muchas_consultas`, hasta la hora siguiente. Con el mapa delante la app pregunta 60 veces por hora |
+| El nombre | `perfiles.nombre` | Se pone al crear el perfil y ya no se cambia desde una app (`42501`) |
+| Un domicilio acordado | `abrir_app`, `viaje_actual`, `mis_viajes`, `viaje_contacto`, la tabla y los avisos | Sale con cualquier versión de la app, hasta que se cierra. Pedir, ofertar y ser elegido siguen pidiendo una que los entienda |
+
+- **El contacto de un negocio publicado** se ve al momento y cada administrador recibe una novedad de tipo `negocios` en control, una por negocio mientras no la lea.
+  Con `neg_contacto_revision` encendido, `telefono` y `whatsapp` siguen el camino del nombre: `guardar_negocio()` los deja en `cambios`, `enviar_negocio()` los manda y
+  `control_negocio()` los trae en `antes`. Quitar el WhatsApp no espera. **Control:** en «Lo que cambia» tienen que salir también esas dos claves.
+- **Ajustes.** Función `topes`, sin interruptor: `top_telefonos_dia` (10; de 3 a 100) y `top_mapa_hora` (300; de 120 a 5000). En `negocios`: `neg_contacto_revision` (apagado).
+- **Las tareas** `repasar-niveles` y `repasar-negocios`: lo que falle con una persona se deshace solo para ella, se apunta en `privado.fallos_tareas` y sale en control
+  como los del cobro (novedad `tarea_cobro`, una vez al día); las demás siguen.
+
 ## Los pasos para pagar en cada banco (L10)
 
 `privado.pasos_banco`: una fila por banco (`BPA`, `BANDEC`, `METROPOLITANO`, `OTRO`) con los pasos de fábrica y, si un administrador los cambió,

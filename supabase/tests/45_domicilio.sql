@@ -262,14 +262,14 @@ begin
     assert public.domicilio(jsonb_populate_record(null::public.solicitudes, jsonb_build_object('id', pg_temp.ped('01'), 'cliente_id', pg_temp.id(quien),
       'es_domicilio', true))) is null, 'con una fila inventada tampoco';
   end loop;
-  -- El conductor vuelve a la app instalada: no lo ve como un viaje, ni recibe avisos, y lo demás le sigue funcionando.
+  -- El conductor vuelve a la app instalada: lo acordado sigue ahí y le avisa (77_limites.sql), y lo demás le sigue funcionando.
   f := pg_temp.abre('a1', '0.2.0');
-  assert f -> 'viajes' = '[]' and jsonb_array_length(f #> '{solicitudes,filas}') = 1, f::text;
-  assert not exists (select 1 from public.viaje_actual());
+  assert f #>> '{viajes,0,id}' = pg_temp.ped('01')::text and jsonb_array_length(f #> '{solicitudes,filas}') = 1, f::text;
+  assert exists (select 1 from public.viaje_actual());
   perform public.enviar_posicion(22.4, -79.95);
   perform pg_temp.soy('c1');
   perform public.cancelar_solicitud(pg_temp.ped('01'));
-  assert pg_temp.avisos('conductor', 'a1') = 'viaje=1' and pg_temp.avisos('cliente', 'c1') like '%posicion=1%', pg_temp.avisos('cliente', 'c1');
+  assert pg_temp.avisos('conductor', 'a1') = 'viaje=2' and pg_temp.avisos('cliente', 'c1') like '%posicion=1%', pg_temp.avisos('cliente', 'c1');
   -- Cancelado: el conductor ya no recibe los datos, tampoco al actualizar, y no sale en su archivo de la app instalada.
   assert public.mis_viajes() #>> '{viajes,0,id}' = pg_temp.ped('01')::text;
   perform pg_temp.soy('a1');
