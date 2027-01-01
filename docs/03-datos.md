@@ -216,6 +216,24 @@ Prueba de la función, antes de desplegarla: `deno test --no-lock --allow-env su
 2. Servidor: una migración que quite la línea de `avisar()`, las cinco funciones, los dos triggers del pago, la tabla `privado.codigos_aviso` y la función `avisos` con sus ajustes;
    `supabase/functions/enviar-aviso` y su apartado de `config.toml`; y los secretos.
 
+## Los pasos para pagar en cada banco (L10)
+
+`privado.pasos_banco`: una fila por banco (`BPA`, `BANDEC`, `METROPOLITANO`, `OTRO`) con los pasos de fábrica y, si un administrador los cambió,
+los suyos. El formato de cada paso está en [18](18-pago-directo.md#formato-de-los-pasos-por-banco-lo-comparten-l10-l11-l12-y-l13).
+
+| Función | Quién | Devuelve |
+|---|---|---|
+| `mi_pago(p_pagar, p_id, p_pasos)` | Conductor | Lo de siempre y, con `p_pasos` (la `v` que tiene el teléfono, o `0`), `pasos`: `{v, bancos: [{banco, nombre, pasos}]}`. Solo si cambiaron y solo cuando también sale `cobro`. Los cuatro bancos pesan 3,5 KB, una vez. Sin `p_pasos`, como antes |
+| `control_pasos_banco()` | Administrador | `{bancos: [{banco, nombre, pasos, de_fabrica, cambiada_en}], cambios}`, con los 20 últimos cambios: `{clave, antes, despues, correo, en}` |
+| `control_guardar_pasos_banco(p_banco, p_cambiada_en, p_pasos)` | Administrador | Lo mismo. `p_cambiada_en`: la de ese banco, tal cual. `p_pasos`: la lista entera, o `null` para volver a los de fábrica. Repetir la misma orden no hace nada |
+
+- Letras como mucho: `titulo` 60, `detalle` 100, `rotulo` 60, `valor` 40, `marcar` 80. `rotulo` es obligatorio en `dato` y `elegir`, y `valor` en `elegir`.
+  `marcar` lleva solo el nombre de la casilla, sin «Marca» ni comillas. El nombre del banco no se cambia desde control.
+- No se guarda un paso con 6 cifras o más seguidas (aunque lleven espacios o guiones), ni con `*` o `#`. Cada dato va una sola vez.
+- Errores: `22023` con el sitio en el detalle (`3.titulo` es el paso 3; `pasos`, la lista), `PT409` con `cambio` si otro lo cambió antes, `PT404` si
+  el banco no existe y `42501` si no es administrador.
+- El historial va en `ajustes_cambios` (`pasos_bpa`, `pasos_bandec`, `pasos_metropolitano`, `pasos_otro`), en palabras y solo con los pasos que cambian.
+
 ## Archivo de viajes (4.3)
 
 | Función | Quién | Devuelve |
