@@ -149,16 +149,19 @@ const recorridos = <String, Set<String>>{
   // Los contactos de ayuda: diez como mucho, lo limita el servidor.
   'lib/features/pago/ayuda_pago_pantalla.dart': {'contactos'},
   // Las que cuadran con su pago, de diez como mucho.
-  'lib/features/pago/confirma_sms.dart': {'espera.opciones'},
+  // Lo que no cuadra de un pago son 2 cosas como mucho: la tarjeta y el importe o la moneda.
+  'lib/features/pago/confirma_sms.dart': {'espera.opciones', 'noCuadra'},
   // Trazos de un dibujo.
   'lib/features/pago/dibujos_paso.dart': {'const [20.0, 32.0, 44.0, 56.0]'},
   // Números para comparar.
   'lib/features/pago/espera_sms.dart': {'r.read(pagoGuardadoProvider).fichas'},
   // Datos del diario; no son filas.
   'lib/features/pago/pago_guardado.dart': {'state.fichas'},
+  // Los datos de un pago, en una tarjeta.
+  'lib/features/pago/piezas_pago.dart': {'datos.indexed'},
   // Los tres tramos de pagar por código.
   'lib/features/pago/piezas_guia.dart': {
-    'tramos',
+    'tramos.indexed',
     'var i = 0; i < _nombres.length; i++',
   },
   // Las 4 casillas y las 11 teclas del código.

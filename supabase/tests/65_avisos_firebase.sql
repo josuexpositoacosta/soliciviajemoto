@@ -157,7 +157,7 @@ begin
   perform public.enviar_oferta(pg_temp.cosa('o2'), pg_temp.cosa('p1'), 120, 'CUP');
   assert pg_temp.sale() = '', 'repetir la misma';
   -- En otra transacción: aquí la hora no avanza, así que se atrasan las que hay.
-  perform pg_temp.base('update public.ofertas set creada_en = creada_en - interval ''1 minute''');
+  perform pg_temp.base('update public.ofertas set creada_en = now() - interval ''1 minute''');
   perform public.retirar_oferta(pg_temp.cosa('o2'));
   assert pg_temp.sale() = '', 'retirar no es un precio nuevo';
 

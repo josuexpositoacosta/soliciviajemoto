@@ -332,13 +332,19 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     String numero,
     DatosVistos vistos, {
     String? origen,
+    Descuadre? descuadre,
   }) async {
     final c = await _abierta();
     if (c == null) return false;
     final antes = state.enCurso;
     if ((antes?.soloVista ?? true) && numero.isEmpty) return true;
     final f = antes ?? _nueva(c);
-    final nueva = f.conNumero(numero, vistos, origen: origen);
+    final nueva = f.conNumero(
+      numero,
+      vistos,
+      origen: origen,
+      descuadre: descuadre,
+    );
     return await _poner(
       c,
       f.id,
@@ -370,6 +376,7 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     DatosVistos vistos, {
     String? numero,
     String? origen,
+    Descuadre? descuadre,
   }) async {
     final c = await _abierta();
     if (c == null) throw const AvisoAnulado();
@@ -382,6 +389,7 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
           numero ?? (antes.recibida ? '' : antes.numero),
           vistos,
           origen: origen,
+          descuadre: descuadre,
         )
         .contestada(
           RespuestaPago.si,

@@ -1,14 +1,17 @@
 /// PA3 · Esperar el SMS del pago. Todos los mensajes, números y tarjetas son inventados.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/lector_sms.dart';
+import 'package:soliciviajemoto/features/pago/mi_pago.dart';
 import 'package:soliciviajemoto/features/pago/sms_pago.dart';
 
 import 'falsos.dart' hide guardado;
@@ -25,14 +28,32 @@ import 'pago_test.dart'
         verDatos;
 import 'pausa_test.dart' show pausa;
 
-/// Como el de una transferencia hecha, a la tarjeta que enseña `PagoFalso`.
+/// Tarda en decir qué se debe, mientras no se abra [puerta].
+class PagoLento extends PagoFalso {
+  Completer<void>? puerta;
+
+  @override
+  Future<Map<String, dynamic>> miPago({
+    required bool adelantado,
+    String? id,
+    String? pasos,
+  }) async {
+    await puerta?.future;
+    return super.miPago(adelantado: adelantado, id: id, pasos: pasos);
+  }
+}
+
+/// Como el de una transferencia hecha, a la tarjeta que enseña `PagoFalso`. Muy por delante: siempre es de después de ir a
+/// pagar.
 String sms({
   String numero = 'FALSO00000001',
   String monto = '500.00',
   String fin = '3333',
 }) =>
-    'Banco Inventado: La Transferencia fue completada. Fecha: 01/07/2027 Beneficiario: 0000XXXXXXXX$fin '
+    'Banco Inventado: La Transferencia fue completada. Fecha: 01/07/2099 Beneficiario: 9200XXXXXXXX$fin '
     'Ordenante: CUP Monto: $monto CUP Nro. Transaccion: $numero Saldo restante: CR 77.00 CUP';
+
+final enUsd = sms().replaceFirst('500.00 CUP', '500.00 USD');
 
 const smsSaldo =
     'Banco Inventado: La consulta de saldo fue completada. Fecha: 01/07/2027 Cuenta: 0000XXXXXXXX1111 '
@@ -81,6 +102,15 @@ class TelefonoConOrden extends TelefonoPagoFalso {
   }
 }
 
+/// Como el servidor de verdad: después del aviso, `mi_pago` ya dice que lo busca.
+class PagoQueLoApunta extends PagoFalso {
+  @override
+  Future<Map<String, dynamic>> avisarPago(String? numero) {
+    datos = {'estado': 'en_revision'};
+    return super.avisarPago(numero);
+  }
+}
+
 void main() {
   group('leer el SMS', () {
     test('una transferencia hecha: número, importe, fecha y tarjeta', () {
@@ -89,7 +119,7 @@ void main() {
       expect(r.numero, 'FALSO00000001');
       expect(r.importe, 500);
       expect(r.moneda, 'CUP');
-      expect(r.fecha, DateTime(2027, 7));
+      expect(r.fecha, momentoEnCuba(2099, 7, 1));
       expect(r.tarjetaFin, '3333');
     });
 
@@ -171,16 +201,179 @@ void main() {
     test('lo que no coincide con lo que se debe', () {
       const vistos = DatosVistos(importe: 500, moneda: 'CUP', tarjetaFin: '3333');
       expect(descuadre(leerSms(sms()), vistos), isNull);
-      expect(
-        descuadre(leerSms(sms(monto: '400.00')), vistos),
-        (importe: 400, tarjetaFin: null),
-      );
-      expect(
-        descuadre(leerSms(sms(fin: '9999')), vistos),
-        (importe: null, tarjetaFin: '9999'),
-      );
+      expect(descuadre(leerSms(sms(monto: '400.00')), vistos), (
+        importe: 400,
+        moneda: null,
+        tarjetaFin: null,
+      ));
+      expect(descuadre(leerSms(sms(fin: '9999')), vistos), (
+        importe: null,
+        moneda: null,
+        tarjetaFin: '9999',
+      ));
       // Sin saber qué debía, no se dice nada.
       expect(descuadre(leerSms(sms(fin: '9999')), const DatosVistos()), isNull);
+      // Otra de quien cobra no es un fallo.
+      expect(
+        descuadre(
+          leerSms(sms(fin: '9999')),
+          const DatosVistos(tarjetaFin: '3333', tarjetas: {'3333', '9999'}),
+        ),
+        isNull,
+      );
+      expect(descuadre(leerSms(enUsd), vistos), (
+        importe: 500,
+        moneda: 'USD',
+        tarjetaFin: null,
+      ));
+    });
+
+    test('cada cosa que no cuadra se dice, sin mandar pagar otra vez', () {
+      const casos = <(Descuadre, List<Desajuste>, String)>[
+        (
+          (importe: 300, moneda: null, tarjetaFin: null),
+          [Desajuste.deMenos],
+          'faltan 200 CUP',
+        ),
+        (
+          (importe: 600.5, moneda: null, tarjetaFin: null),
+          [Desajuste.deMas],
+          'sobran 100.5 CUP',
+        ),
+        (
+          (importe: 500, moneda: 'USD', tarjetaFin: null),
+          [Desajuste.otraMoneda],
+          'fue en USD y tu plan es en CUP',
+        ),
+        (
+          (importe: 300, moneda: null, tarjetaFin: '9999'),
+          [Desajuste.otraTarjeta, Desajuste.deMenos],
+          'acabada en 9999. La nuestra acaba en 3333',
+        ),
+      ];
+      for (final (d, cuales, dice) in casos) {
+        final r = explicarDescuadre(
+          d,
+          debe: 500,
+          moneda: 'CUP',
+          tarjetaFin: '3333',
+        );
+        expect([for (final (que, _) in r) que], cuales);
+        expect(r.first.$2, contains(dice));
+        for (final (_, texto) in r) {
+          expect(texto, contains('No pagues otra vez'));
+        }
+      }
+    });
+
+    test('a qué tarjeta fue, solo si el SMS lo deja claro', () {
+      String? fin(String destino) => leerSms(
+        'La Transferencia fue completada. $destino Monto: 500.00 CUP Nro. Transaccion: FALSO00000001',
+      ).tarjetaFin;
+      for (final destino in [
+        'Beneficiario: 9200XXXXXXXX3333',
+        'Beneficiario: 9200000000003333 Ordenante: CUP',
+        'Beneficiario 9200 **** **** 3333.',
+        'Beneficiario: 9200-0000-0000-3333',
+        // La suya no es a la que fue.
+        'Ordenante: 9200XXXXXXXX1111 Beneficiario: 9200XXXXXXXX3333',
+      ]) {
+        expect(fin(destino), '3333', reason: destino);
+      }
+      for (final destino in [
+        // El final tapado o recortado.
+        'Beneficiario: 9200XXXXXXXXXX33',
+        'Beneficiario: 920000003333XXXX',
+        'Beneficiario: 9200XXXXXXXX333',
+        'Beneficiario: XXXXXXXXXXXX3333',
+        // Una cuenta, un teléfono o un nombre no son la tarjeta.
+        'Beneficiario: 0598XXXXXXXX3333',
+        'Beneficiario: 5350003333',
+        'Beneficiario: Nombre Inventado 9200XXXXXXXX3333',
+        // La de quien paga.
+        'Ordenante: 9200XXXXXXXX1111',
+        'Cuenta: 9200XXXXXXXX1111',
+        // Dos distintas.
+        'Beneficiario: 9200XXXXXXXX3333 Beneficiario: 9200XXXXXXXX9999',
+      ]) {
+        expect(fin(destino), isNull, reason: destino);
+      }
+    });
+
+    test('con el saldo de varias cuentas detrás, sigue siendo su pago', () {
+      final r = leerSms(
+        '${sms()}; Cuenta: 0000XXXXXXXX2222 CR 5.00 USD; Cuenta: 0000XXXXXXXX1111 DB 900.00 CUP',
+      );
+      expect((r.tipo, r.importe, r.moneda), (TipoSms.pago, 500, 'CUP'));
+      expect(r.tarjetaFin, '3333');
+    });
+
+    test('la tarjeta que se retira a mitad del pago sigue siendo buena', () {
+      MiPago con(String tarjeta, {List<String> valen = const []}) =>
+          MiPago.desde({
+            'debe': true,
+            'plan': {'importe': 500, 'moneda': 'CUP', 'dias': 30},
+            'cobro': {'tarjeta': tarjeta},
+            'tarjetas_valen': valen,
+          });
+      DatosVistos vistos(MiPago p) => DatosVistos.de(p, adelantado: false);
+      final antes = vistos(con('0000111122223333'));
+      final ahora = vistos(con('0000111122224444'));
+      const f = FichaPago(id: 'x', orden: 1);
+      for (final ficha in [
+        // Copió la de antes y después el importe, con la nueva ya puesta.
+        f.conPaso('tarjeta', antes).conPaso('importe', ahora),
+        // Solo la miró y volvió a abrir.
+        f.conVista(antes).conVista(ahora),
+      ]) {
+        final leida = FichaPago.leer('x', ficha.aTexto());
+        expect(leida.datos.tarjetaFin, '4444');
+        expect(descuadre(leerSms(sms()), leida.datos), isNull);
+        expect(
+          descuadre(leerSms(sms(fin: '9999')), leida.datos)?.tarjetaFin,
+          '9999',
+        );
+      }
+      // Ni la vio en este teléfono: lo dice el servidor.
+      expect(descuadre(leerSms(sms()), ahora)?.tarjetaFin, '3333');
+      final dicha = con('0000111122224444', valen: ['3333']);
+      expect(descuadre(leerSms(sms()), vistos(dicha)), isNull);
+    });
+
+    test('solo se deja de preguntar si se sabe todo y cuadra', () {
+      DatosVistos tras(String? ultimoPago) => DatosVistos(
+        importe: 500,
+        moneda: 'CUP',
+        tarjetaFin: '3333',
+        ultimoPago: ultimoPago,
+      );
+      final vistos = tras('');
+      final desde = momentoEnCuba(2099, 7, 1, 23);
+      bool solo(String texto, [DatosVistos? v, DateTime? cuando]) =>
+          cuadra(leerSms(texto), v ?? vistos, desde: cuando ?? desde);
+      expect(solo(sms()), isTrue);
+      for (final (que, texto) in [
+        ('de menos', sms(monto: '300.00')),
+        ('de más', sms(monto: '700.00')),
+        ('otra tarjeta', sms(fin: '9999')),
+        ('otra moneda', enUsd),
+        ('sin tarjeta', sms().replaceFirst('Beneficiario', 'Para')),
+        ('sin moneda', sms().replaceFirst('500.00 CUP', '500.00')),
+        ('sin fecha', sms().replaceFirst('01/07/2099', '')),
+      ]) {
+        expect(solo(texto), isFalse, reason: que);
+      }
+      expect(solo(sms(), const DatosVistos(importe: 500)), isFalse);
+      // De antes de ir a pagar, o sin saber cuándo fue.
+      expect(solo(sms(), vistos, momentoEnCuba(2099, 7, 2)), isFalse);
+      expect(cuadra(leerSms(sms()), vistos, desde: null), isFalse);
+      // El de su último pago, pegado otra vez, no es el de ahora: tampoco si se confirmó ese mismo día.
+      String pago(int mes, int dia) =>
+          momentoEnCuba(2099, mes, dia, 12).toUtc().toIso8601String();
+      expect(solo(sms(), tras(pago(7, 3))), isFalse);
+      expect(solo(sms(), tras(pago(7, 1))), isFalse);
+      expect(solo(sms(), tras(null)), isFalse);
+      expect(solo(sms(), tras(pago(6, 1))), isTrue);
     });
   });
 
@@ -388,7 +581,7 @@ void main() {
       ..llego = true;
     await pulsar(tester, 'abrir-transfermovil');
     expect(telefono.aperturas, 1);
-    expect(find.text('¿Es este tu pago?'), findsOneWidget);
+    expect(find.text('Tu pago quedó registrado'), findsOneWidget);
   });
 
   testWidgets('al copiar ya se espera, por si abre Transfermóvil él', (
@@ -406,24 +599,16 @@ void main() {
     expect(lector.clave, 'u1/p1');
   });
 
-  testWidgets('permite: revisa, lo manda y no se guarda el mensaje ni el '
-      'saldo', (tester) async {
+  testWidgets('permite y cuadra: se manda sin preguntar, y no se guarda el '
+      'mensaje ni el saldo', (tester) async {
     final lector = LectorSmsFalso();
     final pago = PagoFalso();
     await pagando(tester, lector, pago: pago);
     await llega(tester, () => lector.llegaTexto(sms()));
-    expect(find.text('¿Es este tu pago?'), findsOneWidget);
-    expect(find.text('500 CUP'), findsOneWidget);
-    expect(find.text('termina en 3333'), findsOneWidget);
-    expect(find.text('FALSO00000001'), findsOneWidget);
+    expect(find.text('¿Es este tu pago?'), findsNothing);
     expect(find.textContaining('77'), findsNothing);
-    // Apuntado ya, por si se apaga aquí; sin mandar hasta que diga que es suyo.
-    expect(await guardado(), contains('FALSO00000001'));
     expect(await guardado(), isNot(contains('77.00')));
     expect(await guardado(), isNot(contains('Beneficiario')));
-    expect(pago.avisados, isEmpty);
-
-    await pulsar(tester, 'sms-es-mio');
     expect(pago.avisados, ['FALSO00000001']);
     expect(await guardado(), contains('"origen":"sms"'));
     expect(find.text('Tu pago quedó registrado'), findsOneWidget);
@@ -436,9 +621,8 @@ void main() {
     final lector = LectorSmsFalso();
     final pago = PagoFalso();
     await pagando(tester, lector, pago: pago);
-    await llega(tester, () => lector.llegaTexto(sms()));
     pago.sinRed = true;
-    await pulsar(tester, 'sms-es-mio');
+    await llega(tester, () => lector.llegaTexto(sms()));
     expect(clave('se-manda-solo'), findsOneWidget);
     expect(find.text('No pagues otra vez.'), findsOneWidget);
     expect(find.text('FALSO00000001'), findsOneWidget);
@@ -449,18 +633,14 @@ void main() {
     final lector = LectorSmsFalso();
     final pago = PagoFalso();
     await pagando(tester, lector, pago: pago);
-    await llega(tester, () => lector.llegaTexto(sms()));
+    await llega(tester, () => lector.llegaTexto(sms(monto: '35.00')));
     await pulsar(tester, 'sms-no-es');
     expect(await guardado(), isNot(contains('FALSO00000001')));
     expect(find.textContaining('Esperando tu SMS'), findsOneWidget);
     expect(lector.clave, 'u1/p1');
     expect(pago.avisados, isEmpty);
     // El bueno llega después.
-    await llega(
-      tester,
-      () => lector.llegaTexto(sms(numero: 'FALSO00000002')),
-    );
-    await pulsar(tester, 'sms-es-mio');
+    await llega(tester, () => lector.llegaTexto(sms(numero: 'FALSO00000002')));
     expect(pago.avisados, ['FALSO00000002']);
   });
 
@@ -476,7 +656,7 @@ void main() {
     expect(lector.pedido, antes);
 
     await pulsar(tester, 'sms-pegar');
-    expect(find.text('¿Es este tu pago?'), findsOneWidget);
+    expect(find.text('Tu pago quedó registrado'), findsOneWidget);
     expect(find.text('FALSO00000001'), findsOneWidget);
   });
 
@@ -516,7 +696,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(lector.pedido.where((p) => p == 'preguntar'), hasLength(1));
     await pulsar(tester, 'sms-seguir-esperando');
-    expect(find.text('¿Es este tu pago?'), findsOneWidget);
+    expect(find.text('Tu pago quedó registrado'), findsOneWidget);
   });
 
   testWidgets('«No permitir» y seguir: espera, con pegar a la vista', (
@@ -531,21 +711,22 @@ void main() {
     expect(find.textContaining('Esperando tu SMS'), findsOneWidget);
     expect(clave('pegar-sms'), findsOneWidget);
     await llega(tester, () => lector.llegaTexto(sms()));
-    expect(find.text('¿Es este tu pago?'), findsOneWidget);
+    expect(find.text('Tu pago quedó registrado'), findsOneWidget);
   });
 
-  testWidgets('el del pago llega con la pregunta de otro delante: no se pierde', (
-    tester,
-  ) async {
-    final lector = LectorSmsFalso();
-    await pagando(tester, lector);
-    await llega(tester, lector.llega);
-    expect(find.text('Llegó el SMS de tu pago'), findsOneWidget);
-    await llega(tester, () => lector.llegaTexto(sms()));
-    lector.abierta!.complete((como: RespuestaSms.permitido, texto: smsSaldo));
-    await tester.pumpAndSettle();
-    expect(find.text('¿Es este tu pago?'), findsOneWidget);
-  });
+  testWidgets(
+    'el del pago llega con la pregunta de otro delante: no se pierde',
+    (tester) async {
+      final lector = LectorSmsFalso();
+      await pagando(tester, lector);
+      await llega(tester, lector.llega);
+      expect(find.text('Llegó el SMS de tu pago'), findsOneWidget);
+      await llega(tester, () => lector.llegaTexto(sms()));
+      lector.abierta!.complete((como: RespuestaSms.permitido, texto: smsSaldo));
+      await tester.pumpAndSettle();
+      expect(find.text('Tu pago quedó registrado'), findsOneWidget);
+    },
+  );
 
   testWidgets('tocó tarde: el mensaje sigue en el teléfono', (tester) async {
     final lector = LectorSmsFalso();
@@ -654,7 +835,7 @@ void main() {
       lector.llegaTexto(sms());
     };
     await llega(tester, () => lector.llegaTexto(smsSaldo));
-    expect(find.text('¿Es este tu pago?'), findsOneWidget);
+    expect(find.text('Tu pago quedó registrado'), findsOneWidget);
   });
 
   testWidgets('el de un pago ya mandado no se usa', (tester) async {
@@ -679,6 +860,23 @@ void main() {
     expect(pago.avisados, ['FALSO00000001']);
   });
 
+  testWidgets('cuadra y ya estaba pagado con otro: se manda una sola vez', (
+    tester,
+  ) async {
+    final lector = LectorSmsFalso();
+    final pago = PagoLento()..conId = true;
+    await pagando(tester, lector, pago: pago);
+    final puerta = pago.puerta = Completer<void>();
+    pago.respuesta = {'estado': 'esperando', 'de_mas': true};
+    lector.llegaTexto(sms());
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    puerta.complete();
+    await tester.pumpAndSettle();
+    expect(pago.conIds.single['p_numero'], 'FALSO00000001');
+  });
+
   testWidgets('otro importe: se explica, no se apunta solo y se puede mandar', (
     tester,
   ) async {
@@ -686,7 +884,7 @@ void main() {
     final pago = PagoFalso();
     await pagando(tester, lector, pago: pago);
     await llega(tester, () => lector.llegaTexto(sms(monto: '400.00')));
-    expect(clave('sms-otro-importe'), findsOneWidget);
+    expect(find.textContaining('y tu plan es de 500 CUP: faltan'), findsOneWidget);
     expect(find.text('400 CUP'), findsOneWidget);
     expect(await guardado(), isNot(contains('FALSO00000001')));
     await pulsar(tester, 'sms-es-mio');
@@ -700,11 +898,40 @@ void main() {
     final pago = PagoFalso();
     await pagando(tester, lector, pago: pago);
     await llega(tester, () => lector.llegaTexto(sms(fin: '9999')));
-    expect(clave('sms-otra-tarjeta'), findsOneWidget);
-    expect(find.textContaining('termina en 3333'), findsOneWidget);
+    expect(find.textContaining('fue a otra tarjeta, acabada en 9999'), findsOneWidget);
+    expect(find.text('termina en 3333'), findsOneWidget);
     expect(find.text('termina en 9999'), findsOneWidget);
     await pulsar(tester, 'sms-es-mio');
     expect(pago.avisados, ['FALSO00000001']);
+    // Ya mandado se sigue diciendo, y no se le enseña a dónde pagar.
+    expect(find.text('Ese pago fue a otra tarjeta'), findsOneWidget);
+    expect(find.text('termina en 9999'), findsOneWidget);
+    expect(clave('abrir-transfermovil'), findsNothing);
+  });
+
+  testWidgets('en la lista está con otro importe: se le ofrece, y se explica', (
+    tester,
+  ) async {
+    final lector = LectorSmsFalso();
+    final pago = PagoFalso();
+    await pagando(tester, lector, pago: pago);
+    final hoy = DateTime.now();
+    final fecha =
+        '${'${hoy.day}'.padLeft(2, '0')}/${'${hoy.month}'.padLeft(2, '0')}/${hoy.year}';
+    await llega(
+      tester,
+      () => lector.llegaTexto(
+        'Ultimas operaciones: $fecha TRANSFERENCIA DB 300.00 CUP FALSO00000009',
+      ),
+    );
+    expect(find.text('No vemos uno de 500 CUP'), findsOneWidget);
+    expect(await guardado(), isNot(contains('FALSO')));
+    await pulsar(tester, 'sms-opcion-FALSO00000009');
+    expect(find.textContaining('y tu plan es de 500 CUP: faltan'), findsOneWidget);
+    expect(await guardado(), isNot(contains('FALSO')));
+    await pulsar(tester, 'sms-es-mio');
+    expect(pago.avisados, ['FALSO00000009']);
+    expect(find.text('Faltan 200 CUP'), findsOneWidget);
   });
 
   testWidgets('el banco dice que falló: el motivo, y se vuelve a pagar', (
@@ -764,7 +991,7 @@ void main() {
       ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
       ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
-    expect(find.text('¿Es este tu pago?'), findsOneWidget);
+    expect(find.text('Tu pago quedó registrado'), findsOneWidget);
   });
 
   testWidgets('en otra pantalla: al permitir se abre la del pago', (
@@ -777,7 +1004,7 @@ void main() {
       await pulsar(tester, 'boton-volver');
     }
     expect(clave('pagar-mi-plan'), findsOneWidget);
-    await llega(tester, () => lector.llegaTexto(sms()));
+    await llega(tester, () => lector.llegaTexto(sms(monto: '400.00')));
     expect(find.text('¿Es este tu pago?'), findsOneWidget);
     // Salir sin contestar no lo pierde.
     await pulsar(tester, 'boton-volver');
@@ -789,22 +1016,24 @@ void main() {
     final lector = LectorSmsFalso();
     await pagando(tester, lector);
     final memoria = await apagar(tester);
+    final pago = PagoQueLoApunta();
     lector
       ..respuestas.add((como: RespuestaSms.permitido, texto: sms()))
       ..llego = true;
-    await arrancarPago(tester, lector, memoria: memoria);
-    if (clave('sms-titulo').evaluate().isEmpty) {
+    await arrancarPago(tester, lector, pago: pago, memoria: memoria);
+    if (clave('titulo-pago').evaluate().isEmpty &&
+        clave('pagar-mi-plan').evaluate().isNotEmpty) {
       await pulsar(tester, 'pagar-mi-plan');
     }
-    expect(find.text('¿Es este tu pago?'), findsOneWidget);
+    expect(find.text('Tu pago quedó registrado'), findsOneWidget);
   });
 
-  testWidgets('Android cierra la app con el número leído: sigue escrito', (
+  testWidgets('Android cierra la app con el número elegido: sigue escrito', (
     tester,
   ) async {
     final lector = LectorSmsFalso();
     await pagando(tester, lector);
-    await llega(tester, () => lector.llegaTexto(sms()));
+    await llega(tester, () => lector.llegaTexto(smsLista));
     final memoria = await apagar(tester);
     await arrancarPago(tester, LectorSmsFalso(), memoria: memoria);
     await pulsar(tester, 'pagar-mi-plan');
@@ -874,7 +1103,8 @@ void main() {
 
   final finales = <String, void Function(LectorSmsFalso l)>{
     'preguntando': (l) => l.llega(),
-    'revisar': (l) => l.llegaTexto(sms()),
+    'cuadra': (l) => l.llegaTexto(sms()),
+    'revisar': (l) => l.llegaTexto(smsLista),
     'revisar, nada cuadra': (l) =>
         l.llegaTexto(sms(monto: '1400.00', fin: '9999')),
     'no permitió': (l) => l.llega(noPermite),

@@ -599,6 +599,59 @@ void main() {
     });
   }
 
+  for (final (noCuadra, dice, importe) in [
+    (
+      {'importe': 300},
+      'Faltan 200 CUP',
+      '300 CUP',
+    ),
+    (
+      {'importe': 650.5},
+      'Pagaste 150.5 CUP de más',
+      '650.5 CUP',
+    ),
+    (
+      {'importe': 500, 'moneda': 'USD'},
+      'Pagaste en otra moneda',
+      '500 USD',
+    ),
+    (
+      {'tarjeta': '9999'},
+      'Ese pago fue a otra tarjeta',
+      '500 CUP',
+    ),
+  ]) {
+    testWidgets('sin haber leído su SMS, el servidor dice: $dice', (
+      tester,
+    ) async {
+      await abrir(
+        tester,
+        Pago(
+          buscando([
+            {
+              'id': 'x1',
+              'estado': 'a_mano',
+              'numero': numero,
+              'importe': 500,
+              'moneda': 'CUP',
+              'no_cuadra': noCuadra,
+            },
+          ]),
+        ),
+      );
+      expect(find.text(dice), findsOneWidget);
+      expect(find.text(importe), findsOneWidget);
+      expect(find.text(numero), findsOneWidget);
+      expect(
+        find.textContaining(
+          noCuadra['importe'] == 300 ? 'No mandes' : 'No pagues otra vez',
+        ),
+        findsOneWidget,
+      );
+      expect(clave('empezar-a-pagar'), findsNothing);
+    });
+  }
+
   testWidgets('mientras es gratis no hay nada que pagar', (tester) async {
     await abrir(tester, Pago({'gratis': true}));
     expect(find.text('Ahora es gratis'), findsOneWidget);

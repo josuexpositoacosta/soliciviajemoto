@@ -146,7 +146,13 @@ class DatosDelPago extends StatelessWidget {
   Widget build(BuildContext context) => Tarjeta(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: datos,
+      children: [
+        for (final (i, d) in datos.indexed) ...[
+          if (i > 0)
+            Divider(height: 1, thickness: 1, color: Paleta.de(context).borde),
+          d,
+        ],
+      ],
     ),
   );
 }

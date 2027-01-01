@@ -138,7 +138,8 @@ class ConfirmaSms extends ConsumerWidget {
       tono: TonoNota.exito,
     );
     switch (espera.fase) {
-      case FaseSms.nada || FaseSms.esperando:
+      // La de cuadra la pinta PagarPantalla: se está mandando.
+      case FaseSms.nada || FaseSms.esperando || FaseSms.cuadra:
         return (const [], const []);
       case FaseSms.preguntando:
         return (
@@ -155,6 +156,14 @@ class ConfirmaSms extends ConsumerWidget {
       case FaseSms.revisar:
         final sms = espera.sms!;
         final mal = espera.descuadre;
+        final noCuadra = mal == null
+            ? const <(Desajuste, String)>[]
+            : explicarDescuadre(
+                mal,
+                debe: debe,
+                moneda: monedaDebe,
+                tarjetaFin: tarjetaNuestra,
+              );
         final moneda = sms.moneda ?? 'CUP';
         final soloNumero = sms.importe == null && sms.fecha == null;
         return (
@@ -164,49 +173,31 @@ class ConfirmaSms extends ConsumerWidget {
               '¿Es este tu pago?',
               soloNumero
                   ? 'Compáralo con tu SMS, letra a letra. Se confunden el 0 y la O.'
-                  : 'Mira el importe y la fecha.',
+                  : noCuadra.isEmpty
+                  ? 'Mira el importe y la fecha.'
+                  // Lo que pasa con el dinero se le dice al quedar registrado.
+                  : [
+                      for (final (_, texto) in noCuadra)
+                        '${texto.split('. ').first}.',
+                    ].join(' '),
             ),
-            if (mal?.importe != null && debe != null) ...[
-              Nota(
-                key: const Key('sms-otro-importe'),
-                texto:
-                    'Pagaste otro importe: tu plan es de ${dinero(debe, monedaDebe ?? 'CUP')}. Si es tu pago, mándalo y una persona '
-                    'decide cuántos días te tocan. No mandes lo que falta ni pagues otra vez.',
-                icono: Icons.warning,
-                tono: TonoNota.aviso,
-              ),
-              huecoPago,
-            ],
-            if (mal?.tarjetaFin != null && tarjetaNuestra != null) ...[
-              Nota(
-                key: const Key('sms-otra-tarjeta'),
-                texto:
-                    'Ese dinero fue a otra tarjeta: la nuestra termina en $tarjetaNuestra. Si es tu pago, mándalo y lo vemos '
-                    'contigo. No pagues otra vez sin hablar con nosotros.',
-                icono: Icons.credit_card,
-                tono: TonoNota.error,
-              ),
-              huecoPago,
-            ],
-            Tarjeta(
-              key: const Key('sms-datos'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (sms.importe case final importe?)
-                    DatoPago(
-                      'Importe',
-                      dinero(importe, moneda),
-                      grande: true,
-                    ),
-                  if (sms.fecha case final fecha?)
-                    DatoPago('Fecha', fechaLargaTexto(fecha, ahora)),
-                  if (sms.tarjetaFin case final fin?)
-                    DatoPago('Tarjeta', 'termina en $fin'),
-                  DatoPago('Número', sms.numero),
-                ],
-              ),
-            ),
+            DatosDelPago(key: const Key('sms-datos'), [
+              if (sms.importe case final importe?)
+                DatoPago(
+                  noCuadra.isEmpty ? 'Importe' : 'Pagaste',
+                  dinero(importe, moneda),
+                  grande: true,
+                ),
+              if (debe != null && noCuadra.isNotEmpty)
+                DatoPago('Tu plan', dinero(debe, monedaDebe ?? 'CUP')),
+              if (sms.tarjetaFin case final fin?)
+                DatoPago('Tarjeta', 'termina en $fin'),
+              if (mal?.tarjetaFin != null && tarjetaNuestra != null)
+                DatoPago('La nuestra', 'termina en $tarjetaNuestra'),
+              if (sms.fecha case final fecha?)
+                DatoPago('Fecha', fechaLargaTexto(fecha, ahora)),
+              DatoPago('Número', sms.numero),
+            ]),
             huecoPago,
             Nota(
               texto: espera.origen == 'lista'
@@ -240,8 +231,12 @@ class ConfirmaSms extends ConsumerWidget {
               Icons.receipt_long,
               debe == null
                   ? 'Hay varias iguales'
+                  : espera.sinCuadrar
+                  ? 'No vemos uno de ${dinero(debe, monedaDebe ?? 'CUP')}'
                   : 'Hay ${espera.opciones.length} de ${dinero(debe, monedaDebe ?? 'CUP')}',
-              'Toca la de tu plan.',
+              espera.sinCuadrar
+                  ? '¿Pusiste otro importe? Toca el tuyo.'
+                  : 'Toca la de tu plan.',
             ),
             ListaFilas(
               key: const Key('sms-opciones'),
@@ -263,8 +258,10 @@ class ConfirmaSms extends ConsumerWidget {
               ],
             ),
             huecoPago,
-            const Nota(
-              texto: '¿No sabes cuál? Elige la que creas: nosotros miramos cuál llegó a nuestra tarjeta.',
+            Nota(
+              texto: espera.sinCuadrar
+                  ? 'Si no es ninguno, puede tardar en salir. No pagues otra vez todavía.'
+                  : '¿No sabes cuál? Elige la que creas: nosotros miramos cuál llegó a nuestra tarjeta.',
               icono: Icons.info,
             ),
           ],

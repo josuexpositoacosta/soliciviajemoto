@@ -17,6 +17,7 @@ class AvisoPago {
     this.importe,
     this.tarjetaId,
     this.hace,
+    this.descuadre,
   });
 
   factory de(FichaPago f, {Duration? hace}) => AvisoPago(
@@ -25,9 +26,10 @@ class AvisoPago {
     numero: f.numero.isEmpty ? null : f.numero,
     origen: f.origen,
     deuda: f.datos.deuda,
-    importe: f.datos.importe,
+    importe: f.descuadre?.importe ?? f.datos.importe,
     tarjetaId: f.datos.tarjetaId,
     hace: hace,
+    descuadre: f.descuadre,
   );
 
   static const _origenes = {'sms', 'lista', 'escrito'};
@@ -39,14 +41,19 @@ class AvisoPago {
   /// `sms`, `lista` o `escrito`.
   final String? origen;
   final String? deuda;
+
+  /// Lo que pagó, si lo dice su SMS; si no, lo que se le enseñó.
   final num? importe;
   final String? tarjetaId;
 
   /// Cuánto hace que contestó, si se sabe.
   final Duration? hace;
 
-  /// Los datos de `avisar_pago`.
-  Map<String, dynamic> aParametros() => {
+  /// Lo que dice su SMS y no cuadra.
+  final Descuadre? descuadre;
+
+  /// Los datos de `avisar_pago`. [todo] en false: como los entiende un servidor sin L9.
+  Map<String, dynamic> aParametros({bool todo = true}) => {
     'p_id': id,
     'p_respuesta': respuesta.clave,
     if (numero case final numero?) ...{
@@ -58,6 +65,10 @@ class AvisoPago {
     'p_importe': ?importe,
     'p_tarjeta': ?tarjetaId,
     'p_hace_s': ?hace?.inSeconds,
+    if (todo) ...{
+      'p_moneda': ?descuadre?.moneda,
+      'p_tarjeta_fin': ?descuadre?.tarjetaFin,
+    },
   };
 }
 
@@ -138,9 +149,22 @@ class AvisosConId implements ServidorAvisos {
             )) ??
       await _repositorio.miPago(adelantado: adelantado);
 
+  Future<Map<String, dynamic>> _mandar(AvisoPago aviso) async {
+    final d = aviso.descuadre;
+    try {
+      return await _repositorio.avisarConId(aviso.aParametros());
+    } on PostgrestException catch (e) {
+      if (e.code != _noLoConoce || d?.moneda == null && d?.tarjetaFin == null) {
+        rethrow;
+      }
+      // Entiende el id, pero no lo que no cuadra: el aviso no espera por eso.
+      return await _repositorio.avisarConId(aviso.aParametros(todo: false));
+    }
+  }
+
   @override
   Future<ResultadoAviso> avisar(AvisoPago aviso, {bool solo = false}) async {
-    var r = await _conId(() => _repositorio.avisarConId(aviso.aParametros()));
+    var r = await _conId(() => _mandar(aviso));
     if (r == null) {
       // Sin id, uno sin número repetido se apuntaría a la deuda siguiente si esta ya se pagó.
       if (aviso.respuesta == RespuestaPago.no ||

@@ -889,7 +889,114 @@ mixin _Vistas on _Guiado {
     );
   }
 
+  /// Registrado, pero no como debía: qué pasó, las cifras y que no pague otra vez.
+  _Partes _noCuadraSuPago(
+    ({Desajuste que, num? pagado, num? debe, String moneda, String? nuestra}) n,
+  ) {
+    final d = _suDescuadre!;
+    final numero = _suNumero;
+    final otraTarjeta = n.que == Desajuste.otraTarjeta;
+    String importe(num v) => dinero(v, n.moneda);
+    final pago = switch (n.pagado) {
+      final num v => dinero(v, d.moneda ?? n.moneda),
+      null => null,
+    };
+    final plan = switch (n.debe) {
+      final num v => importe(v),
+      null => null,
+    };
+    // Solo con las dos cifras hay algo que falte o que sobre.
+    final resto = switch ((n.pagado, n.debe)) {
+      (final num a, final num b) => importe(((a - b).abs() * 100).round() / 100),
+      _ => '',
+    };
+    final ayuda = _hablar();
+    final (icono, titulo, dato, nota) = switch (n.que) {
+      Desajuste.otraTarjeta => (
+        Icons.credit_card,
+        'Ese pago fue a otra tarjeta',
+        null,
+        'No pagues otra vez todavía. Lo vemos contigo.',
+      ),
+      Desajuste.otraMoneda => (
+        Icons.warning,
+        'Pagaste en otra moneda',
+        null,
+        'No pagues otra vez todavía. Lo vemos contigo.',
+      ),
+      Desajuste.deMenos => (
+        Icons.warning,
+        'Faltan $resto',
+        'Faltan',
+        'No mandes lo que falta todavía. Te decimos aquí qué hacer.',
+      ),
+      Desajuste.deMas => (
+        Icons.info,
+        'Pagaste $resto de más',
+        'Sobran',
+        'No pagues otra vez. Te decimos aquí qué pasa con lo que sobra.',
+      ),
+    };
+    return (
+      [
+        ..._tramosAlFinal(),
+        EstadoPago(
+          icono: icono,
+          titulo: titulo,
+          texto: otraTarjeta
+              ? 'No nos llegó a nosotros.'
+              : 'Lo que pagaste quedó registrado.${_trabaja ? ' Sigue trabajando.' : ''}',
+          tono: otraTarjeta ? TonoNota.error : TonoNota.aviso,
+        ),
+        huecoPago,
+        DatosDelPago(key: Key('no-cuadra-${n.que.name}'), [
+          if (otraTarjeta) ...[
+            DatoPago('La de tu SMS', 'termina en ${d.tarjetaFin}'),
+            if (n.nuestra case final nuestra?)
+              DatoPago('La nuestra', 'termina en $nuestra'),
+          ],
+          if (pago != null) DatoPago('Pagaste', pago),
+          if (!otraTarjeta && plan != null) DatoPago('Tu plan', plan),
+          if (dato != null) DatoPago(dato, resto, grande: true),
+          if (numero != null) DatoPago('Número', numero),
+        ]),
+        huecoPago,
+        if (otraTarjeta) ...[
+          const Nota(
+            texto: 'Guarda ese SMS: tu banco lo necesita para reclamar.',
+            icono: Icons.account_balance,
+          ),
+          huecoPago,
+        ],
+        Nota(texto: nota, icono: Icons.back_hand, tono: TonoNota.aviso),
+        huecoPago,
+        if (numero == null)
+          _enlacePegar()
+        else
+          EnlaceAccion(
+            key: const Key('corregir-numero'),
+            texto: 'Corregir el número',
+            icono: Icons.edit,
+            alPulsar: () => _ir(VistaPago.numero),
+          ),
+        ..._notaMarcador(),
+        ..._notaFallo(),
+        if (_trabaja)
+          EnlaceAccion(
+            key: const Key('comprobar-pago'),
+            texto: _cargando ? 'Mirando…' : 'Mirar cómo va',
+            icono: Icons.refresh,
+            alPulsar: _cargando ? null : _cargar,
+          ),
+        ...ayuda,
+        ..._historial(),
+      ],
+      _pieRegistrado(_seguirOMirar),
+    );
+  }
+
   _Partes _esperando(PagoGuardado guardado) {
+    if (_noCuadra case final n?) return _noCuadraSuPago(n);
     final f = guardado.enCurso;
     final trabaja = _trabaja;
     final paso =
