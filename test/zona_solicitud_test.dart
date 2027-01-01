@@ -113,7 +113,7 @@ void main() {
       await tocar(tester, 'senalar-destino');
       // Se abre en la recogida: ahí no vale.
       await tocar(tester, 'boton-usar-punto');
-      expect(find.textContaining('Ahora marca la recogida'), findsOneWidget);
+      expect(find.text('Mueve el mapa hasta el destino.'), findsOneWidget);
       await senalarEnMapa(tester);
       await escribirReferencia(tester, 'Portal azul');
       await tocar(tester, 'boton-pedir-ofertas');

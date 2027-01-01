@@ -109,7 +109,7 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
       : !MapaCuba.cubre(_centro)
       ? 'Ese punto está fuera de Cuba.'
       : mismoSitio(widget.recogida, _centro)
-      ? 'Ahora marca la recogida. Mueve el mapa hasta el destino.'
+      ? 'Mueve el mapa hasta el destino.'
       : null;
 
   @override
@@ -311,7 +311,7 @@ class _ElegirPuntoPantallaState extends ConsumerState<ElegirPuntoPantalla> {
                       ? 'Mueve el mapa hasta que el pin quede en el sitio.'
                       : 'Cerca de ${aqui.completo}'),
               key: const Key('sitio-punto'),
-              maxLines: 2,
+              maxLines: noVale == null ? 2 : 5,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium,
             ),

@@ -527,7 +527,7 @@ void main() {
     );
     final antes = nuevo()
       ..recogerEn(_parque)
-      ..irA('Terminal', punto: _parque);
+      ..irA('Terminal', punto: const LatLng(22.42, -79.98));
     expect(antes.falta, isNull);
     ahora = ahora.add(const Duration(hours: 4));
     // Escribir algo más no la hace nueva.

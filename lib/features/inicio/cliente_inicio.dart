@@ -750,6 +750,13 @@ class _ClienteInicioState extends _Base
       icono: Icons.search,
       alPulsar: () => buscarYPedir(context, ref, cerca: _yo),
     );
+    final botonPrimero =
+        _apretado ||
+        ref.watch(
+          todoEnCursoProvider.select(
+            (todo) => todo.where((e) => e.asignada).length > 1,
+          ),
+        );
     final principal = conPedido
         ? [
             Boton(
@@ -764,10 +771,10 @@ class _ClienteInicioState extends _Base
         ? [..._sinEnviar(sinEnviar), cabeza]
         : [
             // Con poco sitio, el botón primero: debajo se saldría de la vista.
-            if (_apretado) boton,
+            if (botonPrimero) boton,
             cabeza,
             if (!sinSitio) ?cuadros,
-            if (!_apretado) boton,
+            if (!botonPrimero) boton,
             if (sinSitio) resumen,
             Atajos(cerca: _yo),
           ];

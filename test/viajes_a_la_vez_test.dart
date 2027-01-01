@@ -13,6 +13,7 @@ import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'falsos.dart';
 import 'ofertas_test.dart' show conOfertas;
 import 'pedidos_falso.dart';
+import 'pedir_test.dart' show tocar;
 import 'viajes_acordados_test.dart' show abrir, acordar, clave, conDos;
 
 ProviderContainer _caja(WidgetTester tester) =>
@@ -193,4 +194,64 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2 precios'), findsOneWidget);
   });
+
+  for (final (escala, alto) in [(1.0, 640.0), (1.4, 640.0), (2.0, 780.0)]) {
+    for (final cuantos in [0, 1, 3, 5]) {
+      testWidgets(
+        'con $cuantos y la letra al ${escala * 100} % en 360 dp, se llega al último y a pedir otro',
+        (tester) async {
+          movil(tester, alto: alto);
+          final p = PedidosFalso();
+          for (var i = 0; i < cuantos; i++) {
+            acordar(tester, p, 'v$i', 'Ana Inventada', Duration(hours: i + 1));
+          }
+          await abrir(tester, p, escala: escala);
+          expect(tester.takeException(), isNull);
+          if (cuantos > 0) {
+            await traer(tester, 'cancelar-v${cuantos - 1}');
+            await tocar(tester, 'cancelar-v${cuantos - 1}');
+            await tocar(tester, 'confirmar-si');
+            // Ese y ningún otro.
+            expect(
+              [
+                for (final s in p.solicitudes.values)
+                  if (s.estado == EstadoSolicitud.cancelada) s.id,
+              ],
+              ['v${cuantos - 1}'],
+            );
+          }
+          await traer(tester, 'boton-pedir');
+          expect(clave('boton-pedir').hitTestable(), findsOneWidget);
+        },
+      );
+    }
+  }
+
+  testWidgets(
+    'esperando precios con otro viaje acordado: también se pide el teléfono, y nada se tapa',
+    (tester) async {
+      movil(tester);
+      final p = PedidosFalso()
+        ..solicitudes['s1'] = Solicitud(
+          id: 's1',
+          estado: EstadoSolicitud.abierta,
+          caducaEn: tester.binding.clock.now().add(const Duration(minutes: 20)),
+          destino: 'Hospital',
+        );
+      acordar(tester, p, 'otro', 'Marcos Ruiz', const Duration(hours: 5));
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        pedidos: p,
+        perfil: PerfilFalso(),
+        memoria: const {'marca.telefonoPreguntado': ''},
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Esperando precios'), findsOneWidget);
+      expect(find.text('Poner mi teléfono'), findsOneWidget);
+      await tocar(tester, 'boton-volver');
+      expect(clave('pedido-en-curso'), findsOneWidget);
+      expect(clave('llamar-otro'), findsOneWidget);
+    },
+  );
 }
