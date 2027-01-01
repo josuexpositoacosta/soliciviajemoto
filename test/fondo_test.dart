@@ -76,10 +76,12 @@ void main() {
     tester,
   ) async {
     await abrir(tester, 'xiaomi');
-    await tocar(tester, 'fondo-inicio');
-    expect(abiertos, ['abrirInicio']);
+    // De uno en uno.
+    expect(clave('fondo-inicio'), findsNothing);
     await tocar(tester, 'fondo-bateria-activado');
     expect(clave('fondo-bateria'), findsNothing);
+    await tocar(tester, 'fondo-inicio');
+    expect(abiertos, ['abrirInicio']);
     await tocar(tester, 'fondo-inicio-activado');
     expect(clave('tarjeta-fondo'), findsNothing);
   });

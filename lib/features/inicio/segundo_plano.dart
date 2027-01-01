@@ -144,7 +144,8 @@ class TarjetaFondo extends ConsumerWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
-          for (final a in fondo.faltan) ...[
+          // De uno en uno: al resolver este sale el siguiente.
+          for (final a in fondo.faltan.take(1)) ...[
             Text(fondo.frase(a), style: TextStyle(color: p.tenue)),
             Boton(
               key: Key('fondo-${a.name}'),
