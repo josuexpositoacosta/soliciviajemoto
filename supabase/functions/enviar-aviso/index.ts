@@ -1,11 +1,11 @@
 // Pasa a Firebase los avisos con la app cerrada (docs/03-datos.md). Solo la llama la base de datos, desde privado.avisar_telefono(), con la
-// clave AVISOS_CLAVE. A Google solo le llega de qué tipo es el aviso: el texto lo pone la app.
+// clave AVISOS_CLAVE. A Google solo le llega de qué tipo es el aviso y, si se confirmó un pago, hasta qué día: el texto lo pone la app.
 //
 // Secretos de la función, nunca en el repositorio: AVISOS_CLAVE y FIREBASE_CUENTA_SERVICIO (el JSON entero de la cuenta de servicio).
 import { Buffer } from "node:buffer";
 import { createHash, createSign, timingSafeEqual } from "node:crypto";
 
-type Aviso = { tipo: string; segundos: number; codigos: string[] };
+type Aviso = { tipo: string; hasta?: string; segundos: number; codigos: string[] };
 
 const resumen = (texto: string) => createHash("sha256").update(texto).digest();
 
@@ -45,9 +45,9 @@ async function mandar(url: string, autorizacion: string, aviso: Aviso, codigo: s
     body: JSON.stringify({
       message: {
         token: codigo,
-        data: { tipo: aviso.tipo },
-        // Con el mismo collapse_key, al volver internet solo llega el último.
-        android: { priority: "HIGH", ttl: `${aviso.segundos}s`, collapse_key: aviso.tipo },
+        data: { tipo: aviso.tipo, hasta: aviso.hasta },
+        // Con el mismo collapse_key, al volver internet solo llega el último. «pago» y «pago_mal» lo comparten.
+        android: { priority: "HIGH", ttl: `${aviso.segundos}s`, collapse_key: aviso.tipo.split("_")[0] },
       },
     }),
   });

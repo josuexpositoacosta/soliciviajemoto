@@ -182,11 +182,16 @@ Si algo de eso falla, el pedido y el aviso en vivo siguen igual.
 | `pedido` | Conductor | Un cliente le eligió | `avi_elegido` | Inicio |
 | `viaje` | Conductor | Aceptan su oferta | `avi_elegido` | Inicio, con su viaje |
 | `ayuda` | Conductor | Alguien pide ayuda cerca (los mismos 20 del aviso en vivo) | `avi_ayuda` | La ayuda |
+| `pago` | Conductor | Se confirma su pago, por un administrador o solo | `avi_pago` | «Mis pagos» |
+| `pago_mal` | Conductor | Un administrador rechaza su pago o su aviso de pago, o deshace uno confirmado, y le toca hacer algo | `avi_pago` | «Mis pagos» |
 | `precio` | Cliente | Oferta nueva, no al retirarla | `avi_precio` | Las ofertas |
 | `llego` | Cliente | «Ya llegué» | `avi_llego` | Su viaje |
 
 - `avi_minutos` (30): lo que espera un aviso a que vuelva internet. Del mismo tipo llega solo el último.
-- **Por Google pasa solo el tipo.** El texto lo pone la app, sin nombres, teléfonos ni sitios. Con la app delante no sale.
+- Los del pago salen de `privado.avisar_pago_decidido()`, al apuntar cada decisión en `pagos_cambios` o `esperas_cambios`: uno por decisión. Juntar
+  pagos o repetir la orden no manda otro. `pago_mal` no sale si otro pago confirmado lo tiene al día (un duplicado), ni al rechazar uno mientras
+  queda otro suyo por mirar: la misma regla con la que `mi_pago` calla un rechazo. Una app que no conoce el tipo no enseña nada.
+- **Por Google pasa solo el tipo** y, con `pago`, el día hasta el que llega el plan. El texto lo pone la app, sin nombres, teléfonos ni sitios. Con la app delante no sale.
 - `privado.codigos_aviso`: uno por sesión, que es una cuenta en un teléfono. No lo lee nadie. Se escribe con `apuntar_codigo_aviso(p_codigo)` y se quita
   con `quitar_codigo_aviso()`; se va solo al cerrar la sesión, al borrar la cuenta y cuando Firebase dice que ya no vale (`olvidar_codigos_aviso`, solo
   para la función). Si ese teléfono entra con otra cuenta, pasa a la nueva.
@@ -208,7 +213,7 @@ Prueba de la función, antes de desplegarla: `deno test --no-lock --allow-env su
 
 1. App: `lib/features/avisos/`, `AvisosFirebase.kt` y su prueba, y lo que los nombra en `app.dart`, `main.dart`, `funciones.dart`, `copia_local.dart`,
    `MainActivity.kt`, `AndroidManifest.xml`, `build.gradle.kts` y `pruebas.yml`.
-2. Servidor: una migración que quite la línea de `avisar()`, las cuatro funciones, la tabla `privado.codigos_aviso` y la función `avisos` con sus ajustes;
+2. Servidor: una migración que quite la línea de `avisar()`, las cinco funciones, los dos triggers del pago, la tabla `privado.codigos_aviso` y la función `avisos` con sus ajustes;
    `supabase/functions/enviar-aviso` y su apartado de `config.toml`; y los secretos.
 
 ## Archivo de viajes (4.3)
@@ -271,7 +276,7 @@ Lo de Negocios, Actividades y avisos sale apagado. Los plazos son los de partida
 | Actividades y propuestas (`actividades`) | Nombre, sitio con su punto, detalle y horario; quién la propuso, cuándo la mandó y el motivo si no se publicó | Quién la propuso solo lo ve control | Publicadas y sin revisar: 1 día después de acabar (las que se repiten, mientras sigan); quitadas: 1 día (`lim_actividades_dias`). Rechazadas: 30 días (`lim_propuestas_dias`). Al borrar la cuenta, queda sin autor |
 | Fotos de negocios (`privado.negocio_fotos`) | Un JPEG de hasta 60 KB: la que se ve y, como mucho, la que espera revisión | La gente, la publicada; el dueño y control, también la otra | La sustituida o quitada, también por control, se borra al momento; si la quita control, queda el motivo hasta que el dueño pone otra (`foto_motivo`). Con el negocio: a medias o rechazado, 90 días (`lim_borradores_dias`); vencido sin renovar, 12 meses (`lim_vencidos_meses`). Una foto nueva sin mandar, 90 días |
 | Fotos mandadas (`privado.negocio_fotos_dia`) | Cuántas mandó cada persona el último día que mandó, para el tope | Nadie | Hasta borrar la cuenta |
-| Código de avisos de Firebase (`privado.codigos_aviso`) | A qué teléfono mandar los avisos de cada sesión. **Por Google pasa solo el tipo de aviso** | Nadie, ni su dueño ni control | Hasta cerrar la sesión, borrar la cuenta o que Firebase diga que ya no vale ([avisos](#avisos-con-la-app-cerrada-71)) |
+| Código de avisos de Firebase (`privado.codigos_aviso`) | A qué teléfono mandar los avisos de cada sesión. **Por Google pasa solo el tipo de aviso** y, si se confirma un pago, hasta qué día llega el plan | Nadie, ni su dueño ni control | Hasta cerrar la sesión, borrar la cuenta o que Firebase diga que ya no vale ([avisos](#avisos-con-la-app-cerrada-71)) |
 
 ## Borrar la cuenta
 

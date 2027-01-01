@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,10 +12,15 @@ import 'package:soliciviajemoto/features/avisos/avisos_firebase.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
+import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/licencia/licencia_pantalla.dart';
+import 'package:soliciviajemoto/features/pago/mis_pagos_pantalla.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 import 'conductor_test.dart' show cercana, conductor;
 import 'falsos.dart';
+import 'inicio_test.dart' as inicio;
+import 'licencia_test.dart' show activa, caducada;
 import 'pedidos_falso.dart';
 import 'pedido_sin_red_test.dart' show conAbierta;
 import 'pedir_test.dart' show tocar;
@@ -200,8 +207,9 @@ void main() {
   /// La app entera, con la función encendida después de abrir.
   Future<void> encender(WidgetTester tester) async {
     contestar(tester);
+    // La primera pantalla, que en pausa no es el inicio.
     await ProviderScope.containerOf(
-          tester.element(find.byType(InicioPantalla, skipOffstage: false)),
+          tester.element(find.byType(Navigator).first),
         )
         .read(almacenFuncionesProvider)
         .recibir('u1', funciones: {'v': '1', 'avisos': <String, dynamic>{}});
@@ -210,10 +218,15 @@ void main() {
 
   /// Tocan un aviso con la app viva.
   Future<void> avisar(WidgetTester tester) async {
-    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-      canalAvisos.name,
-      const StandardMethodCodec().encodeMethodCall(const MethodCall('tocado')),
-      (_) {},
+    // Sin esperarla: el del pago no contesta hasta pintar otra vez la pantalla.
+    unawaited(
+      tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        canalAvisos.name,
+        const StandardMethodCodec().encodeMethodCall(
+          const MethodCall('tocado'),
+        ),
+        (_) {},
+      ),
     );
     await tester.pumpAndSettle();
   }
@@ -246,6 +259,106 @@ void main() {
     await avisar(tester);
     expect(pestana(), 0);
   });
+
+  /// Con «Mis pagos» vacío: aquí solo importa que se abra.
+  Future<(LicenciaFalsa, PagoFalso)> conPlan(
+    WidgetTester tester,
+    Licencia plan,
+  ) async {
+    movil(tester);
+    final licencia = LicenciaFalsa(plan);
+    final pago = PagoFalso()..paginas[null] = {'filas': <Object>[]};
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      perfil: inicio.conductor(),
+      licencia: licencia,
+      pago: pago,
+    );
+    await encender(tester);
+    return (licencia, pago);
+  }
+
+  testWidgets('«Pago confirmado» abre sus pagos, una vez y con lo de ahora', (
+    tester,
+  ) async {
+    final (licencia, pago) = await conPlan(tester, activa);
+    final antes = licencia.consultas;
+    tocado = 'pago';
+    await avisar(tester);
+    expect(find.byType(MisPagosPantalla), findsOneWidget);
+    expect(licencia.consultas, antes + 1);
+    expect(pago.desdes, [null]);
+
+    tocado = 'pago';
+    await avisar(tester);
+    expect(pago.desdes, [null, null]);
+    await tocar(tester, 'boton-volver');
+    expect(find.byType(MisPagosPantalla), findsNothing);
+    expect(find.byType(InicioPantalla), findsOneWidget);
+  });
+
+  testWidgets('«Pago confirmado» con la app cerrada: la abre y quedan encima', (
+    tester,
+  ) async {
+    await conPlan(tester, activa);
+    final memoria = await guardado();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    tocado = 'pago';
+    await arrancar(
+      tester,
+      AuthFalso(conSesion: AuthFalso.yunior),
+      perfil: inicio.conductor(),
+      licencia: LicenciaFalsa(activa),
+      pago: PagoFalso()..paginas[null] = {'filas': <Object>[]},
+      memoria: memoria,
+    );
+    expect(tocado, isNull);
+    expect(find.byType(MisPagosPantalla), findsOneWidget);
+  });
+
+  testWidgets('«Pago confirmado» en pausa: sale de ella y sus pagos siguen '
+      'encima', (tester) async {
+    final (licencia, _) = await conPlan(tester, caducada);
+    expect(find.byType(LicenciaPantalla), findsOneWidget);
+    licencia.licencia = activa;
+    tocado = 'pago';
+    await avisar(tester);
+    expect(find.byType(MisPagosPantalla), findsOneWidget);
+    await tocar(tester, 'boton-volver');
+    expect(find.byType(InicioPantalla), findsOneWidget);
+  });
+
+  testWidgets('«Hay un problema con tu pago»: entra en pausa y sus pagos '
+      'siguen encima. Sin red, también se abren', (tester) async {
+    final (licencia, _) = await conPlan(tester, activa);
+    licencia.licencia = caducada;
+    tocado = 'pago_mal';
+    await avisar(tester);
+    expect(find.byType(MisPagosPantalla), findsOneWidget);
+    await tocar(tester, 'boton-volver');
+    expect(find.byType(LicenciaPantalla), findsOneWidget);
+
+    licencia.sinRed = true;
+    tocado = 'pago_mal';
+    await avisar(tester);
+    expect(find.byType(MisPagosPantalla), findsOneWidget);
+  });
+
+  testWidgets(
+    'el aviso de un pago, con la cuenta de un cliente, no abre nada',
+    (tester) async {
+      movil(tester);
+      await arrancar(tester, AuthFalso(conSesion: AuthFalso.yunior));
+      await encender(tester);
+      tocado = 'pago_mal';
+      await avisar(tester);
+      expect(tocado, isNull);
+      expect(find.byType(MisPagosPantalla), findsNothing);
+      expect(find.byType(InicioPantalla), findsOneWidget);
+    },
+  );
 
   final titulo = find.descendant(
     of: find.byKey(const Key('sin-solicitudes')),

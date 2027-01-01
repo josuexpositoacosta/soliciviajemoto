@@ -10,10 +10,13 @@ import com.google.firebase.messaging.RemoteMessage
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.text.ParseException
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 /**
- * Los avisos que manda el servidor por Firebase, también con la app cerrada. Solo llega de qué tipo es; el texto está aquí y se lee
- * con la pantalla bloqueada. Cómo quitarlo todo: docs/03-datos.md, «Avisos con la app cerrada».
+ * Los avisos que manda el servidor por Firebase, también con la app cerrada. Solo llega de qué tipo es y, si se confirmó un pago, el día
+ * hasta el que llega el plan; el texto está aquí y se lee con la pantalla bloqueada. Cómo quitarlo todo: docs/03-datos.md, «Avisos con la app cerrada».
  */
 class AvisosFirebase : FirebaseMessagingService() {
     override fun onMessageReceived(mensaje: RemoteMessage) {
@@ -28,17 +31,31 @@ class AvisosFirebase : FirebaseMessagingService() {
         val tipo = mensaje.data["tipo"]
         // Uno que esta versión no conoce no se enseña.
         val aviso = CanalAvisos.AVISOS[tipo] ?: return
+        if (tipo == "pago") {
+            // Los recordatorios de antes ya no dicen la verdad. Si falta alguno, se vuelve a poner al abrir la app.
+            // Con «pago_mal» se quedan: el plan vence cuando vencía, y quien no abra la app tiene que enterarse.
+            RecordatorioPago.programar(this, emptyList())
+            RecordatorioPago.programarPago(this, null)
+        }
         Alarmas.mostrar(
             this,
-            CANAL,
+            if (aviso.delPlan) RecordatorioPago.CANAL else CANAL,
             aviso.numero,
             aviso.titulo,
-            aviso.texto,
-            urgente = true,
+            mensaje.data["hasta"]?.let(::hastaCuando) ?: aviso.texto,
+            urgente = !aviso.delPlan,
             orden = Intent(this, MainActivity::class.java)
                 .setAction(CanalAvisos.ABRIR + tipo)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         )
+    }
+
+    /** De «2027-02-04». null si no se entiende: vale el texto sin día. */
+    private fun hastaCuando(dia: String): String? = try {
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(dia)
+            ?.let { "Tu plan llega hasta el ${SimpleDateFormat("d 'de' MMMM", Locale("es")).format(it)}." }
+    } catch (_: ParseException) {
+        null
     }
 
     private companion object {
@@ -48,7 +65,8 @@ class AvisosFirebase : FirebaseMessagingService() {
 
 /** Une los avisos con Dart (lib/features/avisos/avisos_firebase.dart). */
 class CanalAvisos(private val contexto: Context, motor: FlutterEngine) {
-    class Textos(val numero: Int, val titulo: String, val texto: String)
+    /** [delPlan]: sale con los demás avisos del plan, sin asomar por arriba. */
+    class Textos(val numero: Int, val titulo: String, val texto: String, val delPlan: Boolean = false)
 
     private val canal = MethodChannel(motor.dartExecutor.binaryMessenger, "soliciviajemoto/avisos")
 
@@ -99,6 +117,9 @@ class CanalAvisos(private val contexto: Context, motor: FlutterEngine) {
             "ayuda" to Textos(ServicioTurno.AYUDA, "Alguien pide ayuda cerca", "Toca para ver si puedes ir."),
             "precio" to Textos(7412, "Tienes un precio nuevo", "Toca para verlo."),
             "llego" to Textos(7413, "Tu conductor llegó", "Te espera en el punto de recogida."),
+            // El mismo número: lo último que se decidió sustituye a lo de antes.
+            "pago" to Textos(7414, "Pago confirmado", "Tu plan está al día. Toca para verlo.", delPlan = true),
+            "pago_mal" to Textos(7414, "Hay un problema con tu pago", "Toca para ver qué hacer.", delPlan = true),
         )
 
         private var tocado: String? = null
