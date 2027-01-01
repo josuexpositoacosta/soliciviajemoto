@@ -19,6 +19,7 @@ import 'package:soliciviajemoto/features/pago/pagar_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/pago/recordatorios.dart';
 import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
+import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// Raíz de la app: tema (oscuro o claro según el teléfono) y navegación.
 class SoliciViajeMotoApp extends ConsumerWidget {
@@ -32,8 +33,11 @@ class SoliciViajeMotoApp extends ConsumerWidget {
     bool yaPago = false,
   }) async {
     final guardado = ref.read(pagoGuardadoProvider.notifier);
+    // Mientras se abre por el SMS pudo tocar «Ya pagué»: no se pierde.
+    guardado.yaPagoAlAbrir |= yaPago;
     if (guardado.abriendoPantalla) return;
     guardado.abriendoPantalla = true;
+    final usuario = ref.read(usuarioConPerfilProvider);
     try {
       await ref.read(licenciaProvider.future);
     } on Object {
@@ -42,15 +46,21 @@ class SoliciViajeMotoApp extends ConsumerWidget {
     // El router cambia de página en el fotograma siguiente.
     await WidgetsBinding.instance.endOfFrame;
     await WidgetsBinding.instance.endOfFrame;
-    guardado.abriendoPantalla = false;
-    if (!context.mounted || guardado.pantallaAbierta) return;
+    final conYaPago = guardado.yaPagoAlAbrir;
+    guardado.abriendoPantalla = guardado.yaPagoAlAbrir = false;
+    // Salió o entró otra cuenta mientras tanto: ese aviso no era suyo.
+    if (!context.mounted ||
+        guardado.pantallaAbierta ||
+        ref.read(usuarioConPerfilProvider) != usuario) {
+      return;
+    }
     final contexto = ref
         .read(routerProvider)
         .routerDelegate
         .navigatorKey
         .currentContext;
     if (contexto != null && contexto.mounted) {
-      PagarPantalla.abrir(contexto, yaPago: yaPago);
+      PagarPantalla.abrir(contexto, yaPago: conYaPago);
     }
   }
 
@@ -87,8 +97,8 @@ class SoliciViajeMotoApp extends ConsumerWidget {
     ref.listen(esperaSmsProvider.select((e) => e.fase), (_, fase) {
       if (fase.abre) unawaited(_abrirPago(context, ref));
     });
-    ref.listen(yaPagueEnElAvisoProvider, (_, veces) {
-      if (veces > 0) unawaited(_abrirPago(context, ref, yaPago: true));
+    ref.listen(tocoUnAvisoProvider, (_, t) {
+      if (t.veces > 0) unawaited(_abrirPago(context, ref, yaPago: t.yaPago));
     });
     return MaterialApp.router(
       title: 'SoliciViajeMoto',

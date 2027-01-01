@@ -58,7 +58,7 @@ abstract class AvisoDePasos {
   Future<void> quitar();
 
   /// Lo que tocó en el aviso: `siguiente`, `atras`, `copiar`, `datos` («Ir a los datos») o `ya_pague`. Los cuatro primeros ya
-  /// cambiaron el paso.
+  /// cambiaron el paso. Y `abrir_pago`, el recordatorio de un pago a medias.
   Stream<String> get toques;
 }
 
@@ -127,13 +127,14 @@ final salirDelBancoProvider = Provider<SalirDelBanco>(
   (ref) => SalirDelBancoAndroid(),
 );
 
-/// Cuántas veces tocó «Ya pagué» en el aviso. Abre la app, quizá desde cerrada: lo escucha `app.dart` para llevarle a su pago. Se
-/// empieza a escuchar con la cuenta ya leída, que hasta entonces Android lo guarda.
-class YaPagueEnElAviso extends Notifier<int> {
+/// Cuántas veces tocó un aviso que lleva a su pago, y si el último fue «Ya pagué» o el recordatorio, que solo lo abre
+/// (`RecordatorioPago.kt`). Abre la app, quizá desde cerrada: lo escucha `app.dart`. Se empieza a escuchar con la cuenta ya
+/// leída, que hasta entonces Android lo guarda.
+class TocoUnAviso extends Notifier<({int veces, bool yaPago})> {
   String? _usuario;
 
   @override
-  int build() {
+  ({int veces, bool yaPago}) build() {
     final aviso = ref.watch(avisoDePasosProvider);
     final id = ref.watch(usuarioConPerfilProvider);
     // Salió o entró otra cuenta: esos pasos eran de la anterior.
@@ -141,14 +142,15 @@ class YaPagueEnElAviso extends Notifier<int> {
     _usuario = id;
     if (id != null) {
       final oye = aviso.toques
-          .where((t) => t == 'ya_pague')
-          .listen((_) => state++);
+          .where((t) => t == 'ya_pague' || t == 'abrir_pago')
+          .listen(
+            (t) => state = (veces: state.veces + 1, yaPago: t == 'ya_pague'),
+          );
       ref.onDispose(() => unawaited(oye.cancel()));
     }
-    return 0;
+    return (veces: 0, yaPago: false);
   }
 }
 
-final yaPagueEnElAvisoProvider = NotifierProvider<YaPagueEnElAviso, int>(
-  YaPagueEnElAviso.new,
-);
+final tocoUnAvisoProvider =
+    NotifierProvider<TocoUnAviso, ({int veces, bool yaPago})>(TocoUnAviso.new);

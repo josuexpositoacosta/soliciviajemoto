@@ -26,8 +26,6 @@ class AvisosFirebase : FirebaseMessagingService() {
             if (FirebaseApp.getApps(this).isNotEmpty()) FirebaseMessaging.getInstance().deleteToken()
             return
         }
-        // Con la app delante ya lo cuenta la pantalla.
-        if (CanalTurno.pantalla?.aLaVista == true) return
         val tipo = mensaje.data["tipo"]
         // Uno que esta versión no conoce no se enseña.
         val aviso = CanalAvisos.AVISOS[tipo] ?: return
@@ -37,6 +35,8 @@ class AvisosFirebase : FirebaseMessagingService() {
             RecordatorioPago.programar(this, emptyList())
             RecordatorioPago.programarPago(this, null)
         }
+        // Con la app delante ya lo cuenta la pantalla.
+        if (CanalTurno.pantalla?.aLaVista == true) return
         Alarmas.mostrar(
             this,
             if (aviso.delPlan) RecordatorioPago.CANAL else CANAL,

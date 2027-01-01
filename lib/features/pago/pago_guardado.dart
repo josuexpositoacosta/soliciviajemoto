@@ -160,6 +160,9 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
   /// Se va a abrir en cuanto haya dónde.
   bool abriendoPantalla = false;
 
+  /// Y quien la abre ya dijo «Ya pagué» en el aviso.
+  bool yaPagoAlAbrir = false;
+
   /// Termina cuando ya se leyó lo guardado.
   Future<void> get listo => _carga;
 

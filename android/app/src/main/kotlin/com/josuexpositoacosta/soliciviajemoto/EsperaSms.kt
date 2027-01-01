@@ -8,6 +8,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import com.google.android.gms.auth.api.phone.SmsRetriever
 import com.google.android.gms.common.ConnectionResult
@@ -19,8 +21,8 @@ import com.google.android.gms.common.api.Status
  * Espera el SMS del pago con SMS User Consent de Google: sin permiso de leer mensajes, Android enseña uno solo y la persona
  * decide. Solo se pide el remitente del pago.
  *
- * Lo guardado es de quién es la espera y cuándo empezó, con el contador del teléfono y no con su hora. Del mensaje no se
- * guarda ni se apunta nada: va una vez a Dart, sin el saldo (lib/features/pago/espera_sms.dart).
+ * Lo guardado es de quién es la espera y cuándo empezó, con el contador del teléfono; la hora solo vale para saber, al encenderlo,
+ * si es reciente. Del mensaje no se guarda ni se apunta nada: va una vez a Dart, sin el saldo (lib/features/pago/espera_sms.dart).
  */
 object EsperaSms {
     private const val REMITENTE = "PAGOxMOVIL"
@@ -47,6 +49,16 @@ object EsperaSms {
     /** Cuándo empezó la más vieja de las que se renovaron antes de acabar. */
     private const val ANTERIOR = "anterior"
     private const val LLEGO = "llego"
+
+    /** La última vez que la persona estuvo en la app, por el reloj, y en qué encendido del teléfono. */
+    private const val PARED = "pared"
+    private const val ARRANQUE = "arranque"
+
+    /** Con el teléfono apagado más que esto, no se vuelve a esperar hasta que abra su pago. */
+    private const val RECIENTE_MS = 24 * 60 * 60_000L
+
+    /** Menos que lo que Android deja a un receptor. */
+    private const val PLAZO_MS = 8_000L
 
     private const val PERMISOS = Intent.FLAG_GRANT_READ_URI_PERMISSION or
         Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
@@ -75,26 +87,64 @@ object EsperaSms {
     private fun viva(m: SharedPreferences) =
         m.contains(CLAVE) && m.contains(DESDE) && ahora() - m.getLong(DESDE, 0) in 0 until TOPE_MS
 
+    /** La persona está en la app: desde aquí cuentan [TOPE_MS] y [RECIENTE_MS]. */
+    private fun estuvo(contexto: Context, escribir: SharedPreferences.Editor) = escribir
+        .putLong(DESDE, ahora())
+        .putLong(PARED, System.currentTimeMillis())
+        .putInt(ARRANQUE, Alarmas.arranque(contexto))
+
+    /**
+     * Reiniciado el teléfono, el contador empieza de cero. Una espera reciente cuenta desde ahora, una vez por encendido, y su
+     * hora no cambia: aunque se reinicie mil veces, acaba. Con el reloj atrasado por quedarse sin pila, vale como reciente.
+     */
+    private fun trasReiniciar(contexto: Context) {
+        val m = memoria(contexto)
+        val arranque = Alarmas.arranque(contexto)
+        if (!m.contains(CLAVE) || m.getInt(ARRANQUE, arranque) == arranque) return
+        val sigue = m.contains(DESDE) && System.currentTimeMillis() - m.getLong(PARED, 0) < RECIENTE_MS
+        m.edit().remove(INICIO).remove(ANTERIOR).putInt(ARRANQUE, arranque).apply {
+            if (sigue) putLong(DESDE, ahora()) else remove(DESDE)
+        }.commit()
+    }
+
+    /** Recién encendido el teléfono o cambiada la app: si alguien esperaba su SMS, se pide otra vez sin abrirla. */
+    fun alEncender(contexto: Context, alAcabar: () -> Unit) {
+        trasReiniciar(contexto)
+        if (!viva(memoria(contexto)) || !hayGoogle(contexto)) return alAcabar()
+        val principal = Handler(Looper.getMainLooper())
+        var acabado = false
+        fun acabar() {
+            if (acabado) return
+            acabado = true
+            alAcabar()
+        }
+        principal.postDelayed(::acabar, PLAZO_MS)
+        pedir(contexto) { acabar() }
+    }
+
     /**
      * Empieza a esperar para [clave] o alarga la que hay. Con [deNuevo], los 5 minutos de Google empiezan otra vez aunque
      * quede tiempo. Contesta `esperando`, `llego` o `no_puede`.
      */
     fun esperar(contexto: Context, clave: String, deNuevo: Boolean, alContestar: (String) -> Unit) {
         if (!hayGoogle(contexto)) return alContestar("no_puede")
+        trasReiniciar(contexto)
+        // Antes de contestar: al encender el teléfono pudo pedirse ya sin la app ([alEncender]), y entonces nadie escucha.
+        escuchar(contexto)
         val m = memoria(contexto)
         if (m.getString(CLAVE, null) == clave) {
-            m.edit().putLong(DESDE, ahora()).commit()
+            estuvo(contexto, m.edit()).commit()
             if (m.contains(LLEGO)) return alContestar("llego")
             if (!deNuevo && pedida && ahora() - m.getLong(INICIO, 0) in 0 until ESPERA_MS) return alContestar("esperando")
         } else {
             olvidar(contexto)
-            m.edit().putString(CLAVE, clave).putLong(DESDE, ahora()).commit()
+            estuvo(contexto, m.edit().putString(CLAVE, clave)).commit()
         }
-        escuchar(contexto)
         pedir(contexto) { alContestar(if (it) "esperando" else "no_puede") }
     }
 
     fun estado(contexto: Context): Map<String, Any?> {
+        trasReiniciar(contexto)
         val m = memoria(contexto)
         return mapOf(
             "clave" to m.getString(CLAVE, null),

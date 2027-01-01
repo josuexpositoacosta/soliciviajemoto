@@ -334,7 +334,7 @@ class ConfirmaSms extends ConsumerWidget {
             mensaje(
               Icons.schedule,
               'Ya no podemos leer ese SMS',
-              'Android solo deja unos minutos. El mensaje sigue en tu teléfono.',
+              'El mensaje sigue en tu teléfono. Si ya pagaste, no pagues otra vez.',
             ),
             tranquilo,
             huecoPago,

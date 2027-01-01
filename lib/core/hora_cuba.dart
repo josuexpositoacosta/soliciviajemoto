@@ -69,6 +69,9 @@ int _minutos(DateTime momento) {
   return minutos;
 }
 
+/// Los minutos de Cuba respecto a UTC en ese momento, para los avisos que pone Android con la app cerrada.
+int minutosDeCuba(DateTime momento) => _minutos(momento);
+
 /// Lo que marca el reloj en Cuba. No es un `DateTime` a propósito: ni se compara con un momento ni se convierte dos veces.
 extension type const HoraCuba._(DateTime _d) {
   int get ano => _d.year;

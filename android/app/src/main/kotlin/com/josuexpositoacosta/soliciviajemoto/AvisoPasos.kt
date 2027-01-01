@@ -36,6 +36,9 @@ class AvisoPasos : BroadcastReceiver() {
         private const val AVISO = 7415
         private const val CANAL = "pasos"
         private const val TOQUE = "com.josuexpositoacosta.soliciviajemoto.PASO."
+
+        /** No es un botón de los pasos: lo lleva el recordatorio del pago a medias y solo abre el pago. */
+        const val ABRIR_PAGO = TOQUE + "abrir_pago"
         private const val CADUCA = "com.josuexpositoacosta.soliciviajemoto.PASOS_CADUCAN"
         private const val DESTINO = "destino"
         private const val PASOS = "pasos"
