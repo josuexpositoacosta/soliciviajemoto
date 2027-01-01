@@ -266,10 +266,9 @@ select pg_temp.cambiar('privado.aviso_para_conductor(privado.esperas_pago)', $v$
   $n$'de_mas', privado.aviso_de_mas(x), 'pausa', privado.pausa_por_tarjeta(x), 'falta', privado.falta_tras(x.pago_id),$n$);
 
 select pg_temp.cambiar('public.mi_pago(boolean, uuid, text)', $v$'importe', trim_scale(e.importe), 'moneda', e.moneda, 'dias', e.dias,
-        'descuento', privado.ver_descuento($v$, $n$'importe', trim_scale(privado.por_pagar(e)), 'moneda', e.moneda, 'dias', e.dias,
+        'descuento', privado.ver_descuento(e.descuento, e.importe_entero, e.descuento_por))$v$, $n$'importe', trim_scale(privado.por_pagar(e)), 'moneda', e.moneda, 'dias', e.dias,
         -- Lo rebajado era el total, no lo que falta.
-        'descuento', case when privado.partes_pagadas(e.id) = 0 then privado.ver_descuento($n$);
-select pg_temp.cambiar('public.mi_pago(boolean, uuid, text)', 'e.importe_entero, e.descuento_por))', 'e.importe_entero, e.descuento_por) end)');
+        'descuento', case when privado.partes_pagadas(e.id) = 0 then privado.ver_descuento(e.descuento, e.importe_entero, e.descuento_por) end)$n$);
 select pg_temp.cambiar('public.mi_pago(boolean, uuid, text)', $v$'vence', date_trunc('second', s.vence),$v$, $n$'partes', case when privado.partes_pagadas(e.id) > 0 then
       jsonb_build_object('total', trim_scale(e.importe), 'pagado', trim_scale(privado.partes_pagadas(e.id)), 'falta', trim_scale(privado.por_pagar(e)), 'moneda', e.moneda) end,
     'vence', date_trunc('second', s.vence),$n$);

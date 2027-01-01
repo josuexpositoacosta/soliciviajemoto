@@ -358,7 +358,7 @@ con `control_cambiar_funcion('pago', …)`, con la validación y el historial de
 | `lo_que_sobra` | `proponer` · `nada` | A control le sale cuántos días corresponden a lo que pagó, enteros y a favor del conductor: 600 de 500 por 30 días, 36. Se dan solo si los manda en `p_dias` |
 
 **A otra tarjeta.** Es la única excepción a «Ya pagué» sigue trabajando. Se calcula cada vez con las tarjetas de ahora; si no está claro, no para. Se levanta al confirmarse un pago,
-al llegar o avisar del pago bueno, si la tarjeta pasa a ser nuestra, o con `control_decidir_aviso(p_id, p_cambiada_en, 'seguir')` (también al reabrir un aviso rechazado). Lo que ya está en
+al llegar el pago bueno, si la tarjeta pasa a ser nuestra, o con `control_decidir_aviso(p_id, p_cambiada_en, 'seguir')` (también al reabrir un aviso rechazado). Lo que ya está en
 marcha, viaje o domicilio, se termina.
 
 **En dos partes.** Se suman los pagos confirmados de la misma cuota y en su moneda. Mientras un pago está por revisar, trabaja; contada la parte, si no le quedan días, está en pausa hasta que
