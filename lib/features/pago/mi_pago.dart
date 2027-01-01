@@ -359,7 +359,7 @@ class MiPago {
   static const _seGuarda = {
     'gratis', 'debe', 'deuda', 'plan', 'despues', 'vence', 'para', //
     'estado', 'motivo', 'confirmacion', 'buscar_h', 'codigos', 'bancos',
-    'avisos', 'contactos', 'whatsapp', 'historial',
+    'avisos', 'contactos', 'whatsapp', 'historial', 'pasos',
   };
 
   static const _deTarjeta = {

@@ -125,6 +125,7 @@ class Servidor implements PagoRepositorio {
   Future<Map<String, dynamic>> miPago({
     required bool adelantado,
     String? id,
+    String? pasos,
   }) async {
     if (fallo != null) throw fallo!;
     if (id != null && !conId) throw noConoceElId;

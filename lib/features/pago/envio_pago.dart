@@ -72,8 +72,13 @@ abstract class ServidorAvisos {
   /// El mismo id es siempre el mismo pago. Se da por hecho hasta que el servidor diga que no lo entiende.
   bool get aceptaId;
 
-  /// `mi_pago`. Con [id], si le enseña a dónde pagar lo apunta como empezado.
-  Future<Map<String, dynamic>> miPago({required bool adelantado, String? id});
+  /// `mi_pago`. Con [id], si le enseña a dónde pagar lo apunta como empezado, y manda los pasos de cada banco si no son
+  /// los de [pasos].
+  Future<Map<String, dynamic>> miPago({
+    required bool adelantado,
+    String? id,
+    String? pasos,
+  });
 
   /// [solo]: lo manda la app, no la persona. Lanza lo que lance la red, [AvisoSinId] si no se puede mandar todavía, y
   /// [FormatException] si la respuesta no se entiende.
@@ -120,11 +125,16 @@ class AvisosConId implements ServidorAvisos {
   Future<Map<String, dynamic>> miPago({
     required bool adelantado,
     String? id,
+    String? pasos,
   }) async =>
       (id == null
           ? null
           : await _conId(
-              () => _repositorio.miPago(adelantado: adelantado, id: id),
+              () => _repositorio.miPago(
+                adelantado: adelantado,
+                id: id,
+                pasos: pasos,
+              ),
             )) ??
       await _repositorio.miPago(adelantado: adelantado);
 

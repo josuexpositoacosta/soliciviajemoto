@@ -481,6 +481,7 @@ class PagoFalso implements PagoRepositorio {
   Future<Map<String, dynamic>> miPago({
     required bool adelantado,
     String? id,
+    String? pasos,
   }) async {
     if (id != null && !conId && !sinRed) throw noConoceElId;
     pedidos.add(adelantado);

@@ -49,8 +49,9 @@ class Adelantado extends Pago {
   Future<Map<String, dynamic>> miPago({
     required bool adelantado,
     String? id,
+    String? pasos,
   }) async {
-    await super.miPago(adelantado: adelantado, id: id);
+    await super.miPago(adelantado: adelantado, id: id, pasos: pasos);
     final todo = {...porPagar, 'avisos': empezado}..remove('debe');
     return adelantado ? todo : (todo..remove('cobro'));
   }

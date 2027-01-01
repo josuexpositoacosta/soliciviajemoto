@@ -5,8 +5,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Las llamadas, tal como las entiende el servidor. Cuál toca lo decide `ServidorAvisos`.
 abstract class PagoRepositorio {
   /// `mi_pago`, tal como llega. [adelantado]: quiere pagar antes de que le toque. [id]: el de este pago; un servidor sin 8B2
-  /// no lo reconoce y contesta `PGRST202`.
-  Future<Map<String, dynamic>> miPago({required bool adelantado, String? id});
+  /// no lo reconoce y contesta `PGRST202`. [pasos]: la versión de los pasos de cada banco que ya hay en el teléfono.
+  Future<Map<String, dynamic>> miPago({
+    required bool adelantado,
+    String? id,
+    String? pasos,
+  });
 
   /// `avisar_pago` como lo mandaban las apps de antes: solo el número de transacción, o nada.
   Future<Map<String, dynamic>> avisarPago(String? numero);
@@ -39,7 +43,12 @@ class SupabasePagoRepositorio implements PagoRepositorio {
   Future<Map<String, dynamic>> miPago({
     required bool adelantado,
     String? id,
-  }) => _pedir('mi_pago', {if (adelantado) 'p_pagar': true, 'p_id': ?id});
+    String? pasos,
+  }) => _pedir('mi_pago', {
+    if (adelantado) 'p_pagar': true,
+    'p_id': ?id,
+    'p_pasos': ?pasos,
+  });
 
   @override
   Future<Map<String, dynamic>> avisarPago(String? numero) =>

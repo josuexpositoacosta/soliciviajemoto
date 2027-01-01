@@ -20,6 +20,7 @@ import 'package:soliciviajemoto/features/pago/envio_pago.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/hora_recordatorio.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
+import 'package:soliciviajemoto/features/pago/pasos_banco.dart';
 import 'package:soliciviajemoto/features/pago/tarjeta_guardada.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart'
     show nuevoIdProvider;
@@ -40,6 +41,9 @@ class PagoGuardado {
 
   /// Lo último de `mi_pago`, sin `cobro`. Es solo una copia: al salir de la cuenta se borra.
   final Map<String, dynamic>? datos;
+
+  /// Los bancos y sus pasos: los del servidor o, si no, los de fábrica.
+  List<PasosBanco> get bancos => pasosDeBancos(datos?['pasos']);
 
   /// A dónde se paga, con cuándo se vio. Antes de enseñarla hay que mirar [TarjetaGuardada.hace].
   final TarjetaGuardada? tarjeta;
@@ -635,7 +639,11 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     while (true) {
       final antes = _contestados;
       final id = c == null || !c.r.mounted ? null : await _idParaPagar(c);
-      final datos = await servidor.miPago(adelantado: adelantado, id: id);
+      final datos = await servidor.miPago(
+        adelantado: adelantado,
+        id: id,
+        pasos: versionDePasos(state.datos?['pasos']),
+      );
       final pago = MiPago.desde(datos);
       if (c == null || !c.r.mounted) return (pago: pago, confirmado: false);
       // Avisó mientras se preguntaba: esta respuesta es de antes y volvería a pedirle que pague.
@@ -652,6 +660,8 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
           'codigos': ?vistos?['codigos'],
           'bancos': ?vistos?['bancos'],
           ...MiPago.sinTarjeta(datos),
+          // Solo los manda si cambiaron.
+          'pasos': ?(datos['pasos'] ?? state.datos?['pasos']),
         });
       }
       if (c.r.mounted) {
