@@ -131,7 +131,7 @@ begin
   assert r ->> 'espera' = 'a_mano' and r ->> 'pausa' = 'ya', r::text;
   assert pg_temp.causa('a1') = 'pago_en_revision' and not public.licencia_activa(pg_temp.id('a1')) and pg_temp.causa('a2') = 'trabaja';
   r := pg_temp.licencia('a1');
-  assert r ->> 'estado' = 'caducada' and r ->> 'motivo' like 'Ese pago fue a la tarjeta acabada en 9999%' and r -> 'espera' = '{"estado": "a_mano", "pausa": "ya", "tarjeta": "9999"}', r::text;
+  assert r ->> 'estado' = 'caducada' and r ->> 'motivo' like 'Ese pago fue a la tarjeta acabada en 9999%' and r -> 'espera' = '{"estado": "a_mano", "pausa": "ya", "pausa_por": "tarjeta", "tarjeta": "9999"}', r::text;
   r := pg_temp.ve('a1') #> '{avisos,0}';
   assert r ->> 'pausa' = 'ya' and r #>> '{no_cuadra,tarjeta}' = '9999', r::text;
   r := pg_temp.lista('a1');
@@ -222,7 +222,7 @@ begin
   assert pg_temp.causa('a1') = 'pago_en_revision' and pg_temp.lista('a1') ->> 'numero' = pg_temp.num('92');
   -- Otro aviso, con otro número; y después ese mismo número en el primero.
   perform pg_temp.avisa('a1', '93');
-  assert pg_temp.causa('a1') = 'pago_en_revision' and pg_temp.licencia('a1') -> 'espera' = '{"estado": "a_mano", "pausa": "ya", "tarjeta": "9999"}', pg_temp.licencia('a1')::text;
+  assert pg_temp.causa('a1') = 'pago_en_revision' and pg_temp.licencia('a1') -> 'espera' = '{"estado": "a_mano", "pausa": "ya", "pausa_por": "tarjeta", "tarjeta": "9999"}', pg_temp.licencia('a1')::text;
   perform pg_temp.soy('a1');
   perform public.avisar_pago(pg_temp.num('93'), pg_temp.pago('a190'), 'si', 'escrito');
   perform pg_temp.soy('ad');

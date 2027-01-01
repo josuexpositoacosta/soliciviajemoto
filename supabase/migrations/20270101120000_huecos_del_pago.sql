@@ -205,8 +205,10 @@ language sql
 stable
 set search_path = ''
 as $$
-  select case when x.estado in ('esperando', 'a_mano') and not x.deja_seguir and not x.sin_horas and privado.ajuste_pago('avisos_falsos') > 0
-    then privado.avisos_falsos(x.usuario_id, x.deuda, x.avisado_en) >= privado.ajuste_pago('avisos_falsos')
+  -- Casi nadie tiene uno rechazado: eso se mira antes que lo demás.
+  select case when x.estado not in ('esperando', 'a_mano') or x.deja_seguir or x.sin_horas then false
+    when not exists (select 1 from privado.esperas_pago y where y.usuario_id = x.usuario_id and y.estado = 'rechazado' and y.pago_id is null) then false
+    when privado.ajuste_pago('avisos_falsos') > 0 then privado.avisos_falsos(x.usuario_id, x.deuda, x.avisado_en) >= privado.ajuste_pago('avisos_falsos')
       and not privado.deuda_pagada(x.usuario_id, x.deuda, x.avisado_en)
       -- Lo que llegó no alcanza.
       and (x.pago_id is null or exists (select 1 from public.pagos g where g.id = x.pago_id and 'importe' = any (g.razones) and not privado.llega_a_lo_que_debe(g.esperado_id)))
@@ -260,9 +262,10 @@ select pg_temp.cambiar('privado.espera_para_control(privado.esperas_pago)', $v$(
       case when x.estado in ('esperando', 'a_mano') then nullif(privado.avisos_falsos(x.usuario_id, x.deuda, x.avisado_en), 0) end) from$n$);
 select pg_temp.cambiar('privado.espera_para_control(privado.esperas_pago)', 'case when privado.parado_por_tarjeta(x) then true', 'case when privado.parado(x) then true');
 select pg_temp.cambiar('public.control_lista_espera(integer, text, uuid)', 'privado.parado_por_tarjeta(x)', 'privado.parado(x)');
-select pg_temp.cambiar('public.resumen_pagos()', 'or privado.parado_por_tarjeta(x) as vencida, privado.parado_por_tarjeta(x) as parado',
-  'or privado.parado(x) as vencida, privado.parado_por_tarjeta(x) as parado, privado.parado_por_avisos(x) as por_avisos');
-select pg_temp.cambiar('public.resumen_pagos()', $v$          'espera_sin_leer',$v$,
+select pg_temp.cambiar('public.resumen_pagos()', 'or privado.parado_por_tarjeta(x) as vencida, privado.parado_por_tarjeta(x) as parado
+    from privado.esperas_pago x', 'or z.parado or z.por_avisos as vencida, z.parado, z.por_avisos
+    from privado.esperas_pago x cross join lateral (select privado.parado_por_tarjeta(x) as parado, privado.parado_por_avisos(x) as por_avisos offset 0) z',
+  $v$          'espera_sin_leer',$v$,
   $n$          'espera_avisos_falsos', nullif(count(*) filter (where e.por_avisos), 0),
           'espera_sin_leer',$n$);
 

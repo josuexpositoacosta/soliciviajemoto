@@ -151,6 +151,8 @@ do $$
 declare v text;
 begin
   perform pg_temp.soy('a1');
+  -- a3 también espera 500: el pago es de a1 porque lo tiene abierto.
+  perform public.mi_pago(false, gen_random_uuid());
   assert pg_temp.llega(pg_temp.sms('1', '5359280001')) = 'por_confirmar Pago a1', pg_temp.estado('1');
   assert pg_temp.llega(pg_temp.sms('1', '5359280001')) = 'por_confirmar Pago a1', 'el mismo mensaje otra vez';
   assert pg_temp.llega(pg_temp.sms('1', '59280002', '{"id": "28000000-0000-0000-0000-0000000000ff"}')) = 'por_confirmar Pago a1', 'el número manda';
