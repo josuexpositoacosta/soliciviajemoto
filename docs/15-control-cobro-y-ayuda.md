@@ -358,12 +358,13 @@ con `control_cambiar_funcion('pago', …)`, con la validación y el historial de
 | `lo_que_sobra` | `proponer` · `nada` | A control le sale cuántos días corresponden a lo que pagó, enteros y a favor del conductor: 600 de 500 por 30 días, 36. Se dan solo si los manda en `p_dias` |
 
 **A otra tarjeta.** Es la única excepción a «Ya pagué» sigue trabajando. Se calcula cada vez con las tarjetas de ahora; si no está claro, no para. Se levanta al confirmarse un pago,
-al llegar el pago bueno, si la tarjeta pasa a ser nuestra, o con `control_decidir_aviso(p_id, p_cambiada_en, 'seguir')` (también al reabrir un aviso rechazado). Lo que ya está en
-marcha, viaje o domicilio, se termina.
+al llegar el pago bueno, si la tarjeta pasa a ser nuestra, o con `control_decidir_aviso(p_id, p_cambiada_en, 'seguir')` (también al reabrir un aviso rechazado). **Corregir el número
+no la levanta:** control ve el nuevo en `numero` y `otra_tarjeta` sigue. Tampoco otro aviso suyo, que no trae `pausa`: si está parado lo dice `verificar_licencia`. Lo que ya está en
+marcha, viaje, domicilio o ayuda, se termina.
 
 **En dos partes.** Se suman los pagos confirmados de la misma cuota y en su moneda. Mientras un pago está por revisar, trabaja; contada la parte, si no le quedan días, está en pausa hasta que
 avise del resto. La cuota guarda su precio aunque cambie la tarifa. Si el administrador manda `p_dias`, valen esos y la cuota queda cerrada, falte o sobre. Con partes, el pago que completa
-también espera a un administrador.
+también espera a un administrador. Al contarse una parte, al conductor le llega el aviso `pago_parte`.
 
 Claves nuevas para **viajes** (las de antes no cambian):
 
@@ -390,7 +391,8 @@ Claves nuevas para **control**:
 | | `cuota` | Solo si no pagó justo lo que debía: `{importe, moneda, ya, falta, sobra, dias, al_confirmar}`. `ya`: las otras partes. `dias`: los que corresponden |
 | | `cuota.al_confirmar` | Qué pasa **sin** `p_dias`: `dias` (da `dias`), `parte` (se cuenta y no da días) o `elegir` (`22023`, `faltan_dias`: se proponen `dias`, si vienen, y se mandan en `p_dias`) |
 
-Errores nuevos, `PT409`: `cuota_completa`, al deshacer una parte antes que el pago que dio los días; `estado`, al mandar `seguir` a quien no está parado por esto.
+Errores nuevos, `PT409`: `cuota_completa`, al deshacer una parte antes que el pago que dio los días; `cuota_siguiente`, al deshacer ese pago si la cuota siguiente ya tiene una
+parte; `estado`, al mandar `seguir` a quien no está parado por esto.
 
 ### Tarifas y pagos, solo `admin`
 

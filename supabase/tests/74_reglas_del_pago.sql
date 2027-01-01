@@ -202,6 +202,74 @@ begin
   assert pg_temp.causa('a1') = 'trabaja' and pg_temp.lista('a1') ->> 'otra_tarjeta' = '9999' and not pg_temp.licencia('a1') -> 'espera' ? 'pausa';
 end $$;
 
+-- 2b. Lo que dice él no levanta la pausa: ni corregir el número, ni otro aviso, ni juntar los dos, ni un pago que no llega. El pago bueno, sí.
+do $$
+declare r jsonb;
+begin
+  perform pg_temp.limpio();
+  perform pg_temp.avisa('a1', '90', '9999');
+  perform pg_temp.soy('a1');
+  r := public.avisar_pago(pg_temp.num('91'), pg_temp.pago('a190'), 'si', 'escrito');
+  assert r ->> 'espera' = 'a_mano' and r ->> 'pausa' = 'ya', r::text;
+  perform pg_temp.soy('ad');
+  r := pg_temp.lista('a1');
+  assert r ->> 'numero' = pg_temp.num('91') and r ->> 'otra_tarjeta' = '9999' and r ->> 'pausa' = 'ya' and pg_temp.causa('a1') = 'pago_en_revision', r::text;
+  assert pg_temp.novedades() not like '%|%', 'de la misma tarjeta se avisa una vez: ' || pg_temp.novedades();
+  -- Sin decir de cuál habla, como la app de antes.
+  perform pg_temp.soy('a1');
+  perform public.avisar_pago(pg_temp.num('92'));
+  perform pg_temp.soy('ad');
+  assert pg_temp.causa('a1') = 'pago_en_revision' and pg_temp.lista('a1') ->> 'numero' = pg_temp.num('92');
+  -- Otro aviso, con otro número; y después ese mismo número en el primero.
+  perform pg_temp.avisa('a1', '93');
+  assert pg_temp.causa('a1') = 'pago_en_revision' and pg_temp.licencia('a1') -> 'espera' = '{"estado": "a_mano", "pausa": "ya", "tarjeta": "9999"}', pg_temp.licencia('a1')::text;
+  perform pg_temp.soy('a1');
+  perform public.avisar_pago(pg_temp.num('93'), pg_temp.pago('a190'), 'si', 'escrito');
+  perform pg_temp.soy('ad');
+  assert pg_temp.causa('a1') = 'pago_en_revision' and pg_temp.lista('a1') ->> 'otra_tarjeta' = '9999', pg_temp.lista('a1')::text;
+  -- Llega algo, pero no lo que debe; después, lo que debe: trabaja, y al confirmarlo se cierra.
+  perform pg_temp.llega('94', 'a1', 1);
+  assert pg_temp.causa('a1') = 'pago_en_revision', 'un peso no es el pago';
+  assert pg_temp.llega('95', 'a1') = 'por_revisar doble' and pg_temp.causa('a1') = 'trabaja';
+  perform pg_temp.confirma('95', 'a1');
+  assert pg_temp.queda('a1') = '30 days' and not coalesce(public.resumen_pagos() ? 'espera_otra_tarjeta', false);
+
+  -- El número corregido es el que casa con el pago bueno, aunque no traiga teléfono.
+  perform pg_temp.limpio();
+  perform pg_temp.avisa('a1', '96', '9999');
+  perform pg_temp.soy('a1');
+  perform public.avisar_pago(pg_temp.num('97'), pg_temp.pago('a196'), 'si', 'escrito');
+  assert pg_temp.llega('97', 'a1', cambios => '{"telefono": null}') = 'confirmado' and pg_temp.queda('a1') = '30 days';
+
+  -- Con días, lo mismo: no se le quitan, y al acabarse estará en pausa.
+  perform pg_temp.limpio();
+  perform pg_temp.plazo('a1', '3 days');
+  perform pg_temp.avisa('a1', '98', '9999');
+  perform pg_temp.soy('a1');
+  assert public.avisar_pago(pg_temp.num('99'), pg_temp.pago('a198'), 'si', 'escrito') ->> 'pausa' = 'al_vencer' and pg_temp.causa('a1') = 'trabaja';
+
+  -- Con «sigue», como antes de la regla: el número nuevo vale y se vuelve a buscar.
+  perform pg_temp.limpio('{"otra_tarjeta": "sigue"}');
+  perform pg_temp.avisa('a1', '87', '9999');
+  perform pg_temp.soy('a1');
+  r := public.avisar_pago(pg_temp.num('88'), pg_temp.pago('a187'), 'si', 'escrito');
+  assert r ->> 'espera' = 'esperando' and not r ? 'pausa', r::text;
+  perform pg_temp.soy('ad');
+  assert not pg_temp.lista('a1') ?| array['dice_tarjeta', 'otra_tarjeta'] and pg_temp.causa('a1') = 'trabaja';
+end $$;
+
+-- 2c. Gratis, de prueba o con días regalados: nada que parar.
+do $$
+begin
+  perform pg_temp.limpio();
+  perform pg_temp.avisa('a1', '89', '9999');
+  assert pg_temp.causa('a1') = 'pago_en_revision';
+  perform pg_temp.plazo('a1', '5 days');
+  assert pg_temp.causa('a1') = 'trabaja' and pg_temp.lista('a1') ->> 'pausa' = 'al_vencer', 'le regalan días';
+  update public.ajustes set cobro_desde = now() + interval '90 days';
+  assert pg_temp.causa('a1') = 'trabaja' and not pg_temp.licencia('a1') -> 'espera' ? 'pausa', 'gratis para todos';
+end $$;
+
 -- 3. Quien tiene días los conserva, también los de margen. Ante la duda, no se para a nadie.
 do $$
 declare r jsonb;
@@ -302,6 +370,31 @@ begin
   assert pg_temp.ve('a1') -> 'partes' = '{"total": 500, "pagado": 200, "falta": 300, "moneda": "CUP"}', pg_temp.ve('a1')::text;
 end $$;
 
+-- 5b. En tres partes. Lo que no llega no dice «hasta»: aún no hay días. Y dos cuotas a medias no se mezclan al deshacer.
+do $$
+begin
+  perform pg_temp.limpio();
+  perform pg_temp.llega('52', 'a1', 1);
+  assert pg_temp.cuota('52') @> '{"falta": 499, "al_confirmar": "parte"}'
+    and not (select public.pago_para_control(g) ? 'hasta' from public.pagos g where g.id = pg_temp.pago('52')), pg_temp.cuota('52')::text;
+  perform pg_temp.confirma('52', 'a1');
+  perform pg_temp.llega('53', 'a1', 299);
+  assert pg_temp.cuota('53') @> '{"ya": 1, "falta": 200, "al_confirmar": "parte"}', pg_temp.cuota('53')::text;
+  perform pg_temp.confirma('53', 'a1');
+  assert pg_temp.ve('a1') #>> '{partes,pagado}' = '300' and pg_temp.queda('a1') = '-10 days';
+  perform pg_temp.llega('54', 'a1', 200);
+  perform pg_temp.confirma('54', 'a1');
+  assert pg_temp.queda('a1') = '30 days';
+  perform pg_temp.llega('55', 'a1', 250);
+  perform pg_temp.confirma('55', 'a1');
+  assert pg_temp.queda('a1') = '30 days' and (select parte from public.pagos where id = pg_temp.pago('55')), 'es de la siguiente';
+  perform pg_temp.falla($q$select pg_temp.deshace('54')$q$, 'PT409', 'cuota_siguiente');
+  assert pg_temp.queda('a1') = '30 days';
+  perform pg_temp.deshace('55');
+  perform pg_temp.deshace('54');
+  assert pg_temp.queda('a1') = '-10 days' and pg_temp.ve('a1') #>> '{partes,falta}' = '200', pg_temp.ve('a1')::text;
+end $$;
+
 -- 6. Cambio de tarifa entre medias, descuento, otra moneda y lo que no se olvida.
 do $$
 declare r jsonb; d uuid;
@@ -395,7 +488,7 @@ end $$;
 do $$
 declare f text;
 begin
-  foreach f in array array['parado_por_tarjeta', 'pausa_por_tarjeta', 'partes_pagadas', 'por_pagar', 'cuenta_cuota', 'es_parte', 'falta_tras', 'motivo_de_pausa', 'cuota_para_control'] loop
+  foreach f in array array['parado_por_tarjeta', 'en_pausa_por_tarjeta', 'pausa_por_tarjeta', 'partes_pagadas', 'por_pagar', 'cuenta_cuota', 'es_parte', 'falta_tras', 'motivo_de_pausa', 'cuota_para_control'] loop
     assert not has_function_privilege('authenticated', (select p.oid from pg_proc p where p.proname = f and p.pronamespace = 'privado'::regnamespace), 'execute'), f;
   end loop;
 end $$;

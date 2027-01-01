@@ -626,6 +626,19 @@ confirma="control \"select public.control_confirmar_pago($(pago 2), $a1, $(marca
 a_la_vez "$confirma 1" "$confirma"
 igual "completar dos veces a la vez" "bien error PT409 1 · a1=30 a2=-10" "$r1 $r2 $codigo$esperando · $(dias)"
 
+# A otra tarjeta: corrige el número mientras un administrador dice que siga, o mientras llega el pago bueno.
+parado() { sin_pagos "$1"; como a1 "select public.avisar_pago('FALSO00000001', p_origen => 'sms', p_tarjeta_fin => '9999')" >/dev/null; }
+corrige="como a1 \"select public.avisar_pago('FALSO00000002')\""
+aviso() { sql -c "select concat_ws(' ', right(numero, 1), estado, tarjeta_dicha, deja_seguir::int, licencia_activa(usuario_id)::int) from privado.esperas_pago"; }
+parado false
+igual "a otra tarjeta" "1 a_mano 9999 0 0" "$(aviso)"
+sigue="control \"select public.control_decidir_aviso($(sql -c 'select n from privado.esperas_pago'), '$(sql -c 'select cambiada_en from privado.esperas_pago')', 'seguir')\""
+a_la_vez "$corrige 1" "$sigue"
+igual "corregir el número y, a la vez, dejar que siga" "bien error PT409 1 · 2 a_mano 9999 0 0" "$r1 $r2 $codigo$esperando · $(aviso)"
+parado true
+a_la_vez "$corrige 1" "llega '$(sms 2)'"
+igual "corregir el número y, a la vez, el pago bueno" "bien bien 1 · 2 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(pagos) · $(dias)"
+
 # El tope de números no se pasa avisando a la vez.
 sin_pagos false
 : >"$DIR/avisos"

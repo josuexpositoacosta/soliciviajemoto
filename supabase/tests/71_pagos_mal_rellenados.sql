@@ -137,10 +137,11 @@ begin
   r := pg_temp.ve('a1');
   assert r #> '{avisos,0,no_cuadra}' = '{"tarjeta": "9999"}' and not r ? 'cobro', r::text;
   assert not exists (select 1 from public.pagos where usuario_id = pg_temp.id('a1')) and pg_temp.queda('a1') = '-10 days';
-  -- Pone después el del pago bueno: lo de antes ya no cuenta.
+  -- Pone después el del pago bueno: se ve en control, y lo de antes sigue sin aclarar hasta que ese pago llega.
   perform pg_temp.soy('a1');
   r := public.avisar_pago(pg_temp.num('21'), pg_temp.pago('a120'), 'si', 'sms', p_importe => 500);
-  assert r ->> 'espera' = 'esperando' and not pg_temp.ve('a1') #> '{avisos,0}' ? 'no_cuadra' and not pg_temp.lista('a1') ? 'dice_tarjeta', r::text;
+  assert r ->> 'espera' = 'a_mano' and pg_temp.ve('a1') #> '{avisos,0,no_cuadra}' = '{"tarjeta": "9999"}', r::text;
+  assert pg_temp.lista('a1') @> jsonb_build_object('numero', pg_temp.num('21'), 'dice_tarjeta', '9999'), pg_temp.lista('a1')::text;
   assert pg_temp.llega(pg_temp.sms('21')) = 'confirmado a1';
   -- La nuestra no es otra, y unas cifras que no se entienden no estropean el aviso.
   perform pg_temp.limpio();

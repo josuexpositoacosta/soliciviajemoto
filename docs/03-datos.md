@@ -183,6 +183,7 @@ Si algo de eso falla, el pedido y el aviso en vivo siguen igual.
 | `viaje` | Conductor | Aceptan su oferta | `avi_elegido` | Inicio, con su viaje |
 | `ayuda` | Conductor | Alguien pide ayuda cerca (los mismos 20 del aviso en vivo) | `avi_ayuda` | La ayuda |
 | `pago` | Conductor | Se confirma su pago, por un administrador o solo | `avi_pago` | «Mis pagos» |
+| `pago_parte` | Conductor | Su pago se cuenta como una parte: falta dinero y aún no hay días | `avi_pago` | «Mis pagos» |
 | `pago_mal` | Conductor | Un administrador rechaza su pago o su aviso de pago, o deshace uno confirmado, y le toca hacer algo | `avi_pago` | «Mis pagos» |
 | `precio` | Cliente | Oferta nueva, no al retirarla | `avi_precio` | Las ofertas |
 | `llego` | Cliente | «Ya llegué» | `avi_llego` | Su viaje |
@@ -241,12 +242,15 @@ Migración `20270101100000_reglas_del_pago.sql`. Qué decide cada una y qué rec
 | Columna | Qué es |
 |---|---|
 | `pagos.parte` | Confirmado, pero no completa lo que debía: cuenta para esa cuota (`esperado_id`) y no da días. Para saber si una deuda está pagada, no vale |
-| `privado.esperas_pago.deja_seguir` | Pagó a otra tarjeta y un administrador dijo que siga. Otro número de pago la borra |
+| `privado.esperas_pago.deja_seguir` | Pagó a otra tarjeta y un administrador dijo que siga. Otro número de pago la borra, y solo vuelve a parar si fue a otra tarjeta |
 | `privado.esperas_cambios.hecho` | Ahora también `sigue` |
 
+- Lo que dice el conductor no lo saca de la pausa: corregir el número guarda el nuevo y deja la tarjeta, y mientras tenga un aviso así, otro aviso suyo
+  tampoco le deja trabajar (`privado.en_pausa_por_tarjeta`). Sí un pago que llegó, si alcanza lo que debe.
 - Si está parado se calcula cada vez (`privado.parado_por_tarjeta`) y no se guarda. Cuánto falta, también: es lo que debe menos la suma de sus partes (`privado.por_pagar`).
 - Una cuota abierta con partes no se borra ni cambia de precio. Si se deshace el pago que dio los días y ya debe la siguiente, las partes pasan a esa, con el precio que tenían.
-- Deshacer una parte con la que se completó la cuota da `PT409` (`cuota_completa`): antes se deshace el que dio los días.
+- Deshacer una parte con la que se completó la cuota da `PT409` (`cuota_completa`): antes se deshace el que dio los días. Deshacer ese, si la cuota siguiente ya tiene una
+  parte, también (`cuota_siguiente`).
 
 ## Archivo de viajes (4.3)
 

@@ -53,7 +53,20 @@ as $$
     else false end;
 $$;
 
-select pg_temp.cambiar('privado.trabaja_esperando(uuid)', 'and not x.sin_horas', 'and not x.sin_horas and not privado.parado_por_tarjeta(x)');
+-- Tiene uno así: otro aviso suyo, que es solo lo que él dice, no lo saca de la pausa.
+create function privado.en_pausa_por_tarjeta(p_usuario uuid)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select exists (select 1 from privado.esperas_pago x where x.usuario_id = p_usuario and x.estado = 'a_mano' and privado.parado_por_tarjeta(x));
+$$;
+
+select pg_temp.cambiar('privado.trabaja_esperando(uuid)', 'and not x.sin_horas', 'and not x.sin_horas and not privado.en_pausa_por_tarjeta(p_usuario)');
+-- Un pago que sí llegó lo saca, si con él llega a lo que debe.
+select pg_temp.cambiar('privado.trabaja_esperando(uuid)', 'not privado.deuda_rechazada(p_usuario, g.esperado_id)',
+  'not (privado.deuda_rechazada(p_usuario, g.esperado_id) or privado.en_pausa_por_tarjeta(p_usuario))');
 
 -- «ya», está en pausa; «al_vencer», le quedan días o trabaja por otro pago. Vacío: no es el caso.
 create function privado.pausa_por_tarjeta(x privado.esperas_pago)
@@ -85,13 +98,27 @@ select pg_temp.cambiar('public.control_decidir_aviso(bigint, timestamptz, text, 
 comment on function public.control_decidir_aviso is
   'Solo admin: rechaza un aviso de pago con un motivo, y con eso deja de trabajar quien no pagó; lo reabre; o, si pagó a otra tarjeta, deja que siga. Queda quién y cuándo.';
 
--- Otro número es otro pago: lo que se dijo del de antes no vale para él.
+-- Corregir el número se guarda y se ve en control, pero que fue a otra tarjeta lo aclara control: el aviso sigue parado.
+select pg_temp.cambiar('public.avisar_pago(text, uuid, text, text, uuid, numeric, uuid, integer, text, text)', 'corrige boolean;', $n$corrige boolean;
+  parado boolean := false;$n$);
+select pg_temp.cambiar('public.avisar_pago(text, uuid, text, text, uuid, numeric, uuid, integer, text, text)',
+  $v$(x.estado = 'rechazado' or x.pago_id is null or x.pago_id = g.id);$v$, $n$(x.estado = 'rechazado' or x.pago_id is null or x.pago_id = g.id);
+  if corrige and privado.parado_por_tarjeta(x) then
+    parado := true;
+    otra_tarjeta := coalesce(otra_tarjeta, x.tarjeta_dicha);
+  end if;$n$);
+-- Ni se pierde al decir en él el número de otro aviso suyo.
+select pg_temp.cambiar('public.avisar_pago(text, uuid, text, text, uuid, numeric, uuid, integer, text, text)',
+  $v$x.estado in ('empezado', 'esperando', 'a_mano') and not x.sin_horas then$v$,
+  $n$x.estado in ('empezado', 'esperando', 'a_mano') and not x.sin_horas and not privado.parado_por_tarjeta(x) then$n$);
+-- Si un administrador dijo que siga, otro número es otro pago: no vale para él.
 select pg_temp.cambiar('public.avisar_pago(text, uuid, text, text, uuid, numeric, uuid, integer, text, text)', 'motivo = null,
          estado = case', 'motivo = null, deja_seguir = y.deja_seguir and not corrige,
          estado = case');
 -- Se avisa a los administradores una vez, al saberlo.
 select pg_temp.cambiar('public.avisar_pago(text, uuid, text, text, uuid, numeric, uuid, integer, text, text)', '  if g.id is not null then
-    perform public.contrastar_sin_parar(g.id);', $n$  if otra_tarjeta is not null and (corrige or x.tarjeta_dicha is null) and g.id is null and exists (
+    perform public.contrastar_sin_parar(g.id);', $n$  if otra_tarjeta is not null and (corrige or x.tarjeta_dicha is null) and g.id is null
+     and not (parado and otra_tarjeta = x.tarjeta_dicha) and exists (
     select 1 from privado.esperas_pago y where y.n = x.n and privado.parado_por_tarjeta(y)) then
     insert into privado.novedades (usuario_id, app, tipo, texto)
     select u.id, 'control', 'pago_en_espera', format('%s pagó a una tarjeta que no es nuestra (•••• %s). Si no le quedan días, está en pausa hasta que lo mires en la lista de espera.',
@@ -103,7 +130,7 @@ select pg_temp.cambiar('public.avisar_pago(text, uuid, text, text, uuid, numeric
     perform public.contrastar_sin_parar(g.id);$n$);
 
 -- De quien está parado no se dice «sigue trabajando»: de ese ya se avisó.
-select pg_temp.cambiar('privado.avisar_esperas()', 'returning y.*', 'returning y.*, privado.parado_por_tarjeta(y) as parado');
+select pg_temp.cambiar('privado.avisar_esperas()', 'returning y.*', 'returning y.*, privado.en_pausa_por_tarjeta(y.usuario_id) as parado');
 select pg_temp.cambiar('privado.avisar_esperas()', 'on p.id = c.usuario_id group by c.sin_leer', 'on p.id = c.usuario_id where not c.parado group by c.sin_leer');
 -- Subir las horas no lo saca de las manos de quien lo mira.
 select pg_temp.cambiar('privado.alargar_esperas()', 'case when y.pago_id is null and not exists',
@@ -181,6 +208,9 @@ select pg_temp.cambiar('public.confirmar_pago(uuid, integer, boolean)', '  if (c
   end if;
   if (c.debia).importe is not null then$n$);
 
+-- Lo que debía es lo que le falta.
+select pg_temp.cambiar('public.confirmar_pago(uuid, integer, boolean)', 'trim_scale((c.debia).importe)', 'trim_scale(privado.por_pagar(c.debia))');
+
 -- Con partes, el que la completa también lo mira una persona: nunca se confirma solo.
 select pg_temp.cambiar('public.contrastar_pago(uuid)', 'elsif (g.importe <> e.importe', 'elsif privado.partes_pagadas(e.id, g.id) > 0 or (g.importe <> e.importe');
 
@@ -207,6 +237,11 @@ select pg_temp.cambiar('public.control_deshacer_pago(uuid, timestamptz, text)', 
     perform public.quitar_dias(g);
     -- Si ya debe la siguiente, las partes de esta cuentan para ella, con el precio que tenían.
     if privado.partes_pagadas(g.esperado_id) > 0 then
+      -- Dos cuotas a medias no caben en una.
+      if exists (select 1 from public.pagos_esperados o
+                 where o.usuario_id = g.usuario_id and o.estado = 'abierto' and o.id <> g.esperado_id and privado.partes_pagadas(o.id) > 0) then
+        raise exception 'Ya hay una parte contada para la cuota siguiente: deshaz antes esa parte' using errcode = 'PT409', detail = 'cuota_siguiente';
+      end if;
       update public.pagos_esperados o
          set tarifa_id = v.tarifa_id, nombre = v.nombre, importe = v.importe, moneda = v.moneda, dias = v.dias, descuento = v.descuento,
              importe_entero = v.importe_entero, descuento_por = v.descuento_por
@@ -220,9 +255,13 @@ select pg_temp.cambiar('public.control_deshacer_pago(uuid, timestamptz, text)', 
   end if;$n$);
 select pg_temp.cambiar('public.control_deshacer_pago(uuid, timestamptz, text)', $v$razones = '{deshecho}', a_mano = true,$v$, $n$razones = '{deshecho}', a_mano = true, parte = false,$n$);
 
--- «Pago confirmado» haría creer que ya tiene sus días.
+-- «Pago confirmado» haría creer que ya tiene sus días, y «Hay un problema», que algo salió mal. Una app que no conoce el tipo no enseña nada.
+select pg_temp.cambiar('privado.avisar_telefono(public.parte_viaje, uuid, text, uuid)', $v$p_evento in ('pago', 'pago_mal')$v$,
+  $n$p_evento in ('pago', 'pago_mal', 'pago_parte')$n$);
+select pg_temp.cambiar('privado.avisar_telefono(public.parte_viaje, uuid, text, uuid)', $v$when tipo = 'pago_mal' then$v$,
+  $n$when tipo in ('pago_mal', 'pago_parte') then$n$);
 select pg_temp.cambiar('privado.avisar_pago_decidido()', $v$perform privado.avisar_telefono('conductor', quien, 'pago', cosa);$v$,
-  $n$perform privado.avisar_telefono('conductor', quien, case when exists (select 1 from public.pagos g where g.id = cosa and g.parte) then 'pago_mal' else 'pago' end, cosa);$n$);
+  $n$perform privado.avisar_telefono('conductor', quien, case when exists (select 1 from public.pagos g where g.id = cosa and g.parte) then 'pago_parte' else 'pago' end, cosa);$n$);
 
 -- ---------------------------------------------------------------------------------------------
 -- Lo que ve el conductor
@@ -249,7 +288,7 @@ as $$
   select case p_causa
     when 'pago_en_revision' then (
       select format('Ese pago fue a la tarjeta acabada en %s, que no es la nuestra. Le puede pasar a cualquiera: escríbenos y lo resolvemos contigo. '
-        'Si además pagaste a la nuestra, pon el número de ese pago', x.tarjeta_dicha)
+        'Si además pagaste a la nuestra, pon el número de ese pago: en cuanto nos llegue, vuelves a trabajar', x.tarjeta_dicha)
       from privado.esperas_pago x where x.usuario_id = p_usuario and x.estado = 'a_mano' and privado.parado_por_tarjeta(x) order by x.n desc limit 1)
     when 'sin_pagar' then (
       select format('Ya tenemos %s de %s %s: te faltan %s para activar tu plan', trim_scale(privado.partes_pagadas(e.id)), trim_scale(e.importe), e.moneda,
@@ -262,6 +301,9 @@ select pg_temp.cambiar('public.verificar_licencia(text)', $v$'Hay una versión n
          else privado.motivo_de_pausa(l.usuario_id, s.causa) end,$n$);
 select pg_temp.cambiar('privado.espera_de_licencia(uuid)', $v$then date_trunc('second', x.antes) end))$v$, $n$then date_trunc('second', x.antes) end,
         'pausa', privado.pausa_por_tarjeta(x), 'tarjeta', case when privado.parado_por_tarjeta(x) then x.tarjeta_dicha end))$n$);
+-- De varios avisos, el que lo tiene en pausa.
+select pg_temp.cambiar('privado.espera_de_licencia(uuid)', 'order by x.sin_horas, x.n desc',
+  $n$order by privado.pausa_por_tarjeta(x) is not distinct from 'ya' desc, x.sin_horas, x.n desc$n$);
 select pg_temp.cambiar('privado.respuesta_aviso(privado.esperas_pago, uuid)', $v$'de_mas', privado.aviso_de_mas(x),$v$,
   $n$'de_mas', privado.aviso_de_mas(x), 'pausa', privado.pausa_por_tarjeta(x), 'falta', privado.falta_tras(x.pago_id),$n$);
 select pg_temp.cambiar('privado.aviso_para_conductor(privado.esperas_pago)', $v$'de_mas', privado.aviso_de_mas(x),$v$,
@@ -278,8 +320,9 @@ select pg_temp.cambiar('public.mi_pago(boolean, uuid, text)', $v$'hasta', date_t
   $n$'hasta', date_trunc('second', g.hasta_despues), 'parte', nullif(g.parte, false))$n$);
 -- Lo que se le enseñó es lo que falta: así se encuentra su pago aunque no dé el número.
 select pg_temp.cambiar('public.mi_pago(boolean, uuid, text)', $v$  return jsonb_strip_nulls(jsonb_build_object(
-    'gratis',$v$, $n$  if p_id is not null and privado.partes_pagadas(e.id) > 0 then
-    update privado.esperas_pago y set importe_dicho = nullif(privado.por_pagar(e), y.importe) where y.usuario_id = yo and y.estado = 'empezado' and y.deuda = e.id;
+    'gratis',$v$, $n$  if p_id is not null then
+    update privado.esperas_pago y set importe_dicho = case when privado.partes_pagadas(e.id) > 0 then nullif(privado.por_pagar(e), y.importe) end
+    where y.usuario_id = yo and y.estado = 'empezado' and y.deuda = e.id and (y.importe_dicho is not null or privado.partes_pagadas(e.id) > 0);
   end if;
 
   return jsonb_strip_nulls(jsonb_build_object(
@@ -331,7 +374,7 @@ select pg_temp.cambiar('public.resumen_pagos()', $v$x.estado = 'a_mano' and x.ve
 select pg_temp.cambiar('public.resumen_pagos()', $v$'espera_sin_leer',$v$, $n$'espera_otra_tarjeta', nullif(count(*) filter (where e.parado), 0),
           'espera_sin_leer',$n$);
 
-revoke execute on function privado.parado_por_tarjeta, privado.pausa_por_tarjeta, privado.partes_pagadas, privado.por_pagar, privado.cuenta_cuota, privado.es_parte,
-  privado.falta_tras, privado.motivo_de_pausa, privado.cuota_para_control from public, anon, authenticated;
+revoke execute on function privado.parado_por_tarjeta, privado.en_pausa_por_tarjeta, privado.pausa_por_tarjeta, privado.partes_pagadas, privado.por_pagar,
+  privado.cuenta_cuota, privado.es_parte, privado.falta_tras, privado.motivo_de_pausa, privado.cuota_para_control from public, anon, authenticated;
 
 drop function pg_temp.cambiar(regprocedure, text, text);
