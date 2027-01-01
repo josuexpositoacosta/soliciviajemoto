@@ -12,6 +12,8 @@
     <!-- Saber si hay red sin preguntar cada rato, y no dormirse a mitad de un envío. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- La pregunta directa de «sin restricciones» de batería. Play la limita; la app va por GitHub y Apklis. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Volver a poner «Avisarme antes» de una actividad al encender el teléfono. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- «Avisarme antes» a su hora. Ninguno abre una pantalla de permiso: USE_ desde Android 13 y SCHEDULE_ en 12 y 12L.
