@@ -245,13 +245,14 @@ Migración `20270101140000_limites.sql`; necesita antes la de L24, que trae `pri
 
 | Qué | Dónde se nota | Qué pasa |
 |---|---|---|
-| Letras del perfil | Guardar `ciudad` (80), `email` (320) o `foto_url` (2048) | `23514` si se pasa. Van fijas en la tabla, como las del nombre |
-| Teléfonos nuevos en 24 h por cuenta | `abrir_app()` y `registrar_inicio()` con un `p_instalacion_id` nuevo | `PT429`, `detail` `tope_telefonos`. Con los que ya usó entra siempre. El mensaje vale tal cual |
+| Letras del perfil y del transporte | Guardar `nombre` (80), `ciudad` (80), `email` (320), `foto_url` (2048), `marca` (40), `chapa` (15) o `color` (20), espacios incluidos | `23514` si se pasa. Van fijas en la tabla |
+| Teléfonos nuevos en 24 h por cuenta | `abrir_app()` y `registrar_inicio()` con un `p_instalacion_id` nuevo | `PT429`, `detail` `tope_telefonos`. Con los que ya usó entra siempre, también al reinstalar. La app entra igual, sin registrar ese teléfono, y no insiste hasta que se abra otra vez |
 | Consultas del mapa por cuenta y hora | `transportes_en_mapa()` | `PT429`, `detail` `muchas_consultas`, hasta la hora siguiente. Con el mapa delante la app pregunta 60 veces por hora |
 | El nombre | `perfiles.nombre` | Se pone al crear el perfil y ya no se cambia desde una app (`42501`) |
-| Un domicilio acordado | `abrir_app`, `viaje_actual`, `mis_viajes`, `viaje_contacto`, la tabla y los avisos | Sale con cualquier versión de la app, hasta que se cierra. Pedir, ofertar y ser elegido siguen pidiendo una que los entienda |
+| Un domicilio acordado | `abrir_app`, `viaje_actual`, `mis_viajes`, `viaje_contacto`, la tabla y los avisos | Sale con cualquier versión de la app, hasta que se cierra. Pedir, ofertar y ser elegido siguen pidiendo una que los entienda. Con una que no, `terminar_viaje` (`PT409`) y `cancelar_viaje` (`23514`) le dicen al conductor que actualice |
 
 - **El contacto de un negocio publicado** se ve al momento y cada administrador recibe una novedad de tipo `negocios` en control, una por negocio mientras no la lea.
+  Llega por `mis_novedades(p_vista)` con una clave más, `negocio` (el id, para `control_negocio()`): `{id, tipo, texto, negocio}`. Las demás novedades no la llevan.
   Con `neg_contacto_revision` encendido, `telefono` y `whatsapp` siguen el camino del nombre: `guardar_negocio()` los deja en `cambios`, `enviar_negocio()` los manda y
   `control_negocio()` los trae en `antes`. Quitar el WhatsApp no espera. **Control:** en «Lo que cambia» tienen que salir también esas dos claves.
 - **Ajustes.** Función `topes`, sin interruptor: `top_telefonos_dia` (10; de 3 a 100) y `top_mapa_hora` (300; de 120 a 5000). En `negocios`: `neg_contacto_revision` (apagado).

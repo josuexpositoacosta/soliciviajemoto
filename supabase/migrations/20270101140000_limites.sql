@@ -26,7 +26,7 @@ insert into public.funciones (clave, orden, nombre, que_hace, con_interruptor, e
 -- Con el mapa delante la app pregunta 60 veces por hora: menos de 120 cortaría a quien además lo mueve.
 insert into privado.campos_funcion (funcion, orden, clave, tipo, minimo, maximo, inicial, grupo, unidad, unidad_una, titulo, que_cambia) values
   ('topes', 1, 'top_telefonos_dia', 'numero', 3, 100, '10', 'Por cada cuenta', 'teléfonos', 'teléfono', 'Teléfonos nuevos al día',
-   'Desde ese momento. Con los que ya usó entra siempre. Instalar la app otra vez cuenta como uno nuevo.'),
+   'Desde ese momento. Con los que ya usó entra siempre, también si borra la app y la instala otra vez.'),
   ('topes', 2, 'top_mapa_hora', 'numero', 120, 5000, '300', 'Por cada cuenta', 'veces', 'vez', 'Cuánto puede mirar en el mapa quién hay cerca, por hora',
    'Desde ese momento. Si se pasa, espera a la hora siguiente. Lo demás le sigue funcionando.');
 insert into privado.campos_funcion (funcion, orden, clave, tipo, inicial, grupo, titulo, que_cambia) values
@@ -44,6 +44,13 @@ alter table public.perfiles
   add constraint perfiles_ciudad_letras check (char_length(ciudad) <= 80),
   add constraint perfiles_email_letras check (char_length(email) <= 320),
   add constraint perfiles_foto_letras check (char_length(foto_url) <= 2048);
+-- Lo que ya tenía tope lo mide sin los espacios de los lados. Aquí, todo lo que se guarda.
+update public.perfiles set nombre = trim(nombre) where char_length(nombre) > 80;
+alter table public.perfiles add constraint perfiles_nombre_letras check (char_length(nombre) <= 80);
+update public.vehiculos set marca = trim(marca), chapa = trim(chapa), color = trim(color)
+where char_length(marca) > 40 or char_length(chapa) > 15 or char_length(color) > 20;
+alter table public.vehiculos
+  add constraint vehiculos_letras check (char_length(marca) <= 40 and char_length(chapa) <= 15 and char_length(color) <= 20);
 
 -- shortcut: varias aperturas en el mismo instante pueden pasarse por unas pocas; poner un turno por cuenta si llega a notarse.
 select pg_temp.cambiar('public.registrar_inicio(text, text, text)', '  insert into public.dispositivos (', $n$  if not exists (select 1 from public.dispositivos d where d.usuario_id = yo and d.instalacion_id = p_instalacion_id)
@@ -109,15 +116,20 @@ select pg_temp.cambiar('public.control_negocio_decidir(uuid, timestamptz, text, 
   'd.ciudad, d.foto, d.propuesta,', 'd.ciudad, d.telefono, d.whatsapp, d.foto, d.propuesta,');
 comment on function public.guardar_negocio is
   'El dueño crea su negocio (borrador) o cambia lo que venga en p_datos. En uno publicado, nombre, sitio y categoría esperan a enviar_negocio() y a que se aprueben, y con «neg_contacto_revision» también el teléfono y el WhatsApp; lo demás se ve ya. Repetirla no cambia nada.';
+-- De qué negocio es, para abrirlo desde el aviso. Solo viaja si lo hay: los demás salen igual que antes.
+alter table privado.novedades add column negocio uuid references public.negocios (id) on delete cascade;
+select pg_temp.cambiar('public.mis_novedades(bigint, text)', 'select n.id, n.tipo, n.texto from', 'select n.id, n.tipo, n.texto, n.negocio from',
+  $v$jsonb_agg(jsonb_build_object('id', s.id, 'tipo', s.tipo, 'texto', s.texto) order$v$,
+  $n$jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', s.id, 'tipo', s.tipo, 'texto', s.texto, 'negocio', s.negocio)) order$n$);
 -- Uno por negocio mientras no lo lea: cambiarlo muchas veces no llena nada.
 select pg_temp.cambiar('privado.poner_negocio(public.negocios, jsonb, boolean)', '   where x.id = n.id returning x.* into d;',
   $n$   where x.id = n.id returning x.* into d;
   if n.estado = 'publicado' and (d.telefono, d.whatsapp) is distinct from (n.telefono, n.whatsapp) and not public.es_admin() then
-    insert into privado.novedades (usuario_id, app, tipo, de, texto)
-    select u.id, 'control', 'negocios', d.dueno_id, a.texto
+    insert into privado.novedades (usuario_id, app, tipo, de, negocio, texto)
+    select u.id, 'control', 'negocios', d.dueno_id, d.id, a.texto
     from auth.users u cross join (select format('«%s» cambió su teléfono o su WhatsApp, y ya se ve. Míralo en su ficha.', d.nombre) as texto) a
     where u.raw_app_meta_data ->> 'rol' = 'admin'
-      and not exists (select 1 from privado.novedades x where x.usuario_id = u.id and x.app = 'control' and x.de = d.dueno_id and x.texto = a.texto);
+      and not exists (select 1 from privado.novedades x where x.usuario_id = u.id and x.app = 'control' and x.negocio = d.id and x.texto = a.texto);
   end if;$n$);
 
 -- ---------------------------------------------------------------------------------------------
@@ -135,6 +147,14 @@ select pg_temp.cambiar('public.avisar(public.parte_viaje, uuid, text, uuid)', 'w
        and (s.conductor_id is null or p_usuario not in (s.cliente_id, s.conductor_id)))$n$);
 select pg_temp.cambiar('public.enviar_posicion(double precision, double precision)',
   E'\n      and (not s.es_domicilio or privado.entiende_funcion(s.cliente_id, ''domicilio''))', '');
+
+-- Una app de antes de los domicilios no tiene con qué cerrarlo.
+select pg_temp.cambiar('public.terminar_viaje(uuid)', $v$    raise exception 'Un domicilio se cierra al entregarlo' using$v$,
+  $n$    raise exception '%', case when sol.conductor_id = yo and not privado.entiende_funcion(yo, 'domicilio')
+      then 'Es un domicilio: actualiza la app para entregarlo' else 'Un domicilio se cierra al entregarlo' end using$n$);
+select pg_temp.cambiar('public.cancelar_viaje(uuid, text)', $v$        raise exception 'Elige por qué no lo llevas' using$v$,
+  $n$        raise exception '%', case when privado.entiende_funcion(yo, 'domicilio')
+          then 'Elige por qué no lo llevas' else 'Es un domicilio: actualiza la app para cancelarlo' end using$n$);
 
 -- ---------------------------------------------------------------------------------------------
 -- 22. El nombre viene de Google: ninguna app lo cambia

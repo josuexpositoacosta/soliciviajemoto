@@ -124,6 +124,19 @@ select pg_temp.caso('13, letras del perfil', $$
   perform pg_temp.soy('f1');
   perform pg_temp.falla('insert into public.perfiles (id, nombre, email) values (auth.uid(), ''Nueva'', repeat(''x'', 2000))', '23514');
 $$);
+select pg_temp.caso('13, los espacios también son letras', $$
+  perform pg_temp.soy('f1');
+  perform pg_temp.falla('insert into public.perfiles (id, nombre) values (auth.uid(), ''Nueva'' || repeat('' '', 200))', '23514');
+  perform pg_temp.soy('a1');
+  perform pg_temp.falla('update public.vehiculos set marca = marca || repeat('' '', 200) where conductor_id = auth.uid()', '23514');
+  perform pg_temp.falla('update public.vehiculos set chapa = chapa || repeat('' '', 200) where conductor_id = auth.uid()', '23514');
+  perform pg_temp.falla('update public.vehiculos set color = color || repeat('' '', 200) where conductor_id = auth.uid()', '23514');
+$$);
+select pg_temp.caso('13, tildes y emojis cuentan como una letra', $$
+  perform pg_temp.soy('f1');
+  insert into public.perfiles (id, nombre) values (auth.uid(), repeat('ñ', 40) || repeat('🛵', 40));
+  update public.perfiles set ciudad = repeat('🛵', 80) where id = auth.uid();
+$$);
 select pg_temp.caso('13, lo de siempre sigue igual', $$
   perform pg_temp.soy('c1');
   update public.perfiles set ciudad = 'San Antonio de los Baños', ubicacion = 'SRID=4326;POINT(-79.95 22.4)', ubicacion_en = now() where id = auth.uid();
@@ -185,6 +198,12 @@ select pg_temp.caso('15, se ve al momento y control se entera una vez', $$
   assert pg_temp.numeros('d1') = '50000772 5350000772', pg_temp.numeros('d1');
   assert pg_temp.novedades('ad', 'negocios') = '«Taller d1» cambió su teléfono o su WhatsApp, y ya se ve. Míralo en su ficha.', pg_temp.novedades('ad', 'negocios');
   assert pg_temp.novedades('d1', 'negocios') = '';
+  -- Dice de qué negocio es, y los avisos que no son de uno salen como siempre.
+  perform pg_temp.base();
+  insert into privado.novedades (usuario_id, app, tipo, texto) values (pg_temp.id('ad'), 'control', 'otro', 'Otro aviso');
+  perform pg_temp.soy('ad');
+  r := public.mis_novedades(0);
+  assert r #>> '{0,negocio}' = pg_temp.cosa('negocio d1')::text and (r -> 1) - 'id' = '{"tipo": "otro", "texto": "Otro aviso"}', r::text;
 $$);
 select pg_temp.caso('15, con el ajuste espera a control', $$
   perform pg_temp.ajusta('negocios', '{"neg_contacto_revision": true}');
@@ -223,6 +242,20 @@ select pg_temp.caso('19, el conductor abre la vieja', $$
   perform pg_temp.soy('c1');
   perform public.cancelar_solicitud(pg_temp.cosa('caja'));
   assert pg_temp.avisos('conductor', 'a1') <> t, 'le avisa de que lo cancelaron';
+$$);
+select pg_temp.caso('19, con la vieja no puede cerrarlo, y le dice que actualice', $$
+  perform pg_temp.domicilio(true), pg_temp.abre('a1', 'a1', '0.2.0');
+  foreach t in array array['terminar_viaje', 'cancelar_viaje'] loop
+    begin
+      execute format('select public.%I(pg_temp.cosa(''caja''))', t);
+      assert false, t || ' no falló';
+    exception when sqlstate 'PT409' or check_violation then
+      assert sqlerrm like '%ctualiza la app%', t || ': ' || sqlerrm;
+    end;
+  end loop;
+  perform pg_temp.abre('a1', 'a1');
+  perform pg_temp.falla($q$select public.terminar_viaje(pg_temp.cosa('caja'))$q$, 'PT409', 'domicilio');
+  perform public.cancelar_viaje(pg_temp.cosa('caja'), 'no_puedo');
 $$);
 select pg_temp.caso('19, el cliente abre la vieja', $$
   perform pg_temp.domicilio(true);
