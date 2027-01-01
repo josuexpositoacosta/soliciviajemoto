@@ -1,4 +1,5 @@
 /// El pago paso a paso: cada banco y cada forma, el aviso que acompaña en Transfermóvil y salir del banco. Todo inventado.
+@Timeout(Duration(seconds: 60))
 library;
 
 import 'dart:async';

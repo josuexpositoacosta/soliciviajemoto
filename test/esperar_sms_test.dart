@@ -812,6 +812,17 @@ void main() {
     expect(find.text('FALSO00000001'), findsOneWidget);
   });
 
+  testWidgets('un SMS sin pago que lo espere: ni pregunta ni se queda mirando', (
+    tester,
+  ) async {
+    movil(tester);
+    final lector = LectorSmsFalso()..llego = true;
+    await arrancarPago(tester, lector);
+    await pulsar(tester, 'pagar-mi-plan');
+    expect(lector.pedido, isNot(contains('preguntar')));
+    expect(clave('sms-titulo'), findsNothing);
+  });
+
   testWidgets('la espera de otra cuenta no se usa', (tester) async {
     movil(tester);
     final lector = LectorSmsFalso()

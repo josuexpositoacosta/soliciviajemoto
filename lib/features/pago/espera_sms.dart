@@ -161,7 +161,8 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
       // De otra cuenta o de un pago ya terminado: no se usa.
       await lector.dejar();
       if (!r.mounted || _sinHueco || !renovar) return;
-    } else if (e.llego) {
+    } else if (e.llego && f != null) {
+      // Sin pago que lo espere, preguntar no lo quita y volvería a mirar sin parar.
       return await _preguntar(r);
     }
     if (f != null && (renovar || e.viva)) await _esperar(r);
