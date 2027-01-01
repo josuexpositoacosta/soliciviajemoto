@@ -605,6 +605,13 @@ mixin _Vistas on _Guiado {
               ),
           ],
         ),
+        if (_entroABuscar && entrar != null)
+          EnlaceAccion(
+            key: const Key('no-entro'),
+            texto: 'No entré: marcar otra vez',
+            icono: Icons.replay,
+            alPulsar: () => _entrarABuscar(entrar),
+          ),
         huecoPago,
         if (_pidioLista) ...[
           const Nota(
@@ -616,13 +623,6 @@ mixin _Vistas on _Guiado {
           huecoPago,
         ],
         ..._notaMarcador(),
-        if (_entroABuscar && entrar != null)
-          EnlaceAccion(
-            key: const Key('no-entro'),
-            texto: 'No entré: marcar otra vez',
-            icono: Icons.replay,
-            alPulsar: () => _entrarABuscar(entrar),
-          ),
         const Nota(
           texto: 'Solo consulta: no mueve dinero.',
           icono: Icons.visibility,

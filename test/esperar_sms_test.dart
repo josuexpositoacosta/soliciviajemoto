@@ -840,6 +840,7 @@ void main() {
     tester,
   ) async {
     movil(tester);
+    portapapeles(tester);
     final lector = LectorSmsFalso();
     final auth = AuthFalso(conSesion: AuthFalso.yunior);
     await arrancarPago(tester, lector, auth: auth);
