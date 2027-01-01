@@ -48,10 +48,10 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 |---|---|---|---|---|---|
 | L1 | Lista de BANDEC: cada operación con **su** número; el saldo de varias cuentas no es una lista; el número de «Ref» no estorba cuando no coincide | P0 | — | viajes: lectura del SMS | 🔄 |
 | L2 | Espera del SMS: renovarla al salir a pagar y no perderla al tocar «No permitir» en otro mensaje | P0 | L1 | viajes: espera del SMS | ⬜ |
-| L3 | Control: los formularios salen solos de «Sin conexión» sin perder lo escrito. «Apuntar» no copia un número que vino de la lista | P1 | — | control: red y formularios | 🔄 |
-| L4 | Base: sugerir de quién es un pago aunque el número no coincida, y juntar el apuntado a mano con su SMS | P0 | — | migraciones y sus pruebas | 🔄 |
-| L5 | Por qué no le llegó al conductor el aviso de «Pago confirmado», y arreglarlo | P1 | — | base y avisos (solo leer hasta que acabe L4) | 🔄 |
-| L6 | Batería e «Inicio automático» con un botón: Xiaomi y Samsung; las demás marcas, a los ajustes de la app. Viajes | P1 | — | viajes: inicio del conductor y un canal de Android | 🔄 |
+| L3 | Control: los formularios salen solos de «Sin conexión» sin perder lo escrito. «Apuntar» no copia un número que vino de la lista | P1 | — | control: red y formularios | 🔄 en revisión |
+| L4 | Base: sugerir de quién es un pago aunque el número no coincida, y juntar el apuntado a mano con su SMS | P0 | — | migraciones y sus pruebas | 🔄 en revisión |
+| L5 | Por qué no le llegó al conductor el aviso de «Pago confirmado». **Ese aviso no existe:** confirmar no manda nada y los avisos de Firebase siguen apagados en la nube | P1 | — | base y avisos (solo leer) | ✅ |
+| L6 | Batería e «Inicio automático» con un botón: Xiaomi y Samsung; las demás marcas, a los ajustes de la app. Viajes | P1 | — | viajes: inicio del conductor y un canal de Android | 🧪 |
 | L7 | Lo mismo en control | P1 | L3, L6 | control: leer pagos | ⬜ |
 | L8 | Pantallas nuevas del pago en el lienzo | P1 | — | lienzo | 🔄 |
 | L9 | Pagos mal rellenados: revisar cada caso de la tabla de arriba y cubrir el que falte | P1 | L1, L4 | viajes, control y base | ⬜ |
@@ -62,6 +62,8 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L14 | «Buscar mi pago» por código: entrar antes en el banco y marcar con un toque, solo consultar y apagado al principio | P2 | P3, L12 | viajes y ajustes | ⬜ |
 | L15 | Pagar por código con un toque, opcional; el PIN va en la ventana de la operadora | P2 | L14, P7 | viajes y ajustes | ⬜ |
 | L16 | Guías de las dos apps con los pasos nuevos | P1 | P6 | guías | ⬜ |
+| L17 | Avisar en el teléfono del conductor de «Pago confirmado» (y si algo no cuadra): base, función de servidor y texto en Android. Publicar la función de servidor lo aprueba Josué | P1 | L4 | base, función de servidor y avisos de viajes | ⬜ |
+| L18 | Control: al juntar un pago apuntado con su SMS, enseñar los dos números, importes y fechas para no juntar dos pagos distintos | P1 | L3, L4 | control: pagos | ⬜ |
 
 ### Cola pesada
 
@@ -70,8 +72,8 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | P1 | Ensayo: por qué Android no enseñó el SMS del pago. Con 2 SMS inventados **no concluyó**: cada teléfono tiene al otro en sus contactos, y eso también puede impedir la pregunta. Se decide en el próximo pago real (P7), sin la casilla del saldo | P0 | P7 | los dos teléfonos | ⏸️ |
 | P2 | Ensayo: copiar desde una notificación sin que Transfermóvil borre lo escrito | P2 | — | Samsung y una app de prueba | ⬜ |
 | P3 | Ensayo: qué pregunta `*444*45#` en cada banco (cancelando), marcar con un toque con dos SIM y cuánto dura la sesión | P2 | **Josué se autentica** | los dos teléfonos | ⏸️ |
-| P4 | Pruebas enteras de L1, L3, L4, L5 y L6 juntas, y aplicar las migraciones | P0 | L1, L3, L4, L5, L6 | PC y nube | ⬜ |
-| P5 | Compilar e instalar las dos apps con los arreglos, y probarlas tocando | P0 | P4, L2, L7 | PC y los dos teléfonos | ⬜ |
+| P4 | Pruebas enteras de L1, L3, L4 y L6 juntas, y aplicar las migraciones | P0 | L1, L3, L4, L6 | PC y nube | ⬜ |
+| P5 | Compilar e instalar las dos apps con los arreglos, y probarlas tocando | P0 | P4, L2, L7, L17, L18 | PC y los dos teléfonos | ⬜ |
 | P6 | Compilar, instalar y probar las pantallas nuevas | P0 | L9, L11, L12 | PC y los dos teléfonos | ⬜ |
 | P7 | Pagos reales (sección siguiente) | P0 | P6, **Josué paga** | los dos teléfonos | ⏸️ |
 | P8 | Quitar los datos de prueba de la nube, **antes del 3-1-2027** | P0 | P7 o la fecha | nube | ⬜ |
