@@ -792,10 +792,6 @@ class _Trayecto extends ConsumerWidget {
               nota,
             ],
           ],
-          if (s.nota case final nota?) ...[
-            const SizedBox(height: Medidas.s),
-            Nota(texto: nota, icono: Icons.sticky_note_2),
-          ],
           if (conMapa && s.recogida != null) ...[
             const SizedBox(height: Medidas.sm),
             _MapaPequeno(solicitud: s),

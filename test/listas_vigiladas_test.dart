@@ -93,6 +93,29 @@ const recorridos = <String, Set<String>>{
   // Datos.
   'lib/features/inicio/compartir_posicion.dart': {
     'ref.read(recogidasProvider)',
+    'ref.read(viajesQueLlevaProvider) ?? const <Viaje>[]',
+    'quedan',
+  },
+  // Los viajes acordados del cliente, con el pedido abierto: once como mucho, lo limita el servidor; casi siempre uno.
+  'lib/features/pedidos/pedido_en_curso.dart': {
+    "datos['otros'] as List? ?? const []",
+    '_todos',
+    'actuales',
+    'leidos',
+    'lista',
+    'nuevos',
+    'ref.read(otrosViajesProvider)',
+    'ref.watch(todoEnCursoProvider)',
+    'suyos.values',
+    'todos',
+    'todos.indexed',
+    'viajes',
+  },
+  // Los mismos, en la hoja del tope, y los botones de su tarjeta.
+  'lib/features/pedidos/viajes_acordados.dart': {
+    'botones',
+    'los(ref)',
+    'ref.watch(todoEnCursoProvider)',
   },
   // Avisos, ajustes del teléfono (dos como mucho) y lo que hay que contestar: muy pocos. Las solicitudes van por partes.
   'lib/features/inicio/conductor_inicio.dart': {

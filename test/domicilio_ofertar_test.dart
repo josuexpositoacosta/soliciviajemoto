@@ -60,9 +60,12 @@ void seSabeTodo({bool subiendo = false}) {
     'Ganas por llevarlo. Lo paga quien manda',
     'Le cobras a quien recibe',
     'Se los llevas a quien manda',
-    'Dos pares de zapatos',
   ]) {
     expect(find.text(t, skipOffstage: !subiendo), findsOneWidget, reason: t);
+  }
+  // Lo escrito por el cliente, solo si lo elige.
+  for (final t in ['Dos pares de zapatos', 'Portal de']) {
+    expect(find.textContaining(t, skipOffstage: false), findsNothing);
   }
   expect(
     find.textContaining(
@@ -124,7 +127,7 @@ void main() {
     expect(cuerpos.last, {'p_tras': 's1'});
     // Una fila sin «domicilio» es un viaje, como siempre.
     expect(primera.single.domicilio, isNull);
-    expect(primera.single.aDonde, 'Hospital');
+    expect(primera.single.aDonde, 'Lo sabrás si te elige');
   });
 
   test('sin la calle lo dice, y no enseña un destino que no hay', () {
@@ -141,7 +144,7 @@ void main() {
       await conductor(tester, pedidos, lista: true);
       for (final t in [
         'Domicilio · Paquete · cabe en una mochila',
-        'Portal de d1',
+        'Cerca de Calle Maceo',
         'Entregar en: Cerca de Calle Colón',
         'Cobras 1\u00A0500 CUP y se los llevas a quien manda',
       ]) {
@@ -154,8 +157,8 @@ void main() {
       await tocar(tester, 'boton-actualizar-solicitudes');
       expect(find.textContaining('Domicilio'), findsNothing);
       expect(find.textContaining('Cobras'), findsNothing);
-      expect(find.text('Portal de v1'), findsOneWidget);
-      expect(find.text('Llevar a: Hospital'), findsOneWidget);
+      expect(find.text('Cerca de Calle Maceo'), findsOneWidget);
+      expect(find.text('Llevar a: Cerca de Calle Maceo'), findsOneWidget);
     });
 
     testWidgets('sin cobro y pagando quien recibe', (tester) async {

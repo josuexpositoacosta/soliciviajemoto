@@ -87,7 +87,7 @@ void main() {
   });
 
   testWidgets(
-    'en Pedir, el buscador pone el destino; escribir otro quita el punto',
+    'en Pedir, el buscador pone el destino; escribir otro lleva el suyo',
     (tester) async {
       movil(tester);
       final pedidos = PedidosFalso();
@@ -98,7 +98,9 @@ void main() {
       expect(find.text('Hospital Viejo, Centro'), findsOneWidget);
       await escribirDestino(tester, 'Otro sitio');
       await tocar(tester, 'boton-pedir-ofertas');
-      expect(pedidos.pedidos.values.single.destinoPunto, isNull);
+      final p = pedidos.pedidos.values.single;
+      expect(p.destino, 'Otro sitio');
+      expect(p.destinoPunto, isNot(hospital.punto));
     },
   );
 
@@ -268,7 +270,7 @@ void main() {
     await tocar(tester, 'boton-usar-escrito');
     expect(tester.takeException(), isNull);
     expect(find.text('La bodega de Pepe'), findsOneWidget);
-    expect(find.byKey(const Key('boton-pedir-ofertas')), findsOneWidget);
+    expect(find.byKey(const Key('senalar-destino')), findsOneWidget);
   });
 
   group('los datos', () {

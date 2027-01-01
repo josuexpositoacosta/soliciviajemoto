@@ -94,34 +94,35 @@ Future<void> deslizar(WidgetTester tester, double cuanto) async {
 
 void main() {
   group('P10 · solicitudes', () {
-    testWidgets('enseña distancia, sitio, destino, hora, nota y su oferta', (
-      tester,
-    ) async {
-      movil(tester, alto: 1600);
-      final pedidos = PedidosFalso()
-        ..cercanas = [
-          cercana('s1', nota: 'Llevo una maleta'),
-          cercana('s2', oferta: mia()),
-          cercana('s3', oferta: mia(estado: EstadoOferta.rechazada)),
-        ];
-      await conductor(tester, pedidos, lista: true);
-      expect(find.text('a 400 m'), findsNWidgets(3));
-      expect(find.text('Frente a la farmacia'), findsNWidgets(3));
-      expect(find.text('Llevar a: Hospital Arnaldo Milián'), findsNWidgets(3));
-      expect(find.text('3 cerca'), findsOneWidget);
-      expect(find.text('150 CUP · esperando respuesta'), findsOneWidget);
-      expect(find.text('150 CUP · rechazado'), findsOneWidget);
-      await tocar(tester, 'solicitud-s3');
-      expect(find.text('Dar otro precio'), findsOneWidget);
-      expect(find.text('3 de 3'), findsOneWidget);
-      await tocar(tester, 'solicitud-siguiente');
-      expect(find.text('Dar precio'), findsOneWidget);
-      expect(find.textContaining('· ahora'), findsOneWidget);
-      expect(
-        find.text('Llevo una maleta', skipOffstage: false),
-        findsOneWidget,
-      );
-    });
+    testWidgets(
+      'enseña distancia, hora y su oferta, y nada de lo que escribió el cliente',
+      (tester) async {
+        movil(tester, alto: 1600);
+        final pedidos = PedidosFalso()
+          ..cercanas = [
+            cercana('s1', nota: 'Llevo una maleta'),
+            cercana('s2', oferta: mia()),
+            cercana('s3', oferta: mia(estado: EstadoOferta.rechazada)),
+          ];
+        await conductor(tester, pedidos, lista: true);
+        expect(find.text('a 400 m'), findsNWidgets(3));
+        expect(find.text('Frente a la farmacia'), findsNothing);
+        expect(find.text('Llevar a: Lo sabrás si te elige'), findsNWidgets(3));
+        expect(find.text('3 cerca'), findsOneWidget);
+        expect(find.text('150 CUP · esperando respuesta'), findsOneWidget);
+        expect(find.text('150 CUP · rechazado'), findsOneWidget);
+        await tocar(tester, 'solicitud-s3');
+        expect(find.text('Dar otro precio'), findsOneWidget);
+        expect(find.text('3 de 3'), findsOneWidget);
+        await tocar(tester, 'solicitud-siguiente');
+        expect(find.text('Dar precio'), findsOneWidget);
+        expect(find.textContaining('· ahora'), findsOneWidget);
+        expect(
+          find.text('Llevo una maleta', skipOffstage: false),
+          findsNothing,
+        );
+      },
+    );
 
     testWidgets('sin disponible no consulta; al activarlo, sí', (tester) async {
       movil(tester);

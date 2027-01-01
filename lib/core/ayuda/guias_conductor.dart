@@ -73,7 +73,7 @@ const guiaSolicitudes = GuiaAyuda(
     PasoAyuda(
       'primera-solicitud',
       'Cada solicitud',
-      'Distancia, recogida y destino. Tócala para verla y dar precio.',
+      'A cuánto está y por qué zona va. Tócala para verla y dar precio. El sitio exacto lo ves si te eligen.',
     ),
     PasoAyuda('ver-mapa', 'El mapa', 'Vuelve a verlas de una en una.'),
     PasoAyuda('destino-1', 'Mi día', 'Aquí ves tus viajes del día.'),

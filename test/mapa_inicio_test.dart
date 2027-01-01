@@ -129,7 +129,7 @@ void main() {
       final p = pedidos.pedidos.values.single;
       mismoPunto(p.recogida, punto);
       expect(p.destino, 'Hospital');
-      expect(p.destinoPunto, isNull);
+      expect(p.destinoPunto, isNotNull);
       expect(p.ciudad, 'Santa Clara');
     });
 

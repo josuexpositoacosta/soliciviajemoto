@@ -1145,6 +1145,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
             style: TextStyle(fontSize: Letra.pequeno, color: p.tenue),
           );
     final etiquetas = _etiquetas(s);
+    final destino = zonaDestino(ref, s);
     final cuentas = d == null ? null : cobroTexto(d);
     final aLaVista = [
       ?etiquetas,
@@ -1214,7 +1215,7 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
         clipBehavior: Clip.none,
         children: [
           // La raya que une las dos paradas.
-          if (s.aDonde != null)
+          if (destino != null)
             Positioned(
               left: 9,
               top: 22,
@@ -1222,16 +1223,11 @@ class _ConductorInicioState extends ConsumerState<ConductorInicio> {
               width: 2,
               child: ColoredBox(color: p.borde),
             ),
-          Ruta(
-            recogidaEtiqueta: 'Recoger en',
-            recogida: s.referencia ?? 'El cliente no dio referencia',
-          ),
+          Ruta(recogidaEtiqueta: 'Recoger en', recogida: zonaRecogida(ref, s)),
         ],
       ),
-      if (s.aDonde case final destino?)
+      if (destino != null)
         _Destino(destino, etiqueta: d == null ? 'Llevar a' : 'Entregar en'),
-      if (s.nota case final nota?)
-        Nota(texto: nota, icono: Icons.sticky_note_2),
     ];
     return _Panel(
       [

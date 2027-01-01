@@ -149,10 +149,8 @@ void main() {
       expect(find.text('Te eligió a ti, a 900 m · ver'), findsOneWidget);
 
       await tocar(tester, 'ofrecer-en-mapa');
-      expect(find.text('Portal de s2'), findsOneWidget);
       pedidos.cercanas = [paraMi(), _s('s1'), _s('s2', en: lejos)];
       await _refrescar(tester);
-      expect(find.text('Portal de s2'), findsOneWidget);
       await tocar(tester, 'boton-enviar-oferta');
       expect(pedidos.ofertasEnviadas.values.single.solicitudId, 's2');
     });

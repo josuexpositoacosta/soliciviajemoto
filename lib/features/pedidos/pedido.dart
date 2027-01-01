@@ -360,9 +360,11 @@ class SolicitudCercana {
   /// Lo que se lleva, sin quién recibe; null en un viaje.
   final Domicilio? domicilio;
 
-  /// A dónde va, como se enseña antes de aceptar. De un domicilio, solo la calle.
+  /// A dónde va, como se enseña antes de que lo elijan si el teléfono no sabe la zona ([zonaProvider]). De un domicilio, solo
+  /// la calle.
   String? get aDonde => switch (domicilio) {
-    null => destino,
+    // Escrito a mano y sin punto: puede decir de más, y el teléfono no sabe por dónde cae.
+    null => destino == null ? null : 'Lo sabrás si te elige',
     Domicilio(:final cerca?) => 'Cerca de $cerca',
     _ => 'Sin la calle: míralo en el mapa',
   };

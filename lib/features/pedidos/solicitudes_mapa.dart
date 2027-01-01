@@ -675,7 +675,6 @@ class _MapaState extends ConsumerState<_Mapa> {
           '${nueva ? 'Nueva. ' : ''}${s.paraTi ? 'Te eligió a ti. ' : ''}'
           '${s.domicilio == null ? '' : 'Domicilio. '}'
           'Recogida ${distanciaTexto(s.distancia)}'
-          '${s.destino == null ? '' : ', a ${s.destino}'}'
           '${aqui.length > 1 ? '. Hay ${aqui.length} solicitudes aquí' : ''}';
       return uno(
         (punto, aqui.first.id, aqui.length, elegida, nueva, toca, descripcion),

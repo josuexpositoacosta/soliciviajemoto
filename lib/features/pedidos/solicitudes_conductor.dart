@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -10,6 +11,7 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
+import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/domicilio_conductor.dart';
@@ -343,6 +345,40 @@ class Vacio extends StatelessWidget {
   );
 }
 
+/// El barrio de [punto] o, si no tiene, la calle o el sitio conocido más próximo, según el mapa del teléfono. null si no se
+/// sabe. Es todo lo que ve de un viaje quien aún no fue elegido.
+final zonaProvider = FutureProvider.autoDispose.family<String?, LatLng>((
+  ref,
+  punto,
+) async {
+  final buscador = ref.watch(buscadorLugaresProvider);
+  try {
+    final donde = await buscador.donde(punto);
+    if (donde?.barrio case final barrio?) return barrio;
+    final cerca = await buscador.masCercano(punto, metros: 400);
+    return cerca == null ? donde?.ciudad : 'Cerca de ${cerca.nombre}';
+  } on Exception catch (e) {
+    debugPrint('Sin zona: $e');
+    return null;
+  }
+});
+
+/// De dónde sale, sin lo que escribió el cliente: eso solo lo ve a quien elija.
+String zonaRecogida(WidgetRef ref, SolicitudCercana s) =>
+    switch (s.recogida) {
+      final punto? => ref.watch(zonaProvider(punto)).value,
+      null => null,
+    } ??
+    'Míralo en el mapa';
+
+/// A dónde va, igual; null si no lo dijo.
+String? zonaDestino(WidgetRef ref, SolicitudCercana s) =>
+    switch (s.destinoPunto) {
+      final punto? when s.domicilio == null =>
+        ref.watch(zonaProvider(punto)).value ?? 'Míralo en el mapa',
+      _ => s.aDonde,
+    };
+
 /// Una solicitud en la lista: a cuánto está, de dónde a dónde y lo que hay que saber para elegirla. Al tocarla se sirve
 /// entera.
 class FilaSolicitud extends ConsumerWidget {
@@ -404,13 +440,13 @@ class FilaSolicitud extends ConsumerWidget {
                           if (d != null)
                             Text('Domicilio · ${d.resumen}', style: tenue),
                           Text(
-                            s.referencia ?? 'El cliente no dio referencia',
+                            zonaRecogida(ref, s),
                             style: const TextStyle(
                               fontSize: Letra.cuerpo,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          if (s.aDonde case final destino?)
+                          if (zonaDestino(ref, s) case final destino?)
                             Text(
                               '${d == null ? 'Llevar a' : 'Entregar en'}: $destino',
                               style: tenue,
@@ -463,19 +499,19 @@ String cobroTexto(Domicilio d) {
 }
 
 /// De dónde a dónde.
-class RutaSolicitud extends StatelessWidget {
+class RutaSolicitud extends ConsumerWidget {
   const new(this.solicitud, {super.key});
 
   final SolicitudCercana solicitud;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = solicitud;
     return Ruta(
       recogidaEtiqueta: 'Recoger en',
-      recogida: s.referencia ?? 'El cliente no dio referencia',
+      recogida: zonaRecogida(ref, s),
       destinoEtiqueta: s.domicilio == null ? 'Llevar a' : 'Entregar en',
-      destino: s.aDonde,
+      destino: zonaDestino(ref, s),
     );
   }
 }

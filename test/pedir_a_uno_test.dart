@@ -30,6 +30,8 @@ Future<void> pedirAYunior(
   await tester.pump(const Duration(milliseconds: 200));
   await tester.pumpAndSettle();
   await tocar(tester, 'boton-usar-escrito');
+  await tocar(tester, 'senalar-destino');
+  await tocar(tester, 'boton-usar-punto');
 }
 
 void main() {

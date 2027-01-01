@@ -49,6 +49,11 @@ const guiaInicioConPedido = GuiaAyuda(
       'Toca aquí para volver a él y ver sus precios o tu viaje.',
     ),
     PasoAyuda(
+      'pedido-en-curso',
+      'Tus viajes',
+      'Cada viaje acordado tiene su tarjeta. Tócala para verlo. Ahí mismo llamas o cancelas.',
+    ),
+    PasoAyuda(
       'ver-lista',
       'Quién hay cerca',
       'Aquí ves la lista de conductores libres cerca de ti.',
@@ -252,7 +257,7 @@ const guiaPedido = GuiaAyuda(
     PasoAyuda(
       'opcion-referencia',
       'Referencia',
-      'Cómo te encuentra: un portal, un comercio, un color.',
+      'Cómo te encuentra: un portal, un comercio, un color. Solo lo ve el conductor que elijas.',
     ),
     PasoAyuda(
       'boton-pedir-ofertas',

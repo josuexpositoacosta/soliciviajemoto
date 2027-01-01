@@ -101,9 +101,9 @@ void main() {
       await tester.tap(clave('asa-hoja'));
       await tester.pumpAndSettle();
       for (final t in [
-        'Portal de s1',
-        'Destino de s1',
-        'Llevo una maleta grande y una caja',
+        'Recoger en',
+        'Llevar a',
+        'Las distancias son en línea recta. El punto exacto lo verás si te eligen.',
       ]) {
         await tester.ensureVisible(find.text(t));
         await tester.pumpAndSettle();

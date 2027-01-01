@@ -151,6 +151,7 @@ const piezas = [
   'lib/features/pago/vistas_elegir.dart',
   'lib/features/pago/vistas_pagando.dart',
   'lib/features/pedidos/domicilio_codigo.dart',
+  'lib/features/pedidos/pedido_en_curso.dart',
   'lib/features/pedidos/pedir_domicilio.dart',
   'lib/features/pedidos/pedir_pantalla.dart',
   'lib/features/pedidos/piezas_viaje.dart',

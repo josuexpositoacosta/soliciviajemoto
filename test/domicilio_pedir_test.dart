@@ -65,8 +65,6 @@ Future<void> elegirDomicilio(WidgetTester tester) async {
 Future<void> decirQue(WidgetTester tester) async {
   await tocar(tester, 'que-Paquete');
   await escribirDestino(tester, 'Casa de Marta, número 118');
-  // Escrito a mano no tiene punto: se señala.
-  await tocar(tester, 'boton-usar-punto');
   await escribirNota(tester, 'Un par de botas');
 }
 
@@ -212,7 +210,7 @@ void main() {
     await tocar(tester, 'que-Comida');
     expect(find.text('Mandas comida'), findsOneWidget);
     expect(find.text('¿Dónde se entrega?'), findsOneWidget);
-    await escribirDestino(tester, 'Terminal');
+    await escribirDestino(tester, 'Terminal', senalar: false);
     // Sale del mapa sin señalarlo.
     Navigator.of(tester.element(find.byKey(const Key('boton-usar-punto'))))
         .pop();
@@ -458,7 +456,6 @@ void main() {
     expect(find.byKey(const Key('que-Comida')), findsNothing);
     await tocar(tester, 'que-Flores');
     await escribirDestino(tester, 'Terminal');
-    await tocar(tester, 'boton-usar-punto');
     expect(find.text('Un ramo'), findsOneWidget);
     expect(consultas, [null]);
     expect((await guardado()).keys, contains('copia.listasDomicilio'));

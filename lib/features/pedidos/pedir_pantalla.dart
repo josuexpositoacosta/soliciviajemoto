@@ -482,17 +482,17 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     }
     _irA(ahora.destinoDe(elegido));
     if (pedir?.mandar ?? false) return await _mandarYa();
-    if (domicilio && _b.destinoPunto == null) await _senalarEntrega();
+    if (_b.destinoPunto == null) await _senalarDestino();
   }
 
   void _irA(DestinoViaje destino) =>
       _anotar(() => _b.irA(destino.texto, punto: destino.punto));
 
-  /// Escrito a mano no tiene punto, y un domicilio lo necesita.
-  Future<void> _senalarEntrega() async {
+  /// Escrito a mano no tiene punto: sin él, el conductor no sabría por dónde cae al poner su precio.
+  Future<void> _senalarDestino() async {
     final marcado = await ElegirPuntoPantalla.abrir(
       context,
-      titulo: '¿Dónde se entrega?',
+      titulo: _b.esDomicilio ? '¿Dónde se entrega?' : '¿A dónde vas?',
       boton: 'Usar este punto',
       inicial: _b.recogida,
     );
@@ -636,21 +636,18 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
     ),
   );
 
-  /// En un domicilio, quien recibe es otra persona: que no la pongan donde la ven todos.
-  Widget _paraEscribir(Widget campo) => _b.esDomicilio
-      ? Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: Medidas.sm,
-          children: [
-            campo,
-            const Nota(
-              key: Key('sin-datos-de-nadie'),
-              texto: 'Esto lo ven todos los conductores: no pongas teléfonos ni nombres.',
-              icono: Icons.visibility,
-            ),
-          ],
-        )
-      : campo;
+  Widget _paraEscribir(Widget campo) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Medidas.sm,
+    children: [
+      campo,
+      const Nota(
+        key: Key('quien-lo-ve'),
+        texto: 'Solo lo ve el conductor que elijas.',
+        icono: Icons.lock,
+      ),
+    ],
+  );
 
   Future<void> _cambiarQue() => _hoja(
     titulo: '¿Qué mandas?',
@@ -1042,14 +1039,14 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
   _Paso _pasoDe(ListasDomicilio listas, int? cobroMax) {
     final domicilio = _b.esDomicilio;
     // Lo que se está enviando o solo se repite ya está completo.
-    if (domicilio && (_enviando || _b.porRepetir)) return _Paso.listo;
+    if (_enviando || _b.porRepetir) return _Paso.listo;
     final d = _b.domicilio;
     if (domicilio && !listas.tipos.any((t) => t.nombre == d.tipo)) {
       return _Paso.tipo;
     }
     if (_b.destino.trim().isEmpty) return _Paso.destino;
-    if (!domicilio) return _Paso.listo;
     if (_b.destinoPunto == null) return _Paso.punto;
+    if (!domicilio) return _Paso.listo;
     if (d.faltaQue(listas) != null) return _Paso.tamano;
     if ((d.errorRecibe ?? d.errorTelefono) != null) return _Paso.quien;
     if (cobroMax != 0 && (!d.cobroDicho || d.errorCobro(cobroMax) != null)) {
@@ -1117,8 +1114,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
         );
       case _Paso.punto:
         return pregunta(
-          'Señalar dónde se entrega',
-          _senalarEntrega,
+          domicilio ? 'Señalar dónde se entrega' : 'Señalar a dónde vas',
+          _senalarDestino,
+          clave: domicilio ? 'seguir-domicilio' : 'senalar-destino',
           icono: Icons.map,
         );
       case _Paso.tamano:

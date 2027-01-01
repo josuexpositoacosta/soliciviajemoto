@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/features/lugares/buscar_lugar_pantalla.dart';
 import 'package:soliciviajemoto/features/lugares/lugar.dart';
 import 'package:soliciviajemoto/features/lugares/mis_lugares.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
@@ -49,13 +50,19 @@ Future<void> escribir(WidgetTester tester, String clave, String texto) async {
   await tester.pumpAndSettle();
 }
 
-/// El destino, escrito a mano en el buscador de «Tu pedido».
-Future<void> escribirDestino(WidgetTester tester, String texto) async {
+/// El destino, escrito a mano en el buscador de «Tu pedido» y señalado en el mapa.
+Future<void> escribirDestino(
+  WidgetTester tester,
+  String texto, {
+  bool senalar = true,
+}) async {
   await tocar(tester, 'buscar-destino');
   await escribir(tester, 'campo-buscar-lugar', texto);
   await tester.pump(const Duration(milliseconds: 200));
   await tester.pumpAndSettle();
   await tocar(tester, 'boton-usar-escrito');
+  // Escrito no tiene punto: se señala en el mapa, que se abre solo.
+  if (senalar) await tocar(tester, 'boton-usar-punto');
 }
 
 /// Abre una opción de «Tu pedido», toca [clave] y cierra con el botón de la hoja.
@@ -279,7 +286,15 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('corregir-recogida')), findsOneWidget);
-    await escribirDestino(tester, 'Terminal');
+    await tocar(tester, 'buscar-destino');
+    Navigator.of(tester.element(find.byType(BuscarLugarPantalla))).pop(
+      const LugarMapa(
+        nombre: 'Terminal',
+        punto: LatLng(22.4, -79.9),
+        tipo: TipoLugar.calle,
+      ),
+    );
+    await tester.pumpAndSettle();
     await tocar(tester, 'boton-pedir-ofertas');
     expect(find.text('Falta el punto de recogida.'), findsOneWidget);
   });

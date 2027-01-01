@@ -87,7 +87,7 @@ void main() {
 
       await tocar(tester, 'ofrecer-en-mapa');
       expect(find.text('¿Cuánto cobras?'), findsOneWidget);
-      expect(find.text('Portal de s2'), findsOneWidget);
+      expect(find.text('Cerca de Calle Maceo'), findsWidgets);
       // El mapa pequeño, con los dos puntos.
       expect(find.byType(FlutterMap), findsOneWidget);
       expect(find.byIcon(Icons.location_on), findsWidgets);

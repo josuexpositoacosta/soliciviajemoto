@@ -503,7 +503,14 @@ class Borrador extends ChangeNotifier {
       ? 'Falta el punto de recogida.'
       : recogidaPorConfirmar
       ? 'Confirma dónde te recogen.'
-      : errorDestino ?? errorReferencia ?? errorHora ?? errorNota;
+      : errorDestino ??
+            // Lo enviado sin punto por una versión anterior se repite tal cual.
+            (destinoPunto == null && !porRepetir
+                ? 'Señala en el mapa a dónde vas.'
+                : null) ??
+            errorReferencia ??
+            errorHora ??
+            errorNota;
 
   /// Lo primero que falta de «qué y a dónde» en un domicilio.
   String? faltaQue(ListasDomicilio listas) => recogida == null

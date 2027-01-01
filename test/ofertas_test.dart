@@ -505,6 +505,9 @@ void main() {
     await tocar(tester, 'cambiar-pedido');
     expect(find.text('Hospital Arnaldo Milián'), findsOneWidget);
     expect(pedidos.solicitudes['s1']!.estado, EstadoSolicitud.abierta);
+    // Lo pidió en otro teléfono: este no sabe el punto.
+    await tocar(tester, 'senalar-destino');
+    await tocar(tester, 'boton-usar-punto');
     await opcion(tester, 'tipo', 'tipo-auto');
     await tocar(tester, 'boton-pedir-ofertas');
     expect(pedidos.solicitudes['s1']!.estado, EstadoSolicitud.cancelada);
@@ -667,6 +670,8 @@ void main() {
     await tocar(tester, 'boton-volver-a-pedir');
     expect(find.text('Hospital Arnaldo Milián'), findsOneWidget);
     expect(find.text('Portal verde'), findsOneWidget);
+    await tocar(tester, 'senalar-destino');
+    await tocar(tester, 'boton-usar-punto');
     await tocar(tester, 'boton-pedir-ofertas');
     expect(pedidos.solicitudes['s1']!.estado, EstadoSolicitud.cancelada);
     final nueva = pedidos.solicitudes.values.last;

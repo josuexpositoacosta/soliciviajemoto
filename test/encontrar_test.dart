@@ -120,7 +120,7 @@ void main() {
       expect(find.text('¿A dónde vas?'), findsWidgets);
       expect(find.textContaining('Es a donde llega'), findsNothing);
       await _escrito(tester, 'Terminal');
-      expect(_k('boton-pedir-ofertas'), findsOneWidget);
+      expect(_k('senalar-destino'), findsOneWidget);
       expect(_k('seguir-domicilio'), findsNothing);
       await tocar(tester, 'boton-volver');
     }
