@@ -119,6 +119,7 @@ const sinAyuda = <String, String>{
   'InicioPantalla': 'Solo la barra de abajo; cada pestaña tiene la suya.',
   'FotoPantalla': 'Solo la foto de un negocio, para verla en grande.',
   'PantallaConPie': 'No es una pantalla: es el armazón de varias.',
+  'PrivacidadPantalla': 'Solo texto para leer.',
 };
 
 /// Dónde se ponen las partes que no están en el archivo de su pantalla.

@@ -39,6 +39,7 @@ import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart'
     show letraMuyGrande;
 import 'package:soliciviajemoto/features/pedidos/telefono.dart';
 import 'package:soliciviajemoto/features/pedidos/viajes_acordados.dart';
+import 'package:soliciviajemoto/features/perfil/telefono_cliente.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:soliciviajemoto/features/uso/contactos.dart';
 
@@ -417,6 +418,7 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
               const SizedBox(height: Medidas.m),
               _preferente(enCurso),
             ],
+            const PideTelefono(),
           ],
         ),
       ),
@@ -621,6 +623,7 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
               const SizedBox(height: Medidas.sm),
             ],
             _hueco(enCurso, estado, (duracionPedido - falta).inMinutes),
+            const PideTelefono(),
             if (guardados.isNotEmpty) ..._losTuyos(guardados),
           ],
         ),

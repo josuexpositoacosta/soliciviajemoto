@@ -7,6 +7,7 @@ import 'package:soliciviajemoto/core/ui/boton.dart';
 import 'package:soliciviajemoto/core/ui/dibujos.dart';
 import 'package:soliciviajemoto/core/ui/viaje.dart';
 import 'package:soliciviajemoto/features/auth/auth_repositorio.dart';
+import 'package:soliciviajemoto/features/auth/privacidad_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
     show Nota, TonoNota;
 
@@ -102,6 +103,28 @@ class _EntradaPantallaState extends ConsumerState<EntradaPantalla> {
                           inicio: const LogoGoogle(),
                           cargando: _entrando,
                           alPulsar: _entrar,
+                        ),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              'Solo para mayores de 18 años.',
+                              style: TextStyle(
+                                fontSize: Letra.pequeno,
+                                color: p.tenue,
+                              ),
+                            ),
+                            TextButton(
+                              key: const Key('ver-privacidad'),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(48, 48),
+                              ),
+                              onPressed: () =>
+                                  PrivacidadPantalla.abrir(context),
+                              child: const Text('Privacidad'),
+                            ),
+                          ],
                         ),
                         const Nota(
                           key: Key('sin-contrasenas'),

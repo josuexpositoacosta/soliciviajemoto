@@ -69,6 +69,9 @@ abstract class AuthRepositorio {
   Future<Usuario> entrarConGoogle();
 
   Future<void> salir();
+
+  /// Cierra la sesión en los demás teléfonos; aquí se sigue. Lanza si no se pudo.
+  Future<void> cerrarEnOtros();
 }
 
 const _sinRed =
@@ -188,6 +191,13 @@ class SupabaseAuthRepositorio implements AuthRepositorio {
     } on Exception catch (e) {
       debugPrint('Salir del servidor: $e');
     }
+  }
+
+  @override
+  Future<void> cerrarEnOtros() async {
+    // Con la sesión caducada el servidor diría que no y `signOut` lo daría por hecho: primero se renueva, que sí lanza.
+    await _supabase.auth.refreshSession();
+    await _supabase.auth.signOut(scope: SignOutScope.others);
   }
 
   static Usuario? _usuarioDe(User? u) {

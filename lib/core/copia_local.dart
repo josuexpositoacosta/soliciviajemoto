@@ -168,6 +168,9 @@ enum Marca {
   /// Y con enseñar su tarifa.
   tarifaPorOcultar,
 
+  /// Cliente: dijo «Ahora no» cuando se le pidió el teléfono; no se le insiste.
+  telefonoPreguntado,
+
   /// Lo último que eligió al pedir fue «Domicilio» y no «Viaje».
   pideDomicilio,
 
@@ -270,20 +273,22 @@ class CopiaLocal {
     }
   }
 
-  /// Hay toques que el servidor aún no sabe: entregas, o el cierre de una ayuda.
+  /// Hay algo que el servidor aún no sabe: entregas, el cierre de una ayuda o una denuncia.
   static bool _conToques(SharedPreferences prefs, ParteCopia parte) {
     try {
       final copia =
           jsonDecode(prefs.getString(_clave(parte))!) as Map<String, dynamic>;
       final datos = copia['datos'] as Map<String, dynamic>;
-      return datos['pendiente'] == true;
+      return parte == ParteCopia.negociosPorMandar
+          ? (datos['denuncias'] as List).isNotEmpty
+          : datos['pendiente'] == true;
     } on Object {
       return false;
     }
   }
 
-  /// Al salir de la cuenta. El diario del pago, las entregas y el cierre de una ayuda sin mandar se quedan, a nombre
-  /// de su cuenta.
+  /// Al salir de la cuenta, también si se cerró desde otro teléfono. El diario del pago, las entregas, el cierre de una ayuda y
+  /// las denuncias sin mandar se quedan, a nombre de su cuenta.
   Future<void> borrar() async {
     await borrarViejas();
     try {
@@ -294,7 +299,11 @@ class CopiaLocal {
           continue;
         }
         // shortcut: una copia por teléfono; si dos conductores lo comparten y los dos dejan toques sin mandar, una clave por cuenta.
-        if ((parte == ParteCopia.entregas || parte == ParteCopia.auxilio) &&
+        if (const {
+              ParteCopia.entregas,
+              ParteCopia.auxilio,
+              ParteCopia.negociosPorMandar,
+            }.contains(parte) &&
             _conToques(prefs, parte)) {
           continue;
         }

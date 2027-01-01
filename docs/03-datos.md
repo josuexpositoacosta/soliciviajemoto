@@ -110,7 +110,7 @@ Contrato que siguen la base y la app. Todo se escribe con funciones; las tablas 
 | `aceptar_oferta(p_id)` | Cliente | En una transacción: asigna, y rechaza las demás. Devuelve el viaje, como `viaje_actual()` |
 | `rechazar_ofertas(p_solicitud, p_ofertas)` | Cliente | Rechaza las enviadas de la lista `p_ofertas` (las que vio); sin lista, todas. La solicitud sigue abierta |
 | `cancelar_solicitud(p_id)` | Cliente | Cancela si está abierta o asignada |
-| `viaje_actual()` | Los dos | Los viajes asignados con los datos cruzados (teléfono, chapa, recogida exacta); el primero es el que toca |
+| `viaje_actual()` | Los dos | Los viajes asignados con los datos cruzados (teléfono, chapa, recogida exacta); el primero es el que toca. El teléfono del cliente, hasta 12 h después de la recogida |
 | `ya_llegue(p_id)` | Conductor asignado | Dice que está en la recogida: guarda la hora, avisa al cliente y la devuelve. Repetirla no la cambia ni avisa otra vez. Con la recogida a más de 2 h da `23514` |
 | `terminar_viaje(p_id)` | Los dos | Pasa a completada y avisa a la otra parte |
 | `cancelar_viaje(p_id)` | Conductor asignado | Cancela el viaje asignado. No reabre el pedido: el cliente pide otro |
@@ -319,7 +319,7 @@ Migración `20270101120000_huecos_del_pago.sql`. Lo que reciben las apps: [15](1
 |---|---|---|
 | `mis_viajes(p_antes, p_antes_id, p_desde, p_cuantos)` | Los dos | `{viajes, mas}`: `p_cuantos` viajes propios (10 si no se dice, 50 como mucho) con conductor, de los últimos `lim_viajes_meses` (12 meses), el último primero. Sin teléfono ni chapa. `p_antes*`: la página siguiente; `p_desde`: solo lo nuevo |
 | `mis_viajes_conductor(…, p_antes_falta)` | Conductor | «Mi día»: como `mis_viajes`, solo con los que hizo como conductor y primero los que le falta apuntar (`falta`). La página siguiente lleva también el `falta` del último. Uno apuntado entre dos páginas vuelve a salir en su fecha: la app se queda con ese |
-| `viaje_contacto(p_id)` | Los dos | `telefono`, `tipo`, `marca`, `color`, `chapa`, `guardable`, `guardado`, al abrir un viaje terminado o sin cerrar. El cliente ve teléfono y chapa solo si el conductor los enseña hoy; el conductor no recibe el teléfono de un viaje terminado. Cancelado: nada |
+| `viaje_contacto(p_id)` | Los dos | `telefono`, `tipo`, `marca`, `color`, `chapa`, `guardable`, `guardado`, al abrir un viaje terminado o sin cerrar. El cliente ve teléfono y chapa solo si el conductor los enseña hoy; el conductor no recibe el teléfono de un viaje terminado, ni de uno sin cerrar 12 h después de la recogida. Cancelado: nada |
 
 La app guarda en el teléfono la lista (sin contactos) y después pide solo lo nuevo. Cada página pesa unos 3 KB.
 
@@ -375,6 +375,8 @@ Lo de Negocios, Actividades y avisos sale apagado. Los plazos son los de partida
 | Fotos de negocios (`privado.negocio_fotos`) | Un JPEG de hasta 60 KB: la que se ve y, como mucho, la que espera revisión | La gente, la publicada; el dueño y control, también la otra | La sustituida o quitada, también por control, se borra al momento; si la quita control, queda el motivo hasta que el dueño pone otra (`foto_motivo`). Con el negocio: a medias o rechazado, 90 días (`lim_borradores_dias`); vencido sin renovar, 12 meses (`lim_vencidos_meses`). Una foto nueva sin mandar, 90 días |
 | Fotos mandadas (`privado.negocio_fotos_dia`) | Cuántas mandó cada persona el último día que mandó, para el tope | Nadie | Hasta borrar la cuenta |
 | Código de avisos de Firebase (`privado.codigos_aviso`) | A qué teléfono mandar los avisos de cada sesión. **Por Google pasa solo el tipo de aviso** y, si se confirma un pago, hasta qué día llega el plan | Nadie, ni su dueño ni control | Hasta cerrar la sesión, borrar la cuenta o que Firebase diga que ya no vale ([avisos](#avisos-con-la-app-cerrada-71)) |
+
+La pantalla «Privacidad» (`privacidad_pantalla.dart`) cuenta esto en pocas palabras. Si cambia lo que se guarda, quién lo ve o un plazo de fábrica, cambia allí.
 
 ## Borrar la cuenta
 

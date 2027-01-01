@@ -40,6 +40,11 @@ class PorMandar {
   /// Las fotos de sus negocios.
   late final fotos = ColaFotos(_usuario, _copia);
 
+  /// Sesión (401, 403, 42501, PGRST3xx), servidor o base sin poder ahora (429, 5xx, PGRST0xx y las clases 08, 40, 53 y 57).
+  static final _deMomento = RegExp(
+    r'^(401|403|408|429|5\d\d|42501|PGRST[03]\d\d|(08|40|53|57)[0-9A-Z]{3})$',
+  );
+
   static const porEnvio = 50;
   static const tope = 100;
   static const caducan = Duration(days: 7);
@@ -77,6 +82,8 @@ class PorMandar {
     )
     cambio,
   ) => _enOrden(() async {
+    // Salió mientras se mandaba: escribir ahora pisaría lo de la otra cuenta. Repetir una denuncia no la duplica.
+    if (_usuario() != usuario) return;
     final (toques, denuncias) = await _leer(usuario);
     cambio(toques, denuncias);
     await _copia.guardar(usuario, ParteCopia.negociosPorMandar, {
@@ -127,8 +134,9 @@ class PorMandar {
         if (_usuario() != usuario) return;
         try {
           await servidor('denunciar_negocio', d);
-        } on PostgrestException {
-          // El servidor no la quiere (ya no está, demasiadas, apagado): insistir no sirve.
+        } on PostgrestException catch (e) {
+          // De sesión o pasajero: se queda. Si no, el servidor no la quiere (ya no está, demasiadas, apagado).
+          if (_deMomento.hasMatch(e.code ?? '')) rethrow;
         }
         await _cambiar(
           usuario,

@@ -123,7 +123,7 @@ begin
   assert (select telefono is null and chapa is null and not guardable from public.viaje_contacto(pg_temp.sol(21))),
     'el conductor no conserva el teléfono';
   perform pg_temp.soy('a1');
-  assert (select telefono = '+53 5 111 0001' from public.viaje_contacto(pg_temp.sol(22))), 'sin cerrar: como el viaje en curso';
+  assert (select telefono is null from public.viaje_contacto(pg_temp.sol(22))), 'sin cerrar, a las 13 h: el conductor ya no lo ve';
 
   perform pg_temp.falla('select * from public.viajes_de(''00000000-0000-0000-0000-000000000dc1'')', '42501');
   set local role anon;
