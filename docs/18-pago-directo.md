@@ -47,7 +47,7 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | # | Tarea | Prioridad | Depende de | Toca | Estado |
 |---|---|---|---|---|---|
 | L1 | Lista de BANDEC: cada operación con **su** número; el saldo de varias cuentas no es una lista; el número de «Ref» no estorba cuando no coincide | P0 | — | viajes: lectura del SMS | 🔄 |
-| L2 | Espera del SMS: renovarla al salir a pagar y no perderla al tocar «No permitir» en otro mensaje | P0 | P1, L1 | viajes: espera del SMS | ⬜ |
+| L2 | Espera del SMS: renovarla al salir a pagar y no perderla al tocar «No permitir» en otro mensaje | P0 | L1 | viajes: espera del SMS | ⬜ |
 | L3 | Control: los formularios salen solos de «Sin conexión» sin perder lo escrito. «Apuntar» no copia un número que vino de la lista | P1 | — | control: red y formularios | 🔄 |
 | L4 | Base: sugerir de quién es un pago aunque el número no coincida, y juntar el apuntado a mano con su SMS | P0 | — | migraciones y sus pruebas | 🔄 |
 | L5 | Por qué no le llegó al conductor el aviso de «Pago confirmado», y arreglarlo | P1 | — | base y avisos (solo leer hasta que acabe L4) | 🔄 |
@@ -67,9 +67,9 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 
 | # | Tarea | Prioridad | Depende de | Toca | Estado |
 |---|---|---|---|---|---|
-| P1 | Ensayo: tres SMS inventados para saber por qué Android no enseñó el del pago (con permiso de Josué) | P0 | — | los dos teléfonos | 🔄 |
-| P2 | Ensayo: copiar desde una notificación sin que Transfermóvil borre lo escrito | P2 | P1 | Samsung y una app de prueba | ⬜ |
-| P3 | Ensayo: qué pregunta `*444*45#` en cada banco (cancelando), marcar con un toque con dos SIM y cuánto dura la sesión | P2 | P1, **Josué se autentica** | los dos teléfonos | ⏸️ |
+| P1 | Ensayo: por qué Android no enseñó el SMS del pago. Con 2 SMS inventados **no concluyó**: cada teléfono tiene al otro en sus contactos, y eso también puede impedir la pregunta. Se decide en el próximo pago real (P7), sin la casilla del saldo | P0 | P7 | los dos teléfonos | ⏸️ |
+| P2 | Ensayo: copiar desde una notificación sin que Transfermóvil borre lo escrito | P2 | — | Samsung y una app de prueba | ⬜ |
+| P3 | Ensayo: qué pregunta `*444*45#` en cada banco (cancelando), marcar con un toque con dos SIM y cuánto dura la sesión | P2 | **Josué se autentica** | los dos teléfonos | ⏸️ |
 | P4 | Pruebas enteras de L1, L3, L4, L5 y L6 juntas, y aplicar las migraciones | P0 | L1, L3, L4, L5, L6 | PC y nube | ⬜ |
 | P5 | Compilar e instalar las dos apps con los arreglos, y probarlas tocando | P0 | P4, L2, L7 | PC y los dos teléfonos | ⬜ |
 | P6 | Compilar, instalar y probar las pantallas nuevas | P0 | L9, L11, L12 | PC y los dos teléfonos | ⬜ |
@@ -97,4 +97,4 @@ Al terminar se quitan los datos de prueba de la nube. Si no da tiempo antes del 
 
 ## 4. Sin demostrar
 
-Que el saldo sea la causa de que no saliera «Permitir» (P1), copiar desde la notificación (P2), las pantallas de otras marcas y qué dice BPA al aceptar.
+Que el saldo sea la causa de que no saliera «Permitir» (P7), copiar desde la notificación (P2), las pantallas de otras marcas y qué dice BPA al aceptar.
