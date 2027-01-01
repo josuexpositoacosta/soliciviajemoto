@@ -212,6 +212,21 @@ mixin _Vistas on _Guiado {
       ),
       huecoPago,
     ],
+    if (_cambioImporte) ...[
+      const Nota(
+        key: Key('importe-cambio'),
+        texto: 'El importe cambió. Si todavía no has pagado, usa este. ¿Ya pagaste el de antes? No pagues otra vez.',
+        icono: Icons.payments,
+        tono: TonoNota.aviso,
+      ),
+      EnlaceAccion(
+        key: const Key('pague-el-de-antes'),
+        texto: 'Ya pagué el de antes',
+        icono: Icons.check_circle,
+        alPulsar: _preguntar,
+      ),
+      huecoPago,
+    ],
   ];
 
   _Partes _pregunta() {
@@ -632,6 +647,7 @@ mixin _Vistas on _Guiado {
           texto: 'Salen las 10 últimas. Solo usamos la línea de tu pago: las demás no se guardan.',
           icono: Icons.lock,
         ),
+        huecoPago,
         ..._notaEspera(conPegar: false),
         EnlaceAccion(
           key: const Key('pegar-sms'),
@@ -1129,6 +1145,8 @@ mixin _Vistas on _Guiado {
           if (_enOtro) 'Para trabajar, usa tu otro teléfono.',
         ].join(' '),
       ),
+      // Se confirmó antes de poder salir solo de su banco.
+      ..._cerrarSesion(),
       ..._historial(),
     ],
     [

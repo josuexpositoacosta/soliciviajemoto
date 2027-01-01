@@ -107,28 +107,35 @@ void main() {
   });
 
   test('el aviso de cada paso, Metropolitano', () {
-    final pasos = banco('METROPOLITANO').para(conMovil: true);
-    String aviso(int i, {bool copiado = true}) {
-      final a = textoDelAviso(pasos, i, datos, copiado: copiado);
-      return [a.titulo, a.detalle, a.copiar].nonNulls.join(' / ');
-    }
-
+    final avisos = pasosDelAviso(
+      banco('METROPOLITANO').para(conMovil: true),
+      datos,
+    );
     expect(
-      [for (var i = 0; i < pasos.length; i++) aviso(i)],
+      [
+        for (final a in avisos) [a.titulo, a.detalle, a.copiar].nonNulls.join(' / '),
+      ],
       [
         'Ve a tu banco / Menú → Bancos → Metropolitano',
         'Autentícate / Con la línea de tu banco',
         'Toca «Transferir Efectivo» / Está en Operaciones',
-        'Pega la tarjeta / Ya va copiada. Termina en 1234 / Copiar monto',
-        'Pega el monto / 500, ya va copiado',
-        'Elige CUP y tu cuenta / En Moneda y Tipo de cuenta / Copiar móvil',
-        'Pega el móvil / Y marca «El destinatario recibe mi número de móvil»',
+        'Pega la tarjeta / Ya va copiada. Termina en 1234 / tarjeta',
+        'Pega el monto / 500, ya va copiado / monto',
+        'Elige CUP y tu cuenta / En Moneda y Tipo de cuenta',
+        'Pega el móvil / Y marca «El destinatario recibe mi número de móvil» / móvil',
         'Mira bien y acepta / Que termine en 1234 y sean 500 CUP',
       ],
     );
+    expect([for (final a in avisos) ?a.valor], [
+      '0000111122221234',
+      '500',
+      '50000000',
+    ]);
+    // Sin copiar se dice qué escribir, y la casilla también.
+    expect(avisos[4].tituloSinCopiar, 'Escribe el monto: 500');
     expect(
-      aviso(4, copiado: false),
-      startsWith('Escribe el monto: 500 / O toca'),
+      avisos[6].detalleSinCopiar,
+      'O toca aquí para copiarlo en la app. Marca «El destinatario recibe mi número de móvil»',
     );
   });
 

@@ -18,22 +18,66 @@ import 'pago_test.dart'
 import 'pantallas_pago_test.dart' show Pago;
 import 'pausa_test.dart' show pausa;
 
-/// Apunta cada aviso que se enseña y deja tocarlo.
-class AvisoFalso implements AvisoDePasos {
+/// Hace lo que Android: guarda los pasos y los mueve aunque la app esté cerrada.
+class AvisoFalso extends SinAvisoDePasos {
   bool puede = true;
+  bool copia = true;
   final vistos = <String>[];
-  String? copiar;
-  bool ultimo = false;
+  List<PasoDelAviso>? pasos;
+  int paso = 0;
+  bool seVe = false;
   int quitados = 0;
-  final _toques = StreamController<String>.broadcast();
+
+  /// El que abrió la app sin nadie escuchando aún.
+  String? pendiente;
+  late final StreamController<String> _toques = StreamController.broadcast(
+    onListen: () {
+      final p = pendiente;
+      pendiente = null;
+      if (p != null) _toques.add(p);
+    },
+  );
 
   @override
   Stream<String> get toques => _toques.stream;
 
-  Future<void> tocar(WidgetTester tester, String que) async {
+  /// [soloAndroid]: la app está cerrada y no se entera.
+  Future<void> tocar(
+    WidgetTester tester,
+    String que, {
+    bool soloAndroid = false,
+  }) async {
+    if (que != 'ya_pague') {
+      paso = switch (que) {
+        'atras' => paso - 1,
+        'datos' => pasos!.indexWhere((p) => p.valor != null) + 1,
+        _ => paso + 1,
+      };
+      _pintar();
+      final valor = pasos![paso - 1].valor;
+      if (valor != null && que != 'datos') await copiar(valor);
+    }
+    if (soloAndroid) {
+      if (que == 'ya_pague') pendiente = que;
+      return;
+    }
     _toques.add(que);
     await tester.pumpAndSettle();
   }
+
+  void _pintar() {
+    seVe = true;
+    vistos.add('$paso/${pasos!.length} ${pasos![paso - 1].titulo}');
+  }
+
+  @override
+  Future<void> cargar(List<PasoDelAviso> pasos) async {
+    this.pasos = pasos;
+    paso = 1;
+  }
+
+  @override
+  Future<bool> copiar(String valor) async => copia && await super.copiar(valor);
 
   @override
   Future<bool> mostrar({
@@ -44,29 +88,41 @@ class AvisoFalso implements AvisoDePasos {
     String? detalle,
     String? copiar,
   }) async {
-    if (!puede) return false;
-    vistos.add('$paso/$total $titulo');
-    this.copiar = copiar;
-    this.ultimo = ultimo;
-    return true;
+    expect(total, pasos!.length);
+    expect(titulo, pasos![paso - 1].titulo);
+    this.paso = paso;
+    if (puede) _pintar();
+    return puede;
   }
 
   @override
-  Future<void> quitar() async => quitados++;
+  Future<int?> pasoActual() async => pasos == null ? null : paso;
+
+  @override
+  Future<void> quitar() async {
+    quitados++;
+    pasos = null;
+    seVe = false;
+  }
 }
 
 class SalirFalso implements SalirDelBanco {
-  new(this.respuesta, [this.pago]);
+  new(this.respuesta, [this.pago, this.explica = false]);
 
   final String respuesta;
   final Pago? pago;
+
+  /// Todavía no tiene el permiso.
+  final bool explica;
+  bool? quiso;
   int veces = 0;
 
   @override
-  Future<String> salir() async {
+  Future<String> salir({required Future<bool> Function() explicar}) async {
     veces++;
     // Marcar puede cortar los datos: el aviso al servidor va antes.
     expect(pago?.conIds, hasLength(1));
+    if (explica && !(quiso = await explicar())) return SalirDelBanco.sinPermiso;
     return respuesta;
   }
 }
@@ -289,27 +345,23 @@ void main() {
       expect(copiado, ['0000111122223333']);
       await aviso.tocar(tester, 'siguiente');
       await aviso.tocar(tester, 'atras');
-      expect(aviso.vistos.last, startsWith('1/8'));
+      expect(leido(tester), contains('1 de 8'));
       await aviso.tocar(tester, 'datos');
-      expect(aviso.vistos.last, '4/8 Pega la tarjeta');
-      expect(aviso.copiar, 'Copiar monto');
+      expect(leido(tester), contains('4 de 8'));
       await aviso.tocar(tester, 'copiar');
-      expect(aviso.vistos.last, '5/8 Pega el monto');
-      expect(copiado.last, '500');
       await aviso.tocar(tester, 'siguiente');
       await aviso.tocar(tester, 'copiar');
-      expect(copiado.last, '50000000');
-      expect(aviso.ultimo, isFalse);
       await aviso.tocar(tester, 'siguiente');
-      expect(aviso.vistos.last, '8/8 Mira bien y acepta');
-      expect(aviso.ultimo, isTrue);
+      expect(leido(tester), contains('8 de 8'));
+      // Ya lo copió Android: la app no lo copia otra vez, que detrás no puede.
+      expect(copiado, ['0000111122223333', '500', '50000000']);
       await aviso.tocar(tester, 'ya_pague');
       expect(pago.conIds.single['p_respuesta'], 'si');
-      expect(aviso.quitados, greaterThan(0));
+      expect(aviso.seVe, isFalse);
       // Un toque que llegue tarde no manda otro.
       await aviso.tocar(tester, 'ya_pague');
       expect(pago.conIds, hasLength(1));
-      expect(aviso.vistos.last, '8/8 Mira bien y acepta');
+      expect(find.text('Tu pago quedó registrado'), findsOneWidget);
     });
 
     testWidgets('al volver a la app se quita y sigue en ese paso', (
@@ -320,11 +372,111 @@ void main() {
       await abrir(tester, Pago(), aviso: aviso);
       await elegirPago(tester);
       await pulsar(tester, 'abrir-transfermovil');
-      await aviso.tocar(tester, 'siguiente');
-      aviso.quitados = 0;
+      await aviso.tocar(tester, 'siguiente', soloAndroid: true);
       await irYVolver(tester);
-      expect(aviso.quitados, 1);
+      expect(aviso.seVe, isFalse);
       expect(leido(tester), contains('2 de 8'));
+      // Y sale otra vez por el mismo.
+      await pulsar(tester, 'abrir-transfermovil');
+      expect(aviso.vistos.last, startsWith('2/8'));
+    });
+
+    testWidgets('sin poder enseñarlo, al volver espera el dato siguiente', (
+      tester,
+    ) async {
+      portapapeles(tester);
+      final aviso = AvisoFalso()..puede = false;
+      await abrir(tester, Pago(), aviso: aviso);
+      await elegirPago(tester);
+      await pulsar(tester, 'abrir-transfermovil');
+      await irYVolver(tester);
+      expect(leido(tester), contains('5 de 8'));
+    });
+
+    testWidgets('lo que no se pudo copiar no sale como copiado', (
+      tester,
+    ) async {
+      final aviso = AvisoFalso()..copia = false;
+      await abrir(tester, Pago(), aviso: aviso);
+      await pulsar(tester, 'otras-formas');
+      await pulsar(tester, 'copiar-datos');
+      await pulsar(tester, 'copiar-tarjeta');
+      expect(find.byIcon(Icons.copy), findsNWidgets(3));
+    });
+
+    for (var paso = 1; paso <= 8; paso++) {
+      testWidgets('Android cerró la app en el paso $paso: sigue en él', (
+        tester,
+      ) async {
+        portapapeles(tester);
+        final aviso = AvisoFalso();
+        await abrir(tester, Pago(), aviso: aviso);
+        await elegirPago(tester);
+        await pulsar(tester, 'abrir-transfermovil');
+        final memoria = await apagar(tester);
+        // Apagar cierra la pantalla; un corte de Android, no.
+        aviso
+          ..pasos = pasosDelAviso(pasosDeBancos(null).first.pasos, (
+            tarjeta: '0000111122223333',
+            monto: '500',
+            moneda: 'CUP',
+            movil: '50000000',
+          ))
+          ..paso = paso;
+        await abrir(tester, Pago(), aviso: aviso, memoria: memoria);
+        // Pudo pagar: antes se le pregunta, y «Todavía no» no cierra nada.
+        expect(find.text('¿Ya pagaste?'), findsOneWidget);
+        expect(aviso.pasos, isNull);
+        await pulsar(tester, 'no-pague');
+        expect(leido(tester), contains('$paso de 8'));
+      });
+    }
+
+    testWidgets('«Ya pagué» con la app cerrada: se abre su pago y se manda una '
+        'vez', (tester) async {
+      portapapeles(tester);
+      final aviso = AvisoFalso();
+      final pago = Pago();
+      await abrir(tester, pago, aviso: aviso);
+      await elegirPago(tester);
+      await pulsar(tester, 'abrir-transfermovil');
+      final memoria = await apagar(tester);
+      await aviso.tocar(tester, 'ya_pague', soloAndroid: true);
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        perfil: inicio.conductor(),
+        licencia: LicenciaFalsa(pausa('sin_pagar')),
+        pago: pago,
+        avisoPasos: aviso,
+        memoria: memoria,
+      );
+      expect(find.text('Tu pago quedó registrado'), findsOneWidget);
+      expect(pago.conIds.single['p_respuesta'], 'si');
+    });
+
+    testWidgets('sin haber salido a pagar, «Ya pagué» no manda nada', (
+      tester,
+    ) async {
+      final aviso = AvisoFalso();
+      final pago = Pago();
+      await abrir(tester, pago, aviso: aviso);
+      await aviso.tocar(tester, 'ya_pague');
+      expect(pago.conIds, isEmpty);
+    });
+
+    testWidgets('al salir de la cuenta se quita', (tester) async {
+      portapapeles(tester);
+      final aviso = AvisoFalso();
+      final auth = AuthFalso(conSesion: AuthFalso.yunior);
+      await abrir(tester, Pago(), aviso: aviso, auth: auth);
+      await elegirPago(tester);
+      await pulsar(tester, 'abrir-transfermovil');
+      expect(aviso.seVe, isTrue);
+      await auth.salir();
+      await tester.pumpAndSettle();
+      expect(aviso.seVe, isFalse);
+      expect(aviso.pasos, isNull);
     });
 
     testWidgets('el permiso se pide una sola vez', (tester) async {
@@ -372,6 +524,54 @@ void main() {
       });
     }
 
+    for (final quiere in [true, false]) {
+      testWidgets('explica para qué es el permiso, y dice '
+          '${quiere ? 'que sí' : 'que no'}', (tester) async {
+        late SalirFalso salir;
+        await registrar(tester, (p) => salir = SalirFalso('hecho', p, true));
+        expect(find.textContaining('salir de tu banco por ti'), findsOneWidget);
+        await pulsar(tester, quiere ? 'confirmar-si' : 'confirmar-no');
+        expect(salir.quiso, quiere);
+        expect(
+          clave('marcar-salir'),
+          quiere ? findsNothing : findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('confirmado al momento y sin poder salir: queda el botón', (
+      tester,
+    ) async {
+      await registrar(tester, (p) {
+        p.respuesta = {'estado': 'confirmado'};
+        return SalirFalso('no_se_pudo', p);
+      });
+      expect(find.text('Pago confirmado'), findsOneWidget);
+      await pulsar(tester, 'marcar-salir');
+      expect(clave('marcar-salir'), findsNothing);
+    });
+
+    testWidgets('probó por código y pagó por Transfermóvil: no se llama', (
+      tester,
+    ) async {
+      portapapeles(tester);
+      final salir = SalirFalso('hecho');
+      await abrir(tester, Pago(), salir: salir);
+      await elegirPago(tester, porCodigo: true);
+      await pulsar(tester, 'empezar-a-pagar');
+      await pulsar(tester, 'ya-entre');
+      await pulsar(tester, 'marcar');
+      await irYVolver(tester);
+      await pulsar(tester, 'no-pague');
+      await pulsar(tester, 'boton-volver');
+      await pulsar(tester, 'cambiar-pago');
+      await pulsar(tester, 'pagar-con-app');
+      await pulsar(tester, 'abrir-transfermovil');
+      await pulsar(tester, 'ya-termine');
+      expect(salir.veces, 0);
+      expect(clave('marcar-salir'), findsNothing);
+    });
+
     testWidgets('por Transfermóvil no se llama', (tester) async {
       portapapeles(tester);
       final salir = SalirFalso('hecho');
@@ -381,6 +581,72 @@ void main() {
       await pulsar(tester, 'ya-termine');
       expect(find.text('Tu pago quedó registrado'), findsOneWidget);
       expect(salir.veces, 0);
+    });
+  });
+
+  group('cambia a mitad', () {
+    /// Con todo copiado, sin salir de la pantalla, y el servidor dice otra cosa.
+    Future<Pago> hasta(
+      WidgetTester tester,
+      Map<String, dynamic> nuevo, {
+      AvisoFalso? aviso,
+    }) async {
+      portapapeles(tester);
+      final pago = Pago();
+      await abrir(tester, pago, aviso: aviso);
+      await elegirPago(tester);
+      for (var i = 0; i < 3; i++) {
+        await pulsar(tester, 'abrir-transfermovil');
+        await irYVolver(tester);
+      }
+      final memoria = await apagar(tester);
+      pago.datos = {...porPagar, ...nuevo};
+      await abrir(tester, pago, memoria: memoria);
+      await pulsar(tester, 'no-pague');
+      return pago;
+    }
+
+    testWidgets('el importe: vuelve a ese paso y no le dice que pague otra '
+        'vez', (tester) async {
+      await hasta(tester, {
+        'plan': {...porPagar['plan'] as Map, 'importe': 600},
+      });
+      expect(leido(tester), contains('5 de 8'));
+      expect(find.text('Copiar 600 y volver'), findsOneWidget);
+      expect(clave('importe-cambio'), findsOneWidget);
+      await pulsar(tester, 'pague-el-de-antes');
+      expect(find.text('¿Ya pagaste?'), findsOneWidget);
+    });
+
+    testWidgets('la tarjeta: vuelve a ese paso', (tester) async {
+      await hasta(tester, {
+        'cobro': {
+          ...porPagar['cobro'] as Map,
+          'id': 'otra',
+          'tarjeta': '0000111122225555',
+        },
+        'tarjetas': <Object>[],
+      });
+      expect(leido(tester), contains('4 de 8'));
+      expect(clave('tarjeta-cambio'), findsOneWidget);
+    });
+
+    testWidgets('menos pasos de por el que iba: el último', (tester) async {
+      await hasta(tester, {
+        'pasos': {
+          'v': 'menos',
+          'bancos': [
+            {
+              'banco': 'BPA',
+              'nombre': 'BPA',
+              'pasos': (pasosDeFabrica.first['pasos'] as List)
+                  .skip(3)
+                  .toList(),
+            },
+          ],
+        },
+      });
+      expect(leido(tester), contains('5 de 5'));
     });
   });
 

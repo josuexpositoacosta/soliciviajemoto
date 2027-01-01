@@ -6,6 +6,10 @@ mixin _Guiado on _Acciones {
   late final AvisoDePasos _aviso;
   StreamSubscription<String>? _toques;
 
+  /// De camino a Transfermóvil: volver de la pregunta de los avisos no es volver de pagar.
+  @override
+  bool _abriendo = false;
+
   @override
   void initState() {
     super.initState();
@@ -104,6 +108,7 @@ mixin _Guiado on _Acciones {
   void _elegirBanco(PasosBanco banco) {
     final otro = banco.banco != _suBanco?.banco;
     _guardarEleccion(_eleccion.conBanco(banco.banco));
+    if (otro) _quitarAviso();
     _eligiendo = true;
     // Estaba dentro de otro banco: hay que entrar en este.
     if (otro && _hechos.contains(PasoPago.codigoEntrar)) {
@@ -155,7 +160,7 @@ mixin _Guiado on _Acciones {
   bool get _enElUltimo => _pasoActual == _pasos.length - 1;
 
   void _ponerPaso(int i) => _guardarEleccion(
-    _eleccion.enPaso(i.clamp(0, _pasos.length - 1), _idFicha),
+    _eleccion.enPaso(max(i, 0), _idFicha),
   );
 
   static String _pasoDe(CampoPago campo) => switch (campo) {
@@ -191,90 +196,87 @@ mixin _Guiado on _Acciones {
 
   /// Copia lo que toca y abre Transfermóvil, con el aviso del paso delante. Sin aviso, al volver le espera el dato siguiente.
   Future<void> _abrirTransfermovil() async {
+    if (_abriendo) return;
+    _abriendo = true;
+    try {
+      await _salirATransfermovil();
+    } finally {
+      _abriendo = false;
+    }
+  }
+
+  Future<void> _salirATransfermovil() async {
     await _pedirAvisos();
-    if (!mounted) return;
+    final datos = _datosPaso;
+    if (!mounted || datos == null) return;
     setState(() => _elegida = VistaPago.paso);
     final pasos = _pasos;
     final i = _pasoActual;
+    final avisos = pasosDelAviso(pasos, datos);
+    await _aviso.cargar(avisos);
     // Hasta llegar al formulario, la tarjeta ya va copiada.
     final antes = i < pasos.indexWhere((p) => p.campo != null);
     final campo = antes ? CampoPago.tarjeta : pasos[i].campo;
-    final copiado = campo != null && await _copiarCampo(campo, esperar: false);
-    if (!mounted || !await _antesDeSalir(PasoPago.abrir)) return;
+    if (campo != null) await _copiarCampo(campo, esperar: false);
+    if (!mounted || !await _antesDeSalir(PasoPago.abrir)) {
+      return _quitarAviso();
+    }
     // Con la primera copia, el pago ya tiene su ficha.
     _ponerPaso(i);
-    final avisa = await _mostrarAviso(copiado: copiado);
-    if (!mounted) return;
+    final ultimo = i == pasos.length - 1;
+    final avisa = await _aviso.mostrar(
+      paso: i + 1,
+      total: pasos.length,
+      titulo: avisos[i].titulo,
+      detalle: avisos[i].detalle,
+      copiar: ultimo ? null : avisos[i + 1].copiar,
+      ultimo: ultimo,
+    );
+    if (!mounted) return _quitarAviso();
     final abrio = await ref.read(telefonoPagoProvider).abrirTransfermovil();
+    if (!abrio || !avisa) _quitarAviso();
     if (!mounted) return;
     setState(() {
       _hayTransfermovil = abrio;
       _salio = abrio;
     });
-    if (!abrio) {
-      _quitarAviso();
-    } else if (!avisa) {
-      _ponerPaso(max(i, _siguienteSinCopiar));
-    }
-  }
-
-  Future<bool> _mostrarAviso({required bool copiado}) async {
-    final datos = _datosPaso;
-    if (datos == null) return false;
-    final pasos = _pasos;
-    final i = _pasoActual;
-    final (:titulo, :detalle, :copiar) = textoDelAviso(
-      pasos,
-      i,
-      datos,
-      copiado: copiado,
-    );
-    try {
-      return await _aviso.mostrar(
-        paso: i + 1,
-        total: pasos.length,
-        titulo: titulo,
-        detalle: detalle,
-        copiar: copiar,
-        ultimo: i == pasos.length - 1,
-      );
-    } on Exception {
-      // Sin aviso se sigue dentro de la app.
-      return false;
-    }
+    if (abrio && !avisa) _ponerPaso(max(i, _siguienteSinCopiar));
   }
 
   @override
-  void _quitarAviso() => unawaited(_aviso.quitar().catchError((_) {}));
+  void _quitarAviso() => unawaited(_aviso.quitar());
 
-  /// Lo que toca en el aviso, con Transfermóvil delante.
-  void _alTocarAviso(String toque) {
-    final dijo = ref.read(pagoGuardadoProvider).enCurso?.respuesta != null;
-    // Uno que llegue tarde no manda otro aviso.
-    if (!mounted || _enviando || _confirmado || dijo || _datosPaso == null) {
-      return;
-    }
-    final i = _pasoActual;
-    switch (toque) {
-      case 'siguiente' || 'copiar':
-        unawaited(_moverAviso(i + 1));
-      case 'atras':
-        unawaited(_moverAviso(i - 1));
-      case 'datos':
-        unawaited(
-          _moverAviso(max(i, _pasos.indexWhere((p) => p.campo != null))),
-        );
-      case 'ya_pague':
-        unawaited(_enviar(null));
+  /// Por dónde va en el aviso, que se mueve también con la app cerrada.
+  @override
+  Future<void> _seguirAlAviso() async {
+    final usuario = ref.read(usuarioConPerfilProvider);
+    final paso = await _aviso.pasoActual();
+    if (paso != null &&
+        mounted &&
+        usuario == ref.read(usuarioConPerfilProvider)) {
+      _ponerPaso(paso - 1);
     }
   }
 
-  /// Copia el dato de ese paso, si lo lleva, y cambia el aviso.
-  Future<void> _moverAviso(int i) async {
-    _ponerPaso(i);
-    final campo = _pasos[_pasoActual].campo;
-    final copiado = campo != null && await _copiarCampo(campo, esperar: false);
-    if (mounted) await _mostrarAviso(copiado: copiado);
+  /// Lo que toca en el aviso, con Transfermóvil delante.
+  void _alTocarAviso(String toque) =>
+      unawaited(toque == 'ya_pague' ? _yaPagoEnElAviso() : _seguirAlAviso());
+
+  /// «Ya pagué» en el aviso, quizá con la app recién abierta. Uno que llegue tarde no manda otro aviso.
+  @override
+  Future<void> _yaPagoEnElAviso() async {
+    await _guardado.listo;
+    final f = ref.read(pagoGuardadoProvider).enCurso;
+    if (!mounted || _enviando || f == null) return;
+    if (f.aMedias && f.porPreguntar && f.salioAPagar) await _enviar(null);
+  }
+
+  @override
+  void _volverACopiar() {
+    final i = _pasos.indexWhere(
+      (p) => p.campo != null && _porCopiar.contains(_pasoDe(p.campo!)),
+    );
+    if (i >= 0 && i < _pasoActual) _ponerPaso(i);
   }
 
   // Por código.
@@ -294,26 +296,48 @@ mixin _Guiado on _Acciones {
   }
 
   @override
-  bool get _porSalir {
+  bool get _porSalir =>
+      _porCodigo &&
+      CodigosPago.limpio(_codigos?.salir) != null &&
+      (_sigueDentro || _dentroEnSuPago);
+
+  bool get _dentroEnSuPago {
     final pasos = ref.read(pagoGuardadoProvider).enCurso?.pasos ?? const {};
-    return CodigosPago.limpio(_codigos?.salir) != null &&
-        pasos.contains(PasoPago.codigoTransferir) &&
+    return pasos.contains(PasoPago.codigoTransferir) &&
         !pasos.contains(PasoPago.codigoSalir);
+  }
+
+  /// Ya salió. Si el pago se cerró entre medias, no hay dónde apuntarlo.
+  @override
+  Future<void> _apuntarSalida() async {
+    _sigueDentro = false;
+    if (_dentroEnSuPago) await _guardado.pasoDeEste(PasoPago.codigoSalir);
   }
 
   @override
   Future<void> _salirSolo() async {
-    setState(() => _saliendo = true);
-    var r = SalirDelBanco.noSePudo;
-    try {
-      r = await ref.read(salirDelBancoProvider).salir();
-    } on Exception {
-      // Le queda el botón.
-    }
-    if (r == SalirDelBanco.hecho) {
-      await _guardado.pasoDeEste(PasoPago.codigoSalir);
-    }
+    final usuario = ref.read(usuarioConPerfilProvider);
+    setState(() => _saliendo = _sigueDentro = true);
+    final r = await ref.read(salirDelBancoProvider).salir(explicar: _explicar);
+    if (!mounted || usuario != ref.read(usuarioConPerfilProvider)) return;
+    if (r == SalirDelBanco.hecho) await _apuntarSalida();
     if (mounted) setState(() => _saliendo = false);
+  }
+
+  Future<bool> _explicar() async {
+    if (!mounted) return false;
+    setState(() => _saliendo = false);
+    final quiere = await confirmar(
+      context,
+      titulo: '¿Salimos de tu banco por ti?',
+      detalle: 'Android te va a pedir permiso para llamar. Es solo para salir de tu banco por ti, al terminar de pagar.',
+      si: 'Sí, salir por mí',
+      no: 'No, salgo yo',
+      peligro: false,
+      icono: Icons.logout,
+    );
+    if (mounted) setState(() => _saliendo = quiere);
+    return quiere;
   }
 
   // Buscar su pago.

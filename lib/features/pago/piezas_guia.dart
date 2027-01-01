@@ -12,6 +12,11 @@ import 'package:soliciviajemoto/features/pago/vista_pago.dart';
 bool letraGrande(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(10) >= 13;
 
+/// «5 000 0000», para compararlo de un vistazo. Se copia sin espacios.
+String movilTexto(String movil) => movil.length == 8
+    ? '${movil[0]} ${movil.substring(1, 4)} ${movil.substring(4)}'
+    : movil;
+
 /// El círculo con su número, o con la marca de hecho.
 class _Cifra extends StatelessWidget {
   const new(this.numero, {this.hecho = false, this.ahora = false});
@@ -78,7 +83,6 @@ class LoQuePaga extends StatelessWidget {
           style: TextStyle(
             fontSize: Letra.pequeno,
             fontWeight: FontWeight.w600,
-            color: p.tenue,
           ),
         ),
       ],
@@ -90,7 +94,7 @@ class LoQuePaga extends StatelessWidget {
       seleccionado: false,
       alPulsar: alCambiar,
     );
-    return Tarjeta(
+    return KeyedSubtree(
       key: const Key('lo-que-paga'),
       child: letraGrande(context)
           ? Column(
@@ -305,7 +309,7 @@ class CampoGuia extends StatelessWidget {
     final copiar = alCopiar;
     final radio = BorderRadius.circular(Medidas.radioS);
     return Padding(
-      padding: const EdgeInsets.only(bottom: Medidas.s),
+      padding: const EdgeInsets.only(bottom: Medidas.xs),
       child: MergeSemantics(
         child: Semantics(
           button: copiar != null,
@@ -340,16 +344,17 @@ class CampoGuia extends StatelessWidget {
                         const SizedBox(width: Medidas.s),
                       ],
                       Expanded(
-                        child: letraGrande(context)
+                        child: letraGrande(context) || valor.length > 20
                             ? Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [nombre, dato],
                               )
-                            : Wrap(
-                                alignment: WrapAlignment.spaceBetween,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: Medidas.s,
-                                children: [nombre, dato],
+                            : Row(
+                                children: [
+                                  Expanded(child: nombre),
+                                  const SizedBox(width: Medidas.s),
+                                  dato,
+                                ],
                               ),
                       ),
                       if (copiar != null) ...[
@@ -375,9 +380,20 @@ class CampoGuia extends StatelessWidget {
 
 /// La casilla que hay que marcar allí.
 class CasillaGuia extends StatelessWidget {
-  const new(this.casilla, {super.key});
+  const new(
+    this.casilla, {
+    required this.ahora,
+    required this.marcada,
+    super.key,
+  });
 
   final String casilla;
+
+  /// Es lo que toca: se dice que la marque.
+  final bool ahora;
+
+  /// Ya la marcó, o la marca en este paso.
+  final bool marcada;
 
   @override
   Widget build(BuildContext context) {
@@ -386,14 +402,19 @@ class CasillaGuia extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: Medidas.s),
       child: Row(
         children: [
-          Icon(Icons.check_box, size: 22, color: p.primarioTexto),
+          Icon(
+            marcada ? Icons.check_box : Icons.check_box_outline_blank,
+            size: 22,
+            color: p.primarioTexto,
+          ),
           const SizedBox(width: Medidas.s),
           Expanded(
             child: Text(
-              'Marca «$casilla»',
-              style: const TextStyle(
+              ahora ? 'Marca «$casilla»' : '«$casilla»',
+              style: TextStyle(
                 fontSize: Letra.pequeno,
-                fontWeight: FontWeight.w600,
+                fontWeight: ahora ? FontWeight.w600 : FontWeight.w500,
+                color: ahora ? p.texto : p.tenue,
               ),
             ),
           ),
@@ -486,22 +507,51 @@ class TramosCodigo extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(bottom: Medidas.xs),
         child: MergeSemantics(
-          child: Row(
-            mainAxisAlignment: grande
-                ? MainAxisAlignment.start
-                : MainAxisAlignment.center,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Cifra(i + 1, hecho: hecho, ahora: ahora),
-              const SizedBox(width: Medidas.xs),
-              Flexible(
-                child: Text(
-                  _nombres[i],
-                  style: TextStyle(
-                    fontSize: Letra.pequeno,
-                    fontWeight: ahora ? FontWeight.w700 : FontWeight.w500,
-                    color: ahora ? p.texto : p.tenue,
-                  ),
+              Container(
+                height: 4,
+                decoration: BoxDecoration(
+                  color: hecho
+                      ? p.exito
+                      : ahora
+                      ? Colores.primario
+                      : p.superficieAlta,
+                  borderRadius: BorderRadius.circular(2),
                 ),
+              ),
+              const SizedBox(height: Medidas.xs),
+              Row(
+                children: [
+                  if (hecho)
+                    Icon(
+                      Icons.check_circle,
+                      size: 18,
+                      color: p.exito,
+                      semanticLabel: 'Hecho',
+                    )
+                  else
+                    Text(
+                      '${i + 1}',
+                      style: TextStyle(
+                        fontSize: Letra.pequeno,
+                        fontWeight: FontWeight.w700,
+                        color: ahora ? p.primarioTexto : p.tenue,
+                      ),
+                    ),
+                  const SizedBox(width: Medidas.xs),
+                  Flexible(
+                    child: Text(
+                      _nombres[i],
+                      style: TextStyle(
+                        fontSize: Letra.pequeno,
+                        fontWeight: ahora ? FontWeight.w700 : FontWeight.w500,
+                        color: ahora || hecho ? p.texto : p.tenue,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -515,7 +565,14 @@ class TramosCodigo extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: Medidas.sm),
       child: grande
           ? Column(children: tramos)
-          : Row(children: [for (final t in tramos) Expanded(child: t)]),
+          : Row(
+              children: [
+                for (final (i, t) in tramos.indexed) ...[
+                  if (i > 0) const SizedBox(width: Medidas.s),
+                  Expanded(child: t),
+                ],
+              ],
+            ),
     );
   }
 }

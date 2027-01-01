@@ -32,6 +32,7 @@ mixin _VistasPagando on _VistasElegir {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: _formulario(pasos, ahora: i),
         ),
+        huecoPago,
         ..._notaEspera(),
         _yaPague(),
         EnlaceAccion(
@@ -48,7 +49,7 @@ mixin _VistasPagando on _VistasElegir {
           texto: campo == null
               ? 'Volver a Transfermóvil'
               : 'Copiar ${campo == CampoPago.monto ? datos.monto : campo.corto} y volver',
-          icono: Icons.open_in_new,
+          icono: campo == null ? Icons.open_in_new : Icons.copy,
           alPulsar: _abrirTransfermovil,
         ),
       ],
@@ -70,7 +71,7 @@ mixin _VistasPagando on _VistasElegir {
     if (c == null || transferir == null) return _resumenApp(p);
     final tramo = _tramo;
     final (cuerpo, pie) = switch (tramo) {
-      TramoCodigo.entrar => _entrarEnElBanco(c),
+      TramoCodigo.entrar => _entrarEnElBanco(p, c),
       TramoCodigo.entraste => _siEntro(),
       TramoCodigo.transferir => _ahoraTransfiere(p, transferir),
     };
@@ -96,10 +97,11 @@ mixin _VistasPagando on _VistasElegir {
     icono: Icons.call,
   );
 
-  _Partes _entrarEnElBanco(CodigosPago c) {
+  _Partes _entrarEnElBanco(MiPago p, CodigosPago c) {
     final banco = _suBanco;
     final codigo = c.entrarCon(_paraEntrar(banco));
-    if (codigo == null) return const ([], []);
+    // Ya no hay código para su banco.
+    if (codigo == null) return _resumenApp(p);
     return (
       [
         TituloPago('Entra en ${banco?.nombre ?? 'tu banco'}', grande: true),
@@ -222,7 +224,7 @@ mixin _VistasPagando on _VistasElegir {
 
   _Partes _otrasFormas(MiPago p) => (
     [
-      const TituloPago('Pagar', grande: true),
+      const TituloPago('Pagar'),
       ListaFilas(
         key: const Key('formas-de-pagar'),
         filas: [
@@ -256,7 +258,7 @@ mixin _VistasPagando on _VistasElegir {
         ],
       ),
       const SizedBox(height: Medidas.m),
-      const TituloPago('Ya pagué', grande: true),
+      const TituloPago('Ya pagué'),
       ListaFilas(
         filas: [
           FilaAccion(
@@ -312,9 +314,10 @@ mixin _VistasPagando on _VistasElegir {
             ),
             dato(CampoPago.monto, 'Monto', datos.monto),
             if (datos.movil case final movil?)
-              dato(CampoPago.movil, 'Móvil a confirmar', movil),
+              dato(CampoPago.movil, 'Móvil a confirmar', movilTexto(movil)),
           ],
         ),
+        huecoPago,
         if (_deQuien(cobro) case final quien?) ...[
           Nota(key: const Key('de-quien'), texto: quien, icono: Icons.person),
           huecoPago,
@@ -362,7 +365,6 @@ mixin _VistasPagando on _VistasElegir {
         ..._notaVista(),
         const TituloPago(
           'Lee este QR con el Transfermóvil del otro teléfono',
-          grande: true,
         ),
         if (qr != null) ...[QrPago(qr, key: const Key('qr-pago')), huecoPago],
         // El QR no lleva el monto.
@@ -373,7 +375,7 @@ mixin _VistasPagando on _VistasElegir {
             DatoPago('A nombre de', titular),
           if (cobro.banco case final banco?) DatoPago('Banco', banco),
           if (cobro.telefono case final movil?)
-            DatoPago('Móvil a confirmar', movil),
+            DatoPago('Móvil a confirmar', movilTexto(movil)),
         ], key: const Key('datos-a-mano')),
         huecoPago,
         const Nota(

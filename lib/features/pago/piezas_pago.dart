@@ -270,10 +270,12 @@ class TituloPago extends StatelessWidget {
       header: true,
       child: Text(
         texto,
-        style: TextStyle(
-          fontSize: grande ? Letra.subtitulo : Letra.cuerpo,
-          fontWeight: FontWeight.w700,
-        ),
+        style: grande
+            ? Letra.titular(Letra.subtitulo)
+            : const TextStyle(
+                fontSize: Letra.grande,
+                fontWeight: FontWeight.w700,
+              ),
       ),
     ),
   );

@@ -1,13 +1,47 @@
 /// Lo que acompaña a quien paga fuera de la app: el aviso con cada paso mientras está en Transfermóvil, y salir de su banco al
-/// terminar por código. Los pone Android; sin ellos se paga igual.
+/// terminar por código. Los pone Android (`aviso_pasos_android.dart`); sin ellos se paga igual.
 library;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
 
-/// El aviso de la barra del teléfono con el paso que toca. Solo hay uno: el siguiente lo cambia.
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/features/pago/aviso_pasos_android.dart';
+import 'package:soliciviajemoto/features/perfil/perfil.dart';
+
+/// Un paso tal como lo dice el aviso (`pasosDelAviso`). Con [valor] es un dato que se pega, y lleva los dos textos: Android solo
+/// enseña «ya va copiado» si lo comprobó.
+class PasoDelAviso {
+  const new(
+    this.titulo, [
+    this.detalle,
+    this.copiar,
+    this.valor,
+    this.tituloSinCopiar,
+    this.detalleSinCopiar,
+  ]);
+
+  final String titulo;
+  final String? detalle;
+
+  /// El nombre del dato en el botón («monto»), no su valor.
+  final String? copiar;
+  final String? valor;
+  final String? tituloSinCopiar;
+  final String? detalleSinCopiar;
+}
+
+/// El aviso de la barra del teléfono con el paso que toca. Solo hay uno: el siguiente lo cambia. Antes de salir a Transfermóvil:
+/// [cargar], [copiar] y [mostrar]. Desde ahí lo mueve Android, también con la app cerrada, y [pasoActual] manda sobre lo que
+/// recuerde la pantalla.
 abstract class AvisoDePasos {
-  /// [paso] va de 1 a [total]. [copiar]: lo que dice el botón que copia el dato del paso siguiente («Copiar monto»); sin él, el
-  /// botón es «Siguiente». [ultimo]: el botón es «Ya pagué». false si no se pudo enseñar.
+  Future<void> cargar(List<PasoDelAviso> pasos);
+
+  /// Al portapapeles. true solo si consta que está: no decir «copiado» sin esto.
+  Future<bool> copiar(String valor);
+
+  /// [paso] va de 1 a [total]. [copiar]: el nombre del dato que copia el botón («monto»), no su valor; sin él, el botón es
+  /// «Siguiente». [ultimo]: el botón es «Ya pagué». false si no se pudo enseñar.
   Future<bool> mostrar({
     required int paso,
     required int total,
@@ -17,16 +51,22 @@ abstract class AvisoDePasos {
     required bool ultimo,
   });
 
+  /// Desde 1. null si no hay ningún pago a medias en el aviso.
+  Future<int?> pasoActual();
+
+  /// Lo quita y olvida los pasos.
   Future<void> quitar();
 
-  /// Lo que tocó en el aviso: `siguiente`, `atras`, `copiar`, `ya_pague` o `datos` («Ir a los datos»).
+  /// Lo que tocó en el aviso: `siguiente`, `atras`, `copiar`, `datos` («Ir a los datos») o `ya_pague`. Los cuatro primeros ya
+  /// cambiaron el paso.
   Stream<String> get toques;
 }
 
 /// Marca el código de salir del banco sin que la persona toque nada, y le avisa al terminar.
 abstract class SalirDelBanco {
-  /// [hecho], [sinPermiso] o [noSePudo].
-  Future<String> salir();
+  /// [hecho], [sinPermiso] o [noSePudo]. [explicar]: para qué se pide el permiso de llamar, justo antes de la pregunta de Android;
+  /// true si quiere seguir. Sale una sola vez: si dice que no, no se vuelve a preguntar.
+  Future<String> salir({required Future<bool> Function() explicar});
 
   static const hecho = 'hecho';
   static const sinPermiso = 'sin_permiso';
@@ -38,6 +78,19 @@ class SinAvisoDePasos implements AvisoDePasos {
   const new();
 
   @override
+  Future<void> cargar(List<PasoDelAviso> pasos) async {}
+
+  @override
+  Future<bool> copiar(String valor) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: valor));
+      return true;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
   Future<bool> mostrar({
     required int paso,
     required int total,
@@ -46,6 +99,9 @@ class SinAvisoDePasos implements AvisoDePasos {
     String? copiar,
     required bool ultimo,
   }) async => false;
+
+  @override
+  Future<int?> pasoActual() async => null;
 
   @override
   Future<void> quitar() async {}
@@ -59,13 +115,40 @@ class SinSalirDelBanco implements SalirDelBanco {
   const new();
 
   @override
-  Future<String> salir() async => SalirDelBanco.noSePudo;
+  Future<String> salir({required Future<bool> Function() explicar}) async =>
+      SalirDelBanco.noSePudo;
 }
 
 final avisoDePasosProvider = Provider<AvisoDePasos>(
-  (ref) => const SinAvisoDePasos(),
+  (ref) => AvisoDePasosAndroid(),
 );
 
 final salirDelBancoProvider = Provider<SalirDelBanco>(
-  (ref) => const SinSalirDelBanco(),
+  (ref) => SalirDelBancoAndroid(),
+);
+
+/// Cuántas veces tocó «Ya pagué» en el aviso. Abre la app, quizá desde cerrada: lo escucha `app.dart` para llevarle a su pago. Se
+/// empieza a escuchar con la cuenta ya leída, que hasta entonces Android lo guarda.
+class YaPagueEnElAviso extends Notifier<int> {
+  String? _usuario;
+
+  @override
+  int build() {
+    final aviso = ref.watch(avisoDePasosProvider);
+    final id = ref.watch(usuarioConPerfilProvider);
+    // Salió o entró otra cuenta: esos pasos eran de la anterior.
+    if (_usuario != null && _usuario != id) unawaited(aviso.quitar());
+    _usuario = id;
+    if (id != null) {
+      final oye = aviso.toques
+          .where((t) => t == 'ya_pague')
+          .listen((_) => state++);
+      ref.onDispose(() => unawaited(oye.cancel()));
+    }
+    return 0;
+  }
+}
+
+final yaPagueEnElAvisoProvider = NotifierProvider<YaPagueEnElAviso, int>(
+  YaPagueEnElAviso.new,
 );

@@ -12,6 +12,7 @@ import 'package:soliciviajemoto/features/actividades/avisos.dart';
 import 'package:soliciviajemoto/features/auxilio/avisos_ayuda.dart';
 import 'package:soliciviajemoto/features/avisos/avisos_firebase.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
+import 'package:soliciviajemoto/features/pago/aviso_pasos.dart';
 import 'package:soliciviajemoto/features/pago/espera_sms.dart';
 import 'package:soliciviajemoto/features/pago/pagar_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
@@ -63,6 +64,18 @@ class SoliciViajeMotoApp extends ConsumerWidget {
           .navigatorKey
           .currentContext;
       if (contexto != null) PagarPantalla.abrir(contexto);
+    });
+    ref.listen(yaPagueEnElAvisoProvider, (_, veces) {
+      if (veces == 0 ||
+          ref.read(pagoGuardadoProvider.notifier).pantallaAbierta) {
+        return;
+      }
+      final contexto = ref
+          .read(routerProvider)
+          .routerDelegate
+          .navigatorKey
+          .currentContext;
+      if (contexto != null) PagarPantalla.abrir(contexto, yaPago: true);
     });
     return MaterialApp.router(
       title: 'SoliciViajeMoto',

@@ -71,6 +71,7 @@ class PantallaConPie extends StatelessWidget {
     this.cuerpo = const [],
     this.porPartes,
     this.enBarra = false,
+    this.centrado = false,
   });
 
   final Widget? cabecera;
@@ -82,6 +83,9 @@ class PantallaConPie extends StatelessWidget {
 
   /// El pie, sobre su propia barra con línea arriba, hasta el borde de la pantalla.
   final bool enBarra;
+
+  /// [cuerpo] a media altura, si cabe: un mensaje y poco más.
+  final bool centrado;
 
   /// En horizontal no queda alto para un pie fijo: se desplaza todo junto. Mira el alto del teléfono y no el hueco
   /// libre, para que abrir el teclado no cambie de forma la pantalla (el campo perdería el foco).
@@ -159,7 +163,18 @@ class PantallaConPie extends StatelessWidget {
                       ?cabecera,
                       Expanded(
                         child: porPartes == null
-                            ? SingleChildScrollView(child: medio)
+                            ? LayoutBuilder(
+                                builder: (_, hueco) => SingleChildScrollView(
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      minHeight: centrado ? hueco.maxHeight : 0,
+                                    ),
+                                    child: centrado
+                                        ? Center(child: medio)
+                                        : medio,
+                                  ),
+                                ),
+                              )
                             : CustomScrollView(slivers: [medio]),
                       ),
                       abajo,

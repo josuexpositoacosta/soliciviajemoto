@@ -430,6 +430,7 @@ class ConfirmaSms extends ConsumerWidget {
     );
     return PantallaConPie(
       enBarra: true,
+      centrado: true,
       cabecera: const Cabecera(
         titulo: 'Tu pago',
         accion: BotonAyuda(guia: guiaSms, vidrio: false),

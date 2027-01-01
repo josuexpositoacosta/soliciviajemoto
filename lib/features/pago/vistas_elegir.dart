@@ -42,22 +42,20 @@ mixin _VistasElegir on _Guiado, _Vistas {
   _Partes _elegirElBanco(MiPago p) => (
     [
       ..._notaVista(),
-      Tarjeta(
+      Column(
         key: const Key('resumen-pago'),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              dinero(p.plan!.importe, p.plan!.moneda),
-              key: const Key('titulo-pago'),
-              style: Letra.titular(
-                Letra.display,
-                color: Paleta.de(context).primarioTexto,
-              ),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            dinero(p.plan!.importe, p.plan!.moneda),
+            key: const Key('titulo-pago'),
+            style: Letra.titular(
+              Letra.display,
+              color: Paleta.de(context).primarioTexto,
             ),
-            ..._cuanto(p),
-          ],
-        ),
+          ),
+          ..._cuanto(p),
+        ],
       ),
       huecoPago,
       const TituloPago('¿De qué banco es tu tarjeta?', grande: true),
@@ -196,13 +194,18 @@ mixin _VistasElegir on _Guiado, _Vistas {
             etiqueta: paso.rotulo ?? paso.titulo,
             valor: switch (paso.campo) {
               CampoPago.tarjeta => _Vistas._enGrupos(datos.tarjeta),
+              CampoPago.movil => movilTexto(datos.movil ?? ''),
               final campo? => valorDe(campo, datos) ?? '',
               null when paso.tipo == TipoPaso.revisar => paraRevisar(datos),
               null => paso.valor ?? '',
             },
             estado: estado(i, paso.campo),
           ),
-          if (paso.marcar case final casilla?) CasillaGuia(casilla),
+          if (paso.marcar case final casilla?) CasillaGuia(
+              casilla,
+              ahora: ahora == null || i == ahora,
+              marcada: ahora == null || i <= ahora,
+            ),
         ],
     ];
   }
@@ -300,7 +303,7 @@ mixin _VistasElegir on _Guiado, _Vistas {
       dato(CampoPago.tarjeta, 'Tarjeta', _Vistas._enGrupos(datos.tarjeta)),
       dato(CampoPago.monto, 'Monto', datos.monto),
       if (datos.movil case final movil?)
-        dato(CampoPago.movil, 'Móvil, si te lo pide', movil),
+        dato(CampoPago.movil, 'Móvil, si te lo pide', movilTexto(movil)),
       CampoGuia(etiqueta: 'Antes de aceptar, mira', valor: paraRevisar(datos)),
     ];
   }

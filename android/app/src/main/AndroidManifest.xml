@@ -20,6 +20,10 @@
          Google Play limita USE_EXACT_ALARM a despertadores y calendarios; la app va por GitHub y Apklis. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- Salir del banco tras pagar por código (CanalSalir.kt): solo marca *444*70#. Se pide en ese momento, y sin él se marca a mano.
+         El permiso da por hecho que hay teléfono: con esto las tabletas no quedan fuera de las tiendas. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <!-- Sin copia en Google ni al pasar a otro teléfono: llevaría la sesión, los lugares guardados (que prometen quedarse aquí)
          y el identificador de la licencia, que es de este teléfono. -->
     <application
@@ -56,6 +60,14 @@
             android:foregroundServiceType="location" />
         <!-- El aviso de pagar el plan antes de que venza, aunque la app esté cerrada. -->
         <receiver android:name=".RecordatorioPago" android:exported="false" />
+        <!-- El aviso que guía dentro de Transfermóvil, y la pantalla invisible que copia desde él (AvisoPasos.kt). -->
+        <receiver android:name=".AvisoPasos" android:exported="false" />
+        <activity
+            android:name=".CopiarPaso"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="${applicationId}.copiar"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- «Avisarme antes» de una actividad: sobrevive a reiniciar el teléfono y a cambiarle la hora. -->
         <receiver android:name=".AvisoActividad" android:exported="false">
             <intent-filter>

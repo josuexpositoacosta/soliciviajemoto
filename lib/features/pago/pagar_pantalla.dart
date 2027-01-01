@@ -43,7 +43,7 @@ import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
 import 'package:soliciviajemoto/features/pago/vista_pago.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
-    show EnlaceAccion, Nota, TonoNota;
+    show EnlaceAccion, Nota, TonoNota, confirmar;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
@@ -60,14 +60,21 @@ part 'vistas_pagando.dart';
 /// entonces se dice desde cuándo es. Aquí nunca se pide el PIN ni la tarjeta de quien paga, ni se hace la transferencia ni
 /// se llama: se abre Transfermóvil o el marcador.
 class PagarPantalla extends ConsumerStatefulWidget {
-  const new({super.key});
+  const new({super.key, this.yaPago = false});
+
+  /// Tocó «Ya pagué» en el aviso de los pasos.
+  final bool yaPago;
 
   /// Lo que dicen los botones que la abren.
   static const titulo = 'Pagar mi plan';
 
-  static void abrir(BuildContext context) =>
+  static void abrir(BuildContext context, {bool yaPago = false}) =>
       Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const PagarPantalla()))
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => PagarPantalla(yaPago: yaPago),
+            ),
+          )
           .ignore();
 
   @override
@@ -257,6 +264,11 @@ class _PagarPantallaState extends _Acciones
         // Cada paso empieza arriba.
         key: ValueKey((vista, vista == VistaPago.codigo ? _tramo : null)),
         enBarra: pie.isNotEmpty,
+        centrado: switch (cuerpo.firstOrNull) {
+          MensajeCentrado() => true,
+          EstadoPago(:final centrado) => centrado,
+          _ => false,
+        },
         cabecera: Cabecera(
           titulo: _titulo(vista),
           accion: BotonAyuda(

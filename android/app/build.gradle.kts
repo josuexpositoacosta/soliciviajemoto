@@ -86,6 +86,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-auth-api-phone:18.3.1")
     // Avisos con la app cerrada (AvisosFirebase.kt).
     implementation("com.google.firebase:firebase-messaging:26.0.3")
+    // Solo para las pruebas de android/app/src/test: no va en la APK.
+    testImplementation("junit:junit:4.13.2")
 }
 
 flutter {

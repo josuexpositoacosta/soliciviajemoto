@@ -4,6 +4,8 @@
 /// viene mal, con los de fábrica. La tarjeta, el monto y el móvil nunca van en el paso: los pone la app.
 library;
 
+import 'package:soliciviajemoto/features/pago/aviso_pasos.dart' show PasoDelAviso;
+
 enum TipoPaso { ir, entrar, operacion, dato, elegir, revisar, otro }
 
 /// Lo que se copia en un paso.
@@ -294,44 +296,41 @@ String _fin(DatosPaso d) => d.tarjeta.length < 4
 /// «1234 y 500 CUP».
 String paraRevisar(DatosPaso d) => '${_fin(d)} y ${d.monto} ${d.moneda}';
 
-/// Lo que dice el aviso en el paso [i] (desde 0). [copiado]: su dato va ya en el portapapeles.
-({String titulo, String? detalle, String? copiar}) textoDelAviso(
-  List<PasoBanco> pasos,
-  int i,
-  DatosPaso d, {
-  required bool copiado,
-}) {
-  final paso = pasos[i];
-  final siguiente = i + 1 < pasos.length ? pasos[i + 1].campo : null;
-  final casilla = paso.marcar == null ? null : 'Marca «${paso.marcar}»';
-  final (titulo, detalle) = switch (paso) {
-    PasoBanco(tipo: TipoPaso.ir) => ('Ve a tu banco', paso.titulo),
-    PasoBanco(:final campo?) when !copiado => (
-      'Escribe ${campo.nombre}: ${valorDe(campo, d)}',
-      'O toca aquí para copiarlo en la app',
-    ),
-    PasoBanco(campo: CampoPago.tarjeta) => (
-      paso.titulo,
-      'Ya va copiada. Termina en ${_fin(d)}',
-    ),
-    PasoBanco(:final campo?) => (
-      paso.titulo,
-      casilla == null
-          ? '${valorDe(campo, d)}, ya va copiado'
-          : 'Y marca «${paso.marcar}»',
-    ),
-    PasoBanco(tipo: TipoPaso.revisar) => (
-      paso.titulo,
-      'Que termine en ${_fin(d)} y sean ${d.monto} ${d.moneda}',
-    ),
-    _ => (paso.titulo, paso.detalle ?? casilla ?? paso.rotulo),
-  };
-  return (
-    titulo: titulo,
-    detalle: detalle,
-    // La tarjeta ya se copió al abrir Transfermóvil.
-    copiar: siguiente == null || siguiente == CampoPago.tarjeta
-        ? null
-        : 'Copiar ${siguiente.corto}',
+/// Lo que dice el aviso en cada paso de este pago.
+List<PasoDelAviso> pasosDelAviso(List<PasoBanco> pasos, DatosPaso d) => [
+  for (final paso in pasos)
+    if (paso.campo case final campo?)
+      _datoDelAviso(paso, campo, d)
+    else
+      switch (paso.tipo) {
+        TipoPaso.ir => PasoDelAviso('Ve a tu banco', paso.titulo),
+        TipoPaso.revisar => PasoDelAviso(
+          paso.titulo,
+          'Que termine en ${_fin(d)} y sean ${d.monto} ${d.moneda}',
+        ),
+        _ => PasoDelAviso(
+          paso.titulo,
+          paso.detalle ??
+              (paso.marcar == null ? null : 'Marca «${paso.marcar}»') ??
+              paso.rotulo,
+        ),
+      },
+];
+
+PasoDelAviso _datoDelAviso(PasoBanco paso, CampoPago campo, DatosPaso d) {
+  final valor = valorDe(campo, d)!;
+  final deTarjeta = campo == CampoPago.tarjeta;
+  final casilla = paso.marcar == null ? null : 'arca «${paso.marcar}»';
+  return PasoDelAviso(
+    paso.titulo,
+    deTarjeta
+        ? 'Ya va copiada. Termina en ${_fin(d)}${casilla == null ? '' : '. M$casilla'}'
+        : casilla == null
+        ? '$valor, ya va copiado'
+        : 'Y m$casilla',
+    campo.corto,
+    valor,
+    'Escribe ${campo.nombre}: $valor',
+    'O toca aquí para ${deTarjeta ? 'copiarla' : 'copiarlo'} en la app${casilla == null ? '' : '. M$casilla'}',
   );
 }
