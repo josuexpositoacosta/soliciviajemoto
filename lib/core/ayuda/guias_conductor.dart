@@ -605,7 +605,7 @@ const guiaRellenar = GuiaAyuda(
     PasoAyuda(
       'ya-termine',
       'Ya pagué',
-      'Tócalo solo cuando hayas terminado allí.',
+      'Tócalo cuando hayas terminado allí. Antes de avisarnos te preguntamos.',
     ),
   ],
 );
@@ -663,7 +663,7 @@ const guiaCodigo = GuiaAyuda(
     PasoAyuda(
       'no-entro',
       'Si se cerró',
-      'La ventana se cierra sola si tardas. Entra otra vez: eso no es haber pagado.',
+      'La ventana se cierra sola si tardas, y el banco te saca solo al rato. Entra otra vez: eso no es haber pagado.',
     ),
   ],
 );
@@ -714,9 +714,14 @@ const guiaAvisar = GuiaAyuda(
       'Si se cortó o dio error, no pagues otra vez: te ayudamos a buscarlo.',
     ),
     PasoAyuda(
-      'no-pague',
+      'todavia-no',
       'Todavía no',
       'Vuelves a tu paso, con todo como estaba.',
+    ),
+    PasoAyuda(
+      'no-pague',
+      'No pagué',
+      'Si al final no pagas, cierra este pago y no te lo recordamos más. Si pagaste, no lo cierres.',
     ),
   ],
 );

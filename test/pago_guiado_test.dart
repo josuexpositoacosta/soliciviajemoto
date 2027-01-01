@@ -299,7 +299,7 @@ void main() {
       final memoria = await apagar(tester);
       await abrir(tester, Pago(), memoria: memoria);
       // Pudo pagar: antes se le pregunta.
-      await pulsar(tester, 'no-pague');
+      await pulsar(tester, 'todavia-no');
       expect(leido(tester), contains('5 de 8'));
       expect(find.text('Copiar 500 y volver'), findsOneWidget);
     });
@@ -313,6 +313,9 @@ void main() {
       await pulsar(tester, 'si-entro');
       final memoria = await apagar(tester);
       await abrir(tester, Pago(), memoria: memoria);
+      // Quizá el banco ya lo sacó.
+      expect(find.text('¿Sigues dentro de tu banco?'), findsOneWidget);
+      await pulsar(tester, 'si-entro');
       expect(find.text('Copiar tarjeta y marcar'), findsOneWidget);
     });
 
@@ -367,6 +370,7 @@ void main() {
       // Ya lo copió Android: la app no lo copia otra vez, que detrás no puede.
       expect(copiado, ['0000111122223333', '500', '50000000']);
       await aviso.tocar(tester, 'ya_pague');
+      await pulsar(tester, 'si-pague');
       expect(pago.conIds.single['p_respuesta'], 'si');
       expect(aviso.seVe, isFalse);
       // Un toque que llegue tarde no manda otro.
@@ -375,7 +379,7 @@ void main() {
       expect(find.text('Tu pago quedó registrado'), findsOneWidget);
     });
 
-    testWidgets('al volver a la app se quita y sigue en ese paso', (
+    testWidgets('al volver a la app sigue en ese paso', (
       tester,
     ) async {
       portapapeles(tester);
@@ -385,7 +389,7 @@ void main() {
       await pulsar(tester, 'abrir-transfermovil');
       await aviso.tocar(tester, 'siguiente', soloAndroid: true);
       await irYVolver(tester);
-      expect(aviso.seVe, isFalse);
+      expect(aviso.seVe, isTrue);
       expect(leido(tester), contains('2 de 8'));
       // Y sale otra vez por el mismo.
       await pulsar(tester, 'abrir-transfermovil');
@@ -437,14 +441,14 @@ void main() {
         await abrir(tester, Pago(), aviso: aviso, memoria: memoria);
         // Pudo pagar: antes se le pregunta, y «Todavía no» no cierra nada.
         expect(find.text('¿Ya pagaste?'), findsOneWidget);
-        expect(aviso.pasos, isNull);
-        await pulsar(tester, 'no-pague');
+        expect(aviso.pasos, isNotNull);
+        await pulsar(tester, 'todavia-no');
         expect(leido(tester), contains('$paso de 8'));
       });
     }
 
-    testWidgets('«Ya pagué» con la app cerrada: se abre su pago y se manda una '
-        'vez', (tester) async {
+    testWidgets('«Ya pagué» con la app cerrada: se abre su pago, se le '
+        'pregunta y se manda una vez', (tester) async {
       portapapeles(tester);
       final aviso = AvisoFalso();
       final pago = PagoAlDia();
@@ -465,6 +469,8 @@ void main() {
       // Se abre un fotograma después de la pantalla de abajo.
       await tester.pump();
       await tester.pumpAndSettle();
+      expect(pago.conIds, isEmpty);
+      await pulsar(tester, 'si-pague');
       expect(find.text('Tu pago quedó registrado'), findsOneWidget);
       expect(pago.conIds.single['p_respuesta'], 'si');
     });
@@ -576,12 +582,13 @@ void main() {
       await pulsar(tester, 'ya-entre');
       await pulsar(tester, 'marcar');
       await irYVolver(tester);
-      await pulsar(tester, 'no-pague');
+      await pulsar(tester, 'todavia-no');
       await pulsar(tester, 'boton-volver');
       await pulsar(tester, 'cambiar-pago');
       await pulsar(tester, 'pagar-con-app');
       await pulsar(tester, 'abrir-transfermovil');
       await pulsar(tester, 'ya-termine');
+      await pulsar(tester, 'si-pague');
       expect(salir.veces, 0);
       expect(clave('marcar-salir'), findsNothing);
     });
@@ -593,6 +600,7 @@ void main() {
       await elegirPago(tester);
       await pulsar(tester, 'abrir-transfermovil');
       await pulsar(tester, 'ya-termine');
+      await pulsar(tester, 'si-pague');
       expect(find.text('Tu pago quedó registrado'), findsOneWidget);
       expect(salir.veces, 0);
     });
@@ -616,7 +624,7 @@ void main() {
       final memoria = await apagar(tester);
       pago.datos = {...porPagar, ...nuevo};
       await abrir(tester, pago, memoria: memoria);
-      await pulsar(tester, 'no-pague');
+      await pulsar(tester, 'todavia-no');
       return pago;
     }
 

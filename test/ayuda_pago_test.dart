@@ -524,6 +524,7 @@ void main() {
         {'id': 'p1', 'estado': 'esperando'},
       ]);
       await pulsar(tester, 'no-lo-tengo');
+      await pulsar(tester, 'si-pague');
       expect(pago.conIds.single['p_respuesta'], 'si');
       // Sus últimas operaciones no están en este teléfono.
       expect(find.text('¿Ya tienes el SMS de quien pagó?'), findsOneWidget);

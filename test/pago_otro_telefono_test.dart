@@ -140,7 +140,18 @@ void main() {
     expect(pago.conIds.single['p_id'], 'uno');
   });
 
-  testWidgets('empezado en el otro y no pagó: sigue aquí', (tester) async {
+  testWidgets('empezado en el otro: «Todavía no» deja seguir aquí', (
+    tester,
+  ) async {
+    final pago = Pago({...porPagar, 'avisos': empezado});
+    await entrar(tester, enOtro(debe: true), pago);
+    await pulsar(tester, 'pagar-mi-plan');
+    await pulsar(tester, 'todavia-no');
+    expect(pago.conIds, isEmpty);
+    expect(clave('copiar-tarjeta'), findsOneWidget);
+  });
+
+  testWidgets('empezado en el otro y no pagó: se cierra', (tester) async {
     final pago = Pago({...porPagar, 'avisos': empezado});
     await entrar(tester, enOtro(debe: true), pago);
     await pulsar(tester, 'pagar-mi-plan');
@@ -148,9 +159,10 @@ void main() {
       ..respuesta = {'estado': 'cerrado'}
       ..datos = {...porPagar};
     await pulsar(tester, 'no-pague');
+    await pulsar(tester, 'confirmar-si');
     expect(pago.conIds.single, containsPair('p_id', 'uno'));
     expect(pago.conIds.single, containsPair('p_respuesta', 'no'));
-    expect(clave('copiar-tarjeta'), findsOneWidget);
+    expect(find.text('Pago cerrado'), findsOneWidget);
   });
 
   testWidgets('empezado por adelantado en el otro: también se termina aquí', (

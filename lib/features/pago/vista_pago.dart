@@ -73,7 +73,10 @@ enum VistaPago {
   /// El servidor lo tiene y lo busca.
   esperando,
   rechazado,
-  confirmado;
+  confirmado,
+
+  /// Dijo que al final no pagó.
+  cerrado;
 
   /// Enseña a dónde pagar: sin tarjeta o sin precio no se puede.
   bool get pagando => switch (this) {
@@ -93,15 +96,22 @@ enum VistaPago {
 /// Por dónde va quien paga por código.
 enum TramoCodigo { entrar, entraste, transferir }
 
-/// Con los pasos que ya dio. [hayEntrar]: hace falta entrar en el banco antes de transferir.
-TramoCodigo tramoCodigo(Set<String> hechos, {required bool hayEntrar}) =>
-    !hayEntrar ||
-        hechos.contains(PasoPago.codigoDentro) ||
-        hechos.contains(PasoPago.codigoTransferir)
+/// Con los pasos que ya dio. [hayEntrar]: hace falta entrar en el banco antes de transferir. [dentro]: acaba de decir que entró.
+/// Si fue hace rato se le pregunta: el banco lo saca solo.
+TramoCodigo tramoCodigo(
+  Set<String> hechos, {
+  required bool hayEntrar,
+  required bool dentro,
+}) => !hayEntrar || dentro
     ? TramoCodigo.transferir
-    : hechos.contains(PasoPago.codigoEntrar)
+    : estuvoDentro(hechos) || hechos.contains(PasoPago.codigoEntrar)
     ? TramoCodigo.entraste
     : TramoCodigo.entrar;
+
+/// Dijo alguna vez que entró en su banco.
+bool estuvoDentro(Set<String> hechos) =>
+    hechos.contains(PasoPago.codigoDentro) ||
+    hechos.contains(PasoPago.codigoTransferir);
 
 /// PA5, si le toca: dijo que no sabe, o que ahora no puede buscarlo, y nadie tiene su número. Un servidor que no dice si hace
 /// falta confirmar es el de antes, y con él todo sigue como estaba.
@@ -147,7 +157,9 @@ VistaPago vistaPago({
     return (f != null && f.porBuscar ? _sinSaber(f, pago) : null) ??
         VistaPago.esperando;
   }
-  if (elegida == VistaPago.pregunta) return VistaPago.pregunta;
+  if (elegida == VistaPago.pregunta || elegida == VistaPago.cerrado) {
+    return elegida!;
+  }
   final sePuede = pago?.sePuedePagar ?? false;
   if (sePuede && elegida != null && elegida.pagando) return elegida;
   if (f != null && f.aMedias) {
