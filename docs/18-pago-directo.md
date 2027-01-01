@@ -49,7 +49,7 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L1 | Lista de BANDEC: cada operación con **su** número; el saldo de varias cuentas no es una lista; el número de «Ref» no estorba cuando no coincide | P0 | — | viajes: lectura del SMS | 🧪 |
 | L2 | Espera del SMS: renovarla al salir a pagar y no perderla al tocar «No permitir» en otro mensaje | P0 | L1 | viajes: espera del SMS | 🧪 |
 | L3 | Control: los formularios salen solos de «Sin conexión» sin perder lo escrito. «Apuntar» no copia un número que vino de la lista | P1 | — | control: red y formularios | 🧪 |
-| L4 | Base: sugerir de quién es un pago aunque el número no coincida, y juntar el apuntado a mano con su SMS | P0 | — | migraciones y sus pruebas | 🔄 en revisión |
+| L4 | Base: sugerir de quién es un pago aunque el número no coincida, y juntar el apuntado a mano con su SMS | P0 | — | migraciones y sus pruebas | 🔄 revisada, por aplicar |
 | L5 | Por qué no le llegó al conductor el aviso de «Pago confirmado». **Ese aviso no existe:** confirmar no manda nada y los avisos de Firebase siguen apagados en la nube | P1 | — | base y avisos (solo leer) | ✅ |
 | L6 | Batería e «Inicio automático» con un botón: Xiaomi y Samsung; las demás marcas, a los ajustes de la app. Viajes | P1 | — | viajes: inicio del conductor y un canal de Android | 🧪 |
 | L7 | Lo mismo en control | P1 | L3, L6 | control: leer pagos | 🔄 en revisión |
@@ -62,7 +62,7 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L14 | «Buscar mi pago» por código: entrar antes en el banco y marcar con un toque, solo consultar y apagado al principio | P2 | P3, L12 | viajes y ajustes | ⬜ |
 | L15 | Pagar por código con un toque, opcional; el PIN va en la ventana de la operadora | P2 | L14, P7 | viajes y ajustes | ⬜ |
 | L16 | Guías de las dos apps con los pasos nuevos | P1 | P6 | guías | ⬜ |
-| L17 | Avisar en el teléfono del conductor de «Pago confirmado» (y si algo no cuadra): base, función de servidor y texto en Android. Publicar la función de servidor lo aprueba Josué | P1 | L4 | base, función de servidor y avisos de viajes | ⬜ |
+| L17 | Avisar en el teléfono del conductor de «Pago confirmado» (y si algo no cuadra): base, función de servidor y texto en Android. Publicar la función de servidor lo aprueba Josué | P1 | L4 | base, función de servidor y avisos de viajes | 🔄 |
 | L18 | Control: al juntar un pago apuntado con su SMS, enseñar los dos números, importes y fechas para no juntar dos pagos distintos | P1 | L3, L4 | control: pagos | 🔄 en revisión |
 
 ### Cola pesada
