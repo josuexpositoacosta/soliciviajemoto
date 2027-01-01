@@ -232,7 +232,9 @@ final enViajeProvider = Provider.autoDispose<bool?>((ref) {
       final pedido = ref.watch(pedidoEnCursoProvider);
       final e = pedido.value;
       if (e == null) return _contesto(pedido) ? false : null;
-      if (e.viajeEnMarcha(ahora)) return true;
+      if (ref.watch(todoEnCursoProvider).any((e) => e.viajeEnMarcha(ahora))) {
+        return true;
+      }
       // Un pedido abierto guardado en el teléfono: mientras tanto pudo aceptarlo alguien.
       return e.abierta && e.pendiente ? null : false;
     case null:

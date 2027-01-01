@@ -24,8 +24,7 @@ class PedidoCerrado extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final enCurso = ref.watch(pedidoEnCursoProvider).value?.viaje;
-    final viaje = enCurso?.id == solicitud.id ? enCurso : null;
+    final viaje = ref.watch(enCursoDeProvider(solicitud.id))?.viaje;
     final terminado = solicitud.estado == EstadoSolicitud.completada;
     final domicilio = solicitud.domicilio;
     if (terminado && domicilio != null) {
@@ -62,7 +61,7 @@ class PedidoCerrado extends ConsumerWidget {
     final conLicencia = ref.watch(licenciaProvider).vale;
     void alInicio() {
       context.go(Rutas.inicio);
-      ref.read(pedidoEnCursoProvider.notifier).poner(null);
+      ref.read(pedidoEnCursoProvider.notifier).quitar(solicitud.id);
     }
 
     final volverAPedir = Boton(
@@ -71,17 +70,14 @@ class PedidoCerrado extends ConsumerWidget {
       icono: terminado ? Icons.replay : Icons.refresh,
       tipo: terminado ? TipoBoton.tonal : TipoBoton.primario,
       alPulsar: () {
-        final cerrado = ref.read(pedidoEnCursoProvider).value;
         ref
             .read(borradorProvider)
             .volverAPedir(
               solicitud,
-              puntos: cerrado?.solicitud.id == solicitud.id
-                  ? cerrado?.puntos
-                  : null,
+              puntos: ref.read(enCursoDeProvider(solicitud.id))?.puntos,
             );
         context.pushReplacement(Rutas.pedir);
-        ref.read(pedidoEnCursoProvider.notifier).poner(null);
+        ref.read(pedidoEnCursoProvider.notifier).quitar(solicitud.id);
       },
     );
     if (terminado) {

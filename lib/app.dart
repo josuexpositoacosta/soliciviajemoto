@@ -12,6 +12,7 @@ import 'package:soliciviajemoto/features/actividades/avisos.dart';
 import 'package:soliciviajemoto/features/auxilio/avisos_ayuda.dart';
 import 'package:soliciviajemoto/features/avisos/avisos_firebase.dart';
 import 'package:soliciviajemoto/features/inicio/compartir_posicion.dart';
+import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pago/aviso_pasos.dart';
 import 'package:soliciviajemoto/features/pago/espera_sms.dart';
@@ -19,6 +20,7 @@ import 'package:soliciviajemoto/features/pago/pagar_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/pago/recordatorios.dart';
 import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
+import 'package:soliciviajemoto/features/pedidos/recordatorios_viaje.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// Raíz de la app: tema (oscuro o claro según el teléfono) y navegación.
@@ -64,6 +66,11 @@ class SoliciViajeMotoApp extends ConsumerWidget {
     }
   }
 
+  Future<void> _pedirAvisos(WidgetRef ref) async {
+    final telefono = ref.read(servicioTurnoProvider);
+    if (!await telefono.notificaciones()) await telefono.pedirNotificaciones();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Aquí y no en el inicio: tapado por otra pantalla, el inicio pondría en pausa el envío de la posición.
@@ -92,6 +99,12 @@ class SoliciViajeMotoApp extends ConsumerWidget {
     ref.listen(avisosActividadesProvider, (antes, avisos) {
       if (avisos == null || listEquals(antes, avisos)) return;
       unawaited(ref.read(avisarActividadesProvider)(avisos));
+    });
+    ref.listen(recordatoriosViajeProvider, (antes, avisos) {
+      if (avisos == null || listEquals(antes, avisos)) return;
+      unawaited(ref.read(avisarViajesProvider)(avisos));
+      // Sin el permiso no saldría. Lo pregunta Android, y no más de dos veces.
+      if (avisos.isNotEmpty) unawaited(_pedirAvisos(ref));
     });
     // El SMS del pago puede llegar con otra pantalla abierta.
     ref.listen(esperaSmsProvider.select((e) => e.fase), (_, fase) {

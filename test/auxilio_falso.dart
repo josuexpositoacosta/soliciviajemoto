@@ -158,9 +158,28 @@ class AuxilioFalso implements AuxilioRepositorio {
   final posiciones = <LatLng>[];
 
   @override
-  Future<AuxilioDicho?> enviarPosicion(LatLng punto) async {
+  Future<RespuestaPosicion> enviarPosicion(
+    LatLng punto, {
+    required bool ayuda,
+    List<String> viajes = const [],
+  }) async {
     if (caido) throw sinRedAyuda;
-    posiciones.add(punto);
+    viajesMirados.add(viajes);
+    ayuda ? posiciones.add(punto) : await alPosicion?.call(punto);
+    return (
+      auxilio: ayuda ? _dicho() : null,
+      cerrados: viajes.where(cerrados.contains).toList(),
+    );
+  }
+
+  /// Los viajes que se mandaron con cada posición, y los que ya no siguen.
+  final viajesMirados = <List<String>>[];
+  final cerrados = <String>{};
+
+  /// Una posición de quien no pregunta por ayudas: para el servidor es la de siempre.
+  Future<void> Function(LatLng)? alPosicion;
+
+  AuxilioDicho? _dicho() {
     for (final MapEntry(key: id, value: f) in fichas.entries) {
       final estado = f['estado'] as String;
       if (estado == 'buscando' || estado == 'en_camino') {

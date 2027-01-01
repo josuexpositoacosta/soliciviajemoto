@@ -258,7 +258,10 @@ class OfertasControl extends Notifier<OfertasEstado> {
 
   void _alAvisar(Aviso a) {
     if (!_delante) return;
-    if (a.solicitudId != null && a.solicitudId != _pedido?.solicitud.id) return;
+    if (a.solicitudId case final id? when id != _pedido?.solicitud.id) {
+      if (a.tipo == TipoAviso.viaje) _enCurso.recomprobarOtro(id);
+      return;
+    }
     switch (a.tipo) {
       case TipoAviso.conectado:
         _iguales = 0;
@@ -327,11 +330,11 @@ class OfertasControl extends Notifier<OfertasEstado> {
         final ofertas = await _repo.ofertasRecibidas(id);
         if (!ref.mounted) return;
         if (_comprobar) {
-          await _enCurso.recomprobar();
+          await _enCurso.recomprobar(id);
           if (!ref.mounted) return;
           _comprobar = false;
           // Ya no está abierta: no hay más ofertas que pedir.
-          if (!(_pedido?.abierta ?? false)) return _parar();
+          if (_pedido?.solicitud.id != id || !_pedido!.abierta) return _parar();
         }
         _iguales = _mismas(ofertas) ? _iguales + 1 : 0;
         state = state.recibir(ofertas);
@@ -382,25 +385,31 @@ class OfertasControl extends Notifier<OfertasEstado> {
   }
 
   /// Acepta una oferta. El segundo toque se ignora y, si se perdió la respuesta, repetir no acepta dos veces.
-  Future<void> aceptar(Oferta oferta) => _hacer(
-    Accion.aceptar,
-    oferta: oferta.id,
-    sinRespuesta:
-        'No sabemos si llegó. Toca «Reintentar»: no se acepta dos veces.',
-    () async {
-      final pedido = _pedido;
-      if (pedido == null) return;
-      // Aunque se salga de la pantalla antes de la respuesta, el viaje queda apuntado.
-      final enCurso = _enCurso;
-      final viaje = await _repo.aceptarOferta(oferta.id);
-      enCurso.poner(
-        pedido.con(
-          solicitud: pedido.solicitud.conEstado(EstadoSolicitud.asignada),
-          viaje: viaje,
-        ),
+  ///
+  /// Devuelve por qué no salió si hay que preguntarle algo: no se sabe del conductor, o ya no caben más viajes.
+  Future<PedidoFallido?> aceptar(Oferta oferta, {bool aunqueNoSeVea = false}) =>
+      _hacer(
+        Accion.aceptar,
+        oferta: oferta.id,
+        sinRespuesta:
+            'No sabemos si llegó. Toca «Reintentar»: no se acepta dos veces.',
+        () async {
+          final pedido = _pedido;
+          if (pedido == null) return;
+          // Aunque se salga de la pantalla antes de la respuesta, el viaje queda apuntado.
+          final enCurso = _enCurso;
+          final viaje = await _repo.aceptarOferta(
+            oferta.id,
+            aunqueNoSeVea: aunqueNoSeVea,
+          );
+          enCurso.poner(
+            pedido.con(
+              solicitud: pedido.solicitud.conEstado(EstadoSolicitud.asignada),
+              viaje: viaje,
+            ),
+          );
+        },
       );
-    },
-  );
 
   /// Rechaza las [ids], que son las que el cliente tiene delante. Las que no ha visto no van en la lista que recibe el
   /// servidor: siguen ahí y se enseñan después.
@@ -431,29 +440,34 @@ class OfertasControl extends Notifier<OfertasEstado> {
     } on PedidoFallido catch (e) {
       if (e.motivo != MotivoFallo.noExiste) rethrow;
     }
-    enCurso.poner(null);
+    enCurso.quitar(pedido.solicitud.id);
   });
 
-  Future<void> _hacer(
+  Future<PedidoFallido?> _hacer(
     Accion accion,
     Future<void> Function() operacion, {
     required String sinRespuesta,
     String? oferta,
   }) async {
-    if (state.accion != null) return;
+    if (state.accion != null) return null;
     state = state.haciendo(accion, oferta: oferta);
+    final id = _pedido?.solicitud.id;
     String? aviso;
     var dudoso = false;
     try {
       await operacion();
     } on PedidoFallido catch (e) {
-      if (!ref.mounted) return;
+      if (!ref.mounted) return null;
+      if (const {topeAcordados, sinSenal, noDisponible}.contains(e.campo)) {
+        state = state.haciendo(null);
+        return e;
+      }
       aviso = e.motivo == MotivoFallo.sinRed ? sinRespuesta : e.mensaje;
       dudoso = e.dudoso;
       if (dudoso) _comprobar = true;
       if (e.cambioDeEstado) {
         try {
-          await _enCurso.recomprobar();
+          await _enCurso.recomprobar(id);
         } on PedidoFallido {
           _comprobar = true;
         }
@@ -461,12 +475,13 @@ class OfertasControl extends Notifier<OfertasEstado> {
       // Tras un corte, esta consulta (o su repetición) es la que descubre si el servidor llegó a hacerlo.
       if (ref.mounted) unawaited(consultar());
     }
-    if (!ref.mounted) return;
+    if (!ref.mounted) return null;
     state = state.haciendo(
       null,
       aviso: aviso,
       reintentar: dudoso ? oferta : null,
     );
+    return null;
   }
 }
 

@@ -40,6 +40,10 @@ class CanalTurno(private val contexto: Context, motor: FlutterEngine) {
                 ServicioTurno.despedir(aviso(llamada))
                 resultado.success(null)
             }
+            "viajeCerrado" -> {
+                CanalAvisos.viajeCerrado(contexto, aviso(llamada))
+                resultado.success(null)
+            }
             "despertarEn" -> {
                 ServicioTurno.despertarEn(llamada.argument<Number>("ms")!!.toLong())
                 resultado.success(null)

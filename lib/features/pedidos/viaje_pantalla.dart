@@ -30,6 +30,7 @@ import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart';
+import 'package:soliciviajemoto/features/pedidos/viajes_acordados.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
 
@@ -38,7 +39,10 @@ import 'package:soliciviajemoto/features/rutas/camino.dart';
 /// Con la pantalla delante escucha por dónde viene el conductor y si llega, termina o cancela; sin avisos en vivo lo mira
 /// cada minuto. Sin red se ve lo último que se supo, y Llamar y SMS funcionan igual.
 class ViajePantalla extends ConsumerStatefulWidget {
-  const new({super.key});
+  const new({super.key, this.id});
+
+  /// Cuál; null, el acordado más urgente.
+  final String? id;
 
   @override
   ConsumerState<ViajePantalla> createState() => _ViajePantallaState();
@@ -59,6 +63,22 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
   bool _sinDatos = false;
   Cierre? _cerrando;
 
+  /// El que se enseña: se queda con el mismo aunque otro pase a ser más urgente.
+  String? _id;
+
+  /// Lo elige la primera vez que lo hay.
+  EnCurso? _enCurso() {
+    final id = _id ??=
+        widget.id ??
+        ref
+            .read(todoEnCursoProvider)
+            .where((e) => !e.abierta)
+            .firstOrNull
+            ?.solicitud
+            .id;
+    return id == null ? null : ref.read(enCursoDeProvider(id));
+  }
+
   /// Lo que no salió, para repetirlo de un toque.
   (Cierre, PedidoFallido)? _fallo;
 
@@ -66,7 +86,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
   void alCambiarPlano({required bool visible}) {
     _parar();
     if (!visible) return;
-    if (ref.read(pedidoEnCursoProvider).value?.viaje == null) {
+    if (_enCurso()?.viaje == null) {
       unawaited(_consultar());
     }
     _canal = ref.read(avisosPedidosProvider).deCliente().listen(_alAvisar);
@@ -90,7 +110,11 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
         _enVivo = true;
         unawaited(_consultar());
       case TipoAviso.viaje:
-        unawaited(_consultar());
+        if (a.solicitudId case final id? when id != _id) {
+          ref.read(pedidoEnCursoProvider.notifier).recomprobarOtro(id);
+        } else {
+          unawaited(_consultar());
+        }
       case TipoAviso.caido:
         _enVivo = false;
       case TipoAviso.sinRed:
@@ -118,11 +142,11 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
 
   Future<void> _consultar() async {
     if (_consultando || !mounted) return;
-    if (!(ref.read(pedidoEnCursoProvider).value?.asignada ?? false)) return;
+    if (!(_enCurso()?.asignada ?? false)) return;
     _consultando = true;
     var fallo = false;
     try {
-      await ref.read(pedidoEnCursoProvider.notifier).recomprobar();
+      await ref.read(pedidoEnCursoProvider.notifier).recomprobar(_id);
     } on PedidoFallido {
       fallo = true;
     } finally {
@@ -138,7 +162,14 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
       final si = await confirmarCierre(
         context,
         como,
-        aviso: _aviso(v, como),
+        aviso: avisoCierreCliente(
+          v,
+          como,
+          llego: _enCurso()?.llegadaEn != null,
+          ahora: ref.read(relojProvider)(),
+        ),
+        recogida: v.recogidaEn,
+        ahora: ref.read(relojProvider)(),
         domicilio: v.domicilio != null,
       );
       if (!si || !mounted || _cerrando != null) return;
@@ -149,28 +180,14 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
     });
     final control = ref.read(pedidoEnCursoProvider.notifier);
     try {
-      await (como == Cierre.terminar ? control.terminar() : control.cancelar());
+      await (como == Cierre.terminar
+          ? control.terminar(v.id)
+          : control.cancelar(v.id));
     } on PedidoFallido catch (e) {
       if (mounted) setState(() => _fallo = (como, e));
     } finally {
       if (mounted) setState(() => _cerrando = null);
     }
-  }
-
-  String _aviso(Viaje v, Cierre como) {
-    final nombre = primerNombre(v.nombre);
-    if (como == Cierre.terminar) {
-      return 'Se guarda como hecho y se avisa a $nombre.';
-    }
-    final llego = ref.read(pedidoEnCursoProvider).value?.llegadaEn != null;
-    final que = llego
-        ? '$nombre ya te espera: se le avisará.'
-        : _paraLuego(v)
-        ? 'Se avisará a $nombre.'
-        : v.domicilio != null
-        ? '$nombre ya va a recogerlo: se le avisará.'
-        : '$nombre ya va por ti: se le avisará.';
-    return '$que Para ${v.domicilio == null ? 'viajar' : 'mandarlo'} tendrás que pedir otra vez.';
   }
 
   Future<void> _masOpciones(Viaje v) async {
@@ -191,11 +208,6 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
     );
     if (que != null && mounted) await _cerrar(v, que);
   }
-
-  /// Aún no toca verlo venir.
-  bool _paraLuego(Viaje v) =>
-      v.recogidaEn.difference(ref.read(relojProvider)()) >
-      Cadencia.margenRecogida;
 
   bool get _de24 => MediaQuery.alwaysUse24HourFormatOf(context);
 
@@ -226,16 +238,18 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(pedidoEnCursoProvider.select((p) => p.value?.llegadaEn), (
-      antes,
-      ahora,
-    ) {
-      if (antes != null || ahora == null) return;
-      // Que lo note aunque no esté mirando, y que lo vea aunque tuviera la hoja más abajo.
-      HapticFeedback.vibrate().ignore();
-      _hoja.ir(AlturaHoja.recogida);
-    });
-    final enCurso = ref.watch(pedidoEnCursoProvider).value;
+    ref
+      ..watch(todoEnCursoProvider)
+      ..listen(
+        enCursoDeProvider(_enCurso()?.solicitud.id).select((e) => e?.llegadaEn),
+        (antes, ahora) {
+          if (antes != null || ahora == null) return;
+          // Que lo note aunque no esté mirando, y que lo vea aunque tuviera la hoja más abajo.
+          HapticFeedback.vibrate().ignore();
+          _hoja.ir(AlturaHoja.recogida);
+        },
+      );
+    final enCurso = _enCurso();
     if (enCurso != null && !enCurso.asignada) {
       return PedidoCerrado(solicitud: enCurso.solicitud);
     }
@@ -334,7 +348,7 @@ class _ViajePantallaState extends ConsumerState<ViajePantalla>
     // A dónde va ahora.
     final meta = lleva ? destino : viaje.recogida;
     final sitio = lleva ? 'la entrega' : 'la recogida';
-    final luego = llegada == null && viene == null && _paraLuego(viaje);
+    final luego = llegada == null && viene == null && esParaLuego(viaje, ahora);
     final icono = (viaje.tipo ?? TipoTransporte.moto).icono;
     final metros = viene == null || meta == null
         ? 0

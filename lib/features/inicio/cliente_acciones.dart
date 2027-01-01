@@ -16,12 +16,12 @@ mixin _Acciones on _Base, _Consultas, _Camara {
     super.initState();
     // Al acabar el viaje o cancelar el pedido no queda abierta la lista ni la ficha desde la que se pidió.
     ref.listenManual(
-      pedidoEnCursoProvider.select(
-        (e) => (e.value?.abierta ?? false) || (e.value?.asignada ?? false),
+      todoEnCursoProvider.select(
+        (todo) => todo.where((e) => e.abierta || e.asignada).length,
       ),
       (antes, ahora) {
         // Después: puede avisar mientras se construye algo.
-        if (antes == true && !ahora) scheduleMicrotask(_alCerrarPedido);
+        if (ahora < (antes ?? 0)) scheduleMicrotask(_alCerrarPedido);
       },
     );
   }
@@ -111,8 +111,7 @@ mixin _Acciones on _Base, _Consultas, _Camara {
   /// sin querer. Con un pedido abierto o un viaje acordado tampoco: su recogida ya la tiene el conductor.
   bool _puedeEstar({required bool conPedido}) =>
       !conPedido &&
-      !(ref.read(pedidoEnCursoProvider).value?.viajeEnMarcha(_ahora) ??
-          false) &&
+      !ref.read(todoEnCursoProvider).any((e) => e.viajeEnMarcha(_ahora)) &&
       (!_ubicado || _gpsFlojo != null);
 
   /// Dice dónde está: queda como su punto confirmado, sin internet, hasta que lo encuentre el GPS.

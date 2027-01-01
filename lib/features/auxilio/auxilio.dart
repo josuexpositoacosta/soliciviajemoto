@@ -247,6 +247,17 @@ AuxilioDicho? leerDicho(Object? respuesta) => switch (respuesta) {
   _ => null,
 };
 
+/// Lo que contesta el servidor a una posición: si hay una ayuda y qué viajes de los que lleva ya no siguen.
+typedef RespuestaPosicion = ({AuxilioDicho? auxilio, List<String> cerrados});
+
+RespuestaPosicion leerPosicion(Object? f) => (
+  auxilio: leerDicho(f),
+  cerrados: switch (f) {
+    {'cerrados': final List<dynamic> c} => c.cast<String>(),
+    _ => const [],
+  },
+);
+
 /// Las llamadas. Todas lanzan `PedidoFallido`, menos [enviarPosicion], y repetirlas no hace daño.
 abstract class AuxilioRepositorio {
   /// Repetir con el mismo id devuelve la misma ayuda.
@@ -267,9 +278,13 @@ abstract class AuxilioRepositorio {
   /// El interruptor «Quiero ayudar a otros».
   Future<void> quieroAyudar({required bool si});
 
-  /// Como `actualizarPosicion` del perfil y, además, dice si hay una ayuda. Si voy a una, se la manda a quien me espera.
-  /// Lanza el error tal cual, como la otra.
-  Future<AuxilioDicho?> enviarPosicion(LatLng punto);
+  /// Como `actualizarPosicion` del perfil y, en la misma llamada, dice si hay una [ayuda] (si voy a una, se la manda a quien
+  /// me espera) y cuáles de [viajes] ya no siguen. Lanza el error tal cual, como la otra.
+  Future<RespuestaPosicion> enviarPosicion(
+    LatLng punto, {
+    required bool ayuda,
+    List<String> viajes = const [],
+  });
 }
 
 final auxilioRepositorioProvider = Provider<AuxilioRepositorio>(

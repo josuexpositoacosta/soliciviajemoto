@@ -69,11 +69,17 @@ final routerProvider = Provider<GoRouter>((ref) {
   /// su ruta encima de la pantalla de licencia; si no, null.
   String? viajePorAcabar(String aqui) {
     final ahora = ref.read(relojProvider)();
+    final suyos = ref
+        .read(todoEnCursoProvider)
+        .where((e) => e.viajeEnMarcha(ahora));
     if (aqui == Rutas.viaje || aqui == Rutas.licenciaViaje) {
-      final suyo = ref.read(pedidoEnCursoProvider).value;
-      return suyo != null && suyo.viajeEnMarcha(ahora)
-          ? Rutas.licenciaViaje
-          : null;
+      return suyos.isEmpty ? null : Rutas.licenciaViaje;
+    }
+    for (final e in suyos) {
+      final encima = Rutas.licenciaMiViaje(e.solicitud.id);
+      if (aqui == Rutas.miViaje(e.solicitud.id) || aqui == encima) {
+        return encima;
+      }
     }
     // En pausa también se puede quedar tirado: si no puede pedirla, lo dice el servidor.
     if (aqui == Rutas.ayuda || aqui == Rutas.licenciaAyuda) {
@@ -194,6 +200,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const ViajePantalla(),
           ),
           GoRoute(
+            path: 'viaje/:id',
+            builder: (context, state) =>
+                ViajePantalla(id: state.pathParameters['id']),
+          ),
+          GoRoute(
             path: 'viaje-conductor/:id',
             builder: (context, state) => ViajeConductorPantalla(
               solicitudId: state.pathParameters['id']!,
@@ -225,6 +236,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Rutas.viaje,
         builder: (context, state) => const ViajePantalla(),
+      ),
+      GoRoute(
+        path: Rutas.miViaje(':id'),
+        builder: (context, state) =>
+            ViajePantalla(id: state.pathParameters['id']),
       ),
       GoRoute(
         path: Rutas.buscarConductor,

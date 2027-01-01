@@ -67,8 +67,11 @@ Impide? impideDe(Object error) {
 /// Lo que ya se sabe en el teléfono, para decirlo antes de preguntar. Quien decide es el servidor.
 final enMarchaProvider = Provider.autoDispose<Impide?>((ref) {
   final ahora = ref.read(relojProvider)();
-  final pedido = ref.watch(pedidoEnCursoProvider).value;
-  if (pedido != null && pedido.viajeEnMarcha(ahora)) {
+  final pedido = ref
+      .watch(todoEnCursoProvider)
+      .where((e) => e.viajeEnMarcha(ahora))
+      .firstOrNull;
+  if (pedido != null) {
     return (
       que: pedido.solicitud.domicilio == null
           ? EnMarcha.viaje

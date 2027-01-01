@@ -155,6 +155,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
         _alAbrir = false;
         _otraVez();
       })
+      ..listen(viajesQueLlevaProvider, (_, quedan) => _alCerrarse(quedan))
       ..listen(entregasProvider, _alTocarEntrega)
       ..listen(solicitudTocadaProvider.select((t) => t.buscando), (_, busca) {
         _repetir?.cancel();
@@ -279,7 +280,26 @@ class ConductorControl extends Notifier<ConductorEstado> {
       falloViajes: falloViajes ?? state.falloViajes,
       noticia: noticia == null ? state.noticia : noticia(),
     );
+    if (viajes != null) ref.read(viajesQueLlevaProvider.notifier).poner(viajes);
   }
+
+  /// Al mandar la posición, el servidor dijo que alguno ya no sigue. Delante se mira qué pasó; con la app escondida se
+  /// quita aquí y se cuenta al volver.
+  void _alCerrarse(List<Viaje>? quedan) {
+    final tenia = state.viajes;
+    if (tenia == null || quedan == null) return;
+    final perdido = tenia
+        .where((v) => !quedan.any((q) => q.id == v.id))
+        .firstOrNull;
+    if (perdido == null) return;
+    if (_delante) return unawaited(consultarViajes());
+    _poner(viajes: quedan, noticia: () => _noticiaDe(perdido));
+    _guardarCopia();
+  }
+
+  static String _noticiaDe(Viaje v) => v.domicilio == null
+      ? 'El viaje con ${v.nombre} ya no está en curso: el cliente lo canceló o lo dio por terminado.'
+      : 'El domicilio de ${v.nombre} ya no está en curso: lo canceló.';
 
   /// La app está (o deja de estar) en primer plano.
   void app({required bool delante}) {
@@ -575,11 +595,7 @@ class ConductorControl extends Notifier<ConductorEstado> {
           viajes: ahora,
           falloViajes: false,
           solicitudes: solicitudes,
-          noticia: perdido == null
-              ? null
-              : () => perdido.domicilio == null
-                    ? 'El viaje con ${perdido.nombre} ya no está en curso: el cliente lo canceló o lo dio por terminado.'
-                    : 'El domicilio de ${perdido.nombre} ya no está en curso: lo canceló.',
+          noticia: perdido == null ? null : () => _noticiaDe(perdido),
         );
         _guardarCopia();
         // Quizá lo terminó el cliente: cuenta en «Mi día».

@@ -13,6 +13,7 @@ import 'package:soliciviajemoto/features/inicio/ritmo_envio.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/turno.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/ubicacion/ciudad_gps.dart';
 import 'package:soliciviajemoto/features/ubicacion/correccion.dart';
@@ -34,6 +35,23 @@ class Recogidas extends Notifier<List<DateTime>> {
 
 final recogidasProvider = NotifierProvider<Recogidas, List<DateTime>>(
   Recogidas.new,
+);
+
+/// Los viajes que lleva, según la última consulta; null si aún no se sabe. Los pone el control del conductor, y de aquí los
+/// quita [CompartirPosicion] cuando el servidor le dice que ya no siguen.
+class ViajesQueLleva extends Notifier<List<Viaje>?> {
+  @override
+  List<Viaje>? build() {
+    ref.watch(usuarioConPerfilProvider);
+    return null;
+  }
+
+  // ignore: use_setters_to_change_properties
+  void poner(List<Viaje> viajes) => state = viajes;
+}
+
+final viajesQueLlevaProvider = NotifierProvider<ViajesQueLleva, List<Viaje>?>(
+  ViajesQueLleva.new,
 );
 
 /// Cuándo llegó a recoger al cliente que lleva ahora, o null si no lleva a nadie. Lo pone el control del conductor.
@@ -589,17 +607,28 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
     _apuntarSitio(punto);
     try {
       AuxilioDicho? dicho;
+      final viajes = [
+        for (final v in ref.read(viajesQueLlevaProvider) ?? const <Viaje>[])
+          if (!v.olvidado(_ahora)) v.id,
+      ];
       if (turno.aMano == punto && _marcado != punto) {
         await ref
             .read(perfilRepositorioProvider)
             .ponerAMano(punto)
             .timeout(_plazo);
         _marcado = punto;
-      } else if (_conAyuda) {
-        dicho = await ref
+      } else if (_conAyuda || viajes.isNotEmpty) {
+        final r = await ref
             .read(auxilioRepositorioProvider)
-            .enviarPosicion(punto)
+            // El servidor mira diez como mucho.
+            .enviarPosicion(
+              punto,
+              ayuda: _conAyuda,
+              viajes: viajes.take(10).toList(),
+            )
             .timeout(_plazo);
+        dicho = r.auxilio;
+        _quitarCerrados(r.cerrados);
       } else {
         await ref
             .read(perfilRepositorioProvider)
@@ -621,6 +650,19 @@ class CompartirPosicion extends Notifier<EstadoTurno> {
       turno.fallo();
       rethrow;
     }
+  }
+
+  /// Uno cerrado por él mientras se enviaba ya no está en la lista: no es noticia.
+  void _quitarCerrados(List<String> cerrados) {
+    if (!ref.mounted) return;
+    final lleva = ref.read(viajesQueLlevaProvider) ?? const <Viaje>[];
+    final quedan = lleva.where((v) => !cerrados.contains(v.id)).toList();
+    if (quedan.length == lleva.length) return;
+    ref.read(viajesQueLlevaProvider.notifier).poner(quedan);
+    ref.read(recogidasProvider.notifier).poner([
+      for (final v in quedan) v.recogidaEn,
+    ]);
+    if (!appALaVista) unawaited(_servicio.viajeCerrado());
   }
 
   /// Lo que haya que preguntar se espera: con la pantalla apagada, el teléfono se dormiría antes de la respuesta.

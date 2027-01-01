@@ -870,6 +870,12 @@ class ServicioTurnoFalso implements ServicioTurno {
   @override
   Future<void> despierto({required bool si}) async {}
 
+  /// Las veces que avisó de que un viaje ya no sigue.
+  int viajesCerrados = 0;
+
+  @override
+  Future<void> viajeCerrado() async => viajesCerrados++;
+
   /// Las veces que dijo que ya no está disponible.
   int despedidas = 0;
 
@@ -1109,6 +1115,7 @@ Future<void> arrancar(
   /// Lo que contestan las funciones de las actividades, y los avisos que se le dan al teléfono.
   ServidorActividades? actividades,
   AvisarActividades? avisarActividades,
+  AvisarActividades? avisarViajes,
 
   /// Lo que dice el servidor de la versión nueva. La instalada es la 0.1.0.
   VersionFalsa? version,
@@ -1143,11 +1150,12 @@ Future<void> arrancar(
     sinAnimaciones(tester);
   }
   var ids = 0;
+  final suPerfil = perfil ?? PerfilFalso();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         authRepositorioProvider.overrideWithValue(auth),
-        perfilRepositorioProvider.overrideWithValue(perfil ?? PerfilFalso()),
+        perfilRepositorioProvider.overrideWithValue(suPerfil),
         gpsProvider.overrideWithValue(gps ?? GpsFalso()),
         geocodificadorProvider.overrideWithValue(geo ?? GeoFalso()),
         archivoMapaProvider.overrideWithValue(mapa ?? ArchivoMapaFalso()),
@@ -1188,7 +1196,9 @@ Future<void> arrancar(
         telefonoProvider.overrideWithValue(telefono ?? TelefonoFalso()),
         if (listas != null) pedirListasProvider.overrideWithValue(listas),
         auxilioRepositorioProvider.overrideWithValue(
-          (auxilio ?? AuxilioFalso())..reloj = tester.binding.clock.now,
+          (auxilio ?? AuxilioFalso())
+            ..reloj = tester.binding.clock.now
+            ..alPosicion = suPerfil.actualizarPosicion,
         ),
         if (listasAuxilio != null)
           pedirListasAuxilioProvider.overrideWithValue(listasAuxilio),
@@ -1203,6 +1213,7 @@ Future<void> arrancar(
         avisarActividadesProvider.overrideWithValue(
           avisarActividades ?? (_) async {},
         ),
+        avisarViajesProvider.overrideWithValue(avisarViajes ?? (_) async {}),
         nuevoIdProvider.overrideWithValue(() => 'p${++ids}'),
         memoriaAyudaProvider.overrideWithValue(ayuda ?? const AyudaYaVista()),
       ],

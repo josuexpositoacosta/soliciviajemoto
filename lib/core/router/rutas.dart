@@ -10,7 +10,10 @@ abstract final class Rutas {
   static const String inicio = '/';
   static const String pedir = '/pedir';
   static const String ofertas = '/ofertas';
+
+  /// Cliente: su viaje acordado más urgente, o uno en concreto.
   static const String viaje = '/viaje';
+  static String miViaje(String solicitudId) => '$viaje/$solicitudId';
 
   /// Cliente: buscar conductores por nombre, teléfono o chapa.
   static const String buscarConductor = '/buscar-conductor';
@@ -52,6 +55,8 @@ abstract final class Rutas {
 
   /// Los mismos, encima de la pantalla de licencia: se puede acabar el viaje acordado antes de que dejara de valer.
   static const String licenciaViaje = '$licencia$viaje';
+  static String licenciaMiViaje(String solicitudId) =>
+      '$licencia${miViaje(solicitudId)}';
   static const String licenciaAyuda = '$licencia$ayuda';
   static String licenciaViajeConductor(String solicitudId) =>
       '$licencia${viajeConductor(solicitudId)}';

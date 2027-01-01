@@ -30,13 +30,22 @@ enum MotivoFallo {
 
 /// Una operación de pedidos no salió; [mensaje] se enseña tal cual.
 class PedidoFallido implements Exception {
-  const new(this.motivo, this.mensaje, {this.faltaPrecio = false, this.campo});
+  const new(
+    this.motivo,
+    this.mensaje, {
+    this.faltaPrecio = false,
+    this.campo,
+    this.minutos,
+  });
 
   /// La oferta «a acordar» no vale para esta solicitud: hay que ponerle un precio.
   final bool faltaPrecio;
 
   /// Del domicilio, qué dato no vale («telefono», «cobro»…) o qué lo impide («cancelado», «pronto»…). null si no lo dice.
   final String? campo;
+
+  /// Con [sinSenal], cuánto hace que no se sabe del conductor; null si no se sabe.
+  final int? minutos;
 
   final MotivoFallo motivo;
   final String mensaje;
@@ -53,6 +62,14 @@ class PedidoFallido implements Exception {
   String toString() => mensaje;
 }
 
+/// El [PedidoFallido.campo] de quien ya tiene todos los viajes acordados que se pueden tener a la vez.
+const topeAcordados = 'tope_acordados';
+
+/// El [PedidoFallido.campo] al elegir a un conductor del que no se sabe hace rato, o que dejó de estar disponible: se
+/// pregunta, y si lo quiere igual se acepta con `sinSenal`.
+const sinSenal = 'sin_senal';
+const noDisponible = 'no_disponible';
+
 /// Las solicitudes que el servidor buscó al abrir la app, y desde dónde.
 ///
 /// [lista] null = no tenía una posición reciente del conductor: no se sabe, que no es lo mismo que ninguna.
@@ -68,16 +85,16 @@ abstract class PedidosRepositorio {
   /// Un viaje o, con [NuevoPedido.domicilio], un domicilio. Repetir con el mismo id devuelve el mismo pedido.
   Future<PedidoCreado> pedirViaje(NuevoPedido pedido);
 
-  /// La solicitud abierta o, si no hay, el viaje asignado más reciente. null si no hay nada en curso.
-  Future<Solicitud?> solicitudEnCurso();
+  /// La solicitud abierta, si la hay, y los viajes acordados, en cualquier orden. Un servidor de antes puede contar solo uno.
+  Future<List<Solicitud>> solicitudesEnCurso();
 
   /// Una solicitud propia (para saber si sigue abierta o quién la canceló).
   Future<Solicitud?> solicitud(String id);
 
   Future<List<Oferta>> ofertasRecibidas(String solicitudId);
 
-  /// Repetir con el mismo id devuelve el mismo viaje.
-  Future<Viaje> aceptarOferta(String ofertaId);
+  /// Repetir con el mismo id devuelve el mismo viaje. Con [aunqueNoSeVea], también si no hay señal del conductor.
+  Future<Viaje> aceptarOferta(String ofertaId, {bool aunqueNoSeVea = false});
 
   /// Rechaza solo las de [ofertas], las que el cliente ha visto. La solicitud sigue abierta.
   Future<void> rechazarOfertas(String solicitudId, Iterable<String> ofertas);

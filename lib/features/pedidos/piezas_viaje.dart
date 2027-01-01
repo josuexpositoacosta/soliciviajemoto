@@ -816,14 +816,35 @@ Future<Cierre?> masOpciones(
   },
 );
 
-/// Pregunta antes de terminar o cancelar. [aviso]: qué pasa al hacerlo.
+/// Lo que el reloj del teléfono puede ir atrasado sin que una recogida de ahora parezca de más tarde.
+const _bailaReloj = Duration(minutes: 2);
+
+/// Pregunta antes de terminar o cancelar. [aviso]: qué pasa al hacerlo. Con un viaje cuya hora ([recogida]) aún no llegó,
+/// terminarlo se pregunta de otra forma: suele ser un toque equivocado, y lo que quería era cancelarlo.
 Future<bool> confirmarCierre(
   BuildContext context,
   Cierre cierre, {
   required String aviso,
+  required DateTime recogida,
+  required DateTime ahora,
   bool domicilio = false,
 }) {
   final terminar = cierre == Cierre.terminar;
+  if (terminar && recogida.difference(ahora) > _bailaReloj) {
+    final hora = aLasTexto(
+      recogida,
+      de24: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return confirmar(
+      context,
+      titulo: 'Este viaje aún no empieza',
+      detalle:
+          'Es ${diaTexto(recogida, ahora).toLowerCase()} $hora. Si ya no va a hacerse, cancélalo.',
+      si: 'Ya lo hicimos',
+      no: 'Volver',
+      noPrimero: true,
+    );
+  }
   return confirmar(
     context,
     titulo: terminar

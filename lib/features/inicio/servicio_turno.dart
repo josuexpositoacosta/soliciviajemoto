@@ -30,6 +30,11 @@ const tituloDejado = 'Ya no estás disponible';
 const textoDejado =
     'No contestaste si seguías ahí y los clientes dejaron de verte.';
 
+/// Con la app escondida, uno de sus viajes ya no sigue: el servidor no dice si lo canceló el cliente o lo terminó.
+const tituloCerrado = 'Un viaje tuyo ya no sigue';
+const textoCerrado =
+    'El cliente lo canceló o lo dio por terminado. Toca para verlo.';
+
 /// La notificación de la ayuda entre conductores. Se lee con la pantalla bloqueada: ni teléfono, ni nota, ni sitio.
 typedef AvisoAyuda = ({String clave, String titulo, String texto});
 
@@ -50,6 +55,9 @@ abstract class ServicioTurno {
 
   /// Una notificación que se queda al parar: dejó de estar disponible porque no contestó. Se quita al volver a empezar.
   Future<void> despedir();
+
+  /// Una notificación: uno de sus viajes ya no sigue. Si ya salió la de Firebase, no se repite.
+  Future<void> viajeCerrado();
 
   /// Una sola alarma: la nueva sustituye a la anterior. Con el teléfono dormido los relojes de Dart no corren.
   Future<void> despertarEn(Duration espera);
@@ -84,6 +92,9 @@ class SinServicioTurno implements ServicioTurno {
 
   @override
   Future<void> despedir() async {}
+
+  @override
+  Future<void> viajeCerrado() async {}
 
   @override
   Future<void> despertarEn(Duration espera) async {}
@@ -153,6 +164,12 @@ class ServicioTurnoAndroid implements ServicioTurno {
   @override
   Future<void> despedir() =>
       _llamar<void>('despedir', {'titulo': tituloDejado, 'texto': textoDejado});
+
+  @override
+  Future<void> viajeCerrado() => _llamar<void>('viajeCerrado', {
+    'titulo': tituloCerrado,
+    'texto': textoCerrado,
+  });
 
   @override
   Future<void> despertarEn(Duration espera) =>

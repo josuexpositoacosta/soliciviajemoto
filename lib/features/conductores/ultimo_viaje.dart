@@ -63,7 +63,7 @@ class UltimoViajeControl extends Notifier<UltimoViaje?> {
     final id = ref.watch(usuarioConPerfilProvider);
     if (id == null) return null;
     unawaited(_leer(ref, id));
-    ref.listen(pedidoEnCursoProvider, (_, e) => _mirar(id, e.value));
+    ref.listen(todoEnCursoProvider, (_, todo) => _mirar(id, todo));
     return null;
   }
 
@@ -83,16 +83,15 @@ class UltimoViajeControl extends Notifier<UltimoViaje?> {
         // Guardado por otra versión de la app.
       }
     }
-    _mirar(usuario, r.read(pedidoEnCursoProvider).value);
+    _mirar(usuario, r.read(todoEnCursoProvider));
   }
 
-  void _mirar(String usuario, EnCurso? e) {
+  void _mirar(String usuario, List<EnCurso> todo) {
+    final e = todo
+        .where((e) => e.solicitud.estado == EstadoSolicitud.completada)
+        .firstOrNull;
     final viaje = e?.viaje;
-    if (e == null ||
-        viaje == null ||
-        e.solicitud.estado != EstadoSolicitud.completada) {
-      return;
-    }
+    if (e == null || viaje == null) return;
     final id = e.solicitud.id;
     if (id == _olvidado || id == state?.solicitud) return;
     final nuevo = UltimoViaje(

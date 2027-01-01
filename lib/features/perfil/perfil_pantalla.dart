@@ -48,8 +48,9 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
   String? _error;
 
   void _aConductor() {
-    final enCurso = ref.read(pedidoEnCursoProvider).value;
-    final ocupado = enCurso != null && (enCurso.abierta || enCurso.asignada);
+    final ocupado = ref
+        .read(todoEnCursoProvider)
+        .any((e) => e.abierta || e.asignada);
     setState(
       () => _error = ocupado
           ? 'Tienes un pedido en curso. Termínalo o cancélalo antes de pasar a conductor.'
@@ -508,9 +509,11 @@ class _CuadroNivelState extends ConsumerState<_CuadroNivel> {
         Visibility.of(context) && TickerMode.valuesOf(context).enabled;
     if (visible && !_visible) {
       // Fuera de la construcción: cambia el estado.
-      unawaited(Future(() async {
-        if (mounted) await ref.read(nivelProvider.notifier).alEntrar();
-      }));
+      unawaited(
+        Future(() async {
+          if (mounted) await ref.read(nivelProvider.notifier).alEntrar();
+        }),
+      );
     }
     _visible = visible;
   }

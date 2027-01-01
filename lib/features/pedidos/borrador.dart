@@ -653,8 +653,12 @@ class Borrador extends ChangeNotifier {
       if (e.motivo != MotivoFallo.yaNoSePuede) rethrow;
       rechazo = e;
     }
-    final otra = await _repositorio.solicitudEnCurso();
-    if (otra == null || otra.estado != EstadoSolicitud.abierta) throw rechazo;
+    // Con el tope de viajes acordados no hay ninguno abierto que buscar.
+    if (rechazo.campo == topeAcordados) throw rechazo;
+    final otra = (await _repositorio.solicitudesEnCurso())
+        .where((s) => s.estado == EstadoSolicitud.abierta)
+        .firstOrNull;
+    if (otra == null) throw rechazo;
     if (otra.id != _reemplaza) {
       return (
         enCurso: EnCurso(solicitud: otra, caduca: otra.caducaEn),
@@ -718,9 +722,7 @@ final borradorProvider = Provider<Borrador>((ref) {
     },
     alCerrarAnterior: (id) {
       if (!ref.mounted) return;
-      if (ref.read(pedidoEnCursoProvider).value?.solicitud.id == id) {
-        ref.read(pedidoEnCursoProvider.notifier).poner(null);
-      }
+      ref.read(pedidoEnCursoProvider.notifier).quitar(id);
     },
     alDudar: () {
       if (!ref.mounted) return;
@@ -729,23 +731,20 @@ final borradorProvider = Provider<Borrador>((ref) {
   );
   ref
     ..onDispose(b.dispose)
-    ..listen(
-      pedidoEnCursoProvider.select(
-        (e) => (e.value?.solicitud.id, e.value?.asignada ?? false),
-      ),
-      (_, ahora) {
-        final (id, asignada) = ahora;
-        b.siYaExiste(id);
-        if (id != null && asignada) b.yaTieneViaje(id);
-      },
-    );
+    ..listen(todoEnCursoProvider, (_, todo) {
+      for (final e in todo) {
+        b.siYaExiste(e.solicitud.id);
+        if (e.asignada) b.yaTieneViaje(e.solicitud.id);
+      }
+    });
   if (usuario != null) {
     unawaited(
       copia.leer(usuario, ParteCopia.borrador).then((datos) {
         if (datos == null || !ref.mounted) return;
-        b
-          ..recuperar(datos)
-          ..siYaExiste(ref.read(pedidoEnCursoProvider).value?.solicitud.id);
+        b.recuperar(datos);
+        for (final e in ref.read(todoEnCursoProvider)) {
+          b.siYaExiste(e.solicitud.id);
+        }
       }),
     );
   }

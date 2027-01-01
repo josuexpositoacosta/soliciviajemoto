@@ -130,10 +130,19 @@ AvisoTelefono avisoTelefono(AvisoPuesto aviso, {required bool de24}) {
 typedef AvisarActividades = Future<void> Function(List<AvisoTelefono> avisos);
 
 final avisarActividadesProvider = Provider<AvisarActividades>(
-  (ref) => (avisos) async {
+  (ref) => _avisar('avisar'),
+);
+
+/// Lo mismo para la hora de los viajes acordados, aparte: ni se pisan ni se apagan juntos en los ajustes del teléfono.
+final avisarViajesProvider = Provider<AvisarActividades>(
+  (ref) => _avisar('avisarViajes'),
+);
+
+AvisarActividades _avisar(String metodo) =>
+  (avisos) async {
     try {
       await const MethodChannel('soliciviajemoto/actividades')
-          .invokeMethod<bool>('avisar', [
+          .invokeMethod<bool>(metodo, [
             for (final a in avisos)
               {
                 'clave': a.clave,
@@ -145,9 +154,8 @@ final avisarActividadesProvider = Provider<AvisarActividades>(
               },
           ]);
     } on PlatformException catch (e) {
-      debugPrint('No se pudieron poner los avisos de actividades: $e');
+      debugPrint('No se pudieron poner los avisos ($metodo): $e');
     } on MissingPluginException {
       // En un navegador no hay alarmas.
     }
-  },
-);
+  };

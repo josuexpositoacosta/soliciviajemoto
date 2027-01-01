@@ -58,18 +58,35 @@ class SupabaseAuxilio implements AuxilioRepositorio {
   Future<void> quieroAyudar({required bool si}) =>
       _sinRespuesta('quiero_ayudar', {'p_si': si});
 
+  /// El servidor aún no sabe mirar los viajes: en lo que dure la app no se le pregunta más.
+  bool _sinViajes = false;
+
   @override
-  Future<AuxilioDicho?> enviarPosicion(LatLng punto) async {
-    if (_supabase.auth.currentUser == null) return null;
-    return leerDicho(
-      await _supabase.rpc<dynamic>(
-        'enviar_posicion',
-        params: {
-          'p_lat': punto.latitude,
-          'p_lon': punto.longitude,
-          'p_auxilio': true,
-        },
-      ),
-    );
+  Future<RespuestaPosicion> enviarPosicion(
+    LatLng punto, {
+    required bool ayuda,
+    List<String> viajes = const [],
+  }) async {
+    if (_supabase.auth.currentUser == null) {
+      return (auxilio: null, cerrados: const <String>[]);
+    }
+    final conViajes = viajes.isNotEmpty && !_sinViajes;
+    try {
+      return leerPosicion(
+        await _supabase.rpc<dynamic>(
+          'enviar_posicion',
+          params: {
+            'p_lat': punto.latitude,
+            'p_lon': punto.longitude,
+            if (ayuda) 'p_auxilio': true,
+            if (conViajes) 'p_viajes': viajes,
+          },
+        ),
+      );
+    } on PostgrestException catch (e) {
+      if (!conViajes || e.code != 'PGRST202') rethrow;
+      _sinViajes = true;
+      return await enviarPosicion(punto, ayuda: ayuda);
+    }
   }
 }

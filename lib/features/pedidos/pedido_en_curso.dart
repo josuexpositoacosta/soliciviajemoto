@@ -18,6 +18,7 @@ import 'package:soliciviajemoto/features/pedidos/cuenta_atras.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
+import 'package:soliciviajemoto/features/pedidos/viajes_acordados.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// Lo que tarda en caducar una solicitud (lo fija el servidor).
@@ -92,6 +93,24 @@ class EnCurso {
     pendiente: true,
   );
 
+  /// Un viaje acordado del que solo se tienen los datos del conductor.
+  factory deViaje(Viaje v) => EnCurso(
+    solicitud: Solicitud(
+      id: v.id,
+      estado: v.estado,
+      caducaEn: v.recogidaEn,
+      referencia: v.referencia,
+      destino: v.destino,
+      hora: v.recogidaEn,
+      tipo: v.tipo,
+      nota: v.nota,
+      llegadaEn: v.llegadaEn,
+      domicilio: v.domicilio,
+    ),
+    caduca: v.recogidaEn,
+    viaje: v,
+  );
+
   final Solicitud solicitud;
 
   /// Cuándo caduca SEGÚN EL RELOJ DEL TELÉFONO, que puede ir mal: recién pedido son 30 min desde ahora.
@@ -128,17 +147,19 @@ class EnCurso {
 
   bool get asignada => solicitud.estado == EstadoSolicitud.asignada;
 
-  /// Un domicilio que acabó y aún no ha visto cómo: entregado, o el conductor no lo llevó.
+  /// Acabó y aún no ha visto cómo: el conductor no lo llevó, o un domicilio entregado.
   bool get porVer =>
-      solicitud.domicilio != null &&
-      (solicitud.estado == EstadoSolicitud.completada ||
-          solicitud.estado == EstadoSolicitud.cancelada &&
-              solicitud.canceladaPor == ParteViaje.conductor);
+      solicitud.estado == EstadoSolicitud.completada &&
+          solicitud.domicilio != null ||
+      solicitud.estado == EstadoSolicitud.cancelada &&
+          solicitud.canceladaPor == ParteViaje.conductor;
+
+  /// Cuándo es: la hora acordada o, si era para ya, cuando se pidió.
+  DateTime get cuando => viaje?.recogidaEn ?? solicitud.hora ?? pedidoEn;
 
   /// Tiene un viaje acordado que aún no se ha olvidado. Sin los datos del viaje, su hora sale de lo que pidió.
   bool viajeEnMarcha(DateTime ahora) =>
-      asignada &&
-      !viajeOlvidado(viaje?.recogidaEn ?? solicitud.hora ?? caduca, ahora);
+      asignada && !viajeOlvidado(cuando, ahora);
 
   /// Cuándo dijo el conductor que llegó; null si aún no.
   DateTime? get llegadaEn => solicitud.llegadaEn ?? viaje?.llegadaEn;
@@ -219,8 +240,61 @@ class EnCurso {
   );
 }
 
-/// El pedido o el viaje en curso. Si hay copia en el teléfono sale al momento y se comprueba después; sin red, se sigue
-/// con ella y se reintenta. Después lo mantienen al día las pantallas de pedir, ofertas y viaje.
+/// Los demás viajes acordados del cliente, el más urgente primero. Solo los escribe [PedidoEnCursoControl].
+class OtrosViajesControl extends Notifier<List<EnCurso>> {
+  @override
+  List<EnCurso> build() {
+    ref
+      ..watch(usuarioConPerfilProvider)
+      ..watch(perfilProvider.select((p) => p.value?.rol));
+    return const [];
+  }
+
+  // ignore: use_setters_to_change_properties
+  void poner(List<EnCurso> otros) => state = otros;
+}
+
+final otrosViajesProvider = NotifierProvider<OtrosViajesControl, List<EnCurso>>(
+  OtrosViajesControl.new,
+);
+
+/// Todo lo que el cliente tiene en curso: el pedido abierto y sus viajes acordados, el más urgente primero.
+final todoEnCursoProvider = Provider<List<EnCurso>>(
+  (ref) => [
+    ?ref.watch(pedidoEnCursoProvider).value,
+    ...ref.watch(otrosViajesProvider),
+  ],
+);
+
+/// El de ese id; null si ya no está.
+final enCursoDeProvider = Provider.family<EnCurso?, String?>(
+  (ref, id) => ref
+      .watch(todoEnCursoProvider)
+      .where((e) => e.solicitud.id == id)
+      .firstOrNull,
+);
+
+/// El pedido abierto delante (hay que elegir), los acordados por lo cerca que está su hora y lo ya cerrado al final.
+List<EnCurso> porUrgencia(Iterable<EnCurso> todos, DateTime ahora) {
+  int clase(EnCurso e) => e.abierta
+      ? 0
+      : e.asignada || e.porVer
+      ? 1
+      : 2;
+  return [...todos]..sort((a, b) {
+    final c = clase(a).compareTo(clase(b));
+    return c != 0
+        ? c
+        : a.cuando
+              .difference(ahora)
+              .abs()
+              .compareTo(b.cuando.difference(ahora).abs());
+  });
+}
+
+/// El pedido abierto o, sin él, el viaje acordado más urgente; los demás, en [otrosViajesProvider]. Si hay copia en el
+/// teléfono sale al momento y se comprueba después; sin red, se sigue con ella y se reintenta. Después lo mantienen al día
+/// las pantallas de pedir, ofertas y viaje.
 class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
   /// Esperas para volver a comprobar la copia; la última se repite.
   static const reintentos = [
@@ -238,7 +312,13 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
   bool _comprobando = false;
   late EsperaRed _espera;
 
+  /// Con un viaje acordado, pasado esto se vuelve a mirar al volver a la app: sin Firebase nadie avisa de que lo cancelaron.
+  static const _vale = Duration(minutes: 15);
+  DateTime? _preguntado;
+
   CopiaLocal get _copia => ref.read(copiaLocalProvider);
+
+  List<EnCurso> get _todos => [?state.value, ...ref.read(otrosViajesProvider)];
 
   @override
   Future<EnCurso?> build() async {
@@ -258,55 +338,131 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
       perfilProvider.select((p) => p.value?.rol == Rol.cliente),
     );
     if (id == null || !cliente) return null;
-    final guardado = await _leerCopia(id);
+    final guardados = await _leerCopia(id);
     if (!r.mounted) return null;
-    // Si mientras tanto se pidió un viaje, manda lo nuevo.
-    if (_cambiado) return state.value;
-    if (guardado != null) {
+    if (guardados.isNotEmpty) {
       unawaited(Future(() => _ponerAlDia(r, 0)));
-      return guardado;
+      return _repartir(guardados);
     }
-    final s = await r.read(pedidosRepositorioProvider).solicitudEnCurso();
+    final lista = await r.read(pedidosRepositorioProvider).solicitudesEnCurso();
     if (!r.mounted) return null;
-    if (_cambiado) return state.value;
-    if (s == null) return null;
-    _porAbrir = s.estado == EstadoSolicitud.abierta;
-    final nuevo = EnCurso(solicitud: s, caduca: s.caducaEn);
-    _guardarCopia(nuevo);
-    return nuevo;
+    _preguntado = r.read(relojProvider)();
+    unawaited(Future(() => _conConductores(r)));
+    final primero = _repartir([
+      for (final s in lista) EnCurso(solicitud: s, caduca: s.caducaEn),
+    ]);
+    if (!_cambiado) _porAbrir = primero?.abierta ?? false;
+    return primero;
   }
 
-  /// El servidor ya no tiene [antes] en curso. De un domicilio que llevaban se trae cómo acabó; de lo demás, nada.
-  Future<EnCurso?> _comoAcabo(Ref r, EnCurso? antes) async {
-    if (antes == null || !antes.asignada || antes.solicitud.domicilio == null) {
-      return null;
+  /// Lo leído al abrir, sin pisar lo que se haya pedido mientras tanto: eso es más nuevo. Devuelve el que va delante.
+  EnCurso? _repartir(List<EnCurso> leidos) {
+    final nuevos = _cambiado ? _todos : const <EnCurso>[];
+    final ids = {for (final e in nuevos) e.solicitud.id};
+    final abierta = nuevos.any((e) => e.abierta);
+    final todos = porUrgencia([
+      ...nuevos,
+      for (final e in leidos)
+        if (!ids.contains(e.solicitud.id) && !(abierta && e.abierta)) e,
+    ], ref.read(relojProvider)());
+    ref.read(otrosViajesProvider.notifier).poner([...todos.skip(1)]);
+    _guardarCopia(todos);
+    return todos.firstOrNull;
+  }
+
+  void _publicar(Iterable<EnCurso> todos) {
+    final orden = porUrgencia(todos, ref.read(relojProvider)());
+    // Primero los demás: así el que sube al primer puesto no falta ni un instante.
+    ref.read(otrosViajesProvider.notifier).poner([...orden.skip(1)]);
+    state = AsyncData(orden.firstOrNull);
+    _guardarCopia(orden);
+  }
+
+  /// Pregunta qué hay en curso y lo junta con lo que se sabía. Lo que cambie aquí mientras tanto es más nuevo y se respeta.
+  Future<void> _preguntar(Ref r) async {
+    final repo = r.read(pedidosRepositorioProvider);
+    final antes = {for (final e in _todos) e.solicitud.id: e};
+    final lista = await repo.solicitudesEnCurso();
+    if (r.mounted) _preguntado = r.read(relojProvider)();
+    final dicho = <String, Solicitud?>{for (final s in lista) s.id: s};
+    final enLista = {...dicho.keys};
+    // Los acordados que no nombra: acabaron, o es un servidor que solo cuenta uno.
+    for (final MapEntry(key: id, value: e) in antes.entries) {
+      if (e.asignada && !dicho.containsKey(id)) {
+        dicho[id] = await repo.solicitud(id);
+      }
     }
-    final s = await r
-        .read(pedidosRepositorioProvider)
-        .solicitud(antes.solicitud.id);
-    return s == null ? null : antes.con(solicitud: s);
+    if (!r.mounted) return;
+    final ahora = r.read(relojProvider)();
+    final actuales = _todos;
+    final ids = {for (final e in actuales) e.solicitud.id};
+    final quedan = <EnCurso>[];
+    for (final e in actuales) {
+      final id = e.solicitud.id;
+      if (!e.pendiente && !identical(e, antes[id]) ||
+          !e.abierta && !e.asignada) {
+        quedan.add(e);
+      } else if (dicho[id] case final s?) {
+        final nuevo = e.con(solicitud: s);
+        // Lo que el servidor cuenta se enseña, aunque su hora fuera hace mucho.
+        if (enLista.contains(id) ||
+            nuevo.porVer ||
+            nuevo.viajeEnMarcha(ahora)) {
+          quedan.add(nuevo);
+        }
+      }
+    }
+    final abierta = quedan.any((e) => e.abierta);
+    _publicar([
+      ...quedan,
+      for (final s in lista)
+        if (!ids.contains(s.id) &&
+            !antes.containsKey(s.id) &&
+            !(abierta && s.estado == EstadoSolicitud.abierta))
+          EnCurso(solicitud: s, caduca: s.caducaEn),
+    ]);
+    await _conConductores(r);
+  }
+
+  /// Quién lleva cada viaje: sin sus datos no se le puede llamar sin internet. Solo consulta si falta alguno.
+  Future<void> _conConductores(Ref r) async {
+    if (!r.mounted || !_todos.any((e) => e.asignada && e.viaje == null)) return;
+    final List<Viaje> viajes;
+    try {
+      viajes = await r.read(pedidosRepositorioProvider).viajesActuales();
+    } on PedidoFallido {
+      // La pantalla del viaje los vuelve a pedir.
+      return;
+    }
+    if (!r.mounted) return;
+    final ahora = r.read(relojProvider)();
+    final suyos = {
+      for (final v in viajes)
+        if (!v.soyConductor && !v.olvidado(ahora)) v.id: v,
+    };
+    _publicar([
+      for (final e in _todos)
+        if (suyos.remove(e.solicitud.id) case final v?
+            when e.asignada && e.viaje == null)
+          e.con(viaje: v)
+        else
+          e,
+      // Un servidor que solo cuenta uno al abrir la app.
+      for (final v in suyos.values) EnCurso.deViaje(v),
+    ]);
   }
 
   Future<void> _ponerAlDia(Ref r, int intento) async {
-    if (!r.mounted || _cambiado) return;
+    if (!r.mounted || !_todos.any((e) => e.pendiente)) return;
     try {
-      final s = await r.read(pedidosRepositorioProvider).solicitudEnCurso();
-      if (!r.mounted || _cambiado) return;
-      final antes = state.value;
-      final acabado = s == null ? await _comoAcabo(r, antes) : null;
-      if (!r.mounted || _cambiado) return;
-      poner(
-        s == null
-            ? acabado
-            : antes != null && antes.solicitud.id == s.id
-            ? antes.con(solicitud: s)
-            : EnCurso(solicitud: s, caduca: s.caducaEn),
-      );
+      await _preguntar(r);
       // Más tarde el cliente ya estará a otra cosa: tiene la tarjeta.
-      _porAbrir = intento == 0 && s?.estado == EstadoSolicitud.abierta;
+      if (r.mounted && intento == 0 && !_cambiado) {
+        _porAbrir = state.value?.abierta ?? false;
+      }
     } on PedidoFallido catch (e) {
-      if (!r.mounted || _cambiado) return;
-      state = AsyncData(state.value?.sinComprobar(e.motivo));
+      if (!r.mounted) return;
+      _sinComprobar(e.motivo);
       final espera = Timer(
         reintentos[min(intento, reintentos.length - 1)],
         () => _ponerAlDia(r, intento + 1),
@@ -315,24 +471,46 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     }
   }
 
-  Future<EnCurso?> _leerCopia(String usuario) async {
+  void _sinComprobar(MotivoFallo motivo) {
+    EnCurso marcar(EnCurso e) => e.pendiente ? e.sinComprobar(motivo) : e;
+    ref.read(otrosViajesProvider.notifier).poner([
+      for (final e in ref.read(otrosViajesProvider)) marcar(e),
+    ]);
+    if (state.value case final e?) state = AsyncData(marcar(e));
+  }
+
+  Future<List<EnCurso>> _leerCopia(String usuario) async {
     final datos = await _copia.leer(usuario, ParteCopia.pedido);
-    if (datos == null) return null;
+    if (datos == null) return const [];
     try {
-      return EnCurso.deCopia(datos);
+      return [
+        EnCurso.deCopia(datos),
+        for (final otro in datos['otros'] as List? ?? const [])
+          EnCurso.deCopia(otro as Map<String, dynamic>),
+      ];
     } on Object {
       // Guardada por otra versión de la app.
-      return null;
+      return const [];
     }
   }
 
-  void _guardarCopia(EnCurso? e) {
-    if (e == null || !(e.abierta || e.asignada)) {
+  /// El primero como siempre y los demás dentro: así la entiende también una versión anterior.
+  void _guardarCopia(List<EnCurso> todos) {
+    final guardar = [
+      for (final e in todos)
+        if (e.abierta || e.asignada) e.aCopia(),
+    ];
+    if (guardar.isEmpty) {
       return unawaited(_copia.quitar(ParteCopia.pedido));
     }
     final id = ref.read(usuarioConPerfilProvider);
     if (id != null) {
-      unawaited(_copia.guardar(id, ParteCopia.pedido, e.aCopia()));
+      unawaited(
+        _copia.guardar(id, ParteCopia.pedido, {
+          ...guardar.first,
+          if (guardar.length > 1) 'otros': guardar.sublist(1),
+        }),
+      );
     }
   }
 
@@ -343,31 +521,33 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     _espera.falto();
   }
 
+  /// Vuelve a la app.
+  void alVolver() {
+    final antes = _preguntado;
+    final viejo =
+        antes != null &&
+        ref.read(relojProvider)().difference(antes).abs() > _vale;
+    viejo && _todos.any((e) => e.asignada)
+        ? comprobarAhora()
+        : unawaited(comprobarPendiente());
+  }
+
+  void comprobarAhora() {
+    _porComprobar = true;
+    unawaited(comprobarPendiente());
+  }
+
   /// Mira lo que quedó pendiente de comprobar; si no hay nada, no consulta.
   Future<void> comprobarPendiente() async {
     if (!_porComprobar || _comprobando) return;
     final r = ref;
     final espera = _espera;
-    final antes = state.value;
     _comprobando = true;
     try {
-      final s = await r.read(pedidosRepositorioProvider).solicitudEnCurso();
-      if (!r.mounted) return;
-      final acabado = s == null ? await _comoAcabo(r, antes) : null;
+      await _preguntar(r);
       if (!r.mounted) return;
       _porComprobar = false;
       espera.dejar();
-      // Mientras tanto se pidió, cambió o cerró algo: eso es más nuevo.
-      if (!identical(state.value, antes)) return;
-      if (s != null || antes != null) {
-        poner(
-          s == null
-              ? acabado
-              : antes?.solicitud.id == s.id
-              ? antes!.con(solicitud: s)
-              : EnCurso(solicitud: s, caduca: s.caducaEn),
-        );
-      }
     } on PedidoFallido catch (e) {
       if (r.mounted && e.motivo == MotivoFallo.sinRed) espera.falto();
     } finally {
@@ -382,15 +562,35 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     return abrir;
   }
 
-  void poner(EnCurso? nuevo) {
+  /// Lo que acaba de decir el servidor de uno. Con un pedido nuevo, el abierto de antes ya no vale; los acordados siguen.
+  void poner(EnCurso nuevo) {
+    _tocado();
+    _publicar([
+      nuevo,
+      for (final e in _todos)
+        if (e.solicitud.id != nuevo.solicitud.id &&
+            !(e.abierta && nuevo.abierta))
+          e,
+    ]);
+  }
+
+  /// Ya no hay nada que enseñar de ese.
+  void quitar(String id) {
+    _tocado();
+    _publicar(_todos.where((e) => e.solicitud.id != id).toList());
+  }
+
+  void _tocado() {
     _cambiado = true;
     _porAbrir = false;
     // Lo acaba de decir el servidor: no queda nada por comprobar.
     _porComprobar = false;
     _espera.dejar();
-    state = AsyncData(nuevo);
-    _guardarCopia(nuevo);
   }
+
+  EnCurso? _de(String? id) => id == null
+      ? state.value
+      : _todos.where((e) => e.solicitud.id == id).firstOrNull;
 
   /// Lo que se acaba de ver en las ofertas de [solicitudId], para enseñarlo en el inicio sin otra consulta.
   void apuntarOfertas(String solicitudId, ResumenOfertas ofertas) {
@@ -400,9 +600,9 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
     state = AsyncData(e.conOfertas(ofertas));
   }
 
-  /// Vuelve a leer la solicitud (y el viaje, si ya tiene conductor). Lanza [PedidoFallido].
-  Future<EnCurso?> recomprobar() async {
-    final actual = state.value;
+  /// Vuelve a leer una solicitud (y el viaje, si ya tiene conductor); sin [id], la que va delante. Lanza [PedidoFallido].
+  Future<EnCurso?> recomprobar([String? id]) async {
+    final actual = _de(id);
     if (actual == null) return null;
     final repo = ref.read(pedidosRepositorioProvider);
     final pedida = ref.read(relojProvider)();
@@ -414,11 +614,11 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
       nuevo = nuevo.con(viaje: suyo);
     }
     // Pudo cancelarse o pedirse otro mientras se consultaba.
-    if (!ref.mounted || state.value?.solicitud.id != actual.solicitud.id) {
-      return null;
-    }
+    if (!ref.mounted) return null;
+    final sigue = _de(actual.solicitud.id);
+    if (sigue == null) return null;
     // Si llegó una posición en vivo mientras se preguntaba, es más nueva que la respuesta.
-    final ultima = state.value?.conductor;
+    final ultima = sigue.conductor;
     final leida = s?.conductor;
     nuevo = nuevo?.con(
       conductor: leida == null || !identical(ultima, actual.conductor)
@@ -429,47 +629,51 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
               aMano: leida.aMano,
             ),
     );
-    poner(nuevo);
+    nuevo == null ? quitar(actual.solicitud.id) : poner(nuevo);
     return nuevo;
   }
 
+  /// Aviso en vivo de un viaje que no es el que se está viendo. Sin red ahora, se verá al volver a mirar.
+  void recomprobarOtro(String id) => unawaited(
+    recomprobar(id).catchError((_) => null, test: (e) => e is PedidoFallido),
+  );
+
   /// Aviso en vivo: el conductor de [solicitudId] acaba de decir que está en [punto], y si lo puso él en el mapa.
   void moverConductor(String solicitudId, LatLng punto, {bool aMano = false}) {
-    final e = state.value;
-    if (e == null || !e.asignada || e.solicitud.id != solicitudId) return;
-    if (e.llegadaEn != null) return;
+    final e = _de(solicitudId);
+    if (e == null || !e.asignada || e.llegadaEn != null) return;
     final nuevo = e.conConductor(
       ConductorVisto(punto, ref.read(relojProvider)(), aMano: aMano),
     );
-    state = AsyncData(nuevo);
-    _guardarCopia(nuevo);
+    _publicar([for (final x in _todos) identical(x, e) ? nuevo : x]);
   }
 
   /// El cliente da el viaje por hecho. Lanza [PedidoFallido]; repetirlo no hace daño.
-  Future<void> terminar() => _cerrar(
+  Future<void> terminar(String id) => _cerrar(
+    id,
     ref.read(pedidosRepositorioProvider).terminarViaje,
     EstadoSolicitud.completada,
   );
 
   /// El cliente cancela el viaje ya acordado. Lanza [PedidoFallido]; repetirlo no hace daño.
-  Future<void> cancelar() => _cerrar(
+  Future<void> cancelar(String id) => _cerrar(
+    id,
     ref.read(pedidosRepositorioProvider).cancelarSolicitud,
     EstadoSolicitud.cancelada,
   );
 
   Future<void> _cerrar(
+    String id,
     Future<void> Function(String) como,
     EstadoSolicitud estado,
   ) async {
-    final id = state.value?.solicitud.id;
-    if (id == null) return;
     try {
       await como(id);
     } on PedidoFallido catch (e) {
       // Ya lo había cerrado el otro: se enseña cómo quedó.
       if (ref.mounted && e.cambioDeEstado) {
         try {
-          await recomprobar();
+          await recomprobar(id);
         } on PedidoFallido {
           // Sin red ahora: se verá al volver a mirar.
         }
@@ -477,8 +681,8 @@ class PedidoEnCursoControl extends AsyncNotifier<EnCurso?> {
       rethrow;
     }
     if (!ref.mounted) return;
-    final actual = state.value;
-    if (actual == null || actual.solicitud.id != id) return;
+    final actual = _de(id);
+    if (actual == null) return;
     poner(actual.con(solicitud: actual.solicitud.conEstado(estado)));
   }
 }
@@ -521,12 +725,11 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
       onResume: () {
         // No se pudo comprobar (p. ej. sin red): se mira ahora.
         final p = ref.read(pedidoEnCursoProvider);
-        if (p.hasError || p.value?.fallo != null) {
+        if (p.hasError ||
+            ref.read(todoEnCursoProvider).any((e) => e.fallo != null)) {
           ref.invalidate(pedidoEnCursoProvider);
         } else {
-          unawaited(
-            ref.read(pedidoEnCursoProvider.notifier).comprobarPendiente(),
-          );
+          ref.read(pedidoEnCursoProvider.notifier).alVolver();
         }
       },
     );
@@ -561,21 +764,35 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
         // Igual con lo que está encendido.
         ..listen(funcionesProvider, (_, _) {});
     }
-    final enCurso = ref.watch(pedidoEnCursoProvider).value;
-    if (enCurso == null ||
-        !(enCurso.abierta || enCurso.asignada || enCurso.porVer)) {
-      return const SizedBox.shrink();
-    }
-    if (widget.soloViaje && !enCurso.viajeEnMarcha(ref.read(relojProvider)())) {
-      return const SizedBox.shrink();
-    }
-    // Lo que queda cambia solo, de minuto en minuto.
-    return enCurso.abierta
-        ? CuentaAtras(
-            caduca: enCurso.caduca,
-            construir: (context, falta) => _tarjeta(enCurso, falta),
-          )
-        : _tarjeta(enCurso, Duration.zero);
+    final ahora = ref.read(relojProvider)();
+    final todos = [
+      for (final e in ref.watch(todoEnCursoProvider))
+        if (widget.soloViaje
+            ? e.viajeEnMarcha(ahora)
+            : e.abierta || e.asignada || e.porVer)
+          e,
+    ];
+    if (todos.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, e) in todos.indexed)
+          e.abierta
+              // Lo que queda cambia solo, de minuto en minuto.
+              ? CuentaAtras(
+                  caduca: e.caduca,
+                  construir: (context, falta) => _tarjeta(e, falta),
+                )
+              : TarjetaAcordado(
+                  key: ValueKey(e.solicitud.id),
+                  enCurso: e,
+                  clave: Key(
+                    i == 0 ? 'pedido-en-curso' : 'acordado-${e.solicitud.id}',
+                  ),
+                ),
+      ],
+    );
   }
 
   static String _titulo(ResumenOfertas? o) => o == null || o.cuantas == 0
@@ -583,51 +800,11 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
       : '${preciosTexto(o.cuantas)}'
             '${o.desde == null ? '' : ', ${o.cuantas == 1 ? 'por' : 'desde'} ${precioTexto(o.desde!)} ${o.moneda}'}';
 
-  static (IconData, String, String) _domicilio(EnCurso e) {
-    final d = e.solicitud.domicilio!;
-    final lleva = e.viaje == null
-        ? 'Tu conductor'
-        : primerNombre(e.viaje!.nombre);
-    return switch (e.solicitud.estado) {
-      EstadoSolicitud.completada => (
-        Icons.check_circle,
-        'Tu domicilio se entregó',
-        'Ver las cuentas',
-      ),
-      EstadoSolicitud.asignada => (
-        Icons.local_shipping,
-        d.recogidoEn == null
-            ? '$lleva va a recogerlo'
-            : '$lleva lleva tu paquete',
-        'Ver por dónde va',
-      ),
-      _ => (Icons.cancel, '$lleva no puede llevarlo', 'Ver por qué'),
-    };
-  }
-
   Widget _tarjeta(EnCurso enCurso, Duration falta) {
     final p = Paleta.de(context);
     final fallo = enCurso.fallo;
     final destino = enCurso.solicitud.destino;
-    final (
-      icono,
-      titulo,
-      detalle,
-    ) = enCurso.solicitud.domicilio != null && !enCurso.abierta
-        ? _domicilio(enCurso)
-        : enCurso.asignada
-        ? enCurso.llegadaEn != null
-              ? (
-                  Icons.where_to_vote,
-                  'Tu conductor ya llegó',
-                  'Ver el conductor',
-                )
-              : (
-                  Icons.handshake,
-                  'Tienes un viaje acordado',
-                  'Ver el conductor',
-                )
-        : falta == Duration.zero
+    final (icono, titulo, detalle) = falta == Duration.zero
         ? (Icons.timer_off, 'Tu pedido caducó', 'Volver a pedir')
         : (
             Icons.sell,
@@ -648,9 +825,7 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
           child: InkWell(
             key: const Key('pedido-en-curso'),
             borderRadius: radio,
-            onTap: () => enCurso.asignada || enCurso.porVer
-                ? context.push(Rutas.viaje).ignore()
-                : abrirPedido(context, ref),
+            onTap: () => abrirPedido(context, ref),
             child: Padding(
               padding: const EdgeInsets.all(Medidas.m),
               child: Row(
@@ -678,16 +853,7 @@ class _AvisoPedidoEnCursoState extends ConsumerState<AvisoPedidoEnCurso> {
                         ),
                         if (fallo != null) ...[
                           const SizedBox(height: Medidas.xxs),
-                          Text(
-                            fallo == MotivoFallo.sinRed
-                                ? 'Sin conexión: puede haber cambiado.'
-                                : 'No se pudo comprobar: puede haber cambiado.',
-                            key: const Key('pedido-sin-comprobar'),
-                            style: const TextStyle(
-                              fontSize: Letra.pequeno,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                          SinComprobar(fallo),
                         ],
                       ],
                     ),

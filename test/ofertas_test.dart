@@ -724,9 +724,9 @@ void main() {
       destino: 'Hospital',
     );
     pedidos.viajes['s1'] = pedidos.viajeCon(oferta('o1', 150), s);
+    pedidos.fallos['viajes'] = [sinRed, sinRed, sinRed];
     await conPedido(tester, pedidos);
     expect(find.text('Tienes un viaje acordado'), findsOneWidget);
-    pedidos.fallos['viajes'] = [sinRed, sinRed];
     await tocar(tester, 'pedido-en-curso');
     expect(find.byKey(const Key('reintentar-viaje')), findsOneWidget);
     pedidos.fallos.clear();

@@ -250,6 +250,8 @@ class _ViajeConductorPantallaState extends ConsumerState<ViajeConductorPantalla>
         aviso: como == Cierre.terminar
             ? 'Se guarda como hecho y se avisa a $nombre.'
             : '$nombre te espera: se le avisará para que pida otra vez.',
+        recogida: v.recogidaEn,
+        ahora: ref.read(relojProvider)(),
       );
       if (!si || !mounted) return;
     }

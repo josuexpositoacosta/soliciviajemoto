@@ -3,6 +3,8 @@ package com.josuexpositoacosta.soliciviajemoto
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
@@ -37,10 +39,13 @@ class AvisosFirebase : FirebaseMessagingService() {
         // Ese pago ya llegó: no le queda nada a medias.
         if (tipo == "pago" || tipo == "pago_parte") RecordatorioPago.programarPago(this, null)
         // Con la app delante ya lo cuenta la pantalla.
-        if (CanalTurno.pantalla?.aLaVista == true) return
+        if (CanalTurno.pantalla?.aLaVista == true) {
+            if (tipo == "cancelado") Handler(Looper.getMainLooper()).post(CanalAvisos::llegado)
+            return
+        }
         Alarmas.mostrar(
             this,
-            if (aviso.delPlan) RecordatorioPago.CANAL else CANAL,
+            if (aviso.delPlan) RecordatorioPago.CANAL else CanalAvisos.CANAL,
             aviso.numero,
             aviso.titulo,
             mensaje.data["hasta"]?.let(::hastaCuando) ?: aviso.texto,
@@ -58,10 +63,6 @@ class AvisosFirebase : FirebaseMessagingService() {
     } catch (_: ParseException) {
         null
     }
-
-    private companion object {
-        val CANAL = "viajes" to "Viajes y ayuda"
-    }
 }
 
 /** Une los avisos con Dart (lib/features/avisos/avisos_firebase.dart). */
@@ -74,6 +75,7 @@ class CanalAvisos(private val contexto: Context, motor: FlutterEngine) {
     init {
         canal.setMethodCallHandler(::atender)
         alTocar = { canal.invokeMethod("tocado", null) }
+        alLlegar = { canal.invokeMethod("llegado", null) }
     }
 
     private fun atender(llamada: MethodCall, resultado: MethodChannel.Result) {
@@ -109,15 +111,18 @@ class CanalAvisos(private val contexto: Context, motor: FlutterEngine) {
 
     companion object {
         private const val ENCENDIDOS = "encendidos"
+        val CANAL = "viajes" to "Viajes y ayuda"
         const val ABRIR = "com.josuexpositoacosta.soliciviajemoto.ABRIR_AVISO."
 
-        /** 7300 a 7303 son del turno y 7401 a 7404, del pago y las actividades, y 7415 y 7416, de pagar paso a paso. La ayuda sustituye a la que pone Dart, para no salir dos veces. */
+        /** 7300 a 7303 son del turno y 7401 a 7404, del pago y las actividades, 7415 y 7416, de pagar paso a paso, y 7418, del recordatorio de un viaje. La ayuda sustituye a la que pone Dart, para no salir dos veces. */
         val AVISOS = mapOf(
             "pedido" to Textos(7411, "Te eligió un cliente", "Toca para ver su solicitud."),
             "viaje" to Textos(7411, "Te eligieron para un viaje", "Un cliente aceptó tu precio. Toca para verlo."),
             "ayuda" to Textos(ServicioTurno.AYUDA, "Alguien pide ayuda cerca", "Toca para ver si puedes ir."),
             "precio" to Textos(7412, "Tienes un precio nuevo", "Toca para verlo."),
             "llego" to Textos(7413, "Tu conductor llegó", "Te espera en el punto de recogida."),
+            // Lo cancela el cliente o el conductor, y le llega al otro.
+            "cancelado" to Textos(7417, "Cancelaron un viaje tuyo", "Toca para verlo."),
             // El mismo número: lo último que se decidió sustituye a lo de antes.
             "pago" to Textos(7414, "Pago confirmado", "Tu plan está al día. Toca para verlo.", delPlan = true),
             "pago_parte" to Textos(7414, "Recibimos una parte de tu pago", "Toca para ver cuánto falta.", delPlan = true),
@@ -126,6 +131,20 @@ class CanalAvisos(private val contexto: Context, motor: FlutterEngine) {
 
         private var tocado: String? = null
         private var alTocar: (() -> Unit)? = null
+        private var alLlegar: (() -> Unit)? = null
+
+        /** Con la app delante no se enseña: la pantalla mira qué cambió. */
+        fun llegado() {
+            alLlegar?.invoke()
+        }
+
+        /** El mismo aviso sin Firebase, al mandar la posición. Si ya salió uno, no suena otra vez. */
+        fun viajeCerrado(contexto: Context, aviso: Aviso) {
+            val numero = AVISOS.getValue("cancelado").numero
+            val barra = contexto.getSystemService(NotificationManager::class.java)
+            if (barra.activeNotifications.any { it.id == numero }) return
+            Alarmas.mostrar(contexto, CANAL, numero, aviso.titulo, aviso.texto, urgente = true)
+        }
 
         fun mirarOrden(orden: Intent) {
             val accion = orden.action ?: return

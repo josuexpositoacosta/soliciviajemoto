@@ -23,7 +23,12 @@ PedidoFallido falloDe(Object error) {
       case 'PT404' || '404':
         return PedidoFallido(MotivoFallo.noExiste, mensaje);
       case 'PT409' || '409':
-        return PedidoFallido(MotivoFallo.yaNoSePuede, mensaje, campo: campo);
+        return PedidoFallido(
+          MotivoFallo.yaNoSePuede,
+          mensaje,
+          campo: campo,
+          minutos: int.tryParse(error.hint ?? ''),
+        );
       case '23514':
         // Los motivos de las funciones ya vienen para el usuario; los de una restricción de la tabla, no.
         return PedidoFallido(
@@ -87,6 +92,9 @@ class SupabasePedidos implements PedidosRepositorio {
   final SupabaseClient _supabase;
   final Apertura? _apertura;
 
+  /// El servidor aún no sabe avisar de un conductor sin señal: en lo que dure la app, se acepta como antes.
+  bool _sinPregunta = false;
+
   Future<List<Map<String, dynamic>>> _filas(
     String funcion, [
     Map<String, dynamic>? datos,
@@ -108,12 +116,16 @@ class SupabasePedidos implements PedidosRepositorio {
       'pedir_viaje' ||
       'pedir_domicilio' ||
       'aceptar_oferta' ||
-      'cancelar_solicitud' => const [ParteApertura.solicitud],
+      'cancelar_solicitud' => const [
+        ParteApertura.solicitud,
+        ParteApertura.acordados,
+      ],
       'cancelar_viaje' ||
       'terminar_viaje' ||
       'recogido' ||
       'entregar' => const [
         ParteApertura.solicitud,
+        ParteApertura.acordados,
         ParteApertura.viajes,
         ParteApertura.dia,
       ],
@@ -180,11 +192,14 @@ class SupabasePedidos implements PedidosRepositorio {
   }
 
   @override
-  Future<Solicitud?> solicitudEnCurso() => conFallo(() async {
+  Future<List<Solicitud>> solicitudesEnCurso() => conFallo(() async {
     final junta = await _apertura?.tomar(ParteApertura.solicitud, _yo);
     if (junta != null) {
-      final datos = junta.datos as Map<String, dynamic>?;
-      return datos == null ? null : Solicitud.desde(datos);
+      final otras = await _apertura?.tomar(ParteApertura.acordados, _yo);
+      return [
+        for (final f in [?junta.datos, ..._lista(otras?.datos ?? const [])])
+          Solicitud.desde(f as Map<String, dynamic>),
+      ];
     }
     // Un viaje asignado hace más de 12 h quedó olvidado: ya no se enseña.
     final hace12h = ahoraDeVerdad()
@@ -199,8 +214,9 @@ class SupabasePedidos implements PedidosRepositorio {
         // El enum va en orden: «abierta» antes que «asignada».
         .order('estado', ascending: true)
         .order('creada_en', ascending: false)
-        .limit(1);
-    return filas.isEmpty ? null : Solicitud.desde(filas.first);
+        // shortcut: sin el tope de acordados del servidor nuevo podría haber más, paginar si alguien pasa de 20.
+        .limit(20);
+    return [for (final f in filas) Solicitud.desde(f)];
   });
 
   @override
@@ -223,15 +239,33 @@ class SupabasePedidos implements PedidosRepositorio {
   ];
 
   @override
-  Future<Viaje> aceptarOferta(String ofertaId) async {
-    final filas = await _filas('aceptar_oferta', {'p_id': ofertaId});
+  Future<Viaje> aceptarOferta(
+    String ofertaId, {
+    bool aunqueNoSeVea = false,
+  }) async {
+    final filas = await conFallo(() async {
+      _alLlamar('aceptar_oferta');
+      Future<List<dynamic>> llamar(Map<String, dynamic> mas) =>
+          _supabase.rpc<List<dynamic>>(
+            'aceptar_oferta',
+            params: {'p_id': ofertaId, ...mas},
+          );
+      if (_sinPregunta) return await llamar(const {});
+      try {
+        return await llamar({'p_sin_senal': aunqueNoSeVea});
+      } on PostgrestException catch (e) {
+        if (e.code != 'PGRST202') rethrow;
+        _sinPregunta = true;
+        return await llamar(const {});
+      }
+    });
     if (filas.isEmpty) {
       throw const PedidoFallido(
         MotivoFallo.servidor,
         'El servidor no pudo responder. Inténtalo de nuevo en un momento.',
       );
     }
-    return Viaje.desde(filas.first);
+    return Viaje.desde(filas.first as Map<String, dynamic>);
   }
 
   @override
@@ -415,13 +449,12 @@ class SupabaseAvisosPedidos implements AvisosPedidos {
   ]);
 
   @override
-  Stream<Aviso> deConductor() =>
-      _escuchar('conductor', const [
-        TipoAviso.viaje,
-        TipoAviso.pedido,
-        TipoAviso.auxilio,
-        TipoAviso.auxilioPosicion,
-      ]);
+  Stream<Aviso> deConductor() => _escuchar('conductor', const [
+    TipoAviso.viaje,
+    TipoAviso.pedido,
+    TipoAviso.auxilio,
+    TipoAviso.auxilioPosicion,
+  ]);
 
   Stream<Aviso> _escuchar(String parte, List<TipoAviso> eventos) {
     late final StreamController<Aviso> salida;

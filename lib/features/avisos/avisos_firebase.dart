@@ -65,6 +65,12 @@ final avisosFirebaseProvider = Provider<void>((ref) {
     MisPagosPantalla.abrir(navegador.context);
   }
 
+  /// Cambió algo de un viaje. El conductor ya lo sabe por su canal; el cliente en el inicio no tiene ninguno abierto.
+  void mirarViajes() {
+    if (ref.read(perfilProvider).value?.rol != Rol.cliente) return;
+    ref.read(pedidoEnCursoProvider.notifier).comprobarAhora();
+  }
+
   Future<void> abrir() async {
     if (ref.read(_cuentaProvider) == null) return;
     final tipo = await canalAvisos.invokeMethod<String>('tocado');
@@ -77,9 +83,10 @@ final avisosFirebaseProvider = Provider<void>((ref) {
       'llego' => Rutas.viaje,
       // Si aún no se sabe de ella, el inicio la enseña en cuanto llegue.
       'ayuda' => ref.read(avisosAyudaProvider.notifier).destino,
-      // Quien lo eligió y su viaje están en el inicio del conductor.
+      // Quien lo eligió y su viaje están en el inicio del conductor; los del cliente, en el suyo.
       _ => null,
     };
+    if (tipo == 'cancelado') mirarViajes();
     final router = ref.read(routerProvider);
     if (ruta == null) {
       if (tipo == 'pedido') {
@@ -92,8 +99,11 @@ final avisosFirebaseProvider = Provider<void>((ref) {
       ref.read(volverAlInicioProvider.notifier).pestana();
       return router.go(Rutas.inicio);
     }
-    final delante = router.routerDelegate.currentConfiguration.lastOrNull;
-    if (delante?.matchedLocation != ruta) router.push(ruta).ignore();
+    final delante =
+        router.routerDelegate.currentConfiguration.lastOrNull?.matchedLocation;
+    // Ya lo estaba mirando, aunque entrara por su tarjeta.
+    if (delante == ruta || (delante?.startsWith('$ruta/') ?? false)) return;
+    router.push(ruta).ignore();
   }
 
   Future<void> alDia() async {
@@ -154,7 +164,10 @@ final avisosFirebaseProvider = Provider<void>((ref) {
         unawaited(parar());
         return;
       }
-      canalAvisos.setMethodCallHandler((_) => abrir());
+      canalAvisos.setMethodCallHandler(
+        // Llegó con la app delante: no hay notificación.
+        (l) async => l.method == 'llegado' ? mirarViajes() : await abrir(),
+      );
       unawaited(alDia());
       if (ref.read(perfilProvider).value?.rol != Rol.cliente) return;
       pedido = ref.listen(

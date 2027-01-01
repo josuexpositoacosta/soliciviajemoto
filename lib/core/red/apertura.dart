@@ -12,6 +12,9 @@ enum ParteApertura {
   /// Del cliente: su pedido en curso.
   solicitud,
 
+  /// Del cliente: los demás viajes acordados. Solo viene si hay más de uno.
+  acordados,
+
   /// Del conductor.
   viajes,
   dia,

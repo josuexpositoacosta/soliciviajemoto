@@ -21,6 +21,8 @@ import 'package:soliciviajemoto/features/conductores/conductores_repositorio.dar
 import 'package:soliciviajemoto/features/conductores/contactar.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores.dart';
 import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart';
+import 'package:soliciviajemoto/features/inicio/resumen_cerca.dart'
+    show haceTexto;
 import 'package:soliciviajemoto/features/niveles/insignia.dart';
 import 'package:soliciviajemoto/features/pedidos/borrador.dart';
 import 'package:soliciviajemoto/features/pedidos/cuenta_atras.dart';
@@ -30,11 +32,15 @@ import 'package:soliciviajemoto/features/pedidos/ofertas_control.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_cerrado.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
+import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart'
     show letraMuyGrande;
+import 'package:soliciviajemoto/features/pedidos/telefono.dart';
+import 'package:soliciviajemoto/features/pedidos/viajes_acordados.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
+import 'package:soliciviajemoto/features/uso/contactos.dart';
 
 /// P07 · El pedido abierto: esperando precios y eligiendo.
 class OfertasPantalla extends ConsumerStatefulWidget {
@@ -48,9 +54,18 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
     with EnPrimerPlano {
   OfertasControl get _control => ref.read(ofertasProvider.notifier);
 
+  /// El pedido que se abrió: al cerrarse pasa a ir delante otro viaje, que no es este.
+  String? _id;
+
+  EnCurso? _enCurso() => ref.read(
+    enCursoDeProvider(
+      _id ??= ref.read(pedidoEnCursoProvider).value?.solicitud.id,
+    ),
+  );
+
   @override
   void alCambiarPlano({required bool visible}) {
-    if (visible && _salir(ref.read(pedidoEnCursoProvider).value)) return;
+    if (visible && _salir(_enCurso())) return;
     _control.delante(visible: visible);
   }
 
@@ -62,7 +77,7 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
     if (enCurso == null) {
       context.go(Rutas.inicio);
     } else {
-      context.pushReplacement(Rutas.viaje);
+      context.pushReplacement(Rutas.miViaje(enCurso.solicitud.id));
     }
     return true;
   }
@@ -76,9 +91,7 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
   });
 
   void _cambiar(Solicitud s) {
-    ref
-        .read(borradorProvider)
-        .cambiar(s, puntos: ref.read(pedidoEnCursoProvider).value?.puntos);
+    ref.read(borradorProvider).cambiar(s, puntos: _enCurso()?.puntos);
     context.pushReplacement(Rutas.pedir);
   }
 
@@ -174,17 +187,20 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
   @override
   Widget build(BuildContext context) {
     ref
-      ..listen(pedidoEnCursoProvider, (antes, ahora) {
+      ..listen(enCursoDeProvider(_enCurso()?.solicitud.id ?? _id), (
+        antes,
+        ahora,
+      ) {
         final estado = ref.read(ofertasProvider);
         final cerrado =
             (estado.caducada && estado.accion == null) ||
-            !(antes?.value?.abierta ?? true);
+            !(antes?.abierta ?? true);
         // En la pantalla de «cerrado», a dónde ir lo deciden sus botones.
-        if (ahora.value == null && cerrado) return;
-        _salir(ahora.value);
+        if (ahora == null && cerrado) return;
+        _salir(ahora);
       })
       ..listen(ofertasProvider, _vibrar);
-    final enCurso = ref.watch(pedidoEnCursoProvider).value;
+    final enCurso = ref.watch(enCursoDeProvider(_id));
     final estado = ref.watch(ofertasProvider);
     if (enCurso == null || enCurso.asignada) {
       // Un instante, mientras se cambia de pantalla.
@@ -411,8 +427,7 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
   Future<void> _elegir(Oferta o, {required bool repetir}) async {
     if (o.precio == null && !repetir) {
       final nombre = primerNombre(o.nombre);
-      final domicilio =
-          ref.read(pedidoEnCursoProvider).value?.solicitud.domicilio != null;
+      final domicilio = _enCurso()?.solicitud.domicilio != null;
       final si = await confirmar(
         context,
         titulo: domicilio
@@ -427,7 +442,66 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
       );
       if (!si || !mounted) return;
     }
-    await _control.aceptar(o);
+    final fallo = await _control.aceptar(o);
+    if (fallo == null || !mounted) return;
+    if (fallo.campo == topeAcordados) {
+      return ensenarAcordados(context, ref, fallo.mensaje);
+    }
+    await _aunqueNoSeVea(o, fallo);
+  }
+
+  /// No se sabe del conductor hace rato: puede no venir. Decide el cliente, y al elegirlo ya tiene su teléfono.
+  Future<void> _aunqueNoSeVea(Oferta o, PedidoFallido fallo) async {
+    final nombre = primerNombre(o.nombre);
+    final que = await abrirHoja<bool>(
+      context,
+      titulo: fallo.campo == noDisponible
+          ? '$nombre ya no está disponible'
+          : fallo.minutos == null
+          ? 'No vemos a $nombre hace rato'
+          : 'No vemos a $nombre desde ${haceTexto(Duration(minutes: fallo.minutos!))}',
+      cuerpo: (_, _) => const Text(
+        'Puede que no venga. Si lo eliges, llámalo para estar seguro.',
+      ),
+      pie: (context) => [
+        Boton(
+          key: const Key('elegir-y-llamar'),
+          texto: 'Elegirlo y llamar',
+          icono: Icons.call,
+          alPulsar: () => Navigator.of(context).pop(true),
+        ),
+        Boton(
+          key: const Key('elegir-igual'),
+          texto: 'Elegirlo sin llamar',
+          tipo: TipoBoton.tonal,
+          alPulsar: () => Navigator.of(context).pop(false),
+        ),
+        Boton(
+          key: const Key('ver-otros-precios'),
+          texto: 'Ver otros precios',
+          tipo: TipoBoton.tonal,
+          alPulsar: () => Navigator.of(context).pop(),
+        ),
+      ],
+    );
+    if (que == null || !mounted) return;
+    final id = _id;
+    // La pantalla cambia a la del viaje antes de llamar.
+    final caja = ProviderScope.containerOf(context, listen: false);
+    final otro = await _control.aceptar(o, aunqueNoSeVea: true);
+    if (otro != null) {
+      if (mounted) await ensenarAcordados(context, ref, otro.mensaje);
+      return;
+    }
+    final viaje = caja.read(enCursoDeProvider(id))?.viaje;
+    if (que && viaje?.telefono != null) {
+      caja.read(telefonoProvider).llamar(viaje!.telefono!).ignore();
+      unawaited(
+        caja
+            .read(contactosProvider)
+            .apuntar(Medio.llamada, Origen.viaje(viaje.id)),
+      );
+    }
   }
 
   /// Lo nuevo sale aquí abajo y no encima de la lista: ahí la empujaría, y elegir es de un toque.

@@ -95,7 +95,7 @@ class DomicilioRecibido extends ConsumerWidget {
     final envio = importeTexto(v?.precio, v?.moneda);
     void alInicio() {
       context.go(Rutas.inicio);
-      ref.read(pedidoEnCursoProvider.notifier).poner(null);
+      ref.read(pedidoEnCursoProvider.notifier).quitar(solicitud.id);
     }
 
     return PantallaConPie(

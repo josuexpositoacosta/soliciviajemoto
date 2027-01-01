@@ -85,9 +85,14 @@ class MainActivity : FlutterActivity() {
         val contexto = applicationContext
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "soliciviajemoto/actividades")
             .setMethodCallHandler { llamada, respuesta ->
-                if (llamada.method == "avisar") {
+                val grupo = when (llamada.method) {
+                    "avisar" -> AvisoActividad.Grupo.ACTIVIDADES
+                    "avisarViajes" -> AvisoActividad.Grupo.VIAJES
+                    else -> null
+                }
+                if (grupo != null) {
                     @Suppress("UNCHECKED_CAST")
-                    AvisoActividad.programar(contexto, llamada.arguments as List<Map<String, Any>>)
+                    AvisoActividad.programar(contexto, grupo, llamada.arguments as List<Map<String, Any>>)
                     respuesta.success(true)
                 } else {
                     respuesta.notImplemented()

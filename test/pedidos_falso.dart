@@ -23,6 +23,12 @@ class PedidosFalso implements PedidosRepositorio {
   final fallos = <String, List<PedidoFallido>>{};
   bool guardarAntesDeFallar = false;
 
+  /// Las ofertas de conductores que no se ven hace rato, y lo que contesta el servidor.
+  final sinSenal = <String, PedidoFallido>{};
+
+  /// Como el servidor de antes: al abrir la app solo cuenta una.
+  bool soloUna = false;
+
   /// Sin internet: todo falla, sin contar las llamadas.
   bool caido = false;
 
@@ -127,13 +133,13 @@ class PedidosFalso implements PedidosRepositorio {
   });
 
   @override
-  Future<Solicitud?> solicitudEnCurso() => _hacer('enCurso', '', () {
-    for (final e in [EstadoSolicitud.abierta, EstadoSolicitud.asignada]) {
-      for (final s in solicitudes.values) {
-        if (s.estado == e) return s;
-      }
-    }
-    return null;
+  Future<List<Solicitud>> solicitudesEnCurso() => _hacer('enCurso', '', () {
+    final todas = [
+      for (final e in [EstadoSolicitud.abierta, EstadoSolicitud.asignada])
+        for (final s in solicitudes.values)
+          if (s.estado == e) s,
+    ];
+    return soloUna ? todas.take(1).toList() : todas;
   });
 
   @override
@@ -162,8 +168,11 @@ class PedidosFalso implements PedidosRepositorio {
   );
 
   @override
-  Future<Viaje> aceptarOferta(String ofertaId) =>
+  Future<Viaje> aceptarOferta(String ofertaId, {bool aunqueNoSeVea = false}) =>
       _hacer('aceptar', ofertaId, () {
+        if (sinSenal[ofertaId] case final fallo? when !aunqueNoSeVea) {
+          throw fallo;
+        }
         for (final MapEntry(key: id, value: lista) in ofertas.entries) {
           for (final o in lista.where((o) => o.id == ofertaId)) {
             if (aceptadas[id] == ofertaId) return viajes[id]!;
@@ -238,9 +247,7 @@ class PedidosFalso implements PedidosRepositorio {
     tras ?? '',
     () => [
       ...cercanas
-          .skip(
-            tras == null ? 0 : cercanas.indexWhere((s) => s.id == tras) + 1,
-          )
+          .skip(tras == null ? 0 : cercanas.indexWhere((s) => s.id == tras) + 1)
           .take(porPagina),
     ],
   );

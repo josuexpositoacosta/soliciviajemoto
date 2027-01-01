@@ -45,6 +45,7 @@ import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedir.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart'
     show MapaViaje, marcadorDestino, marcadorRecogida;
+import 'package:soliciviajemoto/features/pedidos/viajes_acordados.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:soliciviajemoto/features/rutas/camino.dart';
 import 'package:soliciviajemoto/features/rutas/rutas.dart'
@@ -825,6 +826,9 @@ class _PedirPantallaState extends ConsumerState<PedirPantalla> {
         _fallo = e;
         if (_b.esDomicilio) _alRechazar(e);
       });
+      if (e.campo == topeAcordados) {
+        unawaited(ensenarAcordados(context, ref, e.mensaje));
+      }
     } finally {
       // Ya pedido, el botón sigue bloqueado hasta cambiar de pantalla: otro toque haría otro pedido.
       if (mounted && !pedido) setState(() => _enviando = false);
