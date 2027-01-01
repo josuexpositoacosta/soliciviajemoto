@@ -14,6 +14,10 @@ begin
 end;
 $$;
 
+-- El número con el que se apuntó a mano un pago que después se juntó con su SMS. Ya se usó: no vale para apuntar otro, y quien lo dio habla de ese pago.
+alter table public.pagos add column numero_antes text;
+create index pagos_numero_antes on public.pagos (numero_antes) where numero_antes is not null;
+
 -- ---------------------------------------------------------------------------------------------
 -- Cerrar el aviso con el pago de su dueño
 -- ---------------------------------------------------------------------------------------------
@@ -24,6 +28,13 @@ select pg_temp.cambiar('privado.casar_espera(public.pagos)',
   $n$or not deshecho and y.pago_id is null and y.estado in ('empezado', 'esperando', 'a_mano')
          and (y.numero is null or y.origen = 'lista' and g.estado <> 'rechazado'
               and not exists (select 1 from public.pagos z where z.numero = y.numero))$n$);
+select pg_temp.cambiar('privado.casar_espera(public.pagos)', 'or y.pago_id is null and y.numero = g.numero',
+  'or y.pago_id is null and y.numero in (g.numero, g.numero_antes)');
+select pg_temp.cambiar('privado.casar_espera(public.pagos)', 'coalesce(y.numero = g.numero, false) desc,',
+  'coalesce(y.numero = g.numero, false) desc, coalesce(y.numero = g.numero_antes, false) desc,');
+select pg_temp.cambiar('public.avisar_pago(text, uuid, text, text, uuid, numeric, uuid, integer)',
+  'select * into g from public.pagos y where y.numero = num for update;',
+  'select * into g from public.pagos y where y.numero = num or y.numero_antes = num order by coalesce(y.numero = num, false) desc, y.id limit 1 for update;');
 -- Lo mismo si el pago llegó antes que el aviso.
 select pg_temp.cambiar('public.avisar_pago(text, uuid, text, text, uuid, numeric, uuid, integer)',
   'where z.pago_id = y.id) and num is null', $n$where z.pago_id = y.id) and (num is null or p_origen = 'lista')$n$);
@@ -77,11 +88,10 @@ select pg_temp.cambiar('public.pago_para_control(public.pagos)', $v$'fecha', o.f
 select pg_temp.cambiar('public.control_juntar_pago(uuid, timestamptz, uuid, timestamptz)',
   $v$or queda.numero is not null or queda.sms is not null then$v$, 'or queda.sms is not null then');
 select pg_temp.cambiar('public.control_juntar_pago(uuid, timestamptz, uuid, timestamptz)', 'confirmado y sin número', 'confirmado y sin su mensaje');
-select pg_temp.cambiar('public.control_juntar_pago(uuid, timestamptz, uuid, timestamptz)', 'delete from public.pagos x where x.id = p_id;',
-  $n$delete from public.pagos x where x.id = p_id;
-  -- El aviso que esperaba por ella es de este, mientras aún tiene el número con el que se apuntó.
-  perform privado.casar_espera(queda);$n$);
--- El número que se quita no se pierde: queda en los cambios.
+select pg_temp.cambiar('public.control_juntar_pago(uuid, timestamptz, uuid, timestamptz)', 'set numero = g.numero,', 'set numero = g.numero, numero_antes = x.numero,');
+select pg_temp.cambiar('public.control_registrar_pago(uuid, uuid, text, numeric, text, integer, text, boolean)',
+  'where x.numero = num)', 'where x.numero = num or x.numero_antes = num)');
+-- También se ve en los cambios.
 select pg_temp.cambiar('public.control_juntar_pago(uuid, timestamptz, uuid, timestamptz)', $v$'juntado', g.numero)$v$,
   $n$'juntado', g.numero || coalesce(' (antes, ' || queda.numero || ')', ''))$n$);
 comment on function public.control_juntar_pago is

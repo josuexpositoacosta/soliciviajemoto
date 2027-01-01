@@ -239,7 +239,8 @@ begin
   -- La misma orden otra vez, el mismo SMS otra vez, y apuntarlo de nuevo con el número de antes: nada cuenta dos veces.
   perform pg_temp.falla(format('select public.control_juntar_pago(%L, %L, %L, %L)', pg_temp.pago('61'), antes, pg_temp.pago('60'), antes_con), 'PT409', 'cambio');
   assert pg_temp.llega(pg_temp.sms('61', '59320001')) = 'confirmado a1';
-  perform pg_temp.falla($q$select pg_temp.a_mano('62', 'a1', pg_temp.num('69'))$q$, 'PT409', 'doble');
+  perform pg_temp.falla($q$select pg_temp.a_mano('62', 'a1', pg_temp.num('69'))$q$, 'PT409', 'numero_usado');
+  perform pg_temp.falla($q$select pg_temp.a_mano('62', 'a2', pg_temp.num('69'))$q$, 'PT409', 'numero_usado');
   -- Ya tiene su SMS: otro no se junta con él.
   perform pg_temp.llega(pg_temp.sms('63', '59320001'));
   perform pg_temp.falla($q$select pg_temp.junta('63', '60')$q$, 'PT409');
@@ -247,6 +248,27 @@ begin
   assert pg_temp.queda('a1') = '30 days';
   r := pg_temp.deshace('60');
   assert r ->> 'medio' = 'transferencia' and r ->> 'numero' = pg_temp.num('61') and pg_temp.queda('a1') = '-10 days', r::text;
+  -- El número de antes sigue siendo de ese pago: a su dueño se le dice confirmado, aunque no hubiera avisado, y a otro, que ya se usó.
+  perform pg_temp.limpio();
+  perform pg_temp.a_mano('60', 'a1', pg_temp.num('69'));
+  perform pg_temp.llega(pg_temp.sms('61', '59320001'));
+  perform pg_temp.junta('61', '60');
+  perform pg_temp.soy('a1');
+  assert public.avisar_pago(pg_temp.num('69')) ->> 'estado' = 'confirmado' and public.avisar_pago(pg_temp.num('69'), md5('0320a1')::uuid, 'si', 'escrito') ->> 'estado' = 'confirmado';
+  perform pg_temp.soy('a3');
+  assert public.avisar_pago(pg_temp.num('69'), md5('0320a3')::uuid, 'si', 'lista') ->> 'estado' = 'rechazado';
+  assert not exists (select 1 from privado.esperas_pago x where x.usuario_id in (pg_temp.id('a1'), pg_temp.id('a3')));
+  -- Con otro aviso suyo más viejo, se cierra el que trae el número del SMS; el otro sigue esperando.
+  perform pg_temp.limpio();
+  perform pg_temp.a_mano('60', 'a1');
+  perform pg_temp.soy('a1');
+  perform public.avisar_pago(pg_temp.num('67'), md5('0320a1')::uuid, 'si', 'lista');
+  perform public.avisar_pago(pg_temp.num('61'), md5('0320b1')::uuid, 'si', 'sms');
+  update privado.esperas_pago x set avisado_en = x.avisado_en - interval '5 minutes' where x.numero = pg_temp.num('67');
+  perform pg_temp.soy('ad');
+  perform pg_temp.llega(pg_temp.sms('61', '59320001'));
+  perform pg_temp.junta('61', '60');
+  assert (select string_agg(right(x.numero, 2) || ' ' || x.estado, ',' order by x.n) from privado.esperas_pago x where x.usuario_id = pg_temp.id('a1')) = '67 esperando,61 confirmado';
   -- El de otra persona, no. Y uno con número de hace días no se propone: es otro pago.
   perform pg_temp.limpio();
   perform pg_temp.a_mano('64', 'a2', pg_temp.num('68'));
