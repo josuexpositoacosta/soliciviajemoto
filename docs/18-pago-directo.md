@@ -54,16 +54,16 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L5 | Por qué no le llegó al conductor el aviso de «Pago confirmado». **Ese aviso no existe:** confirmar no manda nada y los avisos de Firebase siguen apagados en la nube | P1 | — | base y avisos (solo leer) | ✅ |
 | L6 | Batería e «Inicio automático» con un botón: Xiaomi y Samsung; las demás marcas, a los ajustes de la app. Viajes | P1 | — | viajes: inicio del conductor y un canal de Android | 🧪 |
 | L7 | Lo mismo en control | P1 | L3, L6 | control: leer pagos | 🧪 |
-| L8 | Pantallas nuevas del pago en el lienzo | P1 | — | lienzo | 🔄 versión 3 |
+| L8 | Pantallas nuevas del pago en el lienzo | P1 | — | lienzo | ✅ versión 3, aprobada por Josué |
 | L9 | Pagos mal rellenados: revisar cada caso de la tabla de arriba y cubrir el que falte | P1 | L1, L4 | viajes, control y base | 🔄 |
-| L10 | Base: pasos por banco, editables | P1 | L4, **visto bueno de L8** | migraciones | ⬜ |
+| L10 | Base: pasos por banco, editables | P1 | L4, **visto bueno de L8** | migraciones | 🔄 |
 | L11 | Control: formulario de los pasos por banco | P1 | L3, L10 | control: ajustes | ⬜ |
-| L12 | Viajes: una sola pantalla de pago, «Todavía no» que no cierra nada y mensajes únicos | P0 | L1, L2, L10, **visto bueno de L8** | viajes: pantallas del pago | ⬜ |
-| L13 | Viajes: notificación con los datos para copiar | P2 | P2, L12 | viajes: un canal de Android | ⬜ |
+| L12 | Viajes: una sola pantalla de pago, «Todavía no» que no cierra nada y mensajes únicos | P0 | L1, L2, L10, **visto bueno de L8** | viajes: pantallas del pago | 🔄 |
+| L13 | Viajes: aviso que guía paso a paso dentro de Transfermóvil (con plan B si no deja copiar), y **salir del banco solo** al quedar registrado un pago por código, con un aviso al terminar (Josué, 31-12-2026) | P1 | P2 para copiar; P3 para salir solo | viajes: canales de Android | 🔄 |
 | L14 | «Buscar mi pago» por código: entrar antes en el banco y marcar con un toque, solo consultar y apagado al principio | P2 | P3, L12 | viajes y ajustes | ⬜ |
 | L15 | Pagar por código con un toque, opcional; el PIN va en la ventana de la operadora | P2 | L14, P7 | viajes y ajustes | ⬜ |
 | L16 | Guías PDF de las dos apps al día. Primero los textos de lo ya hecho (batería, espera del SMS, juntar pagos) y la lista de páginas y fotos que cambian; al final, el pago nuevo con sus fotos | P1 | textos: — · fotos: P5 y P6 | guías | 🔄 |
-| L17 | Avisar en el teléfono del conductor de «Pago confirmado» (y si algo no cuadra): base, función de servidor y texto en Android. Publicar la función de servidor lo aprueba Josué | P1 | L4 | base, función de servidor y avisos de viajes | 🔄 en revisión |
+| L17 | Avisar en el teléfono del conductor de «Pago confirmado» (y si algo no cuadra): base, función de servidor y texto en Android. Publicar la función de servidor lo aprueba Josué | P1 | L4 | base, función de servidor y avisos de viajes | 🧪 en la nube, «avisos» encendido |
 | L18 | Control: al juntar un pago apuntado con su SMS, enseñar los dos números, importes y fechas para no juntar dos pagos distintos | P1 | L3, L4 | control: pagos | 🧪 |
 
 ### Cola pesada
@@ -78,6 +78,23 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | P6 | Compilar, instalar y probar las pantallas nuevas | P0 | L9, L11, L12 | PC y los dos teléfonos | ⬜ |
 | P7 | Pagos reales (sección siguiente) | P0 | P6, **Josué paga** | los dos teléfonos | ⏸️ |
 | P8 | Quitar los datos de prueba de la nube, **antes del 3-1-2027**, y pasar las 71 pruebas de la base: con los datos puestos fallan 05, 18, 19, 23 y 29 | P0 | P7 o la fecha | nube | ⬜ |
+
+### Formato de los pasos por banco (lo comparten L10, L11, L12 y L13)
+
+Los pasos vienen con los datos del pago y la app lleva unos puestos de fábrica, por si no llegan. Por banco (`BPA`, `BANDEC`, `METROPOLITANO`,
+`OTRO`): `{"banco": "METROPOLITANO", "nombre": "Metropolitano", "pasos": [ … ]}`. Cada paso:
+
+| Campo | Qué es |
+|---|---|
+| `tipo` | `ir` (menús), `entrar` (autenticarse), `operacion`, `dato` (se copia), `elegir` (moneda o cuenta) o `revisar` (el último) |
+| `titulo` | Lo que se hace: «Toca «Transferir Efectivo»» |
+| `detalle` | Una ayuda corta, o nada |
+| `campo` | Solo en `dato`: `tarjeta`, `monto` o `movil`. El valor **nunca** va en el paso |
+| `rotulo` | Cómo se llama ese campo en ese banco: «Indique el monto a transferir» |
+| `valor` | Solo en `elegir`: «CUP y la tuya» |
+| `marcar` | Una casilla que hay que marcar en ese paso, o nada |
+
+Entre 1 y 12 pasos. Un `tipo` desconocido se enseña como texto. Los códigos `*444*…` no se cambian desde control: van en la app.
 
 ## 2. Pruebas en los teléfonos
 
