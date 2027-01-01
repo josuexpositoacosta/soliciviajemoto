@@ -166,9 +166,12 @@ void main() {
     /// El servidor de hoy, que solo conoce `p_pagar` y `p_numero`.
     var deHoy = false;
 
+    /// Entiende el id, y no lo que no cuadra.
+    var sinDescuadre = false;
+
     setUp(() {
       enviado = [];
-      deHoy = false;
+      deHoy = sinDescuadre = false;
       ahora = DateTime(2027, 7);
       supabase = SupabaseClient(
         'http://prueba.test',
@@ -180,7 +183,9 @@ void main() {
               : (jsonDecode(r.body) as Map<String, dynamic>?) ?? {};
           final funcion = r.url.pathSegments.last;
           enviado.add([funcion, datos]);
-          final no = deHoy && datos.containsKey('p_id');
+          final no =
+              deHoy && datos.containsKey('p_id') ||
+              sinDescuadre && datos.containsKey('p_tarjeta_fin');
           return http.Response(
             jsonEncode(
               no
@@ -239,6 +244,52 @@ void main() {
         {'p_id': 'id-2', 'p_respuesta': 'no'},
         {'p_pagar': true, 'p_id': 'id-3'},
       ]);
+    });
+
+    test('lo que no cuadra va con el aviso y sobrevive a un apagado', () async {
+      final f = const FichaPago(id: 'id-1', orden: 1).conNumero(
+        numero,
+        const DatosVistos(importe: 500, moneda: 'CUP', tarjetaFin: '3333'),
+        origen: 'sms',
+        descuadre: (importe: 300, moneda: 'USD', tarjetaFin: '9999'),
+      );
+      final leida = FichaPago.leer(f.id, f.aTexto());
+      expect(leida.descuadre, f.descuadre);
+      expect(
+        AvisoPago.de(leida).aParametros(),
+        allOf(
+          containsPair('p_importe', 300),
+          containsPair('p_moneda', 'USD'),
+          containsPair('p_tarjeta_fin', '9999'),
+        ),
+      );
+      // Contestar con el mismo número lo conserva; otro número lo quita.
+      expect(f.conNumero(numero, const DatosVistos()).descuadre, isNotNull);
+      final otra = f.conNumero('FALSO00000099', const DatosVistos());
+      expect(otra.descuadre, isNull);
+      expect(AvisoPago.de(otra).aParametros()['p_importe'], 500);
+
+      // Un servidor que no lo entiende recibe el aviso igual, y se le sigue hablando con id.
+      sinDescuadre = true;
+      expect((await servidor.avisar(AvisoPago.de(leida))).estado, 'en_revision');
+      expect(enviado, hasLength(2));
+      expect(enviado.last.last, isNot(contains('p_tarjeta_fin')));
+      expect(enviado.last.last, containsPair('p_id', 'id-1'));
+      expect(servidor.aceptaId, isTrue);
+    });
+
+    test('lo que dice el servidor que no cuadra', () {
+      AvisoServidor aviso(Object? f) => AvisoServidor.desde({
+        'id': 'x',
+        'estado': 'a_mano',
+        'no_cuadra': f,
+      })!;
+      expect(
+        aviso({'importe': 300}).descuadre,
+        (importe: 300, moneda: null, tarjetaFin: null),
+      );
+      expect(aviso({'raro': 1}).descuadre, isNull);
+      expect(aviso('raro').descuadre, isNull);
     });
 
     test('un origen desconocido no estropea el aviso', () {

@@ -324,6 +324,11 @@ La lista es `control_conductores` con `{"rol": "todos", "uso": "sin7"}` y orden 
 `{"estado": "confirmado", "hasta": "…"}` o `{"estado": "rechazado", "motivo": "…"}`. `22023`: el número no está completo. `PT409`: más de 5
 números en un día, o aún no hay tarifa. Repetir el mismo no cuenta. Da igual que llegue antes que el SMS de quien cobra o después.
 
+**Si su SMS no cuadra** (L9 de [18](18-pago-directo.md)), `avisar_pago` lleva lo que pagó en `p_importe` y, solo si no es lo debido, `p_moneda` (3 letras) y `p_tarjeta_fin` (4 cifras). Con otra
+moneda o una tarjeta que no es nuestra pasa a `a_mano` enseguida: nada se confirma ni se rechaza por eso. Lo que no cuadra sale en `avisos[].no_cuadra`: `{importe, moneda, tarjeta}`, cada uno solo si
+hace falta; cuando llega el dinero, manda lo que llegó. En `control_lista_espera`: `dice_importe`, `dice_moneda` y `dice_tarjeta`. «Puede ser de…» busca por lo que dijo que pagó.
+`mi_pago` con id trae `tarjetas_valen`: las 4 últimas de las retiradas que aún le valen. `dice_tarjeta` es lo que dijo el teléfono; si de verdad es otra lo dice `privado.otra_tarjeta()`, con las tarjetas de ahora.
+
 ### Reglas del pago
 
 - **Lo que se debe se copia de la tarifa** cuando le toca pagar (los días de `dias_aviso`, si llegó al mínimo) o dice que pagó. Cambiar la

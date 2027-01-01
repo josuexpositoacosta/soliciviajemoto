@@ -195,13 +195,20 @@ class _PagarPantallaState extends _Acciones with _Vistas {
       elegida: _elegida,
       cargando: _cargando,
       sinRed: _fallo != null,
-      mandando: _enviando,
+      mandando: _enviando || espera.fase == FaseSms.cuadra,
       confirmado: _confirmado,
       adelantado: _adelantado,
     );
     final atras = espera.fase.tapa ? null : _atras(vista);
+    if (espera.fase == FaseSms.cuadra && !_enviando) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ref.read(esperaSmsProvider).fase == FaseSms.cuadra) {
+          unawaited(_esMiPago(null));
+        }
+      });
+    }
     final Widget pantalla;
-    if (espera.fase.tapa) {
+    if (espera.fase.tapa && espera.fase != FaseSms.cuadra) {
       pantalla = _confirma(null);
     } else if (_leido case final leido?) {
       pantalla = _confirma(leido);

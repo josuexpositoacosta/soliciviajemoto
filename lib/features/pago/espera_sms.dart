@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/lector_sms.dart';
+import 'package:soliciviajemoto/features/pago/mi_pago.dart' show Descuadre;
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/pago/sms_pago.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -18,6 +19,9 @@ enum FaseSms {
 
   /// La pregunta de Android está delante.
   preguntando,
+
+  /// Leído y cuadra todo: se manda sin preguntarle.
+  cuadra,
 
   /// Leído: «¿Es este tu pago?».
   revisar,
@@ -34,6 +38,9 @@ enum FaseSms {
 
   /// Ocupa la pantalla del pago.
   bool get tapa => this != nada && this != esperando;
+
+  /// Leído, y la persona o la pantalla del pago aún no han terminado con él.
+  bool get leido => this == cuadra || this == revisar || this == elegir;
 
   /// Merece abrir la pantalla del pago si la persona está en otra. «No permitir» no: no se insiste.
   bool get abre => tapa && this != preguntando && this != noPermitio;
@@ -58,6 +65,7 @@ class EsperaSms {
     this.descuadre,
     this.nota,
     this.opciones = const [],
+    this.sinCuadrar = false,
     this.origen = 'sms',
   });
 
@@ -72,6 +80,9 @@ class EsperaSms {
 
   /// Entre las que elige, en [FaseSms.elegir].
   final List<SmsPago> opciones;
+
+  /// Ninguna de [opciones] es de lo que debe: quizá cambió el importe sin querer.
+  final bool sinCuadrar;
 
   /// De dónde salió el número: `sms`, `lista` o `escrito`.
   final String origen;
@@ -161,16 +172,14 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
       // De otra cuenta o de un pago ya terminado: no se usa.
       await lector.dejar();
       if (!r.mounted || _sinHueco || !renovar) return;
-    } else if (e.llego) {
+    } else if (e.llego && f != null) {
+      // Sin pago que lo espere, preguntar no lo quita y volvería a mirar sin parar.
       return await _preguntar(r);
     }
     if (f != null && (renovar || e.viva)) await _esperar(r);
   }
 
-  bool get _sinHueco =>
-      _ocupado ||
-      state.fase == FaseSms.revisar ||
-      state.fase == FaseSms.elegir;
+  bool get _sinHueco => _ocupado || state.fase.leido;
 
   Future<void> _esperar(Ref r, {NotaSms? nota, bool deNuevo = false}) async {
     final f = _ficha;
@@ -260,21 +269,33 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
         // Si cuadra se apunta ya, por si se apaga. Si no, cuando la persona diga que es el suyo.
         if (mal == null) await _apuntar(r, f, sms.numero);
         if (!r.mounted) return;
-        state = EsperaSms(fase: FaseSms.revisar, sms: sms, descuadre: mal);
+        state = EsperaSms(
+          fase: cuadra(sms, f.datos, desde: f.pasoEn)
+              ? FaseSms.cuadra
+              : FaseSms.revisar,
+          sms: sms,
+          descuadre: mal,
+        );
     }
   }
 
   Future<void> _deLaLista(Ref r, FichaPago f, List<SmsPago> lista) async {
-    final suyas = lasQueCuadran(
-      lista,
-      f.datos,
-      usados: {
-        for (final o in r.read(pagoGuardadoProvider).fichas)
-          ?o.numeroServidor,
-      },
-    );
+    final usados = {
+      for (final o in r.read(pagoGuardadoProvider).fichas) ?o.numeroServidor,
+    };
+    final suyas = lasQueCuadran(lista, f.datos, usados: usados);
     switch (suyas) {
       case []:
+        final otras = lasDeEseDia(lista, f.pasoEn, usados: usados);
+        if (otras.isNotEmpty) {
+          state = EsperaSms(
+            fase: FaseSms.elegir,
+            opciones: otras,
+            sinCuadrar: true,
+            origen: 'lista',
+          );
+          return;
+        }
         state = const EsperaSms(fase: FaseSms.noEsta);
         await _esperar(r);
       case [final una]:
@@ -299,8 +320,14 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
       state = const EsperaSms(fase: FaseSms.noEsta);
       return await _esperar(r);
     }
-    state = EsperaSms(fase: FaseSms.revisar, sms: cual, origen: 'lista');
-    await _apuntar(r, f, cual.numero, 'lista');
+    final mal = descuadre(cual, f.datos);
+    state = EsperaSms(
+      fase: FaseSms.revisar,
+      sms: cual,
+      descuadre: mal,
+      origen: 'lista',
+    );
+    if (mal == null) await _apuntar(r, f, cual.numero, 'lista');
   }
 
   Future<void> _apuntar(
@@ -308,11 +335,12 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
     FichaPago f,
     String numero, [
     String origen = 'sms',
+    Descuadre? descuadre,
   ]) async {
     _antes = (numero: f.numero, origen: f.origen);
     await r
         .read(pagoGuardadoProvider.notifier)
-        .anotarNumero(numero, f.datos, origen: origen);
+        .anotarNumero(numero, f.datos, origen: origen, descuadre: descuadre);
   }
 
   /// «Sí, es mi pago»: queda apuntado. Lo manda la pantalla, que después llama a [cerrar].
@@ -321,8 +349,9 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
     final f = _ficha;
     final sms = state.sms;
     if (state.fase != FaseSms.revisar || f == null || sms == null) return;
-    if (f.numero != sms.numero) {
-      await _apuntar(r, f, sms.numero, state.origen);
+    final mal = state.descuadre;
+    if (f.numero != sms.numero || mal != null) {
+      await _apuntar(r, f, sms.numero, state.origen, mal);
     }
   }
 
@@ -369,7 +398,10 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
   /// Salió de la pantalla: lo ya leído y explicado no vuelve a salir. «¿Es este tu pago?», sí.
   void alSalir() {
     if (!(_actual?.mounted ?? false)) return;
-    if (state.fase.tapa && !_sinHueco) cerrar();
+    // Lo que cuadraba ya quedó escrito, aunque no haya terminado de mandarse.
+    if (state.fase == FaseSms.cuadra || state.fase.tapa && !_sinHueco) {
+      cerrar();
+    }
   }
 
   /// El pago ya está en el servidor o dijo que no pagó: no hay nada que esperar.

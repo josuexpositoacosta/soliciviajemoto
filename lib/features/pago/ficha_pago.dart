@@ -68,6 +68,7 @@ class DatosVistos {
     this.moneda,
     this.tarjetaId,
     this.tarjetaFin,
+    this.tarjetas = const {},
     this.para,
     this.ultimoPago,
   });
@@ -80,6 +81,11 @@ class DatosVistos {
     moneda: p?.plan?.moneda,
     tarjetaId: p?.cobro?.id,
     tarjetaFin: ultimas4(p?.cobro?.tarjeta),
+    tarjetas: {
+      ?ultimas4(p?.cobro?.tarjeta),
+      ...?p?.tarjetas.map((t) => ultimas4(t.tarjeta)).nonNulls,
+      ...?p?.tarjetasValen,
+    },
     para: p?.para,
     ultimoPago: p == null ? null : ultimoPagoDe(p),
   );
@@ -93,6 +99,10 @@ class DatosVistos {
   final String? moneda;
   final String? tarjetaId;
   final String? tarjetaFin;
+
+  /// El final de todas las de quien cobra que le valen en este pago. No se quitan al cambiar la tarjeta: quien empezó a pagar
+  /// con una retirada pagó bien.
+  final Set<String> tarjetas;
 
   /// El día de la pausa, según el servidor: dice de qué mes era lo que debía.
   final DateTime? para;
@@ -118,6 +128,7 @@ class FichaPago {
     this.respuesta,
     this.numero = '',
     this.origen,
+    this.descuadre,
     this.servidor = ServidorPago.nada,
     this.numeroServidor,
     this.porMandar = false,
@@ -141,6 +152,7 @@ class FichaPago {
       respuesta = RespuestaPago.noSe,
       numero = '',
       origen = null,
+      descuadre = null,
       servidor = ServidorPago.nada,
       numeroServidor = null,
       porMandar = false,
@@ -210,6 +222,7 @@ class FichaPago {
       moneda: campo<String>('moneda'),
       tarjetaId: campo<String>('tarjeta_id'),
       tarjetaFin: fin != null && RegExp(r'^\d{4}$').hasMatch(fin) ? fin : null,
+      tarjetas: {...?campo<List<dynamic>>('tarjetas_fin')?.whereType<String>()},
       para: para == null ? null : DateTime.tryParse(para),
       ultimoPago: campo<String>('ultimo_pago'),
     );
@@ -223,6 +236,7 @@ class FichaPago {
       respuesta: respuesta ?? (raro ? RespuestaPago.noSe : null),
       numero: numero,
       origen: origen,
+      descuadre: descuadreDe(f['no_cuadra']),
       servidor: servidor,
       numeroServidor: numeroServidor.isEmpty ? null : numeroServidor,
       // Repetir un aviso no hace daño; perderlo, sí.
@@ -265,7 +279,8 @@ class FichaPago {
     'tarjeta_id', 'tarjeta_fin', 'para', 'ultimo_pago', 'pasos', 'respuesta',
     'numero', 'origen', 'servidor', 'numero_servidor', 'por_mandar', 'negado',
     'respondio', 'solo_vista', 'id_servidor', 'espera', 'tuvo_rechazo',
-    'de_mas', 'contestada_en', 'recordar', 'paso_en',
+    'de_mas', 'contestada_en', 'recordar', 'paso_en', 'no_cuadra',
+    'tarjetas_fin',
   };
 
   /// Un uuid creado en el teléfono. No cambia nunca: con él se guarda y se espera el SMS.
@@ -282,6 +297,9 @@ class FichaPago {
 
   /// De dónde salió el número: `sms`, `lista` o `escrito`.
   final String? origen;
+
+  /// Lo que dice el SMS de ese [numero] y no cuadra con [datos].
+  final Descuadre? descuadre;
   final ServidorPago servidor;
 
   /// Con qué número lo conoce el servidor.
@@ -395,6 +413,7 @@ class FichaPago {
     RespuestaPago? Function()? respuesta,
     String? numero,
     String? origen,
+    Descuadre? Function()? descuadre,
     ServidorPago? servidor,
     String? Function()? numeroServidor,
     bool? porMandar,
@@ -416,6 +435,7 @@ class FichaPago {
     respuesta: respuesta == null ? this.respuesta : respuesta(),
     numero: numero ?? this.numero,
     origen: origen ?? this.origen,
+    descuadre: descuadre == null ? this.descuadre : descuadre(),
     servidor: servidor ?? this.servidor,
     numeroServidor: numeroServidor == null
         ? this.numeroServidor
@@ -449,22 +469,31 @@ class FichaPago {
   );
 
   /// Se le acaba de enseñar [vistos] y no ha tocado nada.
-  FichaPago conVista(DatosVistos vistos) => _con(datos: vistos);
+  FichaPago conVista(DatosVistos vistos) => _con(
+    datos: _juntar(vistos, DatosVistos(tarjetas: datos.tarjetas)),
+  );
 
   /// [nuevo] vacío lo quita. Lo que no sea un número no entra: así no se cuela un mensaje.
-  FichaPago conNumero(String nuevo, DatosVistos vistos, {String? origen}) =>
-      _con(
-        // La tarjeta y el importe de antes son los que copió: aquí solo se rellena lo que falte.
-        datos: _juntar(datos, vistos),
-        numero: numeroValido(nuevo) ?? '',
-        origen: origen,
-        respuesta: respuesta == RespuestaPago.no && nuevo.isNotEmpty
-            ? () => null
-            : null,
-        porMandar:
-            porMandar && (respuesta != RespuestaPago.no || nuevo.isEmpty),
-        soloVista: soloVista && nuevo.isEmpty,
-      );
+  FichaPago conNumero(
+    String nuevo,
+    DatosVistos vistos, {
+    String? origen,
+    Descuadre? descuadre,
+  }) => _con(
+    // La tarjeta y el importe de antes son los que copió: aquí solo se rellena lo que falte.
+    datos: _juntar(datos, vistos),
+    numero: numeroValido(nuevo) ?? '',
+    origen: origen,
+    // Lo que no cuadraba era del número de antes.
+    descuadre: descuadre == null && numeroValido(nuevo) == numero
+        ? null
+        : () => descuadre,
+    respuesta: respuesta == RespuestaPago.no && nuevo.isNotEmpty
+        ? () => null
+        : null,
+    porMandar: porMandar && (respuesta != RespuestaPago.no || nuevo.isEmpty),
+    soloVista: soloVista && nuevo.isEmpty,
+  );
 
   /// Contestó a «¿Llegaste a pagar?».
   FichaPago contestada(
@@ -495,6 +524,7 @@ class FichaPago {
     moneda: a.moneda ?? b.moneda,
     tarjetaId: a.tarjetaId ?? b.tarjetaId,
     tarjetaFin: a.tarjetaFin ?? b.tarjetaFin,
+    tarjetas: {...a.tarjetas, ...b.tarjetas},
     para: a.para ?? b.para,
     ultimoPago: a.ultimoPago ?? b.ultimoPago,
   );
@@ -620,12 +650,19 @@ class FichaPago {
     'moneda': ?datos.moneda,
     'tarjeta_id': ?datos.tarjetaId,
     'tarjeta_fin': ?datos.tarjetaFin,
+    if (datos.tarjetas.isNotEmpty) 'tarjetas_fin': [...datos.tarjetas],
     'para': ?datos.para?.toIso8601String(),
     'ultimo_pago': ?datos.ultimoPago,
     'pasos': [...pasos],
     'respuesta': ?respuesta?.name,
     'numero': numero,
     'origen': ?origen,
+    if (descuadre case final d?)
+      'no_cuadra': {
+        'importe': ?d.importe,
+        'moneda': ?d.moneda,
+        'tarjeta': ?d.tarjetaFin,
+      },
     'servidor': servidor.name,
     'numero_servidor': ?numeroServidor,
     'por_mandar': porMandar,
