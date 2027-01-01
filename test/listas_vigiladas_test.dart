@@ -102,6 +102,11 @@ const recorridos = <String, Set<String>>{
     'ref.watch(entregasProvider).values',
     'viajes',
   },
+  // Los ajustes del teléfono: dos como mucho, y se enseña uno.
+  'lib/features/inicio/segundo_plano.dart': {
+    'abribles',
+    'fondo.faltan.take(1)',
+  },
   // Llamar sin red: los que quepan según «maximo».
   'lib/features/inicio/hojas_inicio.dart': {'guardados'},
   // Puntos del mapa.
