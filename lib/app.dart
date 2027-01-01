@@ -87,8 +87,8 @@ class SoliciViajeMotoApp extends ConsumerWidget {
     ref.listen(esperaSmsProvider.select((e) => e.fase), (_, fase) {
       if (fase.abre) unawaited(_abrirPago(context, ref));
     });
-    ref.listen(yaPagueEnElAvisoProvider, (_, veces) {
-      if (veces > 0) unawaited(_abrirPago(context, ref, yaPago: true));
+    ref.listen(tocoUnAvisoProvider, (_, t) {
+      if (t.veces > 0) unawaited(_abrirPago(context, ref, yaPago: t.yaPago));
     });
     return MaterialApp.router(
       title: 'SoliciViajeMoto',

@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -94,7 +95,14 @@ class TelefonoPagoAndroid implements TelefonoPago {
 
   @override
   Future<void> recordar(List<Recordatorio> avisos) async {
-    await _si('recordar', [for (final a in avisos) _datos(a)]);
+    await _si('recordar', [
+      for (final a in avisos)
+        {
+          ..._datos(a),
+          // «Queda 1 día» solo es verdad ese día: de las 10 de la mañana a las 9 de la noche.
+          'hasta': delTelefono(a.cuando.add(const Duration(hours: 11))).millisecondsSinceEpoch,
+        },
+    ]);
   }
 
   static Map<String, Object> _datos(Recordatorio a) => {
@@ -102,6 +110,10 @@ class TelefonoPagoAndroid implements TelefonoPago {
     'ms': delTelefono(a.cuando).millisecondsSinceEpoch,
     'titulo': a.titulo,
     'texto': a.texto,
+    // Del reloj del teléfono a la hora de Cuba: Android no avisa de noche.
+    'cuba':
+        minutosDeCuba(a.cuando) +
+        a.cuando.difference(delTelefono(a.cuando)).inMinutes,
   };
 
   @override

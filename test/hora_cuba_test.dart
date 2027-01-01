@@ -201,6 +201,17 @@ void main() {
         DateTime.fromMillisecondsSinceEpoch((datos! as Map)['ms'] as int),
         DateTime.now().add(const Duration(hours: 3)),
       );
+      // Con el reloj una hora adelantado le sobra esa hora: así Android no avisa de noche.
+      expect((datos! as Map)['cuba'], minutosDeCuba(cuando) - 60);
+      expect(datos, isNot(contains('hasta')));
+      await const TelefonoPagoAndroid().recordar([
+        (cuando: cuando, titulo: '', texto: ''),
+      ]);
+      final plan = (datos! as List).single as Map;
+      expect(
+        (plan['hasta'] as int) - (plan['ms'] as int),
+        const Duration(hours: 11).inMilliseconds,
+      );
     });
   });
 
