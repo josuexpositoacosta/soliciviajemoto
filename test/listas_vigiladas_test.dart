@@ -94,9 +94,10 @@ const recorridos = <String, Set<String>>{
   'lib/features/inicio/compartir_posicion.dart': {
     'ref.read(recogidasProvider)',
   },
-  // Avisos y lo que hay que contestar: muy pocos. Las solicitudes van por partes.
+  // Avisos, ajustes del teléfono (dos como mucho) y lo que hay que contestar: muy pocos. Las solicitudes van por partes.
   'lib/features/inicio/conductor_inicio.dart': {
     '[…]',
+    'abribles',
     'avisos',
     'ref.watch(entregasProvider).values',
     'viajes',
