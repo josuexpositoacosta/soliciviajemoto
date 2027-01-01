@@ -20,6 +20,7 @@ import 'package:soliciviajemoto/features/pago/envio_pago.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/hora_recordatorio.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
+import 'package:soliciviajemoto/features/pago/pasos_banco.dart';
 import 'package:soliciviajemoto/features/pago/tarjeta_guardada.dart';
 import 'package:soliciviajemoto/features/pedidos/pedidos_repositorio.dart'
     show nuevoIdProvider;
@@ -40,6 +41,9 @@ class PagoGuardado {
 
   /// Lo último de `mi_pago`, sin `cobro`. Es solo una copia: al salir de la cuenta se borra.
   final Map<String, dynamic>? datos;
+
+  /// Los bancos y sus pasos: los del servidor o, si no, los de fábrica.
+  List<PasosBanco> get bancos => pasosDeBancos(datos?['pasos']);
 
   /// A dónde se paga, con cuándo se vio. Antes de enseñarla hay que mirar [TarjetaGuardada.hace].
   final TarjetaGuardada? tarjeta;
@@ -83,13 +87,15 @@ class PagoGuardado {
   bool sigueTrabajando(Licencia? l) =>
       ((espera ?? l?.espera)?.loTiene ?? false) && trabajaSiAvisa(l);
 
-  /// Lo mismo, en cuanto el servidor tenga su aviso.
+  /// Lo mismo, en cuanto el servidor tenga su aviso. Solo es lo que se sabe aquí: si hay una regla que lo para, lo dice él al contestar.
   bool trabajaSiAvisa(Licencia? l) =>
       l != null &&
       (l.valida ||
           l.esteTelefono &&
               l.enPausaPor == 'sin_pagar' &&
-              !fichas.any((f) => f.tuvoRechazo));
+              !fichas.any(
+                (f) => f.tuvoRechazo || (f.espera?.enPausa ?? false),
+              ));
 
   bool get aMedias => enCurso?.aMedias ?? false;
 
@@ -152,6 +158,12 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
 
   /// La pantalla de pago mira ella la licencia al cerrarse: hacerlo antes la cerraría.
   bool pantallaAbierta = false;
+
+  /// Se va a abrir en cuanto haya dónde.
+  bool abriendoPantalla = false;
+
+  /// Y quien la abre ya dijo «Ya pagué» en el aviso.
+  bool yaPagoAlAbrir = false;
 
   /// Termina cuando ya se leyó lo guardado.
   Future<void> get listo => _carga;
@@ -643,7 +655,11 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     while (true) {
       final antes = _contestados;
       final id = c == null || !c.r.mounted ? null : await _idParaPagar(c);
-      final datos = await servidor.miPago(adelantado: adelantado, id: id);
+      final datos = await servidor.miPago(
+        adelantado: adelantado,
+        id: id,
+        pasos: versionDePasos(state.datos?['pasos']),
+      );
       final pago = MiPago.desde(datos);
       if (c == null || !c.r.mounted) return (pago: pago, confirmado: false);
       // Avisó mientras se preguntaba: esta respuesta es de antes y volvería a pedirle que pague.
@@ -660,13 +676,16 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
           'codigos': ?vistos?['codigos'],
           'bancos': ?vistos?['bancos'],
           ...MiPago.sinTarjeta(datos),
+          // Solo los manda si cambiaron.
+          'pasos': ?(datos['pasos'] ?? state.datos?['pasos']),
         });
       }
       if (c.r.mounted) {
         await _verTarjeta(c, datos, pago, adelantado: adelantado);
       }
       if (c.r.mounted) unawaited(enviarPendientes());
-      return (pago: pago, confirmado: confirmado);
+      // Si lo que llegó es una parte, su plan aún no está pagado.
+      return (pago: pago, confirmado: confirmado && pago.partes == null);
     }
   }
 

@@ -39,7 +39,13 @@ import 'diario_pago_test.dart'
 import 'falsos.dart' hide guardado;
 import 'inicio_test.dart' as inicio;
 import 'pago_test.dart'
-    show abrirPago, clave, guardado, pegarYMandar, portapapeles, pulsar;
+    show
+        abrirPago,
+        clave,
+        elegirPago,
+        guardado,
+        pegarYMandar,
+        portapapeles;
 import 'pausa_test.dart' show pausa;
 
 const numero = 'FALSO00000001';
@@ -125,6 +131,7 @@ class Servidor implements PagoRepositorio {
   Future<Map<String, dynamic>> miPago({
     required bool adelantado,
     String? id,
+    String? pasos,
   }) async {
     if (fallo != null) throw fallo!;
     if (id != null && !conId) throw noConoceElId;
@@ -1149,7 +1156,7 @@ void main() {
       await pegarYMandar(tester);
       expect(pago.conIds.single['p_numero'], numero);
       expect(pago.avisados, isEmpty);
-      expect(find.text('Tu pago está apuntado'), findsOneWidget);
+      expect(find.text('Tu pago quedó registrado'), findsOneWidget);
       expect(find.textContaining('Sigue trabajando'), findsOneWidget);
       expect(await guardado(), isNot(contains('0000111122223333')));
     });
@@ -1168,7 +1175,7 @@ void main() {
       await pegarYMandar(tester);
       expect(clave('pago-de-mas'), findsOneWidget);
       expect(find.text('500 CUP'), findsOneWidget);
-      await pulsar(tester, 'empezar-a-pagar');
+      await elegirPago(tester);
       expect(find.text('0000 1111 2222 3333'), findsOneWidget);
       expect(find.textContaining('Sigue trabajando'), findsNothing);
     });
@@ -1180,7 +1187,7 @@ void main() {
       await abrirPago(tester, pago);
       await pegarYMandar(tester);
       expect(pago.avisados, [numero]);
-      expect(find.text('Tu pago está apuntado'), findsOneWidget);
+      expect(find.text('Tu pago quedó registrado'), findsOneWidget);
       expect(find.textContaining('Sigue trabajando'), findsNothing);
     });
 

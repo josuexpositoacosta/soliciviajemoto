@@ -72,9 +72,50 @@ Future<void> abrirPago(
   await pulsar(tester, 'pagar-mi-plan');
 }
 
+bool seVe(String c) => clave(c).evaluate().isNotEmpty;
+
+Future<void> irYVolver(WidgetTester tester) async {
+  salirYVolver(tester);
+  await tester.pumpAndSettle();
+}
+
+/// Hasta «Esto vas a hacer». Si ya lo eligió otra vez, está allí.
+Future<void> elegirPago(
+  WidgetTester tester, {
+  String banco = 'BPA',
+  bool porCodigo = false,
+}) async {
+  if (seVe('elegir-banco')) await pulsar(tester, 'banco-$banco');
+  if (seVe('pagar-con-app')) {
+    await pulsar(tester, porCodigo ? 'pagar-por-codigo' : 'pagar-con-app');
+  }
+  expect(clave('pasos-pago'), findsOneWidget);
+}
+
+/// Hasta «¿Ya pagaste?», por Transfermóvil: un dato por viaje.
+Future<void> hastaLaPregunta(WidgetTester tester, {String banco = 'BPA'}) async {
+  await elegirPago(tester, banco: banco);
+  for (var i = 0; i < 5 && seVe('abrir-transfermovil'); i++) {
+    await pulsar(tester, 'abrir-transfermovil');
+    await irYVolver(tester);
+  }
+  expect(find.text('¿Ya pagaste?'), findsOneWidget);
+}
+
+/// Los datos sueltos, para copiarlos en cualquier orden.
+Future<void> verDatos(WidgetTester tester) async {
+  await pulsar(tester, 'otras-formas');
+  await pulsar(tester, 'copiar-datos');
+}
+
+Future<void> yaEstaPagado(WidgetTester tester) async {
+  if (seVe('otras-formas')) await pulsar(tester, 'otras-formas');
+  await pulsar(tester, 'ya-esta-pagado');
+}
+
 /// Desde el primer paso: pega lo que haya copiado y dice que es su pago.
 Future<void> pegarYMandar(WidgetTester tester) async {
-  await pulsar(tester, 'ya-esta-pagado');
+  await yaEstaPagado(tester);
   await pulsar(tester, 'pegar-sms');
   await pulsar(tester, 'sms-es-mio');
 }
@@ -176,22 +217,18 @@ void main() {
     await abrirPago(tester, pago, telefono: telefono);
     expect(pago.pedidos, [false]);
     expect(find.text('500 CUP'), findsOneWidget);
-    expect(find.text('Paso 1 de 4: prepara'), findsOneWidget);
-    await pulsar(tester, 'empezar-a-pagar');
-    expect(find.text('Paso 2 de 4: rellena'), findsOneWidget);
+    expect(find.text('¿De qué banco es tu tarjeta?'), findsOneWidget);
+    await pulsar(tester, 'banco-BPA');
+    // Sin códigos no hay forma que elegir.
+    expect(find.text('Esto vas a hacer'), findsOneWidget);
     expect(find.text('0000 1111 2222 3333'), findsOneWidget);
 
-    await pulsar(tester, 'copiar-tarjeta');
-    await pulsar(tester, 'copiar-importe');
-    await pulsar(tester, 'copiar-telefono');
+    await hastaLaPregunta(tester);
+    // En el orden en que los pide ese banco.
     expect(copiado, ['0000111122223333', '500', '50000000']);
-    await pulsar(tester, 'abrir-transfermovil');
-    expect(telefono.aperturas, 1);
+    expect(telefono.aperturas, 3);
     // Al volver no se pide otra vez: se le pregunta.
-    salirYVolver(tester);
-    await tester.pumpAndSettle();
     expect(pago.pedidos, [false]);
-    expect(find.text('¿Llegaste a pagar?'), findsOneWidget);
     expect(await guardado(), isNot(contains('0000111122223333')));
     expect(await guardado(), isNot(contains('Titular Inventado')));
   });
@@ -203,9 +240,11 @@ void main() {
       PagoFalso(),
       telefono: TelefonoPagoFalso()..transfermovil = false,
     );
-    await pulsar(tester, 'empezar-a-pagar');
+    await elegirPago(tester);
     expect(clave('sin-transfermovil'), findsOneWidget);
     expect(clave('abrir-transfermovil'), findsNothing);
+    await pulsar(tester, 'copiar-datos');
+    expect(clave('copiar-tarjeta'), findsOneWidget);
   });
 
   testWidgets('«Pegar mi SMS» deja solo el número, y solo él se envía', (
@@ -215,7 +254,7 @@ void main() {
     portapapeles(tester, hay: smsConTelefono);
     final pago = PagoFalso();
     await abrirPago(tester, pago);
-    await pulsar(tester, 'ya-esta-pagado');
+    await yaEstaPagado(tester);
     await pulsar(tester, 'pegar-sms');
     expect(find.text('¿Es este tu pago?'), findsOneWidget);
     expect(find.text('FALSO00000001'), findsOneWidget);
@@ -223,7 +262,7 @@ void main() {
     expect(pago.avisados, isEmpty);
     await pulsar(tester, 'sms-es-mio');
     expect(pago.avisados, ['FALSO00000001']);
-    expect(find.text('Tu pago está apuntado'), findsOneWidget);
+    expect(find.text('Tu pago quedó registrado'), findsOneWidget);
     expect(find.text('0000 1111 2222 3333'), findsNothing);
     expect(clave('comprobar-pago'), findsOneWidget);
   });
@@ -233,7 +272,8 @@ void main() {
   ) async {
     movil(tester);
     await abrirPago(tester, PagoFalso());
-    await pulsar(tester, 'ya-esta-pagado');
+    await yaEstaPagado(tester);
+    await pulsar(tester, 'escribir-numero');
     await tester.ensureVisible(clave('numero-transaccion'));
     await tester.enterText(clave('numero-transaccion'), smsConTelefono);
     await tester.pumpAndSettle();
@@ -245,7 +285,7 @@ void main() {
     movil(tester);
     final pago = PagoFalso();
     await abrirPago(tester, pago);
-    await pulsar(tester, 'ya-esta-pagado');
+    await yaEstaPagado(tester);
     expect(pago.avisados, isEmpty);
     await pulsar(tester, 'no-lo-tengo');
     expect(pago.avisados, [null]);
@@ -277,7 +317,6 @@ void main() {
     await pulsar(tester, 'sms-es-mio');
     expect(pago.avisados, ['FALSO00000001', 'FALSO00000002']);
     expect(find.text('Pago confirmado'), findsOneWidget);
-    expect(find.text('Los 4 pasos, hechos'), findsOneWidget);
     expect(find.textContaining('1 de agosto'), findsOneWidget);
     await pulsar(tester, 'ver-solicitudes');
     expect(clave('titulo-pago'), findsNothing);
@@ -312,7 +351,7 @@ void main() {
     expect(pago.pedidos, [false, true]);
     // Sin tarjeta puesta no se le ofrece pagar.
     expect(find.text('Aún no hay tarjeta donde pagar'), findsOneWidget);
-    expect(clave('empezar-a-pagar'), findsNothing);
+    expect(clave('elegir-banco'), findsNothing);
   });
 
   testWidgets('el aviso lleva a pagar; mientras es gratis no hay ninguno', (
@@ -336,7 +375,7 @@ void main() {
     );
     expect(telefono.recordados, hasLength(2));
     await pulsar(tester, 'aviso-pagar');
-    expect(find.text('Paso 1 de 4: prepara'), findsOneWidget);
+    expect(find.text('¿De qué banco es tu tarjeta?'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     final gratis = TelefonoPagoFalso();
@@ -397,11 +436,11 @@ void main() {
       red: red,
     );
     await pulsar(tester, 'pagar-mi-plan');
-    await pulsar(tester, 'ya-esta-pagado');
+    await yaEstaPagado(tester);
     await pulsar(tester, 'pegar-sms');
     pago.sinRed = true;
     await pulsar(tester, 'sms-es-mio');
-    expect(find.text('Guardado en tu teléfono'), findsOneWidget);
+    expect(clave('se-manda-solo'), findsOneWidget);
     expect(find.text('No pagues otra vez.'), findsOneWidget);
     expect(pago.avisados, isEmpty);
 
@@ -412,7 +451,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(pago.avisados, ['FALSO00000001']);
-    expect(find.text('Tu pago está apuntado'), findsOneWidget);
+    expect(find.text('Tu pago quedó registrado'), findsOneWidget);
   });
 
   for (final brillo in Brightness.values) {
@@ -440,7 +479,7 @@ void main() {
           };
           await abrirPago(tester, pago, escala: escala);
           expect(tester.takeException(), isNull);
-          await tester.ensureVisible(clave('ya-esta-pagado'));
+          await tester.ensureVisible(clave('otras-formas'));
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
         },

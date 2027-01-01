@@ -1,5 +1,6 @@
 /// Los avisos del teléfono antes de vencer: dos como mucho, con lo que ya trajo `abrir_app`. Si hay un viaje, el teléfono
-/// los deja para después (`RecordatorioPago.kt`). Y aparte, uno por cada pago que quedó a medias.
+/// los deja para después (`RecordatorioPago.kt`). Y aparte, uno por cada pago que quedó a medias. Salen aunque se reinicie el
+/// teléfono y no se abra la app.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';

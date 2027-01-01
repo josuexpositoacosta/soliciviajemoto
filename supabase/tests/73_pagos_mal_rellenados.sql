@@ -287,4 +287,4 @@ begin
 end $$;
 
 rollback;
-\echo '✔ 71_pagos_mal_rellenados'
+\echo '✔ 73_pagos_mal_rellenados'

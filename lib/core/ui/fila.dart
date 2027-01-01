@@ -86,7 +86,8 @@ class FilaAccion extends StatelessWidget {
                   height: 24,
                   child: CircularProgressIndicator(strokeWidth: 3),
                 )
-              else if (flecha)
+              // Con la letra muy grande, el sitio es para el texto.
+              else if (flecha && MediaQuery.textScalerOf(context).scale(10) < 18)
                 Icon(Icons.chevron_right, color: p.tenue),
             ],
           ),

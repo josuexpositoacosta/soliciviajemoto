@@ -173,6 +173,8 @@ class AvisoServidor {
     this.motivo,
     this.hasta,
     this.deMas = false,
+    this.pausa,
+    this.falta,
   });
 
   static AvisoServidor? desde(Map<dynamic, dynamic> f) {
@@ -193,6 +195,8 @@ class AvisoServidor {
       motivo: _campo(f, 'motivo'),
       hasta: EnEspera.fechaDe(f['hasta']),
       deMas: f['de_mas'] == true,
+      pausa: _campo(f, 'pausa'),
+      falta: _campo(f, 'falta'),
     );
   }
 
@@ -225,7 +229,16 @@ class AvisoServidor {
 
   /// Lo que debía ya se pagó con otro: este se busca por si pagó dos veces, pero no le deja trabajar ni es lo que debe ahora.
   final bool deMas;
+
+  /// Como [EnEspera.pausa].
+  final String? pausa;
+
+  /// Llegó, pero es una parte: aún falta esto y no dio días.
+  final num? falta;
 }
+
+/// Lo que ya pagó de su plan, si lo paga por partes. Los días llegan al completarlo.
+typedef PartesPago = ({num total, num pagado, num falta, String moneda});
 
 class Plan {
   const new({
@@ -292,6 +305,7 @@ class PagoHecho {
     required this.moneda,
     this.medio,
     this.hasta,
+    this.parte = false,
   });
 
   static PagoHecho? desde(Map<dynamic, dynamic> f) {
@@ -305,6 +319,7 @@ class PagoHecho {
       moneda: moneda,
       medio: _campo(f, 'medio'),
       hasta: EnEspera.fechaDe(f['hasta']),
+      parte: f['parte'] == true,
     );
   }
 
@@ -313,6 +328,9 @@ class PagoHecho {
   final String moneda;
   final String? medio;
   final DateTime? hasta;
+
+  /// Contó para su plan, pero no lo completó: no dio días.
+  final bool parte;
 }
 
 class MiPago {
@@ -337,6 +355,7 @@ class MiPago {
     this.contactos = const [],
     this.whatsapp,
     this.historial = const [],
+    this.partes,
   });
 
   factory desde(Map<String, dynamic> f) {
@@ -374,13 +393,23 @@ class MiPago {
       contactos: _filas(f['contactos'], ContactoAyuda.desde),
       whatsapp: _campo(f, 'whatsapp'),
       historial: _filas(f['historial'], PagoHecho.desde),
+      partes: switch (f['partes']) {
+        {
+          'total': final num total,
+          'pagado': final num pagado,
+          'falta': final num falta,
+          'moneda': final String moneda,
+        } =>
+          (total: total, pagado: pagado, falta: falta, moneda: moneda),
+        _ => null,
+      },
     );
   }
 
   static const _seGuarda = {
     'gratis', 'debe', 'deuda', 'plan', 'despues', 'vence', 'para', //
     'estado', 'motivo', 'confirmacion', 'buscar_h', 'codigos', 'bancos',
-    'avisos', 'contactos', 'whatsapp', 'historial',
+    'avisos', 'contactos', 'whatsapp', 'historial', 'pasos', 'partes',
   };
 
   static List<String> _cifras(Object? lista) => [
@@ -459,6 +488,9 @@ class MiPago {
   final String? whatsapp;
   final List<PagoHecho> historial;
 
+  /// Con ellas, el importe de [plan] es lo que falta. null: no hay ninguna pagada, o el servidor no lo dice.
+  final PartesPago? partes;
+
   /// Está todo lo que hace falta para pagar: cuánto y a dónde.
   bool get sePuedePagar => cobro?.tarjeta != null && plan != null && !gratis;
 
@@ -488,6 +520,7 @@ class MiPago {
     contactos: contactos,
     whatsapp: whatsapp,
     historial: historial,
+    partes: partes,
   );
 
   bool get enRevision => revisando(estado);
@@ -513,6 +546,7 @@ class MiPago {
     contactos: contactos,
     whatsapp: whatsapp,
     historial: historial,
+    partes: partes,
   );
 }
 
@@ -526,6 +560,7 @@ class ResultadoAviso {
     this.id,
     this.corto,
     this.deMas = false,
+    this.falta,
   });
 
   /// Uno desconocido cuenta como que el servidor lo tiene. Lanza [FormatException] si no trae ninguno.
@@ -543,10 +578,15 @@ class ResultadoAviso {
       motivo: _campo(f, 'motivo'),
       espera: paso == null
           ? null
-          : EnEspera(paso, antes: EnEspera.fechaDe(f['antes'])),
+          : EnEspera(
+              paso,
+              antes: EnEspera.fechaDe(f['antes']),
+              pausa: _campo(f, 'pausa'),
+            ),
       id: _campo(f, 'id'),
       corto: _campo<num>(f, 'aviso')?.toInt(),
       deMas: f['de_mas'] == true,
+      falta: _campo(f, 'falta'),
     );
   }
 
@@ -566,6 +606,9 @@ class ResultadoAviso {
 
   /// Como [AvisoServidor.deMas].
   final bool deMas;
+
+  /// Como [AvisoServidor.falta]: confirmado, y aun así el plan no está pagado.
+  final num? falta;
 
   bool get confirmado => estado == 'confirmado';
   bool get cerrado => estado == 'cerrado';

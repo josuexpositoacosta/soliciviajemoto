@@ -124,6 +124,7 @@ class Servidor implements PagoRepositorio {
   Future<Map<String, dynamic>> miPago({
     required bool adelantado,
     String? id,
+    String? pasos,
   }) async {
     if (id != null) throw fallo ?? noConoceElId;
     final ahora = datos;
@@ -168,6 +169,7 @@ class ServidorConId implements ServidorAvisos {
   Future<Map<String, dynamic>> miPago({
     required bool adelantado,
     String? id,
+    String? pasos,
   }) async => {};
 
   @override

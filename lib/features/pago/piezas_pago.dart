@@ -1,47 +1,15 @@
-/// Las piezas de «Tu pago»: la barra de los 4 pasos, el aviso grande, los datos, y los pasos numerados con su «Copiar».
+/// Las piezas de «Tu pago»: el aviso grande, los datos y los pasos numerados. Las que guían al pagar, en `piezas_guia.dart`.
 library;
 
 import 'package:flutter/material.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
 import 'package:soliciviajemoto/core/ui/boton.dart';
+import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
     show TonoNota;
 
 const huecoPago = SizedBox(height: Medidas.sm);
-
-/// «Paso 2 de 4: rellena» y su barra. [paso] 5: los cuatro, hechos.
-class BarraPago extends StatelessWidget {
-  const new(this.paso, {super.key});
-
-  final int paso;
-
-  static const _nombres = ['prepara', 'rellena', 'avisa', 'confirma'];
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Medidas.sm),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          paso > _nombres.length
-              ? 'Los 4 pasos, hechos'
-              : 'Paso $paso de 4: ${_nombres[paso - 1]}',
-          key: const Key('paso-pago'),
-          style: const TextStyle(
-            fontSize: Letra.pequeno,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: Medidas.s),
-        ExcludeSemantics(
-          child: ProgresoPasos(paso: paso, total: 4, hechosEnVerde: true),
-        ),
-      ],
-    ),
-  );
-}
 
 /// Cómo está el pago, en grande: icono, título y una frase. El lector de pantalla lo dice al cambiar.
 class EstadoPago extends StatelessWidget {
@@ -51,12 +19,16 @@ class EstadoPago extends StatelessWidget {
     required this.texto,
     super.key,
     this.tono = TonoNota.exito,
+    this.centrado = false,
   });
 
   final IconData icono;
   final String titulo;
   final String texto;
   final TonoNota tono;
+
+  /// Ocupa la pantalla: no hay nada más que hacer.
+  final bool centrado;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +38,24 @@ class EstadoPago extends StatelessWidget {
       TonoNota.aviso => (p.primarioSuave, p.primarioTexto),
       TonoNota.error => (p.peligroSuave, p.peligro),
     };
+    if (centrado) {
+      return Semantics(
+        container: true,
+        liveRegion: true,
+        child: MensajeCentrado(
+          key: const Key('estado-pago'),
+          icono: icono,
+          titulo: titulo,
+          detalle: texto,
+          tono: switch (tono) {
+            TonoNota.exito => Tono.exito,
+            TonoNota.aviso => Tono.primario,
+            TonoNota.error => Tono.peligro,
+          },
+          claveTitulo: const Key('titulo-pago'),
+        ),
+      );
+    }
     return Semantics(
       container: true,
       liveRegion: true,
@@ -156,7 +146,13 @@ class DatosDelPago extends StatelessWidget {
   Widget build(BuildContext context) => Tarjeta(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: datos,
+      children: [
+        for (final (i, d) in datos.indexed) ...[
+          if (i > 0)
+            Divider(height: 1, thickness: 1, color: Paleta.de(context).borde),
+          d,
+        ],
+      ],
     ),
   );
 }
@@ -264,103 +260,29 @@ class PasoNumerado extends StatelessWidget {
   }
 }
 
-/// Una casilla de Transfermóvil que hay que marcar allí; aquí se apunta para no olvidarla. Se toca la fila entera.
-class CasillaPago extends StatelessWidget {
-  const new({
-    required this.titulo,
-    required this.detalle,
-    required this.marcada,
-    required this.alCambiar,
-    super.key,
-  });
-
-  final String titulo;
-  final String detalle;
-  final bool marcada;
-  final VoidCallback alCambiar;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Paleta.de(context);
-    return MergeSemantics(
-      child: Semantics(
-        checked: marcada,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Medidas.radioS),
-          onTap: alCambiar,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Medidas.altoToque),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 28,
-                  child: Icon(
-                    marcada ? Icons.check_box : Icons.check_box_outline_blank,
-                    color: marcada ? p.exito : p.tenue,
-                    size: 26,
-                  ),
-                ),
-                const SizedBox(width: Medidas.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        titulo,
-                        style: const TextStyle(
-                          fontSize: Letra.cuerpo,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        detalle,
-                        style: TextStyle(
-                          fontSize: Letra.pequeno,
-                          fontWeight: FontWeight.w500,
-                          color: p.tenue,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Un título corto encima de una lista.
 class TituloPago extends StatelessWidget {
-  const new(this.texto, {super.key, this.icono});
+  const new(this.texto, {super.key, this.grande = false});
 
   final String texto;
-  final IconData? icono;
+
+  /// La pregunta o el paso de la pantalla, y no el título de una lista.
+  final bool grande;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: Medidas.s),
-    child: Row(
-      children: [
-        if (icono != null) ...[
-          Icon(icono, size: 22, color: Paleta.de(context).primarioTexto),
-          const SizedBox(width: Medidas.s),
-        ],
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(
-              texto,
-              style: const TextStyle(
-                fontSize: Letra.cuerpo,
+    child: Semantics(
+      header: true,
+      child: Text(
+        texto,
+        style: grande
+            ? Letra.titular(Letra.subtitulo)
+            : const TextStyle(
+                fontSize: Letra.grande,
                 fontWeight: FontWeight.w700,
               ),
-            ),
-          ),
-        ),
-      ],
+      ),
     ),
   );
 }

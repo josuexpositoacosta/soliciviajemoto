@@ -173,40 +173,31 @@ class ConfirmaSms extends ConsumerWidget {
               '¿Es este tu pago?',
               soloNumero
                   ? 'Compáralo con tu SMS, letra a letra. Se confunden el 0 y la O.'
-                  : 'Mira el importe y la fecha.',
+                  : noCuadra.isEmpty
+                  ? 'Mira el importe y la fecha.'
+                  // Lo que pasa con el dinero se le dice al quedar registrado.
+                  : [
+                      for (final (_, texto) in noCuadra)
+                        '${texto.split('. ').first}.',
+                    ].join(' '),
             ),
-            for (final (que, texto) in noCuadra) ...[
-              Nota(
-                key: Key('sms-${que.name}'),
-                texto: texto,
-                icono: que == Desajuste.otraTarjeta
-                    ? Icons.credit_card
-                    : Icons.warning,
-                tono: que == Desajuste.otraTarjeta
-                    ? TonoNota.error
-                    : TonoNota.aviso,
-              ),
-              huecoPago,
-            ],
-            Tarjeta(
-              key: const Key('sms-datos'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (sms.importe case final importe?)
-                    DatoPago(
-                      'Importe',
-                      dinero(importe, moneda),
-                      grande: true,
-                    ),
-                  if (sms.fecha case final fecha?)
-                    DatoPago('Fecha', fechaLargaTexto(fecha, ahora)),
-                  if (sms.tarjetaFin case final fin?)
-                    DatoPago('Tarjeta', 'termina en $fin'),
-                  DatoPago('Número', sms.numero),
-                ],
-              ),
-            ),
+            DatosDelPago(key: const Key('sms-datos'), [
+              if (sms.importe case final importe?)
+                DatoPago(
+                  noCuadra.isEmpty ? 'Importe' : 'Pagaste',
+                  dinero(importe, moneda),
+                  grande: true,
+                ),
+              if (debe != null && noCuadra.isNotEmpty)
+                DatoPago('Tu plan', dinero(debe, monedaDebe ?? 'CUP')),
+              if (sms.tarjetaFin case final fin?)
+                DatoPago('Tarjeta', 'termina en $fin'),
+              if (mal?.tarjetaFin != null && tarjetaNuestra != null)
+                DatoPago('La nuestra', 'termina en $tarjetaNuestra'),
+              if (sms.fecha case final fecha?)
+                DatoPago('Fecha', fechaLargaTexto(fecha, ahora)),
+              DatoPago('Número', sms.numero),
+            ]),
             huecoPago,
             Nota(
               texto: espera.origen == 'lista'
@@ -343,7 +334,7 @@ class ConfirmaSms extends ConsumerWidget {
             mensaje(
               Icons.schedule,
               'Ya no podemos leer ese SMS',
-              'Android solo deja unos minutos. El mensaje sigue en tu teléfono.',
+              'El mensaje sigue en tu teléfono. Si ya pagaste, no pagues otra vez.',
             ),
             tranquilo,
             huecoPago,
@@ -436,14 +427,12 @@ class ConfirmaSms extends ConsumerWidget {
     );
     return PantallaConPie(
       enBarra: true,
+      centrado: true,
       cabecera: const Cabecera(
         titulo: 'Tu pago',
         accion: BotonAyuda(guia: guiaSms, vidrio: false),
       ),
-      cuerpo: [
-        const BarraPago(4),
-        ...cuerpo,
-      ],
+      cuerpo: cuerpo,
       pie: pie,
     );
   }

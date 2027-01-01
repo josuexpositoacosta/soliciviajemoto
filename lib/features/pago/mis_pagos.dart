@@ -17,6 +17,8 @@ class PagoDeAntes {
     this.motivo,
     this.deMas = false,
     this.efectivo = false,
+    this.parte = false,
+    this.falta,
   });
 
   /// Sin repetirse en la lista.
@@ -33,8 +35,15 @@ class PagoDeAntes {
   final bool deMas;
   final bool efectivo;
 
+  /// Contó para su plan sin completarlo: no dio días.
+  final bool parte;
+
+  /// Lo que falta todavía tras esa parte. null: ya se completó, o no es una parte.
+  final num? falta;
+
   /// Sigue abierto: «Tu pago» tiene algo que decir de él.
-  bool get abierto => paso.loTiene || paso == PasoEspera.rechazado;
+  bool get abierto =>
+      paso.loTiene || paso == PasoEspera.rechazado || falta != null;
 }
 
 /// Una página de `mis_avisos_pago`.
@@ -68,23 +77,42 @@ List<PagoDeAntes> pagosDeAntes({
       if (a.hasta case final hasta?) hasta,
   ];
   final ultimo = mas ? avisos.lastOrNull?.en : null;
+  // Una parte no dice «hasta»: su aviso es el primero sin él de antes de contarse. De ahí sale cuánto llegó; el aviso lleva lo que debía.
+  final partes = [...?visto?.historial.where((h) => h.parte && h.medio == 'transferencia')]
+    ..sort((a, b) => a.en.compareTo(b.en));
+  final deParte = <String, PagoHecho>{};
+  for (final a in avisos.reversed) {
+    final en = a.en;
+    if (a.paso != PasoEspera.confirmado || a.hasta != null || en == null) {
+      continue;
+    }
+    final h = partes.where((h) => !h.en.isBefore(en)).firstOrNull;
+    if (h == null) continue;
+    deParte[a.id] = h;
+    partes.remove(h);
+  }
   final lista = [
     for (final a in avisos)
       if (a.paso != PasoEspera.empezado && !aqui.contains(a.id))
         PagoDeAntes(
           clave: a.id,
           paso: a.paso,
-          importe: a.importe,
+          importe: a.falta != null || deParte[a.id] != null
+              ? deParte[a.id]?.importe
+              : a.importe,
           moneda: a.moneda,
           en: a.en,
           corto: a.corto,
           hasta: a.hasta,
           motivo: a.motivo,
           deMas: a.deMas,
+          parte: a.falta != null || deParte[a.id] != null,
+          falta: a.falta,
         ),
     for (final h in visto?.historial ?? const <PagoHecho>[])
       // Con su aviso delante no se repite. Los más viejos que lo cargado salen al llegar allí.
       if (!confirmados.any((c) => c == h.hasta) &&
+          !deParte.containsValue(h) &&
           (ultimo == null || h.en.isAfter(ultimo)))
         PagoDeAntes(
           clave: 'hecho-${h.en.toIso8601String()}',
@@ -94,6 +122,7 @@ List<PagoDeAntes> pagosDeAntes({
           en: h.en,
           hasta: h.hasta,
           efectivo: h.medio == 'efectivo',
+          parte: h.parte,
         ),
   ];
   final orden = {for (final (i, p) in lista.indexed) p.clave: i};

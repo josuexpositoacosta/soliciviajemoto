@@ -26,8 +26,6 @@ class AvisosFirebase : FirebaseMessagingService() {
             if (FirebaseApp.getApps(this).isNotEmpty()) FirebaseMessaging.getInstance().deleteToken()
             return
         }
-        // Con la app delante ya lo cuenta la pantalla.
-        if (CanalTurno.pantalla?.aLaVista == true) return
         val tipo = mensaje.data["tipo"]
         // Uno que esta versión no conoce no se enseña.
         val aviso = CanalAvisos.AVISOS[tipo] ?: return
@@ -35,8 +33,11 @@ class AvisosFirebase : FirebaseMessagingService() {
             // Los recordatorios de antes ya no dicen la verdad. Si falta alguno, se vuelve a poner al abrir la app.
             // Con «pago_mal» y «pago_parte» se quedan: el plan vence cuando vencía, y quien no abra la app tiene que enterarse.
             RecordatorioPago.programar(this, emptyList())
-            RecordatorioPago.programarPago(this, null)
         }
+        // Ese pago ya llegó: no le queda nada a medias.
+        if (tipo == "pago" || tipo == "pago_parte") RecordatorioPago.programarPago(this, null)
+        // Con la app delante ya lo cuenta la pantalla.
+        if (CanalTurno.pantalla?.aLaVista == true) return
         Alarmas.mostrar(
             this,
             if (aviso.delPlan) RecordatorioPago.CANAL else CANAL,
@@ -110,7 +111,7 @@ class CanalAvisos(private val contexto: Context, motor: FlutterEngine) {
         private const val ENCENDIDOS = "encendidos"
         const val ABRIR = "com.josuexpositoacosta.soliciviajemoto.ABRIR_AVISO."
 
-        /** 7300 a 7303 son del turno y 7401 a 7404, del pago y las actividades. La ayuda sustituye a la que pone Dart, para no salir dos veces. */
+        /** 7300 a 7303 son del turno y 7401 a 7404, del pago y las actividades, y 7415 y 7416, de pagar paso a paso. La ayuda sustituye a la que pone Dart, para no salir dos veces. */
         val AVISOS = mapOf(
             "pedido" to Textos(7411, "Te eligió un cliente", "Toca para ver su solicitud."),
             "viaje" to Textos(7411, "Te eligieron para un viaje", "Un cliente aceptó tu precio. Toca para verlo."),

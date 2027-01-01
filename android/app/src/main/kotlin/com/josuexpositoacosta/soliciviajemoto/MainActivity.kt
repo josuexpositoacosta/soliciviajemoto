@@ -24,6 +24,7 @@ import java.io.IOException
  */
 class MainActivity : FlutterActivity() {
     private var alResponder: (() -> Unit)? = null
+    private var alLlamar: (() -> Unit)? = null
     private var alActivar: ((Boolean?) -> Unit)? = null
     private var alPreguntar: ((Boolean?, String?) -> Unit)? = null
     private var alElegir: ((Boolean, Uri?) -> Unit)? = null
@@ -46,6 +47,7 @@ class MainActivity : FlutterActivity() {
     private fun mirarOrden(orden: Intent) {
         if (orden.action == ServicioTurno.ABRIR_AYUDA) ServicioTurno.tocaronAyuda()
         CanalAvisos.mirarOrden(orden)
+        AvisoPasos.mirarOrden(this, orden)
     }
 
     override fun onStart() {
@@ -77,6 +79,8 @@ class MainActivity : FlutterActivity() {
         CanalSms(applicationContext, flutterEngine)
         CanalFoto(applicationContext, flutterEngine)
         CanalAvisos(applicationContext, flutterEngine)
+        CanalPasos(applicationContext, flutterEngine)
+        CanalSalir(applicationContext, flutterEngine)
         // El motor puede vivir más que esta pantalla: lo que sigue va con el contexto de la app.
         val contexto = applicationContext
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "soliciviajemoto/actividades")
@@ -112,13 +116,25 @@ class MainActivity : FlutterActivity() {
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), PEDIR_NOTIFICACIONES)
     }
 
+    /** Pide el permiso de llamar, para salir del banco, y avisa al contestar, sea lo que sea. */
+    fun pedirLlamar(alResponder: () -> Unit) {
+        alLlamar?.invoke()
+        alLlamar = alResponder
+        requestPermissions(arrayOf(Manifest.permission.CALL_PHONE), PEDIR_LLAMAR)
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
-        if (requestCode != PEDIR_NOTIFICACIONES) {
-            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-            return
+        when (requestCode) {
+            PEDIR_NOTIFICACIONES -> {
+                alResponder?.invoke()
+                alResponder = null
+            }
+            PEDIR_LLAMAR -> {
+                alLlamar?.invoke()
+                alLlamar = null
+            }
+            else -> super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         }
-        alResponder?.invoke()
-        alResponder = null
     }
 
     /** El cuadro de Google para la «Precisión de ubicación»: true si aceptó, false si no, null si no se pudo enseñar. */
@@ -206,6 +222,8 @@ class MainActivity : FlutterActivity() {
         // Nadie va a contestar ya: que Dart no se quede esperando.
         alResponder?.invoke()
         alResponder = null
+        alLlamar?.invoke()
+        alLlamar = null
         alActivar?.invoke(null)
         alActivar = null
         responderSms(null, null)
@@ -219,6 +237,7 @@ class MainActivity : FlutterActivity() {
         const val PEDIR_PRECISION = 7302
         const val PEDIR_SMS = 7303
         const val PEDIR_FOTO = 7304
+        const val PEDIR_LLAMAR = 7305
         val motores: FlutterEngineCache get() = FlutterEngineCache.getInstance()
 
         /** Dónde está el mapa dentro del APK (va sin comprimir) y dónde guardar la copia, que no entra en la copia de seguridad. */

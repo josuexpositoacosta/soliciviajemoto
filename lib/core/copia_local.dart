@@ -75,6 +75,9 @@ enum ParteCopia {
   /// A dónde se paga y cuándo se vio (`TarjetaGuardada`): vale unos días sin internet.
   tarjetaPago,
 
+  /// Con qué banco y de qué forma paga, y por qué paso iba (`EleccionPago`).
+  formaPago,
+
   /// Si falta comprobar el número y hasta cuándo.
   numero,
 

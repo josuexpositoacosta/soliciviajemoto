@@ -22,6 +22,9 @@ abstract final class PasoPago {
 
   /// Por código: lo que ya marcó.
   static const codigoEntrar = 'codigo_entrar';
+
+  /// Dijo que ya está dentro de su banco.
+  static const codigoDentro = 'codigo_dentro';
   static const codigoTransferir = 'codigo_transferir';
   static const codigoSalir = 'codigo_salir';
 
@@ -619,7 +622,7 @@ class FichaPago {
           ? null
           : () => a.numero,
       porMandar: porMandar || faltaNumero,
-      espera: () => rechazado ? null : EnEspera(a.paso, antes: a.antes),
+      espera: () => rechazado ? null : EnEspera(a.paso, antes: a.antes, pausa: a.pausa),
       soloVista: false,
       deMas: a.deMas,
     );

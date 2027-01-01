@@ -99,7 +99,22 @@ class Licencia {
   bool get valida => estado == EstadoLicencia.activa && esteTelefono;
 
   /// El servidor busca su pago: trabaja mientras tanto y no se le pide que pague.
-  bool get esperando => valida && (espera?.loTiene ?? false);
+  bool get esperando =>
+      valida && (espera?.loTiene ?? false) && !espera!.enPausa;
+
+  /// Trabaja con los días que le quedan, y después ese pago lo deja en pausa si no se aclara.
+  bool get porAclarar => esperando && espera!.pausa != null;
+
+  /// El texto que manda el servidor para quien está en pausa por su pago. null: no manda ninguno.
+  String? get porSuPago {
+    final texto = motivo?.trim() ?? '';
+    return texto.isEmpty ||
+            !const {'sin_pagar', 'pago_en_revision'}.contains(enPausaPor)
+        ? null
+        : texto.endsWith('.')
+        ? texto
+        : '$texto.';
+  }
 
   /// Ya puede pagar lo que le toca.
   bool sePaga(DateTime ahora) {

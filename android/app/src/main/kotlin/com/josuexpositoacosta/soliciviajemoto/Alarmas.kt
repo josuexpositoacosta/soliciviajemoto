@@ -7,10 +7,22 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.os.Build
+import android.os.SystemClock
+import android.provider.Settings
+import kotlin.math.abs
 
 /** Lo común de los avisos que salen con la app cerrada: la notificación y, si se ponen por adelantado, la alarma. */
 object Alarmas {
+    /** Cuándo se escribió, por el reloj ([PARED]) y por el contador, que no cambia al poner la hora. */
+    private const val PARED = "pared"
+    private const val ENCENDIDO = "encendido"
+    private const val ARRANQUE = "arranque"
+
+    /** Lo que baila el reloj sin que nadie lo toque. */
+    private const val MARGEN_MS = 60_000L
+
     /**
      * Una notificación que abre la app. Sustituye a la que tenga el mismo [numero] y la misma [etiqueta]. [canal]: como se
      * llama y lo que se lee en los ajustes del teléfono. [urgente]: asoma por arriba. [orden]: la que abre la app, si no es la normal.
@@ -77,4 +89,26 @@ object Alarmas {
             datos,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+
+    /** Lo que se ha movido el reloj a mano desde [anotarHora]: los avisos se mueven igual y salen en su momento. */
+    fun salto(contexto: Context, datos: SharedPreferences, ahora: Long): Long {
+        // Reiniciado, no se sabe: vale la hora guardada.
+        if (datos.getInt(ARRANQUE, -1) != arranque(contexto)) return 0
+        val pasado = SystemClock.elapsedRealtime() - datos.getLong(ENCENDIDO, 0)
+        val salto = ahora - datos.getLong(PARED, 0) - pasado
+        return if (abs(salto) < MARGEN_MS) 0 else salto
+    }
+
+    fun anotarHora(contexto: Context, datos: SharedPreferences, escribir: SharedPreferences.Editor, ahora: Long) {
+        // Recién encendido con el reloj por detrás de lo último visto: se quedó sin pila y aún no se ha puesto en hora.
+        // Ponerlo bien no será un salto.
+        if (datos.getInt(ARRANQUE, -1) == arranque(contexto) || ahora >= datos.getLong(PARED, 0)) {
+            escribir.putLong(PARED, ahora)
+                .putLong(ENCENDIDO, SystemClock.elapsedRealtime())
+                .putInt(ARRANQUE, arranque(contexto))
+        }
+    }
+
+    /** Cuántas veces se ha encendido el teléfono. */
+    fun arranque(contexto: Context) = Settings.Global.getInt(contexto.contentResolver, Settings.Global.BOOT_COUNT, 0)
 }

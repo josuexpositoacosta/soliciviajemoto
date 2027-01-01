@@ -22,7 +22,9 @@ import 'falsos.dart' hide guardado;
 import 'falsos.dart' as falsos show guardado;
 import 'inicio_test.dart' as inicio;
 import 'pago_servidor_test.dart' show buscando, porPagar;
-import 'pago_test.dart' show clave, guardado, portapapeles, pulsar;
+import 'pago_test.dart' as pagos show hastaLaPregunta;
+import 'pago_test.dart'
+    show clave, guardado, portapapeles, pulsar, yaEstaPagado;
 import 'pantallas_pago_test.dart' show Pago, activa, numero;
 import 'pausa_test.dart' show pausa;
 
@@ -75,13 +77,7 @@ void main() {
 
   Future<void> hastaLaPregunta(WidgetTester tester) async {
     await pulsar(tester, 'pagar-mi-plan');
-    await pulsar(tester, 'empezar-a-pagar');
-    for (final dato in ['tarjeta', 'importe', 'telefono']) {
-      await pulsar(tester, 'copiar-$dato');
-    }
-    await pulsar(tester, 'abrir-transfermovil');
-    salirYVolver(tester);
-    await tester.pumpAndSettle();
+    await pagos.hastaLaPregunta(tester);
   }
 
   group('a qué hora se recuerda', () {
@@ -260,7 +256,7 @@ void main() {
       await pulsar(tester, 'pagar-mi-plan');
       expect(clave('pasos-luego'), findsOneWidget);
       await pulsar(tester, 'buscar-pago');
-      await pulsar(tester, 'marcar');
+      await pulsar(tester, 'abrir-transfermovil');
       lector.llegaTexto(smsLista);
       await tester.pumpAndSettle();
       await pulsar(tester, 'sms-es-mio');
@@ -281,9 +277,8 @@ void main() {
       await pulsar(tester, 'si-pague');
       await pulsar(tester, 'comprobar-pago');
       await pulsar(tester, 'buscar-pago');
-      expect(clave('buscar-luego'), findsNothing);
-      await pulsar(tester, 'marcar');
-      await pulsar(tester, 'buscar-luego');
+      await pulsar(tester, 'abrir-transfermovil');
+      await pulsar(tester, 'ahora-no');
       expect(clave('pasos-luego'), findsOneWidget);
     });
 
@@ -295,24 +290,18 @@ void main() {
         ..respuesta = {'estado': 'rechazado', 'motivo': 'Motivo inventado'};
       await abrir(tester, pago);
       await pulsar(tester, 'pagar-mi-plan');
-      await pulsar(tester, 'ya-esta-pagado');
+      await yaEstaPagado(tester);
       await pulsar(tester, 'pegar-sms');
       await pulsar(tester, 'sms-es-mio');
       await pulsar(tester, 'pagar-tras-rechazo');
-      await pulsar(tester, 'empezar-a-pagar');
-      for (final dato in ['tarjeta', 'importe', 'telefono']) {
-        await pulsar(tester, 'copiar-$dato');
-      }
-      await pulsar(tester, 'abrir-transfermovil');
-      salirYVolver(tester);
-      await tester.pumpAndSettle();
+      await pagos.hastaLaPregunta(tester);
       pago
         ..respuesta = {'estado': 'en_revision', 'espera': 'esperando'}
         ..datos = buscando([
           {'id': 'x9', 'estado': 'esperando'},
         ]);
       await pulsar(tester, 'no-se');
-      expect(find.text('No pagues otra vez todavía'), findsOneWidget);
+      expect(clave('titulo-buscar'), findsOneWidget);
       expect(clave('sigues-trabajando'), findsNothing);
       await pulsar(tester, 'ahora-no');
       expect(find.text('Sigue trabajando'), findsNothing);
@@ -534,7 +523,7 @@ void main() {
       expect(find.text('Tienes un pago a medias'), findsOneWidget);
       expect(clave('mandar-y-salir'), findsNothing);
       await pulsar(tester, 'terminar-pago');
-      expect(find.text('¿Llegaste a pagar?'), findsOneWidget);
+      expect(find.text('¿Ya pagaste?'), findsOneWidget);
     });
 
     testWidgets('sin nada pendiente, la pregunta de siempre', (tester) async {

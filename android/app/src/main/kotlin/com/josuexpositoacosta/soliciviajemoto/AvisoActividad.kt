@@ -4,12 +4,9 @@ import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.SystemClock
-import android.provider.Settings
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import kotlin.math.abs
 
 /**
  * «Avisarme antes» de una actividad. Los avisos se guardan aquí y solo hay una alarma, la del que toca antes: no se
@@ -28,14 +25,6 @@ class AvisoActividad : BroadcastReceiver() {
         private const val GUARDADO = "actividades"
         private const val AVISOS = "avisos"
 
-        /** Cuándo se escribió, por el reloj ([PARED]) y por el contador, que no cambia al poner la hora. */
-        private const val PARED = "pared"
-        private const val ENCENDIDO = "encendido"
-        private const val ARRANQUE = "arranque"
-
-        /** Lo que baila el reloj sin que nadie lo toque. */
-        private const val MARGEN_MS = 60_000L
-
         /** Los pendientes pasan a ser [avisos]: `clave`, `ms`, `hasta` (después ya no se dice), `titulo` y `texto`. */
         fun programar(contexto: Context, avisos: List<Map<String, Any>>) {
             // Lo que ya tocaba sale antes de cambiarlo.
@@ -52,7 +41,7 @@ class AvisoActividad : BroadcastReceiver() {
 
         private fun revisar(contexto: Context) {
             val ahora = System.currentTimeMillis()
-            val salto = salto(contexto, ahora)
+            val salto = Alarmas.salto(contexto, datos(contexto), ahora)
             val quedan = mutableListOf<JSONObject>()
             for (a in leer(contexto)) {
                 val hora = a.getLong("ms") + salto
@@ -67,27 +56,11 @@ class AvisoActividad : BroadcastReceiver() {
             guardar(contexto, quedan)
         }
 
-        /** Lo que se ha movido el reloj a mano desde la última vez: los avisos se mueven igual y salen en su momento. */
-        private fun salto(contexto: Context, ahora: Long): Long {
-            val datos = datos(contexto)
-            // Reiniciado, no se sabe: vale la hora guardada.
-            if (datos.getInt(ARRANQUE, -1) != arranque(contexto)) return 0
-            val pasado = SystemClock.elapsedRealtime() - datos.getLong(ENCENDIDO, 0)
-            val salto = ahora - datos.getLong(PARED, 0) - pasado
-            return if (abs(salto) < MARGEN_MS) 0 else salto
-        }
-
         private fun guardar(contexto: Context, avisos: List<JSONObject>) {
             val ahora = System.currentTimeMillis()
             val datos = datos(contexto)
             val escribir = datos.edit().putString(AVISOS, JSONArray(avisos).toString())
-            // Recién encendido con el reloj por detrás de lo último visto: se quedó sin pila y aún no se ha puesto en hora.
-            // Ponerlo bien no será un salto.
-            if (datos.getInt(ARRANQUE, -1) == arranque(contexto) || ahora >= datos.getLong(PARED, 0)) {
-                escribir.putLong(PARED, ahora)
-                    .putLong(ENCENDIDO, SystemClock.elapsedRealtime())
-                    .putInt(ARRANQUE, arranque(contexto))
-            }
+            Alarmas.anotarHora(contexto, datos, escribir, ahora)
             escribir.apply()
             val orden = Alarmas.orden(contexto, 0, Intent(contexto, AvisoActividad::class.java))
             val primera = avisos.minOfOrNull { it.getLong("ms") }
@@ -102,8 +75,5 @@ class AvisoActividad : BroadcastReceiver() {
         }
 
         private fun datos(contexto: Context) = contexto.getSharedPreferences(GUARDADO, Context.MODE_PRIVATE)
-
-        private fun arranque(contexto: Context) =
-            Settings.Global.getInt(contexto.contentResolver, Settings.Global.BOOT_COUNT, 0)
     }
 }

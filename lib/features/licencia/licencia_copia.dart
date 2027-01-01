@@ -77,7 +77,7 @@ class CopiaLicencia {
     arranque: contador,
   );
 
-  /// El servidor busca su pago. A quien estaba en el margen ya no se le cuenta la fecha, como hace el servidor.
+  /// El servidor busca su pago. A quien estaba en el margen ya no se le cuenta la fecha, como hace el servidor, salvo que ese pago lo pare.
   CopiaLicencia conEspera(EnEspera espera) {
     final s = servidor;
     if (s == null || !s.valida || !espera.loTiene) return this;
@@ -89,7 +89,7 @@ class CopiaLicencia {
         esteTelefono: s.esteTelefono,
         motivo: s.motivo,
         causa: s.causa,
-        pagarAntes: s.dias <= 0 ? null : s.pagarAntes,
+        pagarAntes: s.dias <= 0 && espera.pausa == null ? null : s.pagarAntes,
         cobroDesde: s.cobroDesde,
         espera: espera,
       ),
