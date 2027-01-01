@@ -278,6 +278,12 @@ end $$;
 do $$
 declare r jsonb;
 begin
+  -- Si además pagó a otra tarjeta, cuenta una vez, en lo de la tarjeta.
+  perform pg_temp.limpio();
+  perform pg_temp.falso('a1', '53'), pg_temp.falso('a1', '54');
+  perform pg_temp.avisa('a1', '52', '9999');
+  r := public.resumen_pagos();
+  assert (r ->> 'espera_otra_tarjeta')::int = 1 and (r ->> 'espera_vencida')::int = 1 and not r ? 'espera_avisos_falsos', r::text;
   -- «Seguir», y después corregir el número: sigue.
   perform pg_temp.limpio();
   perform pg_temp.falso('a1', '74'), pg_temp.falso('a1', '75');
