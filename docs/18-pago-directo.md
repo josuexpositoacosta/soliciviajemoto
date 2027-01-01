@@ -29,12 +29,14 @@ lo sabe por el SMS de quien paga, que trae el importe y el final de la tarjeta.
 | La moneda | Puede fallar o llegar en otra cuenta | Lo dice y pasa a control |
 | No marcó «El destinatario recibe mi número» | Llega, sin saberse de quién | Se une por el número de transacción del SMS del conductor |
 
-**Reglas decididas por Josué (1-1-2027).** Las tres se pueden cambiar desde control:
+**Reglas decididas por Josué (1-1-2027).** Se pueden cambiar desde control, salvo el bloqueo:
 
 - **Pagó a otra tarjeta:** queda en pausa hasta que se resuelva en control, si ya le tocaba pagar. Quien aún tiene días los conserva. Una tarjeta nuestra
   retirada hace 7 días o menos no es «otra tarjeta». Si la app no está segura de que fue a otra, no es motivo de pausa.
 - **Pagó en dos partes:** los días se dan de una vez, al completarse el importe. Mientras tanto se le dice cuánto falta.
 - **Pagó de más:** control propone los días que corresponden a lo que sobra y el administrador confirma o lo cambia.
+- **«Ya pagué» sin haber pagado:** tras dos avisos rechazados, el siguiente espera en pausa hasta que aparezca el dinero o el administrador diga que siga.
+- **Bloqueo en control:** pide la huella, el PIN o el patrón del teléfono solo al cambiar la tarjeta, el teléfono o el nombre de quien cobra.
 
 «¿Es este tu pago?» no sale si el importe y la tarjeta cuadran; si algo no cuadra, sale siempre (decidido por Josué, 31-12-2026).
 Antes de abrir Transfermóvil, la app recuerda comprobar el final de la tarjeta y el importe antes de tocar «Aceptar».
@@ -73,7 +75,7 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L17 | Avisar en el teléfono del conductor de «Pago confirmado» (y si algo no cuadra): base, función de servidor y texto en Android. Publicar la función de servidor lo aprueba Josué | P1 | L4 | base, función de servidor y avisos de viajes | 🧪 en la nube, «avisos» encendido |
 | L18 | Control: al juntar un pago apuntado con su SMS, enseñar los dos números, importes y fechas para no juntar dos pagos distintos | P1 | L3, L4 | control: pagos | 🧪 |
 | L19 | Las tres reglas de arriba: pausa si fue a otra tarjeta, días al completar las dos partes y días propuestos por lo que sobra. Base y ajustes. Contrato en [15](15-control-cobro-y-ayuda.md#las-reglas-del-pago-l19) | P1 | L9, L10 | migraciones | 🧪 aplicada |
-| L20 | Control: enseñar la moneda y la tarjeta a la que dice que pagó, lo que pagó de verdad y los días propuestos; cambiar las tres reglas | P1 | L11, L19 | control: pagos y ajustes | 🔄 |
+| L20 | Control: enseñar la moneda y la tarjeta a la que dice que pagó, lo que pagó de verdad y los días propuestos; cambiar las tres reglas | P1 | L11, L19 | control: pagos y ajustes | 🔄 pasa todo, en revisión |
 | L21 | Pagó y el teléfono se apagó o se reinició antes de confirmar (Josué, 1-1-2027): al encender se recupera el recordatorio y se vuelve a esperar el SMS, sin tener que abrir la app | P0 | L12 | viajes: Android | 🔄 |
 | L22 | Buscar qué más puede fallar en el pago, paso a paso y contra el código, no contra el plan (Josué, 1-1-2027). Lo encontrado entra aquí como filas nuevas | P0 | — | solo leer | ✅ |
 | L23 | Lo mismo con el resto de la app: entrar, mapa, pedir, ofrecer, viaje, domicilio, ayuda, negocios, avisos y control | P1 | L22 | solo leer | 🔄 |
