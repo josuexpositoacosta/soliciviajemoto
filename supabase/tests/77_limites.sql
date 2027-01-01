@@ -215,7 +215,8 @@ $$);
 select pg_temp.caso('19, el conductor abre la vieja', $$
   perform pg_temp.domicilio(true);
   r := pg_temp.abre('a1', 'a1', '0.2.0');
-  assert r #>> '{viajes,0,id}' = pg_temp.cosa('caja')::text, 'al abrir: ' || coalesce(r ->> 'viajes', 'nada');
+  -- Solo dice «viajes» si no lleva ninguno: sin esa clave, la app pregunta cuáles.
+  assert not r ? 'viajes', 'al abrir: ' || (r ->> 'viajes');
   select * into v from public.viaje_actual();
   assert v.id = pg_temp.cosa('caja') and v.telefono is not null, 'viaje_actual';
   t := pg_temp.avisos('conductor', 'a1');
@@ -228,10 +229,13 @@ select pg_temp.caso('19, el cliente abre la vieja', $$
   r := pg_temp.abre('c1', 'c1', '0.2.0');
   assert r #>> '{solicitud,id}' = pg_temp.cosa('caja')::text, 'al abrir: ' || coalesce(r ->> 'solicitud', 'nada');
   assert (select count(*) from public.solicitudes where estado = 'asignada') = 1, 'la tabla';
-  assert public.mis_viajes() #>> '{viajes,0,id}' = pg_temp.cosa('caja')::text, 'el archivo';
   perform pg_temp.soy('a1');
   perform public.enviar_posicion(22.401, -79.951);
   assert pg_temp.avisos('cliente', 'c1') like '%posicion=1%', 'por dónde viene: ' || pg_temp.avisos('cliente', 'c1');
+  perform pg_temp.base();
+  update public.solicitudes set recogida_en = now() - interval '13 hours' where id = pg_temp.cosa('caja');
+  perform pg_temp.soy('c1');
+  assert public.mis_viajes() #>> '{viajes,0,id}' = pg_temp.cosa('caja')::text, 'si nadie lo cerró, en el archivo';
 $$);
 select pg_temp.caso('19, lo que no está acordado, como siempre', $$
   perform pg_temp.domicilio(false), pg_temp.abre('c1', 'c1', '0.2.0');

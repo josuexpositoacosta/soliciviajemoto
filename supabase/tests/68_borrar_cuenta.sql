@@ -173,6 +173,7 @@ begin
     (pg_temp.id('ad'), 'control', 'pago_en_espera', 'No aparece el pago de Zoraida Quintanilla (500 CUP). Se cumplieron las horas.');
   insert into privado.novedades (usuario_id, app, tipo, de, texto) values (pg_temp.id('ad'), 'control', 'pago_en_espera', x, 'Zoraida Quintanilla dice que pagó.');
   insert into privado.peticiones_cobro (usuario_id, minuto, cuantas) values (x, now(), 1);
+  insert into privado.consultas_mapa (usuario_id, hora, cuantas) values (x, now(), 1);
   insert into privado.fallos_tareas (tarea, de, error) values ('preparar el pago', x, 'Zoraida no cuadra');
 end $$;
 

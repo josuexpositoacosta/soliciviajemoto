@@ -264,7 +264,7 @@ begin
   end loop;
   -- El conductor vuelve a la app instalada: lo acordado sigue ahí y le avisa (77_limites.sql), y lo demás le sigue funcionando.
   f := pg_temp.abre('a1', '0.2.0');
-  assert f #>> '{viajes,0,id}' = pg_temp.ped('01')::text and jsonb_array_length(f #> '{solicitudes,filas}') = 1, f::text;
+  assert not f ? 'viajes' and jsonb_array_length(f #> '{solicitudes,filas}') = 1, f::text;
   assert exists (select 1 from public.viaje_actual());
   perform public.enviar_posicion(22.4, -79.95);
   perform pg_temp.soy('c1');
