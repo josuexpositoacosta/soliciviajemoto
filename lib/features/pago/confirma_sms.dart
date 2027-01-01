@@ -434,10 +434,7 @@ class ConfirmaSms extends ConsumerWidget {
         titulo: 'Tu pago',
         accion: BotonAyuda(guia: guiaSms, vidrio: false),
       ),
-      cuerpo: [
-        const BarraPago(4),
-        ...cuerpo,
-      ],
+      cuerpo: cuerpo,
       pie: pie,
     );
   }

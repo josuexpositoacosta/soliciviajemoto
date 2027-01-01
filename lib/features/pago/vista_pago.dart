@@ -2,6 +2,7 @@
 /// que quedó escrito en el teléfono sale siempre el mismo sitio, también tras apagarse.
 library;
 
+import 'package:soliciviajemoto/features/pago/eleccion_pago.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/mi_pago.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
@@ -17,19 +18,28 @@ enum VistaPago {
   /// Debe, pero quien cobra aún no puso tarjeta o precio.
   sinCobro,
 
-  /// PA1, paso 1: cuánto es y qué va a pasar.
-  prepara,
+  /// Cuánto es y de qué banco es su tarjeta.
+  banco,
 
-  /// PA1, paso 2: «Así se rellena».
-  rellena,
+  /// Por Transfermóvil o por código.
+  forma,
 
-  /// PA2, paso 2: por código.
+  /// «Esto vas a hacer», con ese banco y esa forma.
+  resumen,
+
+  /// Por Transfermóvil: el paso por el que va.
+  paso,
+
+  /// Por código: entrar, decir que entró o transferir ([TramoCodigo]).
   codigo,
 
-  /// PA1, paso 2: el QR, para pagar desde otro teléfono.
+  /// «Otras formas», y a dónde lleva cada una.
+  formas,
+  copiar,
   otroTelefono,
+  otraTarjeta,
 
-  /// Paso 3: «¿Llegaste a pagar?».
+  /// «¿Ya pagaste?».
   pregunta,
 
   /// PA5: no sabe si pagó. El servidor lo busca, o lo buscará en cuanto lo sepa.
@@ -62,16 +72,33 @@ enum VistaPago {
   rechazado,
   confirmado;
 
-  /// El paso de la barra. 5: los cuatro, hechos. null: no se está pagando.
-  int? get paso => switch (this) {
-    cargando || gratis || noToca || sinCobro => null,
-    sinRed || prepara => 1,
-    rellena || codigo || otroTelefono => 2,
-    pregunta || noSe => 3,
-    confirmado => 5,
-    _ => 4,
+  /// Enseña a dónde pagar: sin tarjeta o sin precio no se puede.
+  bool get pagando => switch (this) {
+    banco ||
+    forma ||
+    resumen ||
+    paso ||
+    codigo ||
+    formas ||
+    copiar ||
+    otroTelefono ||
+    otraTarjeta => true,
+    _ => false,
   };
 }
+
+/// Por dónde va quien paga por código.
+enum TramoCodigo { entrar, entraste, transferir }
+
+/// Con los pasos que ya dio. [hayEntrar]: hace falta entrar en el banco antes de transferir.
+TramoCodigo tramoCodigo(Set<String> hechos, {required bool hayEntrar}) =>
+    !hayEntrar ||
+        hechos.contains(PasoPago.codigoDentro) ||
+        hechos.contains(PasoPago.codigoTransferir)
+    ? TramoCodigo.transferir
+    : hechos.contains(PasoPago.codigoEntrar)
+    ? TramoCodigo.entraste
+    : TramoCodigo.entrar;
 
 /// PA5, si le toca: dijo que no sabe, o que ahora no puede buscarlo, y nadie tiene su número. Un servidor que no dice si hace
 /// falta confirmar es el de antes, y con él todo sigue como estaba.
@@ -83,11 +110,14 @@ VistaPago? _sinSaber(FichaPago f, MiPago? pago) {
 }
 
 /// [elegida]: a dónde quiso ir la persona. Se respeta mientras no haya algo más urgente que decirle. `sinRed`: ya contestó
-/// «Todavía no» y falta ver la tarjeta, así que no se le pregunta otra vez.
+/// «Todavía no» y falta ver la tarjeta, así que no se le pregunta otra vez. [entrada]: por dónde empieza a pagar, según lo que
+/// ya eligió. [forma]: la que eligió; si no consta, la de sus pasos.
 VistaPago vistaPago({
   required MiPago? pago,
   required PagoGuardado guardado,
   VistaPago? elegida,
+  VistaPago entrada = VistaPago.banco,
+  FormaPago? forma,
   bool cargando = false,
   bool sinRed = false,
   bool mandando = false,
@@ -116,15 +146,7 @@ VistaPago vistaPago({
   }
   if (elegida == VistaPago.pregunta) return VistaPago.pregunta;
   final sePuede = pago?.sePuedePagar ?? false;
-  if (sePuede &&
-      const {
-        VistaPago.prepara,
-        VistaPago.rellena,
-        VistaPago.codigo,
-        VistaPago.otroTelefono,
-      }.contains(elegida)) {
-    return elegida!;
-  }
+  if (sePuede && elegida != null && elegida.pagando) return elegida;
   if (f != null && f.aMedias) {
     // Pudo pagar y no consta: antes de nada se le pregunta, también sin internet.
     if (f.porPreguntar &&
@@ -133,11 +155,17 @@ VistaPago vistaPago({
       return VistaPago.pregunta;
     }
     if (sePuede && f.pasos.isNotEmpty) {
-      return f.porCodigo
-          ? VistaPago.codigo
-          : f.desdeOtro
-          ? VistaPago.otroTelefono
-          : VistaPago.rellena;
+      if (f.desdeOtro) return VistaPago.otroTelefono;
+      final porCodigo = forma == null
+          ? f.porCodigo
+          : forma == FormaPago.codigo;
+      // Sin saber su banco no hay pasos que enseñarle: los datos sueltos valen para cualquiera.
+      return switch ((porCodigo, entrada == VistaPago.banco)) {
+        (true, true) => VistaPago.banco,
+        (true, false) => VistaPago.codigo,
+        (false, true) => VistaPago.copiar,
+        (false, false) => VistaPago.paso,
+      };
     }
   }
   if (pago == null) return cargando ? VistaPago.cargando : VistaPago.sinRed;
@@ -148,7 +176,7 @@ VistaPago vistaPago({
   if (sePuede) {
     return f != null && f.empezadaFuera
         ? VistaPago.pregunta
-        : VistaPago.prepara;
+        : entrada;
   }
   // Si no hay tarjeta guardada, que falte no dice nada hasta preguntar.
   return cargando

@@ -1,11 +1,9 @@
 part of 'pagar_pantalla.dart';
 
 /// Lo que se ve en cada [VistaPago].
-mixin _Vistas on _Acciones {
+mixin _Vistas on _Guiado {
   static String _enGrupos(String tarjeta) =>
       tarjeta.replaceAllMapped(RegExp('.{4}'), (m) => '${m[0]} ').trimRight();
-
-  static const _ayudaYa = 'Tu PIN y tu tarjeta van solo en Transfermóvil. Aquí nunca te los pedimos.';
 
   /// Hasta cuándo tiene, en una frase.
   String _plazo(MiPago p) {
@@ -23,8 +21,9 @@ mixin _Vistas on _Acciones {
     return 'Tienes hasta el ${_fecha(vence)}.';
   }
 
-  Widget _verSolicitudes() => Boton(
+  Widget _verSolicitudes([TipoBoton tipo = TipoBoton.primario]) => Boton(
     key: const Key('ver-solicitudes'),
+    tipo: tipo,
     texto: _trabaja ? 'Ver solicitudes' : 'Volver',
     icono: _trabaja ? Icons.notifications : Icons.arrow_back,
     alPulsar: _seguir,
@@ -197,279 +196,6 @@ mixin _Vistas on _Acciones {
     ];
   }
 
-  /// PA1 sin internet, con la tarjeta guardada.
-  _Partes _preparaGuardada(MiPago p) {
-    final plan = p.plan!;
-    final cobro = p.cobro!;
-    final antes = p.para ?? p.vence;
-    final aTiempo = antes != null && _ahora.isBefore(antes);
-    return (
-      [
-        ..._notaVista(conBoton: false),
-        DatosDelPago(
-          [
-            DatoPago(
-              'Tu plan',
-              dinero(plan.importe, plan.moneda),
-              grande: true,
-            ),
-            DatoPago(
-              'Tarjeta',
-              'termina en ${DatosVistos.ultimas4(cobro.tarjeta) ?? ''}',
-            ),
-            if (cobro.titular case final titular?)
-              DatoPago('A nombre de', titular),
-            if (aTiempo) DatoPago('Paga antes del', _fecha(antes)),
-          ],
-          key: const Key('tarjeta-guardada'),
-        ),
-        huecoPago,
-        if (plan.rebaja case final rebaja?) ...[
-          Nota(key: const Key('rebaja'), texto: rebaja, icono: Icons.sell),
-          huecoPago,
-        ],
-        if (!aTiempo && _plazo(p).isNotEmpty) ...[
-          Nota(texto: _plazo(p), icono: Icons.info),
-          huecoPago,
-        ],
-        if (_hayCodigo) ...[
-          const Nota(
-            texto: 'Por código no gasta datos. Solo hace falta cobertura.',
-            icono: Icons.dialpad,
-          ),
-          EnlaceAccion(
-            key: const Key('empezar-a-pagar'),
-            texto: 'Pagar con la app Transfermóvil',
-            icono: Icons.open_in_new,
-            alPulsar: () => _ir(VistaPago.rellena),
-          ),
-        ],
-        _enlacePagado('Ya está pagado'),
-        ..._ayuda(),
-      ],
-      [
-        if (_hayCodigo)
-          Boton(
-            key: const Key('pagar-por-codigo'),
-            texto: 'Pagar por código',
-            icono: Icons.dialpad,
-            alPulsar: () => _ir(VistaPago.codigo),
-          )
-        else
-          Boton(
-            key: const Key('empezar-a-pagar'),
-            texto: 'Empezar a pagar',
-            icono: Icons.arrow_forward,
-            alPulsar: () => _ir(VistaPago.rellena),
-          ),
-        const SizedBox(height: Medidas.s),
-        Boton(
-          key: const Key('ver-tarjeta-hoy'),
-          texto: 'Ver la tarjeta de hoy',
-          icono: Icons.refresh,
-          tipo: TipoBoton.tonal,
-          cargando: _cargando,
-          alPulsar: _cargar,
-        ),
-      ],
-    );
-  }
-
-  _Partes _prepara(MiPago p) {
-    if (_vistaHace != null) return _preparaGuardada(p);
-    // El servidor de antes no sabe cuál es el pago de otro teléfono: con él no se ofrece.
-    final conQr = p.confirmacion != null;
-    final plan = p.plan!;
-    final leeSms = ref.read(esperaSmsProvider).nota != NotaSms.noPuede;
-    final obligatoria = p.confirmacion == 'obligatoria';
-    return (
-      [
-        Tarjeta(
-          key: const Key('resumen-pago'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                dinero(plan.importe, plan.moneda),
-                key: const Key('titulo-pago'),
-                style: Letra.titular(
-                  Letra.display,
-                  color: Paleta.de(context).primarioTexto,
-                ),
-              ),
-              if (plan.rebaja case final rebaja?)
-                Text(
-                  rebaja,
-                  key: const Key('rebaja'),
-                  style: const TextStyle(
-                    fontSize: Letra.cuerpo,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              Text(
-                '${p.debe ? 'Tu plan' : 'Pago por adelantado: tu plan'} de ${plan.dias} días. ${_plazo(p)}',
-                style: const TextStyle(fontSize: Letra.cuerpo),
-              ),
-              if (p.despues case final despues?) Text(despues),
-            ],
-          ),
-        ),
-        huecoPago,
-        Tarjeta(
-          key: const Key('pasos-pago'),
-          child: Column(
-            children: [
-              const PasoNumerado(
-                numero: 1,
-                titulo: 'Rellena la transferencia',
-                detalle: 'Te damos cada dato para copiar',
-                ahora: true,
-              ),
-              PasoNumerado(
-                numero: 2,
-                titulo: 'Vuelve y di si pagaste',
-                detalle: _trabajaria
-                    ? '${_trabaja ? 'Sigues trabajando' : 'Vuelves a trabajar'} enseguida'
-                    : 'Con eso buscamos tu pago',
-              ),
-              PasoNumerado(
-                numero: 3,
-                titulo: leeSms
-                    ? 'Si llega el SMS, toca «Permitir»'
-                    : 'Cuando llegue el SMS, pégalo aquí',
-                detalle: leeSms
-                    ? 'Android te enseña solo ese mensaje'
-                    : 'Lo copias de tus mensajes',
-                masDetalle: obligatoria
-                    ? 'Hace falta para confirmar tu pago'
-                    : 'Así se confirma antes',
-              ),
-            ],
-          ),
-        ),
-        huecoPago,
-        const Nota(
-          texto: _ayudaYa,
-          icono: Icons.lock,
-          tono: TonoNota.exito,
-        ),
-        if (_hayCodigo || conQr) ...[
-          huecoPago,
-          if (conQr) const TituloPago('¿De otra forma?'),
-          ListaFilas(
-            key: const Key('otras-formas'),
-            filas: [
-              if (_hayCodigo)
-                FilaAccion(
-                  key: const Key('pagar-por-codigo'),
-                  icono: Icons.dialpad,
-                  titulo: 'Sin internet: por código',
-                  detalle: 'Llamas a un código. Solo hace falta cobertura',
-                  alPulsar: () => _ir(VistaPago.codigo),
-                ),
-              if (conQr)
-                FilaAccion(
-                  key: const Key('pagar-desde-otro'),
-                  icono: Icons.qr_code_2,
-                  titulo: 'Desde otro teléfono: con un QR',
-                  detalle: 'Paga otra persona, o tú desde otro móvil',
-                  alPulsar: _desdeOtro,
-                ),
-            ],
-          ),
-        ],
-        _enlacePagado('Ya está pagado'),
-      ],
-      [
-        Boton(
-          key: const Key('empezar-a-pagar'),
-          texto: 'Empezar a pagar',
-          icono: Icons.arrow_forward,
-          alPulsar: () => _ir(VistaPago.rellena),
-        ),
-      ],
-    );
-  }
-
-  /// La tarjeta, el monto y el móvil, cada uno con su «Copiar». [enLaApp]: además, lo que se elige en la app.
-  List<Widget> _datosParaCopiar(MiPago p, {required bool enLaApp}) {
-    final cobro = p.cobro!;
-    final tarjeta = cobro.tarjeta!;
-    final plan = p.plan!;
-    final telefono = cobro.telefono;
-    final monto = dinero(plan.importe, '').trim();
-    final hechos = _hechos;
-    final toca = [
-      PasoPago.tarjeta,
-      PasoPago.importe,
-      if (telefono != null) PasoPago.telefono,
-    ].where((paso) => !hechos.contains(paso)).firstOrNull;
-    PasoNumerado dato(
-      int numero,
-      String paso,
-      String titulo,
-      String valor, {
-      String? aLaVista,
-      String? mas,
-    }) {
-      final hecho = hechos.contains(paso);
-      return PasoNumerado(
-        numero: numero,
-        titulo: titulo,
-        detalle: '${hecho ? 'Ya copiado: ' : ''}${aLaVista ?? valor}',
-        masDetalle: mas,
-        hecho: hecho,
-        ahora: toca == paso,
-        claveCopiar: Key('copiar-$paso'),
-        copiar: () => _copiar(paso, valor),
-      );
-    }
-
-    return [
-      dato(
-        1,
-        PasoPago.tarjeta,
-        'Tarjeta del destinatario',
-        tarjeta,
-        aLaVista: _enGrupos(tarjeta),
-        mas: switch ((cobro.banco, cobro.titular)) {
-          (final banco?, final titular?) =>
-            '$banco, a nombre de $titular. Compruébalo',
-          (_, final titular?) => 'A nombre de $titular. Compruébalo',
-          (final banco?, _) => banco,
-          _ => null,
-        },
-      ),
-      dato(
-        2,
-        PasoPago.importe,
-        'Monto',
-        monto,
-        aLaVista: dinero(plan.importe, plan.moneda),
-        mas: plan.rebaja,
-      ),
-      if (enLaApp) ...[
-        PasoNumerado(
-          numero: 3,
-          titulo: 'Moneda',
-          detalle: 'Elige ${plan.moneda}',
-        ),
-        const PasoNumerado(
-          numero: 4,
-          titulo: 'Tipo de cuenta',
-          detalle: 'La tuya, de donde sale el dinero',
-        ),
-      ],
-      if (telefono != null)
-        dato(
-          enLaApp ? 5 : 3,
-          PasoPago.telefono,
-          enLaApp ? 'Móvil a confirmar' : 'Móvil a confirmar, si lo pide',
-          telefono,
-        ),
-    ];
-  }
-
   List<Widget> _notaCambioTarjeta() => [
     if (_cambioTarjeta) ...[
       const Nota(
@@ -488,389 +214,66 @@ mixin _Vistas on _Acciones {
     ],
   ];
 
-  void _casilla(String cual) => setState(() {
-    if (!_casillas.remove(cual)) _casillas.add(cual);
-  });
-
-  List<Widget> _enlaceTarjetas(MiPago p) => [
-    if (p.tarjetas.isNotEmpty)
-      EnlaceAccion(
-        key: const Key('otro-banco'),
-        texto: 'Pagar a otro banco',
-        icono: Icons.account_balance,
-        alPulsar: _elegirTarjeta,
-      ),
-  ];
-
-  Widget _yaTermine({bool segundo = true}) => Boton(
-    key: const Key('ya-termine'),
-    texto: 'Ya terminé allí',
-    icono: Icons.check,
-    tipo: segundo ? TipoBoton.tonal : TipoBoton.primario,
-    alPulsar: _preguntar,
-  );
-
-  /// PA1, para pagar desde otro teléfono.
-  _Partes _otroTelefono(MiPago p) {
-    final cobro = p.cobro!;
-    final plan = p.plan!;
-    final qr = textoQr(cobro);
-    final monto = dinero(plan.importe, plan.moneda);
-    return (
-      [
-        ..._notaCambioTarjeta(),
-        ..._notaVista(),
-        if (qr != null) ...[
-          QrPago(qr, key: const Key('qr-pago')),
-          huecoPago,
-        ],
-        Tarjeta(
-          key: const Key('pasos-otro'),
-          child: Column(
-            children: [
-              const PasoNumerado(
-                numero: 1,
-                titulo: 'Escanea el QR',
-                detalle: 'Con Transfermóvil, en el otro teléfono',
-              ),
-              PasoNumerado(
-                numero: 2,
-                titulo: 'Escribe el monto: $monto',
-                detalle: 'El QR no lo lleva',
-                masDetalle: plan.rebaja,
-              ),
-              const PasoNumerado(
-                numero: 3,
-                titulo: 'Pide el SMS del pago',
-                detalle: 'Le llega al otro teléfono. Que te lo mande o te diga el número',
-              ),
-            ],
-          ),
-        ),
-        huecoPago,
-        const TituloPago('¿No lee el QR? Ponlo a mano'),
-        DatosDelPago(
-          [
-            DatoPago('Tarjeta', _enGrupos(cobro.tarjeta!)),
-            if (cobro.titular case final titular?)
-              DatoPago('A nombre de', titular),
-            if (cobro.banco case final banco?) DatoPago('Banco', banco),
-            DatoPago('Monto', monto),
-            if (cobro.telefono case final movil?)
-              DatoPago('Móvil a confirmar', movil),
-          ],
-          key: const Key('datos-a-mano'),
-        ),
-        ..._enlaceTarjetas(p),
-        ..._ayuda(),
-      ],
-      [
-        Boton(
-          key: const Key('ya-esta-pagado'),
-          texto: 'Ya está pagado',
-          icono: Icons.check_circle,
-          alPulsar: () => _ir(VistaPago.numero),
-        ),
-      ],
-    );
-  }
-
-  _Partes _rellena(MiPago p) {
-    final salio = _salio || _hechos.contains(PasoPago.abrir);
-    return (
-      [
-        ..._notaCambioTarjeta(),
-        ..._notaVista(),
-        if (_copiadoAntes.isNotEmpty) ...[
-          const Nota(
-            key: Key('seguimos'),
-            texto: 'Seguimos donde ibas. Lo que ya copiaste está marcado.',
-            icono: Icons.check_circle,
-            tono: TonoNota.exito,
-          ),
-          huecoPago,
-        ],
-        const TituloPago('Así se rellena', key: Key('asi-se-rellena')),
-        const Text(
-          'En Transfermóvil, entra en «Transferir Efectivo» y pon esto:',
-          style: TextStyle(fontSize: Letra.cuerpo),
-        ),
-        huecoPago,
-        Tarjeta(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ..._datosParaCopiar(p, enLaApp: true),
-              const Divider(),
-              CasillaPago(
-                key: const Key('casilla-movil'),
-                titulo: 'El destinatario recibe mi número de móvil',
-                detalle: 'Márcala allí: así sabemos que eres tú',
-                marcada: _casillas.contains('movil'),
-                alCambiar: () => _casilla('movil'),
-              ),
-              CasillaPago(
-                key: const Key('casilla-saldo'),
-                titulo: 'Omitir saldo restante en el SMS',
-                detalle: 'Márcala allí: así nadie ve tu saldo',
-                marcada: _casillas.contains('saldo'),
-                alCambiar: () => _casilla('saldo'),
-              ),
-            ],
-          ),
-        ),
-        ..._enlaceTarjetas(p),
-        huecoPago,
-        if (!_hayTransfermovil) ...[
-          const Nota(
-            key: Key('sin-transfermovil'),
-            texto: 'No encontramos Transfermóvil en este teléfono. Si la tienes, ábrela tú y vuelve aquí.',
-            icono: Icons.info,
-            tono: TonoNota.aviso,
-          ),
-          if (_hayCodigo)
-            EnlaceAccion(
-              key: const Key('pagar-por-codigo'),
-              texto: 'Pagar por código, sin la app',
-              icono: Icons.dialpad,
-              alPulsar: () => _ir(VistaPago.codigo),
-            ),
-          huecoPago,
-        ],
-        ..._notaEspera(),
-        const Nota(
-          texto: 'Si no te deja entrar, espera y prueba otra vez: eso no es haber pagado.',
-          icono: Icons.info,
-        ),
-        ..._ayuda(),
-      ],
-      [
-        if (_hayTransfermovil) ...[
-          Boton(
-            key: const Key('abrir-transfermovil'),
-            texto: 'Abrir Transfermóvil',
-            icono: Icons.open_in_new,
-            alPulsar: _abrirTransfermovil,
-          ),
-          if (salio) ...[const SizedBox(height: Medidas.s), _yaTermine()],
-        ] else
-          _yaTermine(segundo: false),
-      ],
-    );
-  }
-
-  /// El banco de su tarjeta: el que tocó, el que quedó apuntado o el único que hay.
-  BancoPago? get _suBanco {
-    final bancos = _bancos;
-    final hechos = _hechos;
-    return bancos.where((b) => b.codigo == _banco?.codigo).firstOrNull ??
-        bancos
-            .where((b) => hechos.contains(PasoPago.banco(b.codigo)))
-            .firstOrNull ??
-        (bancos.length == 1 ? bancos.single : null);
-  }
-
-  _Partes _codigo(MiPago p) {
-    final c = _codigos;
-    final transferir = CodigosPago.limpio(c?.transferir);
-    if (c == null || transferir == null) return _rellena(p);
-    final banco = c.pideBanco ? _suBanco : null;
-    final entrar = c.pideBanco && banco == null ? null : c.entrarCon(banco);
-    final salir = CodigosPago.limpio(c.salir);
-    final hayEntrar = c.entrar != null;
-    final entro =
-        !hayEntrar ||
-        _hechos.contains(PasoPago.codigoEntrar) && !_entrarOtraVez;
-    final monto = dinero(p.plan!.importe, p.plan!.moneda);
-    final pasos = Tarjeta(
-      key: const Key('pasos-codigo'),
-      child: Column(
-        children: [
-          if (hayEntrar)
-            PasoNumerado(
-              numero: 1,
-              titulo: 'Entra con tu banco',
-              detalle: entro
-                  ? 'Ya lo marcaste'
-                  : entrar ?? 'Elige antes tu banco',
-              hecho: entro,
-              ahora: !entro,
-            ),
-          PasoNumerado(
-            numero: hayEntrar ? 2 : 1,
-            titulo: 'Transfiere $monto',
-            detalle: transferir,
-            // Ya dentro, la rebaja va en el «Monto» de abajo.
-            masDetalle: entro ? null : p.plan!.rebaja,
-            ahora: entro,
-          ),
-          if (salir != null)
-            PasoNumerado(
-              numero: hayEntrar ? 3 : 2,
-              titulo: 'Sal',
-              detalle: salir,
-            ),
-        ],
-      ),
-    );
-    const llamada = Nota(
-      texto: 'Tu PIN va solo en la llamada. Aquí nunca te lo pedimos.',
-      icono: Icons.lock,
-      tono: TonoNota.exito,
-    );
-    if (!entro) {
-      return (
-        [
-          ..._notaVista(),
-          if (_vistaHace == null) ...[
-            const Nota(
-              texto: 'Sin internet también puedes pagar. Solo hace falta cobertura.',
-              icono: Icons.signal_cellular_alt,
-            ),
-            huecoPago,
-          ],
-          if (c.pideBanco) ...[
-            Column(
-              key: const Key('elegir-banco'),
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const TituloPago('¿De qué banco es tu tarjeta?'),
-                Wrap(
-                  spacing: Medidas.s,
-                  runSpacing: Medidas.s,
-                  children: [
-                    for (final b in _bancos)
-                      ChipOpcion(
-                        key: Key('banco-${b.codigo}'),
-                        texto: b.nombre,
-                        seleccionado: b.codigo == banco?.codigo,
-                        alPulsar: () => setState(() => _banco = b),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-            huecoPago,
-          ],
-          pasos,
-          huecoPago,
-          ..._notaMarcador(),
-          llamada,
-          huecoPago,
-          const Nota(
-            texto: 'Si no te deja entrar, espera y marca otra vez. Eso no es haber pagado.',
-            icono: Icons.info,
-          ),
-          if (_esperandoSms) _enlacePegar(),
-          ..._ayuda(),
-        ],
-        [
-          Boton(
-            key: const Key('marcar'),
-            texto: entrar == null ? 'Elige tu banco' : 'Marcar $entrar',
-            icono: Icons.call,
-            alPulsar: entrar == null ? null : () => _entrar(entrar, banco),
-          ),
-        ],
-      );
-    }
-    return (
-      [
-        ..._notaCambioTarjeta(),
-        ..._notaVista(),
-        ..._notaMarcador(),
-        const TituloPago('Lo que te va a pedir'),
-        Tarjeta(
-          key: const Key('copiar-codigo'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: _datosParaCopiar(p, enLaApp: false),
-          ),
-        ),
-        ..._enlaceTarjetas(p),
-        huecoPago,
-        pasos,
-        if (hayEntrar)
-          EnlaceAccion(
-            key: const Key('no-entro'),
-            texto: 'No entró: marcar otra vez',
-            icono: Icons.refresh,
-            alPulsar: () => setState(() => _entrarOtraVez = true),
-          ),
-        ..._notaEspera(),
-        llamada,
-        ..._ayuda(),
-      ],
-      [
-        Boton(
-          key: const Key('marcar'),
-          texto: 'Marcar $transferir',
-          icono: Icons.call,
-          alPulsar: () => _transferir(transferir),
-        ),
-        if (_salio || _hechos.contains(PasoPago.codigoTransferir)) ...[
-          const SizedBox(height: Medidas.s),
-          _yaTermine(),
-        ],
-      ],
-    );
-  }
-
   _Partes _pregunta() {
     final fuera =
         ref.read(pagoGuardadoProvider).enCurso?.empezadaFuera ?? false;
+    final porCodigo = _porCodigo;
     return (
       [
+        if (porCodigo && _codigos?.entrar != null) const TramosCodigo(1),
         MensajeCentrado(
           dibujo: const DibujoPropio(IconoPropio.volverAlPago),
-          titulo: '¿Llegaste a pagar?',
+          titulo: '¿Ya pagaste?',
           detalle:
               '${fuera ? 'Este pago ya estaba empezado. ' : ''}'
-              'Dínoslo aunque todavía no te llegue el SMS.',
+              'Dínoslo aunque no te haya llegado el SMS.',
           tono: Tono.primario,
           claveTitulo: const Key('titulo-pago'),
         ),
+        const Nota(
+          texto: 'Si no estás seguro, no pagues otra vez.',
+          icono: Icons.back_hand,
+          tono: TonoNota.aviso,
+        ),
+        // Quien ya trabaja no gana nada con saberlo.
+        if (_trabajaria && !_trabaja) ...[
+          huecoPago,
+          const Nota(
+            key: Key('sigues-trabajando'),
+            texto: 'Con cualquiera de las dos respuestas vuelves a trabajar.',
+            icono: Icons.check_circle,
+            tono: TonoNota.exito,
+          ),
+        ],
+        huecoPago,
+        EnlaceAccion(
+          key: const Key('no-pague'),
+          texto: _deAntes
+              ? 'No, no pagué'
+              : porCodigo
+              ? 'Todavía no: volver al paso 2'
+              : 'Todavía no: volver a mi paso',
+          icono: Icons.arrow_back,
+          alPulsar: _deAntes ? _noPague : _todaviaNo,
+        ),
+        if (_esperandoSms) _enlacePegar(),
+      ],
+      [
         Boton(
           key: const Key('si-pague'),
-          texto: 'Sí, pagué',
+          texto: 'Sí, ya pagué',
           icono: Icons.check,
           alPulsar: () => _enviar(null),
         ),
         const SizedBox(height: Medidas.s),
         Boton(
-          key: const Key('no-pague'),
-          texto: _deAntes ? 'No' : 'Todavía no',
-          icono: Icons.close,
-          tipo: TipoBoton.tonal,
-          alPulsar: _deAntes ? _noPague : _todaviaNo,
-        ),
-        const SizedBox(height: Medidas.s),
-        Boton(
           key: const Key('no-se'),
-          texto: 'No sé',
-          icono: Icons.help_outline,
+          texto: 'No sé, o dio error',
+          icono: Icons.help,
           tipo: TipoBoton.tonal,
           alPulsar: _noSe,
         ),
-        if (_esperandoSms) _enlacePegar(),
-        huecoPago,
-        const Nota(
-          texto: '¿Se cortó, se apagó o dio error? Toca «No sé» y lo buscamos.',
-          icono: Icons.info,
-          tono: TonoNota.aviso,
-        ),
-        if (_trabajaria) ...[
-          huecoPago,
-          Nota(
-            key: const Key('sigues-trabajando'),
-            texto:
-                'Con «Sí» o con «No sé» ${_trabaja ? 'sigues trabajando' : 'vuelves a trabajar'}.',
-            icono: Icons.check_circle,
-            tono: TonoNota.exito,
-          ),
-        ],
       ],
-      const [],
     );
   }
 
@@ -895,75 +298,42 @@ mixin _Vistas on _Acciones {
     ],
   ];
 
-  /// Entró por código y no ha cerrado su sesión de Transfermóvil.
-  List<Widget> _cerrarSesion(FichaPago? f) {
-    final salir = CodigosPago.limpio(_codigos?.salir);
-    return [
-      if (salir != null &&
-          (f?.pasos.contains(PasoPago.codigoTransferir) ?? false) &&
-          !f!.pasos.contains(PasoPago.codigoSalir))
-        EnlaceAccion(
-          key: const Key('marcar-salir'),
-          texto: 'Cerrar mi sesión: marcar $salir',
-          icono: Icons.call_end,
-          alPulsar: () => _salirDeTransfermovil(salir),
-        ),
-      ..._notaMarcador(),
-    ];
-  }
-
-  _Partes _noSabe(FichaPago f) => (
-    [
-      const MensajeCentrado(
-        icono: Icons.back_hand,
-        titulo: 'No pagues otra vez todavía',
-        detalle: 'Aunque se cortara o diera error, pudo salir. Vamos a mirarlo.',
-        tono: Tono.primario,
-        claveTitulo: Key('titulo-pago'),
-      ),
-      ..._todaviaNoSalio(f),
-      const Nota(
-        key: Key('donde-se-ve'),
-        texto: 'En tus últimas operaciones se ve. Pides un SMS con las 10 últimas.',
-        icono: Icons.search,
-      ),
-      huecoPago,
-      if (_trabaja) ...[
-        const Nota(
-          key: Key('sigues-trabajando'),
-          texto: 'Sigues trabajando mientras tanto.',
-          icono: Icons.check_circle,
-          tono: TonoNota.exito,
-        ),
-        huecoPago,
-      ],
-      ..._notaEspera(conPegar: false),
+  /// Pagó por código y no pudo salir solo de su banco.
+  List<Widget> _cerrarSesion() => [
+    if (_porSalir && !_saliendo)
       EnlaceAccion(
-        key: const Key('pegar-sms'),
-        texto: 'Me llegó un SMS: pegarlo',
-        icono: Icons.content_paste,
-        alPulsar: () => _ir(VistaPago.numero),
+        key: const Key('marcar-salir'),
+        texto: 'Salir de mi banco',
+        icono: Icons.logout,
+        alPulsar: _marcarSalir,
       ),
-      ..._cerrarSesion(f),
-      ..._hablar(),
-    ],
-    [
+    ..._notaMarcador(),
+  ];
+
+  void _marcarSalir() => unawaited(
+    _salirDeTransfermovil(CodigosPago.limpio(_codigos?.salir)!),
+  );
+
+  /// Ya registrado, por código: primero salir del banco y después lo demás.
+  List<Widget> _pieRegistrado(Widget Function(TipoBoton tipo) seguir) => [
+    if (_porSalir) ...[
       Boton(
-        key: const Key('buscar-pago'),
-        texto: 'Buscar mi pago',
-        icono: Icons.search,
-        alPulsar: () => _ir(VistaPago.buscar),
+        key: const Key('marcar-salir'),
+        texto: _saliendo ? 'Saliendo de tu banco…' : 'Salir de mi banco',
+        icono: Icons.logout,
+        cargando: _saliendo,
+        alPulsar: _marcarSalir,
       ),
       const SizedBox(height: Medidas.s),
-      Boton(
-        key: const Key('ahora-no'),
-        texto: 'No puedo ahora',
-        icono: Icons.schedule,
-        tipo: TipoBoton.tonal,
-        alPulsar: _ahoraNo,
-      ),
-    ],
-  );
+      seguir(TipoBoton.tonal),
+    ] else
+      seguir(TipoBoton.primario),
+  ];
+
+  /// Los tres tramos, mientras haya algo que hacer con el último.
+  List<Widget> _tramosAlFinal() => [
+    if (_porSalir && _codigos?.entrar != null) const TramosCodigo(2),
+  ];
 
   _Partes _luego(FichaPago f) {
     final trabaja = _trabaja;
@@ -1019,18 +389,19 @@ mixin _Vistas on _Acciones {
           icono: Icons.content_paste,
           alPulsar: () => _ir(VistaPago.numero),
         ),
-        ..._cerrarSesion(f),
+        ..._cerrarSesion(),
         ..._hablar(),
       ],
-      [_seguirOMirar(trabaja: trabaja)],
+      [_seguirOMirar(TipoBoton.primario)],
     );
   }
 
   /// Quien trabaja, a lo suyo; quien no, a ver si ya puede.
-  Widget _seguirOMirar({required bool trabaja}) => trabaja
-      ? _verSolicitudes()
+  Widget _seguirOMirar(TipoBoton tipo) => _trabaja
+      ? _verSolicitudes(tipo)
       : Boton(
           key: const Key('comprobar-pago'),
+          tipo: tipo,
           texto: 'Mirar cómo va',
           icono: Icons.refresh,
           cargando: _cargando,
@@ -1043,6 +414,8 @@ mixin _Vistas on _Acciones {
     final suyo = avisado || rechazado ? _suNumero : null;
     final vacio = _escrito.trim().isEmpty;
     final deOtro = guardado.enCurso?.desdeOtro ?? false;
+    final escribe =
+        _escribirYa || !vacio || suyo != null || _errorNumero != null;
     return (
       [
         if (suyo != null) ...[
@@ -1054,34 +427,25 @@ mixin _Vistas on _Acciones {
           ),
           huecoPago,
         ],
-        TituloPago(
-          deOtro ? 'Pega el SMS de quien pagó' : 'Pega el SMS de Transfermóvil',
-        ),
-        Tarjeta(
+        MensajeCentrado(
           key: const Key('pasos-pegar'),
-          child: Column(
-            children: [
-              PasoNumerado(
-                numero: 1,
-                titulo: deOtro ? 'Pídele su SMS' : 'Abre tus mensajes',
-                detalle: deOtro
-                    ? 'El de PAGOxMOVIL. Que te lo reenvíe o te diga el número'
-                    : 'Busca el de PAGOxMOVIL',
-              ),
-              const PasoNumerado(
-                numero: 2,
-                titulo: 'Deja el dedo sobre el mensaje',
-                detalle: 'Y toca «Copiar»',
-              ),
-              const PasoNumerado(
-                numero: 3,
-                titulo: 'Vuelve aquí',
-                detalle: 'Y toca «Pegar mi SMS»',
-              ),
-            ],
-          ),
+          icono: Icons.sms,
+          titulo: deOtro
+              ? '¿Tienes el SMS de quien pagó?'
+              : '¿Tienes el SMS del pago?',
+          detalle: 'Es de PAGOxMOVIL. Cópialo, vuelve aquí y toca «Pegar mi SMS».',
+          tono: Tono.primario,
+          claveTitulo: const Key('titulo-numero'),
         ),
-        huecoPago,
+        if (!avisado || deOtro) ...[
+          Nota(
+            texto: deOtro
+                ? 'Le llegó a su teléfono. Pide que te lo reenvíe y pégalo aquí.'
+                : '¿Pagó otra persona? Pide que te reenvíe su SMS y pégalo igual.',
+            icono: Icons.group_add,
+          ),
+          huecoPago,
+        ],
         if (_errorNumero case final error?) ...[
           Nota(
             key: const Key('error-numero'),
@@ -1103,37 +467,41 @@ mixin _Vistas on _Acciones {
           ),
           huecoPago,
         ],
-        Campo(
-          claveCampo: const Key('numero-transaccion'),
-          etiqueta: 'O escribe el número de transacción',
-          controlador: _numero,
-          lineas: 3,
-          conFoco: _escribirYa,
-          mayusculas: TextCapitalization.characters,
-          alCambiar: _alEscribir,
-        ),
-        const SizedBox(height: Medidas.xs),
-        Nota(
-          texto:
-              'Está al final ${deOtro ? 'del' : 'de tu'} SMS: letras y números, sin espacios.',
-          icono: Icons.info,
-        ),
-        huecoPago,
+        if (escribe) ...[
+          Campo(
+            claveCampo: const Key('numero-transaccion'),
+            etiqueta: 'El número de transacción',
+            controlador: _numero,
+            lineas: 3,
+            conFoco: _escribirYa,
+            mayusculas: TextCapitalization.characters,
+            alCambiar: _alEscribir,
+          ),
+          const SizedBox(height: Medidas.xs),
+          Nota(
+            texto:
+                'Está al final ${deOtro ? 'del' : 'de tu'} SMS: letras y números, sin espacios.',
+            icono: Icons.info,
+          ),
+          huecoPago,
+        ] else
+          EnlaceAccion(
+            key: const Key('escribir-numero'),
+            texto: 'Prefiero escribir el número',
+            icono: Icons.dialpad,
+            alPulsar: () => _ir(VistaPago.numero, escribir: true),
+          ),
         Nota(
           texto: '${deOtro ? 'El' : 'Tu'} saldo no se guarda ni se manda.',
           icono: Icons.lock,
         ),
-        // Quien pagó desde otro teléfono no tiene aquí sus operaciones.
-        if (!rechazado && suyo == null && !(avisado && deOtro))
+        // Avisar basta: sin el SMS también se busca.
+        if (!rechazado && !avisado)
           EnlaceAccion(
             key: const Key('no-lo-tengo'),
-            texto: avisado
-                ? 'No me ha llegado: buscar mi pago'
-                : 'No lo tengo: avisar que ya está pagado',
-            icono: avisado ? Icons.search : Icons.arrow_forward,
-            alPulsar: avisado
-                ? () => _ir(VistaPago.buscar)
-                : () => _enviar(null),
+            texto: 'No lo tengo: avisar que ya está pagado',
+            icono: Icons.check,
+            alPulsar: () => _enviar(null),
           ),
         ..._ayuda(),
       ],
@@ -1152,101 +520,150 @@ mixin _Vistas on _Acciones {
             icono: Icons.arrow_forward,
             alPulsar: _revisarEscrito,
           ),
+        // Quien pagó desde otro teléfono no tiene aquí sus operaciones.
+        if (vacio && !rechazado && suyo == null && !deOtro) ...[
+          const SizedBox(height: Medidas.s),
+          Boton(
+            key: const Key('buscar-pago'),
+            texto: 'No lo tengo: buscar mi pago',
+            icono: Icons.search,
+            tipo: TipoBoton.tonal,
+            alPulsar: () => _ir(VistaPago.buscar),
+          ),
+        ],
       ],
     );
   }
 
-  _Partes _buscar() {
-    final codigo = CodigosPago.limpio(_codigos?.operaciones);
+  /// Sus últimas operaciones, en Transfermóvil o por código. También es lo que ve quien dijo «No sé».
+  _Partes _buscar(FichaPago? f) {
+    final porCodigo = _buscaPorCodigo;
+    final operaciones = CodigosPago.limpio(_codigos?.operaciones);
+    final banco = _suBanco;
+    final nombre = banco?.nombre ?? 'tu banco';
+    final entrar = porCodigo
+        ? _codigos?.entrarCon(_paraEntrar(banco))
+        : null;
+    final dado = f?.pasos ?? const <String>{};
+    // Si aún no ha salido de su banco, ya está dentro.
+    final dentro =
+        entrar == null ||
+        _entroABuscar ||
+        dado.contains(PasoPago.codigoDentro) &&
+            !dado.contains(PasoPago.codigoSalir);
     final leeSms = ref.read(esperaSmsProvider).nota != NotaSms.noPuede;
+    final pasos = [
+      if (!porCodigo) ...[
+        (
+          DibujoPaso.menu,
+          banco?.pasos.where((p) => p.tipo == TipoPaso.ir).firstOrNull?.titulo ??
+              'Menú → Bancos → tu banco',
+          'Y autentícate',
+        ),
+        (
+          DibujoPaso.lista,
+          'Pide tus últimas operaciones',
+          'Están en Operaciones',
+        ),
+      ] else ...[
+        if (entrar != null)
+          (DibujoPaso.llamar, 'Entra en $nombre', 'Sale $entrar. Toca llamar'),
+        (
+          DibujoPaso.llamar,
+          'Pide tus últimas operaciones',
+          'Sale $operaciones. Toca llamar',
+        ),
+      ],
+      (
+        DibujoPaso.sms,
+        leeSms ? 'Llega un SMS: toca «Permitir»' : 'Llega un SMS: pégalo aquí',
+        'La app busca tu pago ahí',
+      ),
+    ];
+    final dijo = f?.respuesta != null && _loUltimo?.confirmacion != null;
     return (
       [
-        const TituloPago(
-          'Buscar en mis últimas operaciones',
-          key: Key('titulo-buscar'),
+        Nota(
+          key: const Key('titulo-buscar'),
+          texto:
+              'No pagues otra vez todavía.${_trabaja ? ' Puedes seguir trabajando.' : ''}',
+          icono: Icons.back_hand,
+          tono: TonoNota.aviso,
         ),
-        Tarjeta(
+        huecoPago,
+        if (f != null) ..._todaviaNoSalio(f),
+        Column(
           key: const Key('pasos-buscar'),
-          child: Column(
-            children: [
-              PasoNumerado(
-                numero: 1,
-                titulo: codigo == null
-                    ? 'Abre Transfermóvil'
-                    : 'Toca «Marcar» y llama',
-                detalle: codigo == null
-                    ? 'Mira tus últimas operaciones'
-                    : '$codigo. No gasta datos',
-                hecho: _pidioLista,
-                ahora: !_pidioLista,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, (dibujo, titulo, detalle)) in pasos.indexed)
+              PasoConDibujo(
+                dibujo: dibujo,
+                numero: i + 1,
+                titulo: titulo,
+                detalle: detalle,
               ),
-              PasoNumerado(
-                numero: 2,
-                titulo: 'Espera otro SMS',
-                detalle: 'Trae tus 10 últimas operaciones',
-                ahora: _pidioLista,
-              ),
-              PasoNumerado(
-                numero: 3,
-                titulo: leeSms ? 'Toca «Permitir»' : 'Cópialo y pégalo aquí',
-                detalle: 'La app busca tu pago en la lista',
-              ),
-            ],
-          ),
+          ],
         ),
         huecoPago,
         if (_pidioLista) ...[
           const Nota(
             key: Key('lista-pedida'),
-            texto: '¿No contestó o no llega el SMS? No es culpa tuya ni dice nada de tu pago. Marca otra vez en un rato.',
+            texto: '¿No llega el SMS? No dice nada de tu pago. Pídelo otra vez en un rato.',
             icono: Icons.hourglass_top,
             tono: TonoNota.aviso,
           ),
-          // Solo si ya dijo si pagó: si no, primero se le pregunta.
-          if (_loUltimo?.confirmacion != null &&
-              ref.read(pagoGuardadoProvider).enCurso?.respuesta != null)
-            EnlaceAccion(
-              key: const Key('buscar-luego'),
-              texto: 'Probar más tarde: recordármelo',
-              icono: Icons.schedule,
-              alPulsar: _ahoraNo,
-            )
-          else
-            huecoPago,
+          huecoPago,
         ],
         ..._notaMarcador(),
         const Nota(
-          texto: 'Solo usamos la línea de tu pago. Las demás no se guardan ni salen de tu teléfono.',
-          icono: Icons.lock,
-          tono: TonoNota.exito,
+          texto: 'Solo consulta: no mueve dinero.',
+          icono: Icons.visibility,
         ),
         huecoPago,
         const Nota(
-          texto: 'Hazlo pronto: si haces 10 operaciones más, ya no sale.',
-          icono: Icons.schedule,
+          texto: 'Salen las 10 últimas. Solo usamos la línea de tu pago: las demás no se guardan.',
+          icono: Icons.lock,
         ),
-        if (codigo != null && _hayTransfermovil)
-          EnlaceAccion(
-            key: const Key('lista-en-app'),
-            texto: 'Mirarlas en Transfermóvil',
-            icono: Icons.open_in_new,
-            alPulsar: _listaEnTransfermovil,
-          ),
+        ..._notaEspera(conPegar: false),
         EnlaceAccion(
           key: const Key('pegar-sms'),
           texto: 'Ya me llegó el SMS: pegarlo',
           icono: Icons.content_paste,
           alPulsar: () => _ir(VistaPago.numero),
         ),
-        ..._ayuda(),
+        if (operaciones != null && _hayTransfermovil)
+          EnlaceAccion(
+            key: const Key('buscar-otra-forma'),
+            texto: 'Buscarlo de otra forma',
+            icono: Icons.swap_horiz,
+            alPulsar: () => setState(() => _buscarPorCodigo = !porCodigo),
+          ),
+        // Solo si ya dijo si pagó: si no, primero se le pregunta.
+        if (dijo)
+          EnlaceAccion(
+            key: const Key('ahora-no'),
+            texto: 'No puedo ahora: recordármelo',
+            icono: Icons.schedule,
+            alPulsar: _ahoraNo,
+          ),
+        ..._cerrarSesion(),
+        ..._hablar(),
       ],
       [
-        if (codigo != null)
+        if (porCodigo && !dentro)
+          Boton(
+            key: const Key('entrar-a-buscar'),
+            texto: 'Entrar en mi banco',
+            icono: Icons.call,
+            alPulsar: () => _entrarABuscar(entrar),
+          )
+        else if (porCodigo)
           Boton(
             key: const Key('marcar'),
-            texto: 'Marcar $codigo',
+            texto: 'Pedir mis operaciones',
             icono: Icons.call,
-            alPulsar: () => _pedirLista(codigo),
+            alPulsar: () => _pedirLista(operaciones!),
           )
         else if (_hayTransfermovil)
           Boton(
@@ -1255,6 +672,16 @@ mixin _Vistas on _Acciones {
             icono: Icons.open_in_new,
             alPulsar: _listaEnTransfermovil,
           ),
+        if (porCodigo && _entroABuscar) ...[
+          const SizedBox(height: Medidas.s),
+          Boton(
+            key: const Key('no-entro'),
+            texto: 'No entré: marcar otra vez',
+            icono: Icons.replay,
+            tipo: TipoBoton.tonal,
+            alPulsar: () => _entrarABuscar(entrar!),
+          ),
+        ],
       ],
     );
   }
@@ -1264,10 +691,17 @@ mixin _Vistas on _Acciones {
     final importe = _suImporte;
     return (
       [
-        const EstadoPago(
-          icono: Icons.save,
-          titulo: 'Guardado en tu teléfono',
-          texto: 'Se manda solo cuando vuelva internet. Puedes apagarlo.',
+        ..._tramosAlFinal(),
+        EstadoPago(
+          icono: Icons.check_circle,
+          // Con «No sé» no hay pago que dar por registrado.
+          titulo: f.respuesta == RespuestaPago.noSe
+              ? 'Guardado en tu teléfono'
+              : 'Tu pago quedó registrado',
+          texto: trabaja
+              ? 'Sigue trabajando. No pagues otra vez.'
+              : 'No pagues otra vez.',
+          centrado: true,
         ),
         huecoPago,
         DatosDelPago([
@@ -1295,15 +729,11 @@ mixin _Vistas on _Acciones {
           huecoPago,
         ],
         Nota(
-          texto:
-              'Abre la app cuando tengas datos y sale antes.'
-              '${!trabaja && _trabajaria ? ' Vuelves a trabajar al mandarse.' : ''}',
-          icono: Icons.info,
-        ),
-        huecoPago,
-        const Nota(
-          texto: 'No pagues otra vez.',
-          icono: Icons.back_hand,
+          key: const Key('se-manda-solo'),
+          texto: !trabaja && _trabajaria
+              ? 'Conéctate un momento para volver a trabajar.'
+              : 'Se manda solo cuando vuelva internet. Puedes apagarlo.',
+          icono: Icons.cloud_off,
           tono: TonoNota.aviso,
         ),
         if (trabaja)
@@ -1322,17 +752,17 @@ mixin _Vistas on _Acciones {
           ),
         ..._hablar(),
       ],
-      [
-        if (trabaja)
-          _verSolicitudes()
-        else
-          Boton(
-            key: const Key('mandar-ahora'),
-            texto: 'Mandar ahora',
-            icono: Icons.send,
-            alPulsar: _mandarAhora,
-          ),
-      ],
+      _pieRegistrado(
+        (tipo) => trabaja
+            ? _verSolicitudes(tipo)
+            : Boton(
+                key: const Key('mandar-ahora'),
+                texto: 'Ya me conecté',
+                icono: Icons.wifi,
+                tipo: tipo,
+                alPulsar: _mandarAhora,
+              ),
+      ),
     );
   }
 
@@ -1470,8 +900,8 @@ mixin _Vistas on _Acciones {
       ),
       _ when numero != null => (
         Icons.check_circle,
-        'Tu pago está apuntado',
-        'No tienes que hacer nada más.$sigue',
+        'Tu pago quedó registrado',
+        'No pagues otra vez.$sigue',
       ),
       _ when noSabe => (
         Icons.search,
@@ -1480,51 +910,65 @@ mixin _Vistas on _Acciones {
       ),
       _ => (
         Icons.check_circle,
-        trabaja ? 'Puedes seguir trabajando' : 'Ya tenemos tu aviso',
-        '${trabaja ? 'Ya tenemos tu aviso. ' : ''}Ahora falta ver tu pago.',
+        'Tu pago quedó registrado',
+        'No pagues otra vez.$sigue',
       ),
     };
     final faltaNumero = numero == null && !encontrado;
     final deOtro = f?.desdeOtro ?? false;
+    // Con el SMS recién pagado no se le pide nada; si tarda o hace falta, se le ayuda a encontrarlo.
+    final falta =
+        faltaNumero &&
+        (_tarda ||
+            deOtro ||
+            noSabe ||
+            _loUltimo?.confirmacion == 'obligatoria');
     return (
       [
+        ..._tramosAlFinal(),
         EstadoPago(
+          centrado: !falta,
           icono: icono,
           titulo: titulo,
           texto: texto,
           tono: noSabe ? TonoNota.aviso : TonoNota.exito,
         ),
         huecoPago,
-        if (faltaNumero) ...[
+        if (falta) ...[
           TituloPago(
             deOtro
                 ? '¿Ya tienes el SMS de quien pagó?'
-                : _tarda
-                ? '¿Todavía no llega el SMS?'
-                : '¿Ya te llegó el SMS?',
+                : '¿Te llegó el SMS? Ayúdanos a encontrarlo',
+            grande: true,
           ),
-          ListaFilas(
-            filas: [
-              FilaAccion(
-                key: const Key('pegar-sms'),
-                icono: Icons.content_paste,
-                tono: _tarda && !deOtro ? Tono.neutro : Tono.primario,
-                titulo: deOtro ? 'Sí: pegar el SMS' : 'Sí: pegar mi SMS',
-                detalle: deOtro
-                    ? 'O escribir el número que te diga'
-                    : 'Lo copias de tus mensajes',
-                alPulsar: () => _ir(VistaPago.numero),
-              ),
-              if (!deOtro)
-                FilaAccion(
-                  key: const Key('buscar-pago'),
-                  icono: Icons.search,
-                  tono: _tarda ? Tono.primario : Tono.neutro,
-                  titulo: 'No: buscar en mis últimas operaciones',
-                  detalle: 'Pides un SMS con las 10 últimas',
-                  alPulsar: () => _ir(VistaPago.buscar),
+          Tarjeta(
+            key: const Key('pasos-falta'),
+            child: Column(
+              children: [
+                PasoNumerado(
+                  numero: 1,
+                  titulo: deOtro ? 'Pídele su SMS' : 'Abre tus mensajes',
+                  detalle: deOtro
+                      ? 'El de PAGOxMOVIL. Que te lo reenvíe o te diga el número'
+                      : 'Busca el de PAGOxMOVIL',
                 ),
-            ],
+                const PasoNumerado(
+                  numero: 2,
+                  titulo: 'Deja el dedo sobre el mensaje',
+                  detalle: 'Y toca «Copiar»',
+                ),
+                const PasoNumerado(
+                  numero: 3,
+                  titulo: 'Vuelve aquí',
+                  detalle: 'Y toca «Pegar mi SMS»',
+                ),
+              ],
+            ),
+          ),
+          huecoPago,
+          Nota(
+            texto: '${deOtro ? 'El' : 'Tu'} saldo no se guarda ni se manda.',
+            icono: Icons.lock,
           ),
           huecoPago,
           if (_loUltimo?.confirmacion == 'obligatoria') ...[
@@ -1536,12 +980,32 @@ mixin _Vistas on _Acciones {
             huecoPago,
           ],
           if (!deOtro) ..._notaEspera(conPegar: false),
-          if (ref.read(esperaSmsProvider).fase != FaseSms.esperando)
-            const Nota(
-              texto: 'El SMS puede tardar más de 30 minutos. No pagues otra vez.',
-              icono: Icons.schedule,
-              tono: TonoNota.aviso,
+          if (trabaja)
+            EnlaceAccion(
+              key: const Key('ver-solicitudes'),
+              texto: 'Ahora no: ver solicitudes',
+              icono: Icons.notifications,
+              alPulsar: _seguir,
             ),
+        ] else if (faltaNumero) ...[
+          const Nota(
+            texto: 'Te avisamos aquí cuando esté confirmado.',
+            icono: Icons.notifications,
+          ),
+          huecoPago,
+          ..._notaEspera(conPegar: false),
+          EnlaceAccion(
+            key: const Key('pegar-sms'),
+            texto: 'Ya me llegó el SMS: pegarlo',
+            icono: Icons.content_paste,
+            alPulsar: () => _ir(VistaPago.numero),
+          ),
+          EnlaceAccion(
+            key: const Key('buscar-pago'),
+            texto: 'No me llegó: buscar mi pago',
+            icono: Icons.search,
+            alPulsar: () => _ir(VistaPago.buscar),
+          ),
         ] else ...[
           DatosDelPago([
             if (importe != null) DatoPago('Importe', importe),
@@ -1550,9 +1014,8 @@ mixin _Vistas on _Acciones {
           ]),
           huecoPago,
           const Nota(
-            texto: 'Puede tardar horas. No pagues otra vez.',
-            icono: Icons.schedule,
-            tono: TonoNota.aviso,
+            texto: 'Puede tardar horas. Te avisamos aquí cuando esté confirmado.',
+            icono: Icons.notifications,
           ),
           if (!encontrado)
             EnlaceAccion(
@@ -1562,7 +1025,8 @@ mixin _Vistas on _Acciones {
               alPulsar: () => _ir(VistaPago.numero),
             ),
         ],
-        ..._cerrarSesion(f),
+        ..._notaMarcador(),
+        if (falta) ..._cerrarSesion(),
         ..._notaFallo(),
         if (trabaja)
           EnlaceAccion(
@@ -1574,7 +1038,26 @@ mixin _Vistas on _Acciones {
         ..._hablar(),
         ..._historial(),
       ],
-      [_seguirOMirar(trabaja: trabaja)],
+      falta
+          ? [
+              Boton(
+                key: const Key('pegar-sms'),
+                texto: deOtro ? 'Pegar el SMS' : 'Pegar mi SMS',
+                icono: Icons.content_paste,
+                alPulsar: () => _ir(VistaPago.numero),
+              ),
+              if (!deOtro) ...[
+                const SizedBox(height: Medidas.s),
+                Boton(
+                  key: const Key('buscar-pago'),
+                  texto: 'No me llegó: buscar mi pago',
+                  icono: Icons.search,
+                  tipo: TipoBoton.tonal,
+                  alPulsar: () => _ir(VistaPago.buscar),
+                ),
+              ],
+            ]
+          : _pieRegistrado(_seguirOMirar),
     );
   }
 
@@ -1617,7 +1100,7 @@ mixin _Vistas on _Acciones {
             key: const Key('pagar-tras-rechazo'),
             texto: 'Todavía no he pagado: pagar',
             icono: Icons.payments,
-            alPulsar: () => _ir(VistaPago.prepara),
+            alPulsar: () => _ir(_entrada),
           ),
         ..._notaFallo(),
         ..._historial(),
@@ -1636,6 +1119,7 @@ mixin _Vistas on _Acciones {
   _Partes _confirmadoYa() => (
     [
       EstadoPago(
+        centrado: true,
         icono: Icons.verified,
         titulo: 'Pago confirmado',
         texto: [

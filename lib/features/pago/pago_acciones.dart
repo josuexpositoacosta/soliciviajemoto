@@ -47,15 +47,26 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
   /// Lo que hay que copiar otra vez, porque es de otra tarjeta.
   final _porCopiar = <String>{};
 
-  /// Las casillas de Transfermóvil que ya marcó.
-  final _casillas = <String>{};
-
   /// Abrió donde se paga y falta preguntarle.
   bool _salio = false;
-  BancoPago? _banco;
 
-  /// Entrar en Transfermóvil le falló.
-  bool _entrarOtraVez = false;
+  /// Con qué banco y de qué forma paga, y por qué paso va.
+  EleccionPago _eleccion = const EleccionPago();
+
+  /// Eligió en esta visita: «atrás» vuelve a lo que eligió.
+  bool _eligiendo = false;
+
+  /// Por código, lo que acaba de tocar. null: lo que digan sus pasos.
+  TramoCodigo? _tramoElegido;
+
+  /// Su sesión del banco se está cerrando sola.
+  bool _saliendo = false;
+
+  /// Cómo busca su pago. null: de la forma en que paga.
+  bool? _buscarPorCodigo;
+
+  /// Ya entró en su banco para mirar sus operaciones.
+  bool _entroABuscar = false;
 
   /// Ya pidió sus últimas operaciones.
   bool _pidioLista = false;
@@ -87,6 +98,21 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
 
   String _fecha(DateTime d) => fechaLargaTexto(d, _ahora);
 
+  // Lo que pone [_Guiado].
+
+  /// A dónde vuelve quien aún no ha pagado.
+  VistaPago get _dondeIba;
+
+  /// Está en el último paso: al volver se le pregunta.
+  bool get _enElUltimo;
+  Future<void> _leerEleccion();
+  void _quitarAviso();
+
+
+  /// Pagó por código y sigue dentro de su banco.
+  bool get _porSalir;
+  Future<void> _salirSolo();
+
   @override
   void initState() {
     super.initState();
@@ -114,6 +140,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     unawaited(_mirarTransfermovil());
     unawaited(_mirarAvisos());
     await _guardado.listo;
+    await _leerEleccion();
     if (!mounted) return;
     final guardado = ref.read(pagoGuardadoProvider);
     if (guardado.aMedias) _adelantado = guardado.adelantado;
@@ -131,15 +158,16 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
       _elegida = null;
       _leido = null;
       _aEsta = null;
-      _banco = null;
       _hasta = null;
       _copiadoAntes = const {};
       _porCopiar.clear();
-      _casillas.clear();
+      _eleccion = const EleccionPago();
+      _tramoElegido = null;
+      _buscarPorCodigo = null;
       _escrito = '';
       _errorNumero = _notaNumero = _errorEnvio = _dichoWhatsapp = _aMano = null;
       _confirmado = _adelantado = _deMas = _salio = _pidioLista = false;
-      _cambioTarjeta = _entrarOtraVez = _tarda = false;
+      _cambioTarjeta = _eligiendo = _entroABuscar = _tarda = false;
     });
     if (id != null) unawaited(_empezar());
   }
@@ -154,8 +182,9 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     if (mounted) setState(() => _dejaAvisar = deja);
   }
 
-  /// Vuelve de otra app. Si ya pudo pagar, se le pregunta; si le quedan datos por copiar, sigue copiando.
+  /// Vuelve de otra app. Si ya pudo pagar, se le pregunta; si le quedan pasos, sigue por el suyo.
   void _alVolver() {
+    _quitarAviso();
     unawaited(_mirarTransfermovil());
     unawaited(_mirarAvisos());
     // Quizá encendió los datos. Con dos teléfonos, quizá ya avisó en el otro.
@@ -164,7 +193,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     }
     if (!_salio) return;
     final toca = switch (_elegida) {
-      VistaPago.rellena => _faltaCopiar.isEmpty,
+      VistaPago.paso => _enElUltimo,
       VistaPago.codigo => true,
       _ => false,
     };
@@ -320,28 +349,32 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     ..._copiadoAntes,
   }..removeAll(_porCopiar);
 
-  Set<String> get _faltaCopiar => {
-    PasoPago.tarjeta,
-    PasoPago.importe,
-    if (_pago?.cobro?.telefono != null) PasoPago.telefono,
-  }.difference(_hechos);
-
   Set<String> get _copiado => _hechos.intersection(const {
     PasoPago.tarjeta,
     PasoPago.importe,
     PasoPago.telefono,
   });
 
-  Future<void> _copiar(String paso, String valor) async {
+  /// false: el teléfono no dejó copiarlo. [esperar]: quien abre Transfermóvil por su cuenta no pasa por el botón, y se espera
+  /// su SMS desde que copia.
+  Future<bool> _copiar(
+    String paso,
+    String valor, {
+    bool esperar = true,
+  }) async {
     await _guardado.paso(paso, _vistos);
-    await Clipboard.setData(ClipboardData(text: valor));
-    // Quien abre Transfermóvil por su cuenta no pasa por el botón: se espera desde que copia.
-    unawaited(_sms.empezar(_vistos));
-    if (!mounted) return;
+    try {
+      await Clipboard.setData(ClipboardData(text: valor));
+    } on PlatformException {
+      return false;
+    }
+    if (esperar) unawaited(_sms.empezar(_vistos));
+    if (!mounted) return true;
     setState(() {
       _porCopiar.remove(paso);
       if (paso == PasoPago.tarjeta) _cambioTarjeta = false;
     });
+    return true;
   }
 
   /// Escribe [paso] y empieza a esperar el SMS, en ese orden y antes de abrir nada: el que llegue antes no se puede pedir.
@@ -352,17 +385,6 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     if (!mounted || ref.read(esperaSmsProvider).fase.tapa) return false;
     await _guardado.paso(paso, vistos);
     return mounted;
-  }
-
-  Future<void> _abrirTransfermovil() async {
-    setState(() => _elegida = VistaPago.rellena);
-    if (!await _antesDeSalir(PasoPago.abrir)) return;
-    final abrio = await ref.read(telefonoPagoProvider).abrirTransfermovil();
-    if (!mounted) return;
-    setState(() {
-      _hayTransfermovil = abrio;
-      _salio = abrio;
-    });
   }
 
   /// El QR. Se apunta: si se cierra la app mientras el otro paga, vuelve aquí.
@@ -383,12 +405,15 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
       if (!mounted) return;
     }
     if (!await _antesDeSalir(PasoPago.codigoEntrar)) return;
-    setState(() => _entrarOtraVez = false);
+    setState(() => _tramoElegido = TramoCodigo.entraste);
     await _poner(codigo);
   }
 
-  Future<void> _transferir(String codigo) async {
+  /// Con la tarjeta ya copiada, que es lo primero que pregunta.
+  Future<void> _transferir(String codigo, String tarjeta) async {
     setState(() => _elegida = VistaPago.codigo);
+    await _copiar(PasoPago.tarjeta, tarjeta, esperar: false);
+    if (!mounted) return;
     if (!await _antesDeSalir(PasoPago.codigoTransferir)) return;
     setState(() => _salio = true);
     await _poner(codigo);
@@ -397,6 +422,12 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
   Future<void> _salirDeTransfermovil(String codigo) async {
     await _guardado.pasoDeEste(PasoPago.codigoSalir);
     if (mounted) await _poner(codigo);
+  }
+
+  /// Para mirar sus operaciones primero hay que estar dentro del banco.
+  Future<void> _entrarABuscar(String codigo) async {
+    setState(() => _entroABuscar = true);
+    await _poner(codigo);
   }
 
   Future<void> _pedirLista(String codigo) async {
@@ -417,31 +448,10 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     });
   }
 
-  Future<void> _elegirTarjeta() async {
+  /// Paga a [otra] de las tarjetas de quien cobra.
+  void _usarTarjeta(DatosCobro otra) {
     final pago = _pago;
-    if (pago == null) return;
-    final otra = await abrirHoja<DatosCobro>(
-      context,
-      titulo: '¿A qué tarjeta pagas?',
-      cuerpo: (context, _) => ListaFilas(
-        filas: [
-          for (final t in [?pago.cobro, ...pago.tarjetas])
-            FilaAccion(
-              key: Key('tarjeta-${DatosVistos.ultimas4(t.tarjeta)}'),
-              icono: identical(t, pago.cobro) ? Icons.check : Icons.credit_card,
-              tono: Tono.primario,
-              titulo: t.banco ?? t.nombre ?? 'Otra tarjeta',
-              detalle: [
-                'Termina en ${DatosVistos.ultimas4(t.tarjeta)}',
-                ?t.titular,
-              ].join(' · '),
-              alPulsar: () => Navigator.of(context).pop(t),
-            ),
-        ],
-      ),
-      pie: (_) => const [],
-    );
-    if (!mounted || otra == null || identical(otra, _pago?.cobro)) return;
+    if (pago == null || identical(otra, pago.cobro)) return;
     setState(() {
       _pago = pago.pagandoA(otra);
       _aEsta = DatosVistos.ultimas4(otra.tarjeta);
@@ -663,6 +673,9 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
       _leido = null;
       _errorNumero = _notaNumero = _errorEnvio = null;
     });
+    _quitarAviso();
+    // Se mira antes: si se confirma al momento, el pago ya no está aquí.
+    final dentro = _porSalir;
     try {
       final r = await _guardado.avisar(
         _vistos,
@@ -695,6 +708,9 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
       _noEnviado(
         e is AvisoAnulado || fallo == Fallo.red ? null : fallo.mensaje,
       );
+    } finally {
+      // Después de mandarlo: marcar un código puede cortar los datos.
+      if (dentro && mounted) unawaited(_salirSolo());
     }
   }
 
@@ -705,8 +721,9 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     _elegida = null;
     _copiadoAntes = const {};
     _porCopiar.clear();
-    _casillas.clear();
-    _salio = _pidioLista = _tarda = false;
+    _tramoElegido = null;
+    _buscarPorCodigo = null;
+    _salio = _pidioLista = _entroABuscar = _tarda = false;
   }
 
   void _noEnviado(String? porQue) {
@@ -721,6 +738,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
   /// «No sé»: el servidor también lo busca, y mientras puede trabajar igual que con «Sí».
   Future<void> _noSe() async {
     if (_enviando) return;
+    _quitarAviso();
     setState(() {
       _enviando = true;
       _errorEnvio = null;
@@ -779,17 +797,12 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
   /// «Todavía no»: vuelve a los datos con todo como estaba, también la espera del SMS.
   Future<void> _todaviaNo() async {
     final sePuede = _pago?.sePuedePagar ?? false;
-    final porCodigo =
-        ref.read(pagoGuardadoProvider).enCurso?.porCodigo ?? false;
     setState(() {
-      _salio = _entrarOtraVez = false;
+      _salio = false;
+      _tramoElegido = null;
       _copiadoAntes = _copiado;
       // Sin la tarjeta no hay datos a los que volver: se intenta verla.
-      _elegida = !sePuede
-          ? VistaPago.sinRed
-          : porCodigo && _hayCodigo
-          ? VistaPago.codigo
-          : VistaPago.rellena;
+      _elegida = sePuede ? _dondeIba : VistaPago.sinRed;
     });
     if (!sePuede && !_cargando) await _cargar();
   }
@@ -797,8 +810,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
   /// «No»: se cierra lo empezado y vuelve a los datos, con lo copiado marcado.
   Future<void> _noPague() async {
     if (_enviando) return;
-    final guardado = ref.read(pagoGuardadoProvider);
-    final porCodigo = guardado.enCurso?.porCodigo ?? false;
+    final porDonde = _dondeIba;
     final copiado = _copiado;
     setState(() {
       _enviando = true;
@@ -813,10 +825,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     if (!mounted) return;
     setState(() {
       _enviando = false;
-      _entrarOtraVez = false;
-      _elegida = porCodigo && _hayCodigo
-          ? VistaPago.codigo
-          : VistaPago.rellena;
+      _elegida = porDonde;
     });
   }
 

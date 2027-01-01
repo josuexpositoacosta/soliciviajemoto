@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/core/ayuda/boton_ayuda.dart';
 import 'package:soliciviajemoto/core/ayuda/pasos.dart';
+import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/core/theme/tema.dart';
@@ -16,9 +18,12 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/volver_al_inicio.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pago/aviso_pasos.dart';
 import 'package:soliciviajemoto/features/pago/ayuda_pago.dart';
 import 'package:soliciviajemoto/features/pago/ayuda_pago_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/confirma_sms.dart';
+import 'package:soliciviajemoto/features/pago/dibujos_paso.dart';
+import 'package:soliciviajemoto/features/pago/eleccion_pago.dart';
 import 'package:soliciviajemoto/features/pago/en_espera.dart';
 import 'package:soliciviajemoto/features/pago/envio_pago.dart';
 import 'package:soliciviajemoto/features/pago/espera_sms.dart';
@@ -28,6 +33,8 @@ import 'package:soliciviajemoto/features/pago/mi_pago.dart';
 import 'package:soliciviajemoto/features/pago/mis_pagos_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/numero_sms.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
+import 'package:soliciviajemoto/features/pago/pasos_banco.dart';
+import 'package:soliciviajemoto/features/pago/piezas_guia.dart';
 import 'package:soliciviajemoto/features/pago/piezas_pago.dart';
 import 'package:soliciviajemoto/features/pago/qr_pago.dart';
 import 'package:soliciviajemoto/features/pago/sms_pago.dart';
@@ -36,14 +43,17 @@ import 'package:soliciviajemoto/features/pago/telefono_pago.dart';
 import 'package:soliciviajemoto/features/pago/vista_pago.dart';
 import 'package:soliciviajemoto/features/pedidos/formato.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart'
-    show EnlaceAccion, Nota, TonoNota, abrirHoja;
+    show EnlaceAccion, Nota, TonoNota;
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 part 'pago_acciones.dart';
+part 'pago_guiado.dart';
 part 'pago_vistas.dart';
+part 'vistas_elegir.dart';
+part 'vistas_pagando.dart';
 
-/// «Tu pago»: PA1, PA2, PA4 y PA5 en una sola pantalla que cambia según en qué está el pago (`vistaPago`). Todo lo que lleva al
+/// «Tu pago» (docs/diseno/pago-directo.lienzo.json): todo el pago en una sola pantalla que cambia según en qué está el pago (`vistaPago`). Todo lo que lleva al
 /// pago abre esta, y siempre sale donde iba.
 ///
 /// `mi_pago` solo se pide con ella abierta. La tarjeta se guarda unos días para pagar sin internet (`TarjetaGuardada`), y
@@ -67,7 +77,8 @@ class PagarPantalla extends ConsumerStatefulWidget {
 /// El cuerpo de una vista y sus botones de abajo.
 typedef _Partes = (List<Widget> cuerpo, List<Widget> pie);
 
-class _PagarPantallaState extends _Acciones with _Vistas {
+class _PagarPantallaState extends _Acciones
+    with _Guiado, _Vistas, _VistasElegir, _VistasPagando {
   _Partes _partes(VistaPago vista, PagoGuardado guardado, MiPago? p) =>
       switch (vista) {
         VistaPago.cargando => (
@@ -88,15 +99,19 @@ class _PagarPantallaState extends _Acciones with _Vistas {
         ),
         VistaPago.noToca => _noToca(p!),
         VistaPago.sinCobro => _sinCobro(p!),
-        VistaPago.prepara => _prepara(p!),
-        VistaPago.rellena => _rellena(p!),
+        VistaPago.banco => _elegirElBanco(p!),
+        VistaPago.forma => _elegirLaForma(p!),
+        VistaPago.resumen => _resumen(p!),
+        VistaPago.paso => _paso(p!),
         VistaPago.codigo => _codigo(p!),
+        VistaPago.formas => _otrasFormas(p!),
+        VistaPago.copiar => _copiarDatos(p!),
         VistaPago.otroTelefono => _otroTelefono(p!),
+        VistaPago.otraTarjeta => _otraTarjeta(p!),
         VistaPago.pregunta => _pregunta(),
-        VistaPago.noSe => _noSabe(guardado.enCurso!),
+        VistaPago.noSe || VistaPago.buscar => _buscar(guardado.enCurso),
         VistaPago.luego => _luego(guardado.enCurso!),
         VistaPago.numero => _ponerNumero(guardado),
-        VistaPago.buscar => _buscar(),
         VistaPago.mandando => (
           const [
             EstadoPago(
@@ -118,21 +133,38 @@ class _PagarPantallaState extends _Acciones with _Vistas {
       };
 
   GuiaAyuda _guia(VistaPago vista) => switch (vista) {
-    VistaPago.prepara when _vistaHace != null => guiaPagarSinRed,
-    VistaPago.rellena => guiaRellenar,
+    VistaPago.banco ||
+    VistaPago.forma ||
+    VistaPago.resumen when _vistaHace != null => guiaPagarSinRed,
+    VistaPago.forma || VistaPago.formas => guiaFormas,
+    VistaPago.resumen => guiaResumen,
+    VistaPago.paso || VistaPago.copiar => guiaRellenar,
     VistaPago.codigo => guiaCodigo,
     VistaPago.otroTelefono => guiaOtroTelefono,
     VistaPago.pregunta => guiaAvisar,
-    VistaPago.noSe || VistaPago.luego => guiaNoSe,
+    VistaPago.luego => guiaNoSe,
     VistaPago.numero => guiaNumeroPago,
-    VistaPago.buscar => guiaBuscarPago,
+    VistaPago.noSe || VistaPago.buscar => guiaBuscarPago,
     VistaPago.cargando ||
     VistaPago.sinRed ||
     VistaPago.gratis ||
     VistaPago.noToca ||
     VistaPago.sinCobro ||
-    VistaPago.prepara => guiaPagar,
+    VistaPago.banco => guiaPagar,
     _ => guiaConfirmar,
+  };
+
+  String _titulo(VistaPago vista) => switch (vista) {
+    VistaPago.resumen => 'Esto vas a hacer',
+    VistaPago.codigo => 'Por código',
+    VistaPago.pregunta when _porCodigo => 'Por código',
+    VistaPago.formas => 'Otras formas',
+    VistaPago.copiar => 'Copiar los datos',
+    VistaPago.otroTelefono => 'Otro teléfono',
+    VistaPago.otraTarjeta => 'Otra tarjeta nuestra',
+    VistaPago.numero => 'Ya está pagado',
+    VistaPago.noSe || VistaPago.buscar => 'Buscar mi pago',
+    _ => 'Tu pago',
   };
 
   Widget _confirma(EsperaSms? suyo) => ConfirmaSms(
@@ -166,9 +198,13 @@ class _PagarPantallaState extends _Acciones with _Vistas {
         _elegida = null;
         _errorNumero = _notaNumero = null;
       }),
-      VistaPago.rellena ||
-      VistaPago.codigo ||
-      VistaPago.otroTelefono => () => _ir(VistaPago.prepara),
+      VistaPago.paso || VistaPago.codigo => () => _ir(VistaPago.resumen),
+      // Quien vuelve otro día entra aquí, y «atrás» sale. Quien está eligiendo, a lo que eligió.
+      VistaPago.resumen when _eligiendo => _cambiar,
+      VistaPago.forma => () => _ir(VistaPago.banco),
+      VistaPago.copiar || VistaPago.otroTelefono || VistaPago.otraTarjeta => () =>
+          _ir(VistaPago.formas),
+      VistaPago.formas => () => _ir(_entrada),
       _ => null,
     };
   }
@@ -193,6 +229,13 @@ class _PagarPantallaState extends _Acciones with _Vistas {
       pago: p,
       guardado: guardado,
       elegida: _elegida,
+      entrada: _entrada,
+      // Si ya no hay código para su banco, por Transfermóvil.
+      forma: _porCodigo
+          ? FormaPago.codigo
+          : _suBanco == null
+          ? null
+          : FormaPago.app,
       cargando: _cargando,
       sinRed: _fallo != null,
       mandando: _enviando,
@@ -212,10 +255,10 @@ class _PagarPantallaState extends _Acciones with _Vistas {
       final guia = _guia(vista);
       pantalla = PantallaConPie(
         // Cada paso empieza arriba.
-        key: ValueKey(vista),
+        key: ValueKey((vista, vista == VistaPago.codigo ? _tramo : null)),
         enBarra: pie.isNotEmpty,
         cabecera: Cabecera(
-          titulo: 'Tu pago',
+          titulo: _titulo(vista),
           accion: BotonAyuda(
             key: ValueKey(guia.id),
             guia: guia,
@@ -223,7 +266,6 @@ class _PagarPantallaState extends _Acciones with _Vistas {
           ),
         ),
         cuerpo: [
-          if (vista.paso case final paso?) BarraPago(paso),
           if (_deMas) ...[
             Semantics(
               liveRegion: true,
