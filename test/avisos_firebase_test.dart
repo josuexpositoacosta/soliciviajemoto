@@ -346,6 +346,20 @@ void main() {
     expect(find.byType(MisPagosPantalla), findsOneWidget);
   });
 
+  testWidgets(
+    'el aviso de un pago, con la cuenta de un cliente, no abre nada',
+    (tester) async {
+      movil(tester);
+      await arrancar(tester, AuthFalso(conSesion: AuthFalso.yunior));
+      await encender(tester);
+      tocado = 'pago_mal';
+      await avisar(tester);
+      expect(tocado, isNull);
+      expect(find.byType(MisPagosPantalla), findsNothing);
+      expect(find.byType(InicioPantalla), findsOneWidget);
+    },
+  );
+
   final titulo = find.descendant(
     of: find.byKey(const Key('sin-solicitudes')),
     matching: find.text('Buscando tu solicitud…'),

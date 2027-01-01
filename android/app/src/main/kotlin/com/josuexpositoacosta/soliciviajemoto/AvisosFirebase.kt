@@ -15,8 +15,8 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 /**
- * Los avisos que manda el servidor por Firebase, también con la app cerrada. Solo llega de qué tipo es y, si se confirmó un pago, el día; el texto está aquí y se lee
- * con la pantalla bloqueada. Cómo quitarlo todo: docs/03-datos.md, «Avisos con la app cerrada».
+ * Los avisos que manda el servidor por Firebase, también con la app cerrada. Solo llega de qué tipo es y, si se confirmó un pago, el día
+ * hasta el que llega el plan; el texto está aquí y se lee con la pantalla bloqueada. Cómo quitarlo todo: docs/03-datos.md, «Avisos con la app cerrada».
  */
 class AvisosFirebase : FirebaseMessagingService() {
     override fun onMessageReceived(mensaje: RemoteMessage) {
@@ -31,8 +31,9 @@ class AvisosFirebase : FirebaseMessagingService() {
         val tipo = mensaje.data["tipo"]
         // Uno que esta versión no conoce no se enseña.
         val aviso = CanalAvisos.AVISOS[tipo] ?: return
-        if (aviso.delPlan) {
+        if (tipo == "pago") {
             // Los recordatorios de antes ya no dicen la verdad. Si falta alguno, se vuelve a poner al abrir la app.
+            // Con «pago_mal» se quedan: el plan vence cuando vencía, y quien no abra la app tiene que enterarse.
             RecordatorioPago.programar(this, emptyList())
             RecordatorioPago.programarPago(this, null)
         }

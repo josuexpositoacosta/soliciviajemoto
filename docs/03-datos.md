@@ -183,13 +183,14 @@ Si algo de eso falla, el pedido y el aviso en vivo siguen igual.
 | `viaje` | Conductor | Aceptan su oferta | `avi_elegido` | Inicio, con su viaje |
 | `ayuda` | Conductor | Alguien pide ayuda cerca (los mismos 20 del aviso en vivo) | `avi_ayuda` | La ayuda |
 | `pago` | Conductor | Se confirma su pago, por un administrador o solo | `avi_pago` | «Mis pagos» |
-| `pago_mal` | Conductor | Un administrador rechaza su pago o su aviso de pago, o deshace uno confirmado | `avi_pago` | «Mis pagos» |
+| `pago_mal` | Conductor | Un administrador rechaza su pago o su aviso de pago, o deshace uno confirmado, y le toca hacer algo | `avi_pago` | «Mis pagos» |
 | `precio` | Cliente | Oferta nueva, no al retirarla | `avi_precio` | Las ofertas |
 | `llego` | Cliente | «Ya llegué» | `avi_llego` | Su viaje |
 
 - `avi_minutos` (30): lo que espera un aviso a que vuelva internet. Del mismo tipo llega solo el último.
 - Los del pago salen de `privado.avisar_pago_decidido()`, al apuntar cada decisión en `pagos_cambios` o `esperas_cambios`: uno por decisión. Juntar
-  pagos o repetir la orden no manda otro. Una app que no conoce el tipo no enseña nada.
+  pagos o repetir la orden no manda otro. `pago_mal` no sale si otro pago confirmado lo tiene al día (un duplicado), ni al rechazar uno mientras
+  queda otro suyo por mirar: la misma regla con la que `mi_pago` calla un rechazo. Una app que no conoce el tipo no enseña nada.
 - **Por Google pasa solo el tipo** y, con `pago`, el día hasta el que llega el plan. El texto lo pone la app, sin nombres, teléfonos ni sitios. Con la app delante no sale.
 - `privado.codigos_aviso`: uno por sesión, que es una cuenta en un teléfono. No lo lee nadie. Se escribe con `apuntar_codigo_aviso(p_codigo)` y se quita
   con `quitar_codigo_aviso()`; se va solo al cerrar la sesión, al borrar la cuenta y cuando Firebase dice que ya no vale (`olvidar_codigos_aviso`, solo

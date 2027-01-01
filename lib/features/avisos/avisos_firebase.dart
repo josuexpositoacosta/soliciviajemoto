@@ -45,6 +45,8 @@ final avisosFirebaseProvider = Provider<void>((ref) {
 
   /// «Mis pagos», con lo que se decidió y qué hacer.
   Future<void> abrirPago(String tipo) async {
+    // Era de otra cuenta de este teléfono: un cliente no tiene pagos.
+    if (ref.read(perfilProvider).value?.rol != Rol.conductor) return;
     final vale = (await ref.read(licenciaProvider.future))?.valida ?? true;
     if (!ref.mounted) return;
     final comprobada = ref.read(licenciaProvider.notifier).volverAComprobar();

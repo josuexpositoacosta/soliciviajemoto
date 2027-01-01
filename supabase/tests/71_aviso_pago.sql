@@ -156,7 +156,69 @@ begin
   update public.funciones set encendida = true where clave = 'avisos';
 end $$;
 
--- 8. Si mandarlo falla, el pago se confirma igual.
+-- 8. Un «no» con el plan al día por otro pago, o con otro suyo por mirar, no es un problema. Si le falta pagar, sí.
+create function pg_temp.vence(quien text, en interval) returns void language sql as $$
+  update public.licencias set hasta = now() + en where usuario_id = pg_temp.id(quien);
+  update public.pagos set hasta_despues = now() + en where usuario_id = pg_temp.id(quien) and estado = 'confirmado';
+$$;
+do $$
+declare x privado.esperas_pago;
+begin
+  update public.ajustes set pago_automatico = false;
+  assert pg_temp.sale() = '' and (select estado from public.pagos where id = pg_temp.pago('6')) = 'confirmado';
+  perform pg_temp.llega('7', 'a2');
+  perform pg_temp.rechaza('7');
+  assert pg_temp.sale() = '', 'duplicado, con el mes pagado';
+
+  -- El aviso de pago, igual.
+  perform pg_temp.soy('a2');
+  perform public.mi_pago(true, pg_temp.pago('e2'));
+  perform public.avisar_pago('FALSO71000099', pg_temp.pago('e2'));
+  perform pg_temp.soy('ad');
+  select * into strict x from privado.esperas_pago where id = pg_temp.pago('e2');
+  perform public.control_decidir_aviso(x.n, x.cambiada_en, 'rechazar', 'Es el mismo');
+  assert pg_temp.sale() = '', 'aviso de más';
+
+  -- Confirmado hace 26 días y ya le toca el mes siguiente. El que llega ahora es de ese mes; el que llegó antes de confirmar era doble.
+  perform pg_temp.vence('a2', interval '4 days');
+  update public.pagos set resuelto_en = now() - interval '26 days' where id = pg_temp.pago('6');
+  assert public.le_toca_pagar(pg_temp.id('a2'));
+  perform pg_temp.llega('8', 'a2');
+  perform pg_temp.llega('9', 'a2');
+  update public.pagos set recibido_en = now() - interval '27 days' where id = pg_temp.pago('9');
+  perform pg_temp.rechaza('8');
+  assert pg_temp.sale() = '', 'le queda otro por mirar';
+  perform pg_temp.rechaza('9');
+  assert pg_temp.sale() = '', 'doble del mes ya pagado';
+  perform pg_temp.llega('10', 'a2');
+  perform pg_temp.rechaza('10');
+  assert pg_temp.sale() = 'pago_mal:a2', 'le falta pagar el mes siguiente';
+
+  -- Deshacer uno de dos: con el otro sigue al día, hasta que le toca pagar.
+  perform pg_temp.llega('11', 'a2');
+  perform pg_temp.confirma('11', 'a2');
+  perform pg_temp.llega('12', 'a2');
+  perform pg_temp.confirma('12', 'a2');
+  assert pg_temp.sale() = 'pago:a2 pago:a2';
+  perform pg_temp.deshace('12');
+  assert pg_temp.sale() = '', 'sigue al día';
+  perform pg_temp.deshace('11');
+  assert public.le_toca_pagar(pg_temp.id('a2'));
+  assert pg_temp.sale() = 'pago_mal:a2', 'creía tener más días';
+  perform pg_temp.confirma('11', 'a2');
+  assert pg_temp.sale() = 'pago:a2';
+end $$;
+
+-- 9. Si mandarlo falla, o falla lo que decide si toca, el pago se confirma o se rechaza igual.
+alter function public.le_toca_pagar(uuid) rename to le_toca_pagar_rota;
+do $$
+begin
+  perform pg_temp.llega('13', 'a2');
+  perform pg_temp.rechaza('13');
+  assert (select estado from public.pagos where id = pg_temp.pago('13')) = 'rechazado';
+  assert pg_temp.sale() = '';
+end $$;
+alter function public.le_toca_pagar_rota(uuid) rename to le_toca_pagar;
 alter table privado.codigos_aviso rename to codigos_aviso_rota;
 do $$
 begin

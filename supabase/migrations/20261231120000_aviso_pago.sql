@@ -1,6 +1,6 @@
 -- Avisa en el teléfono del conductor de lo que se decide con su pago (docs/18-pago-directo.md, L17): «pago», confirmado; «pago_mal», algo no cuadra.
 --
--- Cuelga de lo que se apunta al decidir, una fila por decisión: juntar dos pagos o repetir la orden no apunta otra, y deshacer y volver a
+-- Cuelga de lo que se apunta al decidir, una fila por decisión, y nunca sale más de un aviso: juntar dos pagos o repetir la orden no apunta otra, y deshacer y volver a
 -- confirmar, sí. Por Google pasa el tipo y, si se confirmó, el día hasta el que llega el plan: ni importes, ni tarjetas, ni números.
 set local lock_timeout = '5s';
 
@@ -72,21 +72,53 @@ exception when others then
 end;
 $$;
 
--- Si avisar falla, avisar_telefono() lo apunta en el registro y la decisión sigue.
+-- Un «no» solo se avisa si le toca hacer algo, como en mi_pago(): callado si queda otro suyo por mirar o si otro pago confirmado lo tiene al día.
+-- Si algo falla, se apunta en el registro y la decisión sigue.
 create function privado.avisar_pago_decidido() returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  quien uuid;
+  cosa uuid;
+  -- Cuándo llegó lo que se rechaza. Al deshacer, vacío: ese pago sí contaba.
+  llego timestamptz;
 begin
   if tg_table_name = 'esperas_cambios' then
-    perform privado.avisar_telefono('conductor', x.usuario_id, 'pago_mal', x.id) from privado.esperas_pago x where x.n = new.espera;
-  elsif new.hecho = 'confirmado' then
-    perform privado.avisar_telefono('conductor', new.de, 'pago', new.pago_id);
-  -- Rechazar lo que ya se deshizo no es otro problema: se le dijo al deshacerlo.
-  elsif new.hecho = 'deshecho' or not exists (select 1 from public.pagos g where g.id = new.pago_id and 'deshecho' = any (g.razones)) then
-    perform privado.avisar_telefono('conductor', new.de, 'pago_mal', new.pago_id);
+    select x.usuario_id, x.id, coalesce(x.avisado_en, x.empezado_en) into quien, cosa, llego from privado.esperas_pago x where x.n = new.espera;
+  else
+    quien := new.de;
+    cosa := new.pago_id;
+    if new.hecho = 'confirmado' then
+      perform privado.avisar_telefono('conductor', quien, 'pago', cosa);
+      return null;
+    end if;
+    if new.hecho = 'rechazado' then
+      -- Rechazar lo que ya se deshizo no es otro problema: se le dijo al deshacerlo.
+      select g.recibido_en into llego from public.pagos g where g.id = cosa and 'deshecho' <> all (g.razones);
+      if not found then
+        return null;
+      end if;
+    end if;
   end if;
+
+  if quien is null or new.hecho = 'rechazado' and public.pago_en_revision(quien) or exists (
+    select 1
+    from public.pagos g
+    join public.licencias l on l.usuario_id = g.usuario_id
+    cross join lateral public.situacion_licencia(quien) s
+    where g.usuario_id = quien and g.estado = 'confirmado'
+      -- Lo que se le guardó al aplazar el cobro también cuenta, como en mi_pago().
+      and (g.hasta_despues > now() or l.guardado > '0' and (s.vence is null or s.vence > now() and s.vence > l.hasta))
+      -- Cerca de vencer solo calla lo que llegó antes de confirmar el otro: es el mismo mes pagado dos veces.
+      and (not public.le_toca_pagar(quien) or g.resuelto_en >= llego)) then
+    return null;
+  end if;
+  perform privado.avisar_telefono('conductor', quien, 'pago_mal', cosa);
+  return null;
+exception when others then
+  raise warning 'No se pudo avisar de lo que se decidió con un pago: %', sqlerrm;
   return null;
 end;
 $$;
