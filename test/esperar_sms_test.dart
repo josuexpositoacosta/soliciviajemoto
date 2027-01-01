@@ -50,6 +50,14 @@ const smsSinEl =
     'Ultimas operaciones: 01/07/2027 PAGO DB 35.00 CUP FALSO00000003; '
     '30/06/2027 TRANSFERENCIA CR 500.00 CUP FALSO00000005';
 
+/// Como las de BANDEC: el número va delante del importe.
+const opEntra =
+    '01/07/2027;Transferencia ATM Ref: AY700FALSO01;Cr;500.00;CUP; |';
+const opRecarga =
+    '30/06/2027;Banca Movil Recarga Ref: KW602FALSO02;Db;324.00;CUP; |';
+const opPago =
+    '29/06/2027;Banca Movil Transferencia Ref: KW603FALSO03;Db;500.00;CUP; |';
+
 const noPermite = (como: RespuestaSms.no, texto: '');
 const tarde = (como: RespuestaSms.tarde, texto: '');
 
@@ -182,6 +190,32 @@ void main() {
       expect(r.first.fecha, DateTime(2027, 7));
       expect(r[1].fecha, DateTime(2027, 6, 30));
       expect([for (final s in leerLista(smsLista)!) s.numero], ['FALSO00000001']);
+    });
+
+    test('BANDEC: cada una con su número; lo que entró no se ofrece', () {
+      List<String> numeros(String t) => [
+        for (final s in leerLista(t)!) s.numero,
+      ];
+      expect(numeros(opPago), ['KW603FALSO03']);
+      expect(numeros('$opRecarga$opPago'), ['KW602FALSO02', 'KW603FALSO03']);
+      expect(numeros('$opEntra$opRecarga$opPago'), [
+        'KW602FALSO02',
+        'KW603FALSO03',
+      ]);
+      expect(numeros(opEntra), isEmpty);
+      final ultima = leerLista('$opEntra$opRecarga$opPago')!.last;
+      expect((ultima.importe, ultima.fecha), (500, DateTime(2027, 6, 29)));
+    });
+
+    test('el saldo de varias cuentas no es una lista, ni con «DB»', () {
+      const cuentas =
+          'Cuenta: 0000XXXXXXXX1111 CR 77.00 CUP; Cuenta: 0000XXXXXXXX2222 DB 500.00 CUP';
+      for (final texto in [
+        'Consulta de saldo. $cuentas',
+        'Consulta de saldo. Fecha: 01/07/2027 $cuentas',
+      ]) {
+        expect(leerLista(texto), isNull, reason: texto);
+      }
     });
 
     test('lo que no es una lista, no', () {
