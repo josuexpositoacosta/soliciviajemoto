@@ -86,7 +86,7 @@ Las hace un subagente distinto del que programó. Sin dinero: todo lo que se pue
 2. **Pago real 3, por código y sin internet:** que se registre y se mande solo al volver.
 3. **Desde BANDEC**, con el Redmi pagando al Samsung. Desde BPA falta alguien con cuenta.
 
-Antes de cada pago, prueba de códigos o prueba sin internet, pedir a la sesión de Agentes que pare el reinicio automático de los datos del Samsung (registro: `agentes-movil/red/datos-atascados.log`).
+Antes de cada pago, prueba de códigos o prueba sin internet, pedir a la sesión de Agentes que pare el reinicio automático de la red del Samsung: apaga los datos o pone el modo avión unos segundos, y entonces no entran SMS ni códigos (registro: `agentes-movil/red/datos-atascados.log`).
 
 Al terminar se quitan los datos de prueba de la nube. Si no da tiempo antes del 3 de enero, se quita antes la fecha de inicio del cobro.
 
