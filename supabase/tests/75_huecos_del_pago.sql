@@ -208,6 +208,32 @@ begin
   assert pg_temp.llega('45', 'a1') = 'confirmado';
 end $$;
 
+do $$
+declare hoy date := (now() at time zone 'America/Havana')::date;
+begin
+  -- Los dos mensajes llegan juntos: en cualquier orden, cada pago es del suyo.
+  perform pg_temp.limpio();
+  perform pg_temp.dice('a2', '46');
+  perform public.control_recibir_sms(jsonb_agg(jsonb_build_object('id', pg_temp.pago('46' || q), 'numero', pg_temp.num('46' || q), 'importe', 500, 'fecha', hoy,
+    'cuenta', '3333', 'telefono', '5975000' || q) order by q)) from unnest(array['1', '2']) q;
+  assert pg_temp.como('461') = 'confirmado a1' and pg_temp.como('462') = 'confirmado a2', pg_temp.como('461') || ', ' || pg_temp.como('462');
+  -- Y si solo llega uno, sigue la duda.
+  perform pg_temp.limpio();
+  perform pg_temp.dice('a2', '47');
+  perform public.control_recibir_sms(jsonb_agg(jsonb_build_object('id', pg_temp.pago('47' || q), 'numero', pg_temp.num(q), 'importe', 500, 'fecha', hoy,
+    'cuenta', '3333', 'telefono', '597' || q) order by q)) from unnest(array['50001', '59999']) q;
+  assert pg_temp.como('4750001') = 'por_revisar a1 varios_conductores', pg_temp.como('4750001');
+  -- Abrió el pago, pagó y quien cobra lo lee 8 días después.
+  perform pg_temp.limpio();
+  perform pg_temp.dice('a2', '48');
+  perform pg_temp.soy('a1');
+  perform public.mi_pago(false, pg_temp.pago('a148'));
+  perform pg_temp.soy('ad');
+  update privado.esperas_pago set empezado_en = now() - interval '8 days', visto_en = now() - interval '8 days' where usuario_id = pg_temp.id('a1');
+  update privado.esperas_pago set avisado_en = now() - interval '6 days' where usuario_id = pg_temp.id('a2');
+  assert pg_temp.llega('48', 'a1', cambios => jsonb_build_object('fecha', hoy - 7)) = 'confirmado', pg_temp.como('48');
+end $$;
+
 -- 7. Tras dos avisos que no eran verdad, el siguiente espera en pausa hasta que llega el dinero o un administrador dice que siga.
 do $$
 declare r jsonb;
@@ -284,6 +310,15 @@ begin
   perform pg_temp.confirma('64', 'a1');
   perform pg_temp.plazo('a1', '-10 days');
   assert not pg_temp.dice('a1', '65') ? 'pausa' and pg_temp.causa('a1') = 'trabaja';
+  -- … si ya la había pagado en efectivo y el aviso sobraba…
+  perform pg_temp.limpio();
+  perform pg_temp.falso('a1', '69');
+  perform pg_temp.avisa('a1', '59');
+  perform pg_temp.efectivo('e59', 'a1');
+  update public.pagos set resuelto_en = now() - interval '1 minute' where id = pg_temp.pago('e59');
+  perform pg_temp.decide('a1', 'rechazar', 'Ya pagó en mano');
+  perform pg_temp.plazo('a1', '-10 days');
+  assert not pg_temp.dice('a1', '58') ? 'pausa' and pg_temp.causa('a1') = 'trabaja';
   -- … o si se reabrió.
   perform pg_temp.limpio();
   perform pg_temp.falso('a1', '66');
@@ -389,6 +424,13 @@ begin
   create trigger prueba before insert on public.pagos_esperados for each row execute function pg_temp.no_puede();
   perform public.preparar_pagos();
   assert (select array_agg(right(usuario_id::text, 2)) from public.pagos_esperados where usuario_id in (pg_temp.id('a1'), pg_temp.id('a2'))) = '{a2}';
+  -- Lo ve control, una vez al día mientras siga igual.
+  assert pg_temp.novedades() like 'No se pudo preparar el pago de Hueco a1.%' and pg_temp.novedades() not like '%|%', pg_temp.novedades();
+  perform public.preparar_pagos();
+  assert pg_temp.novedades() not like '%|%' and (select count(*) from privado.fallos_tareas where de = pg_temp.id('a1') and error like 'Prueba:%') = 1, pg_temp.novedades();
+  update privado.fallos_tareas set en = now() - interval '2 days';
+  perform public.preparar_pagos();
+  assert pg_temp.novedades() like '%|%';
 end $$;
 drop trigger prueba on public.pagos_esperados;
 do $$
@@ -399,7 +441,7 @@ begin
   create trigger prueba before update on privado.esperas_pago for each row execute function pg_temp.no_puede();
   perform privado.avisar_esperas();
   assert (select array_agg(right(usuario_id::text, 2)) from privado.esperas_pago where vencida_en is not null and usuario_id in (pg_temp.id('a1'), pg_temp.id('a2'))) = '{a2}';
-  assert pg_temp.novedades() like '%Hueco a2%', pg_temp.novedades();
+  assert pg_temp.novedades() like '%Hueco a2%' and pg_temp.novedades() like '%No se pudo revisar el aviso de pago de Hueco a1.%', pg_temp.novedades();
 end $$;
 drop trigger prueba on privado.esperas_pago;
 do $$
@@ -409,6 +451,7 @@ begin
   create trigger prueba before update on public.licencias for each row execute function pg_temp.no_puede();
   perform public.prorrogar_sin_minimo();
   assert pg_temp.queda('a1') = '-10 days' and pg_temp.queda('a2') > '0', pg_temp.queda('a2')::text;
+  assert pg_temp.novedades() like '%No se pudo alargar el plazo de Hueco a1.%', pg_temp.novedades();
 end $$;
 drop trigger prueba on public.licencias;
 do $$
@@ -418,6 +461,7 @@ begin
   create trigger prueba before insert on privado.plazos for each row execute function pg_temp.no_puede();
   perform privado.repartir_premios();
   assert (select array_agg(right(usuario_id::text, 2)) from privado.premios where sumado_en is not null and usuario_id in (pg_temp.id('a1'), pg_temp.id('a2'))) = '{a2}';
+  assert pg_temp.novedades() like '%No se pudo sumar el premio de Hueco a1.%', pg_temp.novedades();
 end $$;
 drop trigger prueba on privado.plazos;
 do $$
@@ -430,6 +474,7 @@ begin
   create trigger prueba before delete on public.avisos_pago for each row execute function pg_temp.no_puede();
   perform public.olvidar_pagos();
   assert not exists (select 1 from privado.esperas_pago where id = pg_temp.pago('131')), 'lo demás se limpia';
+  assert pg_temp.novedades() like '%No se pudo limpiar lo viejo: lim_avisos_dias.%', pg_temp.novedades();
 end $$;
 drop trigger prueba on public.avisos_pago;
 
