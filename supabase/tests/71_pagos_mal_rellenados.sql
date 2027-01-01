@@ -27,7 +27,8 @@ insert into public.licencias (usuario_id, desde, hasta) select pg_temp.id(s), no
 update public.tarifas set general = false where general;
 insert into public.tarifas (id, nombre, importe, cada_dias, general) values ('71000000-0000-0000-0000-000000000001', 'Normal', 500, 30, true);
 \ir _tarjeta.sql
-update public.funciones set valores = '{"pago_a_mano": "solo"}' where clave = 'pago';
+-- Con los días en dos partes dichos por el administrador. Los que se dan al completar: 74_reglas_del_pago.sql.
+update public.funciones set valores = '{"pago_a_mano": "solo", "dos_partes": "decide_admin"}' where clave = 'pago';
 
 -- Todo lo que se confirma solo está encendido: si algo no cuadra, ni así.
 create function pg_temp.limpio() returns void language plpgsql as $$
@@ -136,10 +137,11 @@ begin
   r := pg_temp.ve('a1');
   assert r #> '{avisos,0,no_cuadra}' = '{"tarjeta": "9999"}' and not r ? 'cobro', r::text;
   assert not exists (select 1 from public.pagos where usuario_id = pg_temp.id('a1')) and pg_temp.queda('a1') = '-10 days';
-  -- Pone después el del pago bueno: lo de antes ya no cuenta.
+  -- Pone después el del pago bueno: se ve en control, y lo de antes sigue sin aclarar hasta que ese pago llega.
   perform pg_temp.soy('a1');
   r := public.avisar_pago(pg_temp.num('21'), pg_temp.pago('a120'), 'si', 'sms', p_importe => 500);
-  assert r ->> 'espera' = 'esperando' and not pg_temp.ve('a1') #> '{avisos,0}' ? 'no_cuadra' and not pg_temp.lista('a1') ? 'dice_tarjeta', r::text;
+  assert r ->> 'espera' = 'a_mano' and pg_temp.ve('a1') #> '{avisos,0,no_cuadra}' = '{"tarjeta": "9999"}', r::text;
+  assert pg_temp.lista('a1') @> jsonb_build_object('numero', pg_temp.num('21'), 'dice_tarjeta', '9999'), pg_temp.lista('a1')::text;
   assert pg_temp.llega(pg_temp.sms('21')) = 'confirmado a1';
   -- La nuestra no es otra, y unas cifras que no se entienden no estropean el aviso.
   perform pg_temp.limpio();

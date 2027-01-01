@@ -346,6 +346,17 @@ void main() {
     expect(find.byType(MisPagosPantalla), findsOneWidget);
   });
 
+  testWidgets('«Recibimos una parte de tu pago»: sin días entra en pausa y sus '
+      'pagos siguen encima', (tester) async {
+    final (licencia, _) = await conPlan(tester, activa);
+    licencia.licencia = caducada;
+    tocado = 'pago_parte';
+    await avisar(tester);
+    expect(find.byType(MisPagosPantalla), findsOneWidget);
+    await tocar(tester, 'boton-volver');
+    expect(find.byType(LicenciaPantalla), findsOneWidget);
+  });
+
   testWidgets(
     'el aviso de un pago, con la cuenta de un cliente, no abre nada',
     (tester) async {

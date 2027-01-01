@@ -617,6 +617,28 @@ junta="control \"select public.control_juntar_pago($(pago 1), $(marca 1), $(pago
 a_la_vez "$junta 1" "$junta"
 igual "juntar dos veces a la vez, apuntado con número" "bien error PT409 1 · 1 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $codigo$esperando · $(pagos) · $(dias)"
 
+# En dos partes, 300 y 200, y dos administradores a la vez: una cuenta como parte, el otro ve que cambió, y al confirmarla da los días una sola vez.
+parte() { sms "$1" 58000001 | sed "s/500,/$2,/"; }
+sin_pagos false; llega "$(parte 1 300)" >/dev/null; llega "$(parte 2 200)" >/dev/null
+a_la_vez "control \"select public.control_confirmar_pago($(pago 1), $a1, $(marca 1))\" 1" "control \"select public.control_confirmar_pago($(pago 2), $a1, $(marca 2))\""
+igual "las dos partes a la vez" "bien error PT409 1 · 1 confirmado a1, 2 por_revisar a1 · a1=-10 a2=-10" "$r1 $r2 $codigo$esperando · $(pagos) · $(dias)"
+confirma="control \"select public.control_confirmar_pago($(pago 2), $a1, $(marca 2))\""
+a_la_vez "$confirma 1" "$confirma"
+igual "completar dos veces a la vez" "bien error PT409 1 · a1=30 a2=-10" "$r1 $r2 $codigo$esperando · $(dias)"
+
+# A otra tarjeta: corrige el número mientras un administrador dice que siga, o mientras llega el pago bueno.
+parado() { sin_pagos "$1"; como a1 "select public.avisar_pago('FALSO00000001', p_origen => 'sms', p_tarjeta_fin => '9999')" >/dev/null; }
+corrige="como a1 \"select public.avisar_pago('FALSO00000002')\""
+aviso() { sql -c "select concat_ws(' ', right(numero, 1), estado, tarjeta_dicha, deja_seguir::int, licencia_activa(usuario_id)::int) from privado.esperas_pago"; }
+parado false
+igual "a otra tarjeta" "1 a_mano 9999 0 0" "$(aviso)"
+sigue="control \"select public.control_decidir_aviso($(sql -c 'select n from privado.esperas_pago'), '$(sql -c 'select cambiada_en from privado.esperas_pago')', 'seguir')\""
+a_la_vez "$corrige 1" "$sigue"
+igual "corregir el número y, a la vez, dejar que siga" "bien error PT409 1 · 2 a_mano 9999 0 0" "$r1 $r2 $codigo$esperando · $(aviso)"
+parado true
+a_la_vez "$corrige 1" "llega '$(sms 2)'"
+igual "corregir el número y, a la vez, el pago bueno" "bien bien 1 · 2 confirmado a1 · a1=30 a2=-10" "$r1 $r2 $esperando · $(pagos) · $(dias)"
+
 # El tope de números no se pasa avisando a la vez.
 sin_pagos false
 : >"$DIR/avisos"
