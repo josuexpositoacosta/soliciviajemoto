@@ -35,11 +35,27 @@ lo sabe por el SMS de quien paga, que trae el importe y el final de la tarjeta.
   retirada hace 7 días o menos no es «otra tarjeta». Si la app no está segura de que fue a otra, no es motivo de pausa.
 - **Pagó en dos partes:** los días se dan de una vez, al completarse el importe. Mientras tanto se le dice cuánto falta.
 - **Pagó de más:** control propone los días que corresponden a lo que sobra y el administrador confirma o lo cambia.
-- **«Ya pagué» sin haber pagado:** tras dos avisos rechazados, el siguiente espera en pausa hasta que aparezca el dinero o el administrador diga que siga.
+- **Ya tuvo dos avisos «Ya pagué» rechazados cuyo dinero no llegó:** en el siguiente espera en pausa hasta que llegue el dinero o el administrador diga que siga. Quien aún tiene
+  días los conserva. Cuántos, se cambia desde control; con 0 no se aplica. Cuentan los de 12 meses.
 - **Bloqueo en control:** pide la huella, el PIN o el patrón del teléfono solo al cambiar la tarjeta, el teléfono o el nombre de quien cobra.
 
 «¿Es este tu pago?» no sale si el importe y la tarjeta cuadran; si algo no cuadra, sale siempre (decidido por Josué, 31-12-2026).
 Antes de abrir Transfermóvil, la app recuerda comprobar el final de la tarjeta y el importe antes de tocar «Aceptar».
+
+## Sin tropiezos (L27, 1-1-2027)
+
+- **Dos toques seguidos son uno.** Cada vez que cambia lo que hay en «Tu pago», los toques no cuentan durante 0,6 segundos (`SinToqueSeguido`).
+  Lo mismo en las hojas de confirmar y en los botones del aviso. Las flechas de los pasos no esperan.
+- **Nada avisa de un pago sin preguntar.** «Ya pagué», en la app y en el aviso, lleva a «¿Ya pagaste?». En el aviso sale a la izquierda, no donde
+  estaba «Siguiente». Solo el SMS que cuadra se manda solo.
+- **«Ya entré» no se da por hecho.** Vale 5 minutos y solo con la pantalla abierta. Después, o al tocar «Empezar», se le pregunta
+  «¿Sigues dentro de tu banco?».
+- **«No pagué» sale siempre** junto a «Todavía no». Pide confirmar, cierra el pago, quita su recordatorio y no le enseña otra vez dónde pagar. Si
+  mientras llega su SMS, manda el SMS.
+- **Cada pago empieza en el paso 1.** El paso y el aviso son de un pago: los de otro ya contestado o cerrado no cuentan.
+- **El aviso sigue** mientras el pago siga a medias, aunque abra nuestra app, hasta 2 horas sin tocarlo. Se quita al avisar, al cerrar, al cambiar de banco, de
+  forma o de tarjeta. Desde Android 12 se ve sin desplegar una flecha
+  que lleva al paso que sigue y copia su dato; en los de antes, el aviso dice cómo ver los botones.
 
 ## 1. Orden de trabajo: dos colas a la vez
 
@@ -79,9 +95,10 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L21 | Pagó y el teléfono se apagó o se reinició antes de confirmar (Josué, 1-1-2027): al encender se recupera el recordatorio y se vuelve a esperar el SMS, sin tener que abrir la app | P0 | L12 | viajes: Android | 🧪 unida |
 | L22 | Buscar qué más puede fallar en el pago, paso a paso y contra el código, no contra el plan (Josué, 1-1-2027). Lo encontrado entra aquí como filas nuevas | P0 | — | solo leer | ✅ |
 | L23 | Lo mismo con el resto de la app: entrar, mapa, pedir, ofrecer, viaje, domicilio, ayuda, negocios, avisos y control | P1 | L22 | solo leer | ✅ sus arreglos, en [08](08-tareas.md) |
-| L24 | Arreglar en la base lo encontrado en L22 | P0 | L22 | migraciones | 🔄 pasa todo, en revisión |
-| L25 | Arreglar en control lo encontrado en L22 | P0 | L20, L22 | control: pagos y lectura | 🔄 pasa todo, en revisión |
-| L26 | Arreglar en viajes lo encontrado en L22 | P0 | L12, L21, L22 | viajes: pago y sesión | 🔄 |
+| L24 | Arreglar en la base lo encontrado en L22 | P0 | L22 | migraciones | 🧪 unida |
+| L25 | Arreglar en control lo encontrado en L22 | P0 | L20, L22 | control: pagos y lectura | 🧪 unida |
+| L26 | Arreglar en viajes lo encontrado en L22 | P0 | L12, L21, L22 | viajes: pago y sesión | 🧪 unida |
+| L27 | Lo visto al tocar la app en el Samsung (1-1-2027): que dos toques seguidos no salten un paso, que nada avise de un pago sin preguntar, poder decir «No pagué» enseguida y que el aviso empiece de cero con cada pago | P0 | L26 | viajes: pago y aviso | 🧪 unida |
 
 ### Cola pesada
 

@@ -30,9 +30,16 @@ class PasosDeAviso(val pasos: List<PasoDeAviso>, val paso: Int, val copiado: Int
     /** El paso que pega [valor]; 0, ninguno. */
     fun pasoDe(valor: String) = pasos.indexOfFirst { it.valor == valor } + 1
 
+    /** El segundo es siempre el que sigue. En el último paso no hay: «Ya pagué» no puede salir donde estaba «Siguiente». */
     val botones: List<BotonDeAviso>
         get() {
             val datos = pasos.indexOfFirst { it.valor != null } + 1
+            if (paso == pasos.size) {
+                return listOfNotNull(
+                    BotonDeAviso("Ya pagué", "ya_pague", null),
+                    if (paso > 1) BotonDeAviso("Atrás", "atras", paso - 1) else null,
+                )
+            }
             return listOfNotNull(
                 when {
                     paso < datos -> BotonDeAviso("Ir a los datos", "datos", datos)
@@ -40,11 +47,20 @@ class PasosDeAviso(val pasos: List<PasoDeAviso>, val paso: Int, val copiado: Int
                     else -> null
                 },
                 when {
-                    paso == pasos.size -> BotonDeAviso("Ya pagué", "ya_pague", null)
                     faltaCopiar(paso + 1) ->
                         BotonDeAviso("Copiar ${pasos[paso].copiar ?: "dato"}", "copiar", paso + 1)
                     else -> BotonDeAviso("Siguiente", "siguiente", paso + 1)
                 },
             )
         }
+
+    /** El que se ve sin desplegar el aviso. En el último paso ninguno: tocar el aviso abre la app, que pregunta. */
+    val aLaVista: BotonDeAviso? get() = if (paso == pasos.size) null else botones.last()
+
+    companion object {
+        private const val SEGUIDO_MS = 600L
+
+        /** El segundo de dos toques seguidos. Las dos horas, del contador del teléfono; 0, ninguno antes. */
+        fun seguido(antes: Long, ahora: Long) = antes > 0 && ahora - antes in 0 until SEGUIDO_MS
+    }
 }

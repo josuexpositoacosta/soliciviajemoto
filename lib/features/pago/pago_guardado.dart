@@ -146,6 +146,7 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
 
   late Future<void> _carga;
   EsperaRed? _espera;
+  Timer? _otraVez;
   Future<void>? _ronda;
 
   /// Los avisos salen de uno en uno.
@@ -179,6 +180,8 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
         ciclo.dispose();
         _espera?.dejar();
         _espera = null;
+        _otraVez?.cancel();
+        _otraVez = null;
       })
       ..listen(licenciaProvider, (_, _) => unawaited(_segunLicencia()));
     _carga = _leer(r, id);
@@ -189,6 +192,8 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
   /// Volvió a la app sin haberla cerrado. Si el fallo no fue de la red, nadie más avisa de que ya se puede. Sin nada pendiente
   /// no se consulta.
   void _alVolver() {
+    _otraVez?.cancel();
+    _otraVez = null;
     if (state.sinEscribir.isNotEmpty || state.fichas.any((f) => f.porMandar)) {
       unawaited(enviarPendientes());
     }
@@ -536,7 +541,15 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
       }
       return r;
     } on PostgrestException catch (e) {
-      if (_negativas.contains(e.code)) {
+      if (esPasajero(e)) {
+        // Una vez: si sigue igual, la próxima es al volver a la app.
+        if (c.r.mounted) {
+          _otraVez ??= Timer(
+            const Duration(minutes: 1),
+            () => unawaited(enviarPendientes()),
+          );
+        }
+      } else if (_negativas.contains(e.code)) {
         await _alContestar(
           c,
           f.id,

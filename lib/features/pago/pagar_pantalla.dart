@@ -15,6 +15,7 @@ import 'package:soliciviajemoto/core/ui/cabecera.dart';
 import 'package:soliciviajemoto/core/ui/fila.dart';
 import 'package:soliciviajemoto/core/ui/iconos.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
+import 'package:soliciviajemoto/core/ui/toque_seguido.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/volver_al_inicio.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
@@ -60,22 +61,29 @@ part 'vistas_pagando.dart';
 /// entonces se dice desde cuándo es. Aquí nunca se pide el PIN ni la tarjeta de quien paga, ni se hace la transferencia ni
 /// se llama: se abre Transfermóvil o el marcador.
 class PagarPantalla extends ConsumerStatefulWidget {
-  const new({super.key, this.yaPago = false});
+  const new({super.key, this.yaPago = false, this.adelantado = false});
 
   /// Tocó «Ya pagué» en el aviso de los pasos.
   final bool yaPago;
 
+  /// Aún no le toca y viene a pagar: se le enseña a dónde sin preguntarle otra vez.
+  final bool adelantado;
+
   /// Lo que dicen los botones que la abren.
   static const titulo = 'Pagar mi plan';
 
-  static void abrir(BuildContext context, {bool yaPago = false}) =>
-      Navigator.of(context)
-          .push(
-            MaterialPageRoute<void>(
-              builder: (_) => PagarPantalla(yaPago: yaPago),
-            ),
-          )
-          .ignore();
+  static void abrir(
+    BuildContext context, {
+    bool yaPago = false,
+    bool adelantado = false,
+  }) => Navigator.of(context)
+      .push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              PagarPantalla(yaPago: yaPago, adelantado: adelantado),
+        ),
+      )
+      .ignore();
 
   @override
   ConsumerState<PagarPantalla> createState() => _PagarPantallaState();
@@ -138,6 +146,7 @@ class _PagarPantallaState extends _Acciones
         VistaPago.esperando => _esperando(guardado),
         VistaPago.rechazado => _rechazado(p!),
         VistaPago.confirmado => _confirmadoYa(),
+        VistaPago.cerrado => _pagoCerrado(),
       };
 
   GuiaAyuda _guia(VistaPago vista) => switch (vista) {
@@ -308,7 +317,16 @@ class _PagarPantallaState extends _Acciones
       onPopInvokedWithResult: (salio, _) {
         if (!salio) atras?.call();
       },
-      child: pantalla,
+      child: SinToqueSeguido(
+        momento: (
+          vista,
+          vista == VistaPago.codigo ? _tramo : null,
+          espera.fase.tapa ? espera.fase : null,
+          _leido?.fase,
+          _salidas,
+        ),
+        child: pantalla,
+      ),
     );
   }
 }

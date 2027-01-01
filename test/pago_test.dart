@@ -288,6 +288,8 @@ void main() {
     await yaEstaPagado(tester);
     expect(pago.avisados, isEmpty);
     await pulsar(tester, 'no-lo-tengo');
+    expect(pago.avisados, isEmpty);
+    await pulsar(tester, 'si-pague');
     expect(pago.avisados, [null]);
   });
 

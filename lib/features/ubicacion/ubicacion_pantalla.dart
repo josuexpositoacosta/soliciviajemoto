@@ -804,6 +804,8 @@ class _UbicacionPantallaState extends ConsumerState<UbicacionPantalla> {
             'Sin conexión',
             'Tu punto ya está. Falta internet un momento para saber tu ciudad.',
           )
+        : _fallo == Fallo.fecha
+        ? ('No podemos saber tu ciudad', Fallo.fecha.mensaje)
         : lugar != null
         ? ('Estás en ${lugar.ciudad}', lugar.direccion)
         : _lejos || _centro == MapaCuba.cuba

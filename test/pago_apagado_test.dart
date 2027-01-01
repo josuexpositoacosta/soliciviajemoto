@@ -109,7 +109,9 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
     expect(find.byType(PagarPantalla), findsOneWidget);
-    expect(find.text('Tu pago quedó registrado'), findsOneWidget);
+    expect(find.text('¿Ya pagaste?'), findsOneWidget);
+    expect(pago.avisados, isEmpty);
+    await pulsar(tester, 'si-pague');
     expect(pago.avisados, hasLength(1));
   });
 

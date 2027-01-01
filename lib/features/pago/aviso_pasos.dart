@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:soliciviajemoto/features/pago/aviso_pasos_android.dart';
+import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
 /// Un paso tal como lo dice el aviso (`pasosDelAviso`). Con [valor] es un dato que se pega, y lleva los dos textos: Android solo
@@ -41,7 +42,7 @@ abstract class AvisoDePasos {
   Future<bool> copiar(String valor);
 
   /// [paso] va de 1 a [total]. [copiar]: el nombre del dato que copia el botón («monto»), no su valor; sin él, el botón es
-  /// «Siguiente». [ultimo]: el botón es «Ya pagué». false si no se pudo enseñar.
+  /// «Siguiente». [ultimo]: el botón es «Ya pagué», que abre la app y pregunta. false si no se pudo enseñar.
   Future<bool> mostrar({
     required int paso,
     required int total,
@@ -141,6 +142,13 @@ class TocoUnAviso extends Notifier<({int veces, bool yaPago})> {
     if (_usuario != null && _usuario != id) unawaited(aviso.quitar());
     _usuario = id;
     if (id != null) {
+      // Ya no hay pago a medias, lo cerrara quien lo cerrara.
+      ref.listen(pagoGuardadoProvider.select((g) => g.cargado && !g.aMedias), (
+        _,
+        sinPago,
+      ) {
+        if (sinPago) unawaited(aviso.quitar());
+      });
       final oye = aviso.toques
           .where((t) => t == 'ya_pague' || t == 'abrir_pago')
           .listen(

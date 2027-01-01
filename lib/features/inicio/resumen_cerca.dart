@@ -69,6 +69,8 @@ String nadieTexto(FiltroCerca filtro) {
   return '$que a menos de ${distanciaCorta(filtro.metros)}';
 }
 
+const _malaFecha = 'Mira la fecha y la hora';
+
 /// Título y detalle de quién hay cerca, según lo último visto y si la consulta falló. [sinConexion]: «Sin conexión desde…».
 /// Si no se enseña a nadie, [ocultos] es a cuántos quitan los filtros, y [viejos], que los que había ya no valen.
 /// [desdePunto]: se cuenta desde el punto que confirmó.
@@ -88,7 +90,8 @@ String nadieTexto(FiltroCerca filtro) {
         sinConexion,
         'No podemos ver quién hay cerca. Activa los datos o el Wi-Fi y vuelve a probar.',
       ),
-      Fallo.servidor => (
+      Fallo.fecha => (_malaFecha, Fallo.fecha.mensaje),
+      Fallo.servidor || Fallo.espera => (
         'El servidor no responde',
         'No es tu conexión. Vuelve a probar dentro de un rato.',
       ),
@@ -101,7 +104,8 @@ String nadieTexto(FiltroCerca filtro) {
   final cuantos = n == 1 ? '1 conductor libre' : '$n conductores libres';
   final motivo = switch (fallo) {
     Fallo.red => sinConexion,
-    Fallo.servidor => 'El servidor no responde',
+    Fallo.fecha => _malaFecha,
+    Fallo.servidor || Fallo.espera => 'El servidor no responde',
     null => null,
   };
   if (n == 0 && ocultos > 0) {

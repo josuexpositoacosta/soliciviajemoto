@@ -1744,4 +1744,13 @@ de_borrar
 a_la_vez "borrar e2 3" "aceptar e1 e2"
 igual "borra y a la vez le aceptan: no hay viaje" "bien error PT409 abierta 0 completada true" "$r1 $r2 $codigo$(queda)"
 
+# Lo que pide del pago y borrar la cuenta se esperan en el mismo orden: nunca hay bloqueo mutuo.
+pide="como e2 \"select public.mi_pago(false, '80000000-0000-0000-0000-0000000000f8')\""
+de_borrar
+a_la_vez "$pide 1" "borrar e2"
+igual "abre el pago y a la vez borra la cuenta" "bien bien 1 0" "$r1 $r2 $esperando $(sql -c "select count(*) from privado.peticiones_cobro where usuario_id::text like '%-0000000008e2'")"
+de_borrar
+a_la_vez "borrar e2 1" "$pide"
+igual "borra la cuenta y a la vez abre el pago" "bien error 23503 1 0" "$r1 $r2 $codigo$esperando $(sql -c "select count(*) from privado.peticiones_cobro where usuario_id::text like '%-0000000008e2'")"
+
 [ "$fallos" -eq 0 ] && echo "Todas las pruebas simultáneas pasan." || { echo "$fallos con fallos."; exit 1; }

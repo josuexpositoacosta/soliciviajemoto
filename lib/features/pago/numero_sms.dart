@@ -8,7 +8,8 @@ final _separadores = RegExp(r'[\s.\-]');
 final _completo = RegExp(r'^(?=.*[0-9])[A-Z0-9]{8,20}$');
 final _tarjeta = RegExp(r'^92[0-9]{14}$');
 final _trasTransaccion = RegExp(
-  r'transacci[oó]n\s*[:#.]*\s*([a-z0-9]{8,20})(?![a-z0-9])',
+  // El punto, por la «ó»: hay teléfonos que la cambian por otro signo.
+  r'transacci.n\s*[:#.]*\s*([a-z0-9]{8,20})(?![a-z0-9])',
   caseSensitive: false,
 );
 

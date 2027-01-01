@@ -17,10 +17,10 @@ mixin _VistasPagando on _VistasElegir {
           key: const Key('paso-y-flechas'),
           paso: i + 1,
           total: pasos.length,
-          alAnterior: i == 0 ? null : () => _ponerPaso(i - 1),
+          alAnterior: i == 0 ? null : () => _irAPaso(i - 1),
           alSiguiente: i == pasos.length - 1
               ? _preguntar
-              : () => _ponerPaso(i + 1),
+              : () => _irAPaso(i + 1),
         ),
         TituloPago(paso.titulo, grande: true, key: const Key('titulo-paso')),
         if (paso.detalle case final detalle?) ...[
@@ -60,7 +60,7 @@ mixin _VistasPagando on _VistasElegir {
     key: const Key('ya-termine'),
     texto: 'Ya pagué',
     icono: Icons.check,
-    alPulsar: () => _enviar(null),
+    alPulsar: _preguntar,
   );
 
   // Por código.
@@ -72,7 +72,9 @@ mixin _VistasPagando on _VistasElegir {
     final tramo = _tramo;
     final (cuerpo, pie) = switch (tramo) {
       TramoCodigo.entrar => _entrarEnElBanco(p, c),
-      TramoCodigo.entraste => _siEntro(),
+      TramoCodigo.entraste => _siEntro(
+        antes: _tramoElegido == null && estuvoDentro(_hechos),
+      ),
       TramoCodigo.transferir => _ahoraTransfiere(p, transferir),
     };
     return (
@@ -139,14 +141,19 @@ mixin _VistasPagando on _VistasElegir {
     );
   }
 
-  _Partes _siEntro() => (
+  /// [antes]: ya dijo que entró, pero hace rato o en otra visita.
+  _Partes _siEntro({required bool antes}) => (
     [
-      const MensajeCentrado(
+      MensajeCentrado(
         icono: Icons.account_balance,
-        titulo: '¿Entraste en tu banco?',
-        detalle: 'Si la ventana se cerró, márcalo otra vez.',
+        titulo: antes
+            ? '¿Sigues dentro de tu banco?'
+            : '¿Entraste en tu banco?',
+        detalle: antes
+            ? 'El banco te saca solo al rato. Si no estás seguro, entra otra vez.'
+            : 'Si la ventana se cerró, márcalo otra vez.',
         tono: Tono.primario,
-        claveTitulo: Key('titulo-entraste'),
+        claveTitulo: const Key('titulo-entraste'),
       ),
       ..._notaMarcador(),
       _dosLineas,
@@ -162,7 +169,7 @@ mixin _VistasPagando on _VistasElegir {
       const SizedBox(height: Medidas.s),
       Boton(
         key: const Key('no-entro'),
-        texto: 'No: marcar otra vez',
+        texto: antes ? 'No: entrar otra vez' : 'No: marcar otra vez',
         icono: Icons.replay,
         tipo: TipoBoton.tonal,
         alPulsar: _marcarOtraVez,
@@ -341,7 +348,7 @@ mixin _VistasPagando on _VistasElegir {
           key: const Key('ya-termine'),
           texto: 'Ya pagué',
           icono: Icons.check,
-          alPulsar: () => _enviar(null),
+          alPulsar: _preguntar,
         ),
       ],
     );
