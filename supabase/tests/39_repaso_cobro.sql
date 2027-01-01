@@ -496,6 +496,26 @@ begin
   assert pg_temp.dias('a1') = -10 and pg_temp.causa('a1') = 'trabaja', 'sin fecha de cobro, nadie para';
 end $$;
 
+-- 9b. Se rechazó su aviso y avisa otra vez de lo mismo con las horas ya cumplidas: la lista de control se abre y las tareas siguen para todos.
+do $$
+declare r jsonb;
+begin
+  perform pg_temp.limpio();
+  perform pg_temp.sin_repasos();
+  perform pg_temp.avisa('a1', 100);
+  perform pg_temp.lee('50000000', 200, 0);
+  perform pg_temp.decide('a1', 'rechazar', 'No aparece');
+  perform pg_temp.soy('a1');
+  perform public.mi_pago(false, pg_temp.t('2'));
+  perform public.avisar_pago(pg_temp.num('7'), pg_temp.t('2'), 'si');
+  assert pg_temp.antes('a1') < interval '0', 'las horas son de la deuda: no se renuevan';
+  r := pg_temp.en_control('a1');
+  assert r is not null and not r ? 'sin_leer', r::text;
+  perform pg_temp.hora();
+  assert pg_temp.causa('a1') = 'pago_en_revision', 'tras un rechazo, avisar no basta: ' || pg_temp.causa('a1');
+  assert pg_temp.llega('7', '59390001') = 'por_confirmar' and pg_temp.lista('a1') like '%encontrado 7%', 'si después aparece, se une: ' || pg_temp.lista('a1');
+end $$;
+
 -- 10. La limpieza: el repaso de un teléfono que ya no cobra, y los teléfonos de lo ya decidido.
 reset role;
 do $$
