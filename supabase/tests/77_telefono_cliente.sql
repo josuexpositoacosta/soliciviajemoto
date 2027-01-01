@@ -66,4 +66,4 @@ begin
   assert (select telefono from public.perfiles where id = auth.uid()) is null;
 end $$;
 rollback;
-cho '✔ 77_telefono_cliente'
+\echo '✔ 77_telefono_cliente'
