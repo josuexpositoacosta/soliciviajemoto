@@ -75,6 +75,8 @@ grant execute on function public.enviar_posicion(double precision, double precis
 -- ---------------------------------------------------------------------------------------------
 
 -- «solicitud» es la única que miran las apps instaladas. Las demás van en «acordados», solo si las hay.
+-- A medias no compila: se comprueba en el último cambio.
+set local check_function_bodies = off;
 select pg_temp.cambiar('public.abrir_app(text, text, text, text, bigint)', '  el_pedido jsonb;', '  los_pedidos jsonb;');
 select pg_temp.cambiar('public.abrir_app(text, text, text, text, bigint)', $v$    select jsonb_build_object(
              'id', s.id, 'estado', s.estado,$v$,
@@ -89,6 +91,7 @@ select pg_temp.cambiar('public.abrir_app(text, text, text, text, bigint)', $v$
 select pg_temp.cambiar('public.abrir_app(text, text, text, text, bigint)', $v$    order by s.estado, s.creada_en desc
     limit 1;$v$, $n$    order by orden
     limit 11) x;$n$);
+set local check_function_bodies = on;
 select pg_temp.cambiar('public.abrir_app(text, text, text, text, bigint)', $v$'solicitud', el_pedido,$v$,
   $n$'solicitud', los_pedidos -> 0, 'acordados', nullif(los_pedidos - 0, '[]'),$n$);
 comment on function public.abrir_app is
@@ -185,22 +188,22 @@ select pg_temp.cambiar('public.aceptar_oferta(uuid)', '  insert into public.even
 -- Los que están en marcha ahora. Los ya hechos no la tienen y enseñan los datos de hoy, como hasta ahora.
 select privado.copiar_acordado(s.id) from public.solicitudes s where s.estado = 'asignada';
 
+select pg_temp.cambiar('public.datos_de_viaje(uuid, uuid)', 'left join public.vehiculos v on v.conductor_id = s.conductor_id and s.cliente_id = p_usuario',
+  $n$left join public.vehiculos v on v.conductor_id = s.conductor_id and s.cliente_id = p_usuario
+  left join privado.viajes_acordados ac on ac.solicitud_id = s.id and s.cliente_id = p_usuario$n$);
 select pg_temp.cambiar('public.datos_de_viaje(uuid, uuid)', 's.conductor_id = p_usuario, otro.nombre,', 's.conductor_id = p_usuario, coalesce(ac.nombre, otro.nombre),');
 select pg_temp.cambiar('public.datos_de_viaje(uuid, uuid)', 'case when s.cliente_id = otro.id or otro.telefono_visible then otro.telefono end,',
   'coalesce(ac.telefono, case when s.cliente_id = otro.id or otro.telefono_visible then otro.telefono end),');
 select pg_temp.cambiar('public.datos_de_viaje(uuid, uuid)', 'v.tipo, v.marca, v.color, v.chapa,',
   'coalesce(ac.tipo, v.tipo), coalesce(ac.marca, v.marca), coalesce(ac.color, v.color), case when ac.solicitud_id is null then v.chapa else ac.chapa end,');
-select pg_temp.cambiar('public.datos_de_viaje(uuid, uuid)', 'left join public.vehiculos v on v.conductor_id = s.conductor_id and s.cliente_id = p_usuario',
-  $n$left join public.vehiculos v on v.conductor_id = s.conductor_id and s.cliente_id = p_usuario
-  left join privado.viajes_acordados ac on ac.solicitud_id = s.id and s.cliente_id = p_usuario$n$);
 
+select pg_temp.cambiar('public.viaje_contacto(uuid)', 'left join public.vehiculos v on v.conductor_id = s.conductor_id and s.cliente_id = yo.id',
+  $n$left join public.vehiculos v on v.conductor_id = s.conductor_id and s.cliente_id = yo.id
+  left join privado.viajes_acordados ac on ac.solicitud_id = s.id and s.cliente_id = yo.id$n$);
 select pg_temp.cambiar('public.viaje_contacto(uuid)', 'd.devuelto_en is null)) then otro.telefono end', 'd.devuelto_en is null)) then coalesce(ac.telefono, otro.telefono) end');
 select pg_temp.cambiar('public.viaje_contacto(uuid)', 'v.tipo, v.marca, v.color,', 'coalesce(ac.tipo, v.tipo), coalesce(ac.marca, v.marca), coalesce(ac.color, v.color),');
 select pg_temp.cambiar('public.viaje_contacto(uuid)', 'case when otro.ficha_chapa then v.chapa end',
   'case when otro.ficha_chapa then case when ac.solicitud_id is null then v.chapa else ac.chapa end end');
-select pg_temp.cambiar('public.viaje_contacto(uuid)', 'left join public.vehiculos v on v.conductor_id = s.conductor_id and s.cliente_id = yo.id',
-  $n$left join public.vehiculos v on v.conductor_id = s.conductor_id and s.cliente_id = yo.id
-  left join privado.viajes_acordados ac on ac.solicitud_id = s.id and s.cliente_id = yo.id$n$);
 
 select pg_temp.cambiar('public.mis_viajes(timestamptz, uuid, timestamptz, integer)', $v$'nombre', otro.nombre,$v$,
   $n$'nombre', coalesce((select ac.nombre from privado.viajes_acordados ac where ac.solicitud_id = s.id and s.cliente_id = yo.id), otro.nombre),$n$);
