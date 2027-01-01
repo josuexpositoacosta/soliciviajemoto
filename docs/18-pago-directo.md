@@ -74,6 +74,7 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L18 | Control: al juntar un pago apuntado con su SMS, enseñar los dos números, importes y fechas para no juntar dos pagos distintos | P1 | L3, L4 | control: pagos | 🧪 |
 | L19 | Las tres reglas de arriba: pausa si fue a otra tarjeta, días al completar las dos partes y días propuestos por lo que sobra. Base y ajustes | P1 | L9, L10 | migraciones | 🔄 programada, en revisión |
 | L20 | Control: enseñar la moneda y la tarjeta a la que dice que pagó, lo que pagó de verdad y los días propuestos; cambiar las tres reglas | P1 | L11, L19 | control: pagos y ajustes | 🔄 |
+| L21 | Pagó y el teléfono se apagó o se reinició antes de confirmar (Josué, 1-1-2027): al encender se recupera el recordatorio y se vuelve a esperar el SMS, sin tener que abrir la app | P0 | L12 | viajes: Android | 🔄 |
 
 ### Cola pesada
 
