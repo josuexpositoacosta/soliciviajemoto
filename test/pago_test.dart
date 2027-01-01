@@ -114,6 +114,9 @@ void main() {
       expect(numeroDelSms('hola'), isNull);
       expect(numeroDelSms('ABCDEFGHIJ'), isNull);
       expect(numeroDelSms('1234567'), isNull);
+      // Una tarjeta entera no es un número de transacción.
+      expect(numeroDelSms('9200 0000 0000 9999'), isNull);
+      expect(numeroValido('9200000000009999'), isNull);
       expect(
         numeroDelSms('Su saldo es 500.00 CUP y vence el 1/7/2027. Gracias.'),
         isNull,

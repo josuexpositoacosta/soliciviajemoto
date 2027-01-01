@@ -247,5 +247,42 @@ begin
   assert has_function_privilege('authenticated', 'public.avisar_pago(text, uuid, text, text, uuid, numeric, uuid, integer, text, text)', 'execute') and not has_function_privilege('anon', 'public.avisar_pago(text, uuid, text, text, uuid, numeric, uuid, integer, text, text)', 'execute');
 end $$;
 
+-- 8. La tarjeta se retira a mitad de un pago: quien la vio pagó bien siempre, y los demás, siete días.
+do $$
+declare r jsonb;
+begin
+  perform pg_temp.limpio();
+  delete from privado.tarjetas_vistas where usuario_id in (pg_temp.id('a1'), pg_temp.id('a2'));
+  perform pg_temp.soy('a1');
+  perform public.mi_pago(false, pg_temp.pago('a180'));
+  perform pg_temp.soy('ad');
+  update privado.tarjetas_cobro set retirada_en = now() - interval '7 days', gracia_dias = 7 where cifras = '3333';
+  insert into privado.tarjetas_cobro (id, numero, cifras, telefono) values (gen_random_uuid(), '0000111122224444', '4444', '50000000');
+  assert pg_temp.ve('a1') -> 'tarjetas_valen' = '["3333"]' and pg_temp.ve('a2') #>> '{cobro,tarjeta}' = '0000111122224444';
+  foreach r in array array[pg_temp.avisa('a1', '80', '{"tarjeta": "3333"}'), pg_temp.avisa('a2', '81', '{"tarjeta": "3333"}')] loop
+    assert r ->> 'espera' = 'esperando', r::text;
+  end loop;
+  assert not pg_temp.ve('a1') #> '{avisos,0}' ? 'no_cuadra' and not pg_temp.lista('a1') ? 'dice_tarjeta';
+  -- Acabados los siete días: a quien la vio le sigue valiendo; a quien no, solo si pagó antes y lo manda tarde.
+  perform pg_temp.limpio();
+  update privado.tarjetas_cobro set retirada_en = now() - interval '9 days' where cifras = '3333';
+  assert pg_temp.avisa('a1', '82', '{"tarjeta": "3333"}') ->> 'espera' = 'esperando';
+  perform pg_temp.soy('a2');
+  assert not public.mi_pago(false, pg_temp.pago('a283')) ? 'tarjetas_valen';
+  r := public.avisar_pago(pg_temp.num('83'), pg_temp.pago('a283'), 'si', 'sms', p_hace_s => 3 * 86400, p_tarjeta_fin => '3333');
+  assert r ->> 'espera' = 'esperando', r::text;
+  perform pg_temp.limpio();
+  assert pg_temp.avisa('a2', '84', '{"tarjeta": "3333"}') ->> 'espera' = 'a_mano';
+  assert pg_temp.ve('a2') #>> '{avisos,0,no_cuadra,tarjeta}' = '3333';
+  -- Si vuelve a estar en uso, deja de decirse.
+  update privado.tarjetas_cobro set retirada_en = null, gracia_dias = null where cifras = '3333';
+  assert not pg_temp.ve('a2') #> '{avisos,0}' ? 'no_cuadra';
+  -- La lista de operaciones no dice la tarjeta, y lo que no son cuatro cifras no cuenta.
+  perform pg_temp.limpio();
+  assert pg_temp.avisa('a1', '85', '{"tarjeta": "9999"}', 'lista') ->> 'espera' = 'esperando';
+  assert pg_temp.avisa('a2', '86', '{"tarjeta": "9200111122229999"}') ->> 'espera' = 'esperando';
+  assert not has_function_privilege('authenticated', 'privado.otra_tarjeta(privado.esperas_pago, text, date)', 'execute');
+end $$;
+
 rollback;
 \echo '✔ 71_pagos_mal_rellenados'

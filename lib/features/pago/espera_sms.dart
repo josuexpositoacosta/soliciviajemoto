@@ -172,7 +172,8 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
       // De otra cuenta o de un pago ya terminado: no se usa.
       await lector.dejar();
       if (!r.mounted || _sinHueco || !renovar) return;
-    } else if (e.llego) {
+    } else if (e.llego && f != null) {
+      // Sin pago que lo espere, preguntar no lo quita y volvería a mirar sin parar.
       return await _preguntar(r);
     }
     if (f != null && (renovar || e.viva)) await _esperar(r);
@@ -264,12 +265,12 @@ class EsperaSmsControl extends Notifier<EsperaSms> {
           );
           return await _esperar(r, nota: NotaSms.repetido);
         }
-        final mal = descuadre(sms, f.datos, nuestras: guardado.nuestras);
+        final mal = descuadre(sms, f.datos);
         // Si cuadra se apunta ya, por si se apaga. Si no, cuando la persona diga que es el suyo.
         if (mal == null) await _apuntar(r, f, sms.numero);
         if (!r.mounted) return;
         state = EsperaSms(
-          fase: cuadra(sms, f.datos, nuestras: guardado.nuestras)
+          fase: cuadra(sms, f.datos, desde: f.pasoEn)
               ? FaseSms.cuadra
               : FaseSms.revisar,
           sms: sms,

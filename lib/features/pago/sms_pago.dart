@@ -109,7 +109,12 @@ final _monto = RegExp(
   r'(?:monto|importe)\s*:?\s*([0-9](?:[0-9.,]*[0-9])?)\s*(cup|cuc|usd|mlc)?\b',
 );
 final _fecha = RegExp(r'(?<![0-9])([0-9]{1,2})[/-]([0-9]{1,2})[/-]([0-9]{4})(?![0-9])');
-final _destino = RegExp(r'beneficiario\s*:?\s*[0-9]{4}[0-9x*\s]{4,16}?([0-9]{4})(?![0-9x*])');
+
+/// La tarjeta a la que fue, entera o con el centro tapado: 16 huecos que empiezan por 92 y acaban en 4 cifras a la vista. Si
+/// no es así (una cuenta, un teléfono, un final recortado), no se sabe cuál es y no se dice que fuera a otra.
+final _destino = RegExp(
+  r'beneficiario\s*:?\s*92(?:[ -]?[0-9x*]){10}((?:[ -]?[0-9]){4})(?![ -]?[0-9x*]|[a-z])',
+);
 
 SmsPago leerSms(String texto) {
   final llano = _llano(texto);
@@ -124,7 +129,9 @@ SmsPago leerSms(String texto) {
   // Dinero que le mandaron a él, o una lista de movimientos: el número que traen no es el de su pago.
   if (!llano.contains('transferencia') ||
       _recibida.hasMatch(llano) ||
-      _movimiento.allMatches(sinSaldo).length > 1) {
+      // El suyo puede traer el saldo de varias cuentas.
+      !_transferida.hasMatch(llano) &&
+          _movimiento.allMatches(sinSaldo).length > 1) {
     return const SmsPago(TipoSms.otro);
   }
   final numero = numeroDelSms(texto);
@@ -132,13 +139,16 @@ SmsPago leerSms(String texto) {
     return const SmsPago(TipoSms.sinEntender);
   }
   final monto = _monto.firstMatch(sinSaldo);
+  final destinos = {
+    for (final m in _destino.allMatches(llano)) ?DatosVistos.ultimas4(m[1]),
+  };
   return SmsPago(
     TipoSms.pago,
     numero: numero,
     importe: monto == null ? null : _cantidad(monto[1]!),
     moneda: monto?[2]?.toUpperCase(),
     fecha: _dia(_fecha.firstMatch(llano)),
-    tarjetaFin: _destino.firstMatch(llano)?[1],
+    tarjetaFin: destinos.length == 1 ? destinos.single : null,
   );
 }
 
@@ -270,32 +280,26 @@ DateTime? _dia(RegExpMatch? m) {
   return c.dia == d && c.mes == mes ? fecha : null;
 }
 
-/// Se sabe todo y todo cuadra: no hace falta preguntarle si es el suyo. Uno de antes de su último pago no es el de ahora.
-bool cuadra(
-  SmsPago sms,
-  DatosVistos vistos, {
-  Set<String> nuestras = const {},
-}) {
+/// Se sabe todo y todo cuadra: no hace falta preguntarle si es el suyo. Uno de antes de ir a pagar ([desde]), o del día de su
+/// último pago o anterior, puede ser otro: se pregunta. Si no se sabe cuándo fue, también.
+bool cuadra(SmsPago sms, DatosVistos vistos, {required DateTime? desde}) {
   final SmsPago(:fecha) = sms;
+  if (desde == null || fecha == null || vistos.ultimoPago == null) return false;
+  final c = enCuba(desde);
   final ultimo = DateTime.tryParse(vistos.ultimoPago ?? '');
   return sms.importe != null &&
       sms.moneda != null &&
       sms.tarjetaFin != null &&
-      fecha != null &&
       vistos.importe != null &&
       vistos.moneda != null &&
       vistos.tarjetaFin != null &&
-      (ultimo == null || ultimo.isBefore(fecha.add(const Duration(days: 1)))) &&
-      descuadre(sms, vistos, nuestras: nuestras) == null;
+      !fecha.isBefore(momentoEnCuba(c.ano, c.mes, c.dia)) &&
+      (ultimo == null || ultimo.isBefore(fecha)) &&
+      descuadre(sms, vistos) == null;
 }
 
-/// Compara con lo que la app le enseñó. null: cuadra, o no hay con qué compararlo. [nuestras]: el final de las demás tarjetas
-/// de quien cobra, que también valen.
-Descuadre? descuadre(
-  SmsPago sms,
-  DatosVistos vistos, {
-  Set<String> nuestras = const {},
-}) {
+/// Compara con lo que la app le enseñó. null: cuadra, o no hay con qué compararlo.
+Descuadre? descuadre(SmsPago sms, DatosVistos vistos) {
   final debe = vistos.importe;
   final pago = sms.importe;
   final otraMoneda =
@@ -311,7 +315,7 @@ Descuadre? descuadre(
       fin != null &&
       vistos.tarjetaFin != null &&
       fin != vistos.tarjetaFin &&
-      !nuestras.contains(fin);
+      !vistos.tarjetas.contains(fin);
   if (!otroImporte && !otraMoneda && !otraTarjeta) return null;
   return (
     importe: otroImporte ? pago : null,

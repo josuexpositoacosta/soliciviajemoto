@@ -68,6 +68,7 @@ class DatosVistos {
     this.moneda,
     this.tarjetaId,
     this.tarjetaFin,
+    this.tarjetas = const {},
     this.para,
     this.ultimoPago,
   });
@@ -80,6 +81,11 @@ class DatosVistos {
     moneda: p?.plan?.moneda,
     tarjetaId: p?.cobro?.id,
     tarjetaFin: ultimas4(p?.cobro?.tarjeta),
+    tarjetas: {
+      ?ultimas4(p?.cobro?.tarjeta),
+      ...?p?.tarjetas.map((t) => ultimas4(t.tarjeta)).nonNulls,
+      ...?p?.tarjetasValen,
+    },
     para: p?.para,
     ultimoPago: p == null ? null : ultimoPagoDe(p),
   );
@@ -93,6 +99,10 @@ class DatosVistos {
   final String? moneda;
   final String? tarjetaId;
   final String? tarjetaFin;
+
+  /// El final de todas las de quien cobra que le valen en este pago. No se quitan al cambiar la tarjeta: quien empezó a pagar
+  /// con una retirada pagó bien.
+  final Set<String> tarjetas;
 
   /// El día de la pausa, según el servidor: dice de qué mes era lo que debía.
   final DateTime? para;
@@ -212,6 +222,7 @@ class FichaPago {
       moneda: campo<String>('moneda'),
       tarjetaId: campo<String>('tarjeta_id'),
       tarjetaFin: fin != null && RegExp(r'^\d{4}$').hasMatch(fin) ? fin : null,
+      tarjetas: {...?campo<List<dynamic>>('tarjetas_fin')?.whereType<String>()},
       para: para == null ? null : DateTime.tryParse(para),
       ultimoPago: campo<String>('ultimo_pago'),
     );
@@ -269,6 +280,7 @@ class FichaPago {
     'numero', 'origen', 'servidor', 'numero_servidor', 'por_mandar', 'negado',
     'respondio', 'solo_vista', 'id_servidor', 'espera', 'tuvo_rechazo',
     'de_mas', 'contestada_en', 'recordar', 'paso_en', 'no_cuadra',
+    'tarjetas_fin',
   };
 
   /// Un uuid creado en el teléfono. No cambia nunca: con él se guarda y se espera el SMS.
@@ -457,7 +469,9 @@ class FichaPago {
   );
 
   /// Se le acaba de enseñar [vistos] y no ha tocado nada.
-  FichaPago conVista(DatosVistos vistos) => _con(datos: vistos);
+  FichaPago conVista(DatosVistos vistos) => _con(
+    datos: _juntar(vistos, DatosVistos(tarjetas: datos.tarjetas)),
+  );
 
   /// [nuevo] vacío lo quita. Lo que no sea un número no entra: así no se cuela un mensaje.
   FichaPago conNumero(
@@ -510,6 +524,7 @@ class FichaPago {
     moneda: a.moneda ?? b.moneda,
     tarjetaId: a.tarjetaId ?? b.tarjetaId,
     tarjetaFin: a.tarjetaFin ?? b.tarjetaFin,
+    tarjetas: {...a.tarjetas, ...b.tarjetas},
     para: a.para ?? b.para,
     ultimoPago: a.ultimoPago ?? b.ultimoPago,
   );
@@ -635,6 +650,7 @@ class FichaPago {
     'moneda': ?datos.moneda,
     'tarjeta_id': ?datos.tarjetaId,
     'tarjeta_fin': ?datos.tarjetaFin,
+    if (datos.tarjetas.isNotEmpty) 'tarjetas_fin': [...datos.tarjetas],
     'para': ?datos.para?.toIso8601String(),
     'ultimo_pago': ?datos.ultimoPago,
     'pasos': [...pasos],

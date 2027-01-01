@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:soliciviajemoto/core/hora_cuba.dart';
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/pago/ficha_pago.dart';
 import 'package:soliciviajemoto/features/pago/lector_sms.dart';
@@ -19,13 +20,14 @@ import 'pago_test.dart'
     show clave, guardado, pegarYMandar, portapapeles, pulsar;
 import 'pausa_test.dart' show pausa;
 
-/// Como el de una transferencia hecha, a la tarjeta que enseña `PagoFalso`.
+/// Como el de una transferencia hecha, a la tarjeta que enseña `PagoFalso`. Muy por delante: siempre es de después de ir a
+/// pagar.
 String sms({
   String numero = 'FALSO00000001',
   String monto = '500.00',
   String fin = '3333',
 }) =>
-    'Banco Inventado: La Transferencia fue completada. Fecha: 01/07/2027 Beneficiario: 0000XXXXXXXX$fin '
+    'Banco Inventado: La Transferencia fue completada. Fecha: 01/07/2099 Beneficiario: 9200XXXXXXXX$fin '
     'Ordenante: CUP Monto: $monto CUP Nro. Transaccion: $numero Saldo restante: CR 77.00 CUP';
 
 final enUsd = sms().replaceFirst('500.00 CUP', '500.00 USD');
@@ -94,7 +96,7 @@ void main() {
       expect(r.numero, 'FALSO00000001');
       expect(r.importe, 500);
       expect(r.moneda, 'CUP');
-      expect(r.fecha, DateTime(2027, 7));
+      expect(r.fecha, momentoEnCuba(2099, 7, 1));
       expect(r.tarjetaFin, '3333');
     });
 
@@ -190,7 +192,10 @@ void main() {
       expect(descuadre(leerSms(sms(fin: '9999')), const DatosVistos()), isNull);
       // Otra de quien cobra no es un fallo.
       expect(
-        descuadre(leerSms(sms(fin: '9999')), vistos, nuestras: {'9999'}),
+        descuadre(
+          leerSms(sms(fin: '9999')),
+          const DatosVistos(tarjetaFin: '3333', tarjetas: {'3333', '9999'}),
+        ),
         isNull,
       );
       expect(descuadre(leerSms(enUsd), vistos), (
@@ -238,13 +243,92 @@ void main() {
       }
     });
 
+    test('a qué tarjeta fue, solo si el SMS lo deja claro', () {
+      String? fin(String destino) => leerSms(
+        'La Transferencia fue completada. $destino Monto: 500.00 CUP Nro. Transaccion: FALSO00000001',
+      ).tarjetaFin;
+      for (final destino in [
+        'Beneficiario: 9200XXXXXXXX3333',
+        'Beneficiario: 9200000000003333 Ordenante: CUP',
+        'Beneficiario 9200 **** **** 3333.',
+        'Beneficiario: 9200-0000-0000-3333',
+        // La suya no es a la que fue.
+        'Ordenante: 9200XXXXXXXX1111 Beneficiario: 9200XXXXXXXX3333',
+      ]) {
+        expect(fin(destino), '3333', reason: destino);
+      }
+      for (final destino in [
+        // El final tapado o recortado.
+        'Beneficiario: 9200XXXXXXXXXX33',
+        'Beneficiario: 920000003333XXXX',
+        'Beneficiario: 9200XXXXXXXX333',
+        'Beneficiario: XXXXXXXXXXXX3333',
+        // Una cuenta, un teléfono o un nombre no son la tarjeta.
+        'Beneficiario: 0598XXXXXXXX3333',
+        'Beneficiario: 5350003333',
+        'Beneficiario: Nombre Inventado 9200XXXXXXXX3333',
+        // La de quien paga.
+        'Ordenante: 9200XXXXXXXX1111',
+        'Cuenta: 9200XXXXXXXX1111',
+        // Dos distintas.
+        'Beneficiario: 9200XXXXXXXX3333 Beneficiario: 9200XXXXXXXX9999',
+      ]) {
+        expect(fin(destino), isNull, reason: destino);
+      }
+    });
+
+    test('con el saldo de varias cuentas detrás, sigue siendo su pago', () {
+      final r = leerSms(
+        '${sms()}; Cuenta: 0000XXXXXXXX2222 CR 5.00 USD; Cuenta: 0000XXXXXXXX1111 DB 900.00 CUP',
+      );
+      expect((r.tipo, r.importe, r.moneda), (TipoSms.pago, 500, 'CUP'));
+      expect(r.tarjetaFin, '3333');
+    });
+
+    test('la tarjeta que se retira a mitad del pago sigue siendo buena', () {
+      MiPago con(String tarjeta, {List<String> valen = const []}) =>
+          MiPago.desde({
+            'debe': true,
+            'plan': {'importe': 500, 'moneda': 'CUP', 'dias': 30},
+            'cobro': {'tarjeta': tarjeta},
+            'tarjetas_valen': valen,
+          });
+      DatosVistos vistos(MiPago p) => DatosVistos.de(p, adelantado: false);
+      final antes = vistos(con('0000111122223333'));
+      final ahora = vistos(con('0000111122224444'));
+      const f = FichaPago(id: 'x', orden: 1);
+      for (final ficha in [
+        // Copió la de antes y después el importe, con la nueva ya puesta.
+        f.conPaso('tarjeta', antes).conPaso('importe', ahora),
+        // Solo la miró y volvió a abrir.
+        f.conVista(antes).conVista(ahora),
+      ]) {
+        final leida = FichaPago.leer('x', ficha.aTexto());
+        expect(leida.datos.tarjetaFin, '4444');
+        expect(descuadre(leerSms(sms()), leida.datos), isNull);
+        expect(
+          descuadre(leerSms(sms(fin: '9999')), leida.datos)?.tarjetaFin,
+          '9999',
+        );
+      }
+      // Ni la vio en este teléfono: lo dice el servidor.
+      expect(descuadre(leerSms(sms()), ahora)?.tarjetaFin, '3333');
+      final dicha = con('0000111122224444', valen: ['3333']);
+      expect(descuadre(leerSms(sms()), vistos(dicha)), isNull);
+    });
+
     test('solo se deja de preguntar si se sabe todo y cuadra', () {
-      const vistos = DatosVistos(
+      DatosVistos tras(String? ultimoPago) => DatosVistos(
         importe: 500,
         moneda: 'CUP',
         tarjetaFin: '3333',
+        ultimoPago: ultimoPago,
       );
-      expect(cuadra(leerSms(sms()), vistos), isTrue);
+      final vistos = tras('');
+      final desde = momentoEnCuba(2099, 7, 1, 23);
+      bool solo(String texto, [DatosVistos? v, DateTime? cuando]) =>
+          cuadra(leerSms(texto), v ?? vistos, desde: cuando ?? desde);
+      expect(solo(sms()), isTrue);
       for (final (que, texto) in [
         ('de menos', sms(monto: '300.00')),
         ('de más', sms(monto: '700.00')),
@@ -252,20 +336,21 @@ void main() {
         ('otra moneda', enUsd),
         ('sin tarjeta', sms().replaceFirst('Beneficiario', 'Para')),
         ('sin moneda', sms().replaceFirst('500.00 CUP', '500.00')),
-        ('sin fecha', sms().replaceFirst('01/07/2027', '')),
+        ('sin fecha', sms().replaceFirst('01/07/2099', '')),
       ]) {
-        expect(cuadra(leerSms(texto), vistos), isFalse, reason: que);
+        expect(solo(texto), isFalse, reason: que);
       }
-      expect(cuadra(leerSms(sms()), const DatosVistos(importe: 500)), isFalse);
-      // El del mes pasado, pegado otra vez, no es el de ahora.
-      DatosVistos tras(DateTime pago) => DatosVistos(
-        importe: 500,
-        moneda: 'CUP',
-        tarjetaFin: '3333',
-        ultimoPago: pago.toUtc().toIso8601String(),
-      );
-      expect(cuadra(leerSms(sms()), tras(DateTime(2027, 7, 3, 12))), isFalse);
-      expect(cuadra(leerSms(sms()), tras(DateTime(2027, 6, 1, 12))), isTrue);
+      expect(solo(sms(), const DatosVistos(importe: 500)), isFalse);
+      // De antes de ir a pagar, o sin saber cuándo fue.
+      expect(solo(sms(), vistos, momentoEnCuba(2099, 7, 2)), isFalse);
+      expect(cuadra(leerSms(sms()), vistos, desde: null), isFalse);
+      // El de su último pago, pegado otra vez, no es el de ahora: tampoco si se confirmó ese mismo día.
+      String pago(int mes, int dia) =>
+          momentoEnCuba(2099, mes, dia, 12).toUtc().toIso8601String();
+      expect(solo(sms(), tras(pago(7, 3))), isFalse);
+      expect(solo(sms(), tras(pago(7, 1))), isFalse);
+      expect(solo(sms(), tras(null)), isFalse);
+      expect(solo(sms(), tras(pago(6, 1))), isTrue);
     });
   });
 

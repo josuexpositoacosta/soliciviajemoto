@@ -328,6 +328,7 @@ class MiPago {
     this.motivo,
     this.cobro,
     this.tarjetas = const [],
+    this.tarjetasValen = const [],
     this.confirmacion,
     this.buscar,
     this.codigos,
@@ -357,6 +358,7 @@ class MiPago {
         f['tarjetas'],
         (t) => t['tarjeta'] is String ? DatosCobro.desde(t) : null,
       ),
+      tarjetasValen: _cifras(f['tarjetas_valen']),
       confirmacion: _campo(f, 'confirmacion'),
       buscar: horas == null ? null : Duration(hours: horas.toInt()),
       codigos: codigos is Map
@@ -381,6 +383,10 @@ class MiPago {
     'avisos', 'contactos', 'whatsapp', 'historial',
   };
 
+  static List<String> _cifras(Object? lista) => [
+    if (lista is List) ...lista.whereType<String>(),
+  ];
+
   static const _deTarjeta = {
     'id', 'nombre', 'banco', 'tarjeta', 'titular', 'telefono', //
   };
@@ -401,6 +407,8 @@ class MiPago {
     return {
       if (cobro is Map) 'cobro': una(cobro),
       'tarjetas': _filas(f['tarjetas'], una),
+      if (_cifras(f['tarjetas_valen']) case final valen when valen.isNotEmpty)
+        'tarjetas_valen': valen,
     };
   }
 
@@ -431,6 +439,9 @@ class MiPago {
 
   /// Las demás, para «Pagar a otro banco».
   final List<DatosCobro> tarjetas;
+
+  /// El final de las retiradas que todavía le valen: no se enseñan para pagar, pero quien pagó con una pagó bien.
+  final List<String> tarjetasValen;
 
   /// `obligatoria` o `recomendada`.
   final String? confirmacion;
@@ -468,6 +479,7 @@ class MiPago {
       for (final t in tarjetas)
         if (!identical(t, otra)) t,
     ],
+    tarjetasValen: tarjetasValen,
     confirmacion: confirmacion,
     buscar: buscar,
     codigos: codigos,
@@ -492,6 +504,7 @@ class MiPago {
     motivo: r.motivo,
     cobro: cobro,
     tarjetas: tarjetas,
+    tarjetasValen: tarjetasValen,
     confirmacion: confirmacion,
     buscar: buscar,
     codigos: codigos,
