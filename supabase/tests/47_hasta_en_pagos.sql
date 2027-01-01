@@ -141,6 +141,8 @@ end $$;
 
 -- Importe que no cuadra, bloqueado, sin conductor y rechazado.
 reset role;
+-- Sin decir los días, lo que no llega sería una parte: eso está en 74_reglas_del_pago.sql.
+update public.funciones set valores = valores || '{"dos_partes": "decide_admin"}' where clave = 'pago';
 update public.licencias set estado = 'desactivada', causa = 'bloqueado', motivo_desactivacion = 'Quejas' where usuario_id = pg_temp.id('a2');
 set local role authenticated;
 do $$

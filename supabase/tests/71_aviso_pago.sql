@@ -209,6 +209,26 @@ begin
   assert pg_temp.sale() = 'pago:a2';
 end $$;
 
+-- 8b. Una parte no es un problema ni un pago completo: aviso propio, uno, sin importes ni día. Completarla sí es «pago».
+do $$
+declare b jsonb;
+begin
+  perform public.control_registrar_pago(pg_temp.pago('14'), pg_temp.id('a2'), 'efectivo', 300, 'En mano', p_otro_mas => true);
+  select convert_from(q.body, 'UTF8')::jsonb into strict b from net.http_request_queue q
+  where q.url = 'https://prueba-0710.test/' and q.id not in (select v.id from visto v);
+  assert b = jsonb_build_object('tipo', 'pago_parte', 'segundos', 1800, 'codigos', array[pg_temp.codigo('a2')]), b::text;
+  assert pg_temp.sale() = 'pago_parte:a2';
+  perform public.confirmar_pago(pg_temp.pago('14'), null, false);
+  assert pg_temp.sale() = '', 'repetir no avisa otra vez';
+  perform public.control_registrar_pago(pg_temp.pago('15'), pg_temp.id('a2'), 'efectivo', 200, 'El resto', p_otro_mas => true);
+  assert pg_temp.sale() = 'pago:a2';
+  update public.funciones set valores = '{"avi_pago": false}' where clave = 'avisos';
+  perform public.control_registrar_pago(pg_temp.pago('16'), pg_temp.id('a2'), 'efectivo', 100, 'Del siguiente', p_otro_mas => true);
+  assert (select parte from public.pagos where id = pg_temp.pago('16')) and pg_temp.sale() = '', 'quitado, tampoco';
+  perform pg_temp.deshace('16');
+  update public.funciones set valores = '{}' where clave = 'avisos';
+end $$;
+
 -- 9. Si mandarlo falla, o falla lo que decide si toca, el pago se confirma o se rechaza igual.
 alter function public.le_toca_pagar(uuid) rename to le_toca_pagar_rota;
 do $$

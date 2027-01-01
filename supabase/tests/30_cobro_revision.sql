@@ -51,6 +51,9 @@ begin
   update public.tarifas set nombre = 'Normal', importe = 500, cada_dias = 30 where id = '30000000-0000-0000-0000-000000000001';
   perform pg_temp.soy('ad');
 end $$;
+-- Los días de quien paga en dos partes los dice el administrador. limpio() lo quita.
+create function pg_temp.decide_admin() returns void language sql security definer as $$
+  update public.funciones set valores = valores || '{"dos_partes": "decide_admin"}' where clave = 'pago' $$;
 create function pg_temp.sms(n text, telefono text default null, cambios jsonb default '{}') returns jsonb language sql as $$
   select jsonb_strip_nulls(jsonb_build_object('id', md5('rev' || n)::uuid, 'numero', 'FALSO3' || lpad(n, 7, '0'), 'importe', 500,
     'fecha', (now() at time zone 'America/Havana')::date, 'cuenta', '3333', 'telefono', telefono)) || cambios;
@@ -158,6 +161,7 @@ end $$;
 do $$
 begin
   perform pg_temp.limpio();
+  perform pg_temp.decide_admin();
   perform pg_temp.llega(jsonb_build_array(pg_temp.sms('40', '59300001', '{"importe": 1}'), pg_temp.sms('41', '59300002', '{"moneda": "USD"}')));
   perform pg_temp.falla(format('select pg_temp.confirma(%L, %L)', pg_temp.pago('40'), 'a1'), '22023', 'faltan_dias');
   perform pg_temp.falla(format('select pg_temp.confirma(%L, %L)', pg_temp.pago('41'), 'a2'), '22023', 'faltan_dias');

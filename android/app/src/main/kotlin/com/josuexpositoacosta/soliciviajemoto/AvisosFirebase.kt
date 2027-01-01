@@ -31,7 +31,7 @@ class AvisosFirebase : FirebaseMessagingService() {
         val aviso = CanalAvisos.AVISOS[tipo] ?: return
         if (tipo == "pago") {
             // Los recordatorios de antes ya no dicen la verdad. Si falta alguno, se vuelve a poner al abrir la app.
-            // Con «pago_mal» se quedan: el plan vence cuando vencía, y quien no abra la app tiene que enterarse.
+            // Con «pago_mal» y «pago_parte» se quedan: el plan vence cuando vencía, y quien no abra la app tiene que enterarse.
             RecordatorioPago.programar(this, emptyList())
             RecordatorioPago.programarPago(this, null)
         }
@@ -119,6 +119,7 @@ class CanalAvisos(private val contexto: Context, motor: FlutterEngine) {
             "llego" to Textos(7413, "Tu conductor llegó", "Te espera en el punto de recogida."),
             // El mismo número: lo último que se decidió sustituye a lo de antes.
             "pago" to Textos(7414, "Pago confirmado", "Tu plan está al día. Toca para verlo.", delPlan = true),
+            "pago_parte" to Textos(7414, "Recibimos una parte de tu pago", "Toca para ver cuánto falta.", delPlan = true),
             "pago_mal" to Textos(7414, "Hay un problema con tu pago", "Toca para ver qué hacer.", delPlan = true),
         )
 

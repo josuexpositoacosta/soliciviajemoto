@@ -335,7 +335,7 @@ hace falta; cuando llega el dinero, manda lo que llegó. En `control_lista_esper
   tarifa vale para el siguiente. El precio se le guarda 30 días: después, sin una transferencia suya por decidir, debe el de ahora.
 - **Por adelantado:** los días se suman a los que quedaban. En el margen, cuentan desde que venció; ya en pausa, desde que se confirma.
 - **Doble:** el segundo queda por revisar. El administrador lo confirma, y suma otro periodo, o lo rechaza y lo devuelve.
-- **De menos o de más:** por revisar. Para confirmarlo hay que decir cuántos días se le dan.
+- **De menos o de más:** por revisar, nunca se confirma solo. Qué pasa al confirmarlo lo dicen [las reglas del pago](#las-reglas-del-pago-l19).
 - **Si se aplaza o se quita la fecha de cobro**, los días pagados sin gastar se guardan y se suman a la prueba cuando vuelva a empezar.
 - **Deshacer un pago** deja el plazo como si nunca se hubiera confirmado: lo que ya se había gastado no se le resta a lo que pagó o se le alargó
   después. El servidor apunta por orden lo que mueve el plazo de quien ha pagado (`privado.plazos`, solo suyo, 5 años).
@@ -345,6 +345,54 @@ hace falta; cuando llega el dinero, manda lo que llegó. En `control_lista_esper
 - **Cuánto se guarda:** los pagos, 5 años; después queda solo el dinero, la fecha y el número, para que no se use otra vez. Los números que
   dice el conductor, 90 días. De una transferencia que no es de nadie, el teléfono se borra a los 90 días.
 - **Al borrar una cuenta** se borra lo que debía, los números que dijo y, de sus pagos, el teléfono, las notas y de quién eran. Queda el dinero.
+
+### Las reglas del pago (L19)
+
+Decididas por Josué el 1-1-2027 (`20270101100000_reglas_del_pago.sql`). Son tres ajustes de la función `pago`: se leen con `control_funciones()` y se cambian
+con `control_cambiar_funcion('pago', …)`, con la validación y el historial de los demás.
+
+| Ajuste | Valores (el primero, de inicio) | Qué hace |
+|---|---|---|
+| `otra_tarjeta` | `pausa` · `sigue` | Quien pagó a una tarjeta que no es nuestra deja de trabajar por ese aviso. Si le quedan días o margen, los conserva |
+| `dos_partes` | `al_completar` · `decide_admin` | Un pago que no llega se cuenta como parte, sin días; los da todos el que completa el importe. Con `decide_admin`, hay que decir los días |
+| `lo_que_sobra` | `proponer` · `nada` | A control le sale cuántos días corresponden a lo que pagó, enteros y a favor del conductor: 600 de 500 por 30 días, 36. Se dan solo si los manda en `p_dias` |
+
+**A otra tarjeta.** Es la única excepción a «Ya pagué» sigue trabajando. Se calcula cada vez con las tarjetas de ahora; si no está claro, no para. Se levanta al confirmarse un pago,
+al llegar el pago bueno, si la tarjeta pasa a ser nuestra, o con `control_decidir_aviso(p_id, p_cambiada_en, 'seguir')` (también al reabrir un aviso rechazado). **Corregir el número
+no la levanta:** control ve el nuevo en `numero` y `otra_tarjeta` sigue. Tampoco otro aviso suyo, que no trae `pausa`: si está parado lo dice `verificar_licencia`. Lo que ya está en
+marcha, viaje, domicilio o ayuda, se termina.
+
+**En dos partes.** Se suman los pagos confirmados de la misma cuota y en su moneda. Mientras un pago está por revisar, trabaja; contada la parte, si no le quedan días, está en pausa hasta que
+avise del resto. La cuota guarda su precio aunque cambie la tarifa. Si el administrador manda `p_dias`, valen esos y la cuota queda cerrada, falte o sobre. Con partes, el pago que completa
+también espera a un administrador. Al contarse una parte, al conductor le llega el aviso `pago_parte`.
+
+Claves nuevas para **viajes** (las de antes no cambian):
+
+| Dónde | Clave | Qué es |
+|---|---|---|
+| `mi_pago` | `partes` | `{"total": 500, "pagado": 300, "falta": 200, "moneda": "CUP"}`, solo si hay una parte pagada. `plan.importe` es entonces **lo que falta**, y no sale `plan.descuento` |
+| `mi_pago`, `historial[]` | `parte` | `true`: llegó y no dio días; no trae `hasta` |
+| `mi_pago` y `mis_avisos_pago`, cada aviso; `avisar_pago` con id | `pausa` | `ya` (está en pausa por esto) o `al_vencer` (lo estará al acabar sus días). La tarjeta está en `no_cuadra.tarjeta` |
+| Los mismos | `falta` | Ese pago es una parte y falta esto. Con `estado: "confirmado"`, no decir que el plan está activo |
+| `verificar_licencia` | `motivo` | Con causa `pago_en_revision` o `sin_pagar`, el texto ya escrito, si es por una de estas reglas |
+| `verificar_licencia`, `espera` | `pausa`, `tarjeta` | Como arriba, con las 4 últimas de la tarjeta a la que pagó |
+
+En pausa por otra tarjeta, `cobro` solo sale con `p_pagar: true`, como en cualquier pago en revisión.
+
+Claves nuevas para **control**:
+
+| Dónde | Clave | Qué es |
+|---|---|---|
+| `control_lista_espera` | `otra_tarjeta` | Las 4 últimas, si de verdad no es nuestra. Es la que se enseña; `dice_tarjeta` es lo que dijo el teléfono |
+| | `pausa` | `ya` o `al_vencer`. Con ella, `urgente: true`, sale la primera y se puede mandar `seguir` |
+| | `deja_seguir` | `true`: un administrador dijo que siga. En `cambios`, `hecho: "sigue"` |
+| `resumen_pagos` | `espera_otra_tarjeta` | Cuántos. También cuentan en `espera_vencida` |
+| Cada pago | `parte` | `true`: confirmado sin días |
+| | `cuota` | Solo si no pagó justo lo que debía: `{importe, moneda, ya, falta, sobra, dias, al_confirmar}`. `ya`: las otras partes. `dias`: los que corresponden |
+| | `cuota.al_confirmar` | Qué pasa **sin** `p_dias`: `dias` (da `dias`), `parte` (se cuenta y no da días) o `elegir` (`22023`, `faltan_dias`: se proponen `dias`, si vienen, y se mandan en `p_dias`) |
+
+Errores nuevos, `PT409`: `cuota_completa`, al deshacer una parte antes que el pago que dio los días; `cuota_siguiente`, al deshacer ese pago si la cuota siguiente ya tiene una
+parte; `estado`, al mandar `seguir` a quien no está parado por esto.
 
 ### Tarifas y pagos, solo `admin`
 

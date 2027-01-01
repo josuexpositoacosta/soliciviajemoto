@@ -51,7 +51,7 @@ final avisosFirebaseProvider = Provider<void>((ref) {
     if (!ref.mounted) return;
     final comprobada = ref.read(licenciaProvider.notifier).volverAComprobar();
     // Si va a entrar o salir de la pausa, cambia la pantalla de debajo y se llevaría esta. Lo mismo mientras se abre la app.
-    if (!vale || tipo == 'pago_mal') await comprobada;
+    if (!vale || tipo != 'pago') await comprobada;
     await WidgetsBinding.instance.endOfFrame;
     if (!ref.mounted || ref.read(_cuentaProvider) == null) return;
     final navegador = ref
@@ -69,7 +69,9 @@ final avisosFirebaseProvider = Provider<void>((ref) {
     if (ref.read(_cuentaProvider) == null) return;
     final tipo = await canalAvisos.invokeMethod<String>('tocado');
     if (tipo == null || !ref.mounted) return;
-    if (tipo == 'pago' || tipo == 'pago_mal') return await abrirPago(tipo);
+    if (const {'pago', 'pago_parte', 'pago_mal'}.contains(tipo)) {
+      return await abrirPago(tipo);
+    }
     final ruta = switch (tipo) {
       'precio' => Rutas.ofertas,
       'llego' => Rutas.viaje,
