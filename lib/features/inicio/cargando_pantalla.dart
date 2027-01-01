@@ -90,7 +90,9 @@ class _CargandoPantallaState extends ConsumerState<CargandoPantalla> {
   }
 
   Widget _fallo(BuildContext context, Object error, {required bool cargando}) {
-    final red = Fallo.de(error) == Fallo.red;
+    final fallo = Fallo.de(error);
+    final red = fallo == Fallo.red;
+    final fecha = fallo == Fallo.fecha;
     final guardados =
         ref.watch(conductoresDelTelefonoProvider).value ?? const [];
     return PantallaConPie(
@@ -102,10 +104,20 @@ class _CargandoPantallaState extends ConsumerState<CargandoPantalla> {
         Semantics(
           liveRegion: true,
           child: MensajeCentrado(
-            icono: red ? Icons.cloud_off : Icons.error,
-            titulo: red ? 'Sin conexión' : 'El servidor no responde bien',
+            icono: red
+                ? Icons.cloud_off
+                : fecha
+                ? Icons.schedule
+                : Icons.error,
+            titulo: red
+                ? 'Sin conexión'
+                : fecha
+                ? 'Mira la fecha y la hora'
+                : 'El servidor no responde bien',
             detalle: red
                 ? 'No pudimos cargar tu perfil. Activa los datos o el Wi-Fi: lo intentamos solo al volver.'
+                : fecha
+                ? 'Las de tu teléfono están mal. Ponlas en automático en sus ajustes y toca «Reintentar».'
                 : 'No pudimos cargar tu perfil. No es tu conexión: inténtalo dentro de un rato.',
           ),
         ),

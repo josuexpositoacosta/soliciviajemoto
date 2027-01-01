@@ -167,7 +167,7 @@ const guiaSinConexion = GuiaAyuda(
     PasoAyuda(
       'boton-reintentar',
       'Reintentar',
-      'Vuelve a probar ahora. Sin conexión, también se prueba solo al volver internet.',
+      'Vuelve a probar ahora. Sin conexión, también se prueba solo al volver internet. Si la fecha del teléfono está mal, arréglala antes.',
     ),
     PasoAyuda(
       'llamar-a-un-conductor',

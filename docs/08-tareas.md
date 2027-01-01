@@ -620,8 +620,8 @@ Pedido de Josué: buscar todo lo que pueda salir mal en la app, por raro que sea
 
 | N.º | Tarea | Prioridad | Depende de | Toca | Estado |
 |---|---|---|---|---|---|
-| N1 | Base, el viaje: avisar si cancelan con la app cerrada, varios viajes a la vista y con tope, no perder un viaje al cambiar de cuenta, guardar los datos con que se acordó, rastro de 90 días, dirección exacta solo para el elegido y saber si el conductor sigue ahí | P0 | — | migraciones, función de avisos | 🔄 pasa todo, en revisión |
-| N2 | Base, límites: tamaños y topes por cuenta, revisar el contacto de un negocio que cambia, no esconder lo que está en marcha y que una fila rara no pare una tarea de todos | P1 | N1 | migraciones | ⬜ |
+| N1 | Base, el viaje: avisar si cancelan con la app cerrada, varios viajes a la vista y con tope, no perder un viaje al cambiar de cuenta, guardar los datos con que se acordó, rastro de 90 días, dirección exacta solo para el elegido y saber si el conductor sigue ahí | P0 | — | migraciones, función de avisos | 🧪 revisada, por aplicar tras L24 |
+| N2 | Base, límites: tamaños y topes por cuenta, revisar el contacto de un negocio que cambia, no esconder lo que está en marcha y que una fila rara no pare una tarea de todos | P1 | N1 | migraciones | 🔄 |
 | N3 | Viajes: las pantallas de N1, recordar el viaje programado, pedir el teléfono, mensaje claro si la fecha del teléfono está mal, edad y privacidad al entrar | P0 | N1, L12 de 18 | viajes | 🔄 |
 | N4 | Hacer la clave de firma definitiva (G8) **antes** de dar la app a la primera persona: después, cambiarla obliga a soltar cada teléfono | P0 | — | firma | ⬜ |
 

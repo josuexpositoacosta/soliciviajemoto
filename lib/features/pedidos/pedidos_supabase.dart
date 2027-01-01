@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:latlong2/latlong.dart';
+import 'package:soliciviajemoto/core/fallos.dart';
 import 'package:soliciviajemoto/core/red/apertura.dart';
 import 'package:soliciviajemoto/core/reloj.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
@@ -36,7 +37,9 @@ PedidoFallido falloDe(Object error) {
         );
       case codigoApagada:
         return const PedidoFallido(MotivoFallo.apagada, yaNoEsta);
-      case '42501' || 'PGRST301' || 'PGRST302' || 'PGRST303' || '401':
+      case 'PGRST303':
+        return PedidoFallido(MotivoFallo.sinSesion, Fallo.fecha.mensaje);
+      case '42501' || 'PGRST301' || 'PGRST302' || '401':
         return const PedidoFallido(
           MotivoFallo.sinSesion,
           'Tu sesión terminó. Sal y vuelve a entrar.',
@@ -47,9 +50,11 @@ PedidoFallido falloDe(Object error) {
       'El servidor no pudo responder. Inténtalo de nuevo en un momento.',
     );
   }
-  return const PedidoFallido(
+  return PedidoFallido(
     MotivoFallo.sinRed,
-    'Sin conexión. Revisa los datos o el Wi-Fi e inténtalo de nuevo.',
+    Fallo.de(error) == Fallo.fecha
+        ? Fallo.fecha.mensaje
+        : 'Sin conexión. Revisa los datos o el Wi-Fi e inténtalo de nuevo.',
   );
 }
 

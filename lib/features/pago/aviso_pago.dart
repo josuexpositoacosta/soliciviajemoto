@@ -59,11 +59,16 @@ class AvisoPago extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Nota(
-          key: const Key('aviso-pago'),
-          texto: texto,
-          icono: icono,
-          tono: TonoNota.aviso,
+        // Mucha gente toca el recuadro. TalkBack tiene el enlace de debajo, que hace lo mismo.
+        GestureDetector(
+          excludeFromSemantics: true,
+          onTap: () => abrir(context),
+          child: Nota(
+            key: const Key('aviso-pago'),
+            texto: texto,
+            icono: icono,
+            tono: TonoNota.aviso,
+          ),
         ),
         EnlaceAccion(
           key: const Key('aviso-pagar'),

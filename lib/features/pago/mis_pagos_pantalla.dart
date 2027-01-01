@@ -87,7 +87,7 @@ class _MisPagosPantallaState extends ConsumerState<MisPagosPantalla> {
       );
     } on PostgrestException catch (e) {
       // El servidor de antes no tiene esta lista: queda lo que mandó con «Tu pago».
-      if (e.code != 'PGRST202') fallo = Fallo.servidor;
+      if (e.code != 'PGRST202') fallo = Fallo.de(e);
     } on Exception catch (e) {
       fallo = Fallo.de(e);
     }
