@@ -153,7 +153,7 @@ begin
   perform pg_temp.soy('a1');
   assert pg_temp.llega(pg_temp.sms('1', '5359280001')) = 'por_confirmar Pago a1', pg_temp.estado('1');
   assert pg_temp.llega(pg_temp.sms('1', '5359280001')) = 'por_confirmar Pago a1', 'el mismo mensaje otra vez';
-  assert pg_temp.llega(pg_temp.sms('1', '59280002', '{"id": "28000000-0000-0000-0000-0000000000ff", "importe": 9}')) = 'por_confirmar Pago a1', 'el número manda';
+  assert pg_temp.llega(pg_temp.sms('1', '59280002', '{"id": "28000000-0000-0000-0000-0000000000ff"}')) = 'por_confirmar Pago a1', 'el número manda';
   assert pg_temp.queda('a1') = '3 days', pg_temp.queda('a1')::text;
   v := pg_temp.llega(jsonb_build_array(pg_temp.sms('2', '59280001'), pg_temp.sms('3', '59280002', '{"importe": 499.99}'), pg_temp.sms('4', '59280003', '{"cuenta": "9999"}'),
     pg_temp.sms('5', '59280004', '{"fecha": "2020-01-01"}'), pg_temp.sms('6', '50009999'), pg_temp.sms('7', '59280005'), pg_temp.sms('8', '59280004', '{"moneda": "USD"}')));

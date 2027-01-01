@@ -29,12 +29,14 @@ lo sabe por el SMS de quien paga, que trae el importe y el final de la tarjeta.
 | La moneda | Puede fallar o llegar en otra cuenta | Lo dice y pasa a control |
 | No marcó «El destinatario recibe mi número» | Llega, sin saberse de quién | Se une por el número de transacción del SMS del conductor |
 
-**Reglas decididas por Josué (1-1-2027).** Las tres se pueden cambiar desde control:
+**Reglas decididas por Josué (1-1-2027).** Se pueden cambiar desde control:
 
 - **Pagó a otra tarjeta:** queda en pausa hasta que se resuelva en control, si ya le tocaba pagar. Quien aún tiene días los conserva. Una tarjeta nuestra
   retirada hace 7 días o menos no es «otra tarjeta». Si la app no está segura de que fue a otra, no es motivo de pausa.
 - **Pagó en dos partes:** los días se dan de una vez, al completarse el importe. Mientras tanto se le dice cuánto falta.
 - **Pagó de más:** control propone los días que corresponden a lo que sobra y el administrador confirma o lo cambia.
+- **Ya tuvo dos avisos «Ya pagué» rechazados cuyo dinero no llegó:** en el siguiente espera en pausa hasta que llegue el dinero o el administrador diga que siga. Quien aún tiene
+  días los conserva. Cuántos, se cambia desde control; con 0 no se aplica. Cuentan los de 12 meses.
 
 «¿Es este tu pago?» no sale si el importe y la tarjeta cuadran; si algo no cuadra, sale siempre (decidido por Josué, 31-12-2026).
 Antes de abrir Transfermóvil, la app recuerda comprobar el final de la tarjeta y el importe antes de tocar «Aceptar».

@@ -242,7 +242,7 @@ Migración `20270101100000_reglas_del_pago.sql`. Qué decide cada una y qué rec
 | Columna | Qué es |
 |---|---|
 | `pagos.parte` | Confirmado, pero no completa lo que debía: cuenta para esa cuota (`esperado_id`) y no da días. Para saber si una deuda está pagada, no vale |
-| `privado.esperas_pago.deja_seguir` | Pagó a otra tarjeta y un administrador dijo que siga. Otro número de pago la borra, y solo vuelve a parar si fue a otra tarjeta |
+| `privado.esperas_pago.deja_seguir` | Ese aviso lo paraba y un administrador dijo que siga. Si pagó a otra tarjeta, otro número de pago la borra |
 | `privado.esperas_cambios.hecho` | Ahora también `sigue` |
 
 - Lo que dice el conductor no lo saca de la pausa: corregir el número guarda el nuevo y deja la tarjeta, y mientras tenga un aviso así, otro aviso suyo
@@ -251,6 +251,21 @@ Migración `20270101100000_reglas_del_pago.sql`. Qué decide cada una y qué rec
 - Una cuota abierta con partes no se borra ni cambia de precio. Si se deshace el pago que dio los días y ya debe la siguiente, las partes pasan a esa, con el precio que tenían.
 - Deshacer una parte con la que se completó la cuota da `PT409` (`cuota_completa`): antes se deshace el que dio los días. Deshacer ese, si la cuota siguiente ya tiene una
   parte, también (`cuota_siguiente`).
+
+### Casos raros del pago (L24)
+
+Migración `20270101120000_huecos_del_pago.sql`. Lo que reciben las apps: [15](15-control-cobro-y-ayuda.md#casos-raros-del-pago-l24).
+
+| Dónde | Qué es |
+|---|---|
+| `pagos.numero_repetido` | El número de su mensaje, si ya lo llevaba otro pago con otro importe o fecha. Entonces `numero` va vacío. El mismo mensaje se reconoce por número, importe, moneda y fecha (`privado.pago_del_mensaje`) |
+| `pagos_cambios.hecho` | Ahora también `reclamado` |
+| `privado.novedades.de` | De quién habla un aviso, si nombra a otra persona. Al borrar su cuenta se borra |
+| `privado.peticiones_cobro` | Cuántas veces pidió cada uno en su último minuto |
+| `privado.avisos_falsos(…)` | Cuántos pagos distintos dijo haber hecho en los 12 meses antes de este aviso, se los rechazó una persona y no llegaron. Se calcula cada vez |
+
+- `privado.parado(x)`: ese aviso no le deja trabajar, por la tarjeta (`parado_por_tarjeta`) o por los anteriores (`parado_por_avisos`).
+- Las tareas programadas del cobro van persona a persona: si con una no se puede, queda un aviso en el registro de la base y siguen con las demás.
 
 ## Archivo de viajes (4.3)
 

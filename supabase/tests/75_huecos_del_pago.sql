@@ -1,6 +1,5 @@
 -- Lo que tiene que pasar en los casos raros del pago (docs/18-pago-directo.md, L24). Teléfonos, tarjetas y números inventados.
-\set ON_ERROR_STOP off
-\set ON_ERROR_ROLLBACK on
+\set ON_ERROR_STOP on
 begin;
 \ir _turno.sql
 
@@ -170,7 +169,6 @@ begin
   assert pg_temp.llega('13', 'a2') = 'confirmado';
   assert pg_temp.avisa('a1', '13') ->> 'estado' = 'rechazado' and pg_temp.como('13') = 'confirmado a2';
 end $$;
-\echo caso 1
 
 -- 4. Con el teléfono de un conductor que no avisó, y otro esperando ese importe: lo mira una persona, que ve a los dos.
 do $$
@@ -186,7 +184,6 @@ begin
   perform pg_temp.confirma('40', 'a2');
   assert pg_temp.queda('a2') = '30 days' and pg_temp.queda('a1') = '-10 days';
 end $$;
-\echo caso 4, avisa antes
 do $$
 begin
   perform pg_temp.limpio(solo => false);
@@ -194,7 +191,6 @@ begin
   perform pg_temp.dice('a2', '42');
   assert pg_temp.como('42') = 'por_revisar a1 varios_conductores', pg_temp.como('42');
 end $$;
-\echo caso 4, avisa después
 do $$
 begin
   -- Si su dueño también está pagando, o nadie más espera ese importe, sale como siempre.
@@ -211,7 +207,6 @@ begin
   perform pg_temp.avisa('a2', '44', cuanto => 300);
   assert pg_temp.llega('45', 'a1') = 'confirmado';
 end $$;
-\echo caso 4, lo de siempre
 
 -- 7. Tras dos avisos que no eran verdad, el siguiente espera en pausa hasta que llega el dinero o un administrador dice que siga.
 do $$
@@ -242,7 +237,6 @@ begin
   perform pg_temp.llega('73', 'a1');
   assert pg_temp.causa('a1') = 'trabaja', pg_temp.como('73');
 end $$;
-\echo caso 7, en pausa
 do $$
 declare r jsonb;
 begin
@@ -270,7 +264,6 @@ begin
   update privado.esperas_cambios set en = now() - interval '13 months' where espera in (select n from privado.esperas_pago where usuario_id = pg_temp.id('a1'));
   assert pg_temp.causa('a1') = 'trabaja';
 end $$;
-\echo caso 7, seguir y el ajuste
 do $$
 begin
   -- Varios de la misma deuda cuentan una vez.
@@ -301,7 +294,6 @@ begin
   perform pg_temp.plazo('a1', '-10 days');
   assert not pg_temp.dice('a1', '68') ? 'pausa' and pg_temp.causa('a1') = 'trabaja';
 end $$;
-\echo caso 7, lo que no cuenta
 
 -- 8. El precio que vio vale para el pago que hizo con él, no para el siguiente.
 do $$
@@ -315,7 +307,6 @@ begin
   assert pg_temp.llega('81', 'a1') like 'por_revisar %importe%', pg_temp.como('81');
   assert pg_temp.cuota('81') @> '{"importe": 800, "falta": 300, "al_confirmar": "parte"}', pg_temp.cuota('81')::text;
 end $$;
-\echo caso 8
 do $$
 begin
   perform pg_temp.limpio();
@@ -324,7 +315,6 @@ begin
   delete from public.pagos_esperados where usuario_id = pg_temp.id('a1');
   assert pg_temp.llega('82', 'a1') = 'confirmado' and pg_temp.queda('a1') = '30 days', 'lo que se le enseñó y aún no había pagado: ' || pg_temp.como('82');
 end $$;
-\echo caso 8, lo de siempre
 
 -- 10. El mismo número con otro importe o fecha es otro pago, y lo mira una persona. El mismo mensaje cuenta una vez.
 do $$
@@ -343,7 +333,6 @@ begin
   perform pg_temp.confirma('101', 'a1');
   assert pg_temp.queda('a1') = '30 days' and pg_temp.queda('a2') = '30 days';
 end $$;
-\echo caso 10
 do $$
 begin
   -- Apuntado a mano con su número: su mensaje es el mismo pago, también repetido; con otra fecha, no.
@@ -359,7 +348,6 @@ begin
   assert pg_temp.llega('104', 'a1', cambios => jsonb_build_object('id', pg_temp.pago('106'), 'fecha', pg_temp.ayer())) like 'confirmado%';
   assert (select count(*) from public.pagos where usuario_id = pg_temp.id('a1')) = 2;
 end $$;
-\echo caso 10, a mano
 
 -- 12. Un tope de peticiones por persona y minuto, muy por encima de quien reintenta. Cada uno tiene el suyo.
 do $$
@@ -386,7 +374,6 @@ begin
   update privado.peticiones_cobro set minuto = minuto - interval '1 minute' where usuario_id = pg_temp.id('a1');
   perform pg_temp.dice('a1', '120');
 end $$;
-\echo caso 12
 
 -- Las tareas programadas del cobro: si con una persona no se puede, siguen con las demás.
 create function pg_temp.no_puede() returns trigger language plpgsql as $$
@@ -403,8 +390,7 @@ begin
   perform public.preparar_pagos();
   assert (select array_agg(right(usuario_id::text, 2)) from public.pagos_esperados where usuario_id in (pg_temp.id('a1'), pg_temp.id('a2'))) = '{a2}';
 end $$;
-drop trigger if exists prueba on public.pagos_esperados;
-\echo tareas, preparar-pagos
+drop trigger prueba on public.pagos_esperados;
 do $$
 begin
   perform pg_temp.limpio();
@@ -415,8 +401,7 @@ begin
   assert (select array_agg(right(usuario_id::text, 2)) from privado.esperas_pago where vencida_en is not null and usuario_id in (pg_temp.id('a1'), pg_temp.id('a2'))) = '{a2}';
   assert pg_temp.novedades() like '%Hueco a2%', pg_temp.novedades();
 end $$;
-drop trigger if exists prueba on privado.esperas_pago;
-\echo tareas, avisar-esperas
+drop trigger prueba on privado.esperas_pago;
 do $$
 begin
   perform pg_temp.limpio();
@@ -425,8 +410,7 @@ begin
   perform public.prorrogar_sin_minimo();
   assert pg_temp.queda('a1') = '-10 days' and pg_temp.queda('a2') > '0', pg_temp.queda('a2')::text;
 end $$;
-drop trigger if exists prueba on public.licencias;
-\echo tareas, prorrogar-sin-minimo
+drop trigger prueba on public.licencias;
 do $$
 begin
   perform pg_temp.limpio();
@@ -435,8 +419,7 @@ begin
   perform privado.repartir_premios();
   assert (select array_agg(right(usuario_id::text, 2)) from privado.premios where sumado_en is not null and usuario_id in (pg_temp.id('a1'), pg_temp.id('a2'))) = '{a2}';
 end $$;
-drop trigger if exists prueba on privado.plazos;
-\echo tareas, repartir-premios
+drop trigger prueba on privado.plazos;
 do $$
 begin
   perform pg_temp.limpio();
@@ -448,8 +431,7 @@ begin
   perform public.olvidar_pagos();
   assert not exists (select 1 from privado.esperas_pago where id = pg_temp.pago('131')), 'lo demás se limpia';
 end $$;
-drop trigger if exists prueba on public.avisos_pago;
-\echo tareas, olvidar-pagos
+drop trigger prueba on public.avisos_pago;
 
 -- 17. Al borrar la cuenta se van los avisos de control que la nombran, digan lo que digan, y solo los suyos.
 do $$
@@ -466,6 +448,6 @@ begin
   perform pg_temp.soy('ad');
   assert pg_temp.novedades() not like '%Hueco a1 pagó%' and pg_temp.novedades() like '%Hueco a1 bis%', pg_temp.novedades();
 end $$;
-\echo caso 17
 
 rollback;
+\echo '✔ 75_huecos_del_pago'
