@@ -660,7 +660,7 @@ const guiaAvisar = GuiaAyuda(
       'Sí, pagué',
       'Nos avisas y buscamos tu pago, aunque todavía no te llegue el SMS.',
     ),
-    PasoAyuda('no-pague', 'No', 'Vuelves a los datos para pagar.'),
+    PasoAyuda('no-pague', 'Todavía no', 'Vuelves a los datos para pagar.'),
     PasoAyuda(
       'no-se',
       'No sé',

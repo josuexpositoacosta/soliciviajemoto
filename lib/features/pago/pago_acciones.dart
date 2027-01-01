@@ -326,6 +326,12 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     if (_pago?.cobro?.telefono != null) PasoPago.telefono,
   }.difference(_hechos);
 
+  Set<String> get _copiado => _hechos.intersection(const {
+    PasoPago.tarjeta,
+    PasoPago.importe,
+    PasoPago.telefono,
+  });
+
   Future<void> _copiar(String paso, String valor) async {
     await _guardado.paso(paso, _vistos);
     await Clipboard.setData(ClipboardData(text: valor));
@@ -342,7 +348,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
   /// false: no hay que abrir nada, porque ya hay uno por mirar o se cerró la pantalla.
   Future<bool> _antesDeSalir(String paso) async {
     final vistos = _vistos;
-    await _sms.empezar(vistos);
+    await _sms.empezar(vistos, alSalir: true);
     if (!mounted || ref.read(esperaSmsProvider).fase.tapa) return false;
     await _guardado.paso(paso, vistos);
     return mounted;
@@ -760,16 +766,40 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     if (!falta) await _cargar();
   }
 
+  /// Lo empezó en otro teléfono u otro día: su «No» lo cierra. Lo de ahora no se cierra, que quizá solo volvió por un dato.
+  bool get _deAntes {
+    final f = ref.read(pagoGuardadoProvider).enCurso;
+    if (f == null || f.soloVista) return f?.empezadaFuera ?? false;
+    final paso = f.pasoEn;
+    // Por horas y no por fecha: se puede pagar a medianoche.
+    return paso == null ||
+        _ahora.difference(paso).abs() > const Duration(hours: 12);
+  }
+
+  /// «Todavía no»: vuelve a los datos con todo como estaba, también la espera del SMS.
+  Future<void> _todaviaNo() async {
+    final sePuede = _pago?.sePuedePagar ?? false;
+    final porCodigo =
+        ref.read(pagoGuardadoProvider).enCurso?.porCodigo ?? false;
+    setState(() {
+      _salio = _entrarOtraVez = false;
+      _copiadoAntes = _copiado;
+      // Sin la tarjeta no hay datos a los que volver: se intenta verla.
+      _elegida = !sePuede
+          ? VistaPago.sinRed
+          : porCodigo && _hayCodigo
+          ? VistaPago.codigo
+          : VistaPago.rellena;
+    });
+    if (!sePuede && !_cargando) await _cargar();
+  }
+
   /// «No»: se cierra lo empezado y vuelve a los datos, con lo copiado marcado.
   Future<void> _noPague() async {
     if (_enviando) return;
     final guardado = ref.read(pagoGuardadoProvider);
     final porCodigo = guardado.enCurso?.porCodigo ?? false;
-    final copiado = _hechos.intersection(const {
-      PasoPago.tarjeta,
-      PasoPago.importe,
-      PasoPago.telefono,
-    });
+    final copiado = _copiado;
     setState(() {
       _enviando = true;
       _errorEnvio = null;

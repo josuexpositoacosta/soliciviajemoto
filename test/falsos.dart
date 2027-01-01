@@ -613,6 +613,12 @@ class LectorSmsFalso implements LectorSms {
   String? clave;
   bool llego = false;
 
+  /// Con la respuesta se para hasta que se vuelva a esperar; lo que llegue entre medias se guarda.
+  bool viva = false;
+
+  /// Las veces que empezaron los 5 minutos de nuevo.
+  int renovadas = 0;
+
   /// Lo que contesta la persona a cada pregunta. Vacío: la pregunta se queda abierta en [abierta].
   final respuestas = <PreguntaSms>[];
   Completer<PreguntaSms>? abierta;
@@ -639,10 +645,12 @@ class LectorSmsFalso implements LectorSms {
       llega((como: RespuestaSms.permitido, texto: texto));
 
   @override
-  Future<InicioEspera> esperar(String clave) async {
+  Future<InicioEspera> esperar(String clave, {bool deNuevo = false}) async {
     pedido.add('esperar $clave');
+    if (deNuevo) renovadas++;
     await alEsperar?.call();
     if (!puede) return InicioEspera.noPuede;
+    viva = true;
     if (this.clave == clave && llego) return InicioEspera.llego;
     this.clave = clave;
     llego = false;
@@ -651,16 +659,16 @@ class LectorSmsFalso implements LectorSms {
 
   @override
   Future<EstadoEspera> estado() async =>
-      (clave: clave, llego: llego, viva: clave != null);
+      (clave: clave, llego: llego, viva: viva);
 
   @override
   Future<PreguntaSms> preguntar() async {
     pedido.add('preguntar');
+    llego = false;
     final r = respuestas.isEmpty
         ? await (abierta = Completer<PreguntaSms>()).future
         : respuestas.removeAt(0);
-    clave = null;
-    llego = false;
+    if (r.como != RespuestaSms.tarde) viva = false;
     return r;
   }
 
@@ -668,7 +676,7 @@ class LectorSmsFalso implements LectorSms {
   Future<void> dejar() async {
     pedido.add('dejar');
     clave = null;
-    llego = false;
+    llego = viva = false;
   }
 }
 

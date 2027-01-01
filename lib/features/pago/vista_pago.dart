@@ -82,7 +82,8 @@ VistaPago? _sinSaber(FichaPago f, MiPago? pago) {
   return luego ? VistaPago.luego : VistaPago.noSe;
 }
 
-/// [elegida]: a dónde quiso ir la persona. Se respeta mientras no haya algo más urgente que decirle.
+/// [elegida]: a dónde quiso ir la persona. Se respeta mientras no haya algo más urgente que decirle. `sinRed`: ya contestó
+/// «Todavía no» y falta ver la tarjeta, así que no se le pregunta otra vez.
 VistaPago vistaPago({
   required MiPago? pago,
   required PagoGuardado guardado,
@@ -126,7 +127,9 @@ VistaPago vistaPago({
   }
   if (f != null && f.aMedias) {
     // Pudo pagar y no consta: antes de nada se le pregunta, también sin internet.
-    if (f.porPreguntar && (f.salioAPagar || f.respuesta != null)) {
+    if (f.porPreguntar &&
+        (f.salioAPagar || f.respuesta != null) &&
+        elegida != VistaPago.sinRed) {
       return VistaPago.pregunta;
     }
     if (sePuede && f.pasos.isNotEmpty) {

@@ -283,6 +283,7 @@ void main() {
       canal,
       (llamada) async => switch (llamada.method) {
         'esperar' => llamada.arguments == 'u1/p1' ? 'esperando' : 'llego',
+        'renovar' => 'llego',
         'estado' => {'clave': 'u1/p1', 'llego': true, 'viva': false},
         'preguntar' => {'como': 'permitido', 'texto': 'inventado'},
         _ => null,
@@ -291,6 +292,7 @@ void main() {
     const lector = LectorSmsAndroid();
     expect(await lector.esperar('u1/p1'), InicioEspera.esperando);
     expect(await lector.esperar('u1/p2'), InicioEspera.llego);
+    expect(await lector.esperar('u1/p1', deNuevo: true), InicioEspera.llego);
     expect(await lector.estado(), (clave: 'u1/p1', llego: true, viva: false));
     expect(
       await lector.preguntar(),
@@ -467,6 +469,70 @@ void main() {
     await pulsar(tester, 'sms-pegar');
     expect(find.text('¿Es este tu pago?'), findsOneWidget);
     expect(find.text('FALSO00000001'), findsOneWidget);
+  });
+
+  testWidgets('al salir a pagar empieza de nuevo; al copiar o volver, no', (
+    tester,
+  ) async {
+    movil(tester);
+    portapapeles(tester);
+    final lector = LectorSmsFalso();
+    await arrancarPago(tester, lector);
+    await pulsar(tester, 'pagar-mi-plan');
+    await pulsar(tester, 'empezar-a-pagar');
+    await pulsar(tester, 'copiar-tarjeta');
+    expect(lector.clave, 'u1/p1');
+    expect(lector.renovadas, 0);
+    await pulsar(tester, 'abrir-transfermovil');
+    expect(lector.renovadas, 1);
+    salirYVolver(tester);
+    await tester.pumpAndSettle();
+    expect(lector.renovadas, 1);
+    await pulsar(tester, 'abrir-transfermovil');
+    expect(lector.renovadas, 2);
+  });
+
+  testWidgets('«No permitir» en otro mensaje: sigue esperando con un toque', (
+    tester,
+  ) async {
+    final lector = LectorSmsFalso();
+    await pagando(tester, lector);
+    await llega(tester, () => lector.llega(noPermite));
+    // El del pago llega antes del toque: no se pregunta solo, y tampoco se pierde.
+    await llega(tester, () => lector.llegaTexto(sms()));
+    salirYVolver(tester);
+    await tester.pumpAndSettle();
+    expect(lector.pedido.where((p) => p == 'preguntar'), hasLength(1));
+    await pulsar(tester, 'sms-seguir-esperando');
+    expect(find.text('¿Es este tu pago?'), findsOneWidget);
+  });
+
+  testWidgets('«No permitir» y seguir: espera, con pegar a la vista', (
+    tester,
+  ) async {
+    final lector = LectorSmsFalso();
+    await pagando(tester, lector);
+    await llega(tester, () => lector.llega(noPermite));
+    expect(lector.viva, isFalse);
+    await pulsar(tester, 'sms-seguir-esperando');
+    expect(lector.viva, isTrue);
+    expect(find.textContaining('Esperando tu SMS'), findsOneWidget);
+    expect(clave('pegar-sms'), findsOneWidget);
+    await llega(tester, () => lector.llegaTexto(sms()));
+    expect(find.text('¿Es este tu pago?'), findsOneWidget);
+  });
+
+  testWidgets('el del pago llega con la pregunta de otro delante: no se pierde', (
+    tester,
+  ) async {
+    final lector = LectorSmsFalso();
+    await pagando(tester, lector);
+    await llega(tester, lector.llega);
+    expect(find.text('Llegó el SMS de tu pago'), findsOneWidget);
+    await llega(tester, () => lector.llegaTexto(sms()));
+    lector.abierta!.complete((como: RespuestaSms.permitido, texto: smsSaldo));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Es este tu pago?'), findsOneWidget);
   });
 
   testWidgets('tocó tarde: el mensaje sigue en el teléfono', (tester) async {
