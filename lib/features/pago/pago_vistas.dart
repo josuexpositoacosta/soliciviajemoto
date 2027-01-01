@@ -12,7 +12,7 @@ mixin _Vistas on _Guiado {
     if (vence == null) return '';
     if (!_ahora.isBefore(para ?? vence)) {
       return _trabajaria
-          ? 'Tu cuenta está en pausa: al avisar vuelves a trabajar.'
+          ? 'Tu cuenta está en pausa. Al avisar te decimos si ya puedes trabajar.'
           : 'Tu cuenta está en pausa: al confirmarse el pago vuelves a trabajar.';
     }
     if (!_ahora.isBefore(vence) && para != null) {
@@ -60,16 +60,37 @@ mixin _Vistas on _Guiado {
         icono: Icons.chat,
         alPulsar: () => _whatsapp(numero),
       ),
-      if (_dichoWhatsapp case final dicho?)
-        Semantics(
-          liveRegion: true,
-          child: Nota(
-            key: const Key('dicho-whatsapp'),
-            texto: dicho,
-            icono: Icons.info,
-          ),
-        ),
+      ..._notaWhatsapp(),
     ],
+  ];
+
+  /// «Pedir ayuda» como botón principal, con el mensaje ya escrito. null: no hay con quién hablar.
+  Widget? _botonAyuda() {
+    final p = _loUltimo;
+    final numero = p?.whatsapp;
+    final conContactos = p?.contactos.isNotEmpty ?? false;
+    if (!conContactos && numero == null) return null;
+    return Boton(
+      key: const Key('pedir-ayuda'),
+      texto: 'Pedir ayuda',
+      icono: Icons.support_agent,
+      alPulsar: conContactos
+          ? () => AyudaPagoPantalla.abrir(context)
+          : () => _whatsapp(numero!),
+    );
+  }
+
+  /// Lo que pasó al abrir WhatsApp.
+  List<Widget> _notaWhatsapp() => [
+    if (_dichoWhatsapp case final dicho?)
+      Semantics(
+        liveRegion: true,
+        child: Nota(
+          key: const Key('dicho-whatsapp'),
+          texto: dicho,
+          icono: Icons.info,
+        ),
+      ),
   ];
 
   /// La tarjeta es la guardada: desde cuándo, y que puede haber cambiado. Va en todo sitio donde se enseña.
@@ -185,6 +206,7 @@ mixin _Vistas on _Guiado {
                 child: Text(
                   '${_fecha(h.en)}: ${dinero(h.importe, h.moneda)}'
                   '${h.medio == 'efectivo' ? ' en efectivo' : ''}'
+                  '${h.parte ? ', una parte de tu plan' : ''}'
                   '${h.hasta == null ? '' : ', hasta el ${_fecha(h.hasta!)}'}',
                   style: const TextStyle(fontSize: Letra.cuerpo),
                 ),
@@ -255,9 +277,8 @@ mixin _Vistas on _Guiado {
           huecoPago,
           const Nota(
             key: Key('sigues-trabajando'),
-            texto: 'Con cualquiera de las dos respuestas vuelves a trabajar.',
-            icono: Icons.check_circle,
-            tono: TonoNota.exito,
+            texto: 'Al contestar te decimos si ya puedes trabajar.',
+            icono: Icons.info,
           ),
         ],
         huecoPago,
@@ -299,7 +320,7 @@ mixin _Vistas on _Guiado {
         key: const Key('sin-mandar'),
         texto:
             'Tu aviso está guardado en tu teléfono. Se manda solo al volver internet.'
-            '${!_trabaja && _trabajaria ? ' Al mandarse vuelves a trabajar.' : ''}',
+            '${!_trabaja && _trabajaria ? ' Al mandarse te decimos si ya puedes trabajar.' : ''}',
         icono: Icons.cloud_off,
         tono: TonoNota.aviso,
       ),
@@ -744,7 +765,7 @@ mixin _Vistas on _Guiado {
         Nota(
           key: const Key('se-manda-solo'),
           texto: !trabaja && _trabajaria
-              ? 'Conéctate un momento para volver a trabajar.'
+              ? 'Conéctate un momento: al mandarse te decimos si ya puedes trabajar.'
               : 'Se manda solo cuando vuelva internet. Puedes apagarlo.',
           icono: Icons.cloud_off,
           tono: TonoNota.aviso,
@@ -911,7 +932,11 @@ mixin _Vistas on _Guiado {
       _ => '',
     };
     // Ahí lo que toca es hablar con alguien.
-    final aPedirla = otraTarjeta && (_loUltimo?.contactos.isNotEmpty ?? false);
+    final parado = _parado;
+    final pedir = otraTarjeta || parado ? _botonAyuda() : null;
+    final conBoton =
+        pedir != null &&
+        (parado || (_loUltimo?.contactos.isNotEmpty ?? false));
     final (icono, titulo, dato, nota) = switch (n.que) {
       Desajuste.otraTarjeta => (
         Icons.credit_card,
@@ -944,9 +969,18 @@ mixin _Vistas on _Guiado {
         EstadoPago(
           icono: icono,
           titulo: titulo,
-          texto: otraTarjeta
-              ? 'No nos llegó a nosotros.'
-              : 'Lo que pagaste quedó registrado.${_trabaja ? ' Sigue trabajando.' : ''}',
+          texto: !otraTarjeta
+              ? 'Lo que pagaste quedó registrado.'
+                    '${parado
+                        ? ' Tu cuenta está en pausa. $_porQueParado'
+                        : _trabaja
+                        ? ' Sigue trabajando.'
+                        : ''}'
+              : parado
+              ? 'No nos llegó a nosotros. Le puede pasar a cualquiera. Tu cuenta está en pausa hasta aclararlo.'
+              : _suPausa == 'al_vencer'
+              ? 'No nos llegó a nosotros. Aclarémoslo antes de que se acaben tus días, para que no quedes en pausa.'
+              : 'No nos llegó a nosotros.',
           tono: otraTarjeta ? TonoNota.error : TonoNota.aviso,
         ),
         huecoPago,
@@ -971,16 +1005,26 @@ mixin _Vistas on _Guiado {
         ],
         Nota(texto: nota, icono: Icons.back_hand, tono: TonoNota.aviso),
         huecoPago,
+        if (otraTarjeta && parado) ...[
+          const Nota(
+            key: Key('pago-a-la-nuestra'),
+            texto: '¿También pagaste a la nuestra? Pon el número de ese pago: en cuanto nos llegue, vuelves a trabajar.',
+            icono: Icons.info,
+          ),
+          huecoPago,
+        ],
         if (numero == null)
           _enlacePegar()
         else
           EnlaceAccion(
             key: const Key('corregir-numero'),
-            texto: 'Corregir el número',
+            texto: otraTarjeta && parado
+                ? 'Poner el número de otro pago'
+                : 'Corregir el número',
             icono: Icons.edit,
             alPulsar: () => _ir(VistaPago.numero),
           ),
-        if (aPedirla) ..._cerrarSesion() else ..._notaMarcador(),
+        if (conBoton) ..._cerrarSesion() else ..._notaMarcador(),
         ..._notaFallo(),
         if (_trabaja)
           EnlaceAccion(
@@ -989,17 +1033,12 @@ mixin _Vistas on _Guiado {
             icono: Icons.refresh,
             alPulsar: _cargando ? null : _cargar,
           ),
-        if (!aPedirla) ..._hablar(),
+        if (conBoton) ..._notaWhatsapp() else ..._hablar(),
         ..._historial(),
       ],
-      aPedirla
+      conBoton
           ? [
-              Boton(
-                key: const Key('pedir-ayuda'),
-                texto: 'Pedir ayuda',
-                icono: Icons.support_agent,
-                alPulsar: () => AyudaPagoPantalla.abrir(context),
-              ),
+              pedir,
               const SizedBox(height: Medidas.s),
               _seguirOMirar(TipoBoton.tonal),
             ]
@@ -1018,8 +1057,14 @@ mixin _Vistas on _Guiado {
     // Solo con el servidor de antes: con el de ahora sale PA5.
     final noSabe = f?.respuesta == RespuestaPago.noSe && numero == null;
     final importe = _suImporte;
+    final parado = _parado && !encontrado;
     final sigue = trabaja ? ' Sigue trabajando.' : '';
     final (icono, titulo, texto) = switch (paso) {
+      _ when parado => (
+        Icons.person_search,
+        'Tu cuenta está en pausa',
+        _porQueParado,
+      ),
       PasoEspera.encontrado => (
         Icons.payments,
         'Tu pago llegó',
@@ -1052,18 +1097,21 @@ mixin _Vistas on _Guiado {
     final falta =
         faltaNumero &&
         (_tarda ||
+            parado ||
             deOtro ||
             noSabe ||
             _loUltimo?.confirmacion == 'obligatoria');
+    // Ya dio su número: lo que queda es hablarlo.
+    final pedir = parado && !falta ? _botonAyuda() : null;
     return (
       [
         ..._tramosAlFinal(),
         EstadoPago(
-          centrado: !falta,
+          centrado: !falta && !parado,
           icono: icono,
           titulo: titulo,
           texto: texto,
-          tono: noSabe ? TonoNota.aviso : TonoNota.exito,
+          tono: noSabe || parado ? TonoNota.aviso : TonoNota.exito,
         ),
         huecoPago,
         if (falta) ...[
@@ -1158,16 +1206,16 @@ mixin _Vistas on _Guiado {
             ),
         ],
         ..._notaMarcador(),
-        if (falta) ..._cerrarSesion(),
+        if (falta || pedir != null) ..._cerrarSesion(),
         ..._notaFallo(),
-        if (trabaja)
+        if (trabaja || parado && falta)
           EnlaceAccion(
             key: const Key('comprobar-pago'),
             texto: _cargando ? 'Mirando…' : 'Mirar cómo va',
             icono: Icons.refresh,
             alPulsar: _cargando ? null : _cargar,
           ),
-        ..._hablar(),
+        if (pedir == null) ..._hablar() else ..._notaWhatsapp(),
         ..._historial(),
       ],
       falta
@@ -1188,6 +1236,12 @@ mixin _Vistas on _Guiado {
                   alPulsar: () => _ir(VistaPago.buscar),
                 ),
               ],
+            ]
+          : pedir != null
+          ? [
+              pedir,
+              const SizedBox(height: Medidas.s),
+              _seguirOMirar(TipoBoton.tonal),
             ]
           : _pieRegistrado(_seguirOMirar),
     );
@@ -1312,6 +1366,56 @@ mixin _Vistas on _Guiado {
         ..._historial(),
       ],
       const [],
+    );
+  }
+
+  /// Llegó una parte de lo que debe: cuánto falta, y pagarlo con un toque.
+  _Partes _unaParte(MiPago p) {
+    final (:total, :pagado, :falta, :moneda) = p.partes!;
+    final dias = p.plan?.dias;
+    return (
+      [
+        ..._notaVista(),
+        EstadoPago(
+          icono: Icons.payments,
+          titulo:
+              'Recibimos ${dinero(pagado, '').trim()} de ${dinero(total, moneda)}',
+          texto: 'Te faltan ${dinero(falta, moneda)}. ${_plazo(p)}'.trim(),
+          tono: TonoNota.aviso,
+        ),
+        huecoPago,
+        DatosDelPago(key: const Key('partes-pago'), [
+          DatoPago('Tu plan', dinero(total, moneda)),
+          DatoPago('Ya pagaste', dinero(pagado, moneda)),
+          DatoPago('Te faltan', dinero(falta, moneda), grande: true),
+        ]),
+        huecoPago,
+        Nota(
+          texto: dias == null
+              ? 'Al completarlo recibes todos tus días.'
+              : 'Al completarlo recibes tus $dias días.',
+          icono: Icons.event_available,
+        ),
+        ..._notaFallo(),
+        _enlacePagado('Ya pagué lo que falta'),
+        ..._hablar(),
+        ..._historial(),
+      ],
+      [
+        Boton(
+          key: const Key('pagar-lo-que-falta'),
+          texto: 'Pagar los ${dinero(falta, '').trim()} que faltan',
+          icono: Icons.payments,
+          cargando: _cargando,
+          alPulsar: () {
+            _ir(_entrada);
+            if (p.sePuedePagar) return;
+            // Aún le quedan días: el servidor enseña a dónde pagar si lo pide.
+            _adelantado = true;
+            unawaited(_cargar());
+          },
+        ),
+      ],
     );
   }
 

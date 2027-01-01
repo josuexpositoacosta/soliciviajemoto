@@ -31,6 +31,7 @@ class MiLicenciaPantalla extends ConsumerWidget {
   /// Lo de la fila del perfil.
   static String enUnaLinea(Licencia? l, DateTime ahora) {
     if (l == null) return 'Sin comprobar todavía';
+    if (l.porAclarar) return 'Hay que aclarar tu pago';
     if (l.esperando) return 'Estamos revisando tu pago';
     final cobro = l.cobroDesde;
     final antes = l.pagarAntes;
@@ -49,6 +50,12 @@ class MiLicenciaPantalla extends ConsumerWidget {
       return (
         'Aún no pudimos comprobar tu plan',
         'Activa los datos o el Wi-Fi y toca «Volver a comprobar».',
+      );
+    }
+    if (l.porAclarar) {
+      return (
+        'Hay que aclarar tu pago',
+        'Tienes los días que te quedan. Míralo antes de que se acaben, para no quedar en pausa.',
       );
     }
     if (l.esperando) {

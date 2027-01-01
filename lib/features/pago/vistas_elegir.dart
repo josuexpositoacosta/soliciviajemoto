@@ -16,7 +16,7 @@ mixin _VistasElegir on _Guiado, _Vistas {
           ),
         ),
       Text(
-        '${p.debe ? 'Tu plan' : 'Pago por adelantado: tu plan'} de ${plan.dias} días. ${_plazo(p)}',
+        '${p.partes != null ? 'Es lo que falta de tu plan' : p.debe ? 'Tu plan' : 'Pago por adelantado: tu plan'} de ${plan.dias} días. ${_plazo(p)}',
         key: const Key('plazo-pago'),
         style: const TextStyle(fontSize: Letra.grande),
       ),

@@ -22,7 +22,9 @@ class BotonPagar extends ConsumerWidget {
         final enOtro = l != null && !l.esteTelefono;
         final loTiene = l?.espera?.loTiene ?? false;
         return (
-          (l?.esperando ?? false) || enOtro && loTiene,
+          (l?.esperando ?? false) ||
+              enOtro && loTiene ||
+              l?.enPausaPor == 'pago_en_revision',
           enOtro && l.espera?.paso == PasoEspera.empezado,
         );
       }),

@@ -282,7 +282,7 @@ class _MisPagosPantallaState extends ConsumerState<MisPagosPantalla> {
           fila: (context, p, _) => _Fila(
             key: Key('pago-de-antes-${p.clave}'),
             importe: _importe(p.importe, p.moneda),
-            etiqueta: _comoVa(p.paso),
+            etiqueta: p.parte ? _unaParte : _comoVa(p.paso),
             detalle: [
               if (p.en case final en?) fechaLargaTexto(en, ahora),
               if (p.corto case final corto?) 'aviso $corto',
@@ -353,6 +353,12 @@ class _MisPagosPantallaState extends ConsumerState<MisPagosPantalla> {
           tono: Tono.primario,
         );
 
+  static const _unaParte = Etiqueta(
+    texto: 'Una parte',
+    icono: Icons.pie_chart,
+    tono: Tono.primario,
+  );
+
   /// Solo se dice «Confirmado» si lo dice el servidor.
   static Etiqueta _comoVa(PasoEspera paso) => switch (paso) {
     PasoEspera.confirmado => const Etiqueta(
@@ -389,6 +395,10 @@ class _MisPagosPantallaState extends ConsumerState<MisPagosPantalla> {
       if (p.paso == PasoEspera.rechazado)
         'Tócalo para arreglarlo. No pagues otra vez sin hablar con nosotros.',
       if (p.paso.loTiene) 'No pagues otra vez.',
+      if (p.falta case final falta?)
+        'Te faltan ${dinero(falta, p.moneda ?? 'CUP')}. Tócalo para pagarlos.'
+      else if (p.parte)
+        'Contó para completar tu plan.',
       if (p.deMas) 'Lo de ese mes ya estaba pagado con otro.',
       if (p.hasta case final hasta?)
         'Tu plan, hasta el ${fechaLargaTexto(hasta, ahora)}.',

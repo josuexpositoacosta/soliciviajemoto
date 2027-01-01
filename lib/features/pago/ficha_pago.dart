@@ -622,7 +622,7 @@ class FichaPago {
           ? null
           : () => a.numero,
       porMandar: porMandar || faltaNumero,
-      espera: () => rechazado ? null : EnEspera(a.paso, antes: a.antes),
+      espera: () => rechazado ? null : EnEspera(a.paso, antes: a.antes, pausa: a.pausa),
       soloVista: false,
       deMas: a.deMas,
     );

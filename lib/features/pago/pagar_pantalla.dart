@@ -106,6 +106,7 @@ class _PagarPantallaState extends _Acciones
         ),
         VistaPago.noToca => _noToca(p!),
         VistaPago.sinCobro => _sinCobro(p!),
+        VistaPago.parte => _unaParte(p!),
         VistaPago.banco => _elegirElBanco(p!),
         VistaPago.forma => _elegirLaForma(p!),
         VistaPago.resumen => _resumen(p!),
@@ -157,6 +158,7 @@ class _PagarPantallaState extends _Acciones
     VistaPago.gratis ||
     VistaPago.noToca ||
     VistaPago.sinCobro ||
+    VistaPago.parte ||
     VistaPago.banco => guiaPagar,
     _ => guiaConfirmar,
   };

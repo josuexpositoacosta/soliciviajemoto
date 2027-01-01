@@ -272,6 +272,8 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
         }
         // Lo tiene el servidor y aquí sigue en pausa: puede que ya le deje trabajar.
         if (pago.enRevision && l != null && !l.valida) _cambio = true;
+        // O al revés: el servidor acaba de decir que está en pausa.
+        if (_parado && (l?.valida ?? false)) _cambio = true;
       });
       if (_cambioTarjeta || _cambioImporte) _volverACopiar();
     } on Exception catch (e) {
@@ -756,6 +758,12 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
         unawaited(_cargar());
         return;
       }
+      if (r.falta != null) {
+        // Ya se contó, y es una parte: cuánto falta y a dónde se paga lo dice el servidor.
+        setState(() => _enviando = false);
+        unawaited(_cargar());
+        return;
+      }
       setState(() {
         _enviando = false;
         _confirmado = r.confirmado;
@@ -977,13 +985,32 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     };
   }
 
+  /// El servidor dice, en esta visita o en la licencia, que está en pausa por su pago. Lo guardado de otro día no para a nadie.
+  bool get _parado {
+    final l = ref.read(licenciaProvider).value;
+    return l?.enPausaPor == 'pago_en_revision' && l?.porSuPago != null ||
+        _pago != null && _suPausa == 'ya';
+  }
+
+  /// Como [EnEspera.pausa], de su pago de ahora.
+  String? get _suPausa =>
+      ref.read(pagoGuardadoProvider).espera?.pausa ?? _suAviso?.pausa;
+
+  /// Por qué está en pausa, con las palabras del servidor. Recién avisado la licencia todavía no las trae.
+  String get _porQueParado {
+    final l = ref.read(licenciaProvider).value;
+    return (l?.enPausaPor == 'pago_en_revision' ? l?.porSuPago : null) ??
+        'Estamos buscando tu pago. En cuanto nos llegue, vuelves a trabajar.';
+  }
+
   bool get _trabaja {
+    if (_parado) return false;
     final licencia = ref.read(licenciaProvider);
     return licencia.vale ||
         ref.read(pagoGuardadoProvider).sigueTrabajando(licencia.value);
   }
 
-  /// Avisar le basta para seguir trabajando. Con un servidor que no lo dice, no se promete.
+  /// Está en pausa y avisar puede bastarle para volver. No se le promete: lo dice el servidor al contestar.
   bool get _trabajaria =>
       _loUltimo?.confirmacion != null &&
       ref

@@ -36,13 +36,20 @@ enum PasoEspera {
 }
 
 class EnEspera {
-  const new(this.paso, {this.antes});
+  const new(this.paso, {this.antes, this.pausa});
 
-  /// `{"estado": …, "antes": …}`. null si no hay nada o no se entiende.
+  /// `{"estado": …, "antes": …, "pausa": …}`. null si no hay nada o no se entiende.
   static EnEspera? desde(Object? f) {
     if (f is! Map) return null;
     final paso = PasoEspera.de(f['estado']);
-    return paso == null ? null : EnEspera(paso, antes: fechaDe(f['antes']));
+    final pausa = f['pausa'];
+    return paso == null
+        ? null
+        : EnEspera(
+            paso,
+            antes: fechaDe(f['antes']),
+            pausa: pausa is String ? pausa : null,
+          );
   }
 
   static DateTime? fechaDe(Object? v) =>
@@ -53,10 +60,16 @@ class EnEspera {
   /// Cuándo se cumplen las horas para encontrarlo. Nadie queda en pausa por eso. Solo con [PasoEspera.esperando].
   final DateTime? antes;
 
+  /// Por una regla del pago no le deja trabajar: `ya`, o `al_vencer` los días que le quedan. null: no es el caso, o el servidor no lo dice.
+  final String? pausa;
+
+  bool get enPausa => pausa == 'ya';
+
   bool get loTiene => paso.loTiene;
 
   Map<String, dynamic> aMapa() => {
     'estado': paso.clave,
     'antes': ?antes?.toIso8601String(),
+    'pausa': ?pausa,
   };
 }

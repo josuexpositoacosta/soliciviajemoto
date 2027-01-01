@@ -33,6 +33,40 @@ import 'pausa_test.dart' show pausa;
 
 const numero = 'FALSO00000001';
 
+/// Pagó 300 de 500: el servidor ya los contó.
+final conUnaParte = <String, dynamic>{
+  ...porPagar,
+  'plan': {'nombre': 'Normal', 'importe': 200, 'moneda': 'CUP', 'dias': 30},
+  'partes': {'total': 500, 'pagado': 300, 'falta': 200, 'moneda': 'CUP'},
+  'whatsapp': '5350000001',
+  'historial': [
+    {
+      'en': '2027-07-03T16:00:00+00:00',
+      'importe': 300,
+      'moneda': 'CUP',
+      'medio': 'transferencia',
+      'parte': true,
+    },
+  ],
+};
+
+/// Su SMS dice otra tarjeta, y el servidor, si eso lo para.
+Map<String, dynamic> aOtraTarjeta(String? pausa) => {
+  ...buscando([
+    {
+      'id': 'x1',
+      'estado': 'a_mano',
+      'numero': numero,
+      'no_cuadra': {'tarjeta': '9999'},
+      'pausa': ?pausa,
+    },
+  ]),
+  'whatsapp': '5350000001',
+  'contactos': [
+    {'canal': 'sms', 'dato': '5350000009'},
+  ],
+};
+
 /// El servidor de verdad, que entiende el id de cada pago. [no]: con qué rechaza los avisos.
 class Pago extends PagoFalso {
   new([Map<String, dynamic>? datos]) {
@@ -854,6 +888,29 @@ void main() {
       p.no = const PostgrestException(message: 'Inventado', code: '22023');
       await hastaLaPregunta(t);
       await pulsar(t, 'si-pague');
+    },
+    'llegó una parte': (t, p) async {
+      await pulsar(t, 'boton-volver');
+      p.datos = conUnaParte;
+      await pulsar(t, 'pagar-mi-plan');
+      expect(clave('partes-pago'), findsOneWidget);
+    },
+    for (final pausa in ['ya', 'al_vencer'])
+      'a otra tarjeta, pausa $pausa': (t, p) async {
+        await pulsar(t, 'boton-volver');
+        p.datos = aOtraTarjeta(pausa);
+        await pulsar(t, 'pagar-mi-plan');
+        expect(clave('no-cuadra-otraTarjeta'), findsOneWidget);
+      },
+    'avisado y en pausa': (t, p) async {
+      p.respuesta = {
+        'estado': 'en_revision',
+        'espera': 'esperando',
+        'pausa': 'ya',
+      };
+      await hastaLaPregunta(t);
+      await pulsar(t, 'si-pague');
+      expect(find.text('Tu cuenta está en pausa'), findsOneWidget);
     },
     'rechazado': (t, p) async {
       p.respuesta = {'estado': 'rechazado', 'motivo': 'Motivo inventado'};

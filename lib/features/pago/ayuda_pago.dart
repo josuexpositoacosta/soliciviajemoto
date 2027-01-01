@@ -30,7 +30,9 @@ String textoAyudaPago({
 }) {
   final tel = perfil?.telefono;
   final plan = pago?.plan;
-  final aviso = avisoDeAhora(guardado, pago)?.corto;
+  final suyo = avisoDeAhora(guardado, pago);
+  final aviso = suyo?.corto;
+  final otra = suyo?.descuadre?.tarjetaFin;
   final numero = numeroDeAhora(guardado, pago);
   return [
     'Hola. Soy ${perfil?.nombre ?? ''}${tel == null ? '' : ', teléfono $tel'}.',
@@ -39,6 +41,7 @@ String textoAyudaPago({
     // Quien puso su tarjeta en la casilla del número no la manda.
     if (numero != null && !_comoTarjeta.hasMatch(numero))
       'Transacción $numero.',
+    if (otra != null) 'Fue a una tarjeta que termina en $otra.',
   ].join(' ');
 }
 

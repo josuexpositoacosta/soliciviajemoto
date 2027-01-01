@@ -87,13 +87,15 @@ class PagoGuardado {
   bool sigueTrabajando(Licencia? l) =>
       ((espera ?? l?.espera)?.loTiene ?? false) && trabajaSiAvisa(l);
 
-  /// Lo mismo, en cuanto el servidor tenga su aviso.
+  /// Lo mismo, en cuanto el servidor tenga su aviso. Solo es lo que se sabe aquí: si hay una regla que lo para, lo dice él al contestar.
   bool trabajaSiAvisa(Licencia? l) =>
       l != null &&
       (l.valida ||
           l.esteTelefono &&
               l.enPausaPor == 'sin_pagar' &&
-              !fichas.any((f) => f.tuvoRechazo));
+              !fichas.any(
+                (f) => f.tuvoRechazo || (f.espera?.enPausa ?? false),
+              ));
 
   bool get aMedias => enCurso?.aMedias ?? false;
 
@@ -682,7 +684,8 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
         await _verTarjeta(c, datos, pago, adelantado: adelantado);
       }
       if (c.r.mounted) unawaited(enviarPendientes());
-      return (pago: pago, confirmado: confirmado);
+      // Si lo que llegó es una parte, su plan aún no está pagado.
+      return (pago: pago, confirmado: confirmado && pago.partes == null);
     }
   }
 

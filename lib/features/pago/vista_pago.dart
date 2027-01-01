@@ -18,6 +18,9 @@ enum VistaPago {
   /// Debe, pero quien cobra aún no puso tarjeta o precio.
   sinCobro,
 
+  /// Llegó una parte: cuánto falta.
+  parte,
+
   /// Cuánto es y de qué banco es su tarjeta.
   banco,
 
@@ -171,6 +174,9 @@ VistaPago vistaPago({
   if (pago == null) return cargando ? VistaPago.cargando : VistaPago.sinRed;
   if (pago.rechazado) return VistaPago.rechazado;
   if (pago.gratis) return VistaPago.gratis;
+  if (pago.partes != null && (elegida == null || cargando)) {
+    return VistaPago.parte;
+  }
   if (!pago.debe && !adelantado) return VistaPago.noToca;
   // Antes de enseñarle a dónde pagar: quizá ya pagó en el otro.
   if (sePuede) {

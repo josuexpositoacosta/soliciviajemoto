@@ -33,8 +33,9 @@ class AvisosFirebase : FirebaseMessagingService() {
             // Los recordatorios de antes ya no dicen la verdad. Si falta alguno, se vuelve a poner al abrir la app.
             // Con «pago_mal» y «pago_parte» se quedan: el plan vence cuando vencía, y quien no abra la app tiene que enterarse.
             RecordatorioPago.programar(this, emptyList())
-            RecordatorioPago.programarPago(this, null)
         }
+        // Ese pago ya llegó: no le queda nada a medias.
+        if (tipo == "pago" || tipo == "pago_parte") RecordatorioPago.programarPago(this, null)
         // Con la app delante ya lo cuenta la pantalla.
         if (CanalTurno.pantalla?.aLaVista == true) return
         Alarmas.mostrar(

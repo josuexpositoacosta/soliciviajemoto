@@ -22,6 +22,7 @@ import 'package:soliciviajemoto/features/conductores/mis_conductores_vista.dart'
 import 'package:soliciviajemoto/features/licencia/licencia.dart';
 import 'package:soliciviajemoto/features/licencia/volver_a_comprobar.dart';
 import 'package:soliciviajemoto/features/numero/numero_pantalla.dart';
+import 'package:soliciviajemoto/features/pago/ayuda_pago_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/boton_pagar.dart';
 import 'package:soliciviajemoto/features/pago/pagar_pantalla.dart';
 import 'package:soliciviajemoto/features/pago/pago_guardado.dart';
@@ -67,6 +68,14 @@ class LicenciaPantalla extends ConsumerStatefulWidget {
         ? ''
         : '${motivo.endsWith('.') ? motivo : '$motivo.'} ';
     return switch (l.enPausaPor) {
+      'sin_pagar' when conductor && l.porSuPago != null => (
+        'Falta completar tu pago',
+        '${l.porSuPago} No has perdido nada.',
+      ),
+      'pago_en_revision' when conductor && l.porSuPago != null => (
+        'Tu cuenta está en pausa',
+        '${l.porSuPago} No has perdido nada.',
+      ),
       'sin_pagar' when conductor => (
         l.tipo == TipoLicencia.prueba
             ? 'Tu tiempo de prueba terminó'
@@ -143,6 +152,18 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
             (l?.enPausaPor == 'sin_pagar' ||
                 l?.enPausaPor == 'pago_en_revision');
     final numero = conductor && l?.enPausaPor == 'numero_sin_comprobar';
+    // Su pago lo tiene que ver con alguien: eso es lo primero.
+    final aclarar =
+        conductor &&
+        l?.enPausaPor == 'pago_en_revision' &&
+        l?.porSuPago != null;
+    final pedirAyuda =
+        aclarar &&
+        ref.watch(
+          pagoGuardadoProvider.select(
+            (g) => g.visto?.contactos.isNotEmpty ?? false,
+          ),
+        );
     return PantallaConPie(
       cuerpo: [
         const Align(
@@ -193,9 +214,23 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
       ],
       pie: [
         const BotonActualizar(),
+        if (pedirAyuda) ...[
+          Boton(
+            key: const Key('pedir-ayuda'),
+            texto: 'Pedir ayuda',
+            icono: Icons.support_agent,
+            tipo: actualizar ? TipoBoton.tonal : TipoBoton.primario,
+            alPulsar: () => AyudaPagoPantalla.abrir(context),
+          ),
+          const SizedBox(height: Medidas.sm),
+        ],
         if (pagar) ...[
           BotonPagar(
-            tipo: (pagarAqui || l?.enPausaPor == 'sin_pagar') && !actualizar
+            tipo:
+                (pagarAqui ||
+                        l?.enPausaPor == 'sin_pagar' ||
+                        aclarar && !pedirAyuda) &&
+                    !actualizar
                 ? TipoBoton.primario
                 : TipoBoton.tonal,
           ),
@@ -217,6 +252,7 @@ class _LicenciaPantallaState extends ConsumerState<LicenciaPantalla> {
               actualizar ||
                   numero ||
                   pagarAqui ||
+                  aclarar ||
                   l?.enPausaPor == 'sin_pagar' && conductor
               ? TipoBoton.tonal
               : TipoBoton.primario,
@@ -280,7 +316,9 @@ class AvisoLicencia extends ConsumerWidget {
     final l = ref.watch(licenciaProvider).value;
     if (l == null || !l.porAvisar) return const SizedBox.shrink();
     final ahora = ref.read(relojProvider)();
-    final aviso = l.esperando
+    final aviso = l.porAclarar
+        ? 'Hay que aclarar tu pago. Míralo antes de que se acaben tus días, para no quedar en pausa.'
+        : l.esperando
         ? 'Estamos revisando tu pago. Sigue trabajando: no pagues otra vez.'
         : texto(l, ahora);
     if (aviso == null) return const SizedBox.shrink();
