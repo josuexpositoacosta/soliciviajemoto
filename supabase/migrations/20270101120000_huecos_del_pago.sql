@@ -2,11 +2,15 @@
 
 set local lock_timeout = '5s';
 
-create or replace function pg_temp.cambiar(f regprocedure, viejo text, nuevo text) returns void language plpgsql as $$
+-- Lo de antes y lo de ahora, de dos en dos, de una vez: a medias puede no ser código válido.
+create or replace function pg_temp.cambiar(f regprocedure, variadic pares text[]) returns void language plpgsql as $$
 declare cuerpo text := pg_get_functiondef(f);
 begin
-  if length(cuerpo) - length(replace(cuerpo, viejo, '')) <> length(viejo) then raise exception '% no es la esperada: %', f, viejo; end if;
-  execute replace(cuerpo, viejo, nuevo);
+  for i in 1 .. cardinality(pares) by 2 loop
+    if length(cuerpo) - length(replace(cuerpo, pares[i], '')) <> length(pares[i]) then raise exception '% no es la esperada: %', f, pares[i]; end if;
+    cuerpo := replace(cuerpo, pares[i], pares[i + 1]);
+  end loop;
+  execute cuerpo;
 end;
 $$;
 
@@ -243,8 +247,8 @@ as $$
   select case when privado.pausa_por_tarjeta(x) is null then null when privado.parado_por_tarjeta(x) then 'tarjeta' else 'avisos' end;
 $$;
 revoke execute on function privado.pausa_por(privado.esperas_pago) from public, anon, authenticated;
-select pg_temp.cambiar('privado.motivo_de_pausa(uuid, text)', $v$    when 'pago_en_revision' then ($v$, $n$    when 'pago_en_revision' then coalesce(($n$);
-select pg_temp.cambiar('privado.motivo_de_pausa(uuid, text)', 'privado.parado_por_tarjeta(x) order by x.n desc limit 1)',
+select pg_temp.cambiar('privado.motivo_de_pausa(uuid, text)', $v$    when 'pago_en_revision' then ($v$, $n$    when 'pago_en_revision' then coalesce(($n$,
+  'privado.parado_por_tarjeta(x) order by x.n desc limit 1)',
   $n$privado.parado_por_tarjeta(x) order by x.n desc limit 1),
       case when privado.en_pausa_por_tarjeta(p_usuario) then
         'Estamos buscando tu pago. En cuanto nos llegue, vuelves a trabajar. Si puedes, pon su número para encontrarlo antes; y si tienes dudas, escríbenos' end)$n$);
@@ -335,22 +339,22 @@ begin
 end;
 $$;
 
-select pg_temp.cambiar('public.prorrogar_sin_minimo()', E'  loop\n    fin := r.vence;', E'  loop\n    begin\n    fin := r.vence;');
-select pg_temp.cambiar('public.prorrogar_sin_minimo()', E'      where l.id = r.id;\n    end if;\n',
+select pg_temp.cambiar('public.prorrogar_sin_minimo()', E'  loop\n    fin := r.vence;', E'  loop\n    begin\n    fin := r.vence;',
+  E'      where l.id = r.id;\n    end if;\n',
   E'      where l.id = r.id;\n    end if;\n    exception when others then\n      raise warning ''No se pudo prorrogar a %: %'', r.usuario_id, sqlerrm;\n    end;\n');
 
-select pg_temp.cambiar('privado.repartir_premios(integer)', E'    gana := privado.ganar_premio(quien);', E'    begin\n    gana := privado.ganar_premio(quien);');
-select pg_temp.cambiar('privado.repartir_premios(integer)', E'privado.dias_ganados(gana));\n    end if;\n',
-  E'privado.dias_ganados(gana));\n    end if;\n    exception when others then\n      raise warning ''No se pudo apuntar el premio de %: %'', quien, sqlerrm;\n    end;\n');
-select pg_temp.cambiar('privado.repartir_premios(integer)', E'    insert into privado.plazos (', E'    begin\n    insert into privado.plazos (');
-select pg_temp.cambiar('privado.repartir_premios(integer)', E'    hechos := hechos + 1;\n',
+select pg_temp.cambiar('privado.repartir_premios(integer)', E'    gana := privado.ganar_premio(quien);', E'    begin\n    gana := privado.ganar_premio(quien);',
+  E'privado.dias_ganados(gana));\n    end if;\n',
+  E'privado.dias_ganados(gana));\n    end if;\n    exception when others then\n      raise warning ''No se pudo apuntar el premio de %: %'', quien, sqlerrm;\n    end;\n',
+  E'    insert into privado.plazos (', E'    begin\n    insert into privado.plazos (',
+  E'    hechos := hechos + 1;\n',
   E'    hechos := hechos + 1;\n    exception when others then\n      raise warning ''No se pudo sumar el premio de %: %'', f.usuario_id, sqlerrm;\n    end;\n');
 
 select pg_temp.cambiar('public.olvidar_pagos()', E'    perform privado.olvidar_lo_viejo(k, 2000);\n',
   E'    begin\n      perform privado.olvidar_lo_viejo(k, 2000);\n    exception when others then\n      raise warning ''No se pudo limpiar %: %'', k, sqlerrm;\n    end;\n');
 
-select pg_temp.cambiar('privado.avisar_esperas()', E'  s record;\n', E'  s record;\n  cumplidas bigint[] := ''{}'';\n');
-select pg_temp.cambiar('privado.avisar_esperas()', $v$    ),
+select pg_temp.cambiar('privado.avisar_esperas()', E'  s record;\n', E'  s record;\n  cumplidas bigint[] := ''{}'';\n',
+  $v$    ),
     cumplidas as (
       update privado.esperas_pago y set estado = 'a_mano', vencida_en = now(), sin_leer = not m.leido
       from miradas m where y.n = m.n and (m.leido or m.sin_nadie)
@@ -367,11 +371,11 @@ select pg_temp.cambiar('privado.avisar_esperas()', $v$    ),
     end;
   end loop;
   for s in
-    select c.sin_leer, count(*) as cuantos, case when count(*) = 1 then min(p.id::text)::uuid end as de,$n$);
-select pg_temp.cambiar('privado.avisar_esperas()', 'from cumplidas c join public.perfiles p on p.id = c.usuario_id where not c.parado group by',
-  E'from privado.esperas_pago c join public.perfiles p on p.id = c.usuario_id\n    where c.n = any (cumplidas) and not privado.en_pausa_por_tarjeta(c.usuario_id) group by');
-select pg_temp.cambiar('privado.avisar_esperas()', $v$    insert into privado.novedades (usuario_id, app, tipo, texto)
+    select c.sin_leer, count(*) as cuantos, case when count(*) = 1 then min(p.id::text)::uuid end as de,$n$,
+  'from cumplidas c join public.perfiles p on p.id = c.usuario_id where not c.parado group by',
+  E'from privado.esperas_pago c join public.perfiles p on p.id = c.usuario_id\n    where c.n = any (cumplidas) and not privado.en_pausa_por_tarjeta(c.usuario_id) group by',
+  $v$    insert into privado.novedades (usuario_id, app, tipo, texto)
     select u.id, 'control', 'pago_en_espera', left($v$, $n$    insert into privado.novedades (usuario_id, app, tipo, de, texto)
     select u.id, 'control', 'pago_en_espera', s.de, left($n$);
 
-drop function pg_temp.cambiar(regprocedure, text, text);
+drop function pg_temp.cambiar(regprocedure, text[]);
