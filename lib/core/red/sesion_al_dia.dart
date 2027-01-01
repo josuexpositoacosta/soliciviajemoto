@@ -32,10 +32,12 @@ void mantenerSesionAlDia(ClientePocosDatos red, GoTrueClient auth) {
   final pasado = Stopwatch();
   Future<String?>? enMarcha;
   Future<String?> renovar() async {
+    final nueva = (await auth.refreshSession()).session?.accessToken;
+    // Solo cuenta la que se pudo: sin red no se renovó nada.
     pasado
       ..reset()
       ..start();
-    return (await auth.refreshSession()).session?.accessToken;
+    return nueva;
   }
 
   red

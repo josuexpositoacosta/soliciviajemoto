@@ -161,7 +161,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     if (yaPago) await _yaPagoEnElAviso();
     if (!mounted) return;
     final guardado = ref.read(pagoGuardadoProvider);
-    if (guardado.aMedias) _adelantado = guardado.adelantado;
+    _adelantado = guardado.aMedias ? guardado.adelantado : widget.adelantado;
     unawaited(_sms.alAbrir());
     await _cargar();
   }

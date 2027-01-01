@@ -49,10 +49,14 @@ class ClientePocosDatos extends http.BaseClient {
     });
   }
 
-  /// Toda respuesta trae la hora del servidor.
+  /// Toda respuesta trae la hora del servidor; las de las fotos y el mapa pueden ser guardadas de antes.
   void _mirarHora(http.StreamedResponse r, Uri url) {
     final fecha = r.headers['date'];
-    if (fecha == null || !url.path.contains('/rest/v1/')) return;
+    if (fecha == null ||
+        !url.path.contains('/rest/v1/') &&
+            !url.path.endsWith('/auth/v1/token')) {
+      return;
+    }
     try {
       ponerEnHora(HttpDate.parse(fecha));
       alMirarHora?.call();

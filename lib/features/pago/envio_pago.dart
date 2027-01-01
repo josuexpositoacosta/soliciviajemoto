@@ -219,4 +219,4 @@ String textoRechazo(PostgrestException e) => _sinTarifa(e)
           // Los demás rechazos del servidor ya vienen escritos para la persona.
           (const {'22023', 'PT409', 'PT412'}.contains(e.code)
               ? e.message
-              : Fallo.servidor.mensaje);
+              : Fallo.de(e).mensaje);

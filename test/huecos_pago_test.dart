@@ -270,6 +270,80 @@ void main() {
     );
   }
 
+  for (final por in [null, 'avisos', 'inventado']) {
+    testWidgets(
+      'en pausa ya, por ${por ?? 'no se sabe'}: lo buscamos, sin hablar '
+      'de tarjetas',
+      (tester) async {
+        portapapeles(tester);
+        final pago = Pago()
+          ..respuesta = {
+            'estado': 'en_revision',
+            'espera': 'esperando',
+            'pausa': 'ya',
+            'pausa_por': ?por,
+          };
+        await abrir(tester, pago);
+        await hastaLaPregunta(tester);
+        await pulsar(tester, 'si-pague');
+        expect(find.text('Tu cuenta está en pausa'), findsOneWidget);
+        expect(find.textContaining('Estamos buscando tu pago'), findsOneWidget);
+        expect(find.textContaining('tarjeta'), findsNothing);
+        expect(clave('ver-solicitudes'), findsNothing);
+        expect(pago.conIds, hasLength(1));
+      },
+    );
+  }
+
+  testWidgets('dos toques seguidos en «Ya pagué» mandan un aviso', (
+    tester,
+  ) async {
+    portapapeles(tester);
+    final pago = PagoContado();
+    await abrir(tester, pago);
+    await hastaLaPregunta(tester);
+    await tester.tap(clave('si-pague'));
+    await tester.tap(clave('si-pague'));
+    await tester.pumpAndSettle();
+    expect(pago.intentos, 1);
+  });
+
+  group('antes de que se empiece a cobrar', () {
+    Future<Pago> conAviso(WidgetTester tester) async {
+      final ahora = tester.binding.clock.now();
+      final pago = Pago({...porPagar, 'debe': false});
+      movil(tester, alto: 780);
+      await arrancar(
+        tester,
+        AuthFalso(conSesion: AuthFalso.yunior),
+        perfil: inicio.conductor(),
+        licencia: LicenciaFalsa(
+          Licencia(
+            estado: EstadoLicencia.activa,
+            tipo: TipoLicencia.prueba,
+            dias: 30,
+            cobroDesde: ahora.add(const Duration(days: 2)),
+            pagarAntes: ahora.add(const Duration(days: 30)),
+          ),
+        ),
+        pago: pago,
+      );
+      return pago;
+    }
+
+    for (final boton in ['aviso-licencia', 'aviso-pagar']) {
+      testWidgets('«$boton» lleva a elegir el banco', (tester) async {
+        final pago = await conAviso(tester);
+        expect(find.textContaining('se empieza a pagar'), findsOneWidget);
+        await pulsar(tester, boton);
+        expect(clave('elegir-banco'), findsOneWidget);
+        // Que se sepa que aún no le toca.
+        expect(find.textContaining('Pago por adelantado'), findsOneWidget);
+        expect(pago.pedidos, [true]);
+      });
+    }
+  });
+
   testWidgets('una parte avisada: espera, y al contarse dice cuánto mandar', (
     tester,
   ) async {

@@ -30,6 +30,9 @@ void main() {
   Set<String>? valen;
   late int dadas;
   late int renovadas;
+
+  /// Cuántas renovaciones corta la red.
+  late int cortes;
   final pedidas = <String>[];
   final cuerpos = <String>[];
 
@@ -62,7 +65,7 @@ void main() {
   setUp(() async {
     desfase = Duration.zero;
     valen = null;
-    dadas = renovadas = 0;
+    dadas = renovadas = cortes = 0;
     pedidas.clear();
     cuerpos.clear();
     servidor = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -72,6 +75,11 @@ void main() {
         ..contentType = ContentType.json;
       final cuerpo = await utf8.decodeStream(r);
       if (r.uri.path == '/auth/v1/token') {
+        if (cortes > 0) {
+          cortes--;
+          (await r.response.detachSocket(writeHeaders: false)).destroy();
+          return;
+        }
         renovadas++;
         final nueva = sesion(++dadas);
         // Solo sirve la última, salvo que la prueba diga que ninguna.
@@ -168,6 +176,21 @@ void main() {
       expect(supabase.auth.currentSession?.accessToken, antes);
     },
   );
+
+  test('si se cortó al renovar, la siguiente petición renueva', () async {
+    await entrar();
+    valen = {'la siguiente'};
+    // Más que lo que insiste la librería.
+    cortes = 1000;
+    await expectLater(
+      avisar(),
+      throwsA(predicate((e) => Fallo.de(e!) == Fallo.red)),
+    );
+    cortes = 0;
+    expect(await avisar(), {'estado': 'en_revision'});
+    expect(renovadas, 1);
+    expect(supabase.auth.currentSession, isNotNull);
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   for (final (nombre, horas) in [('adelantado', -2), ('atrasado', 2)]) {
     test('con el reloj $nombre no se renueva en cada petición', () async {
