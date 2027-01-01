@@ -27,6 +27,7 @@ class ClientePocosDatos extends http.BaseClient {
   /// El servidor acaba de contestar y no queda nada en vuelo: la conexión está abierta, y lo que no corre prisa puede ir
   /// por ella sin abrir otra.
   void Function()? alQuedarLibre;
+  Future<String?> Function(String usado)? renovarSesion;
   Timer? _libre;
 
   void _avisarLibre(Uri url) {
