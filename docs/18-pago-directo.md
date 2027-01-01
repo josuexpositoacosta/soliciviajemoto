@@ -73,7 +73,7 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | P1 | Ensayo: por qué Android no enseñó el SMS del pago. Con 2 SMS inventados **no concluyó**: cada teléfono tiene al otro en sus contactos, y eso también puede impedir la pregunta. Se decide en el próximo pago real (P7), sin la casilla del saldo | P0 | P7 | los dos teléfonos | ⏸️ |
 | P2 | Ensayo: copiar desde una notificación sin que Transfermóvil borre lo escrito | P2 | — | Samsung y una app de prueba | ⬜ |
 | P3 | Ensayo: qué pregunta `*444*45#` en cada banco (cancelando), marcar con un toque con dos SIM y cuánto dura la sesión | P2 | **Josué se autentica** | los dos teléfonos | ⏸️ |
-| P4 | Pruebas enteras de L1, L3, L4 y L6 juntas, y aplicar las migraciones | P0 | L1, L3, L4, L6 | PC y nube | 🔄 |
+| P4 | Pruebas enteras de L1, L3, L4 y L6 juntas, y aplicar las migraciones | P0 | L1, L3, L4, L6 | PC y nube | ✅ |
 | P5 | Compilar e instalar las dos apps con los arreglos, y probarlas tocando | P0 | P4, L2, L7, L17, L18 | PC y los dos teléfonos | ⬜ |
 | P6 | Compilar, instalar y probar las pantallas nuevas | P0 | L9, L11, L12 | PC y los dos teléfonos | ⬜ |
 | P7 | Pagos reales (sección siguiente) | P0 | P6, **Josué paga** | los dos teléfonos | ⏸️ |
