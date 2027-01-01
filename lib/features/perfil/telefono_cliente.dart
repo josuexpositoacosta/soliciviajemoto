@@ -12,31 +12,82 @@ import 'package:soliciviajemoto/core/ui/piezas.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
 
-/// Lo que se guarda de lo que escribió, o null si no es un teléfono. De Cuba, móvil o fijo, de 6 a 8 cifras con el 53
-/// o sin él; de fuera, con su «+».
+/// Lo que se guarda de lo que escribió, o null si no es un teléfono. De Cuba, 8 cifras con el 53 o sin él: un fijo sin el
+/// código de su provincia no se puede llamar desde un móvil. De fuera, con su «+».
 String? telefonoEscrito(String escrito) {
   var t = escrito.replaceAll(RegExp(r'[\s\-().]'), '');
   if (t.startsWith('00')) t = '+${t.substring(2)}';
   if (t.length == 10 && t.startsWith('53')) t = '+$t';
   final sirve = t.startsWith('+53')
-      ? RegExp(r'^\+53\d{6,8}$')
+      ? RegExp(r'^\+53\d{8}$')
       : t.startsWith('+')
       ? RegExp(r'^\+\d{8,15}$')
-      : RegExp(r'^\d{6,8}$');
+      : RegExp(r'^\d{8}$');
   return sirve.hasMatch(t) ? t : null;
 }
 
-/// Con su primer pedido, una sola vez: la salte o no, después solo está en Perfil.
-Future<void> pedirTelefonoUnaVez(BuildContext context, WidgetRef ref) async {
-  final perfil = ref.read(perfilProvider).value;
-  if (perfil == null || perfil.rol != Rol.cliente || perfil.telefono != null) {
-    return;
+/// Cliente sin teléfono al que aún no se le ha oído «Ahora no».
+final _sinTelefonoProvider = FutureProvider.autoDispose<bool>((ref) async {
+  final id = ref.watch(
+    perfilProvider.select(
+      (p) => switch (p.value) {
+        Perfil(:final id, rol: Rol.cliente, telefono: null) => id,
+        _ => null,
+      },
+    ),
+  );
+  return id != null &&
+      !await ref.read(copiaLocalProvider).marcado(id, Marca.telefonoPreguntado);
+});
+
+/// Con el pedido ya mandado, debajo de lo que se espera: no tapa nada. Sigue ahí hasta que lo ponga o diga que no; después
+/// solo está en Perfil.
+class PideTelefono extends ConsumerWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(_sinTelefonoProvider).value != true) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: Medidas.m),
+      child: Tarjeta(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Medidas.s,
+          children: [
+            const Text(_paraQue, style: TextStyle(fontSize: Letra.cuerpo)),
+            Boton(
+              key: const Key('poner-telefono'),
+              texto: 'Poner mi teléfono',
+              icono: Icons.call,
+              tipo: TipoBoton.tonal,
+              alto: Medidas.altoToque,
+              alPulsar: () => abrirHojaTelefono(context).ignore(),
+            ),
+            Boton(
+              key: const Key('telefono-ahora-no'),
+              texto: 'Ahora no',
+              tipo: TipoBoton.tonal,
+              alto: Medidas.altoToque,
+              alPulsar: () async {
+                final id = ref.read(perfilProvider).value?.id;
+                if (id == null) return;
+                await ref
+                    .read(copiaLocalProvider)
+                    .marcar(id, Marca.telefonoPreguntado, puesta: true);
+                if (context.mounted) ref.invalidate(_sinTelefonoProvider);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
-  final copia = ref.read(copiaLocalProvider);
-  if (await copia.marcado(perfil.id, Marca.telefonoPreguntado)) return;
-  await copia.marcar(perfil.id, Marca.telefonoPreguntado, puesta: true);
-  if (context.mounted) await abrirHojaTelefono(context);
 }
+
+const _paraQue = 'Para que tu conductor te llame si no te encuentra';
 
 Future<void> abrirHojaTelefono(BuildContext context) => abrirHoja<void>(
   context,
@@ -86,7 +137,7 @@ class _TelefonoState extends ConsumerState<_Telefono> {
     final telefono = telefonoEscrito(_campo.text);
     if (telefono == null) {
       setState(
-        () => _error = 'Revisa el número: un móvil de Cuba tiene 8 cifras.',
+        () => _error = 'Son 8 cifras. Si es fijo, con el código de la provincia.',
       );
       return;
     }
@@ -97,10 +148,7 @@ class _TelefonoState extends ConsumerState<_Telefono> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text(
-        'Para que tu conductor te llame si no te encuentra',
-        style: TextStyle(fontSize: Letra.cuerpo),
-      ),
+      const Text(_paraQue, style: TextStyle(fontSize: Letra.cuerpo)),
       const SizedBox(height: Medidas.sm),
       Campo(
         claveCampo: const Key('campo-telefono-cliente'),
@@ -124,7 +172,7 @@ class _TelefonoState extends ConsumerState<_Telefono> {
       const SizedBox(height: Medidas.s),
       if (_antes == null)
         Boton(
-          key: const Key('telefono-ahora-no'),
+          key: const Key('cerrar-telefono'),
           texto: 'Ahora no',
           tipo: TipoBoton.tonal,
           alPulsar: () => Navigator.of(context).pop(),

@@ -82,6 +82,8 @@ class PorMandar {
     )
     cambio,
   ) => _enOrden(() async {
+    // Salió mientras se mandaba: escribir ahora pisaría lo de la otra cuenta. Repetir una denuncia no la duplica.
+    if (_usuario() != usuario) return;
     final (toques, denuncias) = await _leer(usuario);
     cambio(toques, denuncias);
     await _copia.guardar(usuario, ParteCopia.negociosPorMandar, {

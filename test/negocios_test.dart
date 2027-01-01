@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:soliciviajemoto/core/copia_local.dart';
 import 'package:soliciviajemoto/core/router/rutas.dart';
 import 'package:soliciviajemoto/features/inicio/inicio_pantalla.dart';
 import 'package:soliciviajemoto/features/negocios/mi_negocio.dart';
@@ -227,6 +228,50 @@ void main() {
       await porMandar.enviar();
       await porMandar.enviar();
       expect(servidor.funciones, ['denunciar_negocio', 'denunciar_negocio']);
+    });
+
+    test('la denuncia espera a su cuenta aunque se cierre la sesión', () async {
+      String? sesion = 'u1';
+      final cola = PorMandar(
+        usuario: () => sesion,
+        servidor: servidor.call,
+        ahora: () => ahora,
+        arranque: () async => null,
+      );
+      await cola.apuntarDenuncia({'p_id': 'd1', 'p_negocio': 'n1'});
+      sesion = null;
+      await const CopiaLocal().borrar();
+      sesion = 'u2';
+      await cola.enviar();
+      expect(servidor.llamadas, isEmpty, reason: 'no es suya');
+      sesion = 'u1';
+      await cola.enviar();
+      await cola.enviar();
+      expect(servidor.funciones, ['denunciar_negocio']);
+      await const CopiaLocal().borrar();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys(), isEmpty, reason: 'mandada, ya no se queda');
+    });
+
+    test('cambiar de cuenta a mitad del envío no toca lo de la otra', () async {
+      var sesion = 'u1';
+      late final PorMandar cola;
+      var vez = 0;
+      cola = PorMandar(
+        usuario: () => sesion,
+        servidor: (funcion, datos) async {
+          if (++vez > 1) return null;
+          sesion = 'u2';
+          await cola.apuntarDenuncia({'p_id': 'd2', 'p_negocio': 'n1'});
+          return null;
+        },
+        ahora: () => ahora,
+        arranque: () async => null,
+      );
+      await cola.apuntarDenuncia({'p_id': 'd1', 'p_negocio': 'n1'});
+      await cola.enviar();
+      await cola.enviar();
+      expect(vez, 2, reason: 'la de la segunda cuenta también sale');
     });
 
     // De sesión o pasajero: se queda. Lo que el servidor no quiere: se tira.

@@ -93,7 +93,10 @@ Future<void> elegirPago(
 }
 
 /// Hasta «¿Ya pagaste?», por Transfermóvil: un dato por viaje.
-Future<void> hastaLaPregunta(WidgetTester tester, {String banco = 'BPA'}) async {
+Future<void> hastaLaPregunta(
+  WidgetTester tester, {
+  String banco = 'BPA',
+}) async {
   await elegirPago(tester, banco: banco);
   for (var i = 0; i < 5 && seVe('abrir-transfermovil'); i++) {
     await pulsar(tester, 'abrir-transfermovil');
@@ -453,6 +456,38 @@ void main() {
     expect(pago.avisados, ['FALSO00000001']);
     expect(find.text('Tu pago quedó registrado'), findsOneWidget);
   });
+
+  testWidgets(
+    'le cierran la sesión desde otro teléfono con el «Ya pagué» sin mandar: '
+    'al volver a entrar sale solo, una vez',
+    (tester) async {
+      movil(tester);
+      portapapeles(tester, hay: 'FALSO00000001');
+      final pago = PagoFalso();
+      final auth = AuthFalso(conSesion: AuthFalso.yunior);
+      await arrancar(
+        tester,
+        auth,
+        perfil: inicio.conductor(),
+        licencia: LicenciaFalsa(pausa('sin_pagar')),
+        pago: pago,
+      );
+      await pulsar(tester, 'pagar-mi-plan');
+      await yaEstaPagado(tester);
+      await pulsar(tester, 'pegar-sms');
+      pago.sinRed = true;
+      await pulsar(tester, 'sms-es-mio');
+      await auth.salir();
+      await tester.pumpAndSettle();
+      expect(clave('boton-google'), findsOneWidget);
+      expect(await guardado(), contains('FALSO00000001'));
+
+      pago.sinRed = false;
+      await pulsar(tester, 'boton-google');
+      await tester.pumpAndSettle();
+      expect(pago.avisados, ['FALSO00000001']);
+    },
+  );
 
   for (final brillo in Brightness.values) {
     for (final escala in [1.4, 2.0]) {

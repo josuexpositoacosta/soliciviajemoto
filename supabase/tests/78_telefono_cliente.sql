@@ -27,6 +27,12 @@ create function pg_temp.soy(quien text) returns void language sql as $$
     'sub', '00000000-0000-0000-0000-0000000077' || quien, 'role', 'authenticated')::text, true);
 $$;
 grant execute on function pg_temp.soy to authenticated;
+create function pg_temp.pon(p_id uuid, p_estado public.estado_solicitud, p_recogida timestamptz) returns void language sql security definer as $$
+  update public.solicitudes set estado = p_estado, recogida_en = p_recogida, cerrada_en = case when p_estado <> 'asignada' then now() end,
+    cancelada_por = case when p_estado = 'cancelada' then 'cliente'::public.parte_viaje end
+  where id = p_id;
+$$;
+grant execute on function pg_temp.pon to authenticated;
 
 set local role authenticated;
 do $$
@@ -60,10 +66,30 @@ begin
   assert (select count(*) from public.viaje_actual()) = 0;
   assert (select count(*) from public.viaje_contacto(viaje)) = 0;
 
+  -- El elegido, solo mientras dura: ni uno que nadie cerró, ni acabado, ni cancelado. El viaje le sigue saliendo.
+  perform pg_temp.pon(viaje, 'asignada', now() - interval '11 hours');
+  perform pg_temp.soy('a1');
+  assert (select va.telefono from public.viaje_actual() va) = '51234567';
+  perform pg_temp.pon(viaje, 'asignada', now() - interval '13 hours');
+  assert (select count(*) from public.viaje_actual()) = 1;
+  assert (select va.telefono from public.viaje_actual() va) is null, 'olvidado: viaje_actual';
+  assert (select c.telefono from public.viaje_contacto(viaje) c) is null, 'olvidado: viaje_contacto';
+  -- El cliente sí conserva el de su conductor.
+  perform pg_temp.soy('c1');
+  assert (select va.telefono from public.viaje_actual() va) is not null;
+  assert (select c.telefono from public.viaje_contacto(viaje) c) is not null;
+  perform pg_temp.soy('a1');
+  perform pg_temp.pon(viaje, 'completada', now() - interval '1 hour');
+  assert (select c.telefono from public.viaje_contacto(viaje) c) is null, 'acabado';
+  assert (select count(*) from public.viaje_actual()) = 0;
+  perform pg_temp.pon(viaje, 'cancelada', now() - interval '1 hour');
+  assert (select count(*) from public.viaje_contacto(viaje)) = 0, 'cancelado';
+  assert (select count(*) from public.viaje_actual()) = 0;
+
   -- Y puede quitarlo.
   perform pg_temp.soy('c1');
   update public.perfiles set telefono = null where id = auth.uid();
   assert (select telefono from public.perfiles where id = auth.uid()) is null;
 end $$;
 rollback;
-\echo '✔ 77_telefono_cliente'
+\echo '✔ 78_telefono_cliente'

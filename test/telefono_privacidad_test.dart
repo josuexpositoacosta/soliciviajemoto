@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:soliciviajemoto/core/ui/piezas.dart';
@@ -56,9 +58,9 @@ void main() {
         ('+53 5 123-4567', '+5351234567'),
         ('0053 51234567', '+5351234567'),
         ('53 51234567', '+5351234567'),
-        // Fijos: con área y sin ella.
+        ('0053 42 211 234', '+5342211234'),
+        // Fijo: con el código de su provincia.
         ('(7) 832-1234', '78321234'),
-        ('422 123', '422123'),
         ('+34 600 123 456', '+34600123456'),
       ]) {
         expect(telefonoEscrito(escrito), queda, reason: escrito);
@@ -68,6 +70,11 @@ void main() {
         '12345',
         'cinco',
         '5123456789',
+        // Le falta una cifra, o el código de la provincia: desde otro móvil no se puede llamar.
+        '5 123 456',
+        '+53 5 123 456',
+        '422 123',
+        '832 1234',
         '+53 1234',
         '*99#',
       ]) {
@@ -76,40 +83,66 @@ void main() {
     },
   );
 
-  testWidgets('en el primer pedido se pide, y se guarda', (tester) async {
+  testWidgets('en el primer pedido se pide sin tapar nada, y se guarda', (
+    tester,
+  ) async {
     final perfil = PerfilFalso();
     final pedidos = PedidosFalso();
     await _pedir(tester, perfil: perfil, pedidos: pedidos);
-    // El pedido ya salió: no se obliga a nada para pedir.
+    // El pedido ya salió y se ve: no se obliga a nada para pedir.
     expect(pedidos.pedidos, hasLength(1));
-    expect(
-      find.text('Para que tu conductor te llame si no te encuentra'),
-      findsOneWidget,
-    );
-    expect(find.byType(Campo), findsOneWidget);
+    expect(find.text('Esperando precios').hitTestable(), findsOneWidget);
+    expect(find.byType(Campo), findsNothing);
 
+    await tocar(tester, 'poner-telefono');
     await tocar(tester, 'guardar-telefono');
     expect(perfil.telefono, isNull, reason: 'vacío no se guarda');
     await escribir(tester, 'campo-telefono-cliente', '5 123 4567');
     await tocar(tester, 'guardar-telefono');
     expect(perfil.telefono, '51234567');
+    expect(_clave('poner-telefono'), findsNothing);
     expect(find.text('Esperando precios'), findsOneWidget);
   });
 
-  testWidgets('«Ahora no»: sigue a las ofertas y no se vuelve a preguntar', (
+  testWidgets('sin contestar, sigue ahí al volver a abrir la app', (
+    tester,
+  ) async {
+    final pedidos = PedidosFalso();
+    await _pedir(tester, perfil: PerfilFalso(), pedidos: pedidos);
+    await tocar(tester, 'poner-telefono');
+    final memoria = await guardado();
+    expect(memoria['marca.telefonoPreguntado'], isNot('u1'));
+  });
+
+  testWidgets('sin internet no se guarda, se dice y se puede repetir', (
     tester,
   ) async {
     final perfil = PerfilFalso();
     await _pedir(tester, perfil: perfil);
+    await tocar(tester, 'poner-telefono');
+    await escribir(tester, 'campo-telefono-cliente', '51234567');
+    perfil.falloGuardar = const RegistroFallido('Sin conexión.', sinRed: true);
+    await tocar(tester, 'guardar-telefono');
+    expect(find.text('Sin conexión.'), findsOneWidget);
+    expect(perfil.telefono, isNull);
+    perfil.falloGuardar = null;
+    await tocar(tester, 'guardar-telefono');
+    expect(perfil.telefono, '51234567');
+  });
+
+  testWidgets('«Ahora no»: no se vuelve a preguntar', (tester) async {
+    final perfil = PerfilFalso();
+    await _pedir(tester, perfil: perfil);
     await tocar(tester, 'telefono-ahora-no');
     expect(perfil.telefono, isNull);
+    expect(_clave('poner-telefono'), findsNothing);
     expect(find.text('Esperando precios'), findsOneWidget);
     expect((await guardado())['marca.telefonoPreguntado'], 'u1');
   });
 
   testWidgets('con teléfono ya puesto no se pregunta', (tester) async {
     await _pedir(tester, perfil: PerfilFalso()..telefono = '51234567');
-    expect(_clave('guardar-telefono'), findsNothing);
+    expect(_clave('poner-telefono'), findsNothing);
     expect(find.text('Esperando precios'), findsOneWidget);
   });
 
@@ -159,9 +192,50 @@ void main() {
       expect(_clave(parte), findsOneWidget);
     }
     expect(find.textContaining('No vendemos tus datos'), findsOneWidget);
-    expect(find.textContaining('durante 90 días'), findsOneWidget);
     await tocar(tester, 'boton-volver');
     expect(_clave('boton-google'), findsOneWidget);
+  });
+
+  testWidgets('los plazos de Privacidad son los del servidor', (tester) async {
+    movil(tester);
+    await arrancar(tester, AuthFalso());
+    await tocar(tester, 'ver-privacidad');
+    final sql = [
+      for (final f in Directory('supabase/migrations').listSync())
+        File(f.path).readAsStringSync(),
+    ].join();
+    for (final (clave, frase) in [
+      ('lim_viajes_meses', 'Pedidos y viajes: hasta # meses'),
+      ('dom_dias_datos', 'hasta # días después'),
+      ('lim_posicion_dias', 'hasta # días después de dejar de usar la app'),
+      ('lim_eventos_dias', 'diste un precio: hasta # días'),
+      ('lim_contactos_meses', 'para llamarle o escribirle: hasta # meses'),
+      ('lim_telefonos_meses', 'que ya no usas: hasta # meses'),
+      ('lim_auxilios_dias', 'Ayudas entre conductores: hasta # días'),
+      ('lim_vencidos_meses', 'hasta # meses después de vencer'),
+      ('lim_denuncias_meses', 'Denuncias: hasta # meses'),
+      ('lim_pagos_anos', 'Pagos del plan: hasta # años'),
+      ('lim_rastro_dias', 'Solo guardamos hasta # días'),
+    ]) {
+      final inicial = RegExp(
+        "'$clave',\\s*'numero',\\s*\\d+,\\s*\\d+,\\s*'(\\d+)'",
+      ).firstMatch(sql)?[1];
+      // El del rastro llega con otra migración.
+      if (inicial == null && clave == 'lim_rastro_dias') continue;
+      expect(
+        find.textContaining(
+          frase.replaceFirst('#', inicial!),
+          skipOffstage: false,
+        ),
+        findsOneWidget,
+        reason: clave,
+      );
+    }
+    // Pueden cambiar en control sin que cambie la app.
+    expect(
+      find.textContaining('puede cambiarlos', skipOffstage: false),
+      findsOneWidget,
+    );
   });
 
   testWidgets('la privacidad también está en Perfil', (tester) async {
@@ -198,6 +272,9 @@ void main() {
     ) async {
       await _pedir(tester, perfil: PerfilFalso(), escala: escala);
       expect(tester.takeException(), isNull);
+      await tocar(tester, 'poner-telefono');
+      expect(tester.takeException(), isNull);
+      await tocar(tester, 'cerrar-telefono');
       await tocar(tester, 'telefono-ahora-no');
       await tester.pumpWidget(const SizedBox());
       await arrancar(tester, AuthFalso(), escalaTexto: escala);

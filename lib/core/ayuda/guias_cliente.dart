@@ -601,7 +601,7 @@ const guiaPerfilCliente = GuiaAyuda(
     PasoAyuda(
       'boton-telefono',
       'Mi teléfono',
-      'Solo lo ve el conductor que elijas, para llamarte.',
+      'Lo ve el conductor que elijas, hasta que acabe el viaje.',
     ),
     PasoAyuda(
       'boton-cambiar-tipo',

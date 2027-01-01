@@ -89,14 +89,14 @@ class _PerfilPantallaState extends ConsumerState<PerfilPantalla> {
     final si = await confirmar(
       context,
       titulo: '¿Cerrar en los demás teléfonos?',
-      detalle: 'En este sigues dentro. Si te robaron el otro, cambia también la contraseña de tu Google: con ella se puede volver a entrar.',
+      detalle: 'En este sigues dentro. En los otros se borran los lugares guardados; un pago sin mandar, no. Si te robaron uno, cambia también la contraseña de tu Google.',
       si: 'Cerrar en los demás',
       no: 'Dejarlo',
     );
     if (!si || !mounted) return;
     final avisos = ScaffoldMessenger.of(context);
     var texto =
-        'Hecho. En los otros teléfonos se cierra en un rato: puede tardar hasta una hora.';
+        'Hecho. En los otros se cierra solo cuando tengan internet: puede tardar hasta una hora.';
     try {
       await auth.cerrarEnOtros();
     } on Object catch (e) {

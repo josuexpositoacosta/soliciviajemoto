@@ -34,6 +34,7 @@ import 'package:soliciviajemoto/features/pedidos/piezas_domicilio.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_pedido.dart';
 import 'package:soliciviajemoto/features/pedidos/piezas_viaje.dart'
     show letraMuyGrande;
+import 'package:soliciviajemoto/features/perfil/telefono_cliente.dart';
 import 'package:soliciviajemoto/features/perfil/transporte.dart';
 
 /// P07 · El pedido abierto: esperando precios y eligiendo.
@@ -401,6 +402,7 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
               const SizedBox(height: Medidas.m),
               _preferente(enCurso),
             ],
+            const PideTelefono(),
           ],
         ),
       ),
@@ -547,6 +549,7 @@ class _OfertasPantallaState extends ConsumerState<OfertasPantalla>
               const SizedBox(height: Medidas.sm),
             ],
             _hueco(enCurso, estado, (duracionPedido - falta).inMinutes),
+            const PideTelefono(),
             if (guardados.isNotEmpty) ..._losTuyos(guardados),
           ],
         ),
