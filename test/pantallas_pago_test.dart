@@ -560,6 +560,54 @@ void main() {
     });
   }
 
+  for (final (noCuadra, dice, importe) in [
+    (
+      {'importe': 300},
+      'Pagaste 300 CUP y tu plan es de 500 CUP: faltan 200 CUP',
+      '300 CUP',
+    ),
+    (
+      {'importe': 650.5},
+      'Pagaste 650.5 CUP y tu plan es de 500 CUP: sobran 150.5 CUP',
+      '650.5 CUP',
+    ),
+    (
+      {'importe': 500, 'moneda': 'USD'},
+      'Ese pago fue en USD y tu plan es en CUP',
+      '500 USD',
+    ),
+    (
+      {'tarjeta': '9999'},
+      'Ese pago fue a otra tarjeta, acabada en 9999',
+      '500 CUP',
+    ),
+  ]) {
+    testWidgets('sin haber leído su SMS, el servidor dice: $dice', (
+      tester,
+    ) async {
+      await abrir(
+        tester,
+        Pago(
+          buscando([
+            {
+              'id': 'x1',
+              'estado': 'a_mano',
+              'numero': numero,
+              'importe': 500,
+              'moneda': 'CUP',
+              'no_cuadra': noCuadra,
+            },
+          ]),
+        ),
+      );
+      expect(find.text('Lo estamos mirando contigo'), findsOneWidget);
+      expect(find.textContaining(dice), findsOneWidget);
+      expect(find.text(importe), findsOneWidget);
+      expect(find.textContaining('No pagues otra vez'), findsWidgets);
+      expect(clave('empezar-a-pagar'), findsNothing);
+    });
+  }
+
   testWidgets('mientras es gratis no hay nada que pagar', (tester) async {
     await abrir(tester, Pago({'gratis': true}));
     expect(find.text('Ahora es gratis'), findsOneWidget);

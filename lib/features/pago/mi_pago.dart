@@ -143,6 +143,20 @@ class BancoPago {
   final String codigo;
 }
 
+/// Lo que dice el SMS, o lo que llegó, y no es lo que se debe. null en cada cosa: coincide o no se sabe.
+typedef Descuadre = ({num? importe, String? moneda, String? tarjetaFin});
+
+/// Lee un [Descuadre] con las claves del servidor. null si no dice nada.
+Descuadre? descuadreDe(Object? f) {
+  if (f is! Map) return null;
+  final d = (
+    importe: _campo<num>(f, 'importe'),
+    moneda: _campo<String>(f, 'moneda'),
+    tarjetaFin: _campo<String>(f, 'tarjeta'),
+  );
+  return d == (importe: null, moneda: null, tarjetaFin: null) ? null : d;
+}
+
 /// Un pago suyo que el servidor tiene apuntado.
 class AvisoServidor {
   const new({
@@ -153,6 +167,7 @@ class AvisoServidor {
     this.importe,
     this.moneda,
     this.tarjetaFin,
+    this.descuadre,
     this.en,
     this.antes,
     this.motivo,
@@ -172,6 +187,7 @@ class AvisoServidor {
       importe: _campo(f, 'importe'),
       moneda: _campo(f, 'moneda'),
       tarjetaFin: _campo(f, 'tarjeta'),
+      descuadre: descuadreDe(f['no_cuadra']),
       en: EnEspera.fechaDe(f['en']),
       antes: EnEspera.fechaDe(f['antes']),
       motivo: _campo(f, 'motivo'),
@@ -193,6 +209,9 @@ class AvisoServidor {
 
   /// Las 4 últimas de la tarjeta a la que pagó.
   final String? tarjetaFin;
+
+  /// Lo que no cuadra, mientras no se decide.
+  final Descuadre? descuadre;
 
   /// Cuándo avisó o, si no lo ha hecho, cuándo empezó.
   final DateTime? en;

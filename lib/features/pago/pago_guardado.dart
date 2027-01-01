@@ -52,6 +52,16 @@ class PagoGuardado {
       ? null
       : MiPago.desde({...datos!, ...tarjeta!.datos});
 
+  /// El final de las tarjetas de quien cobra que se le enseñaron: pagar a cualquiera vale.
+  /// shortcut: una que se retire mientras paga sale como «otra tarjeta»; el servidor sí la reconoce. Guardarlas si pasa a menudo.
+  Set<String> get nuestras {
+    final p = vistoConTarjeta;
+    return {
+      for (final t in [?p?.cobro, ...?p?.tarjetas])
+        ?DatosVistos.ultimas4(t.tarjeta),
+    };
+  }
+
   /// Los pagos sin cerrar de esta cuenta, del más viejo al más nuevo.
   final List<FichaPago> fichas;
 
@@ -328,13 +338,19 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     String numero,
     DatosVistos vistos, {
     String? origen,
+    Descuadre? descuadre,
   }) async {
     final c = await _abierta();
     if (c == null) return false;
     final antes = state.enCurso;
     if ((antes?.soloVista ?? true) && numero.isEmpty) return true;
     final f = antes ?? _nueva(c);
-    final nueva = f.conNumero(numero, vistos, origen: origen);
+    final nueva = f.conNumero(
+      numero,
+      vistos,
+      origen: origen,
+      descuadre: descuadre,
+    );
     return await _poner(
       c,
       f.id,
@@ -366,6 +382,7 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
     DatosVistos vistos, {
     String? numero,
     String? origen,
+    Descuadre? descuadre,
   }) async {
     final c = await _abierta();
     if (c == null) throw const AvisoAnulado();
@@ -378,6 +395,7 @@ class PagoGuardadoControl extends Notifier<PagoGuardado> {
           numero ?? (antes.recibida ? '' : antes.numero),
           vistos,
           origen: origen,
+          descuadre: descuadre,
         )
         .contestada(
           RespuestaPago.si,

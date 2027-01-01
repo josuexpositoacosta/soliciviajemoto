@@ -532,7 +532,23 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     final suyas = lasQueCuadran(lista, _pagado, usados: _yaDados);
     _numero.clear();
     _escrito = '';
-    if (suyas.isEmpty) {
+    final otras = suyas.isNotEmpty
+        ? const <SmsPago>[]
+        : lasDeEseDia(
+            lista,
+            ref.read(pagoGuardadoProvider).enCurso?.pasoEn,
+            usados: _yaDados,
+          );
+    if (otras.isNotEmpty) {
+      setState(
+        () => _leido = EsperaSms(
+          fase: FaseSms.elegir,
+          opciones: otras,
+          sinCuadrar: true,
+          origen: 'lista',
+        ),
+      );
+    } else if (suyas.isEmpty) {
       _malNumero(
         'En esa lista no vemos tu pago. Puede tardar en salir: mira otra vez en un rato y no pagues de nuevo.',
       );
@@ -562,7 +578,12 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
       );
       return;
     }
-    final mal = descuadre(sms, _pagado);
+    final nuestras = ref.read(pagoGuardadoProvider).nuestras;
+    if (cuadra(sms, _pagado, nuestras: nuestras)) {
+      unawaited(_enviar(sms.numero, origen: origen));
+      return;
+    }
+    final mal = descuadre(sms, _pagado, nuestras: nuestras);
     // Si no cuadra se apunta cuando diga que es el suyo.
     if (mal == null) _apuntarNumero(sms.numero, origen);
     setState(() {
@@ -617,7 +638,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
       await _sms.aceptar();
       if (!mounted) return;
     }
-    await _enviar(numero, origen: leido.origen);
+    await _enviar(numero, origen: leido.origen, descuadre: leido.descuadre);
     if (mounted && suyo == null) _sms.cerrar();
   }
 
@@ -656,7 +677,11 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
   }
 
   /// «Sí»: con su número, si lo tiene.
-  Future<void> _enviar(String? numero, {String? origen}) async {
+  Future<void> _enviar(
+    String? numero, {
+    String? origen,
+    Descuadre? descuadre,
+  }) async {
     setState(() {
       _enviando = true;
       _deMas = false;
@@ -668,6 +693,7 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
         _vistos,
         numero: numero,
         origen: numero == null ? null : origen ?? 'escrito',
+        descuadre: descuadre,
       );
       if (!mounted) return;
       _cambio = true;
@@ -843,6 +869,29 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
   AvisoServidor? get _suAviso =>
       avisoDeAhora(ref.read(pagoGuardadoProvider), _loUltimo);
 
+  /// Lo que no cuadra de su pago. Manda lo que llegó; si no, lo que dijo su SMS.
+  Descuadre? get _suDescuadre {
+    final f = ref.read(pagoGuardadoProvider).enCurso;
+    final aviso = _suAviso;
+    return aviso?.descuadre ??
+        (aviso?.paso == PasoEspera.encontrado ? null : f?.descuadre);
+  }
+
+  /// Lo mismo, con las palabras de `explicarDescuadre`.
+  String? get _noCuadra {
+    final f = ref.read(pagoGuardadoProvider).enCurso;
+    final aviso = _suAviso;
+    final d = _suDescuadre;
+    if (d == null) return null;
+    final textos = explicarDescuadre(
+      d,
+      debe: f?.datos.importe ?? aviso?.importe,
+      moneda: f?.datos.moneda ?? aviso?.moneda,
+      tarjetaFin: f?.datos.tarjetaFin ?? aviso?.tarjetaFin,
+    );
+    return textos.isEmpty ? null : textos.first.$2;
+  }
+
   /// El número de transacción que tiene el servidor, o el que se dio aquí.
   String? get _suNumero =>
       numeroDeAhora(ref.read(pagoGuardadoProvider), _loUltimo);
@@ -851,6 +900,9 @@ abstract class _Acciones extends ConsumerState<PagarPantalla> {
     final aviso = _suAviso;
     final datos = ref.read(pagoGuardadoProvider).enCurso?.datos;
     final plan = _loUltimo?.plan;
+    if (_suDescuadre case (:final num importe, :final moneda, tarjetaFin: _)) {
+      return dinero(importe, moneda ?? aviso?.moneda ?? datos?.moneda ?? 'CUP');
+    }
     return switch ((aviso?.importe, datos?.importe, plan?.importe)) {
       (final num n, _, _) => dinero(n, aviso?.moneda ?? 'CUP'),
       (_, final num n, _) => dinero(n, datos?.moneda ?? 'CUP'),

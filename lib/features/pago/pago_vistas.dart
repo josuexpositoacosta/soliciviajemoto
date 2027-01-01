@@ -1457,7 +1457,13 @@ mixin _Vistas on _Acciones {
     final noSabe = f?.respuesta == RespuestaPago.noSe && numero == null;
     final importe = _suImporte;
     final sigue = trabaja ? ' Sigue trabajando.' : '';
+    final noCuadra = _noCuadra;
     final (icono, titulo, texto) = switch (paso) {
+      _ when noCuadra != null => (
+        Icons.person_search,
+        'Lo estamos mirando contigo',
+        '$noCuadra$sigue',
+      ),
       PasoEspera.encontrado => (
         Icons.payments,
         'Tu pago llegó',
@@ -1492,7 +1498,7 @@ mixin _Vistas on _Acciones {
           icono: icono,
           titulo: titulo,
           texto: texto,
-          tono: noSabe ? TonoNota.aviso : TonoNota.exito,
+          tono: noSabe || noCuadra != null ? TonoNota.aviso : TonoNota.exito,
         ),
         huecoPago,
         if (faltaNumero) ...[
