@@ -81,7 +81,7 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L23 | Lo mismo con el resto de la app: entrar, mapa, pedir, ofrecer, viaje, domicilio, ayuda, negocios, avisos y control | P1 | L22 | solo leer | ✅ sus arreglos, en [08](08-tareas.md) |
 | L24 | Arreglar en la base lo encontrado en L22 | P0 | L22 | migraciones | 🔄 pasa todo, en revisión |
 | L25 | Arreglar en control lo encontrado en L22 | P0 | L20, L22 | control: pagos y lectura | 🔄 pasa todo, en revisión |
-| L26 | Arreglar en viajes lo encontrado en L22 | P0 | L12, L21, L22 | viajes: pago y sesión | 🔄 |
+| L26 | Arreglar en viajes lo encontrado en L22 | P0 | L12, L21, L22 | viajes: pago y sesión | 🧪 unida |
 
 ### Cola pesada
 
