@@ -25,12 +25,12 @@ Deno.test("solo contesta a la base, manda solo el tipo y olvida los códigos cad
     if (cuerpo.includes("saturado")) return Promise.resolve(new Response("{}", { status: 503 }));
     return Promise.resolve(new Response("{}"));
   };
-  const llamar = (clave?: string) =>
+  const llamar = (clave?: string, aviso: object = { tipo: "precio" }) =>
     atender(
       new Request("https://f.test", {
         method: "POST",
         headers: clave === undefined ? {} : { "x-avisos-clave": clave },
-        body: JSON.stringify({ tipo: "precio", segundos: 1800, codigos: ["bueno", "viejo", "saturado"] }),
+        body: JSON.stringify({ ...aviso, segundos: 1800, codigos: ["bueno", "viejo", "saturado"] }),
       }),
     );
 
@@ -53,6 +53,15 @@ Deno.test("solo contesta a la base, manda solo el tipo y olvida los códigos cad
     url: "https://base.test/rest/v1/rpc/olvidar_codigos_aviso",
     cuerpo: JSON.stringify({ p_codigos: ["viejo"] }),
   });
-  await llamar("la-buena");
+
+  // Los del pago: el día solo si viene, y el último sustituye al otro.
+  const mandado = async (aviso: object) => {
+    const antes = salieron.length;
+    await llamar("la-buena", aviso);
+    const { data, android } = JSON.parse(salieron[antes].cuerpo).message;
+    return [data, android.collapse_key];
+  };
+  igual(await mandado({ tipo: "pago", hasta: "2027-02-04" }), [{ tipo: "pago", hasta: "2027-02-04" }, "pago"]);
+  igual(await mandado({ tipo: "pago_mal" }), [{ tipo: "pago_mal" }, "pago"]);
   igual(salieron.filter((s) => s.url.includes("oauth2")).length, 1);
 });

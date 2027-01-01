@@ -31,7 +31,7 @@ class RecordatorioPago : BroadcastReceiver() {
             .contains("flutter.copia.viajes")
 
     companion object {
-        private val CANAL = "plan" to "Tu plan"
+        val CANAL = "plan" to "Tu plan"
         private const val AVISO = 7401
         private const val MAXIMO = 2
 

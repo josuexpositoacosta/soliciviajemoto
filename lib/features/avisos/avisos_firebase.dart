@@ -13,6 +13,8 @@ import 'package:soliciviajemoto/features/auxilio/avisos_ayuda.dart';
 import 'package:soliciviajemoto/features/funciones/funciones.dart';
 import 'package:soliciviajemoto/features/inicio/servicio_turno.dart';
 import 'package:soliciviajemoto/features/inicio/volver_al_inicio.dart';
+import 'package:soliciviajemoto/features/licencia/licencia.dart';
+import 'package:soliciviajemoto/features/pago/mis_pagos_pantalla.dart';
 import 'package:soliciviajemoto/features/pedidos/conductor_control.dart';
 import 'package:soliciviajemoto/features/pedidos/pedido_en_curso.dart';
 import 'package:soliciviajemoto/features/perfil/perfil.dart';
@@ -41,10 +43,31 @@ final _cuentaProvider = Provider<String?>(
 final avisosFirebaseProvider = Provider<void>((ref) {
   ProviderSubscription<bool>? pedido;
 
+  /// «Mis pagos», con lo que se decidió y qué hacer.
+  Future<void> abrirPago(String tipo) async {
+    final vale = (await ref.read(licenciaProvider.future))?.valida ?? true;
+    if (!ref.mounted) return;
+    final comprobada = ref.read(licenciaProvider.notifier).volverAComprobar();
+    // Si va a entrar o salir de la pausa, cambia la pantalla de debajo y se llevaría esta. Lo mismo mientras se abre la app.
+    if (!vale || tipo == 'pago_mal') await comprobada;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!ref.mounted || ref.read(_cuentaProvider) == null) return;
+    final navegador = ref
+        .read(routerProvider)
+        .routerDelegate
+        .navigatorKey
+        .currentState;
+    if (navegador == null || !navegador.mounted) return;
+    // Si ya estaba abierta, otra con lo de ahora.
+    navegador.popUntil((r) => r.settings is Page);
+    MisPagosPantalla.abrir(navegador.context);
+  }
+
   Future<void> abrir() async {
     if (ref.read(_cuentaProvider) == null) return;
     final tipo = await canalAvisos.invokeMethod<String>('tocado');
     if (tipo == null || !ref.mounted) return;
+    if (tipo == 'pago' || tipo == 'pago_mal') return await abrirPago(tipo);
     final ruta = switch (tipo) {
       'precio' => Rutas.ofertas,
       'llego' => Rutas.viaje,
