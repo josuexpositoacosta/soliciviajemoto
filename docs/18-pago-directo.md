@@ -62,8 +62,8 @@ Prioridad: P0 = el pago falla · P1 = hace falta para la entrega · P2 = mejora.
 | L6 | Batería e «Inicio automático» con un botón: Xiaomi y Samsung; las demás marcas, a los ajustes de la app. Viajes | P1 | — | viajes: inicio del conductor y un canal de Android | 🧪 |
 | L7 | Lo mismo en control | P1 | L3, L6 | control: leer pagos | 🧪 |
 | L8 | Pantallas nuevas del pago en el lienzo | P1 | — | lienzo | ✅ versión 3, aprobada por Josué |
-| L9 | Pagos mal rellenados: revisar cada caso de la tabla de arriba y cubrir el que falte | P1 | L1, L4 | viajes, control y base | 🔄 unida, por aplicar |
-| L10 | Base: pasos por banco, editables | P1 | L4, **visto bueno de L8** | migraciones | 🔄 pasa todo, por aplicar |
+| L9 | Pagos mal rellenados: revisar cada caso de la tabla de arriba y cubrir el que falte | P1 | L1, L4 | viajes, control y base | 🧪 aplicada |
+| L10 | Base: pasos por banco, editables | P1 | L4, **visto bueno de L8** | migraciones | 🧪 aplicada |
 | L11 | Control: formulario de los pasos por banco | P1 | L3, L10 | control: ajustes | 🧪 |
 | L12 | Viajes: una sola pantalla de pago, «Todavía no» que no cierra nada y mensajes únicos | P0 | L1, L2, L10, **visto bueno de L8** | viajes: pantallas del pago | 🔄 pasa todo, en revisión |
 | L13 | Viajes: aviso que guía paso a paso dentro de Transfermóvil (con plan B si no deja copiar), y **salir del banco solo** al quedar registrado un pago por código, con un aviso al terminar (Josué, 31-12-2026) | P1 | P2 para copiar; P3 para salir solo | viajes: canales de Android | 🔄 pasa todo, uniéndose a L12 |
